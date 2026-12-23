@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Rules;
 using Majik.Core.Spells;
 
 namespace Majik.Core.Players.Agents;
@@ -31,7 +34,9 @@ public static class SacrificeGain
     private static readonly Regex DamageOpponents = Rx(@"(\d+)\s+damage\s+to\s+each\s+opponent");
     private static readonly Regex LoseLife = Rx(@"\b(?:(each opponent)|target player|target opponent|target players each)\s+loses?\s+(\d+)\s+life\b");
     private static readonly Regex Edict = Rx(@"\bsacrifices?\s+a\s+creature\b");
-    private static readonly Regex Remove = Rx(@"\b(?:destroy|exile|return)\s+(?:up to one )?target\s+((?:(?:nonland|attacking|blocking|tapped)\s+)?(?:creature|artifact|enchantment|land|planeswalker|permanent)(?:(?:,\s*|\s+or\s+|,\s*or\s+)(?:creature|artifact|enchantment|land|planeswalker))*)");
+    // Not "return target artifact card from ...", and not a condition the policy does not read.
+    private static readonly Regex Remove = Rx(@"\b(?<how>destroy|exile|return)\s+(?:up to one )?target\s+(?<what>(?:(?:nonland|attacking|blocking|tapped)\s+)?(?:creature|artifact|enchantment|land|planeswalker|permanent)(?:(?:,\s*|\s+or\s+|,\s*or\s+)(?:creature|artifact|enchantment|land|planeswalker))*)(?=\s*(?:[.,;]|$|and\b|to its owner|an opponent controls|you don't control))");
+    private static readonly Regex ManaValueAtMost = Rx(@"mana value (\d+) or less");
     private static readonly Regex Reanimate = Rx(@"\breturns?\s+(?<what>[^.]*?)\s+from\s+your\s+graveyard\b");
     private static readonly Regex MinusCounter = Rx(@"-1/-1\s+counter\s+on\s+(up\s+to\s+one\s+)?target\s+creature");
     private static readonly Regex SelfCounter = Rx(@"(?<n>a|one|two|three)\s+\+1/\+1\s+counters?\s+on\s+(it|itself|self|this creature|this vehicle|this artifact|~)(?!\w)");
@@ -40,8 +45,9 @@ public static class SacrificeGain
     private static readonly Regex DrawPower = Rx(@"draw cards equal to the sacrificed creature's power");
     private static readonly Regex TargetCounter = Rx(@"(?<n>a|one|two|three)\s+\+1/\+1\s+counters?\s+on\s+target\b");
     private static readonly Regex Pump = Rx(@"\bgets?\s+\+(?<p>\d+)/\+(?<t>\d+)\b[^.]*until end of turn");
+    private static readonly Regex TargetShrink = Rx(@"\btarget creature gets -\d+/-(?<t>\d+)\b");
     private static readonly Regex Keyword = Rx(@"\bgains?\s+(flying|trample|first strike|double strike|deathtouch|lifelink|haste|vigilance|menace|fear|intimidate|reach|shadow|hexproof|shroud|indestructible)\b");
-    private static readonly Regex Protect = Rx(@"\b(indestructible|regenerates?|hexproof)\b");
+    private static readonly Regex Protect = Rx(@"\b(?:it|this creature|~)\s+gains\s+(indestructible|hexproof|shroud)\b");
     private static readonly Regex Tokens = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(\d+)/(\d+)\b");
     private static readonly Regex ResourceToken = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(treasure|clue|food|blood|map)\s+tokens?\b");
     private static readonly Regex Scry = Rx(@"\bscry\s+(\d+)\b");
@@ -57,12 +63,36 @@ public static class SacrificeGain
     private static Regex Rx(string pattern) =>
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    /// <summary>What is given up for one use after another: <paramref name="InOrder"/> as the bot gives them up,
+    /// <paramref name="Each"/> at a time, <paramref name="Times"/> uses at most this turn.</summary>
+    private readonly record struct Payment(IReadOnlyList<Permanent> InOrder, int Each, int Times)
+    {
+        public Permanent Fodder => InOrder[0];
+
+        public bool Takes(Permanent permanent, int uses)
+        {
+            for (var i = 0; i < Math.Min(uses * Each, InOrder.Count); i++)
+                if (ReferenceEquals(InOrder[i], permanent)) return true;
+            return false;
+        }
+    }
+
     /// <summary>What the ability buys with the first of <paramref name="eligible"/> (the order it would give
     /// them up in). <see cref="int.MinValue"/>: activating would lose (a draw beyond the library).</summary>
     public static int? OfAbility(IActivatedAbility ability, ISacrificeChoiceCost cost, Player self,
-        IReadOnlyList<Player> players, IReadOnlyList<Permanent> eligible)
+        IReadOnlyList<Player> players, IReadOnlyList<Permanent> eligible) =>
+        OfAbility(ability, cost, self, players, eligible, out _);
+
+    /// <param name="aim">What the gain counts on being targeted, or null when that does not matter.</param>
+    internal static int? OfAbility(IActivatedAbility ability, ISacrificeChoiceCost cost, Player self,
+        IReadOnlyList<Player> players, IReadOnlyList<Permanent> eligible, out object? aim)
     {
+        aim = null;
         if (ability is not ActivatedAbility concrete || ability.Source is not ICard source) return null;
+        // Used again this turn only when nothing else is spent and it has no limit of its own (CR 602.5b).
+        var repeatable = !concrete.OnceEachTurn && ability.Costs.All(c => c is ISacrificeChoiceCost);
+        var payment = new Payment(eligible, cost.SacrificeCount,
+            repeatable ? Math.Max(1, eligible.Count / cost.SacrificeCount) : 1);
         var fodder = eligible[0];
         if (concrete.Definition is ActivatedAbilityDef definition)
         {
@@ -90,20 +120,20 @@ public static class SacrificeGain
                 return CreatureSacrificeActivationPolicy.CounterBonus * put.Count * recipients;
         }
 
-        // How many times in a row it could be paid: more than once only when nothing else is spent.
-        var repeatable = !ability.Costs.OfType<AdditionalCost>().Any(c => c.CostType == AdditionalCostType.Tap)
-            && !ability.Costs.OfType<ManaCostCost>().Any(m => m.Cost.CheapestTotal > 0);
-        var times = repeatable
-            ? eligible.Count(p => !(p.IsAttacking() && !p.IsBlocked())) / cost.SacrificeCount
-            : 1;
+        if (concrete.Definition is ActivatedAbilityDef { Effect: var effect } && TurnChangeRows.Of(effect) is { } change)
+            return TurnChangeGain(change, source, self, players, payment, out aim);
+
         var described = string.Join(" ", concrete.Effects.Select(e => e.Description));
         var line = PrintedEffect(source, (cost as ICost)?.Description ?? (cost as IAdditionalCost)?.Description);
-        return Read(line ?? described, source, self, players, fodder, times)
-            ?? (line is null ? null : Read(described, source, self, players, fodder, times));
+        return Read(line ?? described, source, self, players, payment, out aim)
+            ?? (line is null ? null : Read(described, source, self, players, payment, out aim));
     }
 
     /// <summary>What the spell <paramref name="card"/> buys, its sacrifice sentence aside.</summary>
-    public static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder)
+    public static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder) =>
+        OfSpell(card, self, players, fodder, out _);
+
+    internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
     {
         var text = string.Join(" ", SacrificeSituation.OracleOf(card)
             .Split('\n', '.')
@@ -111,7 +141,7 @@ public static class SacrificeGain
                 && !s.Contains("rather than pay", StringComparison.OrdinalIgnoreCase)
                 && !s.Contains("Flashback", StringComparison.OrdinalIgnoreCase))
             .Select(s => s.Trim() + "."));
-        return Read(text, card, self, players, fodder, times: 1);
+        return Read(text, card, self, players, new Payment([fodder], 1, 1), out aim);
     }
 
     // CR 602.1a — the effect of the printed "[Cost]: [Effect]" line whose cost sacrifices what this one does.
@@ -134,8 +164,11 @@ public static class SacrificeGain
     }
 
     private static int? Read(string effect, ICard source, Player self, IReadOnlyList<Player> players,
-        Permanent fodder, int times)
+        Payment payment, out object? aim)
     {
+        var fodder = payment.Fodder;
+        object? target = null;
+        aim = null;
         var text = string.IsNullOrEmpty(source.Name)
             ? effect
             : effect.Replace("on " + source.Name, "on ~", StringComparison.OrdinalIgnoreCase);
@@ -149,50 +182,73 @@ public static class SacrificeGain
             total = points >= Win || total >= Win ? Win : total + points;
         }
 
-        int BestKill(int amount) => board
-            // CR 613.1d: what is a creature now (an animated land too), at its current toughness.
-            .Where(c => c.IsEffectivelyCreature() && c.GetEffectiveToughness() - c.MarkedDamage <= amount)
-            .Select(c => SacrificeTradePolicy.Value(c))
-            .DefaultIfEmpty(0)
-            .Max();
+        int Best(IEnumerable<Permanent> targets) =>
+            (target = targets.Where(p => Targetability.CanTarget(p, self, source)).MaxBy(p => SacrificeTradePolicy.Value(p))) is { } best
+                ? SacrificeTradePolicy.Value(best)
+                : 0;
+        int BestShrink(int amount) => Best(board.Where(c => ShrinksToDeath(c, amount)));
+        // CR 613.1d: what is a creature now (an animated land too), at its current toughness.
+        int BestDamage(int amount) => Best(board.Where(c => c.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(c)
+            && c.GetEffectiveToughness() - c.MarkedDamage <= amount));
+        // The uses it takes to bring the opponent down, against those it has; public information only.
+        bool Falls(Player o, int n, bool damage, bool targets) =>
+            n > 0 && o.LifeTotal <= (long)n * payment.Times
+            && !(targets && !Targetability.CanTarget(o, self, source))
+            && !(damage && (Lessened(source, n, o, combat: false) || Lessened(source, o.LifeTotal, o, combat: false)));
 
         if (Draw.Match(text) is { Success: true } d)
-            Add(CreatureSacrificeActivationPolicy.PointsPerCard * Count(d.Groups[1].Value));
-        if (MinusCounter.IsMatch(text)) Add(BestKill(1));
+        {
+            // CR 704.5b: a draw from an empty library loses the game.
+            var cards = Count(d.Groups[1].Value);
+            if (cards > self.Zones.Library.Count && !text.Contains("target player draws", StringComparison.OrdinalIgnoreCase))
+                return int.MinValue;
+            Add(CreatureSacrificeActivationPolicy.PointsPerCard * cards);
+        }
+        if (MinusCounter.IsMatch(text)) Add(BestShrink(1));
+        if (TargetShrink.Match(text) is { Success: true } shrink) Add(BestShrink(Count(shrink.Groups["t"].Value)));
         if (DamageAny.Match(text) is { Success: true } dmg)
         {
             var n = Count(dmg.Groups[1].Value);
             var toPlayer = dmg.Groups[2].Value.Contains("any", StringComparison.OrdinalIgnoreCase)
                 || dmg.Groups[2].Value.Contains("player", StringComparison.OrdinalIgnoreCase);
-            Add(toPlayer && opponents.Any(o => o.LifeTotal <= n * times)
-                ? Win
-                : Math.Max(BestKill(n), toPlayer ? n : 0));
+            var toCreature = !dmg.Groups[2].Value.Contains("player", StringComparison.OrdinalIgnoreCase);
+            var finished = toPlayer
+                ? opponents.Where(o => Falls(o, n, damage: true, targets: true) && EndsWell(o, opponents, self)).MinBy(o => o.LifeTotal)
+                : null;
+            var kill = finished is null && toCreature ? BestDamage(n) : 0;
+            var face = toPlayer && opponents.Any(o => Targetability.CanTarget(o, self, source)) ? n : 0;
+            Add(finished is not null ? Win : Math.Max(kill, face));
+            // Damage to a player goes to the one the bot would choose.
+            target = finished ?? (kill > face ? target : null);
         }
         if (DamageOpponents.Match(text) is { Success: true } all)
         {
             var n = Count(all.Groups[1].Value);
-            Add(opponents.All(o => o.LifeTotal <= n * times) ? Win : n * opponents.Count);
+            Add(opponents.All(o => Falls(o, n, damage: true, targets: false)) ? Win : n * opponents.Count);
         }
         if (LoseLife.Match(text) is { Success: true } lose)
         {
             var n = Count(lose.Groups[2].Value);
             var every = lose.Groups[1].Success;
-            var kills = every
-                ? opponents.All(o => o.LifeTotal <= n * times)
-                : opponents.Any(o => o.LifeTotal <= n * times);
+            var finished = every ? null : opponents
+                .Where(o => Falls(o, n, damage: false, targets: true) && EndsWell(o, opponents, self)).MinBy(o => o.LifeTotal);
+            var kills = every ? opponents.All(o => Falls(o, n, damage: false, targets: false)) : finished is not null;
+            target ??= finished;
             Add(kills ? Win : every ? n * opponents.Count : n);
         }
         if (Edict.IsMatch(text) && !text.Contains("you sacrifice", StringComparison.OrdinalIgnoreCase))
             Add(board.Where(c => c.IsEffectivelyCreature()).Select(c => SacrificeTradePolicy.Value(c)).DefaultIfEmpty(0).Min());
         // Only an opponent's permanent is worth removing: with none, nothing is bought.
         if (Remove.Match(text) is { Success: true } remove)
-            Add(board.Where(c => IsOfKind(c, remove.Groups[1].Value)).Select(c => SacrificeTradePolicy.Value(c))
-                .DefaultIfEmpty(0).Max());
+            Add(Best(board.Where(c => IsOfKind(c, remove.Groups["what"].Value)
+                && !(CombatAbilities.HasIndestructible(c)
+                    && remove.Groups["how"].Value.Equals("destroy", StringComparison.OrdinalIgnoreCase)))));
         if (Reanimate.Match(text) is { Success: true } back)
             Add(back.Groups["what"].Value.Contains(source.Name ?? "~", StringComparison.OrdinalIgnoreCase)
                 || back.Groups["what"].Value.Contains("this card", StringComparison.OrdinalIgnoreCase)
                 ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(source)
-                : self.Zones.Graveyard.GetCards().Where(c => !ReferenceEquals(c, source))
+                : self.Zones.Graveyard.GetCards()
+                    .Where(c => !ReferenceEquals(c, source) && IsCardOfKind(c, back.Groups["what"].Value))
                     .Select(SacrificeTradePolicy.CardValue).DefaultIfEmpty(0).Max());
         if (SelfCounter.Match(text) is { Success: true } own)
             Add(ReferenceEquals(source, fodder) ? 0 : CreatureSacrificeActivationPolicy.CounterBonus * Count(own.Groups["n"].Value));
@@ -211,16 +267,16 @@ public static class SacrificeGain
         }
         var thrown = Math.Max(0, fodder.GetEffectivePower());
         if (PowerToOpponents.IsMatch(text))
-            Add(opponents.All(o => o.LifeTotal <= thrown) ? Win : thrown * opponents.Count);
+            Add(opponents.All(o => Falls(o, thrown, damage: true, targets: false)) ? Win : thrown * opponents.Count);
         if (DrawPower.IsMatch(text)) Add(CreatureSacrificeActivationPolicy.PointsPerCard * thrown);
         var pump = Pump.Match(text);
         if (pump.Success)
-            Add(PumpGain(source, text, self, Count(pump.Groups["p"].Value), Count(pump.Groups["t"].Value), times));
+            Add(PumpGain(Helped(source, self, text.TrimStart().StartsWith("target", StringComparison.OrdinalIgnoreCase)),
+                together: false, Count(pump.Groups["p"].Value), Count(pump.Groups["t"].Value),
+                text.Contains("gains trample", StringComparison.OrdinalIgnoreCase), self, opponents, payment, out target));
         if (Keyword.IsMatch(text) && !pump.Success) Add(0);
-        if (Protect.IsMatch(text))
-            Add(source is Permanent saved && !ReferenceEquals(saved, fodder) && SacrificeSituation.IsDoomed(saved)
-                ? SacrificeTradePolicy.GiveUpValue(saved)
-                : 0);
+        if (Protect.Match(text) is { Success: true } protect)
+            Add(Kept(source, fodder, protect.Groups[1].Value));
         if (Tokens.Match(text) is { Success: true } made)
             Add(Count(made.Groups[1].Value) * (Count(made.Groups[2].Value) + Count(made.Groups[3].Value)));
         if (ResourceToken.Match(text) is { Success: true } resource)
@@ -238,7 +294,10 @@ public static class SacrificeGain
             Add(self.Game?.Combat is { BlockersDeclared: false } fight && fight.AttackingCreatures().Count > 0
                 ? CreatureSacrificeActivationPolicy.PointsPerCard
                 : 0);
-        if (ExileGraveyards.IsMatch(text)) Add(CreatureSacrificeActivationPolicy.PointsPerCard * 2);
+        // A point for each card an opponent could still use, two cards' worth at most.
+        if (ExileGraveyards.IsMatch(text))
+            Add(Math.Min(CreatureSacrificeActivationPolicy.PointsPerCard * 2, opponents.Sum(o => o.Zones.Graveyard.Count)));
+        aim = target;
         return read ? total : null;
     }
 
@@ -251,53 +310,165 @@ public static class SacrificeGain
                 .DefaultIfEmpty(0)
                 .Max();
 
-    /// <summary>
-    /// A pump or a granted keyword until end of turn is worth only what it changes in this combat, once blocks
-    /// are known (CR 509): damage that gets through (winning when it is enough), a creature it then kills, or one
-    /// it then keeps. Outside that it buys nothing.
-    /// </summary>
-    private static int PumpGain(ICard source, string text, Player self, int power, int toughness, int times)
+    /// <summary>Whether <paramref name="falling"/> leaving the game is worth everything: it is the last opponent, or
+    /// none of the others can then kill <paramref name="self"/> with the board they have.</summary>
+    private static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
+        opponents.All(o => ReferenceEquals(o, falling) || !OpponentThreat.CanWinSoon(self, o));
+
+    private static bool ShrinksToDeath(Permanent creature, int amount) =>
+        creature.IsEffectivelyCreature() && (creature.GetEffectiveToughness() <= amount // CR 704.5f
+            || !CombatAbilities.HasIndestructible(creature)
+                && creature.GetEffectiveToughness() - creature.MarkedDamage <= amount);
+
+    /// <summary>What a keyword the source gains keeps: the source, when that stops what is taking it.</summary>
+    private static int Kept(ICard source, Permanent fodder, string keyword) =>
+        source is Permanent saved && !ReferenceEquals(saved, fodder) && SacrificeSituation.SavedBy(saved, keyword)
+            ? SacrificeTradePolicy.GiveUpValue(saved)
+            : 0;
+
+    private static List<Permanent> Helped(ICard source, Player self, bool anyOfThem) =>
+        !anyOfThem && source is Permanent itself && itself.IsEffectivelyCreature()
+            ? [itself]
+            : self.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Where(p => self.Game?.Combat?.IsAttackingOrBlocking(p) == true && Targetability.CanTarget(p, self, source))
+                .ToList();
+
+    /// <summary>A power, toughness or keyword change until end of turn, from its definition: a shrink buys the
+    /// creatures it kills, a keyword what it saves, and a pump what <see cref="PumpGain"/> says.</summary>
+    private static int TurnChangeGain(TurnChange change, ICard source, Player self, IReadOnlyList<Player> players, Payment payment, out object? aim)
     {
-        if (self.Game?.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat) return 0;
-        var mine = !text.TrimStart().StartsWith("target", StringComparison.OrdinalIgnoreCase)
-            && source is Permanent itself && itself.IsEffectivelyCreature()
-            ? new List<Permanent> { itself }
-            : self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => combat.IsAttackingOrBlocking(p)).ToList();
-
-        var best = 0;
-        foreach (var creature in mine)
+        aim = null;
+        var opponents = players.Where(p => !ReferenceEquals(p, self) && !p.HasLost).ToList();
+        if (change.Toughness < 0)
         {
-            if (!combat.IsAttackingOrBlocking(creature)) continue;
-            var now = Math.Max(0, creature.GetEffectivePower());
-            var against = SacrificeSituation.Fighting(combat, creature);
-            if (combat.IsAttacking(creature) && !combat.IsBlocked(creature))
-            {
-                if (combat.DefenderOf(creature) is Player defender)
-                {
-                    var through = combat.AttackingCreatures(defender)
-                        .Where(a => !combat.IsBlocked(a))
-                        .Sum(a => Math.Max(0, a.GetEffectivePower()));
-                    if (through < defender.LifeTotal && through + power * times >= defender.LifeTotal) return Win;
-                    if (through < defender.LifeTotal) best = Math.Max(best, power);
-                }
-                continue;
-            }
+            var dead = players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+                .Where(p => !payment.Takes(p, 1) && ShrinksToDeath(p, -change.Toughness)
+                    && (change.Who is Affected.Each each ? each.Includes(p, self) : Targetability.CanTarget(p, self, source)))
+                .ToLookup(p => ReferenceEquals(p.Controller, self));
+            if (change.Who is not Affected.Target)
+                return dead[false].Sum(p => SacrificeTradePolicy.Value(p)) - dead[true].Sum(p => SacrificeTradePolicy.Value(p));
+            aim = dead[false].MaxBy(p => SacrificeTradePolicy.Value(p));
+            return aim is null ? 0 : SacrificeTradePolicy.Value(aim);
+        }
 
+        var helped = change.Who switch
+        {
+            Affected.ThisObject => Helped(source, self, anyOfThem: false),
+            Affected.Each each => self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => each.Includes(p, self)).ToList(),
+            _ => Helped(source, self, anyOfThem: true),
+        };
+        var saved = change.Who is Affected.ThisObject
+            ? change.Keywords.Select(k => Kept(source, payment.Fodder, k)).DefaultIfEmpty(0).Max()
+            : 0;
+        return Math.Max(saved, PumpGain(helped, change.Who is Affected.Each, change.Power, change.Toughness,
+            change.Keywords.Contains("Trample"), self, opponents, payment, out aim));
+    }
+
+    /// <summary>
+    /// A pump until end of turn is worth only what it changes in this combat, once blocks are known (CR 509):
+    /// damage that gets through, a creature it then kills, or one it then keeps, for the one use a bot makes of it
+    /// in a turn; or the game, when as many uses as can be paid for make the attack lethal. What is given up along
+    /// the way neither attacks nor is helped. Outside combat it buys nothing.
+    /// </summary>
+    private static int PumpGain(IReadOnlyList<Permanent> helped, bool together, int power, int toughness, bool tramples,
+        Player self, IReadOnlyList<Player> opponents, Payment payment, out object? aim)
+    {
+        aim = null;
+        if (self.Game?.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat) return 0;
+        var best = 0;
+        object? bestAim = null;
+        void Consider(int points, Permanent creature)
+        {
+            if (points <= best) return;
+            (best, bestAim) = (points, creature);
+        }
+
+        foreach (var creature in helped)
+        {
+            if (!combat.IsAttackingOrBlocking(creature) || payment.Takes(creature, 1)) continue;
+            if (combat.IsAttacking(creature) && combat.DefenderOf(creature) is Player defender && power > 0
+                && (!combat.IsBlocked(creature) || tramples || CombatAbilities.HasTrample(creature)))
+            {
+                if (Through(combat, defender, null, 0, false, payment, 0).Kills(defender)) continue;
+                if (EndsWell(defender, opponents, self))
+                    for (var uses = 1; uses <= payment.Times && !payment.Takes(creature, uses); uses++)
+                        if (Through(combat, defender, together ? helped : [creature], power * uses, tramples, payment, uses).Kills(defender))
+                        {
+                            aim = creature;
+                            return Win;
+                        }
+                if (!combat.IsBlocked(creature)) Consider(power, creature);
+            }
+            if (combat.IsAttacking(creature) && !combat.IsBlocked(creature)) continue;
+
+            var against = SacrificeSituation.Fighting(combat, creature);
             foreach (var other in against)
             {
                 var needed = other.GetEffectiveToughness() - other.MarkedDamage;
-                if (now < needed && now + power * times >= needed)
-                    best = Math.Max(best, SacrificeTradePolicy.Value(other));
+                var now = SacrificeSituation.Fighting(combat, other).Where(f => !payment.Takes(f, 1)).Sum(f => f.CombatDamagePower());
+                if (now < needed && now + power >= needed && !CombatAbilities.HasIndestructible(other))
+                    Consider(SacrificeTradePolicy.Value(other), creature);
             }
-            var incoming = against.Sum(a => Math.Max(0, a.GetEffectivePower()));
+            var incoming = against.Sum(a => a.CombatDamagePower());
             var left = creature.GetEffectiveToughness() - creature.MarkedDamage;
-            if (incoming >= left && incoming < left + toughness * times)
-                best = Math.Max(best, SacrificeTradePolicy.GiveUpValue(creature));
+            if (incoming >= left && incoming < left + toughness && !CombatAbilities.HasIndestructible(creature))
+                Consider(SacrificeTradePolicy.GiveUpValue(creature), creature);
         }
+        aim = bestAim;
         return best;
     }
 
-    private static bool IsOfKind(Permanent p, string kinds)
+    /// <summary>What this attack does to <paramref name="defender"/> after <paramref name="uses"/> uses, with
+    /// <paramref name="helped"/> that much stronger: life or poison (CR 702.90b), what a trampler has left after its
+    /// blockers (CR 702.19b), nothing for damage an effect everyone sees prevents or lowers.</summary>
+    private static OpponentThreat.Harm Through(CombatState combat, Player defender, IReadOnlyList<Permanent>? helped, int more,
+        bool tramples, Payment payment, int uses)
+    {
+        var harm = new OpponentThreat.Harm();
+        Permanent? last = null;
+        foreach (var attacker in combat.AttackingCreatures(defender))
+        {
+            if (payment.Takes(attacker, uses) || !ReferenceEquals(combat.DefenderOf(attacker), defender)) continue;
+            var pumped = helped?.Contains(attacker) == true;
+            var dealt = attacker.CombatDamagePower() + (pumped ? more : 0);
+            if (!combat.IsBlocked(attacker))
+            {
+                if (CombatAbilities.HasDoubleStrike(attacker)) dealt *= 2;
+            }
+            else if (pumped && tramples || CombatAbilities.HasTrample(attacker))
+                dealt -= combat.BlockersOf(attacker).Sum(b => Math.Max(0, b.GetEffectiveToughness() - b.MarkedDamage));
+            else continue;
+            if (dealt <= 0 || Lessened(attacker, dealt, defender, combat: true)) continue;
+            harm += OpponentThreat.HarmOf(attacker, dealt);
+            last = attacker;
+        }
+        return last is not null && harm.TakesTheLastLife(defender) && Lessened(last, harm.Life, defender, combat: true)
+            ? harm with { Life = 0 }
+            : harm;
+    }
+
+    // One hit, and all of it at once: "damage that would bring your life below 1" shows only in the last.
+    private static bool Lessened(object source, int amount, Player to, bool combat) =>
+        to.Game?.Services.Replacements.Lessens(
+            new DamageIntent(source, amount, TargetPlayer: to) { IsCombatDamage = combat }) == true;
+
+    /// <summary>Whether a card in a graveyard is of the kind the words name; none for words not read.</summary>
+    private static bool IsCardOfKind(ICard card, string kinds)
+    {
+        if (ManaValueAtMost.Match(kinds) is { Success: true } most
+            && SacrificeTradePolicy.CardValue(card) > 2 * Count(most.Groups[1].Value)) return false;
+        bool Named(string word) => kinds.Contains(word, StringComparison.OrdinalIgnoreCase);
+        // CR 700.6
+        if (Named("historic"))
+            return card.HasType(CardType.Artifact) || card.HasSupertype(CardSupertype.Legendary) || card.HasSubtype(CardSubtype.Saga);
+        var types = Enum.GetValues<CardType>().Where(t => Named(t.ToString())).ToList();
+        return types.Count > 0 ? types.Any(card.HasType)
+            : kinds.EndsWith("target card", StringComparison.OrdinalIgnoreCase)
+                || Named("permanent card") && !card.HasType(CardType.Instant) && !card.HasType(CardType.Sorcery);
+    }
+
+    /// <summary>Whether <paramref name="p"/> is of the kind a target or group names ("creature or planeswalker").</summary>
+    internal static bool IsOfKind(Permanent p, string kinds)
     {
         var land = CurrentTypes.HasType(p, CardType.Land);
         if (kinds.Contains("nonland", StringComparison.OrdinalIgnoreCase) && land) return false;

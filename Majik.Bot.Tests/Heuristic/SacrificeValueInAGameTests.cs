@@ -249,4 +249,116 @@ public sealed class SacrificeValueInAGameTests
         StillThere(titan);
         new[] { game.Bob }.Concat(game.Players.Skip(2)).Sum(o => 20 - o.LifeTotal).Should().BeGreaterThan(0);
     }
+
+    // ── Boards that were judged wrong in review ────────────────────────
+
+    [Theory]
+    [InlineData("Phyrexian Plaguelord")]
+    [InlineData("Goblin Bombardment")]
+    public async Task WhatIsPaidForIsWhatIsHit(string outlet)
+    {
+        foreach (var (bot, seats) in new[] { ("heuristic", 2), ("heuristic", 4), ("engine", 2), ("engine", 4) })
+        {
+            using var game = Game(seats);
+            Put(game, outlet);
+            var memnite = Put(game, "Memnite");
+            // Worth more than the Memnite and in reach; the Titan is a bigger threat and is not.
+            var sorcerer = Put(game, "Prodigal Sorcerer", game.Bob);
+            var titan = Put(game, "Primeval Titan", game.Bob);
+
+            await Turn(game, bot);
+
+            memnite.Zone.Should().Be(ZoneType.Graveyard, $"{bot} at {seats}");
+            sorcerer.Zone.Should().Be(ZoneType.Graveyard, $"{bot} at {seats}: the sacrifice was judged by this creature");
+            StillThere(titan);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task LandsAloneAreNotFodder(string bot, int seats)
+    {
+        using var game = Game(seats);
+        Put(game, "Zuran Orb");
+        Put(game, "Akki Avalanchers");
+        Card[] lands = [Put(game, "Mountain"), Put(game, "Mountain"), Put(game, "Wastes")];
+
+        await Turn(game, bot);
+
+        StillThere(lands);
+    }
+
+    // The engine's plain bot attacks with the Ornithopter first, so it is no blocker by then.
+    [Theory]
+    [InlineData("heuristic", 2)]
+    [InlineData("heuristic", 4)]
+    [InlineData("mcts", 2)]
+    public async Task TheOnlyBlockerAgainstLethal_IsNotTurnedIntoCards(string bot, int seats)
+    {
+        using var game = Game(seats);
+        game.Alice.LoseLife(15);
+        var thopter = Put(game, "Ornithopter");
+        Put(game, "Swamp");
+        Put(game, "Colossal Dreadmaw", game.Bob);
+        var rites = Put(game, "Village Rites", zone: ZoneType.Hand);
+
+        await Turn(game, bot);
+
+        StillThere(thopter);
+        rites.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [MemberData(nameof(Client))]
+    public async Task ABorrowedCreature_AttacksAndIsThenGivenUp(string bot, int seats)
+    {
+        using var game = Game(seats);
+        Put(game, "Viscera Seer");
+        var memnite = Put(game, "Memnite");
+        var giant = (Permanent)Put(game, "Hill Giant", game.Bob);
+        game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.GainUntilEndOfTurn(giant, game.Alice));
+        giant.ClearSummoningSickness();
+
+        await Turn(game, bot);
+
+        giant.Zone.Should().Be(ZoneType.Graveyard, "it would only have gone back");
+        StillThere(memnite);
+        game.Players.Skip(1).Sum(o => 20 - o.LifeTotal).Should().BeGreaterThanOrEqualTo(3, "it attacked first");
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task TokensAndArtifactsAreKept_WhenNothingIsBought(string bot, int seats)
+    {
+        using var game = Game(seats);
+        Put(game, "Viscera Seer");
+        Put(game, "Nantuko Husk");
+        Put(game, "Ravenous Intruder");
+        var board = new List<Card> { Put(game, "Mind Stone"), Put(game, "Ornithopter") };
+        for (var i = 0; i < 4; i++)
+            board.Add(game.Place(game.Alice, Majik.Core.Tokens.TokenFactory.CreateClue(game.Alice)));
+
+        await Turn(game, bot);
+
+        StillThere([.. board]);
+    }
+
+    [Theory]
+    [InlineData("heuristic", 2)]
+    [InlineData("heuristic", 4)]
+    [InlineData("engine", 2)]
+    public async Task ACommander_IsNotFodderForASmallGain(string bot, int seats)
+    {
+        var deck = Enumerable.Repeat("Swamp", 8).ToArray();
+        using var game = new TestGame(new TestSeat(Deck: deck, Commanders: ["Samwise Gamgee"]), new TestSeat(Commanders: ["Samwise Gamgee"]),
+            seats == 4 ? new TestSeat(Commanders: ["Samwise Gamgee"]) : null, format: Majik.Core.Rules.GameFormat.Commander,
+            dave: seats == 4 ? new TestSeat(Commanders: ["Samwise Gamgee"]) : null);
+        var commander = game.Place(game.Alice, game.CommandersOf(game.Alice)[0]);
+        Put(game, "Viscera Seer");
+        Put(game, "Carrion Feeder");
+
+        await Turn(game, bot);
+
+        StillThere(commander);
+    }
 }

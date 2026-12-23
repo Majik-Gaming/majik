@@ -21,6 +21,8 @@ namespace Majik.Core.Players.Agents;
 ///   <item>the life paid (1 point a life), never paid below <see cref="LifeFloor"/>;</item>
 ///   <item>what it buys (<see cref="SacrificeGain"/>), <see cref="SacrificeGain.Win"/> when it wins.</item>
 /// </list>
+/// Nothing but a win is bought with the blocker that keeps the bot alive
+/// (<see cref="SacrificeSituation.OpensALethalAttack"/>).
 /// An effect that cannot be read is worth <see cref="UnreadGain"/>, so only what is nearly free pays for it.
 /// </summary>
 public static class CreatureSacrificeActivationPolicy
@@ -105,11 +107,37 @@ public static class CreatureSacrificeActivationPolicy
         };
     }
 
+    /// <summary>What the bot must target for <paramref name="action"/> to buy what it was judged by (the creature it
+    /// kills or pumps, the opponent it finishes); null when nothing is sacrificed for it or the target does not matter.
+    /// </summary>
+    public static object? AimOf(PriorityAction? action, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        object? aim = null;
+        if (action is PriorityAction.ActivateAbility a) Trade(a.Ability, ctx.Self, ctx.AllPlayers, out aim);
+        if (action is PriorityAction.CastSpell c) NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx, out aim);
+        return aim;
+    }
+
+    /// <summary>Takes <paramref name="aim"/> for <paramref name="request"/> when it asks for one target and
+    /// <paramref name="aim"/> is a legal one.</summary>
+    public static bool TryAim(TargetRequest request, GameContext ctx, object? aim, out IReadOnlyList<object> targets)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        targets = aim is null ? [] : [aim];
+        return aim is not null && request.MinTargets <= 1 && request.MaxTargets >= 1
+            && Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true).Contains(aim);
+    }
+
     /// <summary>The net worth of casting <paramref name="card"/> for a cost that sacrifices chosen permanents,
     /// or null when it has none (or may be paid another way instead: discard, mana).</summary>
     public static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
-        GameContext ctx)
+        GameContext ctx) => NetCast(card, alternative, offered, ctx, out _);
+
+    private static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
+        GameContext ctx, out object? aim)
     {
+        aim = null;
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(ctx);
         var self = ctx.Self;
@@ -145,8 +173,11 @@ public static class CreatureSacrificeActivationPolicy
                     Give(printed.Eligible(i, card, self).OfType<Permanent>(), printed.Spec.Parts[i].Count);
 
         if (given is not { Count: > 0 }) return null;
-        var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0]) ?? UnreadGain;
-        return gain == int.MinValue ? gain : gain - cost;
+        var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0], out aim) ?? UnreadGain;
+        return gain == int.MinValue
+            || gain < SacrificeGain.Win && SacrificeSituation.OpensALethalAttack(self, ctx.AllPlayers, given)
+            ? int.MinValue
+            : gain - cost;
     }
 
     private static string? PrintedOracle(ICard card) => string.IsNullOrEmpty(card.Name)
@@ -154,21 +185,31 @@ public static class CreatureSacrificeActivationPolicy
         : CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText;
 
     // (the gain of the sacrifice when the effect cannot be read, the net when it can)
-    private static (int Unread, int? Net)? Trade(IActivatedAbility ability, Player self, IReadOnlyList<Player> players)
+    private static (int Unread, int? Net)? Trade(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
+        Trade(ability, self, players, out _);
+
+    private static (int Unread, int? Net)? Trade(IActivatedAbility ability, Player self, IReadOnlyList<Player> players,
+        out object? aim)
     {
+        aim = null;
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(players);
         if (CreatureCost(ability, self) is not { } cost) return null;
         var eligible = SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source);
-        var given = 0;
-        for (var i = 0; i < cost.SacrificeCount; i++) given += SacrificeTradePolicy.CostOfGivingUp(eligible[i]);
+        // Every cost of the kind is paid ("Sacrifice three Foods" is three of them), each with something else.
+        var gives = eligible.Take(cost.SacrificeCount).ToList();
+        foreach (var other in ability.Costs.OfType<ISacrificeChoiceCost>().Where(c => !ReferenceEquals(c, cost)))
+            gives.AddRange(SacrificeTradePolicy.LeastValuableFirst(other.EligiblePermanents(self).Except(gives), ability.Source)
+                .Take(other.SacrificeCount));
+        var given = gives.Sum(SacrificeTradePolicy.CostOfGivingUp);
         var life = ability.Costs.OfType<AdditionalCost>()
             .Where(c => c.CostType == AdditionalCostType.PayLife)
             .Sum(c => LifeOf(c.Description));
         var floored = life > 0 && self.LifeTotal - life < LifeFloor;
-        var gain = SacrificeGain.OfAbility(ability, cost, self, players, eligible);
-        if (gain == int.MinValue || (floored && gain is not >= SacrificeGain.Win))
+        var gain = SacrificeGain.OfAbility(ability, cost, self, players, eligible, out aim);
+        if (gain == int.MinValue || (gain is not >= SacrificeGain.Win
+                && (floored || SacrificeSituation.OpensALethalAttack(self, players, gives))))
             return (int.MinValue, int.MinValue);
         return (UnreadGain - life - given, gain - life - given);
     }

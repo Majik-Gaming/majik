@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.Players.Agents;
 
 /// <summary>
-/// The class: every implemented activated ability or spell whose cost sacrifices permanents the player chooses,
+/// The class: every playable activated ability or spell whose cost sacrifices permanents the player chooses,
 /// of any kind, is weighed by <see cref="CreatureSacrificeActivationPolicy"/>: what it gives up against what it
 /// buys (<see cref="SacrificeGain"/>). One whose effect is not read counts
 /// <see cref="CreatureSacrificeActivationPolicy.UnreadGain"/>, and is listed here. The list is shrink-only.
@@ -32,8 +32,10 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
     {
         var repo = new EmbeddedCardRepository();
         var found = new List<(string, bool)>();
-        foreach (var entity in repo.Search(q: null, implementedOnly: true, limit: 100_000))
+        foreach (var entity in repo.Search(q: null, implementedOnly: false, limit: 100_000))
         {
+            // Playable: with a factory, or bound from its text and proved by its record.
+            if (!entity.IsImplemented && CardImplementation.RefusalOf(entity.Name) is not null) continue;
             if (entity.OracleText?.Contains("acrifice", StringComparison.Ordinal) != true) continue;
             using var game = new TestGame();
             var alice = game.Alice;
@@ -69,8 +71,8 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
     {
         var sacrifices = Sacrifices();
         sacrifices.Select(x => x.Card).Should().Contain(
-            ["Yawgmoth, Thran Physician", "Goblin Bombardment", "Atog", "Arcbound Ravager", "Village Rites"]);
-        sacrifices.Count.Should().BeGreaterThan(70);
+            ["Yawgmoth, Thran Physician", "Goblin Bombardment", "Atog", "Arcbound Ravager", "Village Rites", "Plagued Rusalka", "Bog Naughty"]);
+        sacrifices.Count.Should().BeGreaterThan(130);
 
         var notJudged = sacrifices
             .Where(x => !x.Judged)

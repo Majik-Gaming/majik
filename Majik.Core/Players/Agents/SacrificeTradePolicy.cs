@@ -58,17 +58,21 @@ public static class SacrificeTradePolicy
     /// sees this order.
     /// </summary>
     public static List<T> LeastValuableFirst<T>(IEnumerable<T> eligible, object? source = null) where T : Permanent =>
+        // The stack and the combat are read once for each.
         eligible
-            .OrderBy(p => ReferenceEquals(p, source) && !SacrificeSituation.IsDoomed(p))
-            .ThenBy(p => !SacrificeSituation.IsDoomed(p))
+            .Select(p => (Permanent: p, Doomed: SacrificeSituation.IsDoomed(p)))
+            .Select(x => (x.Permanent, x.Doomed, Cost: CostOfGivingUp(x.Permanent, x.Doomed)))
+            .OrderBy(x => ReferenceEquals(x.Permanent, source) && !x.Doomed)
+            .ThenBy(x => !x.Doomed)
             // #4145 — a creature that comes back (undying, persist) costs
             // nothing to give up, so it goes first.
-            .ThenBy(p => !CreatureSacrificeActivationPolicy.ReturnsWhenItDies(p))
-            .ThenBy(IsManaSourceOrEngine)
-            .ThenBy(p => !p.IsToken && CurrentTypes.HasType(p, CardType.Creature))
-            .ThenBy(CostOfGivingUp)
-            .ThenBy(p => !p.IsToken)
-            .ThenBy(p => CurrentTypes.HasType(p, CardType.Creature))
+            .ThenBy(x => !CreatureSacrificeActivationPolicy.ReturnsWhenItDies(x.Permanent))
+            .ThenBy(x => IsManaSourceOrEngine(x.Permanent))
+            .ThenBy(x => !x.Permanent.IsToken && CurrentTypes.HasType(x.Permanent, CardType.Creature))
+            .ThenBy(x => x.Cost)
+            .ThenBy(x => !x.Permanent.IsToken)
+            .ThenBy(x => CurrentTypes.HasType(x.Permanent, CardType.Creature))
+            .Select(x => x.Permanent)
             .ToList();
 
     /// <summary>What giving up <paramref name="permanent"/> costs now: nothing when it is leaving anyway
@@ -77,7 +81,12 @@ public static class SacrificeTradePolicy
     public static int CostOfGivingUp(Permanent permanent)
     {
         ArgumentNullException.ThrowIfNull(permanent);
-        if (SacrificeSituation.IsDoomed(permanent)) return 0;
+        return CostOfGivingUp(permanent, SacrificeSituation.IsDoomed(permanent));
+    }
+
+    private static int CostOfGivingUp(Permanent permanent, bool doomed)
+    {
+        if (doomed) return 0;
         return CreatureSacrificeActivationPolicy.ReturnsWhenItDies(permanent)
             ? -CreatureSacrificeActivationPolicy.CounterBonus
             : GiveUpValue(permanent) + SacrificeSituation.CombatWorth(permanent);

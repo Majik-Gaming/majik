@@ -44,8 +44,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     // infinite-activation loops in the priority pump.
     private readonly HashSet<Guid> _abilityFiredThisTurn = new();
     private Guid? _lastAbilityProposed;
-    // The last activation proposed is a sacrifice that wins: its damage goes to the opponent it finishes.
-    private bool _finishing;
+    // What the sacrifice last proposed was judged by, until its target is asked for.
+    private object? _aim;
 
     /// <summary>#3699 — the permanents the costs of the ability this bot last
     /// proposed will sacrifice. Its targets are chosen before those costs are
@@ -94,7 +94,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     {
         UpdateFailureMemos(ctx);
         _sacrificedByActivation = Array.Empty<Permanent>();
-        _finishing = false;
+        _aim = null;
 
         // Sorcery window: own main phase, empty stack. Instant window: any
         // other priority opportunity worth reacting to. Outside both → pass.
@@ -117,6 +117,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
+            _aim = CreatureSacrificeActivationPolicy.AimOf(castAction, ctx);
             return Task.FromResult<PriorityAction>(castAction);
         }
 
@@ -127,9 +128,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             _lastAbilityProposed = fired.Id;
             _sacrificedByActivation = TargetPoolDefaults.SacrificedByCosts(fired);
-            _finishing = CreatureSacrificeActivationPolicy.Wins(fired, ctx.Self, ctx.AllPlayers);
-            return Task.FromResult<PriorityAction>(
-                new PriorityAction.ActivateAbility(fired, Array.Empty<object>()));
+            var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
+            _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx);
+            return Task.FromResult<PriorityAction>(activation);
         }
 
         return Task.FromResult(PriorityAction.Pass);
@@ -705,6 +706,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         request = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
+        if (CreatureSacrificeActivationPolicy.TryAim(request, ctx, _aim, out var aimed))
+        {
+            _aim = null;
+            return Task.FromResult(aimed);
+        }
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a
@@ -738,12 +744,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                     }
                 }
             }
-            // A sacrifice that wins is aimed at the opponent it finishes, not at the biggest threat.
-            var ordered = _finishing
-                ? request.LegalCandidates.OrderBy(c => c is Player o && !ReferenceEquals(o, ctx.Self) && !o.HasLost
-                    ? o.LifeTotal
-                    : int.MaxValue)
-                : RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent);
+            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent);
             return Task.FromResult<IReadOnlyList<object>>(
                 ordered.Take(request.MinTargets).ToList());
         }

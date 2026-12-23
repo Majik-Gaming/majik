@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 
@@ -15,50 +16,129 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class SacrificeSituation
 {
-    private static readonly Regex Removal = Rx(@"\b(destroys?|exiles?)\s+(up to \w+ )?(another )?target\b|\breturns?\s+target\b[^.]*\bhand\b");
-    private static readonly Regex Sweeper = Rx(@"\b(destroy|exile)\s+all\s+(\w+\s+)?(creatures|permanents|nonland permanents)\b");
-    private static readonly Regex Damage = Rx(@"\bdeals?\s+(\d+)\s+damage\b");
+    private static readonly Regex Removal = Rx(@"\b(?<how>destroy|exile)s?\s+(?:up to \w+ )?(?:another )?target\s+(?<what>[^.]*)|\breturns?\s+target\s+(?<what>[^.]*)\bhand\b");
+    // Only a sweeper that says no more than the kinds it takes: a condition ("with power 4 or greater",
+    // "nonblack") is not read, so it dooms nothing.
+    private static readonly Regex Sweeper = Rx(@"\b(?<how>destroy|exile)\s+all\s+(?<what>(?:nonland permanents|permanents|(?:(?:artifacts|creatures|enchantments|lands|planeswalkers)(?:,\s*(?:and\s+)?|\s+and\s+)?)+))(?:\s+your opponents control)?\s*(?:\.|$)");
+    private static readonly Regex Damage = Rx(@"\bdeals?\s+(\d+)\s+damage\s+to\s+(?:any\s+(?:other\s+)?target|(?:up to one\s+)?target)\b");
+    private static readonly Regex Modal = Rx(@"\bchoose\s+(?:one|two|three|up to|any number)\b");
+
+    /// <summary>What is taking a permanent away.</summary>
+    [Flags]
+    internal enum Leaving
+    {
+        No = 0,
+        TargetedDestruction = 1,
+        TargetedRemoval = 2,
+        SweptToTheGraveyard = 4,
+        SweptIntoExile = 8,
+        CombatDeath = 16,
+        /// <summary>Control of it ends this turn, and it has done its attacking.</summary>
+        GoesBack = 32,
+    }
 
     private static Regex Rx(string pattern) =>
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>Whether <paramref name="permanent"/> will leave its controller however they answer: an
-    /// opponent's object on the stack destroys, exiles, bounces or deals lethal damage to it, or it dies in this
-    /// combat without taking anything with it.</summary>
-    public static bool IsDoomed(Permanent permanent)
+    /// <summary>Whether <paramref name="permanent"/> will leave its controller if nobody answers: an
+    /// opponent's object on the stack destroys, exiles, bounces or deals lethal damage to it, it dies in this
+    /// combat for nothing, or it was borrowed for the turn and has attacked. Whatever is not read (a condition, a
+    /// choice of modes) dooms nothing.</summary>
+    public static bool IsDoomed(Permanent permanent) => WhatTakes(permanent) != Leaving.No;
+
+    /// <summary>Whether <paramref name="keyword"/>, gained now, keeps a doomed <paramref name="permanent"/>.</summary>
+    internal static bool SavedBy(Permanent permanent, string keyword)
+    {
+        var taking = WhatTakes(permanent);
+        return taking != Leaving.No && keyword.ToLowerInvariant() switch
+        {
+            "indestructible" => (taking & (Leaving.TargetedRemoval | Leaving.SweptIntoExile | Leaving.GoesBack)) == 0,
+            // CR 608.2b — the target is illegal when it would resolve.
+            "hexproof" or "shroud" => (taking & ~(Leaving.TargetedDestruction | Leaving.TargetedRemoval)) == 0,
+            _ => false,
+        };
+    }
+
+    private static Leaving WhatTakes(Permanent permanent)
     {
         ArgumentNullException.ThrowIfNull(permanent);
-        if ((permanent.Controller ?? permanent.Owner) is not { Game: { } game } controller) return false;
-        var creature = permanent.IsEffectivelyCreature();
-        var left = creature ? permanent.GetEffectiveToughness() - permanent.MarkedDamage : 0;
-        var indestructible = CombatAbilities.HasKeyword(permanent, "Indestructible");
-
+        if ((permanent.Controller ?? permanent.Owner) is not { Game: { } game } controller) return Leaving.No;
+        var taking = Leaving.No;
         if (!game.Services.Stack.IsEmpty)
-        {
             foreach (var entry in game.Services.Stack.GetAll())
-            {
-                if (ReferenceEquals(entry.Controller, controller)) continue;
-                var (source, targets) = SourceAndTargets(entry);
-                if (source is null) continue;
-                var text = OracleOf(source);
-                if (creature && !indestructible && Sweeper.IsMatch(text)) return true;
-                if (!targets.Any(t => ReferenceEquals(t, permanent))) continue;
-                if (Removal.Match(text) is { Success: true } removal
-                    && !(indestructible && removal.Value.StartsWith("destroy", StringComparison.OrdinalIgnoreCase)))
-                    return true;
-                if (creature && !indestructible && Damage.Match(text) is { Success: true } damage
-                    && int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) >= left)
-                    return true;
-            }
+                if (!ReferenceEquals(entry.Controller, controller)) taking |= TakenBy(entry, permanent);
+        if (DiesInCombatForNothing(permanent, game.Combat)) taking |= Leaving.CombatDeath;
+        if (permanent.IsTapped && !ReferenceEquals(permanent.Owner, controller)
+            && game.Combat is not { CombatDamageDealt: false }
+            && game.Services.Effects.RegisteredEffects.OfType<DefinedEffect>().Any(e =>
+                e.Control is not null && e.ExpiresAtEndOfTurn && ReferenceEquals(e.SimAnchorPermanent, permanent)))
+            taking |= Leaving.GoesBack;
+        return taking;
+    }
+
+    private static Leaving TakenBy(object entry, Permanent permanent)
+    {
+        var (text, targets) = TextAndTargets(entry);
+        if (text.Length == 0 || Modal.IsMatch(text)) return Leaving.No;
+        var indestructible = CombatAbilities.HasIndestructible(permanent);
+        bool Takes(Match match, out bool destroys)
+        {
+            destroys = match.Groups["how"].Value.Equals("destroy", StringComparison.OrdinalIgnoreCase);
+            return !(destroys && indestructible) && SacrificeGain.IsOfKind(permanent, match.Groups["what"].Value);
         }
 
-        if (!creature || indestructible) return false;
-        if (game.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat) return false;
+        if (Sweeper.Match(text) is { Success: true } sweeper && Takes(sweeper, out var sweeps))
+            return sweeps ? Leaving.SweptToTheGraveyard : Leaving.SweptIntoExile;
+        if (!targets.Any(t => ReferenceEquals(t, permanent))) return Leaving.No;
+        if (Removal.Match(text) is { Success: true } removal && Takes(removal, out var kills))
+            return kills ? Leaving.TargetedDestruction : Leaving.TargetedRemoval;
+        return !indestructible && permanent.IsEffectivelyCreature() && Damage.Match(text) is { Success: true } damage
+            && int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                >= permanent.GetEffectiveToughness() - permanent.MarkedDamage
+            ? Leaving.TargetedDestruction
+            : Leaving.No;
+    }
+
+    // It dies, and neither it nor those fighting beside it kill anything it fights; a blocker that holds back a
+    // trampler still does something (CR 702.19b).
+    private static bool DiesInCombatForNothing(Permanent permanent, CombatState? state)
+    {
+        if (state is not { BlockersDeclared: true, CombatDamageDealt: false } combat
+            || !permanent.IsEffectivelyCreature() || CombatAbilities.HasIndestructible(permanent)) return false;
         var opposing = Fighting(combat, permanent);
         if (opposing.Count == 0) return false;
-        var power = permanent.GetEffectivePower();
-        return opposing.Sum(c => Math.Max(0, c.GetEffectivePower())) >= left
-            && opposing.All(c => c.GetEffectiveToughness() - c.MarkedDamage > power);
+        var left = permanent.GetEffectiveToughness() - permanent.MarkedDamage;
+        var dies = opposing.Sum(c => c.CombatDamagePower()) >= left
+            || opposing.Any(c => c.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(c));
+        return dies
+            && !(CombatAbilities.HasDeathtouch(permanent) && permanent.CombatDamagePower() > 0)
+            && !(combat.IsBlocking(permanent) && opposing.Any(CombatAbilities.HasTrample))
+            && opposing.All(c => c.GetEffectiveToughness() - c.MarkedDamage
+                > Fighting(combat, c).Sum(f => f.CombatDamagePower()));
+    }
+
+    /// <summary>Whether giving up <paramref name="given"/> lets an opponent's creatures kill
+    /// <paramref name="self"/> with their next attack where the blockers left would have stopped it: each untapped
+    /// creature stops the biggest attacker that is left (CR 509.1). Only what everyone sees is counted.</summary>
+    internal static bool OpensALethalAttack(Player self, IReadOnlyList<Player> players, IReadOnlyCollection<Permanent> given)
+    {
+        bool Blocks(Permanent p) => p.IsEffectivelyCreature() && !p.IsTapped;
+        var lost = given.Count(p => Blocks(p) && !IsDoomed(p));
+        if (lost == 0) return false;
+        var blockers = self.Zones.Battlefield.GetCards().OfType<Permanent>().Count(Blocks);
+        foreach (var opponent in players)
+        {
+            if (ReferenceEquals(opponent, self) || opponent.HasLost) continue;
+            var attackers = opponent.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Where(c => c.IsEffectivelyCreature() && !BlockLegality.DefenderStopsAttack(c))
+                .Select(c => OpponentThreat.HarmOf(c, OpponentThreat.AttackDamage(c)))
+                .OrderByDescending(h => h.Life + h.Poison)
+                .ToList();
+            bool Kills(int stopped) => attackers.Skip(stopped)
+                .Aggregate(new OpponentThreat.Harm(), (sum, harm) => sum + harm).Kills(self);
+            if (!Kills(blockers) && Kills(blockers - lost)) return true;
+        }
+        return false;
     }
 
     /// <summary>What <paramref name="permanent"/> would still do in this combat, in
@@ -87,13 +167,24 @@ public static class SacrificeSituation
         : combat.IsBlocking(creature) ? combat.AttackersBlockedBy(creature)
         : Array.Empty<Permanent>();
 
-    private static (ICard? Source, IEnumerable<object> Targets) SourceAndTargets(object entry) => entry switch
+    // A spell does what its card says. A permanent can print other abilities, so an ability is read by its own
+    // effects, else by the one line of the card that targets.
+    private static (string Text, IEnumerable<object> Targets) TextAndTargets(object entry) => entry switch
     {
-        Majik.Core.Spells.Spell spell => (spell.Card, spell.ChosenTargets),
-        IActivatedAbility ability => (ability.Source as ICard, Objects(ability.Targets)),
-        ITriggeredAbility ability => (ability.Source as ICard, Objects(ability.Targets)),
-        _ => (null, Array.Empty<object>()),
+        Majik.Core.Spells.Spell spell => (OracleOf(spell.Card), spell.ChosenTargets),
+        ActivatedAbility ability => (TextOf(ability.Source, ability.Effects), Objects(ability.Targets)),
+        TriggeredAbility ability => (TextOf(ability.Source, ability.Effects), Objects(ability.Targets)),
+        _ => ("", Array.Empty<object>()),
     };
+
+    private static string TextOf(object source, IReadOnlyList<IEffect> effects)
+    {
+        var own = string.Join(" ", effects.Select(e => e.Description + "."));
+        if (source is not ICard card || Removal.IsMatch(own) || Damage.IsMatch(own) || Sweeper.IsMatch(own)) return own;
+        var targeting = OracleOf(card).Split('\n')
+            .Where(line => line.Contains("target", StringComparison.OrdinalIgnoreCase)).ToList();
+        return targeting.Count == 1 ? targeting[0] : own;
+    }
 
     private static IEnumerable<object> Objects(IReadOnlyList<ITarget> targets) =>
         targets.Select(t => t is Target { TargetObject: { } chosen } ? chosen : (object)t);
