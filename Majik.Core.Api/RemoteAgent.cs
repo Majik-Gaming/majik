@@ -27,6 +27,7 @@ namespace Majik.Core.Api;
 /// engine's current expectation.
 /// </summary>
 public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPickScreen, Majik.Core.Decisions.IEntryPromptScreen,
+    Majik.Core.Decisions.IRememberableQuestionScreen,
     INumberPromptScreen, ICorrectionDecider, IPendingDecision
 {
     private readonly Player _player;
@@ -2347,6 +2348,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         string question,
         string? sourceCardName,
         CancellationToken ct = default)
+        => AskYesNoAsync(question, sourceCardName, abilityKey: null, ct);
+
+    Task<bool> Majik.Core.Decisions.IRememberableQuestionScreen.ShowRememberableAsync(
+        Majik.Core.Decisions.YesNo question, CancellationToken ct) =>
+        AskYesNoAsync(question.Context.Prompt, question.Context.SourceName, question.AbilityKey, ct);
+
+    private Task<bool> AskYesNoAsync(string question, string? sourceCardName, string? abilityKey, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(question))
             throw new ArgumentException("Question must be non-empty.", nameof(question));
@@ -2364,7 +2372,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             SurveilView: null,
             YesNoView: new YesNoViewDto(
                 Question: question,
-                SourceCardName: sourceCardName));
+                SourceCardName: sourceCardName,
+                AbilityKey: abilityKey));
         try
         {
             return Prompt<bool>(ct, typeof(ChooseYesNoCommand));

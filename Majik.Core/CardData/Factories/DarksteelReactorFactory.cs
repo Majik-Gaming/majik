@@ -188,7 +188,7 @@ public static class DarksteelReactorFactory
                 owner, Majik.Core.StateMachine.StepStateType.Upkeep),
             effects: new IEffect[] { upkeepEffect },
             activeZones: new[] { ZoneType.Battlefield },
-            optionalPrompt: new OptionalTriggerPrompt("Darksteel Reactor: put a charge counter on it?", BotIntent.None));
+            optionalPrompt: new OptionalTriggerPrompt("Darksteel Reactor: put a charge counter on this artifact?", BotIntent.None));
 
         reactor.AddAbility(upkeepTrigger);
         triggers?.RegisterTriggeredAbility(upkeepTrigger);

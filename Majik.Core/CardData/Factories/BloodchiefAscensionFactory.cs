@@ -125,7 +125,7 @@ public static class BloodchiefAscensionFactory
                 e.StepType == StepStateType.End && AnOpponentLostLife(abilitySource.Controller ?? owner)),
             effects: new IEffect[] { questEffect },
             activeZones: new[] { ZoneType.Battlefield },
-            optionalPrompt: new OptionalTriggerPrompt("Bloodchief Ascension: put a quest counter on it?", BotIntent.None));
+            optionalPrompt: new OptionalTriggerPrompt("Bloodchief Ascension: put a quest counter on this enchantment?", BotIntent.None));
 
         card.AddAbility(questTrigger);
         triggers?.RegisterTriggeredAbility(questTrigger);
