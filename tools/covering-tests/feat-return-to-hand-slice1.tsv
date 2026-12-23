@@ -1,0 +1,13 @@
+# Project 352984824 slice 1: return permanents to hand
+Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.ReturnGroupInAGameTests	-	Project 352984824 slice 1
+Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984824 slice 1
+Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnGroupSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnGroupSpellRow.cs	Majik.Core.Api.Tests	class	Families.ReturnGroupInAGameTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnGroupSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.ReturnSourceInAGameTests	-	Project 352984824 slice 1
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.LivingWeaponInAGameTests	-	Project 352984824 slice 1
+Majik.Core/Players/Agents/ReturnToHandActivationPolicy.cs	Majik.Bot.Tests	class	Heuristic.ReturnToHandIsJudgedTests	-	Project 352984824 slice 1
+Majik.Bot/Search/EmptySpellRule.cs	Majik.Bot.Tests	class	Heuristic.ReturnToHandIsJudgedTests	-	Project 352984824 slice 1
