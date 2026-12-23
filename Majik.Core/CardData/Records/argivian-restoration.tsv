@@ -1,0 +1,4 @@
+card	line	proved by	text
+Argivian Restoration	hash	ef08aa678a1dc520	
+Argivian Restoration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Argivian Restoration	1	family:graveyard-return-spell(battlefield;target artifact card)	Return target artifact card from your graveyard to the battlefield.

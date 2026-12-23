@@ -1,0 +1,4 @@
+card	line	proved by	text
+Déjà Vu	hash	892dbb786dd9249a	
+Déjà Vu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Déjà Vu	1	family:graveyard-return-spell(hand;target sorcery card)	Return target sorcery card from your graveyard to your hand.

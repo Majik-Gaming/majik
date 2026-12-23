@@ -232,6 +232,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
+        // No trigger game plays a return from the graveyard yet: the trigger forms are a later slice of its item.
+        if (read is EffectDef.ReturnFromGraveyard) return null;
         if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // Counters on a group or an attached creature are read for spells, with games only there: no triggered line has one.
         if (read is EffectDef.PutCounters { Who: Affected.Each or Affected.AttachedHost }) return null;

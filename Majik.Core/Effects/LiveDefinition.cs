@@ -80,8 +80,8 @@ internal static class LiveDefinition
         ObjectFilter.Not f => ReadsNoSource(f.A),
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.PowerCompared
-            or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
+            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
+            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatestPowerCreature
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
             or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
@@ -111,7 +111,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
-            or ObjectFilter.PermanentManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
+            or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
@@ -181,6 +181,9 @@ internal static class LiveDefinition
             && (scope.AtDeclaration ? LiveRead.HasSettledKeyword(permanent, f.Keyword) : permanent.HasEffectiveKeyword(f.Keyword)),
         ObjectFilter.PermanentManaValue f => obj is Permanent { Zone: ZoneType.Battlefield } permanent
             && f.Includes(permanent.GetEffectiveManaValue()),
+        // CR 202.3, 202.3e: a card that is no permanent on the battlefield has its printed cost, with X as 0.
+        ObjectFilter.CardManaValue f => (obj is Permanent { Zone: ZoneType.Battlefield } onBattlefield
+            ? onBattlefield.GetEffectiveManaValue() : obj.ManaValueForPrintInspection) <= f.Value,
         ObjectFilter.ColorsCounted f => f.Includes(CountColors(obj, scope.AtDeclaration)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),

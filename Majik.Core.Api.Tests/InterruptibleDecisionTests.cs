@@ -287,7 +287,13 @@ public sealed class InterruptibleDecisionTests
     }
 
     [Fact]
-    public void WarmSynchronousAttemptsDoNotAllocate()
+    public void WarmSynchronousAttemptsCompleteAtOnce() => WithTenThousandSynchronousAsks(static run => run());
+
+    [OptimizedBuildFact]
+    public void WarmSynchronousAttemptsDoNotAllocate() =>
+        WithTenThousandSynchronousAsks(static run => Assert.Equal(0, AllocationMeasurement.MinimumBytes(run)));
+
+    private static void WithTenThousandSynchronousAsks(Action<Action> check)
     {
         using var table = GameFacade.Create(FacadeSeats.Table(3));
         using var stop = new CancellationTokenSource();
@@ -302,7 +308,7 @@ public sealed class InterruptibleDecisionTests
                     throw new InvalidOperationException("A synchronous answer yielded");
         }
 
-        Assert.Equal(0, AllocationMeasurement.MinimumBytes(Run));
+        check(Run);
     }
 
     private sealed class Examiner : IDecider, ICorrectionDecider

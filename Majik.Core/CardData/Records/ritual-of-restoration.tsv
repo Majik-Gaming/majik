@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ritual of Restoration	hash	00619ccc41103f12	
+Ritual of Restoration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Ritual of Restoration	1	family:graveyard-return-spell(hand;target artifact card)	Return target artifact card from your graveyard to your hand.

@@ -71,6 +71,7 @@ caller (#5533). The null-stack behavior still carries inherent rules firings and
 | `dotnet run --project scripts/codemod --configuration Release -- --self-test` | Builds the separate codemod project and checks its rewrite fixtures. Run it locally when changing the codemod harness or a rewrite. |
 | `scripts/ci-shard.py --self-test` | Validates namespace assignment and workflow timeouts for the GitHub Actions matrix, and that every guard project and shard is in exactly one guards leg (#6058). Each guards leg adds `Category=Guard&` to its shard's filter. |
 | `scripts/ci-job-summary.py --self-test`, `scripts/ci-slow-legs.py --self-test` | The `build-test` summary's time-limit verdicts, and the read-only over-70% report, on canned data (#6111). |
+| Allocation checks under `[OptimizedBuildFact]` | A Debug build makes every async method's state machine a class, so an engine path that completes at once still allocates. These checks are skipped there and run in a Release build: CI, `tools/test-remote.sh`, or locally with `--configuration Release`. |
 | DCO sign-off check | Checks the exact commit range from the GitHub pull-request event. |
 | Required `build-test` check | Aggregates the GitHub Actions results for the core, API, bot, server and guards jobs. |
 | Client contract workflow | Builds and tests a separate checkout of the client at its current `main`. Its reporting script, `scripts/ci-client-contract.sh`, uses that commit's GitHub checks to help diagnose failures. |

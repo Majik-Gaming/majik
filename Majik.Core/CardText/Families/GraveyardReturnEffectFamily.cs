@@ -1,0 +1,62 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// "return target creature card from your graveyard to your hand", "return up to two target creature cards from your
+/// graveyard to the battlefield tapped" (CR 400.7, 603.6a, 608.2b): the chosen cards of your graveyard move together.
+/// The battlefield is only read for a description that names permanent cards (CR 110.4).
+/// </summary>
+public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFromGraveyard>
+{
+    private const string Verb = "return ";
+    private const string ToHand = " to your hand";
+    private const string ToBattlefield = " to the battlefield";
+    private const string Tapped = " to the battlefield tapped";
+
+    public string Id => "effect.return-from-graveyard";
+
+    public NodeKind Kind => NodeKind.Effect;
+
+    public Type NodeType => typeof(EffectDef.ReturnFromGraveyard);
+
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 110.4", "CR 115.1", "CR 400.7", "CR 603.6a", "CR 608.2b"],
+        Item = GraveyardReturnSpellFamily.Item,
+        // The enclosing whole-line family's games prove it.
+        Form = ProofForm.PerCardGames,
+    };
+
+    public EffectDef.ReturnFromGraveyard? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = SliceInfo.Lower(phrase.Text);
+        if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
+        var (suffix, to) = text.EndsWith(Tapped, StringComparison.Ordinal) ? (Tapped, (ReturnTo)new ReturnTo.Battlefield(Tapped: true))
+            : text.EndsWith(ToBattlefield, StringComparison.Ordinal) ? (ToBattlefield, new ReturnTo.Battlefield())
+            : text.EndsWith(ToHand, StringComparison.Ordinal) ? (ToHand, new ReturnTo.Hand())
+            : ("", null!);
+        // The words between are read with their own case: a creature type is capitalised.
+        if (to is null || phrase.Text.Length <= Verb.Length + suffix.Length
+            || GraveyardTargetPhrase.Read(phrase.Text[Verb.Length..^suffix.Length]) is not { } spec
+            || to is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec)) return null;
+        return new EffectDef.ReturnFromGraveyard(
+            new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1), to);
+    }
+
+    public string Render(EffectDef.ReturnFromGraveyard node, IRenderer renderer)
+    {
+        if (node.Who is not Affected.Target { JoinedSource: null } target
+            || renderer.Target(target.Slot) is var spec && target.Distributive != spec.Max > 1
+            || GraveyardTargetPhrase.Print(spec) is not { } words
+            || node.To is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec))
+            throw new InvalidOperationException($"\"Return\" names chosen graveyard targets, not {node}.");
+        return Verb + words + node.To switch
+        {
+            ReturnTo.Hand => ToHand,
+            ReturnTo.Battlefield { Tapped: true } => Tapped,
+            _ => ToBattlefield,
+        };
+    }
+}

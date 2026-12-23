@@ -1,0 +1,4 @@
+card	line	proved by	text
+Recollect	hash	9bbc4f6114014d92	
+Recollect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Recollect	1	family:graveyard-return-spell(hand;target card)	Return target card from your graveyard to your hand.
