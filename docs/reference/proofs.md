@@ -56,6 +56,14 @@ Add one class in its own file under `Majik.Core.Api.Tests/DoneRecords/` implemen
 
 The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry, trigger and definition comparisons run in that order (0, 10, 20, 50), followed by the default order for new comparisons. A comparison that cannot compare a line yet calls `build.NotCompared(line, kind)`: only a line still unclaimed when the build is done is counted. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
 
+### Every word of a playable card is built
+
+`DoneRecords.UnbuiltLineGuardTests` builds every playable card as a game does and fails when a printed activated,
+triggered, mana or keyword line has no ability; when a word of a card built from its text can be changed with nothing
+changing in the game; or when a static line of a factory or hand-written definition, proved by a family citation alone,
+has neither its restriction on the card nor its effect in a played game. Fix the card or refuse it. Its one list is of
+words the engine takes into account another way, each with the reason; a part with no effect is never listed.
+
 ### Stock Commander admission audit
 
 `Majik.Console commander-audit` checks the four stock Commander decks tracked in [the first-four milestone](https://github.com/Majik-Gaming/majik.project/issues/183). The audit and full-game gate share the stock manifests and the production `DeckCheck`. The fixture is a local JSON array of deck objects with `Name` and `List`. List entries use `Name`, `Count`, and `IsCommander`. Each property may appear only once per object. The manifests verify the cards, counts, and commander flags for all four decks.

@@ -1,0 +1,482 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.DoneRecords;
+
+/// <summary>
+/// A playable card does something with every part of every line it prints (CR 113.1). A line family can claim a line
+/// that nothing builds: a card with no definition and no factory is built from its text by the binders, which do not
+/// know a family's reading. Three checks over every card a game plays, each as a game builds it:
+/// <list type="number">
+/// <item>every printed activated, triggered, mana and bare keyword line has an ability (any way of building);</item>
+/// <item>on a card built from its text, every word of its rules text is read: changing the word changes what the game
+/// holds (<see cref="BuiltFingerprint"/>);</item>
+/// <item>a static line of a factory or hand-written definition that no test of the card proves (a family citation
+/// only) has its restriction on the card, or its effect is played here.</item>
+/// </list>
+/// What this does not see: whether a part that is read is read correctly (the real-game proofs judge that); a part of
+/// a line on a card built by a factory or a hand-written definition, whose text nothing reads; and a generated
+/// definition's static lines, which the generator writes whole or not at all.
+/// </summary>
+[Trait("Category", "Guard")]
+public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
+{
+    /// <summary>Shrink-only: words of a text-built card that change nothing when changed, and how the card still does
+    /// what they say. Nothing is listed for a part that has no effect: such a card is fixed or refused.</summary>
+    private static readonly Dictionary<string, string> ReadAnotherWay = new(StringComparer.Ordinal)
+    {
+        ["Temple of the Dragon Queen: As"] = "the colour choice is built with the mana line that reads it, and the reveal",
+        ["Temple of the Dragon Queen: enters"] = "with the \"enters tapped unless\" sentence that reads it (CR 614.1c)",
+        ["Temple of the Dragon Queen: you"] = "as above",
+        ["Temple of the Dragon Queen: may"] = "as above",
+        ["Temple of the Dragon Queen: reveal"] = "as above",
+        ["Temple of the Dragon Queen: a"] = "as above",
+        ["Temple of the Dragon Queen: card"] = "as above",
+        ["Temple of the Dragon Queen: from"] = "as above",
+        ["Temple of the Dragon Queen: your"] = "as above",
+        ["Temple of the Dragon Queen: hand"] = "as above",
+        ["Temple of the Dragon Queen: choose"] = "as above",
+        ["Temple of the Dragon Queen: color"] = "as above",
+        ["Boseiju, Who Endures: an"] = "the restriction is on the target request: AListedRestrictionIsApplied",
+        ["Boseiju, Who Endures: opponent"] = "as above",
+        ["Boseiju, Who Endures: controls"] = "as above",
+        ["Lavaclaw Reaches: with"] = "joins the animation to its quoted ability, which is read",
+        ["Lavaclaw Reaches: It's"] = "\"It's still a land\": the animation keeps the land type (CR 613.1d)",
+        ["Black Dragon: Breath"] = "a flavor word (CR 207.2d)",
+        ["Owlbear: Senses"] = "a flavor word (CR 207.2d)",
+    };
+
+    /// <summary>Shrink-only: a printed activated, triggered or mana line with no ability on the card, and why the card
+    /// still does what it says.</summary>
+    private static readonly Dictionary<string, string> WithoutAnAbility = new(StringComparer.Ordinal)
+    {
+        ["Joraga Treespeaker: no mana ability"] = "its mana lines belong to its levels (CR 711.2a), granted when it has them",
+    };
+
+    [GeneratedRegex(@" *\([^()]*\)")]
+    private static partial Regex Reminder();
+
+    [GeneratedRegex(@"^[A-Z][\w' ]+ — ")]
+    private static partial Regex AbilityWord();
+
+    [GeneratedRegex(@"^(?:When|Whenever|At)\b")]
+    private static partial Regex Triggered();
+
+    [GeneratedRegex(@"^([^:""]+):\s*(.*)$")]
+    private static partial Regex CostColon();
+
+    [GeneratedRegex(@"\{|Sacrifice|Pay|Discard|Remove|Exile|Tap|^[+−-]?\d+$")]
+    private static partial Regex CostWords();
+
+    [GeneratedRegex(@"^(?:Choose a color\. )?Add\b")]
+    private static partial Regex AddsMana();
+
+    [GeneratedRegex(@"^(?:Equip|(?:\w+ )?\w*[Cc]ycling|Crew|Level up|Outlast|Unearth|Scavenge|Embalm|Eternalize|Reinforce|Transmute)\b")]
+    private static partial Regex ActivatedKeyword();
+
+    private static readonly string[] BareKeywords =
+    [
+        "Flying", "Vigilance", "Trample", "Haste", "Reach", "Deathtouch", "Lifelink", "Menace", "First strike",
+        "Double strike", "Defender", "Flash", "Indestructible", "Hexproof", "Infect", "Wither", "Prowess", "Convoke",
+        "Changeling", "Shroud", "Exalted", "Devoid", "Fear", "Intimidate", "Shadow", "Flanking", "Undying", "Persist",
+        "Unleash", "Riot", "Melee", "Skulk", "Horsemanship",
+    ];
+
+    private static bool IsBareKeywordLine(string line) =>
+        line.Split(", ").All(word => BareKeywords.Contains(word, StringComparer.OrdinalIgnoreCase));
+
+    private static bool IsSpell(CardEntity row) =>
+        row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
+
+    private static IReadOnlyList<string> PrintedRules(CardEntity row) => PrintedLines.Of(row)
+        .Where(line => line.Number > 0)
+        .Select(line => Reminder().Replace(line.RecordText, "").Trim())
+        .Where(line => line.Length > 0).ToList();
+
+    /// <summary>The activated, triggered, mana and keyword lines of a permanent that have no ability.</summary>
+    private static List<string> Uncounted(CardEntity row, ICard card)
+    {
+        var missing = new List<string>();
+        if (IsSpell(row) || card is not Card built) return missing;
+        var abilities = built.AbilitiesOfEveryFace.ToList();
+        var lines = PrintedRules(row);
+        int activated = 0, triggered = 0, mana = 0;
+        foreach (var line in lines)
+        {
+            var body = AbilityWord().Replace(line, "");
+            if (IsBareKeywordLine(body))
+            {
+                foreach (var word in body.Split(", "))
+                    if (!abilities.OfType<KeywordAbility>().Any(k => k.Keyword.Equals(word, StringComparison.OrdinalIgnoreCase)))
+                        missing.Add($"keyword {word} has no ability");
+            }
+            else if (Triggered().IsMatch(body)) triggered++;
+            else if (CostColon().Match(body) is { Success: true } m && CostWords().IsMatch(m.Groups[1].Value)
+                     && !body.StartsWith("Level", StringComparison.Ordinal))
+            {
+                if (AddsMana().IsMatch(m.Groups[2].Value) && !int.TryParse(m.Groups[1].Value.Replace('−', '-'), out _)) mana++;
+                else activated++;
+            }
+            else if (ActivatedKeyword().IsMatch(body)) activated++;
+        }
+        // A keyword's ability is its own type (equip, cycling, loyalty), so the count is of what a player can activate.
+        var haveActivated = abilities.Count(a => a.GetType().Name is nameof(ActivatedAbility) or nameof(EquipActivatedAbility)
+            or "CyclingAbility" or nameof(LoyaltyAbility) or "ExertAsItAttacksAbility");
+        // "Whenever you tap a land for mana" is a mana ability of its own type (CR 605.1b).
+        var haveTriggered = abilities.Count(a => a is ITriggeredAbility
+            || a.GetType().Name is "TappedForManaAbility" or "ManaAddedAbility" or "TriggeredManaAbility");
+        if (haveActivated < activated) missing.Add($"{haveActivated} activated abilities, prints {activated}");
+        if (haveTriggered < triggered) missing.Add($"{haveTriggered} triggered abilities, prints {triggered}");
+        if (mana > 0 && !abilities.OfType<IManaAbility>().Any()) missing.Add("no mana ability");
+        return missing;
+    }
+
+    [GeneratedRegex(@"\{[^}]*\}|[+\-−]?\d+|[A-Za-z][A-Za-z'’-]*")]
+    private static partial Regex Word();
+
+    // Phrases a reader rightly takes as part of the whole: "this creature" is the card itself (CR 201.5), a search of a
+    // library ends with its shuffle (CR 701.23), and the search of a fetch land has one destination
+    // (AFetchLand_PutsTheCardOntoTheBattlefield).
+    [GeneratedRegex(@"\b[Tt]his (?:artifact|creature|enchantment|land|Vehicle)\b|, then shuffle\b(?<=[Ss]earch (?:your|their) library[^\n]*)|, put it onto the battlefield\b(?<=Search your library[^\n]*)")]
+    private static partial Regex ReadAsAWhole();
+
+    /// <summary>The words of a text-built card's rules text that can be changed with nothing changing in the game.</summary>
+    private static List<string> Unread(CardEntity row)
+    {
+        var unread = new List<string>();
+        var oracle = row.OracleText ?? "";
+        // Reminder text has no rules meaning (CR 207.2): blanked, so a word keeps its place in the text.
+        var rules = Reminder().Replace(oracle, m => new string(' ', m.Length));
+        if (rules.Trim().Length == 0) return unread;
+        var whole = BuiltFingerprint.Of(row);
+        bool Unmoved(string text) => BuiltFingerprint.Same(whole, BuiltFingerprint.Of(BuiltFingerprint.Printing(row, text)));
+        // The control: text nothing reads changes nothing. A fingerprint that differs from build to build, or that holds
+        // the text, would pass every word, so it fails here. A made-up line after the text, or before it (backup grants
+        // what is printed below it, CR 702.165a), leaves the build alone. A spell is read whole or not at all, so for a
+        // spell the control is the same row built again.
+        if (!(IsSpell(row) ? Unmoved(oracle) : Unmoved(oracle + "\nXyzzy.") || Unmoved("Xyzzy.\n" + oracle)))
+            unread.Add("(the build changes with nothing it reads changed: the check cannot judge this card)");
+        var names = row.Name.Split(' ', ',');
+        var asAWhole = ReadAsAWhole().Matches(rules).Cast<Match>().ToList();
+        foreach (Match word in Word().Matches(rules))
+        {
+            if (names.Contains(word.Value, StringComparer.Ordinal)
+                || asAWhole.Any(p => word.Index >= p.Index && word.Index < p.Index + p.Length)) continue;
+            var other = word.Value[0] == '{' ? "{7}"
+                : char.IsLetter(word.Value[0]) ? "xyzzy"
+                : word.Value[0] is '+' or '-' or '−' ? word.Value[0] + "7" : "7";
+            if (other == word.Value) other = other.Replace('7', '8');
+            bool same;
+            try
+            {
+                same = Unmoved(oracle[..word.Index] + other + oracle[(word.Index + word.Length)..]);
+            }
+            catch (Exception)
+            {
+                same = false; // A card that no longer builds read the word.
+            }
+            if (same) unread.Add(word.Value);
+        }
+        return unread.Distinct().ToList();
+    }
+
+    private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(Majik.Core.Definitions.CardDefinition).Assembly.GetTypes()
+        .Select(Majik.Core.CardText.DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
+
+    private static bool IsStaticLine(string line)
+    {
+        var body = AbilityWord().Replace(line, "");
+        return !IsBareKeywordLine(body) && !Triggered().IsMatch(body) && !ActivatedKeyword().IsMatch(body)
+            && !(CostColon().Match(body) is { Success: true } m && CostWords().IsMatch(m.Groups[1].Value));
+    }
+
+    [GeneratedRegex(@"^(?:This (?:artifact|creature|enchantment|land)|[\w,' -]+) enters tapped\.$")]
+    private static partial Regex EntersTapped();
+
+    [GeneratedRegex(@"^Equipped creature gets \+(\d+)/\+(\d+)\.$")]
+    private static partial Regex EquippedGets();
+
+    [Fact]
+    [ExpectsContainedFault] // building the pool reports each flashback cost the engine cannot pay
+    public void EveryLineOfAPlayableCard_IsBuilt()
+    {
+        var repo = EmbeddedCardRepository.Shared;
+        var playable = new List<CardEntity>();
+        foreach (var chunk in repo.Search(null, implementedOnly: false, limit: int.MaxValue).Chunk(2000))
+        {
+            var refused = CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
+            playable.AddRange(chunk.Where(r => !refused.Contains(r.Name)));
+        }
+
+        var problems = new List<string>();
+        var uncounted = new List<string>();
+        var fromText = new List<CardEntity>();
+        var toPlay = new List<(CardEntity Row, ICard Card, string Line)>();
+        NamedDeckBuild.Visit(playable, (row, canonical, built, _) =>
+        {
+            var route = ConstructedLines.Route(built, canonical);
+            uncounted.AddRange(Uncounted(canonical, built).Select(why => $"{row.Name}: {why}"));
+            if (route == "text binder")
+            {
+                // A reversible printing is its card twice; any other card of two faces is built by a definition.
+                if (row.CanonicalRow is null && row.Faces.Count > 0)
+                    problems.Add($"{row.Name}: a card of two faces built from text is not checked line by line");
+                else if (row.CanonicalRow is null) fromText.Add(row);
+            }
+            else if (route != "generated definition" && built is Permanent permanent)
+            {
+                // A line its record proves by a real-game test of this card is played there.
+                var record = CardRecords.All.GetValueOrDefault(canonical.Name);
+                var lines = PrintedLines.Of(canonical).Where(line => line.Number > 0
+                        && record?.Lines.FirstOrDefault(r => r.Line == line.Number) is { } proof
+                        && proof.ProvedBy.All(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)))
+                    .Select(line => Reminder().Replace(line.RecordText, "").Trim())
+                    .Where(line => line.Length > 0 && IsStaticLine(line)).ToList();
+                toPlay.AddRange(lines.Select(line => (row, built, line)));
+            }
+        });
+        var unread = new List<string>();
+        OutsideAnyTest.Run(() =>
+        {
+            foreach (var row in fromText)
+                unread.AddRange(Unread(row).Select(word => $"{row.Name}: {word}"));
+        });
+        problems.AddRange(unread.Where(entry => !ReadAnotherWay.ContainsKey(entry))
+            .Select(entry => $"built from text, nothing reads the word: {entry}"));
+
+        problems.AddRange(uncounted.Where(why => !WithoutAnAbility.ContainsKey(why)));
+        // A list only shrinks: an entry nothing needs is removed.
+        var stale = WithoutAnAbility.Keys.Except(uncounted).Concat(ReadAnotherWay.Keys.Except(unread)).ToList();
+        problems.AddRange(stale.Select(entry => $"{entry}: listed, and no longer needed"));
+        output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, static lines played {toPlay.Count}");
+        playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
+        fromText.Count.Should().BeGreaterThan(1000);
+        problems.AddRange(toPlay.Where(entry => !IsShownByShape(entry.Row, (Card)entry.Card, entry.Line))
+            .Select(entry => $"{entry.Row.Name}: nothing shows that \"{entry.Line}\" is built (check its effect in IsShownByShape)"));
+        foreach (var problem in problems) output.WriteLine("PROBLEM " + problem);
+        problems.Should().BeEmpty("a card a game plays does something with every line it prints: give the card a definition "
+            + "or a factory that builds the line, or refuse it");
+    }
+
+    /// <summary>The combat restrictions a line prints, by the marker the combat rules read on the permanent.</summary>
+    private static readonly Dictionary<string, string[]> RestrictionMarkers = new(StringComparer.Ordinal)
+    {
+        ["This creature can't be blocked."] = ["Unblockable"],
+        ["This creature can't block."] = ["CantBlock"],
+        ["This creature can't attack or block alone."] = ["CantAttackAlone", "CantBlockAlone"],
+        ["This creature can block only creatures with flying."] = ["CanBlockOnlyFlying"],
+        ["All creatures able to block this creature do so."] = ["MustBeBlockedByAllAble"],
+        ["This creature attacks each combat if able."] = ["AttacksEachCombat"],
+    };
+
+    /// <summary>A static line of a factory or hand-written definition, by its shape: the restriction is on the card, or
+    /// the effect is seen in a real game. A shape with no check here fails.</summary>
+    private static bool IsShownByShape(CardEntity row, Card card, string line)
+    {
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        // A keyword line with a parameter or of its own name ("Bloodthirst 1", "Islandwalk").
+        if (abilities.OfType<KeywordAbility>().Any(k => line.StartsWith(k.Keyword, StringComparison.OrdinalIgnoreCase))) return true;
+        if (RestrictionMarkers.TryGetValue(line, out var markers))
+            return markers.All(marker => abilities.OfType<KeywordAbility>().Any(k => k.Keyword == marker));
+        if (line.StartsWith("This creature can't be blocked by ", StringComparison.Ordinal))
+            return abilities.Any(a => a.GetType().Name.EndsWith("StaticAbility", StringComparison.Ordinal));
+        if (row.TypeLine.Contains("Land", StringComparison.Ordinal))
+        {
+            // LandRouteClassTests plays every land that prints "enters tapped" with no condition.
+            if (EntersTapped().IsMatch(line)) return true;
+            return line == TappedUnlessBasics && LandEntersTapped(row.Name);
+        }
+        if (EntersTapped().IsMatch(line)) return EntersTheBattlefieldTapped(row.Name);
+        if (EquippedGets().Match(line) is { Success: true } gets)
+            return EquippedCreatureGets(row.Name, int.Parse(gets.Groups[1].Value), int.Parse(gets.Groups[2].Value));
+        return false;
+    }
+
+    private const string TappedUnlessBasics = "This land enters tapped unless you control two or more basic lands.";
+
+    /// <summary>The land played with no other land on the battlefield enters tapped.</summary>
+    private static bool LandEntersTapped(string name)
+    {
+        var t = LiveTable.Create(new Seat(Hand: [name]), new Seat());
+        var card = t.In(t.Alice, ZoneType.Hand, name);
+        var played = false;
+        bool? tapped = null;
+        t.Facade.EventBus.Subscribe<Majik.Core.Events.CardMovedEvent>(e =>
+        {
+            if (e.Card.Name == name && e.ToZone == ZoneType.Battlefield) tapped ??= (e.Card as Permanent)?.IsTapped;
+        });
+        t.RunAsync(_ =>
+        {
+            if (played || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            played = true;
+            return new PlayLandCommand(card.InstanceId);
+        }).GetAwaiter().GetResult();
+        return tapped == true;
+    }
+
+    private static bool EntersTheBattlefieldTapped(string name)
+    {
+        var t = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"]), new Seat());
+        var card = t.In(t.Alice, ZoneType.Hand, name);
+        var cast = false;
+        // Read as it enters (CR 614.1c): an untap step later untaps it.
+        bool? tapped = null;
+        t.Facade.EventBus.Subscribe<Majik.Core.Events.CardMovedEvent>(e =>
+        {
+            if (e.Card.Name == name && e.ToZone == ZoneType.Battlefield) tapped ??= (e.Card as Permanent)?.IsTapped;
+        });
+        t.RunAsync(p =>
+        {
+            if (cast || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            if (p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == card.InstanceId) != true) return null;
+            cast = true;
+            return LiveTable.Cast(card);
+        }).GetAwaiter().GetResult();
+        return tapped == true;
+    }
+
+    private static bool EquippedCreatureGets(string name, int power, int toughness)
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: [name, "Grizzly Bears", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"]), new Seat());
+        var equipment = t.In(t.Alice, ZoneType.Battlefield, name);
+        var bear = (Creature)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var equipped = false;
+        var seen = false;
+        t.PreferTargets.Add(bear.InstanceId);
+        t.RunAsync(p =>
+        {
+            seen |= bear.Power == 2 + power && bear.Toughness == 2 + toughness;
+            if (equipped || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            var option = p.LegalActions?.ActivatableAbilities.FirstOrDefault(o => o.PermanentInstanceId == equipment.InstanceId);
+            if (option is null) return null;
+            equipped = true;
+            return new ActivateAbilityCommand(equipment.InstanceId, option.AbilityId);
+        }).GetAwaiter().GetResult();
+        return seen;
+    }
+
+    // ---- The guard proves itself on mutants ----
+
+    private static readonly CardEntity Wurm = EmbeddedCardRepository.Shared.GetByName("Craw Wurm")!;
+
+    /// <summary>Every problem the text checks find on a card that prints <paramref name="oracle"/>, built from it.</summary>
+    private static List<string> ProblemsOfText(CardEntity like, string oracle)
+    {
+        var row = BuiltFingerprint.Printing(like, oracle, name: "Mutant of " + like.Name);
+        var problems = new List<string>();
+        NamedDeckBuild.Visit([row], (_, _, built, _) => problems.AddRange(Uncounted(row, built)), repository: new Named(row));
+        OutsideAnyTest.Run(() => problems.AddRange(Unread(row)));
+        return problems;
+    }
+
+    private sealed class Named(CardEntity row) : ICardRepository
+    {
+        private readonly ICardRepository _pool = EmbeddedCardRepository.Shared;
+        public CardEntity? GetByName(string name) => name == row.Name ? row : _pool.GetByName(name);
+        public IReadOnlyList<CardEntity> Search(string? q, bool implementedOnly, int limit, IReadOnlyList<string>? colors = null,
+            IReadOnlyList<string>? types = null, IReadOnlyList<int>? cmcBuckets = null) =>
+            _pool.Search(q, implementedOnly, limit, colors, types, cmcBuckets);
+        public IReadOnlyList<CardEntity> GetByNames(IEnumerable<string> names) => _pool.GetByNames(names);
+        public bool IsImplemented(string name) => _pool.IsImplemented(name);
+        public void SetImplemented(string name, bool value) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public void TheGuard_FailsOnNayaBattlemage_AsBuiltFromItsText()
+    {
+        var naya = EmbeddedCardRepository.Shared.GetByName("Naya Battlemage")!;
+        ProblemsOfText(naya, naya.OracleText!).Should().Contain("1 activated abilities, prints 2");
+    }
+
+    [Theory]
+    [InlineData("Craw Wurm gets +1/+1 for each Forest you control.", "Forest")]
+    [InlineData("Craw Wurm's power and toughness are each equal to the number of Forests you control.", "Forests")]
+    [InlineData("Craw Wurm gets +2/+2 as long as you control a Forest.", "+2")]
+    [InlineData("Other creatures you control get +1/+1.", "creatures")]
+    [InlineData("Whenever a lizard sings, draw a card.", "lizard")]
+    public void TheGuard_FailsOnALineNothingBuilds(string line, string word) =>
+        ProblemsOfText(Wurm, "Trample\n" + line).Should().Contain(word);
+
+    /// <summary>A near miss: the trigger is read, one part of it is not.</summary>
+    [Theory]
+    [InlineData("When this creature enters, draw a card. Lizards sing.", "Lizards")]
+    [InlineData("When this creature enters, you gain 3 life and lizards sing.", "lizards")]
+    public void TheGuard_FailsOnAPartNothingBuilds(string line, string word) =>
+        ProblemsOfText(Wurm, line).Should().Contain(word);
+
+    [Theory]
+    [InlineData("Trample")]
+    [InlineData("Flying, vigilance")]
+    [InlineData("Trample (This creature can deal excess combat damage to the player it's attacking.)")]
+    [InlineData("{T}: Add {G}.")]
+    [InlineData("When this creature enters, you gain 3 life.")]
+    public void TheGuard_PassesALineThatIsBuilt(string line) => ProblemsOfText(Wurm, line).Should().BeEmpty();
+
+    /// <summary>Boseiju's "an opponent controls" is no word of the text the game reads again: its target request
+    /// restricts it, so only the opponent's land is offered (CR 115.1).</summary>
+    [Fact]
+    public async Task AListedRestrictionIsApplied()
+    {
+        var t = LiveTable.Create(new Seat(Hand: ["Boseiju, Who Endures"], Battlefield: ["Wastes", "Forest", "Sol Ring"]),
+            new Seat(Battlefield: ["Wind-Scarred Crag"]));
+        var card = t.In(t.Alice, ZoneType.Hand, "Boseiju, Who Endures");
+        var theirs = t.In(t.Bob, ZoneType.Battlefield, "Wind-Scarred Crag");
+        List<Guid>? offered = null;
+        t.Observe = p =>
+        {
+            if (p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)) && p.Candidates is { } candidates)
+                offered ??= candidates.Select(c => c.InstanceId).ToList();
+        };
+        var sent = false;
+        await t.RunAsync(p =>
+        {
+            if (sent || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            var option = p.LegalActions?.ActivatableAbilities.FirstOrDefault(o => o.PermanentInstanceId == card.InstanceId);
+            if (option is null) return null;
+            sent = true;
+            return new ActivateAbilityCommand(card.InstanceId, option.AbilityId);
+        });
+        offered.Should().Equal(theirs.InstanceId);
+    }
+
+    [Theory]
+    [InlineData("Arid Mesa", "Plains")]
+    [InlineData("Bloodstained Mire", "Swamp")]
+    [InlineData("Flooded Strand", "Island")]
+    [InlineData("Marsh Flats", "Swamp")]
+    [InlineData("Misty Rainforest", "Forest")]
+    [InlineData("Polluted Delta", "Swamp")]
+    [InlineData("Scalding Tarn", "Mountain")]
+    [InlineData("Verdant Catacombs", "Forest")]
+    [InlineData("Windswept Heath", "Forest")]
+    [InlineData("Wooded Foothills", "Forest")]
+    public async Task AFetchLand_PutsTheCardOntoTheBattlefield(string name, string basic)
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: [name], Library: [basic]), new Seat());
+        var land = t.In(t.Alice, ZoneType.Battlefield, name);
+        var found = t.In(t.Alice, ZoneType.Library, basic);
+        var sent = false;
+        await t.RunAsync(p =>
+        {
+            if (sent || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            var option = p.LegalActions?.ActivatableAbilities.FirstOrDefault(o => o.PermanentInstanceId == land.InstanceId
+                && o.Kind == "Activated");
+            if (option is null) return null;
+            sent = true;
+            return new ActivateAbilityCommand(land.InstanceId, option.AbilityId);
+        });
+        land.Zone.Should().Be(ZoneType.Graveyard);
+        found.Zone.Should().Be(ZoneType.Battlefield);
+    }
+}
