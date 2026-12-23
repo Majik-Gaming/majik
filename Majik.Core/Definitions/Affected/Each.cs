@@ -88,7 +88,8 @@ public abstract partial record Affected
             if (game.Self.Game?.Services.Effects is not { } effects) return [];
             var scope = new LiveScope(activation.Source as Permanent, game.Self, effects);
             return game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
-                .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent));
+                .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent)
+                    && (ManaValue?.Value.Printed is not { } printed || Within(permanent, ManaValue!.AtLeast, printed)));
         }
 
         /// <remarks>Every group a definition picks is picked here, so phasing, when the engine has it, needs its one check here:

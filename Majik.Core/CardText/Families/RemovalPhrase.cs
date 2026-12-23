@@ -5,7 +5,8 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// What follows "destroy" or "exile". The chosen battlefield targets after "destroy" or "exile" (CR 115.1, 701.8, 701.13): the target phrase is read by
+/// What follows "destroy" or "exile": the words of a group, or the chosen battlefield targets (CR 115.1, 701.8, 701.13).
+/// The target phrase is read by
 /// <see cref="TargetPhraseFamily"/> and becomes a target of the ability being read. One slot is one
 /// <see cref="Affected.Target"/> whatever its count, and names every pick of the slot when it takes more than one.
 /// </summary>
