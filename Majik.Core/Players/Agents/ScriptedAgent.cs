@@ -46,7 +46,7 @@ public sealed class ScriptedAgent : IPlayerAgent
     private readonly Queue<int> _xValues = new();
     private readonly Queue<int> _modes = new();
     private readonly Queue<IReadOnlyList<int>> _modeSets = new();
-    private readonly Queue<IReadOnlyList<ITriggeredAbility>> _triggerOrders = new();
+    private readonly Queue<Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>> _triggerOrders = new();
     private readonly Queue<Func<Majik.Core.Payments.PaymentRequest, Majik.Core.Payments.PaymentAnswer>> _manaPayments = new();
     private readonly Queue<Func<IReadOnlyList<Permanent>, CombatPlan>> _attackPlans = new();
     private readonly Queue<BlockPlan> _blockPlans = new();
@@ -103,7 +103,10 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <see cref="ChooseModesAsync"/>. The order is preserved (the first
     /// entry is the free mode; the rest pay escalate per CR 702.121).</summary>
     public void QueueModes(params int[] modes) => _modeSets.Enqueue(modes.ToList());
-    public void QueueTriggerOrder(IReadOnlyList<ITriggeredAbility> order) => _triggerOrders.Enqueue(order);
+    public void QueueTriggerOrder(IReadOnlyList<ITriggeredAbility> order) => _triggerOrders.Enqueue(_ => order);
+    /// <summary>The order is made from the abilities waiting when it is asked for.</summary>
+    public void QueueTriggerOrder(Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>> order) =>
+        _triggerOrders.Enqueue(order);
     /// <summary>The answer to the next payment prompt (CR 601.2g-h).</summary>
     public void QueueMana(Majik.Core.Payments.PaymentAnswer answer) => _manaPayments.Enqueue(_ => answer);
 
@@ -317,7 +320,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         => Task.FromResult(Pop(_modeSets, "modes"));
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
-        => Task.FromResult(PopOr(_triggerOrders, "trigger order", () => mine));
+        => Task.FromResult(PopOr(_triggerOrders, "trigger order", () => waiting => waiting)(mine));
 
     public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)

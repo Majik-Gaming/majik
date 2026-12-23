@@ -26,11 +26,11 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        // Fiery Temper discarded to madness — exiled, granted {R}.
-        var temper = new Instant("Fiery Temper", "1RR");
+        // Exiled, with a cast grant at {R}.
+        var temper = new Instant("Ragavan Loot", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
-        temper.GrantMadnessCast(s.Self, ManaCost.Parse("{R}"));
+        temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         // One land pays {R}.
         s.AddLandToBattlefield(s.Self, "Mountain");
@@ -50,7 +50,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Fiery Temper", "1RR");
+        var temper = new Instant("Ragavan Loot", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         // Deliberately NO grant.
@@ -70,11 +70,11 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Fiery Temper", "1RR");
+        var temper = new Instant("Ragavan Loot", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         // Grant is for the opponent, not self.
-        temper.GrantMadnessCast(s.Opponent, ManaCost.Parse("{R}"));
+        temper.GrantRuntimeExileCast(s.Opponent, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         s.AddLandToBattlefield(s.Self, "Mountain");
         s.AddLandToBattlefield(s.Self, "Swamp");
@@ -91,10 +91,10 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Fiery Temper", "1RR");
+        var temper = new Instant("Ragavan Loot", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
-        temper.GrantMadnessCast(s.Self, ManaCost.Parse("{R}"));
+        temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         // No land, so {R} cannot be paid.
         var casts = LegalActionEnumerator.ForPriority(s.Context, s.Self)

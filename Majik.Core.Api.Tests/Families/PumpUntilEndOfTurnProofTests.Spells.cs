@@ -214,17 +214,13 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         using var game = Table.New(deck: ScenarioKit.Library);
         var card = game.Place(game.Alice, "Distemper of the Blood", ZoneType.Hand);
         var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Script(game.Alice).QueueMode(0); // cast it for its madness cost
         game.Script(game.Alice).QueueFromHand(card);
         await game.EnterAsync(game.Alice, "Fear of Missing Out");
-        await game.ResolveAsync();
-        card.Zone.Should().Be(ZoneType.Exile);
-        card.RuntimeExileCastIsMadness.Should().BeTrue();
-        card.RuntimeExileCastCost!.ToBraceString().Should().Be("{R}");
         game.AddMana(game.Alice, "R");
         game.Script(game.Alice).QueueTargets([target]);
-        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [],
-            AlternativeCost: new ExileCastAlternativeCost("Madness", card.RuntimeExileCastCost!)))).Should().BeTrue();
         await game.ResolveAsync();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("the madness cost {R} was paid");
         card.Zone.Should().Be(ZoneType.Graveyard);
         Stats(target).Should().Be((4, 4));
         CombatAbilities.HasKeyword(target, "Trample").Should().BeTrue();

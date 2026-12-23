@@ -107,21 +107,21 @@ public class PriorityPolicyTests
     /// Task 2.3 end-to-end — the production scoring policy (which scores
     /// <see cref="Majik.Bot.Search.LegalActionEnumerator"/> output) proposes a
     /// cast-from-exile runtime grant (CR 118.9 madness / Ragavan / impulse).
-    /// Fiery Temper sits in exile with its {R} madness grant nominating the bot; two
+    /// A card sits in exile with an {R} cast grant nominating the bot; two
     /// lands make it affordable. The policy must elect the exile cast with a
     /// non-null <see cref="Majik.Core.Costs.ExileCastAlternativeCost"/>.
     /// </summary>
     [Fact]
-    public void CastsExileGrant_WhenMadnessCardInExile_AndAffordable()
+    public void CastsExileGrant_WhenGrantedCardInExile_AndAffordable()
     {
         var s = new BotTestScenario();
         s.AddLandToBattlefield(s.Self, "Mountain");
         s.AddLandToBattlefield(s.Self, "Swamp");
 
-        var temper = new Instant("Fiery Temper", "1RR");
+        var temper = new Instant("Ragavan Loot", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
-        temper.GrantMadnessCast(s.Self, Majik.Core.ValueObjects.ManaCost.Parse("{R}"));
+        temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         var pol = new PriorityPolicy(ArchetypeWeights.Burn);
         var action = pol.Pick(s.Context, s.Self);
