@@ -679,7 +679,7 @@ public sealed class LibraryTopSnapshotTests
         });
         facade.EventBus.Subscribe<PermanentTurnedFaceUp>(turned =>
         {
-            if (permanent is not ManifestedCreature hidden || turned.Permanent != SeatCardView.RepresentedCard(hidden)) return;
+            if (turned.Permanent != permanent) return;
             completions++;
             completed = Views();
         });
