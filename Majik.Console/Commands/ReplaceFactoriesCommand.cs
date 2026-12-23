@@ -286,9 +286,10 @@ public static partial class ReplaceFactoriesCommand
         {
             foreach (var card in assessed)
                 text.WriteLine($"{(card.Admitted ? "admitted" : "refused")}\t{card.Card}\t{card.TypeName}\t{string.Join("; ", card.Reasons)}");
+            var claimedCount = claims is null ? "claims not checked" : assessed.Count(a => a.Generatable
+                && !a.Reasons.Any(r => r.Contains("has no claim for", StringComparison.Ordinal))) + " of them claimed";
             text.WriteLine($"replace-factories: {assessed.Count} hand-written, {assessed.Count(a => a.Generatable)} generatable, " +
-                $"{assessed.Count(a => a.Generatable && claims is not null && !a.Reasons.Any(r => r.Contains("has no claim for", StringComparison.Ordinal)))} " +
-                $"of them claimed, {assessed.Count(a => a.Admitted)} admitted.");
+                $"{claimedCount}, {assessed.Count(a => a.Admitted)} admitted.");
         }
 
         output.Write(text.ToString());
