@@ -95,7 +95,7 @@ public sealed class SlicedTheoryTests
         return (cases.Count, bus.Messages.OfType<ITestResultMessage>().ToList());
     }
 
-    private sealed class Bus : IMessageBus, IMessageSink
+    private sealed class Bus : LongLivedMarshalByRefObject, IMessageBus, IMessageSink
     {
         public ConcurrentQueue<IMessageSinkMessage> Messages { get; } = new();
 
@@ -121,6 +121,8 @@ public sealed class SlicedTheoryTests
         }
     }
 
+    // Theories xunit must not run: private, and some break a theory's rules on purpose.
+#pragma warning disable xUnit1000, xUnit1003, xUnit1025
     private sealed class Probe
     {
         public static IEnumerable<object[]> Rows(int count) =>
@@ -161,4 +163,5 @@ public sealed class SlicedTheoryTests
         [SlicedTheory, MemberData(nameof(Broken))]
         public void Throws(int row) => Assert.Fail($"ran row {row}");
     }
+#pragma warning restore xUnit1000, xUnit1003, xUnit1025
 }
