@@ -44,6 +44,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     // infinite-activation loops in the priority pump.
     private readonly HashSet<Guid> _abilityFiredThisTurn = new();
     private Guid? _lastAbilityProposed;
+    // What the sacrifice last proposed was judged by, until its target is asked for.
+    private object? _aim;
 
     /// <summary>#3699 — the permanents the costs of the ability this bot last
     /// proposed will sacrifice. Its targets are chosen before those costs are
@@ -92,6 +94,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     {
         UpdateFailureMemos(ctx);
         _sacrificedByActivation = Array.Empty<Permanent>();
+        _aim = null;
 
         // Sorcery window: own main phase, empty stack. Instant window: any
         // other priority opportunity worth reacting to. Outside both → pass.
@@ -114,6 +117,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
+            _aim = CreatureSacrificeActivationPolicy.AimOf(castAction, ctx);
             return Task.FromResult<PriorityAction>(castAction);
         }
 
@@ -123,9 +127,10 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
         {
             _lastAbilityProposed = fired.Id;
-            _sacrificedByActivation = TargetPoolDefaults.SacrificedByCosts(fired);
-            return Task.FromResult<PriorityAction>(
-                new PriorityAction.ActivateAbility(fired, Array.Empty<object>()));
+            _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. CreatureSacrificeActivationPolicy.NoTargetFor(fired, ctx)];
+            var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
+            _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx);
+            return Task.FromResult<PriorityAction>(activation);
         }
 
         return Task.FromResult(PriorityAction.Pass);
@@ -248,6 +253,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             CollectCastBidsForCard(ctx, sorceryWindow, card, bids);
         }
+
+        // CR 701.21a — nor a cast that sacrifices more than it buys.
+        bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault();
         if (best.Card == null) return null;
@@ -499,9 +507,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility)
-            // No mill, and no look that costs more than it shows.
+            // Once a turn, but a sacrifice that wins is repeated until it has.
+            .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
+                || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
+            // No mill, and no look into an empty library.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
-            .Where(a => !_abilityFiredThisTurn.Contains(a.Id))
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
@@ -518,8 +528,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Not an activation that would change nothing now (crewing a
             // Vehicle that is already a creature).
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility idle || idle.WouldChangeAnythingNow(ctx))
-            // CR 701.21a — not a sacrifice for a trivial gain (Claws of Gix).
-            .Where(a => SacrificeTradePolicy.WorthActivating(a, self))
+            // CR 701.21a — not a sacrifice that buys less than it gives up.
+            .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
             .ToList();
@@ -527,7 +537,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // an opponent / creature / etc. to point at). Simple "first
         // affordable" works at v1; better scoring (Walking Ballista
         // damage first, draw second, etc.) is future work.
-        return candidates.FirstOrDefault();
+        return candidates.FirstOrDefault(a => CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
+            ?? candidates.FirstOrDefault();
     }
 
     /// <summary>
@@ -697,6 +708,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         request = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
+        if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
+        {
+            _aim = null;
+            return Task.FromResult(aimed);
+        }
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a

@@ -10,8 +10,9 @@ using Xunit;
 
 namespace Majik.Bot.Tests.Heuristic;
 
-/// <summary>The bots' rule for a scry, surveil or mill ability (<see cref="LibraryActivationPolicy"/>): no mill,
-/// no look into an empty library, and no permanent given up that is worth more than the look (CR 701.21a).</summary>
+/// <summary>The bots' rules for a scry, surveil or mill ability: no mill and no look into an empty library
+/// (<see cref="LibraryActivationPolicy"/>), and no permanent given up that is worth more than the look
+/// (<see cref="CreatureSacrificeActivationPolicy"/>, CR 701.21a).</summary>
 public sealed class LibraryActivationPolicyTests
 {
     public static TheoryData<string> Agents => new() { "client bot", "engine bot" };
@@ -53,6 +54,23 @@ public sealed class LibraryActivationPolicyTests
         Put(game, "Young Wolf");
 
         Offered(game, seer).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Viscera Seer")]
+    [InlineData("Umbral Collar Zealot")]
+    public void ALookIsWorthTheCardsItShows(string name)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Island"]));
+        var ability = Put(game, name).Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<Majik.Core.Costs.ISacrificeChoiceCost>().Any());
+        var cost = ability.Costs.OfType<Majik.Core.Costs.ISacrificeChoiceCost>().Single();
+        var bears = Put(game, "Grizzly Bears");
+        int? Buys() => SacrificeGain.OfAbility(ability, cost, game.Alice, game.Players, [bears]);
+
+        LibraryActivationPolicy.Judges(ability).Should().BeFalse("the sacrifice policy decides alone");
+        Buys().Should().Be(1);
+        game.Alice.Zones.Library.RemoveCard(game.Alice.Zones.Library.GetCards().Single());
+        Buys().Should().Be(0);
     }
 
     [Theory]

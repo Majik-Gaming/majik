@@ -325,6 +325,17 @@ public sealed class ReplacementBus
         return ApplicableNow(intent, Array.Empty<object>()) is { Count: > 0 } eligible && eligible[0].IsProhibition;
     }
 
+    /// <summary>CR 614, 615 — whether some effect in force would prevent or lower <paramref name="hit"/>.
+    /// Nothing is applied: for a player who looks at the table before acting.</summary>
+    internal bool Lessens(DamageIntent hit)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        if (!Has<DamageIntent>() || ApplicableNow(hit, Array.Empty<object>()) is not { } effects) return false;
+        foreach (var effect in effects)
+            if (effect.Preview(hit, Array.Empty<object>()) is not { } left || left.Amount < hit.Amount) return true;
+        return false;
+    }
+
     /// <summary>
     /// Push an intent through the bus, in the order the affected player picks
     /// when it matters (CR 616.1, <see cref="OrderChooser"/>). Returns the
