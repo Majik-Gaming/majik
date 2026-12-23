@@ -329,7 +329,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var fromText = new List<CardEntity>();
         var fromCode = new List<CardEntity>();
         var toPlay = new List<(CardEntity Row, string Line)>();
-        var clock = System.Diagnostics.Stopwatch.StartNew();
         var comparisons = ConstructedLineComparison.Discover();
         var report = new ConstructedLineReport();
         NamedDeckBuild.Visit(playable, (row, canonical, built, seat) =>
@@ -371,7 +370,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
                 }
             }
         });
-        var built = clock.Elapsed;
         var unread = new List<string>();
         // The builds of one card are independent of any other card's, and the order of the findings is fixed after.
         var found = new System.Collections.Concurrent.ConcurrentBag<string>();
@@ -395,8 +393,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var stale = WithoutAnAbility.Keys.Except(uncounted).Concat(ReadAnotherWay.Keys.Except(unread))
             .Concat(PartlyInCode.Keys.Except(unread.Select(LineOf))).ToList();
         problems.AddRange(stale.Select(entry => $"{entry}: listed, and no longer needed"));
-        output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}; "
-            + $"built in {built.TotalSeconds:F0} s, changed in {(clock.Elapsed - built).TotalSeconds:F0} s");
+        output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}");
         playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
         fromText.Count.Should().BeGreaterThan(1000);
         problems.AddRange(toPlay.Where(entry => !IsShownByShape(entry.Row, entry.Line))
