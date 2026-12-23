@@ -66,7 +66,7 @@ public static class ReturnToHandActivationPolicy
     {
         var effect = waiting switch
         {
-            ActivatedAbility { Definition: ActivatedAbilityDef frame } => frame.Effect,
+            ActivatedAbility activation => EffectOf(activation),
             Spells.Spell spell => EffectOf(ctx, spell),
             _ => null,
         };
@@ -77,6 +77,16 @@ public static class ReturnToHandActivationPolicy
             EffectDef.ReturnToOwnersHand => OntoTheStack.TargetsOf(waiting).Contains(permanent),
             _ => false,
         };
+    }
+
+    // An activation on the stack names the ability it came from; the record is that ability's.
+    private static EffectDef? EffectOf(ActivatedAbility activation)
+    {
+        if (activation.Source is not Card source) return null;
+        foreach (var ability in source.Abilities)
+            if (ability is ActivatedAbility { Definition: ActivatedAbilityDef frame } printed && printed.Id == activation.ActivatedFromId)
+                return frame.Effect;
+        return null;
     }
 
     private static EffectDef? EffectOf(GameContext ctx, Spells.Spell spell) =>

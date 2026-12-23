@@ -126,4 +126,30 @@ public sealed class ReturnToHandIsJudgedTests
 
         Worth(game, second).Should().BeFalse("the first already saves it");
     }
+
+    /// <summary>Whole turns at two and four seats with a permanent that returns itself for free or for little, and one that
+    /// returns any other: every bot reaches the end (CR 117.4).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BotsWithRepeatableReturns_PlayTheirTurnsToTheEnd(int seats)
+    {
+        string[] deck = [.. Enumerable.Repeat("Shock", 20), .. Enumerable.Repeat("Mountain", 20)];
+        var seat = new TestSeat(Deck: deck);
+        using var game = new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+        for (var i = 0; i < seats; i++)
+        {
+            var player = game.Players[i];
+            foreach (var name in new[] { "Blinking Spirit", "Darting Merfolk", "Temporal Adept", "Seal of Removal", "Shimmering Wings" })
+                if (Put(game, player, name) is { } put && name == "Shimmering Wings")
+                    put.AttachTo(player.Zones.Battlefield.GetCards().OfType<Creature>().First());
+            for (var land = 0; land < 5; land++) Put(game, player, land < 4 ? "Island" : "Mountain");
+            game.SetAgent(player, new BotPlayerAgent(player, new BotConfig("Burn", RandomSeed: i + 1)));
+        }
+        var activated = game.Record<Majik.Core.Domain.DomainEvents.AbilityActivatedEvent>();
+
+        await game.PlayFromStartAsync(turns: 2 * seats).WaitAsync(HangGuard.Bound);
+
+        activated.Count.Should().BeLessThan(40 * seats);
+    }
 }

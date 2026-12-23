@@ -45,7 +45,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// CR 602.2a — for the object put on the stack by an activation, the id of
     /// the ability that was activated (the one printed on / granted to its
     /// source, whose id the client sees on the card). Null on that ability
-    /// itself. Display only.
+    /// itself. Display, and what the bots read of a waiting activation.
     /// </summary>
     public Guid? ActivatedFromId { get; private set; }
 
