@@ -327,7 +327,6 @@ public class Permanent : Card
         State.IsFaceDown = true;
         State.IsManifested = true;
         State.FaceDownId = entrant.InstanceId;
-        if (entrant.IsCloaked) Effects.CloakEffect.GiveWard(this);
     }
 
     // CR 708.2a, 400.7: what only the face-down object had (cloak's ward) ends with being face down.

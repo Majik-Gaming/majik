@@ -61,7 +61,7 @@ public class ObjectStateClassificationTests
         "Permanent._heldAsItLeaves",
         "Creature._basePower", "Creature._baseToughness",
         "Permanent._printedPowerToughness", "Permanent._definedPowerToughness", "Permanent._powerToughnessModifier",
-        "Battle.StartingDefense", "Planeswalker.StartingLoyalty", "ManifestedCreature.UnderlyingCard", "ManifestedCreature.IsCloaked",
+        "Battle.StartingDefense", "Planeswalker.StartingLoyalty", "ManifestedCreature.UnderlyingCard",
         "Permanent.IsToken", "Permanent.TokenDefinition", "Permanent.ActiveEffects", "Permanent.AdditionalLandPlaysGranted",
         "Permanent._faceDownIntrinsicAbilities",
     ];

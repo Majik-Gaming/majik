@@ -83,7 +83,9 @@ public static class CloakEffect
         if (controller is null) throw new ArgumentNullException(nameof(controller));
         if (card is null) throw new ArgumentNullException(nameof(card));
 
-        return ManifestEffect.ManifestCard(controller, card, zones, cloaked: true);
+        var cloaked = ManifestEffect.ManifestCard(controller, card, zones);
+        GiveWard(cloaked);
+        return cloaked;
     }
 
     // CR 702.168a — flagged as face-down-intrinsic, so it is what the face-down permanent has while the card's own

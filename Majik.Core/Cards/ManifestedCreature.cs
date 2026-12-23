@@ -18,7 +18,6 @@ public sealed class ManifestedCreature : Creature
     public ICard UnderlyingCard { get; private set; }
 
     /// <summary>CR 701.58a — cloaked: the face-down permanent has ward {2}.</summary>
-    internal bool IsCloaked { get; init; }
 
     // CR 708.2, 708.8 — this permanent is that card, face down: one object,
     // one ObjectRef, whichever of the two C# objects holds it.
@@ -69,7 +68,6 @@ public sealed class ManifestedCreature : Creature
         // Until relinked. Never left so: GameStateCloner copies the
         // represented card with the permanent (ZoneService.StandsFor).
         UnderlyingCard = src.UnderlyingCard;
-        IsCloaked = src.IsCloaked;
     }
 
     /// <summary>

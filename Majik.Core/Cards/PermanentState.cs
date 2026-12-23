@@ -29,7 +29,7 @@ public sealed class PermanentState
     /// </summary>
     internal bool IsUnmarked => Counters.All.Count == 0 && ReturnsOnDeparture is null or { Count: 0 }
         && UntapCount == 0 && ControlChangeCount == 0 && PastControllers is null
-        && !IsFaceDown && !IsFlipped && UnlockedDoorBits == 0 && BattleProtectorId is null && !IsSolved && _goads is null
+        && !IsFaceDown && !IsManifested && !IsFlipped && UnlockedDoorBits == 0 && BattleProtectorId is null && !IsSolved && _goads is null
         && FaceDownId is null && Host is null && EnchantOnly is null && PlayerHost is null
         && AttachmentList.Count == 0 && _asItEnded is null
         && MarkedDamage == 0 && !DealtDeathtouchDamage && !WasDealtDamageThisTurn && RegenerationShields == 0

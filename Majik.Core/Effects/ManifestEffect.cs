@@ -87,23 +87,21 @@ public static class ManifestEffect
     internal static Permanent ManifestCard(
         Player controller,
         ICard card,
-        ZoneService? zones,
-        bool cloaked = false)
+        ZoneService? zones)
     {
         // CR 701.40a, 614.12. Replacements see the face-down entrant. The
         // zone service moves its card once the destination is settled.
-        var wrapper = Wrap(controller, card, cloaked);
+        var wrapper = Wrap(controller, card);
         var from = card.Zone;
         ZoneService.PutNewObjectOntoBattlefield(wrapper, controller, zones, from);
         return card is Permanent { IsFaceDown: true, Zone: ZoneType.Battlefield } itself ? itself : wrapper;
     }
 
-    private static ManifestedCreature Wrap(Player controller, ICard card, bool cloaked = false)
+    private static ManifestedCreature Wrap(Player controller, ICard card)
     {
-        var wrapper = new ManifestedCreature(card) { IsCloaked = cloaked };
+        var wrapper = new ManifestedCreature(card);
         wrapper.SetOwner(card.Owner ?? controller);
         wrapper.SetController(controller);
-        if (cloaked) CloakEffect.GiveWard(wrapper);
         return wrapper;
     }
 }
