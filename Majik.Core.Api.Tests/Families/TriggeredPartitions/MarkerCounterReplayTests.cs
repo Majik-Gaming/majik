@@ -126,7 +126,7 @@ public sealed class MarkerCounterReplayTests
         public bool IsImplemented(string name) => name == Name || EmbeddedCardRepository.Shared.IsImplemented(name);
         public IReadOnlyList<CardEntity> Search(string? q, bool implementedOnly, int limit,
             IReadOnlyList<string>? colors = null, IReadOnlyList<string>? types = null, IReadOnlyList<int>? cmcBuckets = null) =>
-            EmbeddedCardRepository.Shared.Search(q, implementedOnly, limit, colors, types, cmcBuckets);
+            throw new NotSupportedException();
         public void SetImplemented(string name, bool value) => throw new NotSupportedException();
     }
 }
