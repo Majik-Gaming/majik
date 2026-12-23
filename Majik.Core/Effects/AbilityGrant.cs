@@ -144,6 +144,9 @@ internal sealed class AbilityGrant
     /// static ability, that is no fact of the board (a Class's level, CR 716).</summary>
     public Func<Permanent, bool>? While { get; init; }
 
+    /// <summary>The mutations that can change what <see cref="While"/> answers: every one, unless the condition says.</summary>
+    internal GrantMutation WhileReads { get; init; } = GrantMutation.All;
+
     // The candidate provider enumerates battlefield membership and the builder
     // input reads linked zone membership. The selector still decides which
     // permanents receive the grant, including counter and control changes.
@@ -164,7 +167,8 @@ internal sealed class AbilityGrant
     // These mutations can be ruled out by a declarative selector. A new selector,
     // custom candidate source or ability builder input takes the conservative path.
     internal GrantMutation Reads(Selector selector) =>
-        Candidates is not null || While is not null || BuiltFrom is not null ? GrantMutation.All : ReadsSelector(selector);
+        Candidates is not null || BuiltFrom is not null ? GrantMutation.All
+        : While is null ? ReadsSelector(selector) : WhileReads | ReadsSelector(selector);
 
     internal static GrantMutation ReadsSelector(Selector selector) => selector switch
         {

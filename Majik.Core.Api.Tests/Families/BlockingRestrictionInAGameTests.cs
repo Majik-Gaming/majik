@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -24,6 +25,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(BlockingRestrictionFamily.FamilyName)]
 public sealed class BlockingRestrictionInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => BlockingRestrictionProofTests.Plays(name, Variant.Plain));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static Permanent Put(TestGame game, Player player, string name) =>

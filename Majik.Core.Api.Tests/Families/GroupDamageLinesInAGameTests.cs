@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -27,6 +28,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("group-damage")]
 public sealed class GroupDamageLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new GroupDamageLinesInAGameTests().EveryGroupDamageLine_DealsExactlyThePrintedRecipients_InOneEvent(name));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("group-damage");

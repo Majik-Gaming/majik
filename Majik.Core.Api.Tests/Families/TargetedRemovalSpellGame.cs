@@ -183,7 +183,7 @@ internal static class TargetedRemovalSpellGame
     }
 
     /// <summary>The permanent went where the instruction sends it, or a regeneration shield kept it (CR 701.19a, 701.19c).</summary>
-    internal static void Removed(TestGame game, Permanent picked, LineReading reading)
+    internal static void Removed(TestGame game, Permanent picked, LineReading reading, int shields = 1)
     {
         var (destroys, _, noRegeneration) = Parts(reading);
         var expected = !destroys ? ZoneType.Exile : noRegeneration ? ZoneType.Graveyard : ZoneType.Battlefield;
@@ -193,6 +193,10 @@ internal static class TargetedRemovalSpellGame
             return;
         }
         picked.Zone.Should().Be(expected, $"{picked.Name} was the target of \"{reading.Parameters}\"");
+        if (expected != ZoneType.Battlefield) return;
+        // That it stayed shows nothing by itself: the destruction used a shield up and tapped it (CR 701.19a).
+        picked.RegenerationShieldCount.Should().BeLessThan(shields, $"{picked.Name} was destroyed, so it regenerated");
+        picked.IsTapped.Should().BeTrue($"{picked.Name} regenerated");
     }
 
     private static LineReading ReadingOf(string name) =>
@@ -252,9 +256,10 @@ internal static class TargetedRemovalSpellGame
                 .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         }
 
-        game.Script(caster).TargetRequestsSeen.Should().ContainSingle()
-            .Which.LegalCandidates.OfType<Permanent>().Select(Id).Should()
+        var asked = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Subject;
+        asked.LegalCandidates.OfType<Permanent>().Select(Id).Should()
             .BeEquivalentTo(named.Select(Id), $"these are what \"{words}\" names");
+        if (Picks(words) == 1) asked.MaxTargets.Should().Be(1, $"\"{words}\" is one target");
 
         if (variant == Variant.Copy)
         {
@@ -271,7 +276,8 @@ internal static class TargetedRemovalSpellGame
             foreach (var other in others) game.Script(you).QueueTargets([other]);
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
             await game.ResolveAsync();
-            foreach (var removed in others.Concat(targets)) Removed(game, removed, reading);
+            foreach (var other in others) Removed(game, other, reading);
+            foreach (var target in targets) Removed(game, target, reading, shields);
             foreach (var other in others) untouched.Remove(other);
         }
         else

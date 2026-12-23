@@ -1,0 +1,64 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+
+namespace Majik.Core.Effects;
+
+/// <summary>
+/// CR 611.3a — what must be true for an object to have the abilities printed under a condition: max speed
+/// (CR 702.178) or N or more charge counters (a station symbol, CR 721.2). The one shape of such a condition; each
+/// ability under it is a <see cref="ConditionalSelfGrant"/>.
+/// </summary>
+/// <param name="Holds">Asked of the permanent that prints the condition.</param>
+/// <param name="Reads">The mutations that can change the answer.</param>
+/// <param name="Keyword">The keyword the printed object has while the condition is not met; null for none.</param>
+/// <param name="Name">What the grant is called when it has no text of its own.</param>
+/// <param name="Prefix">What the printed line says before the ability's text.</param>
+/// <param name="StartsAt">The layer the grant starts in: 4 for the abilities under a creature symbol, which belong to
+/// the effect that started there (CR 613.6); 6 for every other.</param>
+/// <param name="Printed">The frame a face registration under this condition records as printed.</param>
+internal sealed record AbilityCondition(
+    Func<Permanent, bool> Holds,
+    GrantMutation Reads,
+    string? Keyword,
+    string Name,
+    string Prefix,
+    Layer StartsAt,
+    Func<FrameDef, FrameDef> Printed)
+{
+    internal ConditionalSelfGrant Grant(IAbility ability, string? printed = null)
+    {
+        var child = GrantedText(printed) ?? (ability switch
+        {
+            ActivatedAbility activation => activation.Label,
+            KeywordAbility keyword => keyword.Description,
+            GraveyardCastPermissionDef.GraveyardCastPermission => GraveyardCastPermissionDef.Wording,
+            _ => null,
+        });
+        return new(ability, Holds, Keyword, printed ?? (child is null ? Name : Prefix + child), child)
+        {
+            Reads = Reads,
+            StartsAt = StartsAt,
+        };
+    }
+
+    internal string? GrantedText(string? printed) =>
+        printed?.StartsWith(Prefix, StringComparison.Ordinal) == true ? printed[Prefix.Length..] : null;
+
+    /// <summary>"N+ | …" (CR 721.2a); <paramref name="creature"/> for the symbol with the power and toughness box.</summary>
+    internal static AbilityCondition ChargeCounters(int counters, bool creature) => new(
+        new ChargeGate(counters).Holds,
+        GrantMutation.Counters,
+        Keyword: null,
+        Name: $"{counters}+",
+        Prefix: $"{counters}+ | ",
+        StartsAt: creature ? Layer.Type : Layer.Abilities,
+        Printed: frame => new StationSymbolDef(counters, Seq.Of<Layers.AbilityDef>(frame)));
+
+    private sealed record ChargeGate(int Count)
+    {
+        internal bool Holds(Permanent source) => source.Counters.Count(CounterType.Charge) >= Count;
+    }
+}
