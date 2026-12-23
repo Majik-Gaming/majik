@@ -655,8 +655,9 @@ public class LandActivatedAbilityBinderPipelineTests
             "{T}: Add {C}.\n" +
             "{1}, {T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.";
         var repo = new FakeCardRepo();
-        repo.Add("Bant Panorama", "Land", oracleText: oracle, colors: "");
-        var land = new Land("Bant Panorama", null, null);
+        // A name of its own: the five printed Panoramas are definition cards, which no binder reads.
+        repo.Add("Fixture Panorama", "Land", oracleText: oracle, colors: "");
+        var land = new Land("Fixture Panorama", null, null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         OnBattlefield(facade, land);

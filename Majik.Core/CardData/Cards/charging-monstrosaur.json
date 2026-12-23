@@ -1,9 +1,0 @@
-{
-  "name": "Charging Monstrosaur",
-  "types": ["Creature"],
-  "subtypes": ["Dinosaur"],
-  "manaCost": "{4}{R}",
-  "power": 5,
-  "toughness": 5,
-  "keywords": ["Trample", "Haste"]
-}

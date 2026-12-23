@@ -165,7 +165,6 @@ public sealed class BlockingRestrictionProofTests(ITestOutputHelper output)
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature" }, text));
 
     [Theory]
-    [InlineData("Phantom Warrior", CombatAbilities.Unblockable)]
     [InlineData("Changeling Outcast", CombatAbilities.CantBlock)]
     public void RebindingLeavesOneMarker(string name, string marker)
     {

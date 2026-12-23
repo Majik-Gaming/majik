@@ -56,6 +56,9 @@ public static partial class ReplaceFactoriesCommand
     private const string Data = "Majik.Core/CardData/Cards";
     private const string Golden = "Majik.Core.Tests/CardData/Definitions/golden";
 
+    // The cards replaced so far: ReplacedFactoryCardsAtEverySeatInAGameTests plays each of them.
+    internal const string Replaced = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt";
+
     // The lists kept by hand that name a card of an old route.
     private static readonly string[] Lists =
     [
@@ -127,7 +130,7 @@ public static partial class ReplaceFactoriesCommand
             var text = System.IO.File.ReadAllText(file);
             var own = Sources.Relative(root, file);
             var names = TopLevelType().Matches(text).Select(m => m.Groups[1].Value).Append(card.TypeName)
-                .Concat(DataOf(root, text).Select(slug => $"\"{slug}\"")).Distinct();
+                .Concat(DataOf(root, text, card.Card).Select(slug => $"\"{slug}\"")).Distinct();
             foreach (var name in names)
                 reasons.AddRange(sources.Using(name).Where(path => path != own)
                     .Select(path => Sources.IsTest(path) ? $"{name} is named by a test: {path}" : $"{name} is used in {path}"));
@@ -136,10 +139,15 @@ public static partial class ReplaceFactoriesCommand
         return new(card.Card, card.TypeName, file, generated, reasons);
     }
 
-    // The card data files a factory's source reads.
-    private static IEnumerable<string> DataOf(string root, string source) =>
+    // The card data files a factory's source reads, and the card's own file by name, which a factory may
+    // never have read: left behind, it would give the card a second route.
+    private static IEnumerable<string> DataOf(string root, string source, string card) =>
         WordOrSlug().Matches(source).Where(m => m.Groups[1].Success).Select(m => m.Groups[1].Value)
+            .Append(NotSlug().Replace(card.ToLowerInvariant().Replace("'", ""), "-").Trim('-'))
             .Distinct().Where(slug => System.IO.File.Exists(Path.Combine(root, Data, slug + ".json")));
+
+    [GeneratedRegex("[^a-z0-9]+")]
+    private static partial Regex NotSlug();
 
     /// <summary>Refuses each card the comparison of the two routes does not name, and each one it found different or
     /// did not play whole, unless a reason is given.</summary>
@@ -190,7 +198,7 @@ public static partial class ReplaceFactoriesCommand
                 writes[Path.Combine(root, Definitions, card.Generated!.ClassName + ".cs")] =
                     DefinitionSource.WriteBytes(card.Generated);
             writes[unit.Key] = null;
-            foreach (var slug in DataOf(root, source))
+            foreach (var slug in unit.SelectMany(card => DataOf(root, source, card.Card)).Distinct())
                 foreach (var folder in new[] { Data, Golden })
                 {
                     var path = Path.Combine(root, folder, slug + ".json");
@@ -202,6 +210,11 @@ public static partial class ReplaceFactoriesCommand
                 var edited = unit.Aggregate(bytes, (current, card) => WithoutRow(current, card.Card));
                 if (!edited.AsSpan().SequenceEqual(bytes)) writes[list] = edited;
             }
+            var record = Path.Combine(root, Replaced);
+            if (System.IO.File.Exists(record))
+                writes[record] = System.Text.Encoding.UTF8.GetBytes(string.Concat(System.IO.File.ReadAllLines(record)
+                    .Where(line => line.Length > 0).Concat(unit.Select(c => c.Card))
+                    .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(line => line + "\n")));
             Commit(writes);
             replaced.AddRange(unit.Select(c => c.Card));
         }

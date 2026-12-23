@@ -1,8 +1,0 @@
-{
-  "name": "Elfhame Palace",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "G" },
-    { "kind": "mana", "produces": "W" }
-  ]
-}
