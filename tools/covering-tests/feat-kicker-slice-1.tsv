@@ -3,3 +3,5 @@ Majik.Core/CardText/Families/KickedEntryCountersFamily.cs	Majik.Core.Api.Tests	c
 Majik.Core/Definitions/Frames/KickedEntryCountersDef.cs	Majik.Core.Api.Tests	class	Families.KickedEntryCountersInAGameTests	-	the replacement and the keyword on a kicked entry
 Majik.Core/Definitions/Frames/KickerDef.cs	Majik.Core.Api.Tests	class	Families.KickerKeywordInAGameTests	-	the printed kicker cost of a definition card
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.KickedEntryCountersInAGameTests	-	CR 614.1c and 707.10: a copy of a kicked spell enters with its counters
+Majik.Core/Definitions/Frames/KickedEntryCountersDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	first remote run of this branch: kicked entry counters kicked and not
+Majik.Core/CardData/Defined/Generated/VodalianSerpent.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	-	first remote run of this branch: a new defending-player line
