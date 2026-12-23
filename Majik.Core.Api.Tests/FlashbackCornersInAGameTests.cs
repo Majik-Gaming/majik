@@ -19,6 +19,7 @@ namespace Majik.Core.Api.Tests;
 /// permanents, X, taxes and reductions, a flashback an effect gives beside the printed one, and where the card goes.
 /// Every cast is one the engine offers, paid from lands.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("When a flashback is offered, its targets, taxes, X and payment, which no line game shows.")]
 public sealed class FlashbackCornersInAGameTests(ITestOutputHelper output)
 {
     private static IReadOnlyList<PriorityAction.CastSpell> Offers(TestGame game, Player self, ICard card) =>
@@ -231,6 +232,87 @@ public sealed class FlashbackCornersInAGameTests(ITestOutputHelper output)
         game.Bob.LifeTotal.Should().Be(20);
         game.Alice.Zones.Hand.Count.Should().Be(0);
     }
+
+    // One spell cast twice in a turn, from the hand and then from the graveyard, at two and at four seats.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CastFromTheHandAndThenFlashedBack_EachResolutionActsAfresh(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var (you, foe) = (game.Alice, game.Players[^1]);
+        Lands(game, you, ("Island", 14), ("Mountain", 6));
+        foreach (var player in game.Players)
+            for (var i = 0; i < 12; i++) game.Place(player, "Forest", ZoneType.Library);
+        game.SetTurn(you);
+
+        async Task Cast(ICard card, params object[] targets)
+        {
+            if (targets.Length > 0) game.Script(you).QueueTargets(targets);
+            (await game.ActAsync(you, Offers(game, you, card).Single())).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+
+        // CR 509.1b — each cast makes its own creature unblockable, for everyone.
+        var attackers = new[] { Ready(game, you, "Grizzly Bears"), Ready(game, you, "Hill Giant") };
+        var wall = (Permanent)game.Place(foe, "Wall of Stone");
+        var dodge = game.Place(you, "Artful Dodge", ZoneType.Hand);
+        await Cast(dodge, attackers[0]);
+        Blocks(wall, attackers[0]).Should().BeFalse();
+        Blocks(wall, attackers[1]).Should().BeTrue();
+        await Cast(dodge, attackers[1]);
+        Blocks(wall, attackers[1]).Should().BeFalse();
+        dodge.Zone.Should().Be(ZoneType.Exile);
+        Offers(game, you, dodge).Should().BeEmpty();
+
+        // CR 601.2c — "up to two" may be one, or none.
+        var ownBlocker = (Permanent)game.Place(you, "Wall of Stone");
+        var theirAttacker = (Permanent)game.Place(foe, "Craw Wurm");
+        var third = (Permanent)game.Place(foe, "Grizzly Bears");
+        var unhurt = Ready(game, you, "Craw Wurm");
+        var post = game.Place(you, "Abandon the Post", ZoneType.Hand);
+        await Cast(post, third);
+        Blocks(third, unhurt).Should().BeFalse();
+        Blocks(wall, unhurt).Should().BeTrue();
+        await Cast(post, wall);
+        Blocks(wall, unhurt).Should().BeFalse();
+        Blocks(ownBlocker, theirAttacker).Should().BeTrue();
+        post.Zone.Should().Be(ZoneType.Exile);
+
+        // CR 701.17a — every player mills, all of a short library.
+        foreach (var card in game.Players[1].Zones.Library.GetCards().Skip(7).ToList()) game.Players[1].Zones.Library.RemoveCard(card);
+        var chill = game.Place(you, "Chill of Foreboding", ZoneType.Hand);
+        await Cast(chill);
+        game.Players.Select(p => p.Zones.Library.Count).Should().Equal(game.Players.Select((_, i) => i == 1 ? 2 : 7));
+        await Cast(chill);
+        game.Players.Select(p => p.Zones.Library.Count).Should().Equal(game.Players.Select((_, i) => i == 1 ? 0 : 2));
+        game.Players.Should().OnlyContain(p => !p.HasLost, "an empty library loses only at a draw (CR 104.3c)");
+        chill.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 701.25a — a surveil looks at no more cards than there are, and the flashed-back card is not among the graveyard's.
+    [Fact]
+    public async Task OtherworldlyGaze_FlashedBack_SurveilsAShortLibraryOfItsCasterOnly()
+    {
+        using var game = new TestGame();
+        var gaze = game.Place(game.Alice, "Otherworldly Gaze", ZoneType.Graveyard);
+        var top = new[] { "Forest", "Swamp" }.Select(n => game.Place(game.Alice, n, ZoneType.Library)).ToList();
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Forest", ZoneType.Library);
+        Lands(game, game.Alice, ("Island", 2));
+        game.SetTurn(game.Bob);
+        game.Script(game.Alice).QueueSurveilDecision(new Majik.Core.Keywords.SurveilAction.SurveilDecision([top[0], top[1]], []));
+
+        (await game.ActAsync(game.Alice, Offers(game, game.Alice, gaze).Single())).Should().BeTrue("it is an instant (CR 304.1)");
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Library.Count.Should().Be(0);
+        game.Alice.Zones.Graveyard.GetCards().Should().BeEquivalentTo(top);
+        game.Bob.Zones.Library.Count.Should().Be(3);
+        gaze.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    private static bool Blocks(Permanent blocker, Permanent attacker) =>
+        Majik.Core.Combat.BlockLegality.CanBlock((Creature)blocker, (Creature)attacker, out _);
 
     [Fact]
     public void TheOfferNamesTheWholeFlashbackCost()

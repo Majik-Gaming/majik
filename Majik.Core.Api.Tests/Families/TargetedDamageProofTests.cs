@@ -121,7 +121,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
                 "Thundering Rebuke"]));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
         Proof().CardsIn(Player).Should().BeEquivalentTo(["Burning Fields", "Flame Jet", "Inferno Jet", "Lava Axe", "Lava Spike",
-            "Searing Flesh"]);
+            "Scorching Missile", "Searing Flesh"]);
         Proof().CardsIn(X).Should().BeEquivalentTo(["Blaze", "Heat Ray", "Volcanic Geyser"]);
     }
 

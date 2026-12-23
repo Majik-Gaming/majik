@@ -205,7 +205,60 @@ public sealed class FlashbackCardsInAGameTests
             var drawn = g.Place(you, "Island", ZoneType.Library);
             return () => drawn.Zone.Should().Be(ZoneType.Hand);
         }),
+        ["Bash to Bits"] = new("{3}{R}", "{4}{R}{R}", (g, you, foe) => Destroy(g, you, foe, "Sol Ring")),
+        ["Earth Rift"] = new("{3}{R}", "{5}{R}{R}", (g, you, foe) => Destroy(g, you, foe, "Forest")),
+        ["Ray of Distortion"] = new("{3}{W}", "{4}{W}{W}", (g, you, foe) =>
+        {
+            var ring = g.Place(foe, "Sol Ring");
+            var bear = g.Place(foe, "Grizzly Bears");
+            var check = Destroy(g, you, foe, "Glorious Anthem");
+            return () =>
+            {
+                check();
+                g.Script(you).TargetRequestsSeen.Last().LegalCandidates.Should().Contain(ring).And.NotContain(bear);
+            };
+        }),
+        ["Scorching Missile"] = new("{3}{R}", "{9}{R}", (g, you, foe) =>
+        {
+            var bear = g.Place(foe, "Grizzly Bears");
+            var check = Damage(g, you, foe, 4);
+            return () =>
+            {
+                check();
+                g.Script(you).TargetRequestsSeen.Last().LegalCandidates.Should().Contain([you, foe]).And.NotContain(bear);
+            };
+        }),
+        ["Acorn Harvest"] = new("{3}{G}", "{1}{G}", (g, you, foe) =>
+        {
+            var life = you.LifeTotal;
+            var check = Tokens(g, you, 2, "Squirrel", CardSubtype.Squirrel, 1);
+            return () =>
+            {
+                check();
+                you.LifeTotal.Should().Be(life - (you.Zones.Exile.GetCards().Any(c => c.Name == "Acorn Harvest") ? 3 : 0));
+            };
+        }),
+        ["Beast Attack"] = new("{2}{G}{G}{G}", "{2}{G}{G}{G}", (g, you, foe) => Tokens(g, you, 1, "Beast", CardSubtype.Beast, 4)),
+        ["Bestial Incursion"] = new("{3}{G}", "{5}{G}", (g, you, foe) => Tokens(g, you, 1, "Beast", CardSubtype.Beast, 4, "Trample")),
+        ["Chatter of the Squirrel"] = new("{G}", "{1}{G}", (g, you, foe) => Tokens(g, you, 1, "Squirrel", CardSubtype.Squirrel, 1)),
+        ["Crush of Wurms"] = new("{6}{G}{G}{G}", "{9}{G}{G}{G}", (g, you, foe) => Tokens(g, you, 3, "Wurm", CardSubtype.Wurm, 6)),
+        ["Elephant Ambush"] = new("{2}{G}{G}", "{6}{G}{G}", (g, you, foe) => Tokens(g, you, 1, "Elephant", CardSubtype.Elephant, 3)),
+        ["Roar of the Wurm"] = new("{6}{G}", "{3}{G}", (g, you, foe) => Tokens(g, you, 1, "Wurm", CardSubtype.Wurm, 6)),
     };
+
+    // CR 111.1, 111.4 — green creature tokens of that name, kind and size, under the caster's control alone.
+    private static Action Tokens(TestGame g, Player you, int count, string name, CardSubtype kind, int size, string? keyword = null) =>
+        () =>
+        {
+            var tokens = g.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Creature>().Where(c => c.IsToken).ToList();
+            tokens.Should().HaveCount(count).And.OnlyContain(t => ReferenceEquals(t.Controller, you) && t.Name == name + " Token"
+                && t.Power == size && t.Toughness == size && t.HasSubtype(kind) && !t.IsTapped);
+            foreach (var token in tokens)
+            {
+                CardColors.GetColors(token).Should().Equal(ManaColor.Green);
+                CombatAbilities.HasKeyword(token, "Trample").Should().Be(keyword == "Trample");
+            }
+        };
 
     private static Action CantBlockTwo(TestGame g, Player you, Player foe)
     {

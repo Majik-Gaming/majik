@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roar of the Wurm	hash	f207c0f2ac02af8c	
+Roar of the Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Sorcery
+Roar of the Wurm	1	family:fixed-creature-token-spell(Create a 6/6 green Wurm creature token.)	Create a 6/6 green Wurm creature token.
+Roar of the Wurm	2	family:flashback-keyword({3}{G})	Flashback {3}{G}

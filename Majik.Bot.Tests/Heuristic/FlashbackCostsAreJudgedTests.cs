@@ -43,4 +43,18 @@ public sealed class FlashbackCostsAreJudgedTests
 
         Casts(game, card).Should().Be(casts);
     }
+
+    // A land is worth more than one damage, unless that damage wins (CR 704.5a).
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(1, true)]
+    public void ItSacrificesAMountainForTheLastDamageOnly(int life, bool casts)
+    {
+        using var game = new TestGame(bob: new(Life: life));
+        var card = game.Place(game.Alice, "Lava Dart", ZoneType.Graveyard);
+        for (var n = 0; n < 2; n++) game.Place(game.Alice, "Mountain");
+        game.SetTurn(game.Alice);
+
+        Casts(game, card).Should().Be(casts);
+    }
 }

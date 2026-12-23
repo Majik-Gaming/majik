@@ -1,0 +1,5 @@
+card	line	proved by	text
+Acorn Harvest	hash	cf6ac401780a6dfc	
+Acorn Harvest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Acorn Harvest	1	family:fixed-creature-token-spell(Create two 1/1 green Squirrel creature tokens.)	Create two 1/1 green Squirrel creature tokens.
+Acorn Harvest	2	family:flashback-keyword({1}{G}%2C Pay 3 life)	Flashback—{1}{G}, Pay 3 life.
