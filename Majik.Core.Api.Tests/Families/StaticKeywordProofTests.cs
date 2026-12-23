@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -130,6 +131,8 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 [PlaysFamily("static-keyword")]
 public sealed class StaticKeywordProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => StaticKeywordProof.Plays(name, Variant.Plain));
+
     private const string FamilyId = "line.static-keyword";
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("static-keyword");
 

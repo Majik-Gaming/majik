@@ -1,5 +1,6 @@
 ﻿using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -31,6 +32,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(ConditionalCombatRestrictionFamily.FamilyName)]
 public sealed class ConditionalCombatRestrictionInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => ConditionalCombatRestrictionProofTests.Plays(name, Variant.Plain), containedFaults: true);
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);

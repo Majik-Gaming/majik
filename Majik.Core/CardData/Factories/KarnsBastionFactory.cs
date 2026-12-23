@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///   is just a "Land", no basic-land subtype).
 /// - <b>{T}: Add {C}</b> — vanilla <see cref="ManaAbility"/> (CR 605.1,
 ///   no stack). Same shape as
-///   <see cref="MutavaultFactory"/>'s mana ability.
+///   <c>MutavaultFactory</c>'s mana ability.
 /// - <b>{4}, {T}: Proliferate</b> — wired as an
 ///   <see cref="ActivatedAbility"/> with a <see cref="ManaCostCost"/> of
 ///   <c>{4}</c> plus a tap <see cref="AdditionalCost"/>. Resolution runs

@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Infect". The combat-damage replacement is deferred at the
 ///   primitive level; the marker surfaces the keyword so a downstream
 ///   Infect primitive picks Phyrexian Crusader up without re-touching
-///   the factory (same posture as <see cref="InkmothNexusFactory"/> /
+///   the factory (same posture as <c>InkmothNexusFactory</c> /
 ///   <see cref="BlightedAgentFactory"/>).
 ///
 /// ## Deferred (v1 gaps)

@@ -1,8 +1,0 @@
-{
-  "name": "Restless Bivouac",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "R" },
-    { "kind": "mana", "produces": "W" }
-  ]
-}

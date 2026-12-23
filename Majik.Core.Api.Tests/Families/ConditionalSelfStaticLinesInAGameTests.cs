@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -22,6 +23,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(ConditionalSelfStaticFamily.FamilyName)]
 public sealed class ConditionalSelfStaticLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.Plain));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(ConditionalSelfStaticFamily.FamilyName);

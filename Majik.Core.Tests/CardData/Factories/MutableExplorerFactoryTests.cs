@@ -99,7 +99,7 @@ public class MutableExplorerFactoryTests
         c.HasSubtype(CardSubtype.Wizard).Should().BeTrue();
         c.HasSubtype(CardSubtype.Eldrazi).Should().BeTrue();
 
-        foreach (var st in MutavaultAnimateEffect.EveryCreatureType)
+        foreach (var st in CreatureTypes.AllSubtypes)
         {
             c.HasSubtype(st).Should().BeTrue(
                 $"Changeling makes Mutable Explorer a {st}");
@@ -161,77 +161,5 @@ public class MutableExplorerFactoryTests
             "oracle: 'create a TAPPED Mutavault token'");
         token.HasType(CardType.Land).Should().BeTrue();
         token.Controller.Should().BeSameAs(alice);
-    }
-
-    [Fact]
-    public void MutableExplorer_MutavaultToken_HasManaAbilityAndActivatedAnimateAbility()
-    {
-        var alice = new Player("Alice", 20);
-        var effects = new ContinuousEffectsService();
-        var explorer = MutableExplorerFactory.Create(alice, effects, zones: null, triggers: null);
-        var etb = explorer.Abilities.OfType<TriggeredAbility>().Single();
-
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        var token = alice.Zones.Battlefield.GetCards()
-            .OfType<Land>()
-            .Single(l => l.Name == "Mutavault");
-
-        // The token has the same Mutavault ability shape: {T}: Add {C}
-        // mana ability + {1}: animate activated ability.
-        token.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
-            "Mutavault token has {T}: Add {C}");
-
-        var activated = token.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .ToList();
-        activated.Should().HaveCount(1,
-            "Mutavault token has its {1}: become-a-2/2 ability alongside the mana ability");
-        activated.Single().Effects.Should().HaveCount(1);
-    }
-
-    [Fact]
-    public void MutableExplorer_MutavaultToken_AnimateAbility_RegistersLayer4And7b()
-    {
-        // The token's {1} activate must wire its animate effects against
-        // the same continuous-effects service threaded into the parent
-        // factory — verifies the service plumbs through the ETB closure.
-        var alice = new Player("Alice", 20);
-        var effects = new ContinuousEffectsService();
-        var explorer = MutableExplorerFactory.Create(alice, effects, zones: null, triggers: null);
-        var etb = explorer.Abilities.OfType<TriggeredAbility>().Single();
-
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        var token = alice.Zones.Battlefield.GetCards()
-            .OfType<Land>()
-            .Single(l => l.Name == "Mutavault");
-
-        var activated = token.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .Single();
-
-        activated.Resolve();
-
-        var registered = GetRegisteredEffects(effects).ToList();
-        registered.OfType<MutavaultAnimateEffect>().Should().HaveCount(1,
-            "Layer 4 animate effect registered on the token's continuous-effects service");
-        registered.OfType<MutavaultBecomesPTEffect>().Should().HaveCount(1,
-            "Layer 7b set-base P/T effect registered on the token's continuous-effects service");
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    private static IEnumerable<ContinuousEffect> GetRegisteredEffects(ContinuousEffectsService svc)
-    {
-        var field = typeof(ContinuousEffectsService).GetField(
-            "_effects",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var list = (System.Collections.IEnumerable)field!.GetValue(svc)!;
-        foreach (var e in list) yield return (ContinuousEffect)e;
     }
 }

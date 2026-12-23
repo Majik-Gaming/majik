@@ -46,7 +46,9 @@ public sealed class LandAnimationAttackCounterFamily : WholeLineFamily, IAbility
         reading is { Family: FamilyName, Self: null, Rest: null } ? ReadPlain(reading.Parameters + ".") : null;
 
     private static ActivatedAbilityDef? ReadPlain(string plain) =>
-        LandAnimationFamily.ReadFrame(null, plain) is { Effect: EffectDef.AnimateSelf { Keywords.Count: 0 } } frame
+        // The quote follows the body, so only the duration-first order has a game.
+        LandAnimationFamily.ReadFrame(null, plain)
+            is { Effect: EffectDef.AnimateSelf { Keywords.Count: 0, DurationLast: false, AllCreatureTypes: false } } frame
             ? frame : null;
 
     private static string Render(ActivatedAbilityDef plain) =>

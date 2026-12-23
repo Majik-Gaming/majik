@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Abilities;
@@ -45,6 +46,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("zone-keyword")]
 public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new ZoneKeywordLinesInAGameTests(new NoOutput()).EveryZoneKeywordLine_DoesWhatItsKeywordSays_ForItsPrintedCost(name), containedFaults: true);
+
     /// <summary>Cards that print one of the keywords with a cost that is not
     /// built, sorted by name, each value starting with its open item. They
     /// are refused. Shrink-only.</summary>

@@ -4,6 +4,7 @@ using Majik.Bot;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -31,6 +32,9 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [PlaysFamily(AttackTaxFamily.FamilyName)]
 public sealed class AttackTaxLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new AttackTaxLinesInAGameTests().AttackingTheControllerCostsEachAttacker_PaidOnceAsATotal(name, 2));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     private const string Prison = "Ghostly Prison";
