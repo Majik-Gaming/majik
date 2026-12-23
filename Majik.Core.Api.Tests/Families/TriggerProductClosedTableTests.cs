@@ -50,6 +50,32 @@ public sealed partial class TriggerProductClosedTableTests
     [GeneratedRegex(@"^ +\[(?<event>\w+)\] = \[(?<effects>\w+Type(?:, \w+Type)*)\],\r?$", RegexOptions.Multiline)]
     private static partial Regex Row();
 
+    // The two partitions of the older product shapes are rows now: they keep their ids, which records cite.
+    [Fact]
+    public void TheTwoOldPartitionsAreRowsOfTheProduct()
+    {
+        Assert.Equal(["marker-counter", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
+        Assert.DoesNotContain(TriggeredLinePartition.All, partition => partition.Id is "marker-counter" or "self-trigger-creature-token");
+    }
+
+    // #352971238: a trigger shape that is "event, then instruction" is a row of the product. A partition of its own needs a
+    // reviewed reason, a row in ratchet-growth.tsv.
+    [Fact]
+    public void TheTriggerPartitionsOnlyFall()
+    {
+        var found = Partitions(Ratchet.Working);
+
+        Assert.Equal(TriggeredLinePartition.All.Length, found.Count);
+        Assert.Empty(Ratchet.Rises("trigger-partitions", Partitions));
+    }
+
+    private static Dictionary<string, int> Partitions(Ratchet.ITree tree) => tree.Sources(["Majik.Core"], ".cs")
+        .SelectMany(source => Partition().Matches(source.Text).Select(match => match.Groups["name"].Value))
+        .ToDictionary(name => name, _ => 1, StringComparer.Ordinal);
+
+    [GeneratedRegex(@"\bclass (?<name>\w+)\s*:\s*TriggeredLinePartition\b")]
+    private static partial Regex Partition();
+
     private sealed record UnknownEffect : EffectDef
     {
         internal override ValueTask Resolve(EffectContext context) => ValueTask.CompletedTask;

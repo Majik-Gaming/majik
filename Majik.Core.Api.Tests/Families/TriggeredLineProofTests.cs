@@ -417,7 +417,33 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 [PlaysFamily(TriggeredLineFamily.FamilyName)]
 public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), containedFaults: true);
+    // A card with a line of the trigger product is played whole: every other line of it by its own family.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), IsOfTheProduct,
+        containedFaults: true);
+
+    // A card another line of which no family gives a game for cannot be played whole yet.
+    private static bool IsOfTheProduct(FoundLine line) =>
+        Proof().PartitionOf(line.Reading) == WatchedEventPartition.Name
+        && WholeCards.WholeCards.LinesOf(line.Card)
+            .All(other => other.Family is null || WholeCards.WholeCards.LineGames.ContainsKey(other.Family.Name));
+
+    /// <summary>The cards the kit plays for their product line.</summary>
+    public static TheoryData<string> ProductCards() =>
+        [.. WholeCards.WholeCards.Cards.Where(card => Family.LinesOf(card).Any(IsOfTheProduct))];
+
+    // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat.
+    [Theory]
+    [MemberData(nameof(ProductCards))]
+    [ExpectsContainedFault]
+    public async Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name)
+    {
+        using var four = Table.SeatAtLeast(4);
+        var games = Table.CountGames();
+
+        await WholeCards.WholeCards.Play(name);
+
+        games.Value.Should().BePositive();
+    }
 
     private const string F = "line." + TriggeredLineFamily.FamilyName;
     private const string Enters = TriggeredLineFamily.Enters;
@@ -487,7 +513,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public void EveryDiscoveredPartitionHasItsOwnGame()
     {
         TriggeredPartitionGame.PartitionIds.Should()
-            .BeEquivalentTo(TriggeredLinePartition.All.Select(partition => partition.Id));
+            .BeEquivalentTo(TriggeredLinePartition.All.SelectMany(partition => partition.Citations));
         foreach (var partition in TriggeredPartitionGame.PartitionIds)
             Assert.NotEmpty(TriggeredPartitionGame.Readings(partition));
     }
@@ -769,7 +795,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
-    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
+    [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ControlChange)
             : Proof().Sweep(partition, Variant.ControlChange, Plays, output);
@@ -816,7 +842,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
     [InlineData(TriggeredLineFamily.CreatureCastPump)]
-    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
+    [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
@@ -862,7 +888,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
-    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
+    [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);

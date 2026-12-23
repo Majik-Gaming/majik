@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aura Shards	hash	9db27f95aea6e01b	
+Aura Shards	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Enchantment
+Aura Shards	1	family:triggered(watched-event;Whenever a creature you control enters^ you may destroy target artifact or enchantment.)	Whenever a creature you control enters, you may destroy target artifact or enchantment.

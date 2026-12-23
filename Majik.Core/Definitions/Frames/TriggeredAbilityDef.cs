@@ -674,6 +674,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             else if (OptionalEntryCopy is { } copy)
                 prompt = restoredPrompt
                     ?? new OptionalTriggerPrompt($"Have {card.Name} become a copy of that permanent?", copy.Intent);
+            else if (effect.OptionalQuestion(Targets) is { } question)
+                prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: {question}?", effect.Intent);
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }

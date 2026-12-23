@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elderfang Venom	hash	acc411fbd2e361aa	
+Elderfang Venom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Enchantment
+Elderfang Venom	1	family:static-bonus(of attacking_Elves_you_control deathtouch)	Attacking Elves you control have deathtouch.
+Elderfang Venom	2	family:triggered(watched-event;Whenever an Elf you control dies^ each opponent loses 1 life and you gain 1 life.)	Whenever an Elf you control dies, each opponent loses 1 life and you gain 1 life.

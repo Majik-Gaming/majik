@@ -35,7 +35,7 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     protected static Player Actor(TestGame game, Player you, string head) =>
         head.Contains("an opponent controls", StringComparison.Ordinal) ? game.Players.Last(seat => seat != you) : you;
 
-    protected static Permanent Creature(TestGame game, Player owner, ZoneType zone = ZoneType.Battlefield) =>
+    internal static Permanent Creature(TestGame game, Player owner, ZoneType zone = ZoneType.Battlefield) =>
         (Permanent)game.Place(owner,
             (Card)DefinitionBuild.Build(CardDefinition.Creature("Fixture Grunt", "", 1, 4).Build(), owner), zone);
 }
@@ -50,6 +50,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     string ITriggeredPartition.Id => Id;
 
     internal abstract IReadOnlyList<string> Words { get; }
+
+    /// <summary>Puts out what the words act on and queues the choices, before the event happens: targets are chosen as the
+    /// ability is put on the stack (CR 603.3d).</summary>
+    internal virtual void Arrange(TestGame game, Player you, Permanent source, string head, string words) { }
 
     /// <summary>Reads the board now; the returned check asserts that the instruction happened this many times since, and
     /// reached no other player.</summary>
@@ -88,7 +92,7 @@ internal static class TriggerProductGame
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>
         TriggerProduct.EventOf(frame.When) is { } on && TriggerProduct.InstructionOf(frame.Effect) is { } then
-        && TriggerProduct.Allows(on, frame.When, then, frame.Effect);
+        && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets);
 
     /// <summary>Plays the pair on a source of its own, so it proves the pair and no card: a card's printed line is played by
     /// <see cref="TriggeredPartitionGame.PlayCard"/>. <paramref name="owner"/> puts the source out and <paramref name="you"/> control it: the two
@@ -102,6 +106,7 @@ internal static class TriggerProductGame
         if (words.StartsWith(May, StringComparison.Ordinal))
             for (var i = 0; i < 4; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;
+        then.Arrange(game, you, source, head, words);
 
         await on.Cause(game, you, source, head, () =>
         {

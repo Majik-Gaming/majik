@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pactdoll Terror	hash	7eeacd33e270a2c8	
+Pactdoll Terror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Artifact Creature — Toy 3/4
+Pactdoll Terror	1	family:triggered(watched-event;Whenever ~ or another artifact you control enters^ each opponent loses 1 life and you gain 1 life.)	Whenever this creature or another artifact you control enters, each opponent loses 1 life and you gain 1 life.

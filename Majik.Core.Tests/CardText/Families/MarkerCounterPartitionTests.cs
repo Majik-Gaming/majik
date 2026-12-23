@@ -26,7 +26,7 @@ public sealed class MarkerCounterPartitionShapeTests
     [InlineData("When this creature enters, put two oil counters on it.", "Creature")]
     [InlineData("At the beginning of your upkeep, put a -1/-1 counter on this creature.", "Creature")]
     public void AMandatoryCounterOnTheSource_IsThePartitions(string line, string type) =>
-        Partition(line, type).Should().Be(MarkerCounterPartition.Name);
+        Partition(line, type).Should().Be(MarkerCounterRow.Name);
 
     [Theory]
     [InlineData("At the beginning of your upkeep, you may put a charge counter on this artifact.", "Artifact")]
@@ -45,7 +45,7 @@ public sealed class MarkerCounterPartitionShapeTests
         var frame = TriggeredLineFamily.Frame(
             new TriggeredLineFamily().Read(card, PrintedLines.Of(card).Single(printed => printed.Number > 0))!)!;
 
-        TriggeredLineFamily.ProofOf(frame)!.Value.Name.Should().Be(MarkerCounterPartition.Name);
+        TriggeredLineFamily.ProofOf(frame)!.Value.Name.Should().Be(MarkerCounterRow.Name);
         TriggeredLineFamily.ProofOf(frame with { Optional = true }).Should().BeNull();
         TriggeredLineFamily.ProofOf(frame with { If = new ConditionDef.YouControlAtLeast(1, ObjectFilter.Is(CardType.Creature)) })
             .Should().BeNull();

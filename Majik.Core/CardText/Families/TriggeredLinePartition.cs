@@ -11,6 +11,10 @@ internal abstract class TriggeredLinePartition : ITriggeredPartition
     internal virtual bool RequiresCreature => false;
     internal virtual IReadOnlyList<string> Wordings => [];
 
+    /// <summary>The ids records cite for the frames of this partition, and the one of <paramref name="frame"/>.</summary>
+    internal virtual IEnumerable<string> Citations => [Id];
+    internal virtual string CitationOf(TriggeredAbilityDef frame) => Id;
+
     // Reserve the shape even when its particular frame has no proof. It cannot fall through to a broader proof.
     internal abstract bool Owns(TriggeredAbilityDef frame);
     internal abstract bool Accepts(TriggeredAbilityDef frame);

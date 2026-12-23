@@ -26,6 +26,9 @@ public abstract partial record EffectDef
             return $"new EffectDef.Destroy({who}){rider}";
         }
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target && targets is [var target] ? "destroy " + target.Description : null;
+
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override Affected.Each? Removes => Who as Affected.Each;
         internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;

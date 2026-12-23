@@ -7,8 +7,7 @@ namespace Majik.Core.CardText.Families;
 /// "Whenever [an object does something], [effect]" (CR 603.2): the product of the event rows and instruction rows
 /// (<see cref="TriggerProduct"/>, the files of <c>TriggeredRows</c>). A new event or instruction is one row with its game.
 /// No event row offers the object the event happened to yet. A pair the older frame proof
-/// (<see cref="TriggeredLineFamily.ProvedBefore"/>) or another partition proves stays there. Joined and targeted
-/// instructions are other items'.
+/// (<see cref="TriggeredLineFamily.ProvedBefore"/>) or another partition proves stays there. A row says what targets it takes.
 /// </summary>
 internal sealed class WatchedEventPartition : TriggeredLinePartition
 {
@@ -17,26 +16,34 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
+    internal override IEnumerable<string> Citations => [Name, .. TriggerProduct.OwnEventRows.Select(row => row.Id)];
+
+    internal override string CitationOf(TriggeredAbilityDef frame) => TriggerProduct.OwnEventRowOf(frame)?.Id ?? Name;
+
     internal static bool Watches(TriggerDef trigger) => TriggerProduct.EventOf(trigger) is not null;
 
     // An event no other reader has reserves every frame of a row's record, proved or not. The others have several owners,
     // so the product owns a frame only where the rows allow it and nothing older proves it.
     internal override bool Owns(TriggeredAbilityDef frame)
     {
+        if (TriggerProduct.OwnEventRowOf(frame) is not null) return true;
         if (TriggerProduct.EventOf(frame.When) is not { } on) return false;
         var mine = on.ReservesRecords
             ? TriggerProduct.IsRecord(frame.Effect)
-            : TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect);
+            : TriggerProduct.InstructionOf(frame.Effect) is { } then
+                && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets);
         return mine && !TriggeredLineFamily.ProvedBefore(frame)
             && !All.Any(partition => partition != this && partition.Owns(frame));
     }
 
-    internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
+    internal override bool Accepts(TriggeredAbilityDef frame) =>
+        TriggerProduct.OwnEventRowOf(frame) is { } row ? row.Accepts(frame) : Matches(frame);
 
-    private static bool Matches(TriggeredAbilityDef frame) =>
-        frame is { Targets.Count: 0, If: null, RequiredAnchor: null }
+    /// <summary>The rows hold the frame and their games play it.</summary>
+    internal static bool Matches(TriggeredAbilityDef frame) =>
+        frame is { If: null, RequiredAnchor: null }
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
-        && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect)
+        && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets)
         && (!frame.Optional || then.MayBeOptional(frame.Effect));
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
@@ -47,8 +54,9 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var read = TriggerProduct.ReadOwnWords(new Phrase(words, phrase.Card, trigger.Referent), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, trigger.Referent));
-        if (read is null || session.Targets.Count != 0) return null;
-        var frame = new TriggeredAbilityDef(trigger, read) { Word = word, Optional = optional };
-        return Matches(frame) ? (frame, []) : null;
+        if (read is null) return null;
+        var targets = session.Targets.ToArray();
+        var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, Optional = optional };
+        return Matches(frame) ? (frame, targets) : null;
     }
 }
