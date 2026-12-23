@@ -112,6 +112,16 @@
 # three failed calls. Approved heads are handled first in a pass. A dry run decides
 # and prints and writes nothing.
 #
+# One removal is answered with a second enqueue of the same approved head: the
+# queue removed it for failed checks or a timeout, and every job of its queue run
+# that failed or was cancelled (build-test aside) ended at its time limit, by its
+# annotation, with a log that was read and names no failed or unfinished test.
+# Once per head, within 6 hours of the removal, with everything else an enqueue
+# needs, and an ENQUEUED event. A second removal of the head, a failed test,
+# another head or a run that cannot be read is NOT-ENQUEUED, never tried again
+# ("dropped:" and "requeued:" in the state file). The run, its jobs and their
+# annotations and logs are read only for such a removal.
+#
 # A pull request is watched when it is open, not a draft, and has auto-merge on,
 # a merge queue entry or the label "shepherd" (put the label on a pull request
 # that has auto-merge off but should be watched), or the queue dropped it in the
@@ -613,7 +623,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -1324,9 +1334,48 @@ for pr in (node for page in prs for node in page['nodes']):
         changes = pr['changes']['nodes']
         # Labels put on since the approval: a hold among them is somebody's stop.
         holds = [h for h in pr['labelled']['nodes'] if approval and epoch(h['createdAt']) >= approved_at]
+        # A drop of this head: after its approval, or after the watcher enqueued it.
+        # An older removal is another head's. Each is recorded, so that a second one
+        # is never answered with another try.
+        drop_of_head = removed_before and (
+            (approved_sha == sha.lower() and removed_at >= approved_at)
+            or (enqueued and removed_at >= max(state['enqueued:%d:%s' % (num, sha)])))
+        drops = set(state.get('dropped:%d:%s' % (num, sha), []))
+        if drop_of_head and removed_at not in drops:
+            out('REC', 'dropped:%d:%s' % (num, sha), removed_at)
+        # A queue run can end on a slow runner alone. Such a drop of an approved head
+        # that everything else still allows is judged from its run (requeue_dropped),
+        # which enqueues it once more or says why not.
+        why_removed = removed_why.lower()
+        requeued = 'requeued:%d:%s' % (num, sha) in state
+        if (drop_of_head and drops <= {removed_at} and not requeued
+                and any(w in why_removed for w in ('fail', 'timeout', 'timed_out')) and 'conflict' not in why_removed
+                and 'approval-note:removed-%d:%d:%s' % (removed_at, num, sha) not in state
+                and now - removed_at <= drop_max
+                and valid_record and approved_sha == sha.lower() and removed_at >= approved_at
+                and os.environ['SHEPHERD_REPO'] == 'Majik-Gaming/majik' and pr['baseRefName'] == 'main'
+                and not pr['isCrossRepository'] and pr['isMergeQueueEnabled'] and not pr['isDraft']
+                and complete_labels and needs_label not in labels and not conflicting
+                and not (held and (any(h['label']['name'] == hold_label for h in holds) or len(holds) == HOLDS_READ))
+                and not (changes and epoch(changes[0]['createdAt']) > removed_at)
+                and commit and commit['oid'] == sha and approved_at >= epoch(commit['committedDate'])
+                and not any(judge(n)[2] for n in nodes)):
+            if (mergeable and check_verdict == 'ready'
+                    and {'build-test', 'dco'} <= {n.get('name') for n in nodes if n.get('conclusion') == 'SUCCESS'}
+                    and any(n.get('name') == CONTRACT for n in nodes)):
+                text = ('left the queue after enqueue: check the failed run or manual removal before retrying' if enqueued else
+                        "the approval is older than the merge queue's removal of it: approve the head again (%s)" % short(sha))
+                text += ' (left the queue: %s)' % removed_why
+                out('PR', num, 'NOT-ENQUEUED', text, 'requeue:' + ('hold' if held else 'free'), sha, text,
+                    '%d %d' % (removed_at, approved_at))
+                continue
+            if mergeability_unknown or not all(map(check_finished, nodes)):
+                out('PR', num, 'WAITING', '(left the queue; judged once its checks and mergeability are known)', 'none', sha, '', '0')
+                continue
         if enqueued:
             if removed_before:
-                note('removed', 'left the queue after enqueue: check the failed run or manual removal before retrying')
+                note('removed', 'left the queue after enqueue: check the failed run or manual removal before retrying'
+                     + (' (the watcher enqueued it again once already)' if requeued else ''))
                 if approval and approved_at > removed_at:
                     note('again', 'approved again, but a head is enqueued once only: enqueue it by hand (%s)' % short(sha))
             elif now - max(state['enqueued:%d:%s' % (num, sha)]) >= retry_after:
@@ -2054,13 +2103,15 @@ label_pr() {
 }
 
 # time_limits <job id=name;...> — sets LIMIT_NOTE to what a RED event adds about
-# the legs that a time limit ended ('' for none), and LIMIT_UNREAD to 1 when an
-# answer could not be read. A leg whose log names a failed test is not a timeout.
-# 4 when GitHub refused a call. A job's id is its check run's id.
-TEST_FAILED_IN_LOG='Failed: *[1-9][0-9]*|\[FAIL\]|Test Run Aborted|Z +Failed [A-Za-z_][A-Za-z0-9_.+]*(\(.*\))? \['
+# the legs that a time limit ended ('' for none), LIMIT_UNREAD to 1 when an
+# answer could not be read, and LIMITED to the number of legs that only a time
+# limit ended. A leg whose log names a failed test is not a timeout: an xunit
+# failure, an aborted or unfinished run (#6967), or a FAIL line of a shell, node
+# or python suite. 4 when GitHub refused a call. A job's id is its check run's id.
+TEST_FAILED_IN_LOG='Failed: *[1-9][0-9]*|\[FAIL\]|Test Run Aborted|Z +Failed [A-Za-z_][A-Za-z0-9_.+]*(\(.*\))? \[|Z +(FAIL[: ]|not ok [0-9]|✖ )|Z FAILED \(|Z ci-job-summary: (UNFINISHED-RUN|never finished:)'
 time_limits() {
     local entries entry id name pattern messages log=$LOGS/limit-job.log limit=() tested=() unread=()
-    LIMIT_NOTE='' LIMIT_UNREAD=0
+    LIMIT_NOTE='' LIMIT_UNREAD=0 LIMITED=0
     IFS=';' read -ra entries <<<"$1"
     for entry in "${entries[@]}"; do
         id=${entry%%=*} name=${entry#*=}
@@ -2077,6 +2128,8 @@ time_limits() {
             ! gh api -X GET "repos/$REPO/actions/jobs/$id/logs" </dev/null >"$log" 2>"$ERR"; then
             refused job-log core 1 "$ERR" - && return 4
             unread+=("$name")
+        elif [[ ! -s $log ]]; then
+            unread+=("$name")
         elif sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$log" | grep -E "$TEST_FAILED_IN_LOG" >/dev/null; then
             tested+=("$name")
         else
@@ -2084,6 +2137,8 @@ time_limits() {
         fi
     done
     rm -f "$log"
+    LIMITED=${#limit[@]}
+    ((${#unread[@]} == 0)) || LIMIT_UNREAD=1
     local IFS=,
     ((${#limit[@]} == 0)) || { name=${limit[*]}; LIMIT_NOTE+="; time limit, no test failed: ${name//,/, }"; }
     ((${#tested[@]} == 0)) || { name=${tested[*]}; LIMIT_NOTE+="; a test failed before the time limit: ${name//,/, }"; }
@@ -2647,17 +2702,96 @@ drafts_drain() {
 
 # ---- one pass ---------------------------------------------------------------------
 
-# enqueue_pr <PR> <head sha> <hold|free> — an approved, green, mergeable head (#220):
+# queue_drop_judge <PR> <approved at> <removed at> — whether only time limits ended
+# the queue run that removed it: every merge_group run of the newest queue commit
+# made for it between the two, and every job of its CI run that did not succeed
+# (build-test only repeats the others). DROP_WHY says what was found. 0 when they
+# did, 1 when not or when anything could not be read, 4 when GitHub refused a
+# call. Two calls, and two for each such job; only for a drop.
+queue_drop_judge() {
+    local pr=$1 after=$2 before=$3 runs jobs created commit id status conclusion path
+    local group='' run='' name failed_step suspects='' total=0
+    DROP_WHY='the queue runs could not be read'
+    if ! runs=$(gh api -X GET "repos/$REPO/actions/runs?event=merge_group&per_page=100" --jq ".workflow_runs[] | select(.head_branch | startswith(\"gh-readonly-queue/main/pr-$pr-\")) | [(.created_at | fromdateiso8601), .head_sha, .id, .status, .conclusion // \"-\", .path] | @tsv" </dev/null 2>"$ERR"); then
+        refused queue-runs core 1 "$ERR" - && return 4
+        return 1
+    fi
+    runs=$(tr -d '\r' <<<"$runs" | sort -t $'\t' -k1,1nr)
+    while IFS=$'\t' read -r created commit id status conclusion path; do
+        [[ $created =~ ^[0-9]+$ ]] && ((created >= after && created <= before)) || continue
+        group=${group:-$commit}
+        [[ $commit == "$group" ]] || continue
+        if [[ $path == .github/workflows/ci.yml* ]]; then
+            [[ $status == completed ]] || { DROP_WHY="its CI run $id has not finished"; return 1; }
+            [[ $conclusion != success ]] || { DROP_WHY="its CI run $id passed: something else removed it"; return 1; }
+            run=$id
+        elif [[ $status == completed && $conclusion != success && $conclusion != skipped && $conclusion != neutral ]]; then
+            DROP_WHY="the queue run $id of ${path##*/} ended $conclusion"
+            return 1
+        fi
+    done <<<"$runs"
+    [[ -n $run ]] || { DROP_WHY='no CI run of its queue entry was found'; return 1; }
+    DROP_WHY="the jobs of run $run could not be read"
+    if ! jobs=$(gh api -X GET "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | [.id, .name, .conclusion // "-", (any(.steps[]?; .conclusion == "failure"))] | @tsv' </dev/null 2>"$ERR"); then
+        refused queue-jobs core 1 "$ERR" - && return 4
+        return 1
+    fi
+    while IFS=$'\t' read -r id name conclusion failed_step; do
+        failed_step=${failed_step%$'\r'}
+        [[ -n $id && $name != build-test ]] || continue
+        # A guards leg fails a step of its own when it reaches its deadline.
+        if [[ $conclusion == failure && $name == 'bot-server-gate (guards-'* ]]; then
+            :
+        elif [[ $conclusion != cancelled || $failed_step != false ]]; then
+            DROP_WHY="a step failed in $name (run $run)"
+            return 1
+        fi
+        suspects+="${suspects:+;}$id=$name"
+        total=$((total + 1))
+    done <<<"$jobs"
+    ((total)) || { DROP_WHY="no job of run $run ended at a time limit"; return 1; }
+    time_limits "$suspects" || return $?
+    DROP_WHY="run $run$LIMIT_NOTE"
+    ((!LIMIT_UNREAD)) || { DROP_WHY+='; not everything could be read'; return 1; }
+    ((LIMITED == total)) || { DROP_WHY+="; $LIMITED of $total failed or cancelled jobs ended at a time limit alone"; return 1; }
+}
+
+# requeue_dropped <PR> <head sha> <hold|free> "<removed at> <approved at>" <what is
+# said otherwise> — an approved head the queue removed: enqueued once more when
+# only time limits ended its queue run, else reported, once for the removal.
+requeue_dropped() {
+    local pr=$1 sha=$2 held=$3 removed=${4% *} approved=${4#* } said=$5 verdict=0
+    local key="approval-note:removed-${4% *}:$1:$2"
+    queue_drop_judge "$pr" "$approved" "$removed" || verdict=$?
+    ((verdict != 4)) || return 4
+    if ((verdict)); then
+        NOTE="not enqueued again: $DROP_WHY"
+        state_put "$key"
+        [[ $MODE != loop ]] || emit_once "$key" NOT-ENQUEUED "$pr" "$said; $NOTE"
+        return 0
+    fi
+    STATE_WORD=ENQUEUED
+    detail="approved head ${sha:0:7} left the queue"   # of the pass: the line it prints
+    enqueue_pr "$pr" "$sha" "$held" "$key"
+}
+
+# enqueue_pr <PR> <head sha> <hold|free> [<key of the removal>] — an approved, green, mergeable head (#220):
 # the queue's own call (`gh pr merge --squash --auto`), pinned to that head so that a
 # push since the poll is refused, and then the hold the reviewer left is removed.
 # Nothing else is written. Sets STATE_WORD and NOTE; 4 on a rate limit.
 enqueue_pr() {
-    local pr=$1 sha=$2 held=$3 head=${2:0:7} text failures why code=0
+    local pr=$1 sha=$2 held=$3 removal=${4-} head=${2:0:7} text failures why code=0 once=enqueued:$1:$2
     text="approved head $head is green: enqueued"
+    if [[ -n $removal ]]; then
+        # The one try after a queue run that only time limits ended: its own event.
+        once=requeued:$pr:$sha
+        text="approved head $head left the queue on a time limit alone ($DROP_WHY): enqueued again, once"
+    fi
     if [[ $DRY_RUN == 1 ]]; then
         NOTE="would run gh pr merge $pr -R $REPO --squash --auto --match-head-commit $sha"
         [[ $held != hold ]] || NOTE+=" and remove the label $HOLD_LABEL"
-        [[ $MODE != loop ]] || emit_once "enqueued:$pr:$sha" ENQUEUED "$pr" "approved head $head is green: would enqueue"
+        [[ -z $removal ]] || NOTE+=" again: $DROP_WHY"
+        [[ $MODE != loop ]] || emit_once "$once" ENQUEUED "$pr" "approved head $head is green: would enqueue${removal:+ again: $DROP_WHY}"
         return 0
     fi
     if ! gh pr merge "$pr" -R "$REPO" --squash --auto --match-head-commit "$sha" </dev/null >/dev/null 2>"$ERR"; then
@@ -2668,7 +2802,12 @@ enqueue_pr() {
         why=$(head -c 200 "$ERR" | tr '\r\n' '  ')
         why=${why%"${why##*[! ]}"}
         NOTE="gh pr merge failed: $why"
-        if ((failures >= MAX_TRIES)); then
+        if [[ -n $removal ]]; then
+            state_put "requeued:$pr:$sha"
+            state_put "$removal"
+            STATE_WORD=NOT-ENQUEUED
+            [[ $MODE != loop ]] || emit_once "$removal" NOT-ENQUEUED "$pr" "enqueuing $head again after a time limit failed: $why"
+        elif ((failures >= MAX_TRIES)); then
             STATE_WORD=NOT-ENQUEUED
             detail="gh pr merge failed $failures times for $head: $why"
             NOTE=''
@@ -2678,7 +2817,13 @@ enqueue_pr() {
         return 0
     fi
     state_put "enqueued:$pr:$sha"
+    if [[ -n $removal ]]; then
+        # The removal is answered: a poll that still shows it says nothing of it.
+        state_put "requeued:$pr:$sha"
+        state_put "$removal"
+    fi
     NOTE=enqueued
+    [[ -z $removal ]] || NOTE="enqueued again: $DROP_WHY"
     if [[ $held == hold ]]; then
         # Enqueued, and the hold is owed: a refusal now leaves it to the next pass, which
         # takes it off without a second merge call (the enqueue is recorded above).
@@ -2700,7 +2845,7 @@ enqueue_pr() {
             text+=", $HOLD_LABEL could not be removed"
         fi
     fi
-    [[ $MODE != loop ]] || emit_once "enqueued:$pr:$sha" ENQUEUED "$pr" "$text"
+    [[ $MODE != loop ]] || emit_once "$once" ENQUEUED "$pr" "$text"
     $SLEEP 1
     return "$code"
 }
@@ -2951,6 +3096,7 @@ pass() {
                 ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;
             approve:*) enqueue_pr "$number" "$sha" "$kind" || { [[ $? != 4 ]] || return 4; } ;;
+            requeue:*) requeue_dropped "$number" "$sha" "$kind" "$auto" "$why" || { [[ $? != 4 ]] || return 4; } ;;
             note:*)
                 # A reason an approved head was not enqueued: said once for each head and reason.
                 state_put "approval-note:$kind:$number:$sha"

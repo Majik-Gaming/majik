@@ -5050,6 +5050,185 @@ check "a refresh that cannot start is one event" test "$(event_count 'COMMANDER-
 check "and the loop goes on" test "$(cat "$FAKE_GH/graphql-count")" == 3
 rm -rf "$T/fixtures"
 
+# ---- a drop on a slow runner alone (the queue run is judged, the head enqueued once more) ----
+
+SLOW_T0=1800000000
+HOSTED='The job has exceeded the maximum execution time of 12m0s'
+PASSED_LOG='2026-12-23T09:00:00.0Z   ok    a suite line that passed'
+SLOW_ENQUEUED="ENQUEUED 340 approved head 0000000 is green: enqueued, hold removed"
+# queue_run <log line> [annotation] [conclusion of the job] — the queue run 700 of pull
+# request 340: one cut script leg (job 911) and the build-test that follows from it.
+queue_run() {
+    mkdir -p "$FAKE_GH/get"
+    printf '%s\t%s\t%s\tcompleted\t%s\t.github/workflows/%s\n' \
+        $((SLOW_T0 + 1000)) queue1 700 cancelled ci.yml \
+        $((SLOW_T0 + 1000)) queue1 701 success dco.yml \
+        $((SLOW_T0 + 500)) queue0 690 failure ci.yml >"$FAKE_GH/get/actions-runs"
+    printf '911\tscript-suites (windows-slots-1)\t%s\tfalse\n912\tbuild-test\tfailure\ttrue\n' "${3-cancelled}" >"$FAKE_GH/get/700-jobs"
+    printf '%s\n' "${2-$HOSTED}" >"$FAKE_GH/get/911-annotations"
+    printf '%b\n' "$1" >"$FAKE_GH/get/911-logs"
+}
+# enqueued_then_dropped [reason] — the watcher enqueues 340; 2000 s later the queue has removed it
+enqueued_then_dropped() {
+    fresh
+    NOW=$SLOW_T0
+    world "$(apr 340)"
+    loop 1
+    NOW=$((SLOW_T0 + 2000))
+    world "$(apr 340 '"labels":[],"event":["REMOVED","'"${1-failed_checks}"'",600]')"
+}
+runs_read() { count_calls 'actions/runs?event=merge_group'; }
+
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+loop 2
+check "a drop on a time limit alone enqueues the same head once more" test "$(merged_calls)" == 2
+check "naming the approved head" test "$(grep -c "^pr merge 340$MERGE_CALL $(sha_of 340)" "$FAKE_GH/calls")" == 2
+check "with one event that says why" events_are "$SLOW_ENQUEUED|ENQUEUED 340 approved head 0000000 left the queue on a time limit alone (run 700; time limit, no test failed: script-suites (windows-slots-1)): enqueued again, once"
+check "the run is read once" test "$(runs_read)" == 1
+check "the cut job's annotation and log, not build-test's" uncalled "jobs/912"
+check "no refresh beside it" uncalled "refresh "
+# The second drop of that head, again a time limit, is only reported.
+NOW=$((SLOW_T0 + 4000))
+world "$(apr 340 '"labels":[],"event":["REMOVED","failed_checks",600]')"
+loop 2
+check "a second drop of the head is not enqueued" test "$(merged_calls)" == 2
+check "and is reported" test "$(event_count 'NOT-ENQUEUED 340 .*enqueued it again once already')" == 1
+check "without reading a run again" test "$(runs_read)" == 1
+
+# A first drop that was not judged (a conflict) still counts: the next is the second.
+enqueued_then_dropped merge_conflict
+queue_run "$PASSED_LOG"
+loop 1
+NOW=$((SLOW_T0 + 4000))
+world "$(apr 340 '"labels":[],"event":["REMOVED","failed_checks",600]')"
+loop 1
+check "after an earlier drop of the head, a time limit is not retried" test "$(merged_calls)" == 1
+check "and no run is read for either" test "$(runs_read)" == 0
+
+for reason in merge_conflict manual; do
+    enqueued_then_dropped $reason
+    queue_run "$PASSED_LOG"
+    loop 2
+    check "removed for $reason: not enqueued" test "$(merged_calls)" == 1
+    check "removed for $reason: no run is read" test "$(runs_read)" == 0
+    check "removed for $reason: reported once" test "$(event_count 'NOT-ENQUEUED 340 ')" == 1
+done
+
+# not_again <what> <text of the report> — the drop set up above is reported, never retried
+not_again() {
+    loop 2
+    check "$1: not enqueued" test "$(merged_calls)" == 1
+    check "$1: reported once" test "$(event_count 'NOT-ENQUEUED 340 left the queue after enqueue.*not enqueued again: ')" == 1
+    check "$1: with the reason" grep -qF "$2" "$T/dir/events"
+    check "$1: judged once" test "$(runs_read)" == 1
+}
+for failed in \
+    '  Failed Engine.Tests.Activates [3 s]' \
+    'Test Run Aborted.' \
+    '  FAIL  both are recorded, the waiting one without a run' \
+    'FAIL a check of a shell suite' \
+    'not ok 3 - a node test' \
+    'ci-job-summary: UNFINISHED-RUN The testhost stopped'; do
+    enqueued_then_dropped
+    queue_run "2026-12-23T09:00:00.0Z $failed"
+    not_again "a log with '$failed'" 'a test failed before the time limit'
+done
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+rm "$FAKE_GH/get/911-logs"
+not_again "an unreadable log" 'log not read'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+: >"$FAKE_GH/get/911-logs"
+not_again "an empty log" 'log not read'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+rm "$FAKE_GH/get/911-annotations"
+not_again "unreadable annotations" 'not everything could be read'
+enqueued_then_dropped
+queue_run "$PASSED_LOG" 'The run was canceled by @someone.'
+not_again "a job cancelled for another reason" '0 of 1 failed or cancelled jobs'
+enqueued_then_dropped
+queue_run "$PASSED_LOG" "$HOSTED" failure
+not_again "a job that failed" 'a step failed in script-suites (windows-slots-1)'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+printf '911\tscript-suites (windows-slots-1)\tcancelled\tfalse\n913\tcore-tests (engine)\tfailure\ttrue\n' >"$FAKE_GH/get/700-jobs"
+not_again "a failed job beside the cut one" 'a step failed in core-tests (engine)'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+printf '912\tbuild-test\tfailure\ttrue\n' >"$FAKE_GH/get/700-jobs"
+not_again "only build-test failed" 'no job of run 700 ended at a time limit'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+sed -i 's/\t701\tcompleted\tsuccess/\t701\tcompleted\tfailure/' "$FAKE_GH/get/actions-runs"
+not_again "another workflow of the queue entry failed" 'the queue run 701 of dco.yml ended failure'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+rm "$FAKE_GH/get/actions-runs"
+not_again "the queue runs cannot be read" 'the queue runs could not be read'
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+: >"$FAKE_GH/get/actions-runs"
+not_again "no run of the entry" 'no CI run of its queue entry was found'
+
+# A guards leg at its own deadline is a time limit too.
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+printf '911\tbot-server-gate (guards-core)\tfailure\ttrue\n' >"$FAKE_GH/get/700-jobs"
+printf '%s\n' 'guards-core exceeded the build and test deadline. This is a timeout, not a test failure.' >"$FAKE_GH/get/911-annotations"
+loop 1
+check "a guards leg at its deadline: enqueued again" test "$(merged_calls)" == 2
+
+# Another head, a later hold or needs-agent: no run is read at all.
+for spec in '"sha":"'"$(other_sha 1)"'","labels":[]' '"labels":["hold"],"labelled":[["hold",100]]' '"labels":["needs-agent"]' '"labels":[],"force":100'; do
+    enqueued_then_dropped
+    queue_run "$PASSED_LOG"
+    world "$(apr 340 "$spec"',"event":["REMOVED","failed_checks",600]')"
+    loop 1
+    check "a drop with $spec: not enqueued" test "$(merged_calls)" == 1
+    check "a drop with $spec: no run is read" test "$(runs_read)" == 0
+done
+
+# Mergeability that GitHub is still computing is a wait, then the drop is judged.
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+world "$(apr 340 '"labels":[],"mergeable":"UNKNOWN","mss":"UNKNOWN","event":["REMOVED","failed_checks",600]')"
+loop 1
+check "mergeability unknown: nothing is said or read yet" test "$(event_count 'NOT-ENQUEUED ')$(runs_read)" == 00
+world "$(apr 340 '"labels":[],"event":["REMOVED","failed_checks",600]')"
+loop 1
+check "and enqueued once it is known" test "$(merged_calls)" == 2
+
+# A head queued by hand (no record of the watcher) is put back the same way.
+fresh
+NOW=$((SLOW_T0 + 2000))
+queue_run "$PASSED_LOG"
+world "$(apr 340 '"event":["REMOVED","failed_checks",600]')"
+shep --once
+check "approved, queued by hand and dropped on a time limit: enqueued once more" has "340 ENQUEUED approved head 0000000 left the queue; enqueued again: run 700"
+check "through the queue, naming the head" called "pr merge 340$MERGE_CALL $(sha_of 340)"
+check "and the hold the reviewer left is removed" called "DELETE repos/Majik-Gaming/majik/issues/340/labels/hold"
+
+# The second enqueue fails: said once, not tried again.
+enqueued_then_dropped
+queue_run "$PASSED_LOG"
+echo 'GraphQL: something went wrong' >"$FAKE_GH/merge-fail"
+loop 3
+check "a failed second enqueue is tried once" test "$(merged_calls)" == 2
+check "and reported" test "$(event_count 'NOT-ENQUEUED 340 enqueuing 0000000 again after a time limit failed')" == 1
+
+# A dry run reads and says, and writes nothing.
+fresh
+NOW=$((SLOW_T0 + 2000))
+queue_run "$PASSED_LOG"
+world "$(apr 340 '"event":["REMOVED","failed_checks",600]')"
+shep --once --dry-run
+check "a dry run says it would enqueue again, and why" has "would run gh pr merge 340 -R Majik-Gaming/majik --squash --auto --match-head-commit $(sha_of 340) and remove the label hold again: run 700"
+check "a dry run merges nothing" no_merge
+check "a dry run records nothing" test ! -e "$T/state"
+NOW=1800000000
 
 if ((failures)); then
     echo "pr-shepherd: $failures check(s) failed"
