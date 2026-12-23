@@ -26,7 +26,7 @@ internal static class GraveyardReturnSpellGame
 {
     internal static readonly string[] Graveyard =
     [
-        "Grizzly Bears", "Soul Warden", "Goblin Guide", "Serra Angel", "Hill Giant", "Watchwolf", "Walking Corpse",
+        "Grizzly Bears", "Soul Warden", "Goblin Guide", "Serra Angel", "Hill Giant", "Watchwolf", "Walking Corpse", "Vampire Nighthawk",
         "Llanowar Elves", "Ant-Man, Scott Lang", "Ornithopter", "Mind Stone", "Glorious Anthem", "Forest", "Seat of the Synod",
         "Lightning Bolt", "Divination", "Jace Beleren", "Boggart Birth Rite", "Giant Growth", "Terminate",
     ];

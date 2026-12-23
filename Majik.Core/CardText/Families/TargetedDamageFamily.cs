@@ -144,7 +144,7 @@ public sealed class TargetedDamageFamily : SpellLineFamily
     private protected override string? SelfIn(string words) => PartsOf(words)?.Source;
 
     // CR 201.5: the source is one of the face's own names. CR 601.2b: X is announced only for a cost that has it.
-    private protected override bool Fits(string words, CardEntity face, string line) =>
+    private protected override bool Fits(string words, CardEntity face, PrintedLine printed) =>
         PartsOf(words) is var (source, amount, _) && source != OwnName && SelfReference.IsWholeReference(source, face)
         && (amount != FixedDamagePhrase.AnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true);
 

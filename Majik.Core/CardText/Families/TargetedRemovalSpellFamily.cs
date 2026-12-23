@@ -48,8 +48,8 @@ public sealed class TargetedRemovalSpellFamily : SpellLineFamily
         spell.Effect is EffectDef.Destroy ? Destroys : Exiles;
 
     // The lines another whole-line family already reads and cites stay its own.
-    private protected override bool Fits(string words, CardEntity face, string line) =>
-        new DestroyTargetFamily().Read(face, line) is null;
+    private protected override bool Fits(string words, CardEntity face, PrintedLine printed) =>
+        new DestroyTargetFamily().Read(face, printed) is null;
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => [new DestroyTargetFamily()];
 

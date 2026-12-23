@@ -61,7 +61,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
     private protected virtual string? SelfIn(string words) => null;
 
     /// <summary>Whether the card itself can print this paragraph: its own name, its cost, a line an earlier family owns.</summary>
-    private protected virtual bool Fits(string words, CardEntity face, string line) => true;
+    private protected virtual bool Fits(string words, CardEntity face, PrintedLine printed) => true;
 
     private protected virtual string Parameters(string partition, SpellDef spell, string words) => $"{partition};{words}";
 
@@ -80,7 +80,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
         var paragraph = LineText.Bare(printed.Text);
         if (!paragraph.EndsWith('.') || LeansOnAnother(paragraph)) return null;
         var words = Words(paragraph);
-        if (ReadSpell(words, face) is not { } spell || !Fits(words, face, text)) return null;
+        if (ReadSpell(words, face) is not { } spell || !Fits(words, face, printed)) return null;
         var reading = Reading(spell, words, printed.Face);
         return PrintLine(reading) == (printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}") ? reading : null;
     }

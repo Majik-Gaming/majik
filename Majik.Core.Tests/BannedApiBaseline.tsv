@@ -4178,10 +4178,9 @@ new Player	CardData/Factories/UndyingMaliceFactoryTests.cs	1
 new Stack	CardData/Factories/UndyingMaliceFactoryTests.cs	2
 new TriggerManager	CardData/Factories/UndyingMaliceFactoryTests.cs	2
 new ZoneService	CardData/Factories/UndyingMaliceFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/UnearthFactoryTests.cs	9
-new EventBus	CardData/Factories/UnearthFactoryTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/UnearthFactoryTests.cs	3
+new EventBus	CardData/Factories/UnearthFactoryTests.cs	1
 new Player	CardData/Factories/UnearthFactoryTests.cs	2
-new ZoneService	CardData/Factories/UnearthFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/UniversityCampusFactoryTests.cs	1
 new Player	CardData/Factories/UniversityCampusFactoryTests.cs	2
 new Player	CardData/Factories/UnknownShoresFactoryTests.cs	1
