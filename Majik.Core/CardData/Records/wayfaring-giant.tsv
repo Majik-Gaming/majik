@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wayfaring Giant	hash	36d6eeef8324143c	
+Wayfaring Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Giant 1/3
+Wayfaring Giant	1	family:self-count-bonus(Domain +1/+1 basic land type among lands you control)	Domain — This creature gets +1/+1 for each basic land type among lands you control.

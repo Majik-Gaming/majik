@@ -1,0 +1,5 @@
+card	line	proved by	text
+Etherium Astrolabe	hash	4e304995a199c06e	
+Etherium Astrolabe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact
+Etherium Astrolabe	1	family:flash(this)	Flash
+Etherium Astrolabe	2	family:simple-activation(draw;{B}%2C {T}%2C Sacrifice an artifact: Draw a card.)	{B}, {T}, Sacrifice an artifact: Draw a card.

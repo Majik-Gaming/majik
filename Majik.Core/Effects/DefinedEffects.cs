@@ -42,6 +42,10 @@ internal readonly record struct LiveScope(
     internal ICard? CostSource { get; init; }
     internal ObjectRef? TargetSource { get; init; }
 
+    /// <summary>The card of a spell being proposed (CR 601.2a). It is on the stack by the rules while a cost preview still
+    /// holds it in the zone it is cast from, so a count of that zone leaves it out.</summary>
+    internal Card? ProposedSpell { get; init; }
+
     /// <summary>The read is made while a declaration is judged (CR 509.1b) or a trigger is matched after its event (CR 603.2,
     /// 603.6a), outside any layer pass: a color, keyword or
     /// supertype is read from the layer result the game already holds for the object as it is now (CR 613.4), kept fresh by the
@@ -191,12 +195,12 @@ internal static class DefinedEffects
             switch (part)
             {
                 case LayerPart.PtSet set:
-                    if (set.Formula.Power is { } power) chars.Power = LiveDefinition.Evaluate(power, scope);
-                    if (set.Formula.Toughness is { } toughness) chars.Toughness = LiveDefinition.Evaluate(toughness, scope);
+                    if (set.Formula.Power is { } power) chars.Power = LiveDefinition.EvaluateInPass(power, scope);
+                    if (set.Formula.Toughness is { } toughness) chars.Toughness = LiveDefinition.EvaluateInPass(toughness, scope);
                     break;
                 case LayerPart.PtModify modify:
-                    if (modify.Delta.Power is { } up) chars.Power += LiveDefinition.Evaluate(up, scope);
-                    if (modify.Delta.Toughness is { } down) chars.Toughness += LiveDefinition.Evaluate(down, scope);
+                    if (modify.Delta.Power is { } up) chars.Power += LiveDefinition.EvaluateInPass(up, scope);
+                    if (modify.Delta.Toughness is { } down) chars.Toughness += LiveDefinition.EvaluateInPass(down, scope);
                     break;
                 case LayerPart.PtSwitch:
                     (chars.Power, chars.Toughness) = (chars.Toughness, chars.Power);

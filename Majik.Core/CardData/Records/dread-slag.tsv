@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dread Slag	hash	0597b1c49feb3af7	
+Dread Slag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Creature — Horror 9/9
+Dread Slag	1	family:combat-keyword(trample)	Trample
+Dread Slag	2	family:self-count-bonus(-4/-4 card in your hand)	This creature gets -4/-4 for each card in your hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tower of Eons	hash	73c80229ed33f544	
+Tower of Eons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Tower of Eons	1	family:simple-activation(gain-life;{8}%2C {T}: You gain 10 life.)	{8}, {T}: You gain 10 life.

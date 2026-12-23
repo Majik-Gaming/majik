@@ -1,0 +1,5 @@
+card	line	proved by	text
+Uril, the Miststalker	hash	80a385a42bf3de65	
+Uril, the Miststalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G}{W} Legendary Creature — Beast 5/5
+Uril, the Miststalker	1	family:static-keyword(hexproof)	Hexproof
+Uril, the Miststalker	2	family:self-count-bonus(+2/+2 Aura attached to it)	Uril gets +2/+2 for each Aura attached to it.

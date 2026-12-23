@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cognivore	hash	70cd802a249719d1	
+Cognivore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Creature — Lhurgoyf */*
+Cognivore	1	family:combat-keyword(flying)	Flying
+Cognivore	2	family:counted-size(each the number of instant cards in all graveyards)	Cognivore's power and toughness are each equal to the number of instant cards in all graveyards.

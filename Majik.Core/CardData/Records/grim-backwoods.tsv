@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grim Backwoods	hash	82a9f24cec1bdc6b	
+Grim Backwoods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Grim Backwoods	1	family:tap-for-mana(C)	{T}: Add {C}.
+Grim Backwoods	2	family:simple-activation(draw;{2}{B}{G}%2C {T}%2C Sacrifice a creature: Draw a card.)	{2}{B}{G}, {T}, Sacrifice a creature: Draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Gaveleer	hash	d1d2118e17f768ef	
+Goblin Gaveleer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Goblin Gaveleer	1	family:combat-keyword(trample)	Trample
+Goblin Gaveleer	2	family:self-count-bonus(+2/+0 Equipment attached to it)	This creature gets +2/+0 for each Equipment attached to it.

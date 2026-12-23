@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zuran Orb	hash	c0642b8fc5065c62	
+Zuran Orb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Zuran Orb	1	family:simple-activation(gain-life;Sacrifice a land: You gain 2 life.)	Sacrifice a land: You gain 2 life.

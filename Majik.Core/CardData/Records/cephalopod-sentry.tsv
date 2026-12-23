@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cephalopod Sentry	hash	40b3331dcb709b59	
+Cephalopod Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Artifact Creature — Phyrexian Squid */5
+Cephalopod Sentry	1	family:combat-keyword(flying)	Flying
+Cephalopod Sentry	2	family:counted-size(power the number of artifacts you control)	Cephalopod Sentry's power is equal to the number of artifacts you control.

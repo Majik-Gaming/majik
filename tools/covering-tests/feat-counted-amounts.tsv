@@ -1,0 +1,20 @@
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/QuantitySource.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/QuantitySource.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/QuantitySource.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SharedCountsInAGameTests	-	Project item 348809157: one count shared in a layer generation
+Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SharedCountsInAGameTests	-	Project item 348809157: one count shared in a layer generation
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedCardsEveryLineInAGameTests	-	Project item 348809157: every printed line of the cards made playable
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedCardsEveryLineInAGameTests	-	Project item 348809157: every printed line of the cards made playable
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedCardsEveryLineInAGameTests	-	Project item 348809157: every printed line of the cards made playable

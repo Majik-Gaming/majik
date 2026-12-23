@@ -1,0 +1,5 @@
+card	line	proved by	text
+Borderland Behemoth	hash	046345b7637a87ec	
+Borderland Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Giant Warrior 4/4
+Borderland Behemoth	1	family:combat-keyword(trample)	Trample
+Borderland Behemoth	2	family:self-count-bonus(+4/+4 other Giant you control)	This creature gets +4/+4 for each other Giant you control.

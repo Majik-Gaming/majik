@@ -1,0 +1,4 @@
+card	line	proved by	text
+Freedom Fighter Recruit	hash	423591703e3f86fc	
+Freedom Fighter Recruit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Rebel Ally */2
+Freedom Fighter Recruit	1	family:counted-size(power the number of creatures you control)	Freedom Fighter Recruit's power is equal to the number of creatures you control.
