@@ -900,10 +900,10 @@ public sealed class CombatKeywordLinesInAGameTests
             if (attackers.Any(card => card.Name == "Parapet Thrasher"))
                 script.QueueMode(2); // Exile the top card of the attacker's library.
 
-            // CR 702.116a. Each Myriad instance offers one copy against the observer.
+            // CR 702.116a. Each Myriad instance offers one copy against each observer.
             var myriadOffers = attackers.Sum(card => card.Abilities.OfType<TriggeredAbility>()
                 .Count(trigger => trigger.KeywordName == Myriad.Keyword));
-            for (var i = 0; i < myriadOffers; i++) script.QueueYesNo(false);
+            for (var i = 0; i < myriadOffers * bystanders.Count; i++) script.QueueYesNo(false);
         }
 
         // A scripted seat's refused declaration is a fault (CR 508.1, 509.1).
@@ -949,6 +949,9 @@ public sealed class CombatKeywordLinesInAGameTests
                         .Count(c => c.Name != "Poison-Tip Archer" && c.HasType(Majik.Core.Cards.Types.CardType.Creature));
                     expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - died };
                 }
+                // Locthwain Lancer's separate trigger: each opponent loses 1 life when it dies, a nontoken Knight (CR 603.6c).
+                var lancers = g.Players.SelectMany(p => p.Zones.Graveyard.GetCards()).Count(c => c.Name == "Locthwain Lancer");
+                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - lancers };
             }
             ScenarioKit.Unchanged(new Snapshot(expected), Snapshot.Of(g), [.. outside]);
             foreach (var (card, wasTapped) in bystanderPermanents)

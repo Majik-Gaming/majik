@@ -1,0 +1,5 @@
+card	line	proved by	text
+Locthwain Lancer	hash	4f0162d71c150a9c	
+Locthwain Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Knight 5/5
+Locthwain Lancer	1	family:combat-keyword(menace)	Menace
+Locthwain Lancer	2	family:triggered(watched-event;Whenever a nontoken Knight you control dies^ each opponent loses 1 life and you draw a card.)	Whenever a nontoken Knight you control dies, each opponent loses 1 life and you draw a card.

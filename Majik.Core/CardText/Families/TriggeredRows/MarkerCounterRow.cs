@@ -7,20 +7,20 @@ namespace Majik.Core.CardText.Families;
 /// CR 122.1, 122.1a, 603.1, 201.5, 400.7: a mandatory trigger that puts marker or -1/-1 counters on its own source. A gold
 /// counter keeps its older proof; a keyword or stun counter on the source has none here.
 /// </summary>
-internal sealed class MarkerCounterPartition : TriggeredLinePartition
+internal sealed class MarkerCounterRow : TriggerOwnEventRow
 {
     internal const string Name = "marker-counter";
 
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) =>
+    internal override bool Reserves(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject } put
         && put.Counter != Counters.CounterType.Gold
         && (put.Counter == Counters.CounterType.MinusOneMinusOne
             || CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker });
 
-    // Only the events the games of this partition make happen.
-    internal override bool Accepts(TriggeredAbilityDef frame) => Owns(frame) && frame is
+    // Only the events the games of this row make happen.
+    internal override bool Accepts(TriggeredAbilityDef frame) => Reserves(frame) && frame is
     {
         Optional: false, If: null, Targets.Count: 0,
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } },

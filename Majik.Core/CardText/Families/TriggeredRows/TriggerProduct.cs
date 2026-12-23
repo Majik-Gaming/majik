@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
@@ -70,13 +72,31 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
 
-    /// <summary>Whether the effect is one the row's games play.</summary>
+    /// <summary>Whether the effect is one the row's games play. A target's slot is not asked: <see cref="Takes"/> says how
+    /// many targets there are.</summary>
     internal abstract bool Matches(EffectDef effect);
+
+    /// <summary>Whether these are the targets of <paramref name="effect"/> the row's games choose (CR 603.3d). A row without
+    /// targets takes none; one target is <see cref="One"/>.</summary>
+    internal virtual bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => targets.Count == 0;
+
+    /// <summary>Whether the effect may be one step of a joined instruction (<see cref="JoinedRow"/>): it reads nothing an
+    /// earlier step did, and a game joins it.</summary>
+    internal virtual bool Joins(EffectDef effect) => OrderedSteps.Independent(effect);
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
 
     internal virtual EffectDef? Read(Phrase phrase, Grammar.Session session) => null;
+
+    /// <summary>The words <see cref="Read"/> takes, or null when the grammar's own families print the effect.</summary>
+    internal virtual string? Render(EffectDef effect, IRenderer renderer) => null;
+
+    /// <summary>One target, or "up to one", in <paramref name="zone"/>. A phrase that names the event ("that player
+    /// controls") or another request has another filter or rule, and is not taken.</summary>
+    protected static bool One(IReadOnlyList<TargetSpec> targets, ZoneType zone) => targets is
+        [{ Min: 0 or 1, Max: 1, Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter: ZoneSelector chosen }]
+        && chosen.Zone == zone;
 
     /// <summary>What an effect on the source needs, by the words that name it: "it" is the source only where the event says
     /// so. After another permanent's event "it" is that permanent, or a card in the graveyard (CR 400.7).</summary>
@@ -85,6 +105,23 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     protected static TriggerOffer Changes(Affected? who) =>
         Named((who as Affected.ThisObject)?.PrintedReference, TriggerOffer.SourcePermanent);
+}
+
+/// <summary>
+/// A row of the product whose instruction is played on events of its own, by its own games, and on no event row: the
+/// shapes that were partitions before the product. Its records keep its id. A slice that adds the event row for one of its
+/// events drops that event here.
+/// </summary>
+internal abstract class TriggerOwnEventRow : ITriggeredPartition
+{
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+
+    /// <summary>The shape is this row's, proved or not: it cannot fall through to a broader proof.</summary>
+    internal abstract bool Reserves(TriggeredAbilityDef frame);
+
+    /// <summary>The frame is one the row's games play.</summary>
+    internal abstract bool Accepts(TriggeredAbilityDef frame);
 }
 
 /// <summary>
@@ -98,10 +135,37 @@ internal static class TriggerProduct
     internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
         TriggeredLinePartition.Discover<TriggerInstructionRow>();
 
-    internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect)
+    internal static ImmutableArray<TriggerOwnEventRow> OwnEventRows { get; } =
+        TriggeredLinePartition.Discover<TriggerOwnEventRow>();
+
+    internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {
+        TriggerOwnEventRow? found = null;
+        foreach (var row in OwnEventRows)
+        {
+            if (!row.Reserves(frame)) continue;
+            if (found is not null) throw new InvalidOperationException($"Rows '{found.Id}' and '{row.Id}' reserve one frame.");
+            found = row;
+        }
+        return found;
+    }
+
+    internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
+        IReadOnlyList<TargetSpec>? targets = null)
+    {
+        targets ??= [];
+        if (!then.Takes(effect, targets)) return false;
         var offers = on.Offers(trigger) | (trigger.Referent == Referent.Source ? TriggerOffer.It : TriggerOffer.None);
-        return (then.Needs(effect) & ~offers) == 0;
+        return ((then.Needs(effect) | NeedsOf(targets)) & ~offers) == 0;
+    }
+
+    // "another target creature" and "target creature blocking this creature" are measured from the source (CR 113.7a).
+    private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)
+    {
+        foreach (var target in targets)
+            if (target.Rules.NotItsSource || target.Filter is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
+                return TriggerOffer.Source;
+        return TriggerOffer.None;
     }
 
     internal static TriggerEventRow? EventOf(TriggerDef trigger)
@@ -135,6 +199,9 @@ internal static class TriggerProduct
             if (row.Records(effect)) return true;
         return false;
     }
+
+    /// <summary>The words of an effect its row reads for itself, or null.</summary>
+    internal static string? RenderOwnWords(EffectDef effect, IRenderer renderer) => InstructionOf(effect)?.Render(effect, renderer);
 
     /// <summary>The words a row reads for itself, or null for any other words.</summary>
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session)

@@ -97,7 +97,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             await game.ResolveAsync();
 
             you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
-            you.LifeTotal.Should().Be(life + words.Gains * firings, reading.Parameters);
+            you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
             source.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
         }
     }
@@ -170,7 +170,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         // CR 301.5, 303.4m: an attachment names its host by either word.
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
-            : CardDefinition.Creature("Fixture Source", "", 3, 8);
+            // "power 2 or less" is one the source meets, so that "another" has it to leave out.
+            : CardDefinition.Creature("Fixture Source", "",
+                Regex.Match(words.Trigger, @"with power (\d+) or less") is { Success: true } most
+                    ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
         var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
             .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
@@ -256,6 +259,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("a Treasure token", "a Food token", StringComparison.Ordinal),
                 line.Replace("a Food token", "two Food tokens", StringComparison.Ordinal),
                 line.Replace("tapped ", "", StringComparison.Ordinal),
+                Regex.Replace(line, @"you gain (\d+) life", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life"),
+                line.Replace("draw a card", "draw two cards", StringComparison.Ordinal),
+                line.Replace("you may destroy ", "destroy ", StringComparison.Ordinal),
+                line.Replace("target artifact or enchantment", "target artifact", StringComparison.Ordinal),
+                line.Replace("target artifact or enchantment", "target enchantment", StringComparison.Ordinal),
+                line.Replace("target permanent", "target creature", StringComparison.Ordinal),
+                line.Replace("target creature.", "target permanent.", StringComparison.Ordinal),
             ];
             return changed.Where(mutant => mutant != line).Distinct(StringComparer.Ordinal);
         }

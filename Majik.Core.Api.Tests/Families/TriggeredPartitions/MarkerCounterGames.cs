@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class MarkerCounterPartitionTests
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = MarkerCounterPartition.Name;
+    private const string Partition = MarkerCounterRow.Name;
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 
@@ -102,7 +102,7 @@ public sealed class MarkerCounterPartitionTests
 
 internal sealed partial class MarkerCounterGame : TriggeredPartitionGame
 {
-    internal override string Id => MarkerCounterPartition.Name;
+    internal override string Id => MarkerCounterRow.Name;
 
     internal static TriggeredWords Words(LineReading reading) => TriggeredWords.Of(TriggeredLineProof.Line(reading));
 
