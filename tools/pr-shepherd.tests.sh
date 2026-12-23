@@ -3413,6 +3413,26 @@ check "--dry-run prints what the read costs" grep -qF 'points: open list 4 (2 pa
 check "and the query asks for it, 25 to a page" grep -qF 'rateLimit { cost }' "$FAKE_GH/queries"
 check "(25 pull requests to a page)" grep -qF 'first: 25' "$FAKE_GH/queries"
 
+# Under 1,000 points left (#7000): one warning for each quota window.
+low_quota() { # low_quota <file> <remaining> <reset>
+    {
+        printf 'HTTP/2.0 200 OK\r\nx-ratelimit-remaining: %s\r\nx-ratelimit-reset: %s\r\n\r\n' "$2" "$3"
+        cat "$FAKE_GH/graphql.json"
+    } >"$1"
+}
+fresh
+world "$EMPTY_WORLD"
+low_quota "$FAKE_GH/seq/1" 999 "$((NOW + 600))"
+low_quota "$FAKE_GH/seq/2" 500 "$((NOW + 600))"
+low_quota "$FAKE_GH/seq/3" 4000 "$((NOW + 4200))"
+loop 3
+check "a low quota is said once in its window, with what is left and the reset" test "$(event_count QUOTA) $(grep -c -E 'QUOTA 999 GraphQL points left until [0-9:]{5}Z' <<<"$OUT")" == "1 1"
+fresh
+world "$EMPTY_WORLD"
+low_quota "$FAKE_GH/seq/1" 1000 "$((NOW + 600))"
+loop 1
+check "1,000 left is not low" test "$(event_count QUOTA)" == 0
+
 # A refusal in the middle of a two-write action: nothing is repeated, and what is owed is written after the pause.
 fresh
 world "$(apr 301)"
