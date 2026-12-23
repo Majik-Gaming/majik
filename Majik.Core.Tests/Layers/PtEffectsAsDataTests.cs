@@ -43,6 +43,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Is(ManaColor.Green),
         ObjectFilter.HasKeyword("Flying"),
         ObjectFilter.PermanentManaValueAtLeast(2),
+        ObjectFilter.CardManaValueAtMost(2),
         ObjectFilter.YouControl,
         ObjectFilter.For(otherPlayer, ObjectFilter.YouControl),
         ObjectFilter.OpponentControls,

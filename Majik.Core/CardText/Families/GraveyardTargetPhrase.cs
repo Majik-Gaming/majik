@@ -77,7 +77,7 @@ internal static class GraveyardTargetPhrase
     }
 
     private static readonly CardType[] NounTypes =
-        [CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant, CardType.Land,
+        [CardType.Artifact, CardType.Battle, CardType.Creature, CardType.Enchantment, CardType.Instant, CardType.Land,
             CardType.Planeswalker, CardType.Sorcery];
 
     private static ObjectFilter? ReadNoun(string noun)

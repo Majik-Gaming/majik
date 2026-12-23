@@ -2274,8 +2274,6 @@ class test: Creature	CardData/Factories/ReflectionOfKikiJikiFactory.cs	1
 non-static card lambda	CardData/Factories/ReflectionOfKikiJikiFactory.cs	3
 non-static card lambda	CardData/Factories/ReflectorMageFactory.cs	3
 non-static card lambda	CardData/Factories/ReforgeTheSoulFactory.cs	1
-ICard.HasType(CardType)	CardData/Factories/RefurbishFactory.cs	1
-non-static card lambda	CardData/Factories/RefurbishFactory.cs	2
 non-static card lambda	CardData/Factories/RefuteFactory.cs	2
 non-static card lambda	CardData/Factories/RegrowthFactory.cs	2
 non-static card lambda	CardData/Factories/RelicOfProgenitusFactory.cs	2

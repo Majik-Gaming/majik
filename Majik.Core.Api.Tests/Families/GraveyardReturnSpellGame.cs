@@ -28,7 +28,7 @@ internal static class GraveyardReturnSpellGame
     [
         "Grizzly Bears", "Soul Warden", "Goblin Guide", "Serra Angel", "Hill Giant", "Watchwolf", "Walking Corpse",
         "Llanowar Elves", "Ant-Man, Scott Lang", "Ornithopter", "Mind Stone", "Glorious Anthem", "Forest", "Seat of the Synod",
-        "Lightning Bolt", "Divination", "Jace Beleren",
+        "Lightning Bolt", "Divination", "Jace Beleren", "Boggart Birth Rite", "Giant Growth", "Terminate",
     ];
 
     internal static readonly string[] Deck = ScenarioKit.Library;
