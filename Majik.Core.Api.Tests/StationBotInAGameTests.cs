@@ -213,4 +213,34 @@ public sealed class StationBotInAGameTests
 
         new[] { bears, giant }.Count(c => c.IsTapped).Should().Be(1, "one creature stays to block");
     }
+
+    [Fact]
+    public async Task WithSeveralOpponentsABlockerStopsAnAttackerInEachOfTheirTurns()
+    {
+        using var game = new TestGame(new TestSeat(), new TestSeat(), carol: new TestSeat(), dave: new TestSeat());
+        var ship = PlaceShip(game);
+        game.Alice.LoseLife(14);
+        foreach (var opponent in game.Players.Where(p => p != game.Alice)) Ready(game, opponent, "Hill Giant");
+        var bears = Ready(game, game.Alice, "Grizzly Bears");
+
+        (await MainPhase(game, StepStateType.PostCombatMain)).Should().Be(0);
+
+        bears.IsTapped.Should().BeFalse("it can block one Giant in each opponent's turn, and 9 damage is lethal");
+        Charge(ship).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task WithSeveralOpponentsABlockerThatDiesIsMissedInTheNextOpponentsTurn()
+    {
+        using var game = new TestGame(new TestSeat(), new TestSeat(), carol: new TestSeat());
+        var ship = PlaceShip(game);
+        game.Alice.LoseLife(17);
+        foreach (var opponent in game.Players.Where(p => p != game.Alice)) Ready(game, opponent, "Hill Giant");
+        Ready(game, game.Alice, "Grizzly Bears");
+        Ready(game, game.Alice, "Grizzly Bears");
+
+        (await MainPhase(game, StepStateType.PostCombatMain)).Should().Be(0);
+
+        Charge(ship).Should().Be(0, "each Giant is lethal and each Bears may block only once");
+    }
 }

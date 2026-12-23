@@ -37,7 +37,8 @@ public sealed class BotsStationTests
     {
         using var game = new TestGame(definitions: Definitions);
         var you = game.Alice;
-        var ship = (Permanent)game.Place(you, Host);
+        // It arrived this turn, so it cannot attack in the place of a creature that pays.
+        var ship = (Permanent)game.Enter(you, Host);
         var attacker = (Permanent)game.Place(you, "Grizzly Bears");
         attacker.ClearSummoningSickness();
         var arrived = (Permanent)game.Enter(you, "Hill Giant");
@@ -57,6 +58,33 @@ public sealed class BotsStationTests
         // The search may pass for a turn; the heuristic bot stations.
         if (strategy == "heuristic") arrived.IsTapped.Should().BeTrue();
         ship.Counters.Count(CounterType.Charge).Should().Be(arrived.IsTapped ? 3 : 0);
+    }
+
+    [Fact]
+    public async Task TheClientsBotStationsAgainInTheSameTurnUntilNoSymbolIsLeft()
+    {
+        using var game = new TestGame(definitions: Definitions);
+        var you = game.Alice;
+        var ship = (Permanent)game.Place(you, Host);
+        var creatures = new[] { "Grizzly Bears", "Hill Giant", "Memnite" }
+            .Select(name => (Permanent)game.Enter(you, name)).ToList();
+        var bot = BotSeat.Create(you, "Default", 1, "heuristic");
+        game.SetAgent(you, bot);
+        game.SetTurn(you, StepStateType.PreCombatMain, turn: 3);
+
+        var passed = false;
+        for (var actions = 0; actions < 10 && !passed; actions++)
+        {
+            var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+            passed = action is Core.Players.Agents.PriorityAction.PassAction;
+            if (passed) break;
+            (await game.ActAsync(you, action)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+
+        passed.Should().BeTrue("it stops when every symbol is reached");
+        ship.Counters.Count(CounterType.Charge).Should().Be(5, "Grizzly Bears reaches 2, then Hill Giant reaches 5");
+        creatures.Select(c => c.IsTapped).Should().Equal(true, true, false);
     }
 
     [Theory]

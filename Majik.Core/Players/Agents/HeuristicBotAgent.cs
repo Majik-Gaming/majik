@@ -127,7 +127,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
         {
             _lastAbilityProposed = fired.Id;
-            if (StationPolicy.ShipOf(fired) is not null) _tappedAtStation = TappedPermanents(ctx.Self);
+            _station.Proposed(fired, ctx.Self);
             _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. CreatureSacrificeActivationPolicy.NoTargetFor(fired, ctx)];
             var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
             _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx);
@@ -500,16 +500,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         return bonus;
     }
 
-    // The tapped permanents when station was last proposed: more now means it was paid, so asking again ends.
-    private int _tappedAtStation;
-
-    private static int TappedPermanents(Player self)
-    {
-        var tapped = 0;
-        foreach (var card in self.Zones.Battlefield.CardsView)
-            if (card is Permanent { IsTapped: true }) tapped++;
-        return tapped;
-    }
+    private readonly StationRepeat _station = new();
 
     private IActivatedAbility? PickActivatedAbility(GameContext ctx)
     {
@@ -521,7 +512,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => a is not IManaAbility)
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
-                || StationPolicy.ShipOf(a) is not null && TappedPermanents(self) > _tappedAtStation
+                || _station.Allows(a, self)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
             // No mill, and no look into an empty library.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self))

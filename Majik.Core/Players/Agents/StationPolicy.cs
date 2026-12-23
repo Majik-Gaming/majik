@@ -90,20 +90,50 @@ internal static class StationPolicy
         ship.Abilities.Any(a => a is ConditionalSelfGrant { Ability: KeywordAbility { Keyword: "Haste" } } grant
             && grant.ChargeThreshold <= counters);
 
-    // True when the opposing creatures are lethal without this blocker and are not with it: each blocker is taken to
-    // stop the strongest attacker left.
+    // True when the opposing creatures are lethal without this blocker and need not be with it. Each blocker is taken
+    // to stop the strongest attacker left. Every opponent has a turn before the bot untaps: with the blocker, each
+    // blocker stops one attacker in each of those turns; without it, a blocker is taken to die in its first block.
     private static bool NeededToBlock(Permanent creature, GameContext game, ContinuousEffectsService? effects)
     {
         var self = game.Self;
         var blockers = CombatDeclarationRules.EligibleBlockers(self, effects);
         if (!blockers.Contains(creature)) return false;
-        var attacks = game.Opponents
-            .SelectMany(o => o.Zones.Battlefield.GetCards().OfType<Permanent>())
-            .Where(p => p.IsEffectivelyCreature() && !CombatAbilities.HasKeyword(p, "Defender"))
-            .Select(p => Math.Max(0, p.GetEffectivePower()))
-            .OrderByDescending(power => power)
+        var turns = game.Opponents
+            .Select(o => o.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Where(p => p.IsEffectivelyCreature() && !CombatAbilities.HasKeyword(p, "Defender"))
+                .Select(p => Math.Max(0, p.GetEffectivePower()))
+                .ToList())
             .ToList();
         var life = self.LifeTotal;
-        return attacks.Skip(blockers.Count).Sum() < life && attacks.Skip(blockers.Count - 1).Sum() >= life;
+        return turns.Sum(attacks => Unblocked(attacks, blockers.Count)) < life
+            && Unblocked(turns.SelectMany(attacks => attacks), blockers.Count - 1) >= life;
+    }
+
+    private static int Unblocked(IEnumerable<int> attacks, int blockers) =>
+        attacks.OrderByDescending(power => power).Skip(blockers).Sum();
+}
+
+/// <summary>When a bot that proposes an ability once a turn may propose station again in the same turn: only when the
+/// last one was paid, so a refused activation is not repeated and the asking ends with the creatures.</summary>
+public sealed class StationRepeat
+{
+    // The bot's tapped permanents when it last proposed station.
+    private int _tapped;
+
+    /// <summary>Notes the proposal; nothing for an ability that is not station.</summary>
+    public void Proposed(IActivatedAbility ability, Player self)
+    {
+        if (StationPolicy.ShipOf(ability) is not null) _tapped = Tapped(self);
+    }
+
+    public bool Allows(IActivatedAbility ability, Player self) =>
+        StationPolicy.ShipOf(ability) is not null && Tapped(self) > _tapped;
+
+    private static int Tapped(Player self)
+    {
+        var tapped = 0;
+        foreach (var card in self.Zones.Battlefield.CardsView)
+            if (card is Permanent { IsTapped: true }) tapped++;
+        return tapped;
     }
 }
