@@ -1,4 +1,4 @@
 card	line	proved by	text
 Unsummon	hash	e404cf8a393d2951	
-Unsummon	0	-	{U} Instant
-Unsummon	1	-	Return target creature to its owner's hand.
+Unsummon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Unsummon	1	family:spell-instruction(return-to-hand;return target creature to its owner's hand)	Return target creature to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sift	hash	68d31165531b55b4	
+Sift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Sift	1	family:spell-instruction(draw-discard;draw three cards%2C then discard a card)	Draw three cards, then discard a card.

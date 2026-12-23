@@ -1,0 +1,4 @@
+card	line	proved by	text
+Braingeyser	hash	6d5c545284a85f1c	
+Braingeyser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Sorcery
+Braingeyser	1	family:spell-instruction(target-draws;target player draws X cards)	Target player draws X cards.

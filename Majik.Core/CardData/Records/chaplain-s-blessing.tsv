@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaplain's Blessing	hash	3c585574a85caf62	
+Chaplain's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Chaplain's Blessing	1	family:spell-instruction(gain-life;you gain 5 life)	You gain 5 life.

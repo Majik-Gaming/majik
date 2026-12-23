@@ -84,7 +84,6 @@ public sealed class SpellParagraphCompositionTests
     [Theory]
     [InlineData("Draw X cards.", "{2}{U}")]
     [InlineData("Draw two cards.", "{X}{U}")]
-    [InlineData("Target player draws X cards.", "{X}{U}")]
     [InlineData("Draw X cards, then discard a card.", "{X}{U}")]
     [InlineData("Draw X plus one cards.", "{X}{U}")]
     public void WhatNoRowIs_IsNotTheInstructionFamilys(string line, string cost) =>

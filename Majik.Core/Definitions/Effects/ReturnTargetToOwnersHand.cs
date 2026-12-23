@@ -16,6 +16,9 @@ public abstract partial record EffectDef
         public override RecipientChange? DescribeRecipientChange() =>
             new(new Affected.Target(Slot), Helps: false, Temporary: false);
 
+        public override CastMoment? DescribeCastMoment() =>
+            new(CastNeed.OpposingOrThreatened, new Affected.Target(Slot));
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new EffectDef.ReturnTargetToOwnersHand({DefinitionLiterals.Number(Slot)})";
 

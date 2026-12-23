@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reknit	hash	9251d0f7e609193a	
+Reknit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/W} Instant
+Reknit	1	family:spell-instruction(regenerate;regenerate target permanent)	Regenerate target permanent.

@@ -152,6 +152,10 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
 
     public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
 
+    // The way back from a citation alone, with no card to read it from, gives the commas back.
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
         SpellOf(reading) is { } alone && Instruction(reading) is { } words
             ? ReadInstruction(new Phrase(words, reading.Self is null ? face
