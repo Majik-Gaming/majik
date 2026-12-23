@@ -144,7 +144,8 @@ public static class BaselineAnswers
 
     public static Task<string> ChooseCardNameAsync(
         IPlayerAgent agent, GameContext? ctx, CardNameRequest request, CancellationToken ct = default)
-        => agent.ChooseCardNameAsync(ctx, request.Suggested, request.Label, fallback: string.Empty, ct);
+        => agent.ChooseCardNameAsync(
+            ctx, Majik.Core.CardData.CardNameChoice.WorthNaming(request.Suggested), request.Label, fallback: request.BotDefault, ct);
 
     public static async Task<string> ChooseCardNameAsync(
         IPlayerAgent agent, GameContext? ctx, IReadOnlyList<string> suggested, string constraintLabel, string fallback = "", CancellationToken ct = default)
