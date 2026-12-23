@@ -130,6 +130,18 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
     }
 
     [Fact]
+    public void Apply_RemovesTheCardsOwnDataFile_ThoughItsFactoryNeverReadIt()
+    {
+        var json = Source("Majik.Core/CardData/Cards/balduvian-bears.json", "{}");
+        var golden = Source("Majik.Core.Tests/CardData/Definitions/golden/balduvian-bears.json", "{}");
+
+        ReplaceFactoriesCommand.Apply(_root, Assess([Fixture("Balduvian Bears", "BalduvianBearsFactory")], claims: []));
+
+        File.Exists(json).Should().BeFalse("left behind, it would give the card a second route");
+        File.Exists(golden).Should().BeFalse();
+    }
+
+    [Fact]
     public void Apply_AddsTheCardsToTheListOfReplacedCards_InNameOrder()
     {
         var card = FactoryWithData("Balduvian Bears", "BalduvianBearsFactory");

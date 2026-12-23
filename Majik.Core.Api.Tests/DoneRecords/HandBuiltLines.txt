@@ -80,7 +80,6 @@ Elvish Reclaimer: line 2
 Endurance: line 3
 Engineered Explosives: line 2
 Ethereal Armor: line 2
-Expedition Map: line 1
 Eye of Ugin: line 2
 Faerie Mastermind: line 3
 Faerie Mastermind: line 4
