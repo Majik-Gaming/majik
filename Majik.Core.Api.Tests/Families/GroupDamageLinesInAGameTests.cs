@@ -83,6 +83,8 @@ public sealed class GroupDamageLinesInAGameTests
     {
         ["1 damage to each attacking creature."] = new(1, (e, _) => e.Attacking),
         ["1 damage to each creature and each player."] = new(1, (e, _) => Creature(e), Players: true),
+        ["1 damage to each creature with flying and each player."] = new(1, (e, _) => Flier(e), Players: true),
+        ["1 damage to each creature without flying and each player."] = new(1, (e, _) => Walker(e), Players: true),
         ["1 damage to each creature without flying."] = new(1, (e, _) => Walker(e)),
         ["1 damage to each creature your opponents control."] = new(1, (e, opposing) => Creature(e) && opposing),
         ["1 damage to each creature."] = new(1, (e, _) => Creature(e)),

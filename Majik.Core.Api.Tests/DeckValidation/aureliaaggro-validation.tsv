@@ -68,7 +68,7 @@ Expedition Map	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacterist
 Expedition Map	1	ExpeditionMapInAGameTests.WithOneOtherLand_TheAbilityIsNotOffered, ExpeditionMapInAGameTests.WithTwoOtherLands_TheAbilityIsOffered_AndFindsALand, family:land-search-activation(hand;{2}+{T}+Sacrifice this artifact;land;it)	{2}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.
 Faithless Looting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
 Faithless Looting	1	SequentialClausesInAGameTests.FaithlessLooting_DrawsTwo_ThenDiscardsTheTwoCardsItsCasterChooses	Draw two cards, then discard two cards.
-Faithless Looting	2	SequentialClausesInAGameTests.Flashback_CastsFromTheGraveyardForItsCost_ThenExilesTheCard	Flashback {2}{R}
+Faithless Looting	2	SequentialClausesInAGameTests.Flashback_CastsFromTheGraveyardForItsCost_ThenExilesTheCard, family:flashback-keyword({2}{R})	Flashback {2}{R}
 Get Lost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
 Get Lost	1	PredefinedTokenCardsInAGameTests.GetLost_Destroys_AndItsControllerGetsTwoMaps	Destroy target creature, enchantment, or planeswalker. Its controller creates two Map tokens.
 Goblin Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Scout 2/2
@@ -168,7 +168,7 @@ Sol Ring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_An
 Sol Ring	1	PoolWideningCardsInAGameTests.SolRing_TapsForTwo_AndPhyrexianWalker_CostsNothing, family:tap-for-mana(CC)	{T}: Add {C}{C}.
 Strike It Rich	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
 Strike It Rich	1	family:treasure(you;1)	Create a Treasure token.
-Strike It Rich	2	PredefinedTokenCardsInAGameTests.StrikeItRich_FlashesBackForTwoAndARed_ThenIsExiled	Flashback {2}{R}
+Strike It Rich	2	PredefinedTokenCardsInAGameTests.StrikeItRich_FlashesBackForTwoAndARed_ThenIsExiled, family:flashback-keyword({2}{R})	Flashback {2}{R}
 Sunbaked Canyon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Sunbaked Canyon	1	DeckLandLinesInAGameTests.SunbakedCanyon_DoesNotMakeGreen, DeckLandLinesInAGameTests.SunbakedCanyon_PaysOneLife_ForRedOrWhite	{T}, Pay 1 life: Add {R} or {W}.
 Sunbaked Canyon	2	DeckLandLinesInAGameTests.SunbakedCanyon_SacrificesToDrawACard, DeckLandLinesInAGameTests.SunbakedCanyon_WithNoOtherMana_CannotDraw	{1}, {T}, Sacrifice this land: Draw a card.

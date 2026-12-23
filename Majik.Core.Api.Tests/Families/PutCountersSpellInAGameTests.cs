@@ -45,7 +45,7 @@ public sealed class PutCountersSpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         ["Basri's Solidarity", "Battlegrowth", "Common Bond", "Gird for Battle", "Honor", "Inspiring Roar", "Reap What Is Sown",
-            "Strength of the Pack", "Titania's Boon", Soar]);
+            "Strength of the Pack", "Titania's Boon", "Travel Preparations", Soar]);
 
     [Theory]
     [MemberData(nameof(Cards))]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightbird's Clutches	hash	6e6622cc6dd26367	
+Nightbird's Clutches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Nightbird's Clutches	1	family:combat-restriction-this-turn(spell;Up to two target creatures can't block this turn.)	Up to two target creatures can't block this turn.
+Nightbird's Clutches	2	family:flashback-keyword({3}{R})	Flashback {3}{R}

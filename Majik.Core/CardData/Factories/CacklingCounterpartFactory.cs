@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   caller's <see cref="GameContext"/> because a <see cref="SpellDefinition"/>
 ///   needs the live target resolver (not expressible in the data-only JSON).
 /// - <b>Flashback {5}{U}{U}</b> (CR 702.34). The printed flashback cost is an
-///   all-mana cost, so — mirroring <see cref="FireboltFactory"/> /
+///   all-mana cost, so — mirroring Firebolt /
 ///   <see cref="FaithlessLootingFactory"/> — it is parsed out of
 ///   <see cref="OracleText"/> via <see cref="FlashbackOracleParser"/> and
 ///   surfaced as a <see cref="FlashbackAlternativeCost"/> through

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sylvan Might	hash	ccfb4aef0d307c45	
+Sylvan Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Sylvan Might	1	family:pump-until-end-of-turn(spell-trample;2;2;Trample)	Target creature gets +2/+2 and gains trample until end of turn.
+Sylvan Might	2	family:flashback-keyword({2}{G}{G})	Flashback {2}{G}{G}

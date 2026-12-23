@@ -138,7 +138,10 @@ public static class TargetEvaluator
         ArgumentNullException.ThrowIfNull(o);
         if (chooser.Self is not null ? ReferenceEquals(o, chooser.Self)
             : chooser.SourceIsSpell && chooser.Source is not null
-              && o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source)) return false;
+              // CR 601.2a — nor its card, which has left its graveyard for the stack when targets are chosen: the
+              // offer asks while it is still there.
+              && (ReferenceEquals(o, chooser.Source)
+                  || o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source))) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin : ReferenceEquals(o, chooser.Source))) return false;
         if (!CanTarget(o, chooser)) return false;

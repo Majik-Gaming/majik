@@ -79,6 +79,7 @@ Cauldron Familiar	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOp
 Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisonedThirdSeat_IsTheOnlyOneAttacked	This creature can't attack unless defending player is poisoned.
 Chandra's Ignition	1	each opponent	ThreeSeatEachOpponentTests.ChandrasIgnition_TheTargetCreatureDamagesBothOpponents	Target creature you control deals damage equal to its power to each other creature and each opponent.
 Chandra, Torch of Defiance	1	each opponent	ThreeSeatEachOpponentTests.Chandra_IfYouDoNotCastTheCard_DealsTwoToEachOpponent	+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
+Chill of Foreboding	1	each player	FlashbackThreeSeatTests.ChillOfForeboding_EachOfTheThreeMillsFive	Each player mills five cards.
 Cindervines	1	an opponent	ThreeSeatAnOpponentTests.Cindervines_DamagesWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, this enchantment deals 1 damage to that player.
 Clamor Shaman	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItAttacks_ItTargetsACreatureOfEitherOpponent	Whenever this creature attacks, target creature an opponent controls can't block this turn.
 Claws of Wirewood	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Claws of Wirewood deals 3 damage to each creature with flying and each player.
@@ -212,6 +213,7 @@ Hollow Marauder	3	an opponent	ThreeSeatTargetOpponentTests.HollowMarauder_BothOp
 Homing Sliver	1	each player	-	Each Sliver card in each player's hand has slivercycling {3}.
 Hostile Investigator	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent discards a card.
 Howler's Heavy	2	an opponent	-	When you cycle this card, target creature or Vehicle an opponent controls gets -3/-0 until end of turn.
+Howling Gale	1	each player	FlashbackThreeSeatTests.HowlingGale_DamagesEachOfTheThree	Howling Gale deals 1 damage to each creature with flying and each player.
 Howling Mine	1	each player	ThreeSeatEachPlayerTests.HowlingMine_AtEachPlayersDrawStep_ThatPlayerDrawsAnAdditionalCard	At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.
 Howltooth Hollow	4	each player	PlayExiledCardConditionTests.Howltooth_TheThirdSeatMustAlsoHaveAnEmptyHand	{B}, {T}: You may play the exiled card without paying its mana cost if each player has no cards in hand.
 Humbling Elder	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -2/-0 until end of turn.
@@ -453,6 +455,7 @@ Voice of Resurgence	1	an opponent	ThreeSeatAnOpponentTests.VoiceOfResurgence_Mak
 Voice of Victory	2	an opponent	ThreeSeatAnOpponentControlsTests.DuringYourTurn_NeitherOpponentCastsASpell	Your opponents can't cast spells during your turn.
 Void Winnower	1	an opponent	ThreeSeatAnOpponentControlsTests.VoidWinnower_NeitherOpponentCastsAnEvenSpell	Your opponents can't cast spells with even mana values.
 Void Winnower	2	an opponent	ThreeSeatAnOpponentControlsTests.VoidWinnower_NeitherOpponentBlocksWithAnEvenCreature	Your opponents can't block with creatures with even mana values.
+Volcanic Spray	1	each player	FlashbackThreeSeatTests.VolcanicSpray_DamagesEachOfTheThree	Volcanic Spray deals 1 damage to each creature without flying and each player.
 Voldaren Epicure	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, it deals 1 damage to each opponent. Create a Blood token.
 Vorinclex, Monstrous Raider	3	an opponent	ThreeSeatAnOpponentTests.Vorinclex_HalvesCountersPutByEitherOpponent	If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.
 Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargetedOpponentsCreaturesShrink	Choose one — • Creatures target opponent controls get -1/-1 until end of turn. • Return up to two target creature cards from your graveyard to your hand.

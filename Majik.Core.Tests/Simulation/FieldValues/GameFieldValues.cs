@@ -117,7 +117,7 @@ internal sealed class SplitValue : FieldValue<SplitCardSpec>
 
 internal sealed class FlashbackValue : FieldValue<FlashbackDescriptor>
 {
-    protected override FlashbackDescriptor Make(FieldPosition p) => new(ManaCost.Parse("{4}{U}"), null, "{4}{U}");
+    protected override FlashbackDescriptor Make(FieldPosition p) => new(ManaCost.Parse("{4}{U}"), default, "{4}{U}");
 }
 
 internal sealed class SuspendValue : FieldValue<SuspendAlternativeCost>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Artful Dodge	hash	42301f0852e6b4b3	
+Artful Dodge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Artful Dodge	1	family:combat-restriction-this-turn(spell;Target creature can't be blocked this turn.)	Target creature can't be blocked this turn.
+Artful Dodge	2	family:flashback-keyword({U})	Flashback {U}

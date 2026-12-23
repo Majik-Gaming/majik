@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chatter of the Squirrel	hash	673623566a6f437d	
+Chatter of the Squirrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Chatter of the Squirrel	1	family:fixed-creature-token-spell(Create a 1/1 green Squirrel creature token.)	Create a 1/1 green Squirrel creature token.
+Chatter of the Squirrel	2	family:flashback-keyword({1}{G})	Flashback {1}{G}

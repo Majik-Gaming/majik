@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tome Blast	hash	bbd773bf05daca47	
+Tome Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Tome Blast	1	family:damage-to-any-target(2)	Tome Blast deals 2 damage to any target.
+Tome Blast	2	family:flashback-keyword({4}{R})	Flashback {4}{R}

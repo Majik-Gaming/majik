@@ -121,7 +121,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
                 "Thundering Rebuke"]));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
         Proof().CardsIn(Player).Should().BeEquivalentTo(["Burning Fields", "Flame Jet", "Inferno Jet", "Lava Axe", "Lava Spike",
-            "Searing Flesh"]);
+            "Scorching Missile", "Searing Flesh"]);
         Proof().CardsIn(X).Should().BeEquivalentTo(["Blaze", "Heat Ray", "Volcanic Geyser"]);
     }
 
@@ -140,12 +140,14 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         played.Should().HaveCount(TargetedDamageLinesInAGameTests.WithoutCycling().Count
             + TargetedDamageLinesInAGameTests.WithTypecycling().Count + TargetedDamageLinesInAGameTests.CombatInstants().Count
             + TargetedDamageLinesInAGameTests.OtherRecipients().Count + TargetedDamageLinesInAGameTests.WithCycling().Count);
-        foreach (var name in all.Where(n => !played.Contains(n)))
+        // Devil's Play is proved by a game of its own (FlashbackCardsInAGameTests); the family has no definition of it.
+        string[] provedByGame = ["Devil's Play"];
+        foreach (var name in all.Where(n => !played.Contains(n) && !provedByGame.Contains(n)))
         {
             refused.Should().ContainKey(name, $"{name} is not claimed, so a game refuses it");
             output.WriteLine($"{name} — {refused[name].ReplaceLineEndings(" ")}");
         }
-        refused.Keys.Should().BeEquivalentTo(all.Except(played), "a claimed card is playable, every other card of the row is refused");
+        refused.Keys.Should().BeEquivalentTo(all.Except(played).Except(provedByGame), "a claimed card is playable, every other card of the row is refused");
         foreach (var name in played) CardRecords.All[name].Lines.Should().OnlyContain(l => l.IsProved, name);
         output.WriteLine($"{played.Count} playable, {refused.Count} refused, {all.Count} cards");
     }
