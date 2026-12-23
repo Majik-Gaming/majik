@@ -56,6 +56,18 @@ Add one class in its own file under `Majik.Core.Api.Tests/DoneRecords/` implemen
 
 The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry, trigger and definition comparisons run in that order (0, 10, 20, 50), followed by the default order for new comparisons. A comparison that cannot compare a line yet calls `build.NotCompared(line, kind)`: only a line still unclaimed when the build is done is counted. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
 
+### Every word of a playable card is built
+
+`DoneRecords.UnbuiltLineGuardTests` builds every playable card as a game does and fails when:
+
+- a printed activated, triggered, mana or keyword line has no ability, or a printed "only as a sorcery" or "only once each turn" is on none;
+- a word of a card built from its text can be changed (for an unknown word, or for another the readers know: "two" for "three", "white" for "blue"), or a sentence, clause or narrowing word taken out, with nothing changing in the game. This includes each line a factory leaves to the text. Changing a word only for an unknown one is not enough: it unbinds the whole line, so a part that is matched and then ignored looks read;
+- a line of a factory or hand-written definition that only a family's citation proves is neither compared with what the card installs, nor played for that card by its family's theory, nor shown by its shape in this guard. A new shape needs a check in `IsShownByShape`.
+
+Fix the card or refuse it. Its lists hold words the engine takes into account another way, and factory lines with a phrase read from the text, each with the reason or the game that plays it; a part with no effect is never listed, and an entry no longer needed fails.
+
+It does not see a flag that is set and enforced nowhere, or a part missing from a line built in code whose own `[Validates]` game does not assert that part: assert every part of the line in that game.
+
 ### Stock Commander admission audit
 
 `Majik.Console commander-audit` checks the four stock Commander decks tracked in [the first-four milestone](https://github.com/Majik-Gaming/majik.project/issues/183). The audit and full-game gate share the stock manifests and the production `DeckCheck`. The fixture is a local JSON array of deck objects with `Name` and `List`. List entries use `Name`, `Count`, and `IsCommander`. Each property may appear only once per object. The manifests verify the cards, counts, and commander flags for all four decks.
