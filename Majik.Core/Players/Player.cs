@@ -188,6 +188,18 @@ public class Player
         NeverPaysLastLifeForMana && Abilities.ManaAbilityCosts.LifeCost(ability) is var life && life > 0 && life >= LifeTotal;
 
     /// <summary>
+    /// CR 601.2g — set for a bot seat: the mana it is offered casts and
+    /// activations on is only what it would activate
+    /// (<see cref="Agents.BotManaPolicy.WillActivate"/>). Never set for a person.
+    /// </summary>
+    public bool PaysManaAsABot { get; set; }
+
+    /// <summary>Whether <paramref name="ability"/>'s mana is not counted for
+    /// this player, because they would not activate it.</summary>
+    public bool DeclinesToActivate(Abilities.IManaAbility ability) =>
+        DeclinesLastLifeFor(ability) || (PaysManaAsABot && !Agents.BotManaPolicy.WillActivate(ability));
+
+    /// <summary>
     /// CR 120.3 — true once this player has been dealt damage at least once
     /// during the current turn. Distinct from <see cref="LifeLostThisTurn"/>:
     /// damage and life loss overlap heavily (most damage is applied as life
@@ -1109,6 +1121,7 @@ public class Player
         clone.CompanionUsedThisGame = CompanionUsedThisGame;
         clone.AutoPayKeepsLastLife = AutoPayKeepsLastLife;
         clone.NeverPaysLastLifeForMana = NeverPaysLastLifeForMana;
+        clone.PaysManaAsABot = PaysManaAsABot;
         clone.HasNoMaximumHandSizeForRestOfGame = HasNoMaximumHandSizeForRestOfGame;
         clone._hasCitysBlessing = _hasCitysBlessing;
 

@@ -41,6 +41,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         // source itself (CR 119.4 makes paying legal; it is never worth a spell).
         _self.AutoPayKeepsLastLife = true;
         _self.NeverPaysLastLifeForMana = true;
+        // Nor is it offered a cast only an ability it will not activate pays.
+        _self.PaysManaAsABot = true;
         _onThinking = onThinking;
         // The decision sink is consumer-supplied: run it off the engine flow
         // (EngineFlow.RunExternal) like every other external callback.
