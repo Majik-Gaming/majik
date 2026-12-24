@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stampeding Serow	hash	6ce222aac8b77690	
+Stampeding Serow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Antelope Beast 5/4
+Stampeding Serow	1	family:combat-keyword(trample)	Trample
+Stampeding Serow	2	family:triggered(watched-event;At the beginning of your upkeep^ return a green creature you control to its owner's hand.)	At the beginning of your upkeep, return a green creature you control to its owner's hand.

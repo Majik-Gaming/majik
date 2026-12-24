@@ -1,0 +1,4 @@
+card	line	proved by	text
+Interstellar Effigy	hash	3281ff4b61e0b305	
+Interstellar Effigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Artifact Creature — Construct 4/3
+Interstellar Effigy	1	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When this creature enters, return target creature an opponent controls to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Salvage Scuttler	hash	b85f3e1076c5fda2	
+Salvage Scuttler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Crab 4/4
+Salvage Scuttler	1	family:triggered(watched-event;Whenever ~ attacks^ return an artifact you control to its owner's hand.)	Whenever this creature attacks, return an artifact you control to its owner's hand.

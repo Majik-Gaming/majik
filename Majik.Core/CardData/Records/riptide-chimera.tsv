@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riptide Chimera	hash	163f0dce90b54edc	
+Riptide Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment Creature — Chimera 3/4
+Riptide Chimera	1	family:combat-keyword(flying)	Flying
+Riptide Chimera	2	family:triggered(watched-event;At the beginning of your upkeep^ return an enchantment you control to its owner's hand.)	At the beginning of your upkeep, return an enchantment you control to its owner's hand.

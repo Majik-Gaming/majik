@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yarok's Wavecrasher	hash	6e5a57e64346075a	
+Yarok's Wavecrasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental 4/4
+Yarok's Wavecrasher	1	family:triggered(watched-event;When ~ enters^ return another creature you control to its owner's hand.)	When this creature enters, return another creature you control to its owner's hand.

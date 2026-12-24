@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ambrosia Whiteheart	hash	46f297352d25f252	
+Ambrosia Whiteheart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Bird 2/2
+Ambrosia Whiteheart	1	family:flash(this)	Flash
+Ambrosia Whiteheart	2	family:triggered(watched-event;When ~ enters^ you may return another permanent you control to its owner's hand.)	When Ambrosia Whiteheart enters, you may return another permanent you control to its owner's hand.
+Ambrosia Whiteheart	3	family:landfall-pump(1;0)	Landfall — Whenever a land you control enters, Ambrosia Whiteheart gets +1/+0 until end of turn.

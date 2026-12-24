@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ambush Krotiq	hash	5c6ec67bfd333079	
+Ambush Krotiq	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Insect 5/5
+Ambush Krotiq	1	family:combat-keyword(trample)	Trample
+Ambush Krotiq	2	family:triggered(watched-event;When ~ enters^ return another creature you control to its owner's hand.)	When this creature enters, return another creature you control to its owner's hand.

@@ -83,7 +83,8 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     private static readonly IReadOnlySet<string> TakesWhateverIsThere = new HashSet<string>
     {
         "Boggart Trawler", "Bojuka Bog", "Cabal Therapist", "Emrakul, the World Anew",
-        "Kozilek, Butcher of Truth", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Samwise Gamgee", "Scavenger Grounds",
+        "Kozilek, Butcher of Truth", "Lava Zombie", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Samwise Gamgee", "Scavenger Grounds",
+        "Silver Drake",
         "Tranquil Grove",
     };
 

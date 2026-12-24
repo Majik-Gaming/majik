@@ -133,11 +133,11 @@ public class BoundLandTriggerBinderTests
         _game.Place(_alice, raptor);
         var land = MakeLandShell("Island");
         _game.Place(_alice, land);
-        _game.Script(_alice).QueueFromBattlefield((ICard?)null);
+        _game.Script(_alice).QueueYesNo(false);
 
         var trig = OracleTriggeredAbilityBinder.Bind(raptor, entity, _alice, _players)
             .OfType<TriggeredAbility>().Single();
-        foreach (var e in trig.Effects) e.Execute();
+        trig.Resolve();
 
         land.Zone.Should().Be(ZoneType.Battlefield);
     }

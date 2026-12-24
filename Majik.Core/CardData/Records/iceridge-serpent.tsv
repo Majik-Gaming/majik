@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iceridge Serpent	hash	af1ded9c7e384597	
+Iceridge Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Serpent 3/3
+Iceridge Serpent	1	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When this creature enters, return target creature an opponent controls to its owner's hand.

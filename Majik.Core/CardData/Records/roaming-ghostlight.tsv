@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roaming Ghostlight	hash	b6168566e1989a7e	
+Roaming Ghostlight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Spirit 3/2
+Roaming Ghostlight	1	family:combat-keyword(flying)	Flying
+Roaming Ghostlight	2	family:triggered(watched-event;When ~ enters^ return up to one target non-Spirit creature to its owner's hand.)	When this creature enters, return up to one target non-Spirit creature to its owner's hand.

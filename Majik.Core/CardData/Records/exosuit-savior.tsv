@@ -1,0 +1,5 @@
+card	line	proved by	text
+Exosuit Savior	hash	d3b1db4838faec8c	
+Exosuit Savior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Exosuit Savior	1	family:combat-keyword(flying)	Flying
+Exosuit Savior	2	family:triggered(watched-event;When ~ enters^ return up to one other target permanent you control to its owner's hand.)	When this creature enters, return up to one other target permanent you control to its owner's hand.

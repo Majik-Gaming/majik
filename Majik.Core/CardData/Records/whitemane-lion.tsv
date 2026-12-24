@@ -1,0 +1,5 @@
+card	line	proved by	text
+Whitemane Lion	hash	7db33cd086ce124c	
+Whitemane Lion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat 2/2
+Whitemane Lion	1	family:flash(this)	Flash
+Whitemane Lion	2	family:triggered(watched-event;When ~ enters^ return a creature you control to its owner's hand.)	When this creature enters, return a creature you control to its owner's hand.

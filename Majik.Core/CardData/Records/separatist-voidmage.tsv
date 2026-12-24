@@ -1,0 +1,4 @@
+card	line	proved by	text
+Separatist Voidmage	hash	f9eb85bcb6722694	
+Separatist Voidmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 2/2
+Separatist Voidmage	1	family:triggered(watched-event;When ~ enters^ you may return target creature to its owner's hand.)	When this creature enters, you may return target creature to its owner's hand.

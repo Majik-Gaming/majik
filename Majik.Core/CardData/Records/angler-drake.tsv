@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angler Drake	hash	2f8f8afa5c1721bc	
+Angler Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Drake 4/4
+Angler Drake	1	family:combat-keyword(flying)	Flying
+Angler Drake	2	family:triggered(watched-event;When ~ enters^ you may return target creature to its owner's hand.)	When this creature enters, you may return target creature to its owner's hand.

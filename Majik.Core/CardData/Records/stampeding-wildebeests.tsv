@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stampeding Wildebeests	hash	110a8ba429ceba3b	
+Stampeding Wildebeests	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Antelope Beast 5/4
+Stampeding Wildebeests	1	family:combat-keyword(trample)	Trample
+Stampeding Wildebeests	2	family:triggered(watched-event;At the beginning of your upkeep^ return a green creature you control to its owner's hand.)	At the beginning of your upkeep, return a green creature you control to its owner's hand.

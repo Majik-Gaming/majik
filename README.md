@@ -55,7 +55,7 @@ dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --filter "FullyQ
 
 The whole suite takes a long time; push to a draft pull request and let CI run it. On Windows, the wrapper `tools/test-slot.sh` (or `.ps1`) limits how many test runs share a machine. See [testing](./docs/reference/testing.md).
 
-CI (`.github/workflows/ci.yml`) runs the suites in Release as parallel sharded jobs, and the guard classes in Debug legs of their own. The required checks are `build-test` and `dco`.
+CI (`.github/workflows/ci.yml`) runs the suites in Release as parallel sharded jobs, and the guard classes in Debug legs of their own (the Api guard classes only there). The required checks are `build-test` and `dco`.
 
 ## Architecture
 
