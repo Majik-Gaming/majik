@@ -251,10 +251,19 @@ internal static class TriggerProduct
     }
 
     /// <summary>The words a row reads for itself, or null for any other words.</summary>
-    internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session)
-    {
-        foreach (var row in Instructions)
-            if (row.Read(phrase, session) is { } read) return read;
-        return null;
-    }
+    internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session) =>
+        ReadOwnWords(phrase, session, AllInstructions);
+
+    // Boxed once: the list is the key the rows' reading is held under.
+    private static readonly IReadOnlyList<TriggerInstructionRow> AllInstructions = Instructions;
+
+    // Each event row's trigger asks for the same words: the rows are asked once a card.
+    internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session,
+        IReadOnlyList<TriggerInstructionRow> rows) =>
+        session.Once<EffectDef>(rows, NodeKind.Effect, phrase, (asking, _, words) =>
+            {
+                foreach (var row in rows)
+                    if (row.Read(words, asking) is { } read) return read;
+                return null;
+            });
 }

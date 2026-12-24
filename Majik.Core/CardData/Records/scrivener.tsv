@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrivener	hash	6df9e23179368eb5	
+Scrivener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard 2/2
+Scrivener	1	family:triggered(watched-event;When ~ enters^ you may return target instant card from your graveyard to your hand.)	When this creature enters, you may return target instant card from your graveyard to your hand.

@@ -46,7 +46,7 @@ public class DeckBindingAuditTests
                     _out.WriteLine($"  MISSING-DB  {name}");
                     continue;
                 }
-                var impl = entity.IsImplemented ? "IMPL" : "stub";
+                var impl = entity.HasRules ? "IMPL" : "stub";
                 var tl = entity.TypeLine ?? "";
                 if (tl.Contains("Instant", StringComparison.OrdinalIgnoreCase) ||
                     tl.Contains("Sorcery", StringComparison.OrdinalIgnoreCase))

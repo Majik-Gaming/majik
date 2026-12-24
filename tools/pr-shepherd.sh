@@ -306,7 +306,9 @@
 #                            (Majik-Gaming/majik.client); one that stays red is said once
 #   STOPPED (exit <n>)       the loop ended
 # The scheduled workflows are those of .github/workflows beside this script whose "on:"
-# holds "schedule". A loop (not --once, not --dry-run) on the default repository reads
+# holds "schedule". One with the line "# pr-shepherd: say its runs after CI"
+# (ci-slow-legs.yml) has the runs GitHub starts after CI read too, by one more REST
+# call at most every 30 minutes, and they count as its scheduled runs. A loop (not --once, not --dry-run) on the default repository reads
 # for all of them with at most one REST call in 15 minutes (tools/pr-shepherd-scheduled.py:
 # the scheduled runs; the runs started by hand, while something is red; the log of a run
 # that just went red), so a red is said up to 45 minutes after the run ends. The
@@ -685,7 +687,12 @@ scheduled_of() {
     what=$("$PYTHON" -I "$SCHEDULED" plan "$record" "$(now)" "$folder") || return 0
     read -r kind id workflow <<<"${what%$'\r'}"
     case $kind in
-        list) path="actions/runs?branch=main&event=$id&status=completed&per_page=100" kind=$id workflow='' ;;
+        list)
+            if [[ $id == after ]]; then
+                path="actions/workflows/$workflow/runs?branch=main&status=completed&per_page=20" kind=$id
+            else
+                path="actions/runs?branch=main&event=$id&status=completed&per_page=100" kind=$id workflow=''
+            fi ;;
         logs) path="actions/runs/$id/logs" ;;
         *) return 0 ;;
     esac

@@ -44,7 +44,7 @@ public sealed class ChooseCardNameGuardTests
     private static readonly Dictionary<string, string> Known = new(StringComparer.Ordinal);
 
     private static IReadOnlyList<string> TheClass() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Where(e => NamesACard.IsMatch(e.OracleText ?? string.Empty))
             .Select(e => e.Name)
             .OrderBy(n => n, StringComparer.Ordinal)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mnemonic Wall	hash	4330cfc2db366350	
+Mnemonic Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Wall 0/4
+Mnemonic Wall	1	family:combat-keyword(defender)	Defender
+Mnemonic Wall	2	family:triggered(watched-event;When ~ enters^ you may return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, you may return target instant or sorcery card from your graveyard to your hand.

@@ -93,7 +93,7 @@ public sealed class SimultaneousMoveGuardTests
             foreach (Match name in Regex.Matches(source, @"\[CardName\(""([^""]+)""\)\]"))
             {
                 var card = name.Groups[1].Value;
-                if (!OneObject.Contains(card) && EmbeddedCardRepository.Shared.GetByName(card) is { IsImplemented: true })
+                if (!OneObject.Contains(card) && EmbeddedCardRepository.Shared.GetByName(card) is { HasRules: true })
                     playable.Add(card);
             }
         }

@@ -1,6 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -67,11 +71,6 @@ namespace Majik.Core.CardData.Factories;
 ///   move routes through <see cref="ZoneService.MoveCard"/> so ETB triggers
 ///   fire (CR 603.6a).
 ///
-/// ## Deferred (v1 gaps)
-/// - <b>"Return a creature card" controller prompt</b>: the your-upkeep
-///   return picks the first creature card in graveyard order
-///   deterministically — same posture as <see cref="ReanimateFactory"/>;
-///   surfacing the pick to an agent prompt is deferred.
 /// </summary>
 [CardName("Sheoldred, Whispering One")]
 public static class SheoldredWhisperingOneFactory
@@ -125,39 +124,12 @@ public static class SheoldredWhisperingOneFactory
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Swampwalk", card, owner));
 
-        // ----------------------------------------------------------------
-        // Your-upkeep trigger — CR 603.1 / 500.
-        //   "At the beginning of your upkeep, return a creature card from
-        //    your graveyard to the battlefield."
-        // Triggers.OnStepBegin filters StepStartedEvent to the controller's
-        // own Upkeep step. On resolution, return the first creature card in
-        // the controller's graveyard to the battlefield under their control
-        // (CR 701.20). NOT a "target" — mandatory "return a creature card";
-        // v1 deterministic first-match (mirrors ReanimateFactory).
-        // ----------------------------------------------------------------
-        var reanimateEffect = Effect.WithContext(
-            $"{CardName}: return a creature card from your graveyard to the battlefield",
-            rc =>
-            {
-                // CR 603.3a (#4225) — "your graveyard" / "you": the resolving ability's controller.
-                var you = rc.You(abilitySource);
-                var pick = you.Zones.Graveyard.GetCards()
-                    .OfType<Creature>()
-                    .FirstOrDefault();
-                if (pick == null) return; // empty / no creature card → no-op
-
-                // CR 701.20 — graveyard → battlefield under your control.
-                // Routes through ZoneService when supplied so ETB triggers
-                // fire (CR 603.6a); raw-zone fallback otherwise.
-                Fx.ReturnFromGraveyardToBattlefield(pick, you, ResolvingGame.Zones(rc, zoneService));
-            });
-
-        var yourUpkeepTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnStepBegin(owner, StepStateType.Upkeep),
-            effects: new IEffect[] { reanimateEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+        // Your upkeep (CR 503.1a): "return target creature card from your graveyard to the battlefield", as its
+        // family reads it (CR 603.3d, 608.2b).
+        var yourUpkeepTrigger = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
+            new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()),
+            Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard,
+                ObjectFilter.OwnedByYou & ObjectFilter.Is(CardType.Creature)), 1, 1, new TargetRules())))).Build(card, owner);
 
         card.AddAbility(yourUpkeepTrigger);
         triggers?.RegisterTriggeredAbility(yourUpkeepTrigger);

@@ -1,0 +1,8 @@
+using Majik.Core.CardData;
+
+public class Answering
+{
+    private readonly ICardRepository _pool = null!;
+    public bool IsImplemented(string name) => _pool.IsImplemented(name);
+    public void Run(CardEntity row) => row.IsImplemented = true;
+}

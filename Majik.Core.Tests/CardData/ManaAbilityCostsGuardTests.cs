@@ -195,7 +195,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
     {
         var wrong = new SortedSet<string>(StringComparer.Ordinal);
         var checkedAbilities = 0;
-        foreach (var entity in Repo.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var entity in Repo.SearchWithRules())
         {
             // A fresh card for each ability: one that sacrifices its source
             // (Chromatic Star) leaves the others unusable.
@@ -259,7 +259,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
     {
         var wrong = new SortedSet<string>(StringComparer.Ordinal);
         var checkedAbilities = 0;
-        foreach (var entity in Repo.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var entity in Repo.SearchWithRules())
         {
             for (var index = 0; ; index++)
             {
@@ -318,7 +318,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
         var all = ManaCost.Parse("{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}{C}{C}{C}{C}{C}");
         var wrong = new SortedSet<string>(StringComparer.Ordinal);
         var checkedAbilities = 0;
-        foreach (var entity in Repo.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var entity in Repo.SearchWithRules())
         {
             for (var index = 0; ; index++)
             {

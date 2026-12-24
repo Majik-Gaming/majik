@@ -209,9 +209,9 @@ public class UnsupportedSpellsTests
     [Fact]
     public void AnUnsupportedSpell_IsReportedAsNotImplemented()
     {
-        Repo.GetByName("Light Up the Stage")!.IsImplemented.Should().BeFalse();
-        Repo.IsImplemented("Light Up the Stage").Should().BeFalse();
-        Repo.GetByName("Lightning Bolt")!.IsImplemented.Should().BeTrue();
+        Repo.GetByName("Light Up the Stage")!.HasRules.Should().BeFalse();
+        Repo.HasRules("Light Up the Stage").Should().BeFalse();
+        Repo.GetByName("Lightning Bolt")!.HasRules.Should().BeTrue();
         ImplementedCardNames.Contains("Light Up the Stage").Should().BeTrue(
             "the factory still builds the card; only its spell cannot be cast");
     }

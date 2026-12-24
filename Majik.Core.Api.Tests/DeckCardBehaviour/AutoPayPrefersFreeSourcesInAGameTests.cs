@@ -172,7 +172,7 @@ public sealed class AutoPayPrefersFreeSourcesInAGameTests(ITestOutputHelper outp
     public void EveryManaSourceWithACost_IsNotSelected_WhenAFreeSourcePays()
     {
         var repo = new EmbeddedCardRepository();
-        var names = repo.Search(null, implementedOnly: true, limit: 100_000)
+        var names = repo.SearchWithRules(limit: 100_000)
             .Where(e => !e.TypeLine.Contains("Instant", StringComparison.Ordinal) && !e.TypeLine.Contains("Sorcery", StringComparison.Ordinal)
                 && !e.Name.Contains("//", StringComparison.Ordinal) && e.OracleText is { } text && MakesMana.IsMatch(text))
             .Select(e => e.Name).Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.Ordinal).ToList();

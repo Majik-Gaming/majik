@@ -136,6 +136,8 @@ public class EventPayloadCoverageTests
         "SpellManaPayment",
         // Recipient totals go directly to the trigger manager.
         nameof(DamageReceivedEvent),
+        // CR 707.10 — the trigger event of a copied spell; the client hears the copy as a StackObjectAddedEvent.
+        "SpellCopiedEvent",
         "StackClearedEvent",
         "StateBasedActionExecutedEvent",
         "SuspendCounterDrainedEvent",

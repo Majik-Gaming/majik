@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reya Dawnbringer	hash	e449c8bbf5b01266	
+Reya Dawnbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W}{W} Legendary Creature — Angel 4/6
+Reya Dawnbringer	1	family:combat-keyword(flying)	Flying
+Reya Dawnbringer	2	family:triggered(watched-event;At the beginning of your upkeep^ you may return target creature card from your graveyard to the battlefield.)	At the beginning of your upkeep, you may return target creature card from your graveyard to the battlefield.

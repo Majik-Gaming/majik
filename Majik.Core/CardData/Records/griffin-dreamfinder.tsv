@@ -1,0 +1,5 @@
+card	line	proved by	text
+Griffin Dreamfinder	hash	1322093bc3fd0bb7	
+Griffin Dreamfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Griffin 1/4
+Griffin Dreamfinder	1	family:combat-keyword(flying)	Flying
+Griffin Dreamfinder	2	family:triggered(watched-event;When ~ enters^ return target enchantment card from your graveyard to your hand.)	When this creature enters, return target enchantment card from your graveyard to your hand.

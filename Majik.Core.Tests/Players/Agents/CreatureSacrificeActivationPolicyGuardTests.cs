@@ -35,7 +35,7 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
         foreach (var entity in repo.Search(q: null, implementedOnly: false, limit: 100_000))
         {
             // Playable: with a factory, or bound from its text and proved by its record.
-            if (!entity.IsImplemented && CardImplementation.RefusalOf(entity.Name) is not null) continue;
+            if (!entity.HasRules && CardImplementation.RefusalOf(entity.Name) is not null) continue;
             if (entity.OracleText?.Contains("acrifice", StringComparison.Ordinal) != true) continue;
             using var game = new TestGame();
             var alice = game.Alice;

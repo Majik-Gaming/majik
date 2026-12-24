@@ -106,8 +106,8 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryImplementedCard_IsBuiltWithItsPrintedManaCost()
     {
-        var entities = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
-            .Where(c => c.IsImplemented).OrderBy(c => c.Name, StringComparer.Ordinal).ToList();
+        var entities = Repo.SearchWithRules()
+            .Where(c => c.HasRules).OrderBy(c => c.Name, StringComparer.Ordinal).ToList();
         var shells = entities.Select(e => DeckCardShellBuilder.Build(e)).ToList();
         var facade = GameFacade.Create("Alice", "Bob", shells, Array.Empty<ICard>(),
             cardRepo: Repo, routeThroughNamedFactories: true);
@@ -226,8 +226,8 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
     /// (one <see cref="GameFacade"/>, named factories routed).</summary>
     private static readonly Lazy<(List<CardEntity> Entities, Dictionary<string, ICard> Built)> Built = new(() =>
     {
-        var entities = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
-            .Where(c => c.IsImplemented).OrderBy(c => c.Name, StringComparer.Ordinal).ToList();
+        var entities = Repo.SearchWithRules()
+            .Where(c => c.HasRules).OrderBy(c => c.Name, StringComparer.Ordinal).ToList();
         var shells = entities.Select(e => DeckCardShellBuilder.Build(e)).ToList();
         var facade = GameFacade.Create("Alice", "Bob", shells, Array.Empty<ICard>(),
             cardRepo: Repo, routeThroughNamedFactories: true);

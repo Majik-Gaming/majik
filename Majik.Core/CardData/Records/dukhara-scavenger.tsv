@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dukhara Scavenger	hash	3fbe760a07d335a3	
+Dukhara Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Crocodile 4/6
+Dukhara Scavenger	1	family:triggered(watched-event;When ~ enters^ you may put target artifact or creature card from your graveyard on top of your library.)	When this creature enters, you may put target artifact or creature card from your graveyard on top of your library.

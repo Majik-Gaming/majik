@@ -24,7 +24,7 @@ public sealed class ThreeSeatRefusalTests(ITestOutputHelper output)
     private static readonly Lazy<IReadOnlyList<CardEntity>> PlayedAtTwoSeats = new(() =>
     {
         var naming = Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .Where(r => OpponentWording.Lines(r).Count > 0 && CardImplementation.RefusalOf(r.Name) is null)
+            .Where(r => !r.IsAnotherPrinting && OpponentWording.Lines(r).Count > 0 && CardImplementation.RefusalOf(r.Name) is null)
             .ToList();
         var refused = CardPlayability.RefusedIn(naming.Select(r => r.Name), Repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         return naming.Where(r => !refused.Contains(r.Name)).OrderBy(r => r.Name, StringComparer.Ordinal).ToList();

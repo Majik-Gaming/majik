@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stoic Builder	hash	f7f3812be6cad83c	
+Stoic Builder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human 2/3
+Stoic Builder	1	family:triggered(watched-event;When ~ enters^ you may return target land card from your graveyard to your hand.)	When this creature enters, you may return target land card from your graveyard to your hand.

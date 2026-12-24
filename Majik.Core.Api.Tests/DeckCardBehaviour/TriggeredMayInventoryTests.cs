@@ -124,7 +124,7 @@ public sealed class TriggeredMayInventoryTests
     public static IEnumerable<(string Name, string Line)> Candidates()
     {
         var repo = new EmbeddedCardRepository();
-        return repo.Search(null, implementedOnly: true, limit: 100_000)
+        return repo.SearchWithRules(limit: 100_000)
             .Where(e => !e.Name.Contains("//", StringComparison.Ordinal))
             .Select(e => (e.Name, Lines: MayLines(e.Name, e.OracleText), e.TypeLine))
             .Where(c => c.Lines.Count > 0)
@@ -216,7 +216,8 @@ public sealed class TriggeredMayInventoryTests
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
                     ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food] : [.. Lands, "Grizzly Bears", "Mind Stone"],
-                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: library);
+                Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
+                Library: library);
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
         var bob = new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
             Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]);

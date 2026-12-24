@@ -20,8 +20,12 @@
        everything; before a push run tools/full-check.sh, which runs the analyzers
        on the projects you changed. The two report switches are what
        scripts/banned-api-baseline.py and tools/lower-ratchets.sh build with: they
-       read the analyzers' output. -->
-  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(MajikFullBuild)' != 'true' And '$(BannedApiReport)' != 'true' And '$(EntryBaselineReport)' != 'true'">
+       read the analyzers' output.
+       A CI job that only runs tests sets MajikSkipAnalyzers: the same source is
+       analyzed by bot-server-gate's `tests` leg (the solution, Release) and
+       `guards-other` leg (the solution, Debug), and the build of each other leg
+       is minutes of its time limit. -->
+  <PropertyGroup Condition="('$(MajikSkipAnalyzers)' == 'true' Or ('$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(MajikFullBuild)' != 'true')) And '$(BannedApiReport)' != 'true' And '$(EntryBaselineReport)' != 'true'">
     <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
   </PropertyGroup>
