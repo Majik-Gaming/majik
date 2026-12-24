@@ -22,6 +22,9 @@ internal static partial class DrawRule
 {
     private const int NextDrawStep = 1;
 
+    // An X larger than any library, to ask what an action could ever take.
+    private const int AnyX = 1000;
+
     private static int Library(Player player) => player.Zones.Library.CardsView.Count;
 
     private static bool Saved(Player player) => player.Replacements?.SavesFromEmptyLibrary(player) == true;
@@ -52,17 +55,20 @@ internal static partial class DrawRule
     {
         var action = OfCard(self, card, definition);
         if (action is null) return false;
+        var nothingElse = definition is not null && PureDraw(definition.Effect)
+            && !EmptySpellRule.HasCastTrigger(self) && !card.Abilities.Any(EmptySpellRule.OnACast);
+        // Most spells draw nothing: no target or X is read for them.
+        if (!nothingElse && !CanTake(ctx, action)) return false;
         var x = !(definition?.HasVariableX ?? false) ? 0
             : free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card);
-        return Refuses(ctx, self, action, x, definition is not null && PureDraw(definition.Effect)
-            && !EmptySpellRule.HasCastTrigger(self) && !card.Abilities.Any(EmptySpellRule.OnACast));
+        return Refuses(ctx, self, action, x, nothingElse);
     }
 
     /// <summary>Whether the bot holds this activation, for the same reasons.</summary>
     public static bool RefusesActivation(GameContext ctx, Player self, IAbility ability)
     {
         var action = OfAbility(self, ability);
-        if (action is null) return false;
+        if (action is null || !CanTake(ctx, action)) return false;
         // An announced X is sized by the X prompt (LargestSafeX); one card is the least it can draw.
         var x = action.Effects.Any(e => e.DrawsAnnouncedX()) ? 1 : 0;
         return Refuses(ctx, self, action, x, nothingElse: false);
@@ -73,9 +79,15 @@ internal static partial class DrawRule
     {
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
         if (OfCard(self, card, definition) is not { } action) return false;
+        // Nobody could be decked by it, however much it draws.
+        if (!ctx.AllPlayers.Any(p => !ReferenceEquals(p, self) && !p.HasLost
+                && action.Takes(ctx, p, ctx.AllPlayers, AnyX) > Library(p))) return false;
         var x = definition is { HasVariableX: true } ? XCastRule.ChooseX(ctx, self, card) : 0;
         return Choices(ctx, self, action).Any(t => Finishes(ctx, self, action, t, x));
     }
+
+    private static bool CanTake(GameContext ctx, Action action) =>
+        ctx.AllPlayers.Any(p => action.Takes(ctx, p, ctx.AllPlayers, AnyX) > 0);
 
     private static bool Refuses(GameContext ctx, Player self, Action action, int x, bool nothingElse)
     {
