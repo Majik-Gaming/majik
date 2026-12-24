@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Sculptor	hash	5b1c8d91fb7d3531	
+Storm Sculptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 3/2
+Storm Sculptor	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Storm Sculptor	2	family:triggered(watched-event;When ~ enters^ return a creature you control to its owner's hand.)	When this creature enters, return a creature you control to its owner's hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fleetfoot Panther	hash	156912d27bce983e	
+Fleetfoot Panther	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Cat 3/4
+Fleetfoot Panther	1	family:flash(this)	Flash
+Fleetfoot Panther	2	family:triggered(watched-event;When ~ enters^ return a green or white creature you control to its owner's hand.)	When this creature enters, return a green or white creature you control to its owner's hand.

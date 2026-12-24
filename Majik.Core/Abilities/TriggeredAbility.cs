@@ -1481,7 +1481,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // A removal the controller may decline, with nothing but their own permanents chosen, helps only an opponent: the
         // answer a bot reads (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
+                or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
+        // Only the controller's own can come back: a bot declines, so it never repeats a free return (CR 603.5).
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand or Definitions.EffectDef.ReturnChosenToOwnersHand)
             return offered with { Intent = BotIntent.BenefitsOpponent };
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 

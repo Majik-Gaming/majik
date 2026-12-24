@@ -1,0 +1,5 @@
+card	line	proved by	text
+Esperzoa	hash	4a4d68e6260a119a	
+Esperzoa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Jellyfish 4/3
+Esperzoa	1	family:combat-keyword(flying)	Flying
+Esperzoa	2	family:triggered(watched-event;At the beginning of your upkeep^ return an artifact you control to its owner's hand.)	At the beginning of your upkeep, return an artifact you control to its owner's hand.

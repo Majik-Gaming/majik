@@ -4,6 +4,7 @@ Acrobatic Maneuver
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
+Aether Adept
 Aether Spellbomb
 Aetherize
 Air Elemental
@@ -164,9 +165,11 @@ Kazandu Refuge
 Kessig Flamebreather
 Ketria Crystal
 Ketria Triome
+Khalni Gem
 Kiln Fiend
 Kird Ape
 Knight of Meadowgrain
+Kor Skyfisher
 Lathliss, Dragon Queen
 Leaden Myr
 Leatherback Baloth
@@ -179,6 +182,7 @@ Llanowar Tribe
 Loam Lion
 Long Road Home
 Mahamoti Djinn
+Man-o'-War
 Mana Cylix
 Manalith
 Mantis Rider

@@ -21,6 +21,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Bounce;
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target && targets is [var target]
+                ? $"return {target.Description} to {(target.Max > 1 ? "their owners' hands" : "its owner's hand")}" : null;
+
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
         public override CastMoment? DescribeCastMoment() => new(CastNeed.OpposingOrThreatened, Who);

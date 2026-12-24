@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silver Drake	hash	282609e663943cdb	
+Silver Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Drake 3/3
+Silver Drake	1	family:combat-keyword(flying)	Flying
+Silver Drake	2	family:triggered(watched-event;When ~ enters^ return a white or blue creature you control to its owner's hand.)	When this creature enters, return a white or blue creature you control to its owner's hand.

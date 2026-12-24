@@ -1,5 +1,5 @@
 card	line	proved by	text
 Kor Skyfisher	hash	86bf097d98bc1511	
-Kor Skyfisher	0	-	{1}{W} Creature — Kor Soldier 2/3
-Kor Skyfisher	1	-	Flying
-Kor Skyfisher	2	-	When this creature enters, return a permanent you control to its owner's hand.
+Kor Skyfisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Soldier 2/3
+Kor Skyfisher	1	family:combat-keyword(flying)	Flying
+Kor Skyfisher	2	family:triggered(watched-event;When ~ enters^ return a permanent you control to its owner's hand.)	When this creature enters, return a permanent you control to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dream Stalker	hash	8dd5f54f01647756	
+Dream Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion 1/5
+Dream Stalker	1	family:triggered(watched-event;When ~ enters^ return a permanent you control to its owner's hand.)	When this creature enters, return a permanent you control to its owner's hand.
