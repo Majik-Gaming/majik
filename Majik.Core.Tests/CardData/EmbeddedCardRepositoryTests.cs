@@ -178,7 +178,7 @@ public class EmbeddedCardRepositoryTests
         // (Majik.Core.CardData.ImplementedCardNames) is.
         var hasFactory = new CardEntity
         {
-            Name = "Lightning Bolt", IsImplemented = false,
+            Name = "Abrupt Decay", IsImplemented = false,
         };
         var noFactory = new CardEntity
         {
@@ -187,7 +187,7 @@ public class EmbeddedCardRepositoryTests
 
         EmbeddedCardRepository.DeriveImplemented(hasFactory)
             .IsImplemented.Should().BeTrue(
-                "Lightning Bolt has a [CardName] factory regardless of the stored flag");
+                "Abrupt Decay has a [CardName] factory regardless of the stored flag");
         EmbeddedCardRepository.DeriveImplemented(noFactory)
             .IsImplemented.Should().BeFalse(
                 "an unimplemented card stays false even if the seed stored true");
@@ -200,8 +200,8 @@ public class EmbeddedCardRepositoryTests
         // proving the flag is recomputed from the [CardName] registry
         // rather than trusted from the gz.
         var repo = new EmbeddedCardRepository();
-        repo.IsImplemented("Lightning Bolt").Should().BeTrue(
-            "LightningBoltFactory carries [CardName(\"Lightning Bolt\")]");
+        repo.IsImplemented("Abrupt Decay").Should().BeTrue(
+            "AbruptDecayFactory carries [CardName(\"Abrupt Decay\")]");
         repo.IsImplemented("Forest").Should().BeTrue(
             "basic lands have inline fallbacks in NamedCardFactory");
     }

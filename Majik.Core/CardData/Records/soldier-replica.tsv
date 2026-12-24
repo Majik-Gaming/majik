@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soldier Replica	hash	7a22097d85b5ba69	
+Soldier Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Soldier 1/3
+Soldier Replica	1	family:targeted-damage-activation(permanent;{1}{W}%2C Sacrifice this creature: It deals 3 damage to target attacking or blocking creature.)	{1}{W}, Sacrifice this creature: It deals 3 damage to target attacking or blocking creature.

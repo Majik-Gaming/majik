@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ballista Squad	hash	6733c5a143aa5e81	
+Ballista Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Rebel 2/2
+Ballista Squad	1	family:targeted-damage-activation(permanent;{X}{W}%2C {T}: This creature deals X damage to target attacking or blocking creature.)	{X}{W}, {T}: This creature deals X damage to target attacking or blocking creature.

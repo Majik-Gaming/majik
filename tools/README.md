@@ -257,7 +257,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
 | `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
 | `QUOTA <n> GraphQL points left until <UTC time> ...` | Under 1,000 of the account's hourly points are left: find what is spending them. Once for each quota window |
-| `SCHEDULED-RED <workflow> <run url>[ (...)]` | The latest scheduled run of that workflow on `main` failed: [what to do](../docs/reference/ci-and-merging.md#red-scheduled-runs). Once, also across restarts |
+| `SCHEDULED-RED <workflow> <run url>[ (...)]` | The latest scheduled run of that workflow on `main` failed: [what to do](../docs/reference/ci-and-merging.md#red-scheduled-runs). Once, also across restarts; a workflow with the line `# pr-shepherd: say every red run` is said again for each newer red scheduled run |
 | `SCHEDULED-OK <workflow> <run url>` | A newer scheduled run, or one started by hand on `main`, passed. Nothing to do |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |

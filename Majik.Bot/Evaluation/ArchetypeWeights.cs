@@ -78,7 +78,14 @@ public sealed record ArchetypeWeights(
     /// implementing strategy; this weight lets a tuned profile dial the advisory
     /// bonus up or down relative to the existing eval terms.</para>
     /// </summary>
-    double Strategic = 1.0)
+    double Strategic = 1.0,
+    /// <summary>
+    /// Weight for what permanents do beyond their size
+    /// (<see cref="PermanentWorth"/>), a multiplier on <see cref="HandSize"/>: at 1.0
+    /// a permanent with an ability is worth on the battlefield no less than the card
+    /// it was in hand. 0 = kill-switch: only power and toughness count.
+    /// </summary>
+    double Abilities = 1.0)
 {
     public static readonly ArchetypeWeights Burn = new(
         LifeDelta:           3.0,

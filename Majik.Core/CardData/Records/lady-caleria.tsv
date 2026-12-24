@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lady Caleria	hash	6b4cb462cb2ecadc	
+Lady Caleria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{W}{W} Legendary Creature — Elf Archer 3/6
+Lady Caleria	1	family:targeted-damage-activation(permanent;{T}: Lady Caleria deals 3 damage to target attacking or blocking creature.)	{T}: Lady Caleria deals 3 damage to target attacking or blocking creature.

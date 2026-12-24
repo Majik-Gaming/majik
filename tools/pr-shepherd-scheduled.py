@@ -10,7 +10,10 @@ apply <state> <new state> <workflow dir> <repo> <what> <answer file or -> [<work
 A workflow is red when its latest completed scheduled run on main failed and no newer run
 started by hand on main passed. Before a red is said, a listing of the runs started by hand
 is read (so one already made good is not said), then the run's log (so a failure to read
-GitHub is named as that). Each red is said once, also across restarts.
+GitHub is named as that). Each red is said once, also across restarts. A workflow with the
+line "# pr-shepherd: say every red run" is said again for each newer red scheduled run: its
+reds are findings that differ from run to run (the nightly bot games), so one that is still
+red may hold something new.
 """
 import json
 import re
@@ -71,6 +74,13 @@ def scheduled_workflows(folder):
     return found
 
 
+def every_run(folder):
+    """The workflows that ask for each red run to be said."""
+    return {path.name for path in Path(folder).glob('*.y*ml')
+            if re.search(r'^# pr-shepherd: say every red run\s*$',
+                         path.read_text(encoding='utf-8', errors='replace'), re.M)}
+
+
 def latest(state, workflow):
     """The newest scheduled run, or a newer passing run made by hand; else None."""
     run = state['scheduled'].get(workflow)
@@ -85,14 +95,16 @@ def is_red(state, workflow):
     return bool(run) and run['conclusion'] in FAILED
 
 
-def candidates(state, workflows):
-    """Red workflows that have not been said (or were said as unreadable and failed again)."""
+def candidates(state, workflows, folder):
+    """Red workflows that have not been said, or have a newer red run that is to be said: one
+    said as unreadable, or of a workflow that asks for each."""
+    repeat = every_run(folder)
     found = []
     for workflow in sorted(workflows):
         if not is_red(state, workflow):
             continue
         said = state['reported'].get(workflow)
-        if said is None or (said['cause'] == 'unreadable' and said['id'] != latest(state, workflow)['id']):
+        if said is None or ((said['cause'] == 'unreadable' or workflow in repeat) and said['id'] != latest(state, workflow)['id']):
             found.append(workflow)
     return found
 
@@ -103,7 +115,7 @@ def plan(state_path, now, folder):
     workflows = scheduled_workflows(folder)
     if not workflows or 0 <= now - state['last_call'] < DUE:
         return
-    waiting = candidates(state, workflows)
+    waiting = candidates(state, workflows, folder)
     confirmed = [w for w in waiting if w in state['new'] and state['dispatch_at'] > state['new'][w]['at']]
     if confirmed:
         run = state['scheduled'][confirmed[0]]
@@ -186,12 +198,12 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
             kept = table.get(name)
             if kept is None or run['created'] >= kept['created']:
                 table[name] = run
-    elif what == 'logs' and workflow in candidates(state, workflows):
+    elif what == 'logs' and workflow in candidates(state, workflows, folder):
         run = state['scheduled'][workflow]
         only = None if answer == '-' else unreadable(answer)
         said = state['reported'].get(workflow)
         cause = 'unreadable' if only else 'failed'
-        if not (only and said):   # still unreadable: nothing new to say
+        if not (only and said and said['cause'] == 'unreadable'):   # still unreadable: nothing new to say
             note = {True: ' (GitHub could not be read: re-run it, no item)', None: ' (log not read)', False: ''}[only]
             print('SCHEDULED-RED %s %s%s' % (workflow, run['url'], note))
         state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
@@ -200,7 +212,7 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
         if run and run['conclusion'] == 'success':
             print('SCHEDULED-OK %s %s' % (name, run['url']))
             del state['reported'][name]
-    waiting = candidates(state, workflows)
+    waiting = candidates(state, workflows, folder)
     state['new'] = {w: state['new'][w] if w in state['new'] and state['new'][w]['id'] == state['scheduled'][w]['id']
                     else {'id': state['scheduled'][w]['id'], 'at': now} for w in waiting}
     write_state(new_path, state)

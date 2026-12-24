@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Hellkite	hash	36a934bae217ee6f	
+Shivan Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 5/5
+Shivan Hellkite	1	family:combat-keyword(flying)	Flying
+Shivan Hellkite	2	family:targeted-damage-activation(any-target;{1}{R}: This creature deals 1 damage to any target.)	{1}{R}: This creature deals 1 damage to any target.

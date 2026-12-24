@@ -1,0 +1,4 @@
+card	line	proved by	text
+Telim'Tor's Darts	hash	e21e56c8f62716b0	
+Telim'Tor's Darts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Telim'Tor's Darts	1	family:targeted-damage-activation(player;{2}%2C {T}: This artifact deals 1 damage to target player or planeswalker.)	{2}, {T}: This artifact deals 1 damage to target player or planeswalker.

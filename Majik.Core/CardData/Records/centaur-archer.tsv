@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Archer	hash	f577aa8de1863130	
+Centaur Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Centaur Archer 3/2
+Centaur Archer	1	family:targeted-damage-activation(permanent;{T}: This creature deals 1 damage to target creature with flying.)	{T}: This creature deals 1 damage to target creature with flying.

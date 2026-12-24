@@ -186,8 +186,11 @@ public static class Triggers
             throw new ArgumentNullException(nameof(source));
         }
 
-        return Triggers.AfterZoneChange(
-            (e, _) => ReferenceEquals(e.Card, source) && e.ToZone == ZoneType.Battlefield);
+        return new EventTriggerCondition<CardMovedEvent>(
+            (e, _) => ReferenceEquals(e.Card, source) && e.ToZone == ZoneType.Battlefield, ZoneTriggerTiming.Ordinary)
+        {
+            FiresOnlyOnOwnEntry = true,
+        };
     }
 
     /// <summary>

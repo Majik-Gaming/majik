@@ -5,7 +5,6 @@ Blade Splicer
 Darksteel Forge
 Disenchant
 Festering Gulch
-Filigree Familiar
 Frantic Strength
 Glimmerlight
 Goblin Sledder

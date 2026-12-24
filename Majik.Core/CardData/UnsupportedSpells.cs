@@ -73,7 +73,6 @@ public static class UnsupportedSpells
             "Irencrag Feat",
             "Lead the Stampede",
             "Light Up the Stage",
-            "Meltdown",
             "Memory Deluge",
             "Past in Flames",
             "Ponder",

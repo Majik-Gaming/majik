@@ -1,6 +1,5 @@
 # Families without a LineGame: no whole card with one of their lines is played through it. Only falls.
 activated-flying-sweep
-activated-loot
 adapt
 additional-entry-counters
 additional-land-play-each-turn
@@ -55,7 +54,6 @@ enters-tapped-unless-you-control
 enters-target-power-counters
 entry-or-attack-library-dragon
 equipped-commander-mana-value
-exalted
 exert
 exile-and-manifest
 exile-top-for-play-spell
@@ -79,7 +77,6 @@ land-animation-attack-counter
 land-count-creature-selection
 land-count-mana
 land-enters-return-a-land
-land-search-spell
 land-token-activation-grant
 leaves-return-exiled
 library-top-creature-haste

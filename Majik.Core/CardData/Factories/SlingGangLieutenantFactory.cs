@@ -221,7 +221,7 @@ internal sealed class SlingGangDrainState
 /// and you gain 1 life." activated ability. Subclasses
 /// <see cref="ActivatedAbility"/> so the chosen drain target and the
 /// sacrifice cost travel with the ability instance (test / bot setters),
-/// mirroring <see cref="GoblinBombardmentAbility"/>.
+/// mirroring Goblin Bombardment.
 /// </summary>
 public sealed class SlingGangLieutenantAbility : ActivatedAbility
 {

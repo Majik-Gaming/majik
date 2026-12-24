@@ -1,0 +1,5 @@
+card	line	proved by	text
+Staff of Nin	hash	0d5b2a7fb8d3b709	
+Staff of Nin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Staff of Nin	1	family:triggered(your-step;At the beginning of your upkeep^ draw a card.)	At the beginning of your upkeep, draw a card.
+Staff of Nin	2	family:targeted-damage-activation(any-target;{T}: This artifact deals 1 damage to any target.)	{T}: This artifact deals 1 damage to any target.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pyroclastic Elemental	hash	fccc34e1e8a32921	
+Pyroclastic Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental 5/4
+Pyroclastic Elemental	1	family:targeted-damage-activation(player;{1}{R}{R}: This creature deals 1 damage to target player.)	{1}{R}{R}: This creature deals 1 damage to target player.

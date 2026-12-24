@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slingshot Goblin	hash	deeeea944b1659e0	
+Slingshot Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin 2/2
+Slingshot Goblin	1	family:targeted-damage-activation(permanent;{R}%2C {T}: This creature deals 2 damage to target blue creature.)	{R}, {T}: This creature deals 2 damage to target blue creature.
