@@ -289,5 +289,5 @@ public sealed class TokenCopyTriggerInAGameTests
     [InlineData("create a tapped token that's a copy of target token you control")]
     [InlineData("create a token that's a copy of target token you control. It gains haste")]
     public void Wordings_outside_the_shape_are_not_read(string words) =>
-        Assert.False(TriggerProductGame.Reads("Whenever this creature attacks", words));
+        Assert.Null(TriggerProductGame.TryFrame("Whenever this creature attacks", words));
 }

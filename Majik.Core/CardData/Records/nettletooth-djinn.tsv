@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nettletooth Djinn	hash	73ce6194074425e3	
+Nettletooth Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Djinn 4/4
+Nettletooth Djinn	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to you.)	At the beginning of your upkeep, this creature deals 1 damage to you.

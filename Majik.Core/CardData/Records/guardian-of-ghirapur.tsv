@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian of Ghirapur	hash	a34462e6916301f7	
+Guardian of Ghirapur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Angel 3/3
+Guardian of Ghirapur	1	family:combat-keyword(flying)	Flying
+Guardian of Ghirapur	2	family:triggered(watched-event;When ~ enters^ exile up to one other target creature or artifact you control. Return it to the battlefield under its owner's control at the beginning of the next end step.)	When this creature enters, exile up to one other target creature or artifact you control. Return it to the battlefield under its owner's control at the beginning of the next end step.

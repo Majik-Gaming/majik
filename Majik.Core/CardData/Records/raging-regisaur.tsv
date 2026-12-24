@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raging Regisaur	hash	28874564697d8733	
+Raging Regisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Dinosaur 4/4
+Raging Regisaur	1	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to any target.)	Whenever this creature attacks, it deals 1 damage to any target.

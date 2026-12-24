@@ -17,7 +17,8 @@ never leaves fewer slots for "dotnet test".
   tools/test-slot.sh  --full "<reason>" -- dotnet test Majik.Core.Tests --no-build
 
 "dotnet test" of Majik.Core.Tests or Majik.Core.Api.Tests (by project, directory,
-assembly, solution or the current directory) without --filter runs for a long
+assembly, solution or the current directory) without --filter (or a --settings
+file with a TestCaseFilter) runs for a long
 time on a shared slot, so it is refused (exit 2) before it waits. A deliberate
 full run passes --full "<reason>" (or -Full:<reason>) before "--"; the reason is
 printed on stderr. Listing tests needs neither.
@@ -896,6 +897,15 @@ $valueOptions = @(
     '--test-adapter-path', '-v', '--verbosity'
 )
 
+# Whether a run settings file narrows the run: a filter too long for a command line is written there.
+function Test-SettingsFilter([string] $Path) {
+    if (-not $Path) { return $false }
+    try {
+        [xml]$settings = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop
+        return -not [string]::IsNullOrWhiteSpace($settings.SelectSingleNode('/RunSettings/RunConfiguration/TestCaseFilter').InnerText)
+    } catch { return $false }
+}
+
 # Refuses a "dotnet test" that may start several testhosts, or runs a whole large
 # suite without saying why.
 function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
@@ -917,6 +927,14 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
         if ($argument -in '-?', '-h', '--help', '/?') { return }
         if ($argument -eq '--filter' -and $i + 1 -lt $end -and $Arguments[$i + 1]) { $filtered = $true }
         if ($argument -match '^--filter[:=].') { $filtered = $true; continue }
+        if ($argument -in '-s', '--settings') {
+            if ($i + 1 -lt $end -and (Test-SettingsFilter $Arguments[$i + 1])) { $filtered = $true }
+            $i++; continue
+        }
+        if ($argument -match '^(?:-s|--settings)[:=](.+)$') {
+            if (Test-SettingsFilter $Matches[1]) { $filtered = $true }
+            continue
+        }
         if ($argument -in '-t', '--list-tests') { $listing = $true; continue }
         if ($argument -in $valueOptions) { $i++; continue }
         if ($argument -match '^(?:--?|/)(?:m|maxcpucount)(?::(.*))?$') {

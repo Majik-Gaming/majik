@@ -86,7 +86,9 @@ PROJECT_RE = re.compile(r"^Majik\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$")
 PATH_RE = re.compile(r"^[A-Za-z0-9._@+*?/-]+$")
 SECONDS_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
 ROWS_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*\.tsv$")
-MAX_LINE = 24000  # one pasted command stays under this many characters
+# One pasted command stays under this many characters. A Windows program that hands a line to Git Bash
+# (`bash -c`, as an agent's shell does) loses what is past 8,186 characters.
+MAX_LINE = 7000
 SLOT = "tools/test-slot.sh"
 LAST_LINE = "A green selection does not certify a head: CI is the full run."
 
@@ -1039,25 +1041,79 @@ def is_wsl(env, platform=sys.platform, release=None):
     return "microsoft" in (release or "").lower() or bool(env.get("WSL_DISTRO_NAME") or env.get("WSL_INTEROP"))
 
 
-def card_commands(project, targets):
-    """The dotnet test arguments of one project's card run: more than one command when the filter
-    would pass MAX_LINE characters."""
+def card_command(project, targets, settings, results):
+    """The dotnet test arguments of one project's card run. Writes the filter into the run settings
+    file `settings`: on a command line Python's arguments reach Git Bash, which cuts one with a space,
+    "(", "*" or the like at 8,186 characters, and Windows ends at 32,767."""
     clauses = []
     for _, target in collapse(targets):
         if not PROJECT_RE.fullmatch(project) or not TARGET_RE.fullmatch(target):
             raise Problem(f"refusing to run '{show(project)}' '{show(target)}'")
         clauses.append(f"FullyQualifiedName~{project}.{target}.")
     excluded = "".join(f"&FullyQualifiedName!~{project}.{name}" for name in NOT_PER_CARD.get(project, ()))
-    chunks, chunk = [], []
-    for clause in clauses:
-        if chunk and len("|".join(chunk + [clause])) + len(excluded) > MAX_LINE:
-            chunks.append(chunk)
-            chunk = []
-        chunk.append(clause)
-    chunks.append(chunk)
-    return [["dotnet", "test", project, "--no-build", "--filter",
-             f"({'|'.join(c)}){excluded}" if excluded else "|".join(c),
-             "--", "RunConfiguration.TreatNoTestsAsError=true"] for c in chunks if c]
+    wanted = "|".join(clauses)
+    if excluded:
+        wanted = f"({wanted}){excluded}"
+    run = xml.etree.ElementTree.Element("RunSettings")
+    configuration = xml.etree.ElementTree.SubElement(run, "RunConfiguration")
+    xml.etree.ElementTree.SubElement(configuration, "TreatNoTestsAsError").text = "true"
+    xml.etree.ElementTree.SubElement(configuration, "TestCaseFilter").text = wanted
+    xml.etree.ElementTree.ElementTree(run).write(settings, encoding="utf-8", xml_declaration=True)
+    return ["dotnet", "test", project, "--no-build", "--settings", str(settings),
+            "--logger", "trx", "--results-directory", str(results)]
+
+
+def built_assembly(root, project):
+    """The test assembly of a current build: the first line of the newest list of its inputs."""
+    lists = (pathlib.Path(root) / project).glob(BUILD_OUTPUT.format(name=project))
+    newest = max(lists, key=lambda f: f.stat().st_mtime_ns)
+    return newest.read_text(encoding="utf-8-sig").splitlines()[0].strip()
+
+
+def classes_run(results):
+    """The classes of the tests that have a result (a skip is one) in the trx files of a folder."""
+    names = set()
+    for path in pathlib.Path(results).glob("**/*.trx"):
+        for element in xml.etree.ElementTree.parse(path).getroot().iter():
+            if element.tag.rsplit("}", 1)[-1] == "TestMethod":
+                names.add(element.get("className", ""))
+    return names
+
+
+def unrun(project, targets, listed, ran):
+    """The classes of the selected targets that hold a test (`listed`: every test of the assembly) and
+    are not in `ran`, without the project's name. Each class of a namespace target counts on its own. A
+    target of helpers only holds no test, and neither does a reader lane left out."""
+    left_out = [f"{project}.{name}" for name in NOT_PER_CARD.get(project, ())]
+    # A target's own tests and a nested class's.
+    marks = [f"{project}.{target}{end}" for _, target in collapse(targets) for end in (".", "+")]
+    selected = {name.rsplit(".", 1)[0] for name in listed
+                if any(mark in name for mark in marks) and not any(part in name for part in left_out)}
+    return sorted(name.removeprefix(f"{project}.") for name in selected - set(ran))
+
+
+def card_project_run(root, project, targets, folder, env, runner):
+    """List one project's tests, run its card selection and compare. Why it failed: [] when it did not."""
+    listed_file = folder / f"{project}.tests"
+    results = folder / f"{project}.results"
+    status = runner(root, ["dotnet", "vstest", built_assembly(root, project), "--ListFullyQualifiedTests",
+                           f"--ListTestsTargetPath:{listed_file}"], env)
+    listed = listed_file.read_text(encoding="utf-8-sig").splitlines() if listed_file.is_file() else []
+    if status != 0 or not listed:
+        return [f"{project}: could not list the tests of the assembly (exit {status})"]
+    status = runner(root, card_command(project, targets, folder / f"{project}.runsettings", results), env)
+    failed = [f"{project} (exit {status})"] if status != 0 else []
+    ran = classes_run(results)
+    if not ran:
+        failed.append(f"{project}: no test ran: vstest rejected the filter (see 'Incorrect format for TestCaseFilter' "
+                      "above), it matched nothing, or the run stopped before its first test")
+        return failed
+    missing = unrun(project, targets, listed, ran)
+    if missing:
+        more = f" and {len(missing) - 10} more" if len(missing) > 10 else ""
+        failed.append(f"{project}: {len(missing)} listed class(es) ran no test, so the filter was cut or does not "
+                      f"match them: {', '.join(missing[:10])}{more}")
+    return failed
 
 
 def remote_lines(root, mb, paths, rows, projects):
@@ -1126,14 +1182,10 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None):
             failed = []
             for project in sorted(selection):
                 print(f"# {project}", file=out, flush=True)
-                for command in card_commands(project, selection[project]):
-                    status = runner(root, command, env)
-                    if status != 0:
-                        failed.append(f"{project} (exit {status})")
+                failed.extend(card_project_run(root, project, selection[project], pathlib.Path(folder), env, runner))
             report = seen.read_text(encoding="utf-8-sig").splitlines() if seen.is_file() else []
             if report[:1] != [f"listed {len(cards)}"]:
-                failed.append("the card filter's report is missing: CardFilterCoverageTests did not run with the "
-                              "list (build first: dotnet build Majik.sln)")
+                failed.append("the card filter's report is missing: CardFilterCoverageTests did not run with the list")
             for line in report[1:]:
                 print(f"# {line}", file=out)
         uncovered = uncovered_note(paths)

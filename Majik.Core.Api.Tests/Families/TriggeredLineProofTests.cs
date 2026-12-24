@@ -425,13 +425,20 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public static TheoryData<string> ProductCards() =>
         [.. WholeCards.WholeCards.Cards.Where(card => Family.LinesOf(card).Any(IsOfTheProduct))];
 
-    // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat.
+    // A partner's game seats commanders of its own, and a counted size is read after an attack that ends a game of two but
+    // not one of four, where the cleanup discard (CR 514.1) changes the count. Their product lines still have four seats.
+    private static bool WrittenForTwo(string card) =>
+        WholeCards.WholeCards.LinesOf(card).Any(line => line.Family?.Name is "partner" or "counted-size");
+
+    // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat. Every game of every
+    // line has the four seats, whoever opens it; WholeCardInAGame plays the same cards whole at two.
     [Theory]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]
     public async Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name)
     {
         using var four = Table.SeatAtLeast(4);
+        using var elsewhere = TestGame.AtLeastSeats(WrittenForTwo(name) ? 2 : 4);
         var games = Table.CountGames();
 
         await WholeCards.WholeCards.Play(name);

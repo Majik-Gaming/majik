@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rockslide Sorcerer	hash	00131de9c6fcad49	
+Rockslide Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Wizard Sorcerer 3/3
+Rockslide Sorcerer	1	family:triggered(watched-event;Whenever you cast an instant^ sorcery^ or Wizard spell^ ~ deals 1 damage to any target.)	Whenever you cast an instant, sorcery, or Wizard spell, this creature deals 1 damage to any target.

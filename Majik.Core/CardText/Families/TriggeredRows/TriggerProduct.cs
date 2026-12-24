@@ -34,11 +34,17 @@ internal enum TriggerOffer
     /// <summary>A number the event gives ("that much").</summary>
     Amount = 32,
 
+    /// <summary>The player the attack is against ("defending player", CR 508.5).</summary>
+    DefendingPlayer = 64,
+
+    /// <summary>The X announced for the spell that became the source (CR 107.3m).</summary>
+    AnnouncedX = 128,
+
     /// <summary>A token the instruction makes is no new event of the kind (CR 603.2). An entry event does not hand this: a
     /// copy could trigger the ability again without end. That is a legal loop and a draw (CR 104.4b), but the engine ends one
     /// only at the cap of <see cref="Game.LoopSafetyNet"/>, which a growing board does not reach in usable time. The need goes
     /// when the engine ends such a loop (project 355280568).</summary>
-    Once = 64,
+    Once = 256,
 }
 
 /// <summary>
@@ -92,6 +98,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
+
+    /// <summary>The words that follow "you may", for an instruction that changes its verb there ("have it deal").</summary>
+    internal virtual string OptionalWords(string words) => words;
 
     internal virtual EffectDef? Read(Phrase phrase, Grammar.Session session) => null;
 
@@ -207,7 +216,9 @@ internal static class TriggerProduct
     }
 
     /// <summary>The words of an effect its row reads for itself, or null.</summary>
-    internal static string? RenderOwnWords(EffectDef effect, IRenderer renderer) => InstructionOf(effect)?.Render(effect, renderer);
+    internal static string? RenderOwnWords(EffectDef effect, IRenderer renderer, bool optional = false) =>
+        InstructionOf(effect) is { } row && row.Render(effect, renderer) is { } words
+            ? optional ? row.OptionalWords(words) : words : null;
 
     /// <summary>The words a row reads for itself, or null for any other words.</summary>
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session)

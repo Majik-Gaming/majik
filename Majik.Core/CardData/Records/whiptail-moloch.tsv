@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whiptail Moloch	hash	8cb6a54cd97d528f	
+Whiptail Moloch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Lizard 6/3
+Whiptail Moloch	1	family:triggered(watched-event;When ~ enters^ it deals 3 damage to target creature you control.)	When this creature enters, it deals 3 damage to target creature you control.

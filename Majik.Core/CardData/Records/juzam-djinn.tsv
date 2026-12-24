@@ -1,0 +1,4 @@
+card	line	proved by	text
+Juzám Djinn	hash	dc6200f845eabdf9	
+Juzám Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Djinn 5/5
+Juzám Djinn	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to you.)	At the beginning of your upkeep, this creature deals 1 damage to you.

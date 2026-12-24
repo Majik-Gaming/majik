@@ -123,7 +123,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
-            Rule.MarkedSource => value == SelfReference.Mark || SourceReference(literal, value) || TokenSelfReference(literal, value),
+            Rule.MarkedSource => value == SelfReference.Mark || value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value),
             Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             // "It" or "that [permanent type]": the words that name the permanent the event is about.
             Rule.EventPermanent => value == "it" || value.StartsWith("that ", StringComparison.Ordinal)

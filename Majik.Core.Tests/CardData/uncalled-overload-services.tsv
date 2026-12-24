@@ -245,8 +245,6 @@ Fear of Lost Teeth	TriggerManager	Factory:owner/name/args	-	-
 Fear of Missing Out	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of the Dark	ContinuousEffectsService	Factory:owner/name/args	-	-
 Fear of the Dark	TriggerManager	Factory:owner/name/args	-	-
-Felidar Guardian	TriggerManager	Factory:owner/name/args	-	-
-Felidar Guardian	ZoneService	Factory:owner/name/args	-	-
 Felidar Retreat	TriggerManager	Factory:owner/name/args	-	-
 Felidar Retreat	ZoneService	Factory:owner/name/args	-	-
 Felothar, Dawn of the Abzan	ReplacementBus	Factory:owner/name/args	-	-
@@ -261,7 +259,6 @@ Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplace
 Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
-Flickerwisp	TriggerManager	Factory:owner/name/args	AzoriusBlink | EsperBlink	-
 Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
@@ -626,8 +623,6 @@ Resplendent Angel	ZoneService	Factory:owner/name/args	-	handler:LifeChangedEvent
 Rest in Peace	ReplacementBus	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
 Rest in Peace	TriggerManager	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
 Rest in Peace	ZoneService	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
-Restoration Angel	TriggerManager	Factory:owner/name/args	-	-
-Restoration Angel	ZoneService	Factory:owner/name/args	-	-
 Reveillark	TriggerManager	Factory:owner/name/args	-	-
 Reveillark	ZoneService	Factory:owner/name/args	-	-
 Revolutionist	TriggerManager	Factory:owner/name/args	-	-

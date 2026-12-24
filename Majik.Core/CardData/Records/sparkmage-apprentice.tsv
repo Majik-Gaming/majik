@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sparkmage Apprentice	hash	4d1d1c1e9d13e328	
+Sparkmage Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 1/1
+Sparkmage Apprentice	1	family:triggered(watched-event;When ~ enters^ it deals 1 damage to any target.)	When this creature enters, it deals 1 damage to any target.

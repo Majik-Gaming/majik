@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyskipper Duo	hash	c2d3e2996e94d492	
+Skyskipper Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Bird Frog 3/3
+Skyskipper Duo	1	family:combat-keyword(flying)	Flying
+Skyskipper Duo	2	family:triggered(watched-event;When ~ enters^ exile up to one other target creature you control. Return it to the battlefield under its owner's control at the beginning of the next end step.)	When this creature enters, exile up to one other target creature you control. Return it to the battlefield under its owner's control at the beginning of the next end step.

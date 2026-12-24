@@ -96,7 +96,7 @@ line.simple-activation	1529
 line.soulshift	65
 line.source-counter-draw	5
 line.spell-cost-reduction	283
-line.spell-instruction	714
+line.spell-instruction	802
 line.static-bonus	4592
 line.static-combat-restriction	272
 line.static-grant	217
@@ -104,7 +104,7 @@ line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
 line.targeted-damage	1395
-line.targeted-removal-activation	861
+line.targeted-removal-activation	876
 line.targeted-removal-spell	517
-line.triggered	8724
+line.triggered	9256
 quantity.signed	16

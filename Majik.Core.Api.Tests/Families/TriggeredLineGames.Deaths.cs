@@ -160,7 +160,7 @@ internal static partial class TriggeredLineGames
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         var victims = Victims(game, words, you);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
-        if (words.Loses + words.Damage + words.YouLose > 0)
+        if (words.Loses + words.Damage + words.YouLose > 0 || words.Dealt is not null)
             foreach (var player in game.Players) player.GainLife(200);
         var (many, _, _) = Departing(words.Trigger);
         var graveyard = OnlyToTheGraveyard(words.Trigger);
@@ -217,6 +217,7 @@ internal static partial class TriggeredLineGames
             var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
             var board = new Board([], []);
             if (words.Optional && expected) game.Script(you).QueueYesNo(true);
+            if (words.Dealt is not null) AimDamage(game, you, words, () => source);
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
             var before = Look(game, words, source, you, null, [], board);
@@ -233,7 +234,7 @@ internal static partial class TriggeredLineGames
                 Compare(game, you, words with
                 {
                     Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [],
-                    Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null,
+                    Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null, Dealt = null,
                     Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null,
                 }, before with { Named = [] }, after);
         }

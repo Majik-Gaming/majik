@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shocking Sharpshooter	hash	2cff73ead847a9d0	
+Shocking Sharpshooter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Archer 1/3
+Shocking Sharpshooter	1	family:combat-keyword(reach)	Reach
+Shocking Sharpshooter	2	family:triggered(watched-event;Whenever another creature you control enters^ ~ deals 1 damage to target opponent.)	Whenever another creature you control enters, this creature deals 1 damage to target opponent.

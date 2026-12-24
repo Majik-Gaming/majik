@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shuttle Crew	hash	14a387917e6412da	
+Shuttle Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Officer 1/1
+Shuttle Crew	1	family:combat-keyword(flying)	Flying
+Shuttle Crew	2	family:triggered(watched-event;When ~ enters^ it deals 4 damage to target tapped creature an opponent controls.)	When this creature enters, it deals 4 damage to target tapped creature an opponent controls.

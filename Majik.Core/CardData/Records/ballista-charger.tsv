@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ballista Charger	hash	7d309dabebd05971	
+Ballista Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Vehicle 6/6
+Ballista Charger	1	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to any target.)	Whenever this Vehicle attacks, it deals 1 damage to any target.
+Ballista Charger	2	family:crew(3)	Crew 3

@@ -62,7 +62,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
             if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
-                && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
+                && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         // The event and the effect are cut at a comma outside the quote.
@@ -77,7 +77,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 && !DragonEntryReturnPartition.Matches(read.Node)) continue;
             if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
-                    Amount: QuantityDef.CountOf }) continue;
+                    Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node)) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
             found = read;
@@ -303,7 +303,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
-            ?? (WatchedEventPartition.Watches(node.When) ? TriggerProduct.RenderOwnWords(node.Effect, renderer) : null)
+            ?? (WatchedEventPartition.Watches(node.When)
+                ? TriggerProduct.RenderOwnWords(node.Effect, renderer, node.Optional) : null)
             ?? (node.Effect is EffectDef.OptionalDiscardDraw discard
                 ? OptionalDiscard + renderer.Render(NodeKind.Effect, discard.Then) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)

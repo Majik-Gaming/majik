@@ -59,6 +59,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// reached no other player.</summary>
     internal abstract Action<int> Watch(TestGame game, Player you, Permanent source, string words);
 
+    /// <summary>What the words still do after the event: a delayed ability is waited for here, outside the event, as
+    /// the check of <see cref="Watch"/> may run while a player holds priority.</summary>
+    internal virtual Task Finish(TestGame game, Player you) => Task.CompletedTask;
+
     protected static Player[] Opponents(TestGame game, Player you) => [.. game.Players.Where(seat => seat != you)];
 
     protected static int Number(string words) => words.Contains(" two ", StringComparison.Ordinal) ? 2
@@ -83,20 +87,20 @@ internal static class TriggerProductGame
 
     internal static TriggeredAbilityDef Frame(string head, string words)
     {
-        var line = $"{head}, {words}.";
-        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _);
-        Assert.True(frame is not null, "the grammar does not read: " + line);
+        var frame = TryFrame(head, words);
+        Assert.True(frame is not null, $"the grammar does not read: {head}, {words}.");
         return frame!;
     }
 
-    /// <summary>Whether the grammar reads the pair as a frame.</summary>
-    internal static bool Reads(string head, string words) => Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(
-        $"{head}, {words}.", TriggeredLineFamily.Host("this creature"), out _) is not null;
+    /// <summary>Null where the words are not read after this head: a departure reads only what the product holds.</summary>
+    internal static TriggeredAbilityDef? TryFrame(string head, string words) => Grammar.Engine
+        .ReadAbilitySyntax<TriggeredAbilityDef>($"{head}, {words}.", TriggeredLineFamily.Host("this creature"), out _);
 
-    /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may": the grammar reads no optional
-    /// line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
+    /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
+    /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
     internal static bool Allowed(string head, string words) =>
-        Allowed(Frame(head, words.StartsWith(May, StringComparison.Ordinal) ? words[May.Length..] : words));
+        (words.StartsWith(May, StringComparison.Ordinal) ? TryFrame(head, words[May.Length..]) ?? TryFrame(head, words)
+            : TryFrame(head, words)) is { } frame && Allowed(frame);
 
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>
@@ -129,5 +133,6 @@ internal static class TriggerProductGame
         });
 
         Assert.Equal(1, looked);
+        await then.Finish(game, you);
     }
 }
