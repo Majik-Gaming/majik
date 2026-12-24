@@ -18,7 +18,7 @@ Every "choose a card name" is asked through `CardNameChoice.AskAsync`. A person 
 
 ## A bot's choices as a permanent enters (CR 614.12)
 
-`Majik.Bot/Heuristic/EntryDecisionPolicy.cs` answers every one, by what is offered: a creature type is the first of the replacement's ranking, a number the highest, an anchor word the first printed one unless the board pays off Dragons (four creatures; two flyers for Frontier Siege), a card type the one the bot owns most of in hand and library, a creature to protect the most expensive. A question it has no policy for is answered with the decision's `Fallback` and a `[bot-no-policy]` trace warning, so no game stops; `Majik.Bot.Tests` fails on the warning. A new `ChoiceSlot` needs a question in `BotEntryChoiceTests` and an answer in the policy.
+`Majik.Bot/Heuristic/EntryDecisionPolicy.cs` answers every one, by what is offered: a creature type is the first of the replacement's ranking, a number the highest, an anchor word the first printed one unless the board pays off Dragons (`LinkedAnchorTriggersDef.Watched` counts the permanents its trigger watches, never the card's name: two when it watches them enter, four when it watches them leave), a card type the one the bot owns most of in hand and library, a creature to protect the most expensive. A question it has no policy for is answered with the decision's `Fallback` and a `[bot-no-policy]` trace warning, so no game stops; `Majik.Bot.Tests` fails on the warning. A new `ChoiceSlot` needs a question in `BotEntryChoiceTests` and an answer in the policy.
 
 ## Departures during a choice
 

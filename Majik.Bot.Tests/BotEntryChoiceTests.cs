@@ -135,6 +135,33 @@ public sealed class BotEntryChoiceTests
         siege.ChoicesMade!.AnchorWord!.Value.Word.Should().Be(expected);
     }
 
+    // What Frontier Siege's Dragons watches is creatures with flying, read from the card, so four
+    // creatures without it leave the steady mode.
+    [Fact]
+    public async Task FrontierSiege_WithOnlyGroundCreatures_TakesKhans()
+    {
+        var (game, siege, _) = await BotCasts("Frontier Siege", "Forest", seats: 2,
+            "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears");
+        using var unused = game;
+
+        siege.ChoicesMade!.AnchorWord!.Value.Word.Should().Be(EntryAnchor.Khans);
+    }
+
+    // The seat that chooses is the permanent's controller, whoever's turn it is (CR 614.12).
+    [Theory]
+    [InlineData(0, EntryAnchor.Khans)]
+    [InlineData(4, EntryAnchor.Dragons)]
+    public async Task OutpostSiege_EnteringOnAnotherPlayersTurn_ReadsItsControllersBoard(int bears, EntryAnchor expected)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Bob, BotSeat.Create(game.Bob, "Default", 2));
+        for (var i = 0; i < bears; i++) game.Place(game.Bob, "Grizzly Bears");
+
+        var card = await game.EnterAsync(game.Bob, "Outpost Siege");
+
+        card.ChoicesMade!.AnchorWord!.Value.Word.Should().Be(expected);
+    }
+
     [Fact]
     public async Task CloudKey_TakesTheTypeItsOwnerHasMostOf()
     {

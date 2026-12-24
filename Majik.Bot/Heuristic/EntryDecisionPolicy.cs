@@ -3,7 +3,6 @@ using Majik.Core.Rules;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -115,17 +114,19 @@ internal static class EntryDecisionPolicy
     }
 
     // Anchor words (CR 614.12c). The first printed word is the steady mode of each siege (a card
-    // or mana every turn). Dragons only pays off with creatures: four or more, or for Frontier
-    // Siege, whose Dragons mode looks at flyers, two or more with flying.
+    // or mana every turn). Dragons only pays off with the permanents its trigger watches, read from
+    // the card's definition: two of those it watches enter (more follow), four of those it watches
+    // leave. A copy has no anchored definition of its own and takes the first word.
     private static EntryAnchor ChooseAnchor(Player chooser, ICard? entering, IReadOnlyList<EntryAnchor> words)
     {
-        if (!words.Contains(EntryAnchor.Dragons)) return words[0];
-        var creatures = chooser.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(permanent => permanent.HasType(CardType.Creature));
-        var dragons = entering?.Name == "Frontier Siege"
-            ? creatures.Count(CombatAbilities.HasFlying) >= 2
-            : creatures.Count() >= 4;
-        return dragons ? EntryAnchor.Dragons : words[0];
+        if (!words.Contains(EntryAnchor.Dragons)
+            || (entering as Card)?.Definition?.Faces[0].Abilities.OfType<LinkedAnchorTriggersDef>().FirstOrDefault()
+                is not { } anchored)
+        {
+            return words[0];
+        }
+        var (watched, onEntering) = anchored.Watched(EntryAnchor.Dragons, chooser, entering);
+        return watched >= (onEntering ? 2 : 4) ? EntryAnchor.Dragons : words[0];
     }
 
     // The offered card type the chooser owns most of in hand and library, so the most later cards
