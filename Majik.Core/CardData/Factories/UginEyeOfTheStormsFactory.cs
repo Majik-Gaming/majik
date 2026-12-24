@@ -238,11 +238,10 @@ public static class UginEyeOfTheStormsFactory
 
     /// <summary>"Up to one target permanent that's one or more colors" (CR 105.2, 115.6).</summary>
     private static TargetRequest ColouredPermanent => TargetRequest.For(
-        TargetSpec.Matching(
-            "up to one target permanent that's one or more colors",
-            static view => view.Game.AllPlayers.SelectMany(player => player.Zones.Battlefield.GetCards())
-                .Where(card => CardColors.GetColors(card).Count > 0).Cast<object>().ToList(),
-            min: 0, max: 1),
+        new TargetSpec(Selector.Permanents(ObjectFilter.Monocolored | ObjectFilter.Multicolored), 0, 1, TargetRules.None)
+        {
+            Description = "up to one target permanent that's one or more colors",
+        },
         BotIntent.Removal);
 
     /// <summary>Both cast triggers exile the chosen target if it is still a legal one (CR 608.2b). A direct call with no
