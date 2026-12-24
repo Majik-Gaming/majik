@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - 4/4 Legendary Creature — Goblin Noble at {4}{R}{R}.
 /// - <b>Haste (CR 702.10)</b>: <see cref="KeywordAbility"/> marker —
-///   same wiring as <see cref="GoblinChieftainFactory"/> /
+///   same wiring as Goblin Chieftain /
 ///   <see cref="GoblinGuideFactory"/>.
 /// - <b>Lord static (CR 613.1f)</b>: "Other Goblins you control get
 ///   +1/+1." Wired via <see cref="Majik.Core.Effects.PtEffects.Lord"/> with

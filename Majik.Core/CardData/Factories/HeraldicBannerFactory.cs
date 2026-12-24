@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><b>Colour-scoped anthem (+1/+0)</b> — "Creatures you control of the
 ///   chosen color get +1/+0." Registered (when a
 ///   <see cref="ContinuousEffectsService"/> is supplied, the
-///   <see cref="HonorOfThePureFactory"/> posture) as a
+///   Honor of the Pure posture) as a
 ///   <see cref="ControllerCreatureAnthemEffect"/> at Layer 7c (CR 613.7c).
 ///   The anthem reads the choice linked to its own ability (CR 607.5a, 614.12).</item>
 /// </list>
@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// <para>
 /// ## Anthem registration scope (shared v1 posture)
-/// As with <see cref="HonorOfThePureFactory"/> / <see cref="IntangibleVirtueFactory"/>,
+/// As with Honor of the Pure / Intangible Virtue,
 /// the anthem is registered only when a live <see cref="ContinuousEffectsService"/>
 /// is supplied (the full overload / test path). The production single-arg
 /// <see cref="Create(Player)"/> path builds the colour-choice + mana shape but

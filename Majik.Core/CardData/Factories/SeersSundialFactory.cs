@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Triggers.OnLandEntersUnderControl"/> predicate (a
 ///   <see cref="Majik.Core.Events.CardMovedEvent"/> for a Land entering the
 ///   battlefield under the controller's control) — the same predicate as
-///   <see cref="SteppeLynxFactory"/> / <see cref="LotusCobraFactory"/>. No
+///   Steppe Lynx / <see cref="LotusCobraFactory"/>. No
 ///   <see cref="TargetRequest"/>: the effect draws for the controller, so
 ///   nothing is targeted.
 /// - <b>"You may pay {2}" optional rider (CR 117.5)</b>: consults the

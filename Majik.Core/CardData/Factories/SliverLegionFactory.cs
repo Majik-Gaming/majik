@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <item>"All Sliver creatures" — CR 109.5: the anthem applies to
 ///       every Sliver creature on the battlefield regardless of
 ///       controller (NOT controller-scoped, unlike the keyword-granting
-///       Sliver lords such as <see cref="StrikingSliverFactory"/>).</item>
+///       Sliver lords such as Striking Sliver).</item>
 ///     <item>"for each other Sliver on the battlefield" — the bonus is
 ///       N/N where N is the total number of Sliver permanents on the
 ///       battlefield (across ALL players) MINUS one (the "other"
@@ -80,7 +80,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SliverLegionAnthemEffect.IsActive"/> short-circuits when
 ///   Sliver Legion isn't on the battlefield so the grant lifts correctly,
 ///   but a future Prune pass could drop the entry. Same shape as
-///   <see cref="StrikingSliverFactory"/> / <see cref="BladeSplicerFactory"/>.
+///   Striking Sliver / <see cref="BladeSplicerFactory"/>.
 /// </summary>
 [CardName("Sliver Legion")]
 public static class SliverLegionFactory

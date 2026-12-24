@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   any nonbasic with the Forest land type (e.g. Stomping Ground / Bayou)
 ///   are all legal, but Island / Plains / a non-Forest land are not. Same
 ///   predicate (<c>c =&gt; c.HasSubtype(CardSubtype.Forest)</c>) the
-///   <see cref="GenerousEntFactory"/> Forestcycling tutor uses.
+///   Generous Ent Forestcycling tutor uses.
 /// - The picked Forest is put onto the battlefield <b>untapped</b> — Wood
 ///   Elves' oracle text carries no "tapped" qualifier (contrast
 ///   <c>SakuraTribeElder</c>, which prints "tapped"). The

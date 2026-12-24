@@ -13,20 +13,10 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>
-/// Tests for <see cref="LordOfAtlantisFactory"/> and
-/// <see cref="MasterOfThePearlTridentFactory"/>.
-///
-/// Covers:
-/// - Identity (name, type, mana cost, Merfolk subtype, 2/2, owner/controller).
-/// - NamedCardFactory dispatch for both cards.
-/// - LordStaticEffect: Lord of Atlantis buffs own Merfolk AND opponent Merfolk
-///   (symmetric, allPlayers: true).
-/// - LordStaticEffect: Master of the Pearl Trident buffs only controller's
-///   Merfolk (not opponent's, allPlayers: false).
-/// - Non-Merfolk creatures are unaffected by both lords.
-/// - Neither lord self-buffs (includeSelf: false — "Other Merfolk").
-/// - Islandwalk keyword is granted to affected creatures.
-/// - LTB lifts the bonus (IsActive gate).
+/// Tests for <see cref="LordOfAtlantisFactory"/>: its identity and dispatch, that it buffs its own and the
+/// opponent's Merfolk (allPlayers) but not itself or other creatures, gives them islandwalk, and stops when it
+/// leaves. Master of the Pearl Trident, whose bonus is for its controller's Merfolk only, is in
+/// ReplacedPermanentsInAGameTests.
 /// </summary>
 public class LordOfAtlantisTests
 {
@@ -145,145 +135,6 @@ public class LordOfAtlantisTests
         aliceMerfolk.GetToughness().Should().Be(1);
         HasIslandwalk(aliceMerfolk).Should().BeFalse(
             "Islandwalk grant lifts when Lord leaves the battlefield.");
-    }
-
-    // ─── Master of the Pearl Trident identity ────────────────────────────────
-
-    [Fact]
-    public void MasterOfThePearlTrident_Identity()
-    {
-        var master = MasterOfThePearlTridentFactory.Create(_alice);
-
-        master.Name.Should().Be("Master of the Pearl Trident");
-        master.ManaCost.Should().Be("{U}{U}");
-        master.HasType(CardType.Creature).Should().BeTrue();
-        master.HasSubtype(CardSubtype.Merfolk).Should().BeTrue();
-        master.BasePower.Should().Be(2);
-        master.BaseToughness.Should().Be(2);
-        master.Owner.Should().BeSameAs(_alice);
-        master.Controller.Should().BeSameAs(_alice);
-    }
-
-    [Fact]
-    public void MasterOfThePearlTrident_DispatchesViaNamedCardFactory()
-    {
-        var card = NamedCardFactory.Create("Master of the Pearl Trident", _alice);
-
-        card.Should().BeOfType<Creature>();
-        card.Name.Should().Be("Master of the Pearl Trident");
-        card.HasSubtype(CardSubtype.Merfolk).Should().BeTrue();
-    }
-
-    // ─── Master of the Pearl Trident static effect ───────────────────────────
-
-    [Fact]
-    public void MasterOfThePearlTrident_BuffsOwnMerfolk_Plus1Plus1AndIslandwalk()
-    {
-        var svc = _game.Services.Effects;
-
-        var aliceMerfolk = MakeMerfolk("Silvergill Adept", _alice, svc);
-        var master = MasterOfThePearlTridentFactory.Create(_alice, svc);
-        _game.Place(_alice, master);
-        master.ActiveEffects = svc;
-
-        aliceMerfolk.GetPower().Should().Be(2,
-            "Master of the Pearl Trident gives +1/+1 to controller's other Merfolk.");
-        aliceMerfolk.GetToughness().Should().Be(2);
-        HasIslandwalk(aliceMerfolk).Should().BeTrue(
-            "Master of the Pearl Trident grants Islandwalk to controller's other Merfolk.");
-    }
-
-    [Fact]
-    public void MasterOfThePearlTrident_IsNotSymmetric_DoesNotBuffOpponentMerfolk()
-    {
-        // Master says "Other Merfolk you control" — scoped to controller only.
-        var svc = _game.Services.Effects;
-
-        var bobMerfolk = MakeMerfolk("Merrow Reejerey", _bob, svc);
-        var master = MasterOfThePearlTridentFactory.Create(_alice, svc);
-        _game.Place(_alice, master);
-        master.ActiveEffects = svc;
-
-        bobMerfolk.GetPower().Should().Be(1,
-            "Master of the Pearl Trident does not buff opponent's Merfolk ('you control').");
-        bobMerfolk.GetToughness().Should().Be(1);
-        HasIslandwalk(bobMerfolk).Should().BeFalse(
-            "Opponent's Merfolk don't get Islandwalk from Master.");
-    }
-
-    [Fact]
-    public void MasterOfThePearlTrident_DoesNotSelfBuff()
-    {
-        var svc = _game.Services.Effects;
-
-        var master = MasterOfThePearlTridentFactory.Create(_alice, svc);
-        _game.Place(_alice, master);
-        master.ActiveEffects = svc;
-
-        master.GetPower().Should().Be(2, "Master says 'Other' — no self-buff.");
-        master.GetToughness().Should().Be(2);
-    }
-
-    [Fact]
-    public void MasterOfThePearlTrident_DoesNotBuff_NonMerfolk()
-    {
-        var svc = _game.Services.Effects;
-
-        var bear = MakeCreature("Grizzly Bears", _alice, power: 2, toughness: 2, CardSubtype.Bear, svc);
-        var master = MasterOfThePearlTridentFactory.Create(_alice, svc);
-        _game.Place(_alice, master);
-        master.ActiveEffects = svc;
-
-        bear.GetPower().Should().Be(2, "Master only buffs Merfolk.");
-        bear.GetToughness().Should().Be(2);
-        HasIslandwalk(bear).Should().BeFalse("non-Merfolk don't get Islandwalk.");
-    }
-
-    [Fact]
-    public void MasterOfThePearlTrident_LTB_LiftsBonus()
-    {
-        var svc = _game.Services.Effects;
-
-        var aliceMerfolk = MakeMerfolk("Silvergill Adept", _alice, svc);
-        var master = MasterOfThePearlTridentFactory.Create(_alice, svc);
-        _game.Place(_alice, master);
-        master.ActiveEffects = svc;
-
-        aliceMerfolk.GetPower().Should().Be(2);
-
-        _game.Services.Zones.MoveCard(master, ZoneType.Battlefield, ZoneType.Graveyard);
-
-        aliceMerfolk.GetPower().Should().Be(1, "bonus lifts when Master leaves the battlefield.");
-        aliceMerfolk.GetToughness().Should().Be(1);
-        HasIslandwalk(aliceMerfolk).Should().BeFalse(
-            "Islandwalk grant lifts when Master leaves the battlefield.");
-    }
-
-    // ─── Symmetry comparison test ─────────────────────────────────────────────
-
-    [Fact]
-    public void LordAndMaster_Compared_LordBuffsOpponent_MasterDoesNot()
-    {
-        // Put both lords on Alice's side and a Merfolk on Bob's side.
-        // Only Lord of Atlantis should buff Bob's Merfolk.
-        var svc = _game.Services.Effects;
-
-        var bobMerfolk = MakeMerfolk("Merrow Reejerey", _bob, svc);
-
-        var lord = LordOfAtlantisFactory.Create(_alice, svc);
-        _game.Place(_alice, lord);
-        lord.ActiveEffects = svc;
-
-        var master = MasterOfThePearlTridentFactory.Create(_alice, svc);
-        _game.Place(_alice, master);
-        master.ActiveEffects = svc;
-
-        // Bob's Merfolk should get +1/+1 from Lord (1 base → 2),
-        // but NOT from Master (still 2, not 3).
-        bobMerfolk.GetPower().Should().Be(2,
-            "Only Lord of Atlantis buffs Bob's Merfolk — Master of the Pearl Trident does not.");
-        HasIslandwalk(bobMerfolk).Should().BeTrue(
-            "Lord of Atlantis grants Islandwalk to opponent's Merfolk.");
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

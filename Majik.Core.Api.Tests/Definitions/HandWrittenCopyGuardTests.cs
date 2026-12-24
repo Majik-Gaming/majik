@@ -46,10 +46,10 @@ public sealed class HandWrittenCopyGuardTests
     [Fact]
     public void ALegacyFactory_DoesNotHideAReplacementTheGeneratorCanWrite()
     {
-        var row = EmbeddedCardRepository.Shared.GetByName("Serra Angel")!;
+        var row = EmbeddedCardRepository.Shared.GetByName("Aven Fisher")!;
 
         DefinitionGenerator.Generate(row).Card.Should().BeNull();
-        DefinitionGenerator.CanGenerateReplacing(row, typeof(SerraAngelFactory)).Should().BeTrue();
+        DefinitionGenerator.CanGenerateReplacing(row, typeof(AvenFisherFactory)).Should().BeTrue();
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public sealed class HandWrittenCopyGuardTests
         {
             Name = name, TypeLine = "Creature — Bird", OracleText = text, ManaCost = "{W}",
             Power = power, Toughness = "1", Layout = "normal",
-        }, typeof(SerraAngelFactory)).Should().Be(writable);
+        }, typeof(AvenFisherFactory)).Should().Be(writable);
 
     [Fact]
     public void ANewHandWrittenCopy_IsNamedByTheRatchet() =>

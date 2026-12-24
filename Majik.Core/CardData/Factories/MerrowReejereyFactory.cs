@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>includeSelf: false</c> ("Other"), <c>allPlayers: false</c>
 ///   ("you control" — controller-scoped, so an opponent's Merfolk are
 ///   unaffected). Unlike <see cref="LordOfAtlantisFactory"/> /
-///   <see cref="MasterOfThePearlTridentFactory"/> this lord grants NO
+///   Master of the Pearl Trident this lord grants NO
 ///   keyword (no Islandwalk), so <c>grantedKeywords</c> is left empty.
 ///   The registered effect self-gates on Merrow Reejerey being on the
 ///   battlefield via <see cref="Majik.Core.Effects.PtEffects.Lord"/>, so LTB /
