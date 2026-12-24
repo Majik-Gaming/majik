@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screeching Drake	hash	8f0d853d36ed6686	
+Screeching Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Drake 2/2
+Screeching Drake	1	family:combat-keyword(flying)	Flying
+Screeching Drake	2	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

@@ -3,9 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -17,26 +15,12 @@ namespace Majik.Core.Tests.CardData;
 ///   "As an additional cost to cast this spell, pay X life.
 ///    All creatures get -X/-X until end of turn."
 ///
-/// v1 model (see <see cref="ToxicDelugeFactory"/> doc): X is chosen by
-/// the caller at resolve-build time (the engine doesn't yet expose a
-/// spell-time additional-cost hook for sorceries). Life payment is
-/// folded into the resolve effect; the bot / future spell-cost pipeline
-/// can drive X.
-///
-/// Covers:
-///   - Identity (name, type, mana cost, owner/controller).
-///   - NamedCardFactory dispatch.
-///   - Resolve registers a -X/-X PumpUntilEndOfTurnEffect per creature
-///     on every supplied player's battlefield (symmetric — CR 109.5).
-///   - Caster's life total drops by X when caster is supplied.
-///   - Caster=null skips the payment but still sweeps.
-///   - Default X (5) wipes creatures with toughness ≤ 5.
-///   - Negative X is rejected (CR 107.1b).
+/// Identity and dispatch only: the life paid and the sweep are proved in real games
+/// (PayXLifeInAGameTests, BoardWipesInAGameTests).
 /// </summary>
 public class ToxicDelugeTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
 
     // -----------------------------------------------------------------------
     // Identity + dispatch
@@ -64,96 +48,5 @@ public class ToxicDelugeTests
         card.HasType(CardType.Sorcery).Should().BeTrue();
         card.ManaCost.Should().Be("{2}{B}");
         card.Owner.Should().BeSameAs(_alice);
-    }
-
-    // -----------------------------------------------------------------------
-    // Resolve — life payment
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Resolve_PaysNoLife_TheLifeIsACost()
-    {
-        var bear = NewCreatureOnBattlefield(_alice, "Grizzly Bears", "{1}{G}", 2, 2);
-
-        var effects = ToxicDelugeFactory.BuildResolveEffect(
-            new[] { _alice, _bob }, x: 4);
-        foreach (var e in effects) e.Execute();
-
-        _alice.LifeTotal.Should().Be(20, "CR 601.2h — the life is paid as a cost when the spell is cast, not on resolution");
-        bear.IsDead().Should().BeTrue("sweep still applies");
-    }
-
-    [Fact]
-    public void Resolve_Applies_MinusX_Symmetrically_AcrossBothPlayers()
-    {
-        var aliceBear = NewCreatureOnBattlefield(_alice, "Grizzly Bears", "{1}{G}", 2, 2);
-        var bobBig = NewCreatureOnBattlefield(_bob, "Serra Angel", "{3}{W}{W}", 4, 4);
-
-        var effects = ToxicDelugeFactory.BuildResolveEffect(
-            new[] { _alice, _bob }, x: 3);
-        foreach (var e in effects) e.Execute();
-
-        aliceBear.Toughness.Should().Be(-1, "2 - 3 = -1");
-        bobBig.Toughness.Should().Be(1, "4 - 3 = 1");
-        aliceBear.IsDead().Should().BeTrue();
-        bobBig.IsDead().Should().BeFalse("toughness 1 > 0");
-    }
-
-    [Fact]
-    public void Resolve_DefaultX_Is_Five_AndWipesToughnessFiveOrLess()
-    {
-        var four = NewCreatureOnBattlefield(_alice, "Air Elemental", "{3}{U}{U}", 4, 4);
-        var five = NewCreatureOnBattlefield(_bob, "Sengir Vampire", "{3}{B}{B}", 4, 4); // 4/4
-        var six = NewCreatureOnBattlefield(_bob, "Mahamoti Djinn", "{4}{U}{U}", 5, 6);
-
-        var effects = ToxicDelugeFactory.BuildResolveEffect(
-            new[] { _alice, _bob });
-        foreach (var e in effects) e.Execute();
-
-        ToxicDelugeFactory.DefaultX.Should().Be(5);
-        four.IsDead().Should().BeTrue();
-        five.IsDead().Should().BeTrue();
-        six.IsDead().Should().BeFalse("6 - 5 = 1 toughness, alive");
-        six.Toughness.Should().Be(1);
-    }
-
-    [Fact]
-    public void Resolve_XZero_IsNoOp()
-    {
-        var bear = NewCreatureOnBattlefield(_alice, "Grizzly Bears", "{1}{G}", 2, 2);
-
-        var effects = ToxicDelugeFactory.BuildResolveEffect(
-            new[] { _alice, _bob }, x: 0);
-        foreach (var e in effects) e.Execute();
-
-        _alice.LifeTotal.Should().Be(20, "0 life paid");
-        bear.IsDead().Should().BeFalse("-0/-0 leaves the bear at 2/2");
-        bear.Toughness.Should().Be(2);
-    }
-
-    [Fact]
-    public void BuildResolveEffect_NegativeX_Throws()
-    {
-        var act = () => ToxicDelugeFactory.BuildResolveEffect(
-            new[] { _alice, _bob }, x: -1);
-
-        act.Should().Throw<ArgumentOutOfRangeException>(
-            "X must be non-negative — CR 107.1b");
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    private static Creature NewCreatureOnBattlefield(
-        Player owner, string name, string manaCost, int power, int toughness)
-    {
-        var c = new Creature(name, manaCost, power, toughness);
-        c.SetOwner(owner);
-        c.SetController(owner);
-        c.ActiveEffects = new ContinuousEffectsService();
-        owner.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-        return c;
     }
 }

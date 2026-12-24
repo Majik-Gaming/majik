@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloistered Telepath	hash	1f3ae9f8e7fb8484	
+Cloistered Telepath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Talosian Advisor 2/1
+Cloistered Telepath	1	family:flash(this)	Flash
+Cloistered Telepath	2	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

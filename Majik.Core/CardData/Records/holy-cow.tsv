@@ -1,0 +1,6 @@
+card	line	proved by	text
+Holy Cow	hash	15d39b74a33cfe07	
+Holy Cow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Ox Angel 2/2
+Holy Cow	1	family:flash(this)	Flash
+Holy Cow	2	family:combat-keyword(flying)	Flying
+Holy Cow	3	family:triggered(watched-event;When ~ enters^ you gain 2 life and scry 1.)	When this creature enters, you gain 2 life and scry 1.

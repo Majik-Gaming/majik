@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tamiyo's Epiphany	hash	7bfa27be215a5f67	
+Tamiyo's Epiphany	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Tamiyo's Epiphany	1	family:ordered-steps-spell(scry 4; then draw two cards)	Scry 4, then draw two cards.

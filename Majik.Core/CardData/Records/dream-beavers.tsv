@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dream Beavers	hash	6feef6f527a7f4e6	
+Dream Beavers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Beaver Nightmare 1/1
+Dream Beavers	1	family:combat-keyword(flying)	Flying
+Dream Beavers	2	family:triggered(watched-event;When ~ enters^ each opponent loses 1 life and you gain 1 life. Scry 1.)	When this creature enters, each opponent loses 1 life and you gain 1 life. Scry 1.

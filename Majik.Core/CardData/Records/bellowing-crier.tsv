@@ -1,4 +1,4 @@
 card	line	proved by	text
 Bellowing Crier	hash	158293a50784bd4b	
-Bellowing Crier	0	-	{1}{U} Creature — Frog Advisor 2/1
-Bellowing Crier	1	-	When this creature enters, draw a card, then discard a card.
+Bellowing Crier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Frog Advisor 2/1
+Bellowing Crier	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

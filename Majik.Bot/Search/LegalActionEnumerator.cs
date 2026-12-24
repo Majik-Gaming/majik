@@ -95,6 +95,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
                     when !idle.WouldChangeAnythingNow(ctx) || !TapCostPolicy.WorthActivating(idle, ctx):
                     continue;
+                // Nor a group sized by X that no X it could pay is worth (XSweep).
+                case PriorityAction.ActivateAbility { Ability: ActivatedAbility sizing }
+                    when !XCastRule.WorthActivating(ctx, self, sizing):
+                    continue;
                 // Nor a return to hand that could only take back its own permanents for nothing.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
                     when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):
@@ -199,7 +203,7 @@ internal static class LegalActionEnumerator
     /// any permanent's ActiveEffects; null on an empty battlefield (printed
     /// abilities then).
     /// </summary>
-    private static Majik.Core.Effects.ContinuousEffectsService? LayersOf(GameContext ctx) =>
+    internal static Majik.Core.Effects.ContinuousEffectsService? LayersOf(GameContext ctx) =>
         ctx.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Select(p => p.ActiveEffects).FirstOrDefault(e => e != null);
 

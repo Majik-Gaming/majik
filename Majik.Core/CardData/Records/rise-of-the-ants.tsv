@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rise of the Ants	hash	bc19ada3e3a41b6a	
+Rise of the Ants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Rise of the Ants	1	family:ordered-steps-spell(create two 3/3 green Insect creature tokens. You gain 2 life)	Create two 3/3 green Insect creature tokens. You gain 2 life.
+Rise of the Ants	2	family:flashback-keyword({6}{G}{G})	Flashback {6}{G}{G}

@@ -37,9 +37,9 @@ Cultivate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_A
 Cultivate	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
 Deadly Dispute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
 Deadly Dispute	1	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure	As an additional cost to cast this spell, sacrifice an artifact or creature.
-Deadly Dispute	2	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure	Draw two cards and create a Treasure token.
+Deadly Dispute	2	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure, family:ordered-steps-spell(draw two cards and create a Treasure token)	Draw two cards and create a Treasure token.
 Deduce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
-Deduce	1	PredefinedTokenCardsInAGameTests.Deduce_DrawsACard_AndInvestigates	Draw a card. Investigate.
+Deduce	1	PredefinedTokenCardsInAGameTests.Deduce_DrawsACard_AndInvestigates, family:ordered-steps-spell(draw a card. Investigate)	Draw a card. Investigate.
 Delighted Halfling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Halfling Citizen 1/2
 Delighted Halfling	1	YawgmothRemainingLinesInAGameTests.DelightedHalfling_TapForC_AddsOneColourlessMana_AnySpellMayBePaidWithIt, family:tap-for-mana(C)	{T}: Add {C}.
 Delighted Halfling	2	YawgmothRemainingLinesInAGameTests.DelightedHalfling_ALegendarySpellPaidWithItsMana_CantBeCountered	{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.

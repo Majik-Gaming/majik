@@ -16,7 +16,6 @@ Augur of Bolas	choosePick	Legacy factory overload retained until #4631.
 Augur of Bolas	onEtbResolved	Legacy factory overload retained until #4631.
 Bane of Bala Ged	agentSelector	Legacy factory overload retained until #4631.
 Banner of Kinship	typeChooser	Legacy factory overload retained until #4631.
-Bellowing Crier	agent	Legacy factory overload retained until #4631.
 Bituminous Blast	onCascadeResolved	Legacy factory overload retained until #4631.
 Bituminous Blast	willCast	Legacy factory overload retained until #4631.
 Blood Artist	targetResolver	Legacy factory overload retained until #4631.

@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -26,18 +28,41 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         ["draw a card, then destroy another target artifact"] = (1, 0, 0),
     };
 
+    // Steps that change more than a hand and a life total: the cards drawn, discarded, milled and surveilled into the
+    // graveyard, the life gained, the tokens made and the looks at the top of the library.
+    private sealed record Change(int Draws = 0, int Discards = 0, int Mills = 0, int Gains = 0, int Surveils = 0,
+        string? Token = null, int Tokens = 0, string Looks = "");
+
+    private static readonly Dictionary<string, Change> Steps = new(StringComparer.Ordinal)
+    {
+        ["draw a card, then discard a card"] = new(Draws: 1, Discards: 1),
+        ["draw two cards, then discard three cards"] = new(Draws: 2, Discards: 3),
+        ["discard a card, then draw two cards"] = new(Draws: 2, Discards: 1),
+        ["you gain 2 life and mill two cards"] = new(Gains: 2, Mills: 2),
+        ["mill two cards, then draw a card"] = new(Draws: 1, Mills: 2),
+        ["scry 2, then draw a card"] = new(Draws: 1, Looks: "scry 2"),
+        ["you gain 1 life and surveil 1"] = new(Gains: 1, Surveils: 1, Looks: "surveil 1"),
+        ["scry 1 and create a Treasure token"] = new(Token: "Treasure", Tokens: 1, Looks: "scry 1"),
+        ["create two Treasure tokens. Draw a card"] = new(Draws: 1, Token: "Treasure", Tokens: 2),
+    };
+
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
 
     internal override string Id => "joined";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        // A card to discard before anything is drawn.
+        if (words.StartsWith("discard ", StringComparison.Ordinal)) game.Place(you, "Island", ZoneType.Hand);
         _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (Steps.TryGetValue(words, out var change)) return WatchSteps(game, you, change);
         var (draws, yours, theirs) = Wordings[words];
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var lives = Life(game, seat => seat == you ? yours : theirs);
@@ -46,6 +71,36 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             foreach (var (seat, hand) in hands) Assert.Equal(hand + (seat == you ? times * draws : 0), seat.Zones.Hand.GetCards().Count());
             lives(times);
             DestroyTargetInstructionGame.Destroyed(_victims[game], _victims[game].Length == 0 ? 0 : times);
+        };
+    }
+
+    private static Action<int> WatchSteps(TestGame game, Player you, Change change)
+    {
+        var looks = new List<string>();
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(e => looks.Add($"{e.Action.ToLowerInvariant()} {e.Amount}"));
+        var seats = game.Players.Select(seat => (seat, Hand: seat.Zones.Hand.GetCards().Count(),
+            Library: seat.Zones.Library.GetCards().Count())).ToArray();
+        var lives = Life(game, seat => seat == you ? change.Gains : 0);
+        int Tokens() => you.Zones.Battlefield.GetCards().Count(card =>
+            card is Permanent { IsToken: true } && change.Token is { } name && card.Name.StartsWith(name, StringComparison.Ordinal));
+        var tokens = Tokens();
+        return times =>
+        {
+            foreach (var (seat, hand, library) in seats)
+            {
+                var yours = seat == you;
+                var held = hand;
+                for (var time = 0; yours && time < times; time++) held = Math.Max(0, held + change.Draws - change.Discards);
+                Assert.Equal(held, seat.Zones.Hand.GetCards().Count());
+                Assert.Equal(library - (yours ? times * (change.Draws + change.Mills + change.Surveils) : 0),
+                    seat.Zones.Library.GetCards().Count());
+            }
+
+            lives(times);
+            Assert.Equal(tokens + times * change.Tokens, Tokens());
+            Assert.Equal(Enumerable.Repeat(change.Looks, change.Looks.Length == 0 ? 0 : times),
+                looks.Where(look => look.StartsWith("scry ", StringComparison.Ordinal)
+                    || look.StartsWith("surveil ", StringComparison.Ordinal)));
         };
     }
 }

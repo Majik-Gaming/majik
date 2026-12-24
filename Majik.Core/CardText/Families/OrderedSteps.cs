@@ -27,7 +27,12 @@ internal static partial class OrderedSteps
     internal static bool Independent(EffectDef effect) => effect is
         EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.GainLife { Amount: QuantityDef.Fixed }
-        or EffectDef.LoseLife { Amount: QuantityDef.Fixed };
+        or EffectDef.LoseLife { Amount: QuantityDef.Fixed }
+        or EffectDef.Discard
+        or EffectDef.Mill { Count: QuantityDef.Fixed }
+        or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
+        or EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed }
+        or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 };
 
     private static string Words(EffectDef.StepJoin join) => join switch
     {
@@ -119,7 +124,9 @@ internal static partial class OrderedSteps
 
     // "You" does it: a following bare verb has the same subject.
     private static bool IsYours(EffectDef step) =>
-        step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife { Who: LifeLosers.You };
+        step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife { Who: LifeLosers.You }
+            or EffectDef.Discard or EffectDef.Mill { Who: Millers.You } or EffectDef.LibraryLook
+            or EffectDef.CreatePredefinedTokens or EffectDef.CreateCreatureTokens;
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
         Phrase phrase, IGrammar grammar, bool afterYou, Func<EffectDef, bool> joins)

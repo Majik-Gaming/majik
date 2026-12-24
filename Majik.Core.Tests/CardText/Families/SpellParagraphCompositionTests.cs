@@ -81,10 +81,21 @@ public sealed class SpellParagraphCompositionTests
         family.TryRender(card.Lines[0].Reading).Should().Be("Draw X cards.");
     }
 
+    [Fact]
+    public void ADrawOfXThenADiscard_IsTheDrawDiscardRow()
+    {
+        var card = Written(Spell("Draw X cards, then discard a card.", cost: "{X}{U}{U}"));
+
+        card.Lines.Single().Citation.Should().Be("family:spell-instruction(draw-discard;draw X cards%2C then discard a card)");
+        card.Definition.Faces[0].Spell!.Effect.Should().Be(new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.Draw(QuantityDef.AnnouncedX), new EffectDef.Discard(1))));
+    }
+
     [Theory]
     [InlineData("Draw X cards.", "{2}{U}")]
     [InlineData("Draw two cards.", "{X}{U}")]
-    [InlineData("Draw X cards, then discard a card.", "{X}{U}")]
+    [InlineData("Draw X cards, then discard a card.", "{2}{U}")]
+    [InlineData("Draw X cards, then discard X cards.", "{X}{U}")]
     [InlineData("Draw X plus one cards.", "{X}{U}")]
     public void WhatNoRowIs_IsNotTheInstructionFamilys(string line, string cost) =>
         new InstructionSpellFamily().Read(Spell(line, cost), line).Should().BeNull();
