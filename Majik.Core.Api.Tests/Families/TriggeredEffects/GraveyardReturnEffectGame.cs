@@ -102,7 +102,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
                     || card.HasType(CardType.Land) && !card.HasSupertype(CardSupertype.Basic))),
                 (card.Controller, card.IsTapped)));
         }
-        Assert.Empty(Stocked.GetOrCreateValue(game).Except(chosen).Where(card => card.Zone != ZoneType.Graveyard));
+        Assert.All(Stocked.GetOrCreateValue(game).Except(chosen), card => Assert.Equal(ZoneType.Graveyard, card.Zone));
         Assert.All(chosen.SkipLast(moved.Length), card => Assert.Equal(to, card.Zone));
 
         var mine = game.Players.ToList().IndexOf(you);
