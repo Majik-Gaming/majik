@@ -93,6 +93,9 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
 
     public static TheoryData<string> Cards => Family.Cards();
 
+    public static WholeCards.IPlaysLine LineGame =>
+        WholeCards.CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
+
     [Theory]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);

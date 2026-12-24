@@ -59,6 +59,8 @@ public sealed class ReturnPermanentYouControlCost : ICost, IChooseCardsCost, IRe
         var returned = Majik.Core.Costs.ChosenCards.Resolve(this, player);
         ChosenCards = null;
         // CR 108.3, 400.3 — to its owner's hand, whoever controls it.
+        // CR 603.10a — several are returned at once.
+        using var together = Majik.Core.Services.ZoneService.SimultaneouslyIn(player);
         foreach (var permanent in returned.Cast<Permanent>().ToArray())
             Majik.Core.Primitives.Fx.BounceToHand(permanent, Majik.Core.Services.ZoneServiceRegistry.Get(player));
     }

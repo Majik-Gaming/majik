@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The counted costs of the simple activated frame in games at two and four seats (CR 118.3, 601.2g-h, 602.2b).</summary>
 [Trait("NotAGuard", "games of the new cost rows; reads the family's lines for the named cards only")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("each new cost paid by exactly the permanents chosen, and the rules edges of paying it")]
 public sealed class CostRowActivationInAGameTests
 {
     private static TestGame Seats(int seats)

@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Services;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
@@ -32,15 +33,9 @@ public static class ObjectCostActivationPolicy
     internal static bool BeforeOwnTurn(Player self, GameContext ctx)
     {
         if (ctx.CurrentPhase != StepStateType.End || ReferenceEquals(ctx.ActivePlayer, self)) return false;
-        var seats = ctx.AllPlayers;
-        var at = 0;
-        while (at < seats.Count && !ReferenceEquals(seats[at], ctx.ActivePlayer)) at++;
-        for (var step = 1; step < seats.Count; step++)
-        {
-            var next = seats[(at + step) % seats.Count];
-            if (!next.HasLost) return ReferenceEquals(next, self);
-        }
-        return false;
+        var next = ApnapOrdering.Players(ctx.AllPlayers, ctx.ActivePlayer)
+            .FirstOrDefault(p => !p.HasLost && !ReferenceEquals(p, ctx.ActivePlayer));
+        return ReferenceEquals(next, self);
     }
 
     // Enough to pay with that can't attack and make no mana.
