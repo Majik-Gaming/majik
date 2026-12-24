@@ -54,13 +54,14 @@ internal static class ResolvingCasts
     /// <summary>
     /// The way the caster takes, or null for none. The only way is not asked
     /// about when it is the card as the effect offers it. A choice of ways that
-    /// all pay something else instead (a pitched card) may be declined: the
-    /// player has agreed to cast the card, not to pay that.
+    /// all pay something else instead (a pitched card) or besides (a kicker, for
+    /// a spell with a target only when kicked) may be declined: the player has
+    /// agreed to cast the card, not to pay that.
     /// </summary>
     public static async Task<CastOption?> ChooseAsync(
         IReadOnlyList<CastOption> ways, Player caster, GameContext ctx, IPlayerAgent agent, CancellationToken ct)
     {
-        var plain = ways.Any(w => w.Kind != CastOptions.OffspringKind
+        var plain = ways.Any(w => w.Kind is not (CastOptions.OffspringKind or CastOptions.KickedKind)
             && (w.Alternative is null or CastFromExileAlternativeCost or (IFaceCastCost and not FaceDownCastCost)));
         if (plain && ways.Count == 1) return ways[0];
         var labels = ways.Select(w => w.Label).ToList();

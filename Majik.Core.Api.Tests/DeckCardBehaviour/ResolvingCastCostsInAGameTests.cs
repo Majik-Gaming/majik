@@ -120,6 +120,31 @@ public sealed class ResolvingCastCostsInAGameTests
         (Tapped(t, "Mountain") + Tapped(t, "Forest")).Should().Be(landsTapped);
     }
 
+    // CR 601.2b, 702.33a: the kicker is optional. When the spell has a target only if kicked, a player who agreed to cast it
+    // without paying its mana cost is still asked before the kicker is paid.
+    [Theory]
+    [InlineData(0, true, 6)]
+    [InlineData(1, false, 4)]
+    public async Task Cascade_AHitThatCanOnlyBeCastKicked_IsAskedAbout(int way, bool exiled, int landsTapped)
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Bloodbraid Elf"],
+                Battlefield: [.. Lands("Mountain", 4), .. Lands("Forest", 1), .. Lands("Swamp", 1)],
+                Library: ["Tear Asunder"]),
+            new Seat(Battlefield: ["Hill Giant"]));
+        var giant = t.In(t.Bob, ZoneType.Battlefield, "Hill Giant");
+        t.PreferTargets.Add(giant.InstanceId);
+        t.ModeAnswer = way;
+
+        await t.RunAsync(CastTheElf(t));
+
+        t.Problems.Should().BeEmpty();
+        Ways(t).Should().HaveCount(2);
+        Ways(t)[0].Should().Contain("kicked (kicker {1}{B})");
+        giant.Zone.Should().Be(exiled ? ZoneType.Exile : ZoneType.Battlefield);
+        (Tapped(t, "Mountain") + Tapped(t, "Forest") + Tapped(t, "Swamp")).Should().Be(landsTapped);
+    }
+
     [Fact]
     public async Task Cascade_TakesNoOtherAlternativeCost()
     {

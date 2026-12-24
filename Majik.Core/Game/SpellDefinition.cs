@@ -37,6 +37,21 @@ public sealed record SpellDefinition(
 {
     internal Spells.SpellProgramOrigin? ProgramOrigin { get; init; }
 
+    /// <summary>CR 702.33g: the spell as it reads when it was kicked, or null. See <see cref="AsAnnounced"/>.</summary>
+    public SpellDefinition? Kicked { get; internal init; }
+
+    /// <summary>CR 601.2b: the spell that is announced with these additional costs: the kicked one when a kicker is among
+    /// them, with its own modes, targets and effect (CR 601.2c, 702.33g). It keeps the printed costs and the way it is
+    /// rebuilt, so choosing again from it changes nothing. This is the one place that chooses.</summary>
+    public SpellDefinition AsAnnounced(IReadOnlyList<IAdditionalCost>? additional)
+    {
+        if (Kicked is not { } kicked || additional is null) return this;
+        foreach (var cost in additional)
+            if (cost is KickerAdditionalCost)
+                return kicked with { AdditionalCosts = AdditionalCosts, ProgramOrigin = ProgramOrigin, XInManaCost = XInManaCost };
+        return this;
+    }
+
     /// <summary>CR 601.2b — fewer than <see cref="MaxModes"/> can be chosen while its condition does not hold.
     /// <see cref="MaxModes"/> stays the printed upper bound; only the announcement reads this.</summary>
     internal Definitions.ModeLimit? ModeLimit { get; init; }

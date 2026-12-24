@@ -1,0 +1,295 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
+using Majik.Core.Services;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The games of the <c>kicked</c> row (CR 702.33e, 702.33g): a spell is cast with and without its kicker on one board, and
+/// what it may target and what it leaves behind are worked out here from the printed words, not from the engine's reading.
+/// </summary>
+internal sealed class KickedSpellGame : SpellRowGame
+{
+    private const string Fixture = "Kicked Fixture";
+    private const string Kicker = "{1}";
+
+    // The permanents every board holds: the foe's, then the caster's creature the counters go on.
+    private const string Bears = "Grizzly Bears";
+    private const string Giant = "Hill Giant";
+    private const string Ring = "Sol Ring";
+    private const string Circle = "Circle of Protection: Red";
+    private const string Land = "Forest";
+    private const string Courser = "Centaur Courser";
+
+    private static readonly string[] Foes = [Bears, Giant, Ring, Circle, Land];
+    private static readonly string[] Nonland = [Bears, Giant, Ring, Circle, Courser];
+    private static readonly string[] Permanents = [Ring, Circle];
+
+    /// <summary>What one way of casting does: what may be chosen (null: no target), the one chosen, and what happens to the
+    /// caster: cards drawn, life gained, lands found, Soldiers made and +1/+1 counters on their creature.</summary>
+    internal sealed record Way(string[]? Named, string? Chosen, bool Leaves = false, bool ToHand = false, int Drawn = 0, int Life = 0,
+        int Lands = 0, bool Tapped = false, int Soldiers = 0, int Counters = 0);
+
+    internal sealed record Both(Way Plain, Way Kicked);
+
+    // By the paragraph, the card's name written "~".
+    private static readonly Dictionary<string, Both> Printed = new(StringComparer.Ordinal)
+    {
+        ["return target nonland permanent to its owner's hand. If this spell was kicked, draw a card"] = new(
+            new(Nonland, Giant, Leaves: true, ToHand: true), new(Nonland, Giant, Leaves: true, ToHand: true, Drawn: 1)),
+        ["destroy target artifact or enchantment. If this spell was kicked, draw two cards"] = new(
+            new(Permanents, Ring, Leaves: true), new(Permanents, Ring, Leaves: true, Drawn: 2)),
+        ["draw two cards. If this spell was kicked, draw three cards instead"] = new(
+            new(null, null, Drawn: 2), new(null, null, Drawn: 3)),
+        ["search your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, "
+            + "instead search your library for two basic land cards, put them onto the battlefield, then shuffle"] = new(
+            new(null, null, Lands: 1), new(null, null, Lands: 2)),
+        ["~ deals 4 damage to target creature or planeswalker. If this spell was kicked, you gain 4 life"] = new(
+            new([Bears, Giant, Courser], Giant, Leaves: true), new([Bears, Giant, Courser], Giant, Leaves: true, Life: 4)),
+        ["search your library for a basic land card, put it onto the battlefield tapped, then shuffle. If this spell was "
+            + "kicked, create two 1/1 white Soldier creature tokens"] = new(
+            new(null, null, Lands: 1, Tapped: true), new(null, null, Lands: 1, Tapped: true, Soldiers: 2)),
+        ["search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If this "
+            + "spell was kicked, put two +1/+1 counters on each creature you control"] = new(
+            new(null, null, Lands: 2, Tapped: true), new(null, null, Lands: 2, Tapped: true, Counters: 2)),
+        ["put a +1/+1 counter on each creature you control. If this spell was kicked, put two +1/+1 counters on each "
+            + "creature you control instead"] = new(new(null, null, Counters: 1), new(null, null, Counters: 2)),
+        ["exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead"] = new(
+            new(Permanents, Ring, Leaves: true), new(Nonland, Giant, Leaves: true)),
+        ["search your library for a basic land card, put that card onto the battlefield, then shuffle. If this spell was "
+            + "kicked, instead search your library for up to two basic land cards, put them onto the battlefield, then shuffle"] = new(
+            new(null, null, Lands: 1), new(null, null, Lands: 2)),
+        ["destroy target creature or planeswalker with mana value 2 or less. If this spell was kicked, instead destroy "
+            + "target creature or planeswalker"] = new(
+            new([Bears], Bears, Leaves: true), new([Bears, Giant, Courser], Giant, Leaves: true)),
+    };
+
+    // The paragraph the family's proof plays: it asks for one target unkicked and another kicked.
+    internal const string ProofWords =
+        "exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead";
+
+    internal override string Row => "kicked";
+
+    internal override IEnumerable<string> OtherWords =>
+    [
+        "exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent rather",
+        "exile target artifact or enchantment. If this spell was kicked, exile the chosen permanent instead",
+        "exile target artifact or enchantment. If this spell wasn't kicked, exile target nonland permanent instead",
+    ];
+
+    internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
+
+    internal async Task Play(string name, Variant variant, int seats, bool restInPeace = false)
+    {
+        foreach (var kicked in new[] { false, true })
+            await Cast(name, null, variant, seats, kicked, restInPeace);
+    }
+
+    internal static Both Of(string name)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var paragraph = row.OracleText!.Split('\n').Single(line => line.Contains("If this spell was kicked", StringComparison.Ordinal));
+        return Said(paragraph.TrimEnd('.'), name);
+    }
+
+    // The board of one paragraph, without its last period, on a card of that name.
+    private static Both Said(string paragraph, string? name)
+    {
+        var words = name is null ? paragraph : paragraph.Replace(name, "~", StringComparison.Ordinal);
+        if (!words.StartsWith('~')) words = char.ToLowerInvariant(words[0]) + words[1..];
+        return Printed.TryGetValue(words, out var both) ? both
+            : throw new InvalidOperationException($"No board says \"{words}\".");
+    }
+
+    private sealed class Board
+    {
+        private readonly TestGame _game;
+        private readonly Dictionary<string, Card> _cards = new(StringComparer.Ordinal);
+
+        internal Board(TestGame game, Player foe, IReadOnlyList<Player> casters)
+        {
+            _game = game;
+            foreach (var name in Foes) _cards[name] = Put(game, foe, name);
+            var mine = casters.ToDictionary(player => player, player => Put(game, player, Courser));
+            _cards[Courser] = mine[casters[0]];
+            Couriers = mine;
+            foreach (var player in casters)
+            {
+                Before[player] = (player.Zones.Hand.GetCards().Count(), player.LifeTotal, Soldiers(player));
+                _lands[player] = [.. Lands(player)];
+            }
+        }
+
+        internal Dictionary<Player, Card> Couriers { get; }
+
+        internal Dictionary<Player, (int Hand, int Life, int Soldiers)> Before { get; } = [];
+
+        private readonly Dictionary<Player, HashSet<Card>> _lands = [];
+
+        internal Card this[string name] => _cards[name];
+
+        // Each caster has a creature of their own for the counters.
+        internal IEnumerable<Card> All(string name) => name == Courser ? Couriers.Values : [_cards[name]];
+
+        private static Card Put(TestGame game, Player player, string name)
+        {
+            var card = game.Place(player, name, ZoneType.Battlefield);
+            if (card is Permanent permanent) permanent.ClearSummoningSickness();
+            return card;
+        }
+
+        private static List<Card> Lands(Player player) =>
+            [.. player.Zones.Battlefield.GetCards().OfType<Card>().Where(card => card.HasType(CardType.Land))];
+
+        private static int Soldiers(Player player) =>
+            player.Zones.Battlefield.GetCards().Count(card => card is Creature { IsToken: true } token
+                && token.Subtypes.Contains(CardSubtype.Soldier));
+
+        /// <summary>What has changed: for each caster, and the foe's permanents that are gone.</summary>
+        internal string Observe(IReadOnlyList<Player> casters)
+        {
+            var seen = casters.Select(player =>
+            {
+                var (hand, life, soldiers) = Before[player];
+                var found = Lands(player).Where(card => !_lands[player].Contains(card)).ToList();
+                var counters = ((Permanent)Couriers[player]).Counters.Count(CounterType.PlusOnePlusOne);
+                return $"drew {player.Zones.Hand.GetCards().Count() - hand} "
+                    + $"life {player.LifeTotal - life} lands {found.Count} tapped {found.Count(card => ((Permanent)card).IsTapped)} "
+                    + $"soldiers {Soldiers(player) - soldiers} counters {counters}";
+            });
+            var gone = Foes.Where(name => this[name].Zone != ZoneType.Battlefield).Order(StringComparer.Ordinal);
+            return $"{string.Join(" | ", seen)}; gone {string.Join(",", gone)}";
+        }
+
+        // <paramref name="returnedTo"/> is the caster who owns a permanent returned to a hand, if a caster does.
+        internal static string Expect(IReadOnlyList<Player> casters, IReadOnlyList<Way?> ways, IEnumerable<string> gone,
+            Player? returnedTo)
+        {
+            var seen = ways.Select((way, index) => way is null
+                ? $"drew {(casters[index] == returnedTo ? 1 : 0)} life 0 lands 0 tapped 0 soldiers 0 counters 0"
+                : $"drew {way.Drawn + (casters[index] == returnedTo ? 1 : 0)} life {way.Life} lands {way.Lands} tapped {(way.Tapped ? way.Lands : 0)} "
+                    + $"soldiers {way.Soldiers} counters {way.Counters}");
+            return $"{string.Join(" | ", seen)}; gone {string.Join(",", gone.Order(StringComparer.Ordinal))}";
+        }
+    }
+
+    /// <summary>One cast of a pool card, or of the fixture instant with <paramref name="fixture"/>'s spell.</summary>
+    private async Task Cast(string name, SpellDef? fixture, Variant variant, int seats, bool kicked, bool restInPeace = false,
+        bool countered = false, Scene? scene = null)
+    {
+        using var game = scene is null ? Table.New(variant, ScenarioKit.Library, atLeast: seats) : null;
+        var at = scene?.Game ?? game!;
+        var table = Table.Of(at);
+        var (you, owner) = (table.You, table.Owner);
+        var caster = variant == Variant.Copy ? owner : you;
+        at.SetTurn(caster);
+        var foe = at.Players.First(player => !ReferenceEquals(player, caster));
+        // The copy's controller resolves first, then the spell it copied.
+        Player[] casters = variant == Variant.Copy ? [you, owner] : [caster];
+        var both = scene is null ? Of(name) : Said((string)scene.Facts["words"]!, (string?)scene.Facts["self"]);
+        var way = kicked ? both.Kicked : both.Plain;
+        var board = new Board(at, foe, casters);
+
+        var spell = scene is null
+            ? (Card)at.Place(owner, name, variant == Variant.Copy || ReferenceEquals(owner, caster) ? ZoneType.Hand : ZoneType.Exile)
+            : (Card)at.Place(you, DefinitionBuild.Build(FixtureOf(fixture), you), ZoneType.Hand);
+        if (spell.Zone == ZoneType.Exile) ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
+        if (countered) kicked = true;
+        var first = countered ? both.Kicked : way;
+        Pay(at, caster, spell, kicked);
+        if (first.Chosen is { } chosen) at.Script(caster).QueueTargets([board[chosen]]);
+        (await CastIt(at, caster, owner, spell, kicked)).Should().BeTrue($"{spell.Name} is cast (kicked: {kicked})");
+        if (first.Named is { } named)
+            at.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should()
+                .BeEquivalentTo(named.SelectMany(permanent => board.All(permanent)), $"{spell.Name} kicked: {kicked} names these");
+
+        if (countered)
+        {
+            await ScenarioKit.Cast(at, foe, "Counterspell", "UU", at.Services.Stack.GetAll().Single());
+            await at.ResolveAsync();
+            using (at.Game.EnterScope()) at.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
+            kicked = false;
+            Pay(at, caster, spell, kicked);
+            if (way.Chosen is { } again) at.Script(caster).QueueTargets([board[again]]);
+            (await CastIt(at, caster, owner, spell, kicked)).Should().BeTrue($"{spell.Name} is cast again");
+        }
+
+        if (variant == Variant.Copy)
+        {
+            var original = at.Services.Stack.GetAll().Single();
+            var copier = at.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
+            at.AddMana(you, "RR");
+            // CR 707.10c: it keeps its targets, by choosing none anew.
+            at.Script(you).QueueTargets([original]);
+            if (way.Chosen is not null) at.Script(you).QueueTargets([]);
+            (await at.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
+        }
+
+        // CR 614.1: in force as the spell resolves, and no candidate of its targets.
+        if (restInPeace) at.Place(foe, ScenarioKit.GraveyardReplacement);
+        await at.ResolveAsync();
+
+        var gone = way.Leaves && Foes.Contains(way.Chosen) ? [way.Chosen!] : Array.Empty<string>();
+        // CR 608.2b: the original's only target left with the copy, so it does nothing.
+        var ways = variant == Variant.Copy ? new[] { way, way.Leaves ? null : way } : [way];
+        // Counters put on each creature of its controller by both spells land on each one's own.
+        var seen = board.Observe(casters);
+        var expected = Board.Expect(casters, ways, gone, way.ToHand && casters.Contains(foe) ? foe : null);
+        if (scene is not null) (scene.Facts["seen"], scene.Facts["expected"]) = (seen, expected);
+        else seen.Should().Be(expected, $"{name}, kicked: {kicked}, {variant}, {seats} seats");
+        at.Services.Stack.GetAll().Should().BeEmpty();
+        at.Players.All(player => player.ManaPool.IsEmpty).Should().BeTrue($"{name}: every pool was spent");
+    }
+
+    // CR 702.33a: the printed cost does not pay the kicker.
+    private static async Task<bool> CastIt(TestGame game, Player caster, Player owner, Card card, bool kicked)
+    {
+        var way = ReferenceEquals(owner, caster) || card.Zone == ZoneType.Hand
+            ? null
+            : PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(cast => cast.Card == card).Cost;
+        var kicker = kicked ? [Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card))]
+            : Array.Empty<IAdditionalCost>();
+        return await game.ActAsync(caster, new PriorityAction.CastSpell(card, [], AlternativeCost: way, AdditionalCosts: kicker));
+    }
+
+    // The printed cost and the kicker go in apart: their digits do not add up as one string.
+    private static void Pay(TestGame game, Player caster, Card card, bool kicked)
+    {
+        game.AddMana(caster, SpellLines.Mana(card.ManaCost));
+        if (kicked)
+            game.AddMana(caster, SpellLines.Mana(
+                Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card)).KickerCost.ToBraceString()));
+    }
+
+    private static CardDefinition FixtureOf(SpellDef? spell)
+    {
+        var definition = CardDefinition.Instant(Fixture, "{2}").WithAbility(new KickerDef(Kicker));
+        if (spell is not null)
+            definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); },
+                spell.Effect, spell.Kicked, spell.Wording);
+        return definition.Build();
+    }
+
+    internal override async Task PlaySpell(SpellDef? spell, Scene scene) =>
+        await Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
+
+    internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
+
+    internal override void Check(Snapshot before, Snapshot after) =>
+        throw new InvalidOperationException("A board game is checked against its scene.");
+
+    internal Task CounteredThenCastAgain(string name) => Cast(name, null, Variant.Plain, 2, kicked: false, countered: true);
+}
