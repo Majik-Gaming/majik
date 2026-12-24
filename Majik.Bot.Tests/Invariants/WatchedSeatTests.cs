@@ -25,4 +25,15 @@ public sealed class WatchedSeatTests
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*[bot-no-policy]*");
     }
+
+    [Fact]
+    public void AWrapperThatDropsARole_IsRefused()
+    {
+        using var game = new TestGame();
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default"));
+
+        var act = () => SeatProxies.RequireEveryRole(bot, new ScriptedAgent());
+
+        act.Should().Throw<NotSupportedException>().WithMessage("*drops IEntryDecisionAgent*");
+    }
 }

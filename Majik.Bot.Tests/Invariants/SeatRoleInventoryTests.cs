@@ -39,15 +39,4 @@ public sealed class SeatRoleInventoryTests
             roles.Should().BeSubsetOf(known, $"{agent.Name}: a role no wrapper keeps is dropped by every one");
         }
     }
-
-    [Fact]
-    public void AWrapperThatDropsARole_IsRefused()
-    {
-        using var game = new TestGame();
-        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default"));
-
-        var act = () => SeatProxies.RequireEveryRole(bot, new ScriptedAgent());
-
-        act.Should().Throw<NotSupportedException>().WithMessage("*drops IEntryDecisionAgent*");
-    }
 }
