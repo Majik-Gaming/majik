@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
@@ -56,7 +56,7 @@ public class AnimatedLandAsAttackerTests
     /// </summary>
     private Land AnimatedColonnade(ContinuousEffectsService effects, Player owner)
     {
-        var land = CelestialColonnadeFactory.Create(owner, effects, replacements: null);
+        var land = (Land)NamedCardFactory.Create("Celestial Colonnade", owner);
         land.ActiveEffects = effects;
         land.Controller = owner;
         land.HasSummoningSickness = false;
@@ -84,7 +84,7 @@ public class AnimatedLandAsAttackerTests
     public void CombatValidator_CanAttack_NonAnimatedLand_IsNotEligible()
     {
         var effects = _game.Services.Effects;
-        var land = CelestialColonnadeFactory.Create(_alice, effects, replacements: null);
+        var land = (Land)NamedCardFactory.Create("Celestial Colonnade", _alice);
         land.ActiveEffects = effects;
         land.HasSummoningSickness = false;
         _game.Place(_alice, land);

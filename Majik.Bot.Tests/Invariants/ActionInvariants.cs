@@ -1,3 +1,5 @@
+using Majik.Core.Abilities;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -64,8 +66,22 @@ public sealed class OfferedIsExecutableInvariant : IInvariant
         };
         var why = taken.Reversals.Count > 0 ? string.Join(" / ", taken.Reversals) : "nothing happened and no reason was given";
         yield return new($"{kind}|{taken.Card?.Name ?? "?"}", $"{_count++}",
-            $"{(taken.ByChaos ? "chaos" : "bot")} seat {taken.Actor.Name} chose it at turn {taken.Turn} {taken.Step}: {why}");
+            $"{(taken.ByChaos ? "chaos" : "bot")} seat {taken.Actor.Name} chose it at turn {taken.Turn} {taken.Step}: {why}")
+        {
+            // Dropped without a reason while the seat had mana it could only get by sacrificing another
+            // permanent: the bot does not pay with that.
+            Circumstance = taken.Reversals.Count == 0 && game.Battlefield().Any(p =>
+                ReferenceEquals(p.Controller, taken.Actor)
+                && EffectiveManaAbilities.For(p, game.Services.Effects).Any(SacrificesAnotherPermanent))
+                    ? SacrificeForMana : null,
+        };
     }
+
+    /// <summary>The circumstance of https://github.com/users/bg9m9r/projects/4?pane=issue&amp;itemId=348993866.</summary>
+    public const string SacrificeForMana = "a mana ability sacrifices another permanent";
+
+    private static bool SacrificesAnotherPermanent(IManaAbility ability) =>
+        ability is ManaAbility { CostSacrificesOrDiscards: true, CostSacrificesOnlyItsSource: false };
 }
 
 /// <summary>

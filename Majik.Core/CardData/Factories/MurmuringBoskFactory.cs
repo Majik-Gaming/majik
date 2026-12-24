@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{T}: Add {W} or {B}. This land deals 1 damage to you.</b> — the
 ///   coloured "Add {W} or {B}" modal is split into two pain
 ///   <see cref="ManaAbility"/> instances (one per produced colour), exactly
-///   like <see cref="PainLandCycleFactory"/>'s coloured modes. Each is built
+///   like the pain lands' coloured modes. Each is built
 ///   via the additional-cost overload of <see cref="ManaAbility"/>:
 ///   <c>additionalCostPayer = controller.LoseLife(1)</c> running after the
 ///   {T} tap (CR 120.3 — damage to a player reduces life by that amount).
@@ -74,7 +74,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Pain-damage event provenance</b>: the 1 damage goes through
 ///   <see cref="Player.LoseLife"/>, not a <c>DamageDealtEvent</c> — damage-
 ///   prevention subscribers don't intercept it. Same shape as
-///   <see cref="PainLandCycleFactory"/>.
+///   the pain lands.
 /// - <b>Single-arg dispatcher path</b> — constructs without a
 ///   <see cref="ReplacementBus"/>; the reveal-or-tapped replacement is
 ///   omitted (shape-only posture matching <see cref="ShockLandCycleFactory"/>

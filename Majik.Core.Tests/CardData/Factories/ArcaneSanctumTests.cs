@@ -19,12 +19,12 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "This land enters tapped.
 ///    {T}: Add {W}, {U}, or {B}."
 ///
-/// Same oracle shape as the Triome cycle (<see cref="SavaiTriomeFactory"/>)
+/// Same oracle shape as the Triome cycle (Savai Triome)
 /// minus cycling and minus the basic-land subtypes — a plain nonbasic land
 /// with an unconditional enters-tapped restriction and a three-colour mana
 /// ability. Loaded from the embedded JSON definition via
 /// <see cref="Majik.Core.CardData.Definitions.CardDefinitionFactory"/>,
-/// mirroring <see cref="BlossomingSandsFactory"/>.
+/// mirroring Blossoming Sands.
 ///
 /// Covers:
 /// - Card identity (name, Land type, nonbasic, owner/controller).

@@ -1,9 +1,0 @@
-{
-  "name": "Cinder Glade",
-  "types": ["Land"],
-  "subtypes": ["Mountain", "Forest"],
-  "abilities": [
-    { "kind": "mana", "produces": "R" },
-    { "kind": "mana", "produces": "G" }
-  ]
-}
