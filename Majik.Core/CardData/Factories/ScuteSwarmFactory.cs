@@ -19,8 +19,8 @@ namespace Majik.Core.CardData.Factories;
 ///    Insect creature token. If you control six or more lands, create a
 ///    token that's a copy of this creature instead."
 ///
-/// Same landfall trigger plumbing as <see cref="PlatedGeopedeFactory"/> /
-/// <see cref="SteppeLynxFactory"/> (the shared
+/// Same landfall trigger plumbing as Plated Geopede /
+/// Steppe Lynx (the shared
 /// <see cref="Triggers.OnLandEntersUnderControl"/> predicate, CR 603.6a;
 /// base shape materialised from the embedded JSON definition
 /// <c>scute-swarm.json</c> via <see cref="CardDefinitionLoader.FromEmbeddedResource"/>

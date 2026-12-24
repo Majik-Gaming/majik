@@ -14,7 +14,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="CruelCelebrantFactory"/> (War of the Spark,
+/// Unit tests for Cruel Celebrant (War of the Spark,
 /// {W}{B}).
 ///
 /// Covers:

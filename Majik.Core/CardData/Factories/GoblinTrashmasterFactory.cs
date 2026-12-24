@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ### Lord static — "Other Goblins you control get +1/+1"
 /// CR 613.7c (P/T layer). Wired verbatim from
-/// <see cref="GoblinChieftainFactory"/>'s lord static via
+/// Goblin Chieftain's lord static via
 /// <see cref="Majik.Core.Effects.PtEffects.Lord"/>: <c>matchingSubtype: Goblin</c>,
 /// <c>power: 1, toughness: 1</c>, no granted keywords (Trashmaster grants
 /// no Haste, unlike Chieftain), <c>includeSelf: false</c> (the "Other"

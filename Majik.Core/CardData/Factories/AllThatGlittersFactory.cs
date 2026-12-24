@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Combines two existing analogue shapes:
 ///   - <b>Aura wiring + plain "Enchant creature" targeting</b> — same as
-///     <see cref="DeadWeightFactory"/>: <see cref="AuraSpellDefinitionBuilder"/>
+///     Dead Weight: <see cref="AuraSpellDefinitionBuilder"/>
 ///     with the any-creature predicate (CR 702.5b — "Enchant creature"
 ///     makes every creature on the battlefield a legal target). CR 303.4f —
 ///     on resolution the aura enters already attached to the chosen target.

@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="IPlayerAgent.ChooseScryDecisionAsync"/> is consulted when
 ///   an agent is registered; otherwise falls back to all-bottom.
 /// - <b>Mode 1 — You gain 3 life</b> (CR 119.3): identical to
-///   <see cref="HealerOfTheGladeFactory"/>'s ETB — controller calls
+///   Healer of the Glade's ETB — controller calls
 ///   <c>controller.GainLife(3)</c>.
 /// - <b>Mode 2 — Blink: exile another target creature you own, return at
 ///   next end step</b> (CR 603.7 / CR 701.21):
@@ -280,7 +280,7 @@ public static class CharmingPrinceFactory
 
     /// <summary>
     /// Mode 1 — You gain 3 life (CR 119.3). Identical to
-    /// <see cref="HealerOfTheGladeFactory"/>'s ETB body.
+    /// Healer of the Glade's ETB body.
     /// </summary>
     private static void ExecuteGainLife(Player controller)
     {

@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   allowed-blocker predicate accepts a would-be blocker iff it is NOT a
 ///   Glimmer (<see cref="CardSubtype.Glimmer"/>) — the complement of "can't be
 ///   blocked by Glimmers". Same effect shape as
-///   <see cref="SungoldSentinelFactory"/> / <see cref="SteelLeafChampionFactory"/>.
+///   <see cref="SungoldSentinelFactory"/> / Steel Leaf Champion.
 ///   Without a live service (the shape-only single-arg overload) the evasion is
 ///   structural only — same posture as every continuous-effect-dependent
 ///   factory.

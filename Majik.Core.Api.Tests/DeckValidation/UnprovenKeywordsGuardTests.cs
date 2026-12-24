@@ -34,6 +34,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         // Enchant, Delve and typecycling have no enforcement row yet.
         ["All That Glitters|Enchant"] = "#4990",
         ["Ethereal Armor|Enchant"] = "#4990",
+        ["Generous Ent|Forestcycling"] = "#4990",
         ["Tasigur, the Golden Fang|Delve"] = "#4990",
         ["Treasure Cruise|Delve"] = "#4990",
     };
