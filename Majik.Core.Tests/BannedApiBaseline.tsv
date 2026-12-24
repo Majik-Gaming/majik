@@ -4556,8 +4556,6 @@ new Player	CardData/ImplementOfCombustionTests.cs	2
 Card.Zone.set	CardData/InquisitionOfKozilekTests.cs	14
 new EventBus	CardData/InquisitionOfKozilekTests.cs	2
 new Player	CardData/InquisitionOfKozilekTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/InsolentNeonateTests.cs	4
-new Player	CardData/InsolentNeonateTests.cs	1
 new Player	CardData/InspiringVantageTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/IntoTheFloodMawTests.cs	5
 new EventBus	CardData/IntoTheFloodMawTests.cs	1
