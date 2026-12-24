@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ronom Unicorn	hash	2accb289f209fe1d	
+Ronom Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Unicorn 2/2
+Ronom Unicorn	1	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target enchantment.)	Sacrifice this creature: Destroy target enchantment.

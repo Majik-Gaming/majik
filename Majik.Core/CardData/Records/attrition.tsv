@@ -1,0 +1,4 @@
+card	line	proved by	text
+Attrition	hash	f8f46a90c8aedd19	
+Attrition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Attrition	1	family:targeted-removal-activation(destroy;{B}%2C Sacrifice a creature: Destroy target nonblack creature.)	{B}, Sacrifice a creature: Destroy target nonblack creature.

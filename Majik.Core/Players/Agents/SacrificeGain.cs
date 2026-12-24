@@ -127,6 +127,16 @@ public static class SacrificeGain
                 && put.Counter == CounterType.PlusOnePlusOne
                 && Recipients(put.Who, source, self, fodder) is { } recipients)
                 return CreatureSacrificeActivationPolicy.CounterBonus * put.Count * recipients;
+
+            // CR 115.1: what a targeted removal buys is read from its own target filter, not its words.
+            if (TargetedRemovalActivationPolicy.PicksOf(definition) is { } picks)
+            {
+                var best = TargetedRemovalActivationPolicy.Removable(definition, picks, source, self, players)
+                    .MaxBy(SacrificeTradePolicy.Value);
+                aim = best;
+                // Only an opponent's permanent is worth removing: with none, nothing is bought.
+                return best is null ? 0 : SacrificeTradePolicy.Value(best);
+            }
         }
 
         if (concrete.Definition is ActivatedAbilityDef { Effect: var effect } && TurnChangeRows.Of(effect) is { } change)
@@ -338,7 +348,7 @@ public static class SacrificeGain
             : 0;
 
     // CR 115.4: hexproof, shroud and protection, as the engine asks it.
-    private static bool CanTarget(object target, Player self, ICard source) =>
+    internal static bool CanTarget(object target, Player self, ICard source) =>
         TargetEvaluator.CanTarget(target, new TargetChooser(self, source));
 
     private static List<Permanent> Helped(ICard source, Player self, bool anyOfThem) =>

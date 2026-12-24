@@ -1,0 +1,4 @@
+card	line	proved by	text
+Executioner's Capsule	hash	ec175f5d2e3d87be	
+Executioner's Capsule	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Artifact
+Executioner's Capsule	1	family:targeted-removal-activation(destroy;{1}{B}%2C {T}%2C Sacrifice this artifact: Destroy target nonblack creature.)	{1}{B}, {T}, Sacrifice this artifact: Destroy target nonblack creature.

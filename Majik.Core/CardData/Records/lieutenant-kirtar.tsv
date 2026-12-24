@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lieutenant Kirtar	hash	649e847b1d0e73bb	
+Lieutenant Kirtar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Legendary Creature — Bird Soldier 2/2
+Lieutenant Kirtar	1	family:combat-keyword(flying)	Flying
+Lieutenant Kirtar	2	family:targeted-removal-activation(exile;{1}{W}%2C Sacrifice Lieutenant Kirtar: Exile target attacking creature.)	{1}{W}, Sacrifice Lieutenant Kirtar: Exile target attacking creature.

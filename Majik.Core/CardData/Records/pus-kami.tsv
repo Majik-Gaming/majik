@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pus Kami	hash	47e60e9a1641626e	
+Pus Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Spirit 3/3
+Pus Kami	1	family:targeted-removal-activation(destroy;{B}%2C Sacrifice this creature: Destroy target nonblack creature.)	{B}, Sacrifice this creature: Destroy target nonblack creature.
+Pus Kami	2	family:soulshift(6)	Soulshift 6

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lawbringer	hash	c292183c50393a64	
+Lawbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Rebel 2/2
+Lawbringer	1	family:targeted-removal-activation(exile;{T}%2C Sacrifice this creature: Exile target red creature.)	{T}, Sacrifice this creature: Exile target red creature.

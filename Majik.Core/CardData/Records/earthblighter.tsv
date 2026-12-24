@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earthblighter	hash	5078b5433cb15eea	
+Earthblighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 1/1
+Earthblighter	1	family:targeted-removal-activation(destroy;{2}{B}%2C {T}%2C Sacrifice a Goblin: Destroy target land.)	{2}{B}, {T}, Sacrifice a Goblin: Destroy target land.

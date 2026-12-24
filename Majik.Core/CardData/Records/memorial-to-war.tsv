@@ -1,0 +1,6 @@
+card	line	proved by	text
+Memorial to War	hash	a3fd2f11e53f3100	
+Memorial to War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Memorial to War	1	family:enters-tapped(this)	This land enters tapped.
+Memorial to War	2	family:tap-for-mana(R)	{T}: Add {R}.
+Memorial to War	3	family:targeted-removal-activation(destroy;{4}{R}%2C {T}%2C Sacrifice this land: Destroy target land.)	{4}{R}, {T}, Sacrifice this land: Destroy target land.

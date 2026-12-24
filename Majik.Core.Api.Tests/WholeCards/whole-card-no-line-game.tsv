@@ -98,7 +98,6 @@ ordered-creature-draw-life-gain
 ordered-power-draw-hand-cast
 paid-attack-combat
 pay-and-tap-for-mana
-pay-and-tap-target
 pay-and-tap-to-surveil
 pay-life-or-enters-tapped
 permanent-ascend
@@ -120,7 +119,6 @@ sacrificed-power-draw
 self-pt-trade
 self-token-actions
 shuffle-permanent-and-reveal
-soulshift
 source-counter-draw
 static-combat-draw-animation
 static-combat-restriction

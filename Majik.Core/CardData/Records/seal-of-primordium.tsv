@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seal of Primordium	hash	1f31279fcd1a86c4	
+Seal of Primordium	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Seal of Primordium	1	family:targeted-removal-activation(destroy;Sacrifice this enchantment: Destroy target artifact or enchantment.)	Sacrifice this enchantment: Destroy target artifact or enchantment.

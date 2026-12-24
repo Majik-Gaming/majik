@@ -1,0 +1,4 @@
+card	line	proved by	text
+Army Ants	hash	c8196ae52d30a450	
+Army Ants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Insect 1/1
+Army Ants	1	family:targeted-removal-activation(destroy;{T}%2C Sacrifice a land: Destroy target land.)	{T}, Sacrifice a land: Destroy target land.

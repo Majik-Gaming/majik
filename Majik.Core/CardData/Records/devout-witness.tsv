@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devout Witness	hash	55ebbb97a978bcfa	
+Devout Witness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Spellshaper 2/2
+Devout Witness	1	family:targeted-removal-activation(destroy;{1}{W}%2C {T}%2C Discard a card: Destroy target artifact or enchantment.)	{1}{W}, {T}, Discard a card: Destroy target artifact or enchantment.

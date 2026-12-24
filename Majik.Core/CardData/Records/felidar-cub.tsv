@@ -1,0 +1,4 @@
+card	line	proved by	text
+Felidar Cub	hash	9ceb0a0d355f1ec7	
+Felidar Cub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Beast 2/2
+Felidar Cub	1	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target enchantment.)	Sacrifice this creature: Destroy target enchantment.

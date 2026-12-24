@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skirsdag Flayer	hash	e6c70e74bcb47063	
+Skirsdag Flayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 1/1
+Skirsdag Flayer	1	family:targeted-removal-activation(destroy;{3}{B}%2C {T}%2C Sacrifice a Human: Destroy target creature.)	{3}{B}, {T}, Sacrifice a Human: Destroy target creature.
