@@ -43,6 +43,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Archon of Falling Stars"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Harnessed Snubhorn"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Silent Sentinel"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Sun Titan"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Broodcaller Scourge"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Chaos Warp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Extravagant Replication"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAtUpkeep_AsksForItsChapter),

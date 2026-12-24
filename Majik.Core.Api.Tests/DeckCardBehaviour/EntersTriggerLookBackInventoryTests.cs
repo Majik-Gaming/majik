@@ -77,6 +77,19 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static readonly string[] Library =
         ["Grizzly Bears", "Lightning Bolt", "Mind Stone", "Island", "Ghostly Prison", "Grizzly Bears", "Swamp", "Counterspell"];
 
+    // Without a card its words name, "return target ... card from your graveyard" is never put on the stack
+    // (CR 603.3d) and nothing is measured: one of each, beside the shared graveyard.
+    private static readonly string[] ToReturn =
+        ["Divination", "Opt", "Lava Spike", "Ornithopter", "Phyrexian Arena", "White Knight", "Cateran Brute",
+         "Tombstone, Career Criminal"];
+
+    internal static string[] GraveyardFor(string name, string[] shared) =>
+        ReturnsFromGraveyard.IsMatch(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "")
+            ? [.. shared, .. ToReturn] : shared;
+
+    private static readonly Regex ReturnsFromGraveyard = new(
+        @"(?:return|put)[^.\n]*\btarget\b[^.\n]*\bfrom your graveyard\b", RegexOptions.IgnoreCase);
+
     private const string Bounce = "Boomerang";
 
     private static readonly Regex EntersSelf = new(
@@ -139,7 +152,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         string[] hand = row.OracleText?.Contains("you may behold a Dragon.", StringComparison.Ordinal) == true
             ? [name, Bounce, .. Hand, "Dragon Whelp"] : [name, Bounce, .. Hand];
         var t = LiveTable.Create(
-            new Seat(Hand: hand, Battlefield: board, Graveyard: Graveyard, Library: Library),
+            new Seat(Hand: hand, Battlefield: board, Graveyard: GraveyardFor(name, Graveyard), Library: Library),
             new Seat(Hand: Hand, Battlefield: [.. Lands, .. Board], Graveyard: Graveyard, Library: Library));
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);

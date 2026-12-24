@@ -92,6 +92,7 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Archon of Falling Stars")]
     [InlineData("Harnessed Snubhorn")]
     [InlineData("Silent Sentinel")]
+    [InlineData("Sun Titan")]
     public async Task ASagaPutInByARouteAsksForItsChapter(string route)
     {
         var sagas = Enumerable.Repeat(route is "Matter Reshaper" ? Founding : War, 12).ToArray();
@@ -109,6 +110,8 @@ public sealed class ReadAheadEntryInAGameTests
                 Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains", "Plains", "Plains"])),
             "Archon of Falling Stars" => Table(new Seat(Hand: ["Murder"], Battlefield: [route, "Swamp", "Swamp", "Swamp"], Graveyard: [War])),
             "Harnessed Snubhorn" or "Silent Sentinel" => Table(new Seat(Battlefield: [route], Graveyard: [War])),
+            // Mana value 3 or less: the War is too dear for the Titan.
+            "Sun Titan" => Table(new Seat(Battlefield: [route], Graveyard: [Founding])),
             // The War's chapter I would kill the 2/2 before anything is cast.
             "Displacer Kitten" => Table(new Seat(Hand: ["Mind Stone"], Battlefield: [route, Founding, "Island", "Island"])),
             _ => LiveTable.Create(
@@ -135,6 +138,11 @@ public sealed class ReadAheadEntryInAGameTests
             case "Harnessed Snubhorn" or "Silent Sentinel":
                 table.Attack.Add(table.In(table.Alice, ZoneType.Battlefield, route).InstanceId);
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, War).InstanceId);
+                await table.RunAsync(_ => null);
+                break;
+            case "Sun Titan":
+                table.Attack.Add(table.In(table.Alice, ZoneType.Battlefield, route).InstanceId);
+                table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, Founding).InstanceId);
                 await table.RunAsync(_ => null);
                 break;
             case "Chaos Warp":

@@ -391,7 +391,6 @@ D725F0A31CE8885DFAA9AE029C22467BAE208F6F871B9D241AFC865B9F91EEEE.1	#5519	Tapped 
 D8D1352BD1FD0A9EF26B8B12D95B3670098523B2482F1BC6C48EFBB25323FD9B.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/NaduWingedWisdomFactory.cs)
 D8D3EB0924678DFE5348D27714A5CEB89113E79F157E6D4FAC5E8234411FDB6A.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/SheoldredWhisperingOneFactory.cs)
 D8FBCE9FB6CB8FD374EE485F84127A51779304134A059DE6529D2A4E6B6AAA8B.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Services/ZoneService.cs)
-D9E9BF62F73C2DF0CD5E6CF93E420E9F5596B793714067B013862E35132E57D2.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/SunTitanFactory.cs)
 DB3C30EFF561FE6CCE9ADE4E8A006C395A3068252185D9071565C7E11E72546D.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/BirthingRitualFactory.cs)
 DB3F49A6AF96C1F979862C1A86971430BD4A3B9A307CF556C464062C935950ED.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/BonnyPallClearcutterFactory.cs)
 DB9B8188ACD994AE6B620F5D4DDA6AF3E29B0970591DF7E36312820BDC7A8202.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/LandActivatedAbilityBinder.cs)

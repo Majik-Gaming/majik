@@ -77,7 +77,6 @@ public sealed class CombatKeywordLinesInAGameTests
         ["Primeval Titan"] = "#4964 another line of the card asks a yes/no",
         ["Reveillark"] = "#4964 another line of the card asks for targets",
         ["Smuggler's Copter"] = "#4964 another line of the card asks a yes/no (its loot, on attacking and blocking)",
-        ["Sun Titan"] = "#4964 another line of the card asks a yes/no",
         ["Tah-Crop Elite"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Zealous Conscripts"] = "#4964 another line of the card asks for targets",
     };
