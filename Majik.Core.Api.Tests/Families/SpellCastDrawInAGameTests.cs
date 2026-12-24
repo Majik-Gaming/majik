@@ -38,7 +38,7 @@ public sealed class SpellCastDrawInAGameTests
         (await game.CastAsync(caster, ring)).Should().BeTrue();
         await game.ResolveAsync();
         game.Enter(caster, "Grizzly Bears");
-        TokenFactory.CreateOnBattlefield(new(1, 1, [CardSubtype.Soldier], Named: "Soldier"), caster, game.Services.Zones);
+        TokenFactory.CreateOnBattlefield(new(1, 1, [CardSubtype.Soldier]), caster, game.Services.Zones);
         await game.ResolveAsync();
         draws.Should().BeEmpty();
 

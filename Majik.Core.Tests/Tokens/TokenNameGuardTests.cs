@@ -45,7 +45,7 @@ public sealed class TokenNameGuardTests
     ];
 
     private static readonly Regex Names = new(
-        @"(?<!string\? )\bNamed(?:: | = )(?:""[^""]*""|[\w.]+)|\bIsToken = true|\bMarkAsToken\(\)"
+        @"(?<!string\? )\bNamed(?:: | = )(?:\$?""[^""]*""|[\w.]+)|\bIsToken = true|\bMarkAsToken\(\)"
         // A name handed to the spec any other way.
         + @"|\bTokenSpec\s*\(\s*(?:Name\s*:|\$?""|\w*Name\b|\w+\.ToString\(\))[^,\n]*", RegexOptions.Compiled);
 

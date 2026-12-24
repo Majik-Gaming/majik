@@ -83,7 +83,7 @@ A permanent entering as a copy has its triggered abilities and optional attack c
 
 Under CR 610.3, a resolved exile-until-leaves effect stores its return on that battlefield object. Covering or restoring the copy leaves the duration in force until the object leaves, even if it has since lost the exile ability. For linked abilities under CR 607.2a and 707.7, exile records identify both the source object and the copy effect that granted the pair. A later pair cannot read an earlier pair’s cards, even when both copies have the same face. Restoring the earlier pair restores access to its own cards.
 
-A token's name is derived, not passed (Rule 111.4): a `TokenFactory.TokenSpec` with no `Named` is its subtypes plus "Token" (`TokenFactory.UnstatedName`), a predefined token included ("Treasure Token"). Pass `Named:` only for a name the card prints ("Ragavan"); a copy keeps the copied name (Rule 707.2). `TokenNameGuardTests` fails on a new place that states one.
+A token's name is derived, not passed (Rule 111.4): a `TokenFactory.TokenSpec` with no `Named` is its subtypes plus "Token" (`TokenFactory.UnstatedName`), a predefined token included ("Treasure Token"). Pass `Named:` only for a name the card prints ("Ragavan"); a copy keeps the copied name (Rule 707.2). `TokenNameGuardTests` fails on a new place that states one. `TokenNames` watches every game of `TestGame` and `LiveTable` and fails the test when a token made there is named only by subtypes in any other way.
 
 ## Battles and protectors
 

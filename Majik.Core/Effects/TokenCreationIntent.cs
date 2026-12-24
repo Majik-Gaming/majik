@@ -34,8 +34,8 @@ public sealed record TokenCreationIntent(
 
     string IReplaceableEvent.CancelledOutcome => $"no {Tokens}s are created";
 
-    // CR 111.4 — an unstated name already ends in "Token".
-    private string Tokens => Spec.Named is null ? Spec.Name : $"{Spec.Name} token";
+    // CR 111.4 — an unstated name already ends in "Token", and a copy of such a token states it (CR 707.2).
+    private string Tokens => Spec.Name.EndsWith("Token", StringComparison.Ordinal) ? Spec.Name : $"{Spec.Name} token";
 
     int IReplaceableEvent.Preference => Count;
 }
