@@ -24,6 +24,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string TargetDraws = "target-draws";
     private const string ExileReturn = "exile-return";
     private const string TokenCopy = "token-copy";
+    private const string HandEntry = "hand-entry";
 
     private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
 
@@ -37,6 +38,19 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
 
     private Task RestInPeace(string row) => new InstructionSpellProof().Sweep(row, Variant.Plain,
         (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = HandEntry)]
+    public Task HandEntry_Baseline() => Baseline(HandEntry);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = HandEntry)]
+    public Task HandEntry_ControlChange() => Sweep(HandEntry, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = HandEntry)]
+    public Task HandEntry_ThreeSeats() => Sweep(HandEntry, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = HandEntry)]
+    public Task HandEntry_Copy() => Sweep(HandEntry, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = HandEntry)]
+    public Task HandEntry_Countered() => Countered(HandEntry);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = HandEntry)]
+    public Task HandEntry_RestInPeace() => RestInPeace(HandEntry);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = GainLife)]
     public Task GainLife_Baseline() => Baseline(GainLife);

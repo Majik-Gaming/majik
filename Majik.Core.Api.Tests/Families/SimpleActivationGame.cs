@@ -49,11 +49,17 @@ internal sealed partial record PrintedActivation(
 
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
+    [GeneratedRegex(@"^You may put (?:a|an) (?<noun>.+) card from your hand onto the battlefield(?<tapped> tapped)?$")]
+    private static partial Regex PuttingFromHand();
+
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
     private static partial Regex Removing();
 
     /// <summary>The words of a tap or an untap of targets.</summary>
     internal TapWordsRead? Taps { get; init; }
+
+    /// <summary>The kind of card the line puts from the hand, and whether it enters tapped.</summary>
+    internal (string Noun, bool Tapped)? FromHand { get; init; }
 
     /// <summary>The group the line destroys or exiles.</summary>
     internal PrintedGroup? Removal { get; init; }
@@ -98,7 +104,9 @@ internal sealed partial record PrintedActivation(
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal) || instruction.StartsWith("Untap ", StringComparison.Ordinal)
             ? TapWordsRead.Of(instruction) : null;
-        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null)
+        var putting = PuttingFromHand().Match(instruction);
+        (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
+        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null && fromHand is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -121,7 +129,8 @@ internal sealed partial record PrintedActivation(
                 ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
                     target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
                 : null,
-            effect.Contains("only during your turn", StringComparison.Ordinal)) { Removal = removal, Taps = taps };
+            effect.Contains("only during your turn", StringComparison.Ordinal))
+            { Removal = removal, Taps = taps, FromHand = fromHand };
     }
 }
 
@@ -144,6 +153,8 @@ internal sealed class SimpleActivationGame
 
     private readonly List<(Player Seat, Permanent Permanent, bool Leaves)> _victims = [];
     private bool _sourceLeaves;
+    private Card? _held;
+    private readonly List<Card> _kept = [];
 
     private readonly TestGame _game;
     private readonly Player _you;
@@ -184,6 +195,14 @@ internal sealed class SimpleActivationGame
         if (_printed.Noun is { } noun)
             for (var i = 0; i < 2; i++) _fodder.Add(Matching(noun, i));
         if (_printed.Removal is { } removal) ArrangeGroup(removal);
+        if (_printed.FromHand is { } put)
+        {
+            // A card of the kind and one that is not in your hand, and one of the kind in every other hand.
+            var (match, miss) = HandCards.Of(put.Noun);
+            _held = HandCards.Hold(_game, _you, match);
+            _kept.Add(HandCards.Hold(_game, _you, miss));
+            foreach (var seat in _game.Players.Where(p => !ReferenceEquals(p, _you))) _kept.Add(HandCards.Hold(_game, seat, match));
+        }
         if (withMana && _printed.Mana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(_printed.Mana, 0, 0).Units);
         _source.ClearSummoningSickness();
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
@@ -257,7 +276,7 @@ internal sealed class SimpleActivationGame
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.Tap or EffectDef.Untap or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
+                or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -366,12 +385,28 @@ internal sealed class SimpleActivationGame
             var yours = ReferenceEquals(seat, _you);
             var drawn = yours ? draws ?? _printed.Draws : 0;
             after.Life.Should().Be(before.Life + (yours ? life ?? _printed.Life : 0), $"the life of {seat.Name}");
-            after.Hand.Should().Be(before.Hand + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0),
+            after.Hand.Should().Be(before.Hand + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
+                    - (yours && _held is not null ? 1 : 0),
                 $"the hand of {seat.Name}");
         }
 
         CheckLibraries(draws ?? _printed.Draws, seen, exiled);
         CheckReturned(returnedTo, sourceLeft: false);
+        CheckFromHand(redirected);
+    }
+
+    // CR 608.2d, 110.5b: the chosen card is on the battlefield under its controller, and no other card of a hand moved.
+    private void CheckFromHand(bool redirected)
+    {
+        if (_held is null) return;
+        _held.Zone.Should().Be(redirected ? ZoneType.Exile : ZoneType.Battlefield, _line);
+        if (!redirected)
+        {
+            _held.Should().BeAssignableTo<Permanent>().Which.Controller.Should().BeSameAs(_you, _line);
+            ((Permanent)_held).IsTapped.Should().Be(_printed.FromHand!.Value.Tapped, _line);
+        }
+
+        _kept.Should().OnlyContain(card => card.Zone == ZoneType.Hand, _line);
     }
 
     // The cards this seat's hand gains: the chosen permanent or the source, when the seat owns it. A token in a hand ceases
@@ -418,6 +453,7 @@ internal sealed class SimpleActivationGame
         // A source that has left is not the object the words name (CR 400.7), and its chosen target is returned anyway
         // (CR 113.7a).
         CheckReturned(ZoneType.Hand, sourceLeft);
+        CheckFromHand(redirected: false);
         _printed.Taps?.Check(_taps, _printed.Taps.Count);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);

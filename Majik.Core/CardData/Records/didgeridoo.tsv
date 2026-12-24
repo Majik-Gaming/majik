@@ -1,0 +1,4 @@
+card	line	proved by	text
+Didgeridoo	hash	8c5e6a4729fa12c5	
+Didgeridoo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Didgeridoo	1	family:simple-activation(hand-entry;{3}: You may put a Minotaur permanent card from your hand onto the battlefield.)	{3}: You may put a Minotaur permanent card from your hand onto the battlefield.

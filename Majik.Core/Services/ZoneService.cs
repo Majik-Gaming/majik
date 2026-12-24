@@ -943,14 +943,6 @@ public partial class ZoneService
         await zones.MoveCardAsync(card, card.Zone, ZoneType.Battlefield, ctx, controller, tapped).ConfigureAwait(false);
     }
 
-    /// <summary>The same entry, keeping <paramref name="putWith"/> on it for the abilities that ask how it happened.</summary>
-    internal static ValueTask PutOntoBattlefieldWithAsync(
-        ICard card, Player controller, ResolutionContext ctx, PutWithAbility putWith) =>
-        ZoneServiceRegistry.Get(controller) is { } zones
-            ? zones.MoveCardAsync(card, card.Zone, ZoneType.Battlefield, ctx, controller, entersTapped: false, entersWith: null,
-                auraEntry: null, entersFlipped: false, castX: null, putWith: putWith)
-            : PutOntoBattlefieldAsync(card, controller, ctx);
-
     /// <summary>CR 614.17. Checks an entry prohibition without applying entry replacements.</summary>
     internal static bool EntryIsProhibited(ICard card, Player controller)
     {

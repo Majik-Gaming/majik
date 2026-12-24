@@ -1,0 +1,4 @@
+card	line	proved by	text
+Copper Gnomes	hash	4ad9e8836d244f48	
+Copper Gnomes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Gnome 1/1
+Copper Gnomes	1	family:simple-activation(hand-entry;{4}%2C Sacrifice this creature: You may put an artifact card from your hand onto the battlefield.)	{4}, Sacrifice this creature: You may put an artifact card from your hand onto the battlefield.

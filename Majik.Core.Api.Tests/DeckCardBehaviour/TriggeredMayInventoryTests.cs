@@ -172,7 +172,7 @@ public sealed class TriggeredMayInventoryTests
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
-        if (line.EndsWith(", " + GroupedDamageHandEntryPartition.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
+        if (line.EndsWith(", " + GroupedDamageHandEntryRow.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
         if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
             return Drive.DragonEntersWithBattlefieldSource;
@@ -206,6 +206,8 @@ public sealed class TriggeredMayInventoryTests
         if (ownCast is not null) hand.Add(ownCast);
         // Something for "you may put a Soldier creature card from your hand" to choose.
         if (name == "Preeminent Captain") hand.Add("Elite Vanguard");
+        // A land left to put from the hand once the game has played its Mountain.
+        if (name is "Chulane, Teller of Tales" or "Loam Dweller") hand.Add("Forest");
         if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
         var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : LibraryFor.GetValueOrDefault(name, Library);

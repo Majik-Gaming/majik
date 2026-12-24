@@ -31,7 +31,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     // Steps that change more than a hand and a life total: the cards drawn, discarded, milled and surveilled into the
     // graveyard, the life gained, the tokens made and the looks at the top of the library.
     private sealed record Change(int Draws = 0, int Discards = 0, int Mills = 0, int Gains = 0, int Surveils = 0,
-        string? Token = null, int Tokens = 0, string Looks = "");
+        string? Token = null, int Tokens = 0, string Looks = "", int Lands = 0);
 
     private static readonly Dictionary<string, Change> Steps = new(StringComparer.Ordinal)
     {
@@ -44,6 +44,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         ["you gain 1 life and surveil 1"] = new(Gains: 1, Surveils: 1, Looks: "surveil 1"),
         ["scry 1 and create a Treasure token"] = new(Token: "Treasure", Tokens: 1, Looks: "scry 1"),
         ["create two Treasure tokens. Draw a card"] = new(Draws: 1, Token: "Treasure", Tokens: 2),
+        ["draw a card, then you may put a land card from your hand onto the battlefield tapped"] = new(Draws: 1, Lands: 1),
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
@@ -56,6 +57,9 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     {
         // A card to discard before anything is drawn.
         if (words.StartsWith("discard ", StringComparison.Ordinal)) game.Place(you, "Island", ZoneType.Hand);
+        // A land for each trigger to put from the hand, and no more than the events make.
+        if (words.Contains("put a land card", StringComparison.Ordinal))
+            for (var i = 0; i < 3; i++) game.Place(you, "Forest", ZoneType.Hand);
         _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
     }
@@ -84,13 +88,16 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         int Tokens() => you.Zones.Battlefield.GetCards().Count(card =>
             card is Permanent { IsToken: true } && change.Token is { } name && card.Name.StartsWith(name, StringComparison.Ordinal));
         var tokens = Tokens();
+        int TappedLands() => you.Zones.Battlefield.GetCards().Count(card => card is Permanent { IsTapped: true, Name: "Forest" });
+        var lands = TappedLands();
         return times =>
         {
             foreach (var (seat, hand, library) in seats)
             {
                 var yours = seat == you;
                 var held = hand;
-                for (var time = 0; yours && time < times; time++) held = Math.Max(0, held + change.Draws - change.Discards);
+                for (var time = 0; yours && time < times; time++)
+                    held = Math.Max(0, held + change.Draws - change.Discards - change.Lands);
                 Assert.Equal(held, seat.Zones.Hand.GetCards().Count());
                 Assert.Equal(library - (yours ? times * (change.Draws + change.Mills + change.Surveils) : 0),
                     seat.Zones.Library.GetCards().Count());
@@ -98,6 +105,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
             lives(times);
             Assert.Equal(tokens + times * change.Tokens, Tokens());
+            Assert.Equal(lands + times * change.Lands, TappedLands());
             Assert.Equal(Enumerable.Repeat(change.Looks, change.Looks.Length == 0 ? 0 : times),
                 looks.Where(look => look.StartsWith("scry ", StringComparison.Ordinal)
                     || look.StartsWith("surveil ", StringComparison.Ordinal)));

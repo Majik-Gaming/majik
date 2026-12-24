@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Pioneer	hash	80e0fd1b8ab5f18e	
+Elvish Pioneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Druid 1/1
+Elvish Pioneer	1	family:triggered(watched-event;When ~ enters^ you may put a basic land card from your hand onto the battlefield tapped.)	When this creature enters, you may put a basic land card from your hand onto the battlefield tapped.

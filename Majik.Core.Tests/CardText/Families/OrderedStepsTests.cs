@@ -43,6 +43,9 @@ public sealed class OrderedStepsTests
     [InlineData("create two 2/2 black Romulan creature tokens. Draw two cards, then discard a card")]
     [InlineData("surveil 1, then you draw a card and lose 1 life")]
     [InlineData("mill two cards, draw two cards, then discard two cards")]
+    // A card put from the hand onto the battlefield is a step of its own (CR 608.2c, 610.3).
+    [InlineData("draw a card. You may put a land card from your hand onto the battlefield")]
+    [InlineData("draw a card, then you may put a land card from your hand onto the battlefield tapped")]
     public void ALine_ReadsAndRendersBackExactly(string words)
     {
         var (read, session) = Read(words);

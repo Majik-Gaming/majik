@@ -41,15 +41,15 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Big Score", "Cruel Truths", "Deadly Dispute", "Deduce",
-            "Deliberate", "Demon's Due", "Diresight", "Dreams of Laguna", "Fallaji Excavation", "Faithful Mending", "Faithless Salvaging",
-            "Foresee", "Frantic Search", "Funeral Rites", "Glimmerburst", "Imperial Oath", "Introduction to Prophecy", "Night's Whisper",
+            "Deliberate", "Demon's Due", "Diresight", "Dreams of Laguna", "Embrace the Paradox", "Eureka Moment", "Fallaji Excavation", "Faithful Mending", "Faithless Salvaging",
+            "Foresee", "Frantic Search", "Funeral Rites", "Glimmerburst", "Imperial Oath", "Growth Spiral", "Introduction to Prophecy", "Lessons from Life", "Night's Whisper",
             "Pirate's Prize", "Pointed Discussion", "Pore Over the Pages", "Preordain", "Read the Bones", "Rise of Eagles", "Rise of the Ants", "Risky Research",
             "Romantic Rendezvous", "Sami's Curiosity", "Scour All Possibilities", "Seize the Spoils", "Serum Visions", "Soul Feast",
             "Sovereign's Bite", "Spectral Reserves", "Stern Lesson", "Succumb to Temptation", "Tamiyo's Epiphany",
             "Tendrils of Agony", "Unexpected Windfall", "Vampire's Kiss", "Voyage Home"]);
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$"
-        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<u>untap) up to (?<un>two|three) lands$"
+        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^(?<u>untap) up to (?<un>two|three) lands$"
         + @"|^create (?<q>a|two|three) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
@@ -78,6 +78,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{Group("k")} {caster.Name} {Count(Group("x"))}");
             else if (clause.Groups["u"].Success)
                 events.AddRange(Enumerable.Repeat($"untap {caster.Name}", Count(Group("un"))));
+            else if (clause.Groups["hand"].Success)
+                events.Add($"enter {caster.Name} forest{(clause.Groups["tapped"].Success ? " tapped" : "")}");
             else if (clause.Groups["i"].Success)
                 events.Add($"token {caster.Name} clue");
             else if (clause.Groups["q"].Success)
@@ -126,6 +128,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 using var game = NewGame(seats);
                 var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
+                HoldALand(game, line);
                 if (line.Contains("ntap up to", StringComparison.Ordinal)) TappedLands.Put(game, game.Alice, TappedLands.Count(line));
                 KeepSurveilledCards(game, line);
                 if (line.Contains("arget ")) game.Script(game.Alice).QueueTargets([game.Bob]);
@@ -308,6 +311,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    // The land the line may put onto the battlefield, told apart from every other card here.
+    private static void HoldALand(TestGame game, string line)
+    {
+        if (line.Contains("ay put a land card", StringComparison.Ordinal))
+            game.Script(game.Alice).QueueFromHand(HandCards.Hold(game, game.Alice, "Forest"));
+    }
+
     // A surveilled card is kept on top, so it is told apart from a milled one (CR 701.25a).
     private static void KeepSurveilledCards(TestGame game, string line)
     {
@@ -339,6 +349,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
             if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
+            if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent entered)
+                events.Add($"enter {entered.Controller!.Name} {entered.Name.ToLowerInvariant()}{(entered.IsTapped ? " tapped" : "")}");
             if (e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent { IsToken: true } token)
                 events.Add($"token {token.Controller!.Name} {token.Name.ToLowerInvariant().Replace(" token", "")}");
         });
@@ -354,6 +366,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         // CR 701.26b: more tapped lands than the words take, to choose from as the spell resolves.
         if (Family.LinesOf(name)[0].Text is var text && text.Contains("ntap up to", StringComparison.Ordinal))
             TappedLands.Put(game, game.Alice, TappedLands.Count(text));
+        HoldALand(game, Family.LinesOf(name)[0].Text);
         game.AddMana(game.Alice, Mana);
         KeepSurveilledCards(game, Family.LinesOf(name)[0].Text);
         if (target is not null) game.Script(game.Alice).QueueTargets([target]);
