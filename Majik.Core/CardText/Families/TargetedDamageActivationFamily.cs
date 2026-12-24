@@ -1,9 +1,7 @@
-using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -29,8 +27,6 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
     /// <summary>The partition of a player or opponent, each perhaps with a planeswalker.</summary>
     public const string PlayerPartition = "player";
 
-    private const string Deals = " deals ";
-    private const string To = " damage to ";
     private const string It = "It";
 
     public TargetedDamageActivationFamily() : base(FamilyName, "CR 115.1a", "CR 115.4", "CR 107.3a", "CR 113.7a",
@@ -42,22 +38,13 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
         Partitions = [AnyTargetPartition, PermanentPartition, PlayerPartition],
     };
 
-    private protected override bool Candidate(string line) => line.Contains(To, StringComparison.Ordinal)
-        && line.Contains(Deals, StringComparison.Ordinal) && line.Contains(": ", StringComparison.Ordinal);
+    private protected override bool Candidate(string line) => line.Contains(SourceDamagePhrase.To, StringComparison.Ordinal)
+        && line.Contains(SourceDamagePhrase.Deals, StringComparison.Ordinal) && line.Contains(": ", StringComparison.Ordinal);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)
     {
-        var text = phrase.Text;
-        var at = text.LastIndexOf(To, StringComparison.Ordinal);
-        if (at <= 0) return null;
-        var (head, recipient) = (text[..at], text[(at + To.Length)..]);
-        var split = head.LastIndexOf(Deals, StringComparison.Ordinal);
-        if (split <= 0) return null;
-        var (source, number) = (head[..split], head[(split + Deals.Length)..]);
-        if (AmountOf(number) is not { } amount) return null;
-        var target = TargetedDamageFamily.Recipients.FirstOrDefault(r => r.Phrase == recipient)?.Target
-            ?? grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(recipient, phrase.Card));
-        if (target is null || !IsDamageable(target)) return null;
+        if (SourceDamagePhrase.Read(phrase.Text) is not var (source, amount, recipient)
+            || SourceDamagePhrase.TargetOf(recipient, phrase.Card, grammar, upToOne: false) is not { } target) return null;
         // The sentence's capital is the frame's: the reference is kept as the definition spells it (CR 201.5).
         if (source.StartsWith("This ", StringComparison.Ordinal)) source = SliceInfo.Lower(source);
         return new EffectDef.DealDamage(new Affected.Target(grammar.DeclareTarget(target)), amount) { PrintedSource = source };
@@ -68,38 +55,13 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
         {
             Recipient: Affected.Target chosen, Players: DamagedPlayers.None, Dealer: null, TrampleExcessToController: false,
             PrintedSource: { } source,
-        } damage && AmountWords(damage.Amount) is { } amount
-            ? source + Deals + amount + To + renderer.Target(chosen.Slot).Description
+        } damage
+            ? SourceDamagePhrase.Print(source, damage.Amount, renderer.Target(chosen.Slot).Description)
             : null;
-
-    private static string? AmountWords(QuantityDef amount) =>
-        amount == QuantityDef.AnnouncedX ? FixedDamagePhrase.AnnouncedX
-        : amount is QuantityDef.Fixed { Value: > 0 } number ? DefinitionLiterals.Number(number.Value)
-        : null;
-
-    // A number with no leading zero, or the X.
-    private static QuantityDef? AmountOf(string number) =>
-        number == FixedDamagePhrase.AnnouncedX ? QuantityDef.AnnouncedX
-        : int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0
-            && number == DefinitionLiterals.Number(value) ? QuantityDef.Of(value)
-        : null;
-
-    // One required target that damage can be dealt to (CR 115.4, 120.1): "any target", a player or opponent, or a
-    // battlefield phrase about creatures and planeswalkers.
-    private static bool IsDamageable(TargetSpec target) =>
-        PartitionOfTarget(target) is not PermanentPartition
-        || target is { Min: 1, Max: 1, Rules: { DistinctFromRequest: null, ControlledByRequest: null },
-                Filter: ZoneSelector { Zone: ZoneType.Battlefield } }
-            && (target.Description.Contains("creature", StringComparison.Ordinal)
-                || target.Description.Contains("planeswalker", StringComparison.Ordinal));
-
-    /// <summary>Whether the words may name a player (CR 115.4): "any target", or a player or opponent.</summary>
-    internal static bool MayBeAPlayer(TargetSpec target) => PartitionOfTarget(target) != PermanentPartition;
 
     private static string PartitionOfTarget(TargetSpec target) =>
         target == TargetSpec.AnyTarget() ? AnyTargetPartition
-        : target == TargetSpec.Player() || target == TargetSpec.Opponent() || target == TargetSpec.PlayerOrPlaneswalker()
-            || target == TargetSpec.OpponentOrPlaneswalker() ? PlayerPartition
+        : SourceDamagePhrase.MayBeAPlayer(target) ? PlayerPartition
         : PermanentPartition;
 
     private protected override bool AcceptsCost(CostDef cost) =>
@@ -117,7 +79,7 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
                     Players: DamagedPlayers.None, Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
                 } damage,
             }
-            || !IsDamageable(target)) return false;
+            || !SourceDamagePhrase.IsDamageable(target, upToOne: false)) return false;
         var announced = frame.Costs.Count(c => ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, c));
         return damage.Amount == QuantityDef.AnnouncedX
             ? announced == 1

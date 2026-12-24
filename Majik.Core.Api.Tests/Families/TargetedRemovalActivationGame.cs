@@ -120,6 +120,12 @@ internal static partial class TargetedRemovalActivationGame
         game.SetTurn(you);
         await TargetedRemovalSpellGame.Board(game, twist == Twist.YouAttack ? foe : you, foeTurn || printed.Combat);
         Extras(game, printed.Words);
+        // CR 108.3: the owner and the controller are told apart by one permanent each way.
+        if (printed.Words.EndsWith(" you own", StringComparison.Ordinal))
+        {
+            ControlledNotOwned.Put(game, you, foe, "Hill Giant");
+            ControlledNotOwned.Put(game, foe, you, "Hill Giant");
+        }
         var replaced = twist == Twist.Replaced;
         if (replaced) await ScenarioKit.PutReplacement(game, foe, ScenarioKit.GraveyardReplacement);
         var bin = replaced ? ZoneType.Exile : ZoneType.Graveyard;

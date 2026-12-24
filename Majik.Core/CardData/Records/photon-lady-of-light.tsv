@@ -1,0 +1,5 @@
+card	line	proved by	text
+Photon, Lady of Light	hash	2012e57346e079b8	
+Photon, Lady of Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Hero 3/3
+Photon, Lady of Light	1	family:combat-keyword(flying)	Flying
+Photon, Lady of Light	2	family:triggered(watched-event;Whenever ~ attacks^ exile up to one other target creature you control^ then return that card to the battlefield under its owner's control.)	Whenever Photon attacks, exile up to one other target creature you control, then return that card to the battlefield under its owner's control.

@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.TestSupport;
 using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.WholeCards;
@@ -104,10 +105,16 @@ public static class WholeCards
     public static async Task PlayAtFourSeats(string card)
     {
         using var four = Table.SeatAtLeast(4);
+        using var elsewhere = TestGame.AtLeastSeats(WrittenForTwo(card) ? 2 : 4);
         var games = Table.CountGames();
         await Play(card);
         if (games.Value <= 0) throw new WholeCardFailure($"{card}: no game was opened at four seats.");
     }
+
+    // A partner's game seats commanders of its own, and a counted size is read after an attack that ends a game of two but
+    // not one of four, where the cleanup discard (CR 514.1) changes the count. Their other lines still have four seats.
+    private static bool WrittenForTwo(string card) =>
+        LinesOf(card).Any(line => line.Family?.Name is "partner" or "counted-size");
 
     /// <param name="made">Told of each such card as it is built for a game, before anything is played: a test takes an ability
     /// off a card that has no definition to alter.</param>

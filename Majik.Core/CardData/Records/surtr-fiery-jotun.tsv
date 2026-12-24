@@ -1,0 +1,5 @@
+card	line	proved by	text
+Surtr, Fiery Jötun	hash	05eab6ba2a367349	
+Surtr, Fiery Jötun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Giant God Warrior 5/5
+Surtr, Fiery Jötun	1	family:combat-keyword(trample)	Trample
+Surtr, Fiery Jötun	2	family:triggered(watched-event;Whenever you cast a historic spell^ ~ deals 3 damage to any target.)	Whenever you cast a historic spell, Surtr deals 3 damage to any target.

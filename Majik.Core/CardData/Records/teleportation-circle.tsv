@@ -1,0 +1,4 @@
+card	line	proved by	text
+Teleportation Circle	hash	47d2b8f8775a9664	
+Teleportation Circle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Teleportation Circle	1	family:triggered(watched-event;At the beginning of your end step^ exile up to one target artifact or creature you control^ then return that card to the battlefield under its owner's control.)	At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control.

@@ -94,6 +94,7 @@ Darksteel Ingot
 Dauntless Veteran
 Dead Weight
 Deadly Recluse
+Deadshot Minotaur
 Desert Cerodon
 Desert of the Fervent
 Desert of the Glorified
@@ -133,6 +134,7 @@ Etherium Sculptor
 Expedition Map
 Fanatical Firebrand
 Fangren Hunter
+Felidar Guardian
 Festival Crasher
 Fetid Pools
 Fiery Hellhound
@@ -140,6 +142,7 @@ Fire Elemental
 Firebrand Archer
 Flame Javelin
 Flame Lash
+Flickerwisp
 Flinthoof Boar
 Foot Headquarters
 Foot Soldiers
@@ -328,6 +331,7 @@ Reclamation Sage
 Remote Isle
 Renegade Map
 Restless Anchorage
+Restoration Angel
 Riptide Laboratory
 River Boa
 Ruby Medallion
@@ -417,6 +421,7 @@ Submerged Boneyard
 Sulfurous Mire
 Sulfurous Springs
 Sunken Hollow
+Sunscorched Desert
 Sunset Strikemaster
 Suntail Hawk
 Supreme Phantom
@@ -467,6 +472,7 @@ Vastwood Gorger
 Vault Skirge
 Vault of the Archangel
 Vector, Imperial Capital
+Viashino Pyromancer
 Vizzerdrix
 Volatile Fjord
 Volcanic Hammer

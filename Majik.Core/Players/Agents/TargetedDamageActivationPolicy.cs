@@ -29,7 +29,7 @@ public static class TargetedDamageActivationPolicy
         if (Judged(ability) is not { } judged) return true;
         // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
         var aimed = judged.Frame.Targets[0];
-        if (TargetedDamageActivationFamily.MayBeAPlayer(aimed) && GivenUp(judged.Frame, judged.Ability, judged.Source, game.Self) is null)
+        if (SourceDamagePhrase.MayBeAPlayer(aimed) && GivenUp(judged.Frame, judged.Ability, judged.Source, game.Self) is null)
         {
             object[] opponents = [.. game.AllPlayers.Where(p => !ReferenceEquals(p, game.Self) && !p.HasLost)];
             if (TargetEvaluator.Candidates(aimed, game, new TargetChooser(game.Self, judged.Source), announcement: false, opponents).Count > 0)

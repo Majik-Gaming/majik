@@ -425,7 +425,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public static TheoryData<string> ProductCards() =>
         [.. WholeCards.WholeCards.Cards.Where(card => Family.LinesOf(card).Any(IsOfTheProduct))];
 
-    // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat.
+    // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat. Every game of every
+    // line has the four seats, whoever opens it; WholeCardInAGame plays the same cards whole at two.
     [Theory]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]

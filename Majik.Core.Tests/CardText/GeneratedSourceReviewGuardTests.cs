@@ -178,6 +178,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Creature — Bird", "new DurationDef.Conditional(sourceWords: \"this creature\", conditions: conditions);")]
     [InlineData("Artifact — Vehicle", "new TriggerDef.AttacksSelf(\"this Vehicle\");")]
     [InlineData("Creature — Bird", "new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature\" };")]
+    [InlineData("Creature — Bird", "new EffectDef.DealDamage(who, amount) { PrintedSource = \"it\" };")]
     [InlineData("Enchantment", "new EffectDef.ReturnSelfToOwnersHand(PrintedReference: \"this enchantment\");")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(PrintedReference: \"this creature\", Whose: player, What: filter, OrSelf: true);")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(player, filter, true, true, false, \"this creature\");")]

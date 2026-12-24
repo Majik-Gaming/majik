@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cosi's Ravager	hash	6deae7918836e241	
+Cosi's Ravager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 2/2
+Cosi's Ravager	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may have ~ deal 1 damage to target player or planeswalker.)	Landfall — Whenever a land you control enters, you may have this creature deal 1 damage to target player or planeswalker.

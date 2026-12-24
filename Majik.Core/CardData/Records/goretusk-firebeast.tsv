@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goretusk Firebeast	hash	0fcbea15e95c649e	
+Goretusk Firebeast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental Boar Beast 2/2
+Goretusk Firebeast	1	family:triggered(watched-event;When ~ enters^ it deals 4 damage to target player or planeswalker.)	When this creature enters, it deals 4 damage to target player or planeswalker.
