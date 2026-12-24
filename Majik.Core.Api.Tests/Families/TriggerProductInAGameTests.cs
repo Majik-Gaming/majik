@@ -17,6 +17,10 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class TriggerProductInAGameTests
 {
+    // The events of the source itself, after which "it" is the source (CR 603.2).
+    private static readonly string[] SelfEvents =
+        ["self-entry", "self-death", "self-attack", "self-combat-damage", "self-entry-or-attack", "self-entry-or-death"];
+
     public static TheoryData<string, string, string, string> Pairs()
     {
         var data = new TheoryData<string, string, string, string>();
@@ -43,13 +47,19 @@ public sealed class TriggerProductInAGameTests
                     where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
+        // Neither a death nor "enters or dies" leaves a permanent to change; "it" is read after the source's own event only.
+        string[] noPermanent = ["self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
-            pair.On == "self-death" && changesTheSource.Contains(pair.Then)
+            noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
+            || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack",
             $"{pair.On}: {pair.Words}"));
-        Assert.Equal(TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id)).Sum(then => then.Words.Count),
-            left.Count(pair => changesTheSource.Contains(pair.Then)));
+        Assert.Equal(
+            TriggerEventGame.All.Where(on => noPermanent.Contains(on.Id)).Sum(on => on.Heads.Count)
+                * TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id))
+                .Sum(then => then.Words.Count),
+            left.Count(pair => changesTheSource.Contains(pair.Then) && noPermanent.Contains(pair.On)));
     }
 
     // CR 104.4b: no copy where the new token would be an event of the head again; a self event names no "that creature".
@@ -86,9 +96,10 @@ public sealed class TriggerProductInAGameTests
     public async Task EachEventMakesTheInstructionHappenOnce(string on, string head, string then, string words)
     {
         foreach (var seats in new[] { 2, 4 })
+        for (var half = 0; half < Halves(on); half++)
         {
             using var game = Seats(seats);
-            await Play(game, game.Alice, game.Alice, on, head, then, words);
+            await Play(game, game.Alice, game.Alice, on, head, then, words, half: half);
         }
     }
 
@@ -97,8 +108,11 @@ public sealed class TriggerProductInAGameTests
     [MemberData(nameof(Pairs))]
     public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
     {
-        using var game = Seats(4);
-        await Play(game, game.Alice, game.Bob, on, head, then, words);
+        for (var half = 0; half < Halves(on); half++)
+        {
+            using var game = Seats(4);
+            await Play(game, game.Alice, game.Bob, on, head, then, words, half: half);
+        }
     }
 
     public static TheoryData<string, string, string, string> OptionalPairs()
@@ -115,8 +129,11 @@ public sealed class TriggerProductInAGameTests
     [MemberData(nameof(OptionalPairs))]
     public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
     {
-        using var game = Seats(4);
-        await Play(game, game.Alice, game.Alice, on, head, then, words, accepts: false);
+        for (var half = 0; half < Halves(on); half++)
+        {
+            using var game = Seats(4);
+            await Play(game, game.Alice, game.Alice, on, head, then, words, accepts: false, half: half);
+        }
     }
 
     private sealed class NeedsAPlayer : TriggerInstructionRow
@@ -207,8 +224,10 @@ public sealed class TriggerProductInAGameTests
             : new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
                 carol: new(Deck: ScenarioKit.Library), dave: new(Deck: ScenarioKit.Library));
 
+    private static int Halves(string on) => TriggerEventGame.All.Single(row => row.Id == on).Halves;
+
     private static Task Play(TestGame game, Majik.Core.Players.Player owner, Majik.Core.Players.Player you, string on, string head,
-        string then, string words, bool accepts = true) =>
+        string then, string words, bool accepts = true, int half = 0) =>
         TriggerProductGame.Play(game, owner, you, TriggerEventGame.All.Single(row => row.Id == on), head,
-            TriggerInstructionGame.All.Single(row => row.Id == then), words, accepts);
+            TriggerInstructionGame.All.Single(row => row.Id == then), words, accepts, half);
 }

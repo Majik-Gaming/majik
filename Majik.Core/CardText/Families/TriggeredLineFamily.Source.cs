@@ -129,11 +129,13 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
     }
 
+    private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
+
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {
         TriggerDef.ObjectLeaves t => ObjectLeaves(t, writer),
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
@@ -143,7 +145,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? t is { Whose: TriggerPlayer.You, Goaded: false } ? $"new TriggerDef.ObjectAttacks({attacker})"
                 : $"new TriggerDef.ObjectAttacks({attacker}, TriggerPlayer.{t.Whose}, Goaded: {(t.Goaded ? "true" : "false")})"
             : null,
-        TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})"
+            + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false, SaysWhen: false, NotPutWithThisAbility: false } => "TriggerDef.ObjectEnters.Landfall",

@@ -50,6 +50,8 @@ public abstract partial record TriggerDef : IDefinitionData
 {
     private TriggerDef() { }
 
+    internal const string PutIntoAGraveyard = "is put into a graveyard from the battlefield";
+
     /// <summary>The condition for the ability of <paramref name="source"/> that
     /// <paramref name="builtFor"/> was given; "you" is read off the ability as it triggers
     /// (CR 603.3a), so a stolen or copied source's ability is its controller's.</summary>
@@ -84,7 +86,10 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>"When this [permanent] dies" (CR 603.6c, 603.10a, 700.4).</summary>
     public sealed record DiesSelf(string? PrintedReference = null) : TriggerDef
     {
-        internal override string Words => "dies";
+        /// <summary>The printed form "is put into a graveyard from the battlefield", which is the same event (CR 700.4).</summary>
+        public bool SaysPutIntoAGraveyard { get; init; }
+
+        internal override string Words => SaysPutIntoAGraveyard ? PutIntoAGraveyard : "dies";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Dies;
     }
@@ -189,7 +194,10 @@ public abstract partial record TriggerDef : IDefinitionData
     /// back at the creature as it left (CR 603.6c, 603.10a, 700.4).</summary>
     public sealed record EntersOrDiesSelf(string? PrintedReference = null) : TriggerDef
     {
-        internal override string Words => "enters or dies";
+        /// <summary>The printed form "enters or is put into a graveyard from the battlefield" (CR 700.4).</summary>
+        public bool SaysPutIntoAGraveyard { get; init; }
+
+        internal override string Words => SaysPutIntoAGraveyard ? "enters or " + PutIntoAGraveyard : "enters or dies";
 
         private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Dies);
 
