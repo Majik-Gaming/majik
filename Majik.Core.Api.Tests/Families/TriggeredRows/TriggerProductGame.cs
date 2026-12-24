@@ -83,11 +83,14 @@ internal static class TriggerProductGame
 
     internal static TriggeredAbilityDef Frame(string head, string words)
     {
-        var line = $"{head}, {words}.";
-        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _);
-        Assert.True(frame is not null, "the grammar does not read: " + line);
+        var frame = TryFrame(head, words);
+        Assert.True(frame is not null, $"the grammar does not read: {head}, {words}.");
         return frame!;
     }
+
+    /// <summary>Null where the words are not read after this head: a departure reads only what the product holds.</summary>
+    internal static TriggeredAbilityDef? TryFrame(string head, string words) => Grammar.Engine
+        .ReadAbilitySyntax<TriggeredAbilityDef>($"{head}, {words}.", TriggeredLineFamily.Host("this creature"), out _);
 
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>

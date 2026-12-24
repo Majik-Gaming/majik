@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nebula Dragon	hash	e9b260ab68ccbe8a	
+Nebula Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Creature — Dragon 4/4
+Nebula Dragon	1	family:combat-keyword(flying)	Flying
+Nebula Dragon	2	family:triggered(watched-event;When ~ enters^ it deals 3 damage to any target.)	When this creature enters, it deals 3 damage to any target.

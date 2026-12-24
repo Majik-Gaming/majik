@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akoum Boulderfoot	hash	3af31a154eb8c5df	
+Akoum Boulderfoot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Giant Warrior 4/5
+Akoum Boulderfoot	1	family:triggered(watched-event;When ~ enters^ it deals 1 damage to any target.)	When this creature enters, it deals 1 damage to any target.

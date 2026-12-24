@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hissing Iguanar	hash	b02982a5e4d174f7	
+Hissing Iguanar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard 3/1
+Hissing Iguanar	1	family:triggered(watched-event;Whenever another creature dies^ you may have ~ deal 1 damage to target player or planeswalker.)	Whenever another creature dies, you may have this creature deal 1 damage to target player or planeswalker.

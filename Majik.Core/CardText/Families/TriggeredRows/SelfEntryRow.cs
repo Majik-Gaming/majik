@@ -8,7 +8,8 @@ internal sealed class SelfEntryRow : TriggerEventRow
 {
     internal override string Id => "self-entry";
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
+        | TriggerOffer.AnnouncedX;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EntersSelf;
 }

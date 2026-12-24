@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rage Thrower	hash	f26fc146077e1125	
+Rage Thrower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Human Shaman 4/2
+Rage Thrower	1	family:triggered(watched-event;Whenever another creature dies^ ~ deals 2 damage to target player or planeswalker.)	Whenever another creature dies, this creature deals 2 damage to target player or planeswalker.

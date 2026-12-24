@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fledgling Djinn	hash	c8b7287045318a3d	
+Fledgling Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Djinn 2/2
+Fledgling Djinn	1	family:combat-keyword(flying)	Flying
+Fledgling Djinn	2	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to you.)	At the beginning of your upkeep, this creature deals 1 damage to you.

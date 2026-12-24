@@ -40,7 +40,8 @@ public abstract partial record EffectDef
 
         public DealDamage(DamagedPlayers players, QuantityDef amount)
         {
-            if (players is not (DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer))
+            if (players is not (DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer
+                or DamagedPlayers.You or DamagedPlayers.DefendingPlayer))
                 throw new ArgumentOutOfRangeException(nameof(players));
             Players = players;
             Amount = amount;
@@ -68,6 +69,11 @@ public abstract partial record EffectDef
 
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
+
+        // CR 603.5: "you may" before damage to a target; the target was chosen before.
+        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
+            Recipient is Affected.Target && Amount is QuantityDef.Fixed amount && targets is [var target]
+                ? $"deal {DefinitionLiterals.Number(amount.Value)} damage to {target.Description}" : null;
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 
@@ -148,8 +154,12 @@ public abstract partial record EffectDef
                         damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
                 }
             }
+            // CR 109.5, 508.5: one named player, who is dealt nothing once they have left the game (CR 800.4a).
+            if (Players is DamagedPlayers.You or DamagedPlayers.DefendingPlayer
+                && (Players == DamagedPlayers.You ? context.Controller : context.Resolution.DefendingPlayer) is { HasLost: false } named)
+                damage.Add(new(named, amount, dealer.Card, dealer.Object));
             var excludedPlayer = context.Resolution.TriggeringPlayer;
-            if (Players != DamagedPlayers.None
+            if (Players is DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer
                 && (Players != DamagedPlayers.OpponentsExceptTriggeringPlayer || excludedPlayer is not null))
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);

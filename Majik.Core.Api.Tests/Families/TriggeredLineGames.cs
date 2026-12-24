@@ -58,7 +58,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public TriggeredCreatureToken? Token { get; init; }
 
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
-    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0;
+    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0 || Dealt is not null;
 
     /// <summary>Whether the named permanents are destroyed (CR 701.8a), or exiled (<see cref="Exiles"/>).</summary>
     public bool Destroys { get; init; }
@@ -74,6 +74,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>The damage the source deals to each opponent of the controller (CR 120.3a).</summary>
     public int Damage { get; init; }
+
+    /// <summary>The damage the source deals to one recipient the words name (CR 120.1); an X nothing announced is 0
+    /// (CR 107.3m).</summary>
+    public (int Amount, string To)? Dealt { get; init; }
+
+    [GeneratedRegex(@"^(?<may>you may have )?(?:~|it) deals? (?<n>\d+|X) damage to "
+        + @"(?<to>any target|you|that player|defending player|(?:another |up to one )?target .+)$")]
+    private static partial Regex Dealing();
 
     /// <summary>The predefined tokens the controller creates (CR 111.10).</summary>
     public (string Name, int Count, bool Tapped)? Made { get; init; }
@@ -167,6 +175,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         if (Joined(trigger, effect) is { } joined) return joined;
+        if (Dealing().Match(effect) is { Success: true } dealing)
+            return new(trigger, "", 0, 0, [], null, 0, [])
+            {
+                Dealt = (dealing.Groups["n"].Value == "X" ? 0 : Number(dealing), dealing.Groups["to"].Value),
+                Optional = dealing.Groups["may"].Success,
+            };
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (Destroy().Match(effect) is { Success: true } destroy)
         {
@@ -269,7 +283,8 @@ internal static partial class TriggeredLineGames
         }
     }
 
-    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender);
+    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender,
+        int Marked);
 
     // The line's keywords, and those a changed reading could give instead.
     private static IEnumerable<string> Watched(TriggeredWords words) =>
@@ -280,7 +295,7 @@ internal static partial class TriggeredLineGames
         string.Join(",", Watched(words).Select(k => CombatAbilities.HasKeyword(p, k))),
         words.Counter is { } counter ? p.Counters.Count(counter) : 0,
         string.Join(",", words.Restrictions.Select(r => game.Services.Effects.HasRestriction(p, r))),
-        game.Services.Effects.CanIgnoreDefender(p));
+        game.Services.Effects.CanIgnoreDefender(p), p.MarkedDamage);
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
     private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage);
@@ -417,7 +432,7 @@ internal static partial class TriggeredLineGames
     private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you)
     {
         var subject = words.Subject;
-        if (!IsTargeted(subject)) return null;
+        if (words.Dealt is not null || !IsTargeted(subject)) return null;
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b")
@@ -439,6 +454,7 @@ internal static partial class TriggeredLineGames
     // tell apart, and the candidates offered are compared with the words' pick as the choice is made.
     private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source)
     {
+        if (words.Dealt is not null) AimDamage(game, you, words, source);
         if (targets is null) return;
         if (!words.Destroys)
         {
@@ -497,7 +513,7 @@ internal static partial class TriggeredLineGames
     }
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
-    private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named)
+    private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, bool Lifelink)
     {
         public Dictionary<Permanent, State> States => Snap.States;
     }
@@ -506,10 +522,12 @@ internal static partial class TriggeredLineGames
         IReadOnlyCollection<Permanent> attackers, Board board, Permanent? entrant = null)
     {
         var snap = Capture(game, words);
-        if (words.Token is not null || words.Made is not null) return new(snap, []);
+        // CR 702.15b, 113.7a: the source's lifelink, as it is or last was.
+        var lifelink = CombatAbilities.HasKeyword(source, "Lifelink");
+        if (words.Token is not null || words.Made is not null) return new(snap, [], lifelink);
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
-        if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : []);
+        if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
         // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
         IReadOnlyCollection<Permanent> named =
             words.ChangesAPlayer && !words.Destroys ? []
@@ -518,11 +536,11 @@ internal static partial class TriggeredLineGames
             : IsHost(words.Subject) ? [board.Yours[0]]
             : [.. states.Keys.Where(p => Picks(words.Subject, p, source, you, attackers))];
         // CR 611.2b: "for as long as you control it" never starts once the source is gone.
-        if (words.WhileSource && !states.ContainsKey(source)) return new(snap, []);
+        if (words.WhileSource && !states.ContainsKey(source)) return new(snap, [], lifelink);
         // A source that has died is no permanent to change (CR 400.7); every other line names something on this board.
         if (!words.ChangesAPlayer && (states.ContainsKey(source) || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
-        return new(snap, named);
+        return new(snap, named, lifelink);
     }
 
     /// <summary>
@@ -640,6 +658,7 @@ internal static partial class TriggeredLineGames
         const StepStateType step = StepStateType.PreCombatMain;
         game.SetTurn(you, step);
         var card = CastSpells.Hold(game, you, spell!);
+        Target(game, you, words, null, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
@@ -801,7 +820,8 @@ internal static partial class TriggeredLineGames
     }
 
     // CR 121.1, 119.3: the controller of the ability draws and gains what the words say, and no other seat is touched.
-    private static void CompareSeats(TestGame game, Player you, TriggeredWords words, Snapshot was, Snapshot now, int firings)
+    private static void CompareSeats(TestGame game, Player you, TriggeredWords words, Snapshot was, Snapshot now, int firings,
+        object? struck, int linked)
     {
         var seats = game.Players.ToList();
         for (var i = 0; i < seats.Count; i++)
@@ -811,7 +831,8 @@ internal static partial class TriggeredLineGames
             now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws * firings : 0), $"{label}: cards in hand");
             now[i].Library.Should().Be(was[i].Library - (yours ? words.Draws * firings : 0), $"{label}: cards in library");
             var change = yours ? words.Gains - words.YouLose : -(words.Loses + words.Damage);
-            now[i].Life.Should().Be(was[i].Life + change * firings, $"{label}: life");
+            var dealt = ReferenceEquals(seats[i], struck) ? words.Dealt!.Value.Amount * firings : 0;
+            now[i].Life.Should().Be(was[i].Life + change * firings - dealt + (yours ? linked : 0), $"{label}: life");
         }
     }
 
@@ -821,9 +842,14 @@ internal static partial class TriggeredLineGames
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys) game.Script(you).YesNoAsked.Any().Should().Be(words.Optional, "'you may' is asked and only then");
-        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings);
+        var struck = words.Dealt is { Amount: > 0 } ? StruckBy(game, you, words) : null;
+        // Damage to a permanent that left before the ability resolved is not dealt.
+        if (struck is Permanent gone && !moment.States.ContainsKey(gone)) struck = null;
+        var linked = struck is not null && moment.Lifelink ? words.Dealt!.Value.Amount * firings : 0;
+        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings, struck, linked);
         var seat = game.Players.ToList().IndexOf(you);
-        (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1),
+        var toAnOpponent = struck is Player hit && !ReferenceEquals(hit, you) ? words.Dealt!.Value.Amount * firings : 0;
+        (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1) + toAnOpponent,
             $"damage to each opponent after '{words.Trigger}'");
         if (words.Made is var (name, count, tapped))
         {
@@ -841,6 +867,18 @@ internal static partial class TriggeredLineGames
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)
         {
+            if (ReferenceEquals(permanent, struck))
+            {
+                // CR 120.3, 704.5g, 704.5h: marked on a creature, loyalty off a planeswalker.
+                var total = was.Marked + words.Dealt!.Value.Amount * firings;
+                if (!after.TryGetValue(permanent, out var hurt))
+                    (total >= was.Toughness || permanent.HasType(CardType.Planeswalker)).Should().BeTrue($"{permanent.Name} is gone");
+                else if (permanent.HasType(CardType.Planeswalker))
+                    permanent.Counters.Count(CounterType.Loyalty).Should().Be(Walkers - words.Dealt.Value.Amount * firings);
+                else
+                    hurt.Should().Be(was with { Marked = total }, $"{permanent.Name} is dealt the damage");
+                continue;
+            }
             var named = moment.Named.Contains(permanent);
             var label = $"{permanent.Name} under {permanent.Controller?.Name}, named by '{words.Subject}': {named}";
             if (named && words.Destroys)

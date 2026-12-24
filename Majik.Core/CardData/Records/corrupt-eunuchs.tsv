@@ -1,0 +1,4 @@
+card	line	proved by	text
+Corrupt Eunuchs	hash	792dc6f4a0f6f660	
+Corrupt Eunuchs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Advisor 2/2
+Corrupt Eunuchs	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to target creature.)	When this creature enters, it deals 2 damage to target creature.
