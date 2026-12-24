@@ -1466,7 +1466,7 @@ param($Verb, $Stub, $Hold, $Dir)
 
     # "-t:Test" makes a build a test run.
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'build-target'
-    $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $stubDotnet build -t:Test 2>&1
+    $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $stubDotnet build /t:Test 2>&1
     Assert ((Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'slot-1.lock')) -and
         -not (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'a build with a test target takes a test slot'
 
