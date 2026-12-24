@@ -32,6 +32,7 @@ public sealed class SpellParagraphsInAGameTests
 {
     private const string DrawOne = "Draw a card.";
     private const string DrawX = "Draw X cards.";
+    private const string BurnsEachCreature = "Explosive Getaway deals 4 damage to each creature.";
     private const string Convoke = "Convoke";
     private const string CounterOnTarget = "Put a +1/+1 counter on target creature.";
     private const string DestroyEnchantments = "Destroy all enchantments.";
@@ -75,6 +76,7 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
+        else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
 
@@ -230,7 +232,10 @@ public sealed class SpellParagraphsInAGameTests
             var played = false;
             return new([.. board.Chosen], board.Named,
                 () => !played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected,
-                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal))
+                // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
+                // copier's controller has no creature its words name.
+                TargetsAreTheCasters: ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
+                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction))
             {
                 Then = async () =>
                 {
@@ -305,7 +310,35 @@ public sealed class SpellParagraphsInAGameTests
         return new([target], [.. permanents], () => ((Card)target).Zone == expected || target.IsToken && target.Zone != ZoneType.Battlefield);
     }
 
+    private static bool ReturnsWhatItExiles(string instruction) =>
+        instruction.StartsWith("Exile ", StringComparison.Ordinal) && instruction.Contains(" to the battlefield", StringComparison.Ordinal);
+
     private static int Counters(Permanent permanent) => permanent.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
+
+    // CR 608.2c, 400.7: the creature is exiled before the damage, so it takes none and comes back at the next end step.
+    private static async Task ExilesThenBurns(string name, int seats)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = InHand(game, name);
+        var giants = game.Players.Select(p => (Permanent)game.Place(p, "Hill Giant")).ToList();
+        var saved = giants[^1];
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+
+        (await game.CastAsync(you, spell, saved)).Should().BeTrue($"{name} is cast");
+        await game.ResolveAsync();
+
+        saved.Zone.Should().Be(ZoneType.Exile);
+        giants.Where(g => g != saved).Should().OnlyContain(g => g.Zone == ZoneType.Graveyard);
+
+        await game.BeginStepAsync(StepStateType.End);
+        await game.ResolveAsync();
+
+        saved.Zone.Should().Be(ZoneType.Battlefield);
+        saved.MarkedDamage.Should().Be(0);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
 
     // CR 601.2c, 608.2b: two targeted paragraphs, a creature for each, which may be one creature; one that left is skipped.
     private static async Task PutsACounterForEach(string name, int seats, int gone, bool same)

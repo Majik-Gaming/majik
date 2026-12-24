@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spaceshift	hash	8d6c2ae1cb99fe16	
+Spaceshift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Spaceshift	1	family:spell-instruction(exile-return;exile target artifact or creature%2C then return that card to the battlefield under its owner's control with a +1/+1 counter on it)	Exile target artifact or creature, then return that card to the battlefield under its owner's control with a +1/+1 counter on it.

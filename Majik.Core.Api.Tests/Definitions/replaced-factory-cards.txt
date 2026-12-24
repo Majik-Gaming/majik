@@ -1,4 +1,5 @@
 Abbey Griffin
+Acrobatic Maneuver
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
@@ -56,6 +57,7 @@ Charging Monstrosaur
 Charity Extractor
 Child of Night
 Cloudkin Seer
+Cloudshift
 Copper Myr
 Coral Merfolk
 Craw Wurm
@@ -79,6 +81,7 @@ Dryad Arbor
 Dusk Imp
 Dusk Legion Zealot
 Earth Elemental
+Eerie Interlude
 Eldrazi Devastator
 Electrostatic Field
 Elfhame Palace
@@ -173,6 +176,7 @@ Lightning Strike
 Llanowar Elves
 Llanowar Tribe
 Loam Lion
+Long Road Home
 Mahamoti Djinn
 Mana Cylix
 Manalith
@@ -202,6 +206,7 @@ Open Fire
 Ornithopter
 Ornithopter of Paradise
 Orzhov Guildgate
+Otherworldly Journey
 Palladium Myr
 Pearl Medallion
 Phantom Warrior

@@ -180,10 +180,19 @@ public sealed class CardBuildContextGuardTests
         }
     }
 
+    // CR 304.4, 307.4, 712.14b. A card with an instant or sorcery front face never enters the battlefield.
+    private static IEnumerable<string> EnteringNames => NamedCardFactory.ContextEntryPointNames.Where(name =>
+    {
+        var front = Repo.GetByName(name)!.TypeLine.Split(" // ")[0];
+        return !front.Contains("Instant", StringComparison.Ordinal) && !front.Contains("Sorcery", StringComparison.Ordinal);
+    });
+
+    public static TheoryData<string> EnteringContextNames() => new(EnteringNames);
+
     public static TheoryData<string, ZoneType> ContextNamesByDestination()
     {
         var data = new TheoryData<string, ZoneType>();
-        foreach (var n in NamedCardFactory.ContextEntryPointNames)
+        foreach (var n in EnteringNames)
             foreach (var z in Destinations())
                 data.Add(n, z);
         return data;
@@ -258,7 +267,7 @@ public sealed class CardBuildContextGuardTests
     }
 
     [Theory]
-    [MemberData(nameof(ContextNames))]
+    [MemberData(nameof(EnteringContextNames))]
     public void ControlChange_RedoesTheRegistrations(string name)
     {
         var (game, card, s, owner) = BuiltInLibrary(name);

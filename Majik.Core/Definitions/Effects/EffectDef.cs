@@ -71,6 +71,9 @@ public abstract partial record EffectDef : IDefinitionData
         OpposingAttack,
         /// <summary>Another player's untapped permanent (CR 701.26a).</summary>
         OpposingUntapped,
+        /// <summary>A permanent of the caster's under threat, or one with an ability for entering to use again
+        /// (CR 400.7, 603.6a).</summary>
+        ThreatenedOwnOrEnters,
     }
 
     /// <summary>The need and whom the instruction names, null where it names no one.</summary>

@@ -30,7 +30,8 @@ internal enum TargetPolarity
 /// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses.
 /// </summary>
 internal readonly record struct TargetEffect(
-    TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0)
+    TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
+    bool Reenters = false)
 {
     public static TargetEffect Unknown => default;
 
@@ -75,7 +76,9 @@ internal readonly record struct TargetEffect(
             return result;
         }
         if (effect?.DescribeRecipientChange() is { } read)
-            return read.Who is Affected.Target { Slot: var index } && index == slot ? Of(read) : null;
+            return read.Who is Affected.Target { Slot: var index } && index == slot
+                ? Of(read) with { Reenters = effect is EffectDef.ExileThenReturn }
+                : null;
         return null;
     }
 

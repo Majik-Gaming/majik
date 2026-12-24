@@ -81,6 +81,9 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Tameshi, Reality Architect")]
     [InlineData("Sheltered by Ghosts")]
     [InlineData("Obzedat's Aid")]
+    [InlineData("Flicker")]
+    [InlineData("Flicker of Fate")]
+    [InlineData("Temporal Tribulation")]
     public async Task ASagaPutInByARouteAsksForItsChapter(string route)
     {
         var sagas = Enumerable.Repeat(route is "Matter Reshaper" ? Founding : War, 12).ToArray();
@@ -92,6 +95,8 @@ public sealed class ReadAheadEntryInAGameTests
             "Matter Reshaper" => Table(new Seat(Hand: ["Lightning Bolt"], Battlefield: [route, "Mountain"], Library: sagas, Wastes: 0)),
             "Tameshi, Reality Architect" => Table(new Seat(Battlefield: [route, "Plains", "Plains", "Plains", "Plains"], Graveyard: [Founding])),
             "Obzedat's Aid" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Swamp", .. Mountains], Graveyard: [War])),
+            "Flicker" or "Flicker of Fate" => Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains"])),
+            "Temporal Tribulation" => Table(new Seat(Hand: [route], Battlefield: [War, "Mind Stone", "Island", "Island", "Island"])),
             _ => LiveTable.Create(
                 new Seat(Hand: [route, "Lightning Bolt"], Battlefield: ["Grizzly Bears", "Plains", "Plains", "Mountain"]),
                 new Seat(Battlefield: [War])),
@@ -125,6 +130,12 @@ public sealed class ReadAheadEntryInAGameTests
                 break;
             case "Obzedat's Aid":
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, War).InstanceId);
+                await table.RunAsync(table.InMain(() => Cast(table, route)));
+                break;
+            case "Flicker" or "Flicker of Fate" or "Temporal Tribulation":
+                table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, War).InstanceId);
+                if (route == "Temporal Tribulation")
+                    table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, "Mind Stone").InstanceId);
                 await table.RunAsync(table.InMain(() => Cast(table, route)));
                 break;
             default:

@@ -190,10 +190,24 @@ internal abstract record TriggerProgram
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Madness.Resolve(about, ctx, Cost);
     }
 
-    internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
+    /// <summary>"At the beginning of the next end step, …" (CR 513.1, 603.7b): a step that began before the ability was
+    /// made is not it.</summary>
+    internal abstract record NextEndStepProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
     {
-        protected override StepStateType Step => StepStateType.End;
+        protected sealed override StepStateType Step => StepStateType.End;
+    }
+
+    internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    {
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);
+    }
+
+    /// <summary>The cards one instruction exiled, returned together from exile (CR 603.7c).</summary>
+    internal sealed record NextEndStepReturnProgram(DateTime Created, string Text, Definitions.ReturnedUnder Under, bool Tapped,
+        (Counters.CounterType Type, int Amount)? With) : NextEndStepProgram(Created, Text)
+    {
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            Primitives.ExileAndReturn.ReturnTracked(about, ctx, Under, Tapped, With);
     }
 
     internal sealed record YourNextEndStepStillExiledProgram(DateTime Created, string Text, int DamagePerCard)

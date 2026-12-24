@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flicker	hash	c6c90a3bc74d907d	
+Flicker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Flicker	1	family:spell-instruction(exile-return;exile target nontoken permanent%2C then return it to the battlefield under its owner's control)	Exile target nontoken permanent, then return it to the battlefield under its owner's control.
