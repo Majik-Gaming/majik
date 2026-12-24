@@ -1,4 +1,4 @@
 card	line	proved by	text
 Bitterblossom	hash	4ad0ceebef6b5762	
-Bitterblossom	0	-	{1}{B} Kindred Enchantment — Faerie
-Bitterblossom	1	-	At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.
+Bitterblossom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Kindred Enchantment — Faerie
+Bitterblossom	1	family:triggered(watched-event;At the beginning of your upkeep^ you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.)	At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.

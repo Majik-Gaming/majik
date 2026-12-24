@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cryptic Annelid	hash	c3806abb788f80c0	
+Cryptic Annelid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Worm Beast 1/4
+Cryptic Annelid	1	family:triggered(watched-event;When ~ enters^ scry 1^ then scry 2^ then scry 3.)	When this creature enters, scry 1, then scry 2, then scry 3.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Serum Visions	hash	713bd8a1f8da9f73	
-Serum Visions	0	-	{U} Sorcery
-Serum Visions	1	-	Draw a card. Scry 2.
+Serum Visions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Serum Visions	1	family:ordered-steps-spell(draw a card. Scry 2)	Draw a card. Scry 2.

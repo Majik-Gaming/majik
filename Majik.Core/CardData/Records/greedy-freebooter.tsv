@@ -1,0 +1,4 @@
+card	line	proved by	text
+Greedy Freebooter	hash	4f90e22ac8bc3a35	
+Greedy Freebooter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Pirate 1/1
+Greedy Freebooter	1	family:triggered(watched-event;When ~ dies^ scry 1 and create a Treasure token.)	When this creature dies, scry 1 and create a Treasure token.
