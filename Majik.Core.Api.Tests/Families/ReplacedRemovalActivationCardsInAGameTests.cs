@@ -13,6 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Caustic Caterpillar, Seal of Cleansing, Strip Mine and Goblin Trashmaster on their generated definitions: what
 /// their factories' tests showed beyond the family's per-card games (CR 602.2b, 605.1a, 608.2b, 613.4c).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a target that left stays put and the sacrificed source stays sacrificed (CR 608.2b)")]
 public sealed class ReplacedRemovalActivationCardsInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name)
