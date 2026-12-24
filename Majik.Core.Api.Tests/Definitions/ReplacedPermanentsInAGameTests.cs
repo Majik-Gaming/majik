@@ -160,6 +160,7 @@ public sealed class ReplacedPermanentsInAGameTests
     [InlineData("Drogskol Captain", "Spectral Sailor", 1, 1, 1, 1, "Hexproof", false, "Grizzly Bears")]
     [InlineData("Elvish Champion", "Llanowar Elves", 1, 1, 1, 1, "Forestwalk", true, "Grizzly Bears")]
     [InlineData("Goblin Chieftain", "Mons's Goblin Raiders", 1, 1, 1, 1, "Haste", false, "Grizzly Bears")]
+    [InlineData("Goblin Warchief", "Mons's Goblin Raiders", 1, 1, 0, 0, "Haste", false, "Grizzly Bears")]
     [InlineData("Goblin King", "Mons's Goblin Raiders", 1, 1, 1, 1, "Mountainwalk", true, "Grizzly Bears")]
     [InlineData("Legion Lieutenant", "Child of Night", 2, 1, 1, 1, "", false, "Grizzly Bears")]
     [InlineData("Lord of the Unreal", "Phantom Warrior", 2, 2, 1, 1, "Hexproof", false, "Grizzly Bears")]
@@ -566,6 +567,20 @@ public sealed class ReplacedPermanentsInAGameTests
         (await game.CastAsync(game.Alice, game.Place(game.Alice, spell, ZoneType.Hand))).Should().Be(cast);
     }
 
+    [Fact]
+    public async Task TwoGoblinWarchiefs_TakeTwoGenericMana_AndNoColouredMana()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Goblin Warchief");
+        game.Place(game.Alice, "Goblin Warchief");
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{R}{R}");
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Goblin Trashmaster", ZoneType.Hand))).Should().BeTrue();
+
+        game.Alice.ManaPool.Total.Should().Be(0);
+    }
+
     // ---- Mana ----
 
     private static async Task<bool> Tap(TestGame game, Permanent source, string symbol)
@@ -732,7 +747,7 @@ public sealed class ReplacedPermanentsInAGameTests
     // The refused targets are answered on purpose.
     [ExpectsContainedFault]
     [Fact]
-    public async Task SylvanCaryatid_CannotAttack_AndOnlyItsControllerTargetsIt()
+    public async Task SylvanCaryatid_OnlyItsControllerTargetsIt()
     {
         using var game = new TestGame();
         var caryatid = (Permanent)game.Place(game.Alice, "Sylvan Caryatid");
