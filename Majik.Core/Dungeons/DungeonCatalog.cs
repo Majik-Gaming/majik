@@ -32,7 +32,7 @@ internal static class DungeonCatalog
         Room("Cave Entrance", "Scry 1.", [1, 2], context => ScryAction.RunAsync(context.Controller, 1, context)),
         Room("Goblin Lair", "Create a 1/1 red Goblin creature token.", [3, 4],
             context => TokenFactory.CreateOnBattlefieldAsync(
-                new TokenFactory.TokenSpec("Goblin", 1, 1,
+                new TokenFactory.TokenSpec(1, 1,
                     Subtypes: [CardSubtype.Goblin], Colors: [ManaColor.Red]),
                 context.Controller, context)),
         Room("Mine Tunnels", "Create a Treasure token.", [4, 5], CreateATreasure),
@@ -58,7 +58,7 @@ internal static class DungeonCatalog
             ExileTopTwoToPlayAsync),
         Room("Muiral's Graveyard", "Create two 1/1 black Skeleton creature tokens.", [7],
             context => TokenFactory.CreateOnBattlefieldAsync(
-                new TokenFactory.TokenSpec("Skeleton", 1, 1,
+                new TokenFactory.TokenSpec(1, 1,
                     Subtypes: [CardSubtype.Skeleton], Colors: [ManaColor.Black]),
                 context.Controller, 2, context)),
         Room("Deep Mines", "Scry 3.", [8], context => ScryAction.RunAsync(context.Controller, 3, context)),
@@ -80,9 +80,9 @@ internal static class DungeonCatalog
         Room("Cradle of the Death God",
             "Create The Atropal, a legendary 4/4 black God Horror creature token with deathtouch.", [],
             context => TokenFactory.CreateOnBattlefieldAsync(
-                new TokenFactory.TokenSpec("The Atropal", 4, 4,
+                new TokenFactory.TokenSpec(4, 4,
                     Subtypes: [CardSubtype.God, CardSubtype.Horror], Keywords: ["Deathtouch"],
-                    Colors: [ManaColor.Black], Supertypes: [CardSupertype.Legendary]),
+                    Colors: [ManaColor.Black], Supertypes: [CardSupertype.Legendary], Named: "The Atropal"),
                 context.Controller, context)),
     ]);
 
@@ -105,7 +105,7 @@ internal static class DungeonCatalog
         Room("Archives", "Draw a card.", [8], context => DrawAsync(context, 1)),
         Room("Catacombs", "Create a 4/1 black Skeleton creature token with menace.", [8],
             context => TokenFactory.CreateOnBattlefieldAsync(
-                new TokenFactory.TokenSpec("Skeleton", 4, 1,
+                new TokenFactory.TokenSpec(4, 1,
                     Subtypes: [CardSubtype.Skeleton], Keywords: ["Menace"], Colors: [ManaColor.Black]),
                 context.Controller, context)),
         Room("Throne of the Dead Three",

@@ -36,8 +36,8 @@ public sealed class PredefinedTokenCardsInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, inspector))));
 
         t.Problems.Should().BeEmpty();
-        Tokens(t.Alice, "Clue").Should().Be(1, "investigate creates a Clue token (CR 701.16a)");
-        Tokens(t.Bob, "Clue").Should().Be(0);
+        Tokens(t.Alice, "Clue Token").Should().Be(1, "investigate creates a Clue token (CR 701.16a)");
+        Tokens(t.Bob, "Clue Token").Should().Be(0);
     }
 
     // ── Strike It Rich ──────────────────────────────────────────────────
@@ -62,7 +62,7 @@ public sealed class PredefinedTokenCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         cast.Should().BeTrue("flashback is offered from the graveyard (CR 702.34a)");
-        Tokens(t.Alice, "Treasure").Should().Be(1);
+        Tokens(t.Alice, "Treasure Token").Should().Be(1);
         spell.Zone.Should().Be(ZoneType.Exile, "a flashed back spell is exiled as it leaves the stack (CR 702.34a)");
         Untapped(t.Alice).Should().Be(0, "{2}{R} was paid");
     }
@@ -148,8 +148,8 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         target.Zone.Should().Be(victim == "Darksteel Myr" ? ZoneType.Battlefield : ZoneType.Graveyard,
             "indestructible is not destroyed (CR 702.12b)");
-        Tokens(t.Bob, "Map").Should().Be(2, "its controller creates two Map tokens, destroyed or not");
-        Tokens(t.Alice, "Map").Should().Be(0);
+        Tokens(t.Bob, "Map Token").Should().Be(2, "its controller creates two Map tokens, destroyed or not");
+        Tokens(t.Alice, "Map Token").Should().Be(0);
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         discarded.Zone.Should().Be(ZoneType.Graveyard, "discarding a card is an additional cost (CR 601.2f)");
         t.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
-        Tokens(t.Alice, "Treasure").Should().Be(1);
+        Tokens(t.Alice, "Treasure Token").Should().Be(1);
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
@@ -231,8 +231,8 @@ public sealed class PredefinedTokenCardsInAGameTests
         });
         t.Facade.EventBus.Subscribe<CardMovedEvent>(e =>
         {
-            if (casting && e.ToZone == ZoneType.Battlefield && e.Card is Permanent { IsToken: true, Name: "Treasure" })
-                actions.Add("Treasure");
+            if (casting && e.ToZone == ZoneType.Battlefield && e.Card is Permanent { IsToken: true, Name: "Treasure Token" })
+                actions.Add("Treasure Token");
         });
 
         await t.RunAsync(t.InMain(() =>
@@ -250,12 +250,12 @@ public sealed class PredefinedTokenCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         sawPending.Should().BeTrue();
-        actions.Should().Equal(new[] { "draw", "draw" }.Concat(Enumerable.Repeat("Treasure", doubled ? 4 : 2)),
+        actions.Should().Equal(new[] { "draw", "draw" }.Concat(Enumerable.Repeat("Treasure Token", doubled ? 4 : 2)),
             "the spell follows printed order (CR 608.2c), and Doubling Season replaces token creation (CR 614.16)");
         t.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).Should().OnlyContain(
-            p => p.Name == "Treasure" && p.Owner == t.Alice && p.Controller == t.Alice && !p.IsTapped);
-        Tokens(t.Bob, "Treasure").Should().Be(0);
+            p => p.Name == "Treasure Token" && p.Owner == t.Alice && p.Controller == t.Alice && !p.IsTapped);
+        Tokens(t.Bob, "Treasure Token").Should().Be(0);
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
@@ -280,7 +280,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         countered.Should().BeTrue();
         discarded.Zone.Should().Be(ZoneType.Graveyard);
         t.Alice.Zones.Hand.GetCards().Should().BeEmpty();
-        Tokens(t.Alice, "Treasure").Should().Be(0);
+        Tokens(t.Alice, "Treasure Token").Should().Be(0);
     }
 
     [Theory]
@@ -322,7 +322,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         sacrificed.Zone.Should().Be(ZoneType.Graveyard);
         t.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
-        Tokens(t.Alice, "Treasure").Should().Be(1);
+        Tokens(t.Alice, "Treasure Token").Should().Be(1);
     }
 
     [Fact]
@@ -363,7 +363,7 @@ public sealed class PredefinedTokenCardsInAGameTests
             }), maxTurns: 2);
 
         t.Problems.Should().BeEmpty();
-        Tokens(t.Alice, "Food").Should().Be(1);
+        Tokens(t.Alice, "Food Token").Should().Be(1);
         if (dies)
         {
             target.Zone.Should().Be(ZoneType.Graveyard, "toughness 0 (CR 704.5f)");
@@ -389,8 +389,8 @@ public sealed class PredefinedTokenCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         target.Zone.Should().Be(ZoneType.Graveyard);
-        Tokens(t.Alice, "Food").Should().Be(1);
-        Tokens(t.Bob, "Food").Should().Be(0);
+        Tokens(t.Alice, "Food Token").Should().Be(1);
+        Tokens(t.Bob, "Food Token").Should().Be(0);
     }
 
     [Fact]
@@ -403,7 +403,7 @@ public sealed class PredefinedTokenCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         t.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
-        Tokens(t.Alice, "Clue").Should().Be(1);
+        Tokens(t.Alice, "Clue Token").Should().Be(1);
     }
 
     [Fact]
@@ -419,7 +419,7 @@ public sealed class PredefinedTokenCardsInAGameTests
             () =>
             {
                 crab = t.Facade.GetStateFor(t.Alice.Id)!.Players.SelectMany(p => p.Battlefield.Cards)
-                    .Single(c => c.Name == "Crab");
+                    .Single(c => c.Name == "Crab Token");
                 return null;
             }));
 
@@ -428,8 +428,8 @@ public sealed class PredefinedTokenCardsInAGameTests
         crab.Colors.Should().Equal("Blue");
         crab.Types.Should().Equal("Creature");
         crab.Subtypes.Should().Equal("Crab");
-        Tokens(t.Alice, "Crab").Should().Be(1);
-        Tokens(t.Alice, "Clue").Should().Be(1);
+        Tokens(t.Alice, "Crab Token").Should().Be(1);
+        Tokens(t.Alice, "Clue Token").Should().Be(1);
     }
 
     // ── Gilded Goose ────────────────────────────────────────────────────
@@ -450,7 +450,7 @@ public sealed class PredefinedTokenCardsInAGameTests
             goose.InstanceId, goose.Abilities.OfType<ActivatedAbility>().Single().Id)));
 
         t.Problems.Should().BeEmpty();
-        Tokens(t.Alice, "Food").Should().Be(1);
+        Tokens(t.Alice, "Food Token").Should().Be(1);
         Untapped(t.Alice).Should().Be(0, "{1}{G}, {T}");
         goose.IsTapped.Should().BeTrue();
     }
@@ -479,7 +479,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         pool.Should().Contain("B");
         goose.IsTapped.Should().BeTrue();
-        Tokens(t.Alice, "Food").Should().Be(0, "the Food was sacrificed");
+        Tokens(t.Alice, "Food Token").Should().Be(0, "the Food was sacrificed");
     }
 
     /// <summary>CR 701.21a — which permanent or card pays is the player's
@@ -551,7 +551,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         lackey.Zone.Should().Be(ZoneType.Graveyard);
         t.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
-        Tokens(t.Alice, "Treasure").Should().Be(1);
+        Tokens(t.Alice, "Treasure Token").Should().Be(1);
         Untapped(t.Alice).Should().Be(0, "{2}{R}");
     }
 
@@ -580,7 +580,7 @@ public sealed class PredefinedTokenCardsInAGameTests
             bob: p =>
             {
                 if (asked || !t.AliceTurn || !t.IsMain) return null;
-                var clue = t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().FirstOrDefault(c => c.Name == "Clue");
+                var clue = t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().FirstOrDefault(c => c.Name == "Clue Token");
                 if (clue is null) return null;
                 var ability = clue.Abilities.OfType<ActivatedAbility>().Single();
                 if (p.LegalActions?.ActivatableAbilities?.Any(a => a.PermanentInstanceId == clue.InstanceId) != true) return null;
@@ -608,7 +608,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         t.Bob.LifeTotal.Should().Be(19);
         t.Alice.LifeTotal.Should().Be(20, "only opponents are dealt damage");
-        Tokens(t.Alice, "Blood").Should().Be(1);
+        Tokens(t.Alice, "Blood Token").Should().Be(1);
     }
 
     [Fact]
@@ -633,7 +633,7 @@ public sealed class PredefinedTokenCardsInAGameTests
             }
             if (onEntering == 0)
             {
-                onEntering = Tokens(t.Alice, "Map");
+                onEntering = Tokens(t.Alice, "Map Token");
                 t.Attack.Add(sentinel.InstanceId);
             }
             return null;
@@ -642,7 +642,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         onEntering.Should().Be(1, "it entered");
         t.Bob.LifeTotal.Should().Be(17, "it attacked");
-        Tokens(t.Alice, "Map").Should().Be(2, "a Map for entering and one for attacking");
+        Tokens(t.Alice, "Map Token").Should().Be(2, "a Map for entering and one for attacking");
         sentinel.IsTapped.Should().BeFalse("vigilance: attacking does not tap it (CR 702.20b)");
     }
 
@@ -665,7 +665,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         t.Problems.Should().BeEmpty();
         cabin.Zone.Should().Be(ZoneType.Battlefield);
         cabin.IsTapped.Should().Be(tapped);
-        Tokens(t.Alice, "Food").Should().Be(food);
+        Tokens(t.Alice, "Food Token").Should().Be(food);
     }
 
     // ── the harness ─────────────────────────────────────────────────────

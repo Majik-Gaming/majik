@@ -137,7 +137,7 @@ public class TimelyReinforcementsFactoryTests
         tokens.Should().HaveCount(3, "creates three Soldier tokens");
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Soldier");
+            token.Name.Should().Be("Soldier Token");
             token.IsToken.Should().BeTrue();
             token.BasePower.Should().Be(1);
             token.BaseToughness.Should().Be(1);

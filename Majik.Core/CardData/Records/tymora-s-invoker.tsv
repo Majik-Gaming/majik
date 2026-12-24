@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tymora's Invoker	hash	7b8ec65a4de4f377	
+Tymora's Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Orc Rogue 1/3
+Tymora's Invoker	1	family:simple-activation(draw;Sleight of Hand — {8}: Draw two cards.)	Sleight of Hand — {8}: Draw two cards.

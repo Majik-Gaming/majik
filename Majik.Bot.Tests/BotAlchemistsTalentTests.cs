@@ -40,7 +40,7 @@ public class BotAlchemistsTalentTests
             talent.ClassState!.CurrentLevel.Should().Be(level);
         }
 
-        s.Self.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure").Should().Be(2, "the lands paid");
+        s.Self.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure Token").Should().Be(2, "the lands paid");
         var pass = await bot.ChoosePriorityActionAsync(game.Context(s.Self));
         pass.Should().BeOfType<PriorityAction.PassAction>("there is no level left to gain");
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frantic Search	hash	2f9b54aaf0ba6718	
+Frantic Search	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Frantic Search	1	family:ordered-steps-spell(draw two cards; then discard two cards. Untap up to three lands)	Draw two cards, then discard two cards. Untap up to three lands.

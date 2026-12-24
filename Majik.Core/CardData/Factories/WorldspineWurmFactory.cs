@@ -165,7 +165,6 @@ public static class WorldspineWurmFactory
                 // when a ZoneService is supplied; falls back to a plain N-mint
                 // loop otherwise.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Wurm",
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Wurm },

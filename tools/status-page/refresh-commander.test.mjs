@@ -102,6 +102,8 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
       return ok();
     }
     assert.equal(command, 'pwsh');
+    // The Release build, through the slot wrapper.
+    if (args.includes('dotnet')) return ok();
     fs.writeFileSync(value('-Out'), JSON.stringify(rows));
     return ok();
   };

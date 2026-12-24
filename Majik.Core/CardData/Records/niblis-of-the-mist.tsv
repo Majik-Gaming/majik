@@ -1,0 +1,5 @@
+card	line	proved by	text
+Niblis of the Mist	hash	e13775a3db733b4a	
+Niblis of the Mist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 2/1
+Niblis of the Mist	1	family:combat-keyword(flying)	Flying
+Niblis of the Mist	2	family:triggered(watched-event;When ~ enters^ you may tap target creature.)	When this creature enters, you may tap target creature.

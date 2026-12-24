@@ -1,0 +1,4 @@
+card	line	proved by	text
+Makindi Ox	hash	2ed854044ccd1fa2	
+Makindi Ox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Ox 4/4
+Makindi Ox	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ tap target creature an opponent controls.)	Landfall — Whenever a land you control enters, tap target creature an opponent controls.

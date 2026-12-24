@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scepter of Dominance	hash	423d92a584fd12db	
+Scepter of Dominance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Artifact
+Scepter of Dominance	1	family:simple-activation(tap-target;{W}%2C {T}: Tap target permanent.)	{W}, {T}: Tap target permanent.

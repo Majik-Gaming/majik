@@ -60,7 +60,7 @@ public sealed class GrantedAbilitiesFollowControlTests
         var trigger = bears.Abilities.OfType<TriggeredAbility>().Single();
         await trigger.ResolveAsync(null, null);
 
-        game.Bob.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure");
-        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure");
+        game.Bob.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure Token");
+        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure Token");
     }
 }

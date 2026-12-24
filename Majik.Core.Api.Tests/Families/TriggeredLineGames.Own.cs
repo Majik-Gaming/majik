@@ -8,9 +8,10 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class TriggeredLineGames
 {
     // A slice's own effect judges the seats and what it names; every other permanent is as it was.
-    private static void CompareOwn(TestGame game, Player you, TriggeredEffectGame own, Moment moment, Snap snap, int firings)
+    private static void CompareOwn(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings)
     {
-        own.Check(game, you, moment.Named, moment.Snap.Seats, snap.Seats, firings);
+        var own = words.Own!;
+        own.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
         foreach (var (permanent, was) in moment.States.Where(state => !moment.Named.Contains(state.Key)))
         {
             snap.States.Should().ContainKey(permanent, $"{permanent.Name} is not named");

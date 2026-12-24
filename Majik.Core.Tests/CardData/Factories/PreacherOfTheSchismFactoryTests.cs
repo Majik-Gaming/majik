@@ -125,7 +125,7 @@ public class PreacherOfTheSchismFactoryTests
 
         // Token enters under Preacher's controller (Alice), CR 111.4.
         var token = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .FirstOrDefault(t => t.Name == "Vampire");
+            .FirstOrDefault(t => t.Name == "Vampire Token");
         token.Should().NotBeNull("defending player Bob has the most life");
         token!.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
@@ -145,7 +145,7 @@ public class PreacherOfTheSchismFactoryTests
         Attack(c, TokenTrigger(c), defendingPlayer: _bob, allPlayers: new[] { _alice, _bob });
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Any(t => t.Name == "Vampire").Should().BeFalse(
+            .Any(t => t.Name == "Vampire Token").Should().BeFalse(
                 "defending player Bob does not have the most life");
     }
 

@@ -50,8 +50,8 @@ public sealed class HandBuiltLinesAcrossSeatsInAGameTests
         (await t.CastAsync(t.Alice, spell)).Should().BeTrue();
         await t.ResolveAsync();
         mako.Power.Should().Be(3);
-        On(t.Alice, "Zombie").Should().Be(2);
-        On(t.Alice, "Clue").Should().Be(1);
+        On(t.Alice, "Zombie Token").Should().Be(2);
+        On(t.Alice, "Clue Token").Should().Be(1);
         (a.Zone, b.Zone).Should().Be((Exile, Exile));
         fired.Count.Should().Be(5);
     }

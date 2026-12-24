@@ -136,7 +136,7 @@ public class DoomedTravelerFactoryTests
             "exactly one Spirit token is created when Doomed Traveler dies");
 
         var token = tokens.Single();
-        token.Name.Should().Be("Spirit");
+        token.Name.Should().Be("Spirit Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Spirit).Should().BeTrue();

@@ -135,7 +135,7 @@ public sealed class PredefinedTokenLinesInAGameTests
         {
             // A spell's other line may make a token of its own: "Amass Orcs 2" makes an Army (its family's proof).
             var beside = made.Where(p => !claim.Makes(p, t.Alice)).ToList();
-            beside.Should().OnlyContain(p => row.OracleText!.Contains("Amass", StringComparison.Ordinal) && p.Name.EndsWith("Army", StringComparison.Ordinal),
+            beside.Should().OnlyContain(p => row.OracleText!.Contains("Amass", StringComparison.Ordinal) && p.Name.EndsWith("Army Token", StringComparison.Ordinal),
                 "the only tokens besides these are an Army that another line of the card amasses");
             made.Except(beside).Should().HaveCount(claim.Count).And.OnlyContain(p => claim.Makes(p, t.Alice));
         }

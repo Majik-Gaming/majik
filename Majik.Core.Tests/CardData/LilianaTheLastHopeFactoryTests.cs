@@ -248,7 +248,7 @@ public class LilianaTheLastHopeFactoryTests
 
         var aliceBattlefield = _alice.Zones.Battlefield.GetCards().ToList();
         var zombies = aliceBattlefield.OfType<Creature>()
-            .Where(c => c.Name == "Zombie")
+            .Where(c => c.Name == "Zombie Token")
             .ToList();
         zombies.Should().HaveCount(2);
         zombies.Should().AllSatisfy(z =>
@@ -290,7 +290,7 @@ public class LilianaTheLastHopeFactoryTests
 
         var aliceZombies = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Zombie")
+            .Where(c => c.Name == "Zombie Token")
             .ToList();
         aliceZombies.Should().BeEmpty(
             "the emblem reads 'your end step' — only the controller's end step triggers");

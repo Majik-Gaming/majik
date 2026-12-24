@@ -1,0 +1,6 @@
+card	line	proved by	text
+Beacon Hawk	hash	fb9fb57155c5a68a	
+Beacon Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/1
+Beacon Hawk	1	family:combat-keyword(flying)	Flying
+Beacon Hawk	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may untap target creature.)	Whenever this creature deals combat damage to a player, you may untap target creature.
+Beacon Hawk	3	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

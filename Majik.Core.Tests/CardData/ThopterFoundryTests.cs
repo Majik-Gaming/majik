@@ -84,7 +84,7 @@ public class ThopterFoundryTests
         var foundry = ThopterFoundryFactory.Create(_alice);
 
         // A token artifact does NOT satisfy "Sacrifice a nontoken artifact".
-        var tokenArtifact = new Artifact("Treasure", "", subtypes: new[] { CardSubtype.Treasure })
+        var tokenArtifact = new Artifact("Treasure Token", "", subtypes: new[] { CardSubtype.Treasure })
         {
             Owner = _alice,
             Controller = _alice,
@@ -136,7 +136,7 @@ public class ThopterFoundryTests
         // A 1/1 blue Thopter artifact creature token with flying entered.
         var thopter = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.Name == "Thopter");
+            .Single(c => c.Name == "Thopter Token");
 
         thopter.IsToken.Should().BeTrue();
         thopter.BasePower.Should().Be(1);

@@ -5,7 +5,7 @@ The test projects, the commands, the harness and the rules for tests. The rules 
 ## Commands
 
 ```bash
-dotnet build Majik.sln
+tools/test-slot.sh -- dotnet build Majik.Core.Tests   # the smallest build for what you run; see "Builds"
 tools/test-slot.sh --guards                # every guard and inventory test; CI runs it in legs, locally to diagnose
 tools/test-slot.sh --guards --project Majik.Core.Api.Tests --shard families   # one CI leg
 tools/test-slot.sh --full "why every test must run here" -- dotnet test Majik.sln -m:1
@@ -85,6 +85,31 @@ caller (#5533). The null-stack behavior still carries inherent rules firings and
 
 The target-filter scanner and built-in deck coverage also run under `--guards`. CI gives them dedicated steps to make their detailed output easier to find. `scripts/ci-job-summary.py` reports job timing and slow test classes from CI artifacts.
 
+<a id="builds"></a>
+## Builds
+
+Every local build goes through the wrapper: `tools/test-slot.sh -- dotnet build <project>` (PowerShell: `tools/test-slot.ps1`). `dotnet build`, `publish`, `pack` and `msbuild` take a **build slot** by themselves: a class of their own, 3 on this machine (`MAJIK_TEST_SLOTS_BUILD` or `-Slots` changes it), apart from the three test slots. Without the limit, six builds at once held the CPU at 98% and slowed every build and test beside them (measured 2026-12-24 on 16 logical processors with other agents running: one, two, three and four builds of the engine test project at once took 69, 96, 137 and 224 s: 69, 48, 46 and 56 s for each build, so three is the lowest).
+
+- `--guards`, `tools/full-check.sh`, `tools/catalog.sh`, `tools/rules-map.sh`, `tools/lower-ratchets.sh`, `tools/pr-refresh.sh`, the Commander audit, acceptance and status-refresh scripts and `scripts/banned-api-baseline.py` take it by themselves. In GitHub Actions, and in the bash wrapper off Windows, a build runs directly.
+- A build asked for by a run that holds a test slot starts at once, in that slot. Otherwise a test holder waiting for a build and a build holder waiting for a test would wait for ever.
+- A killed or crashed build frees its slot, as a test run does. A build stops after 30 minutes unless `-Timeout` says otherwise.
+- **A build with nothing to do still waits for a slot**: the wrapper cannot tell without building. When three long builds run, a 6 second one waits until the first of them ends: a minute or two at the measured times, at most the 30 minute limit, and waiters are not served in order. Build once after a change, then use `--no-build`.
+- `dotnet run` and a `dotnet test` without `--no-build` build too, and take no build slot. Build first, then run with `--no-build`.
+
+The smallest build for each purpose (a project builds everything it references):
+
+| You will run | Build |
+| --- | --- |
+| Engine tests | `Majik.Core.Tests` |
+| Facade tests, the catalog, the rules map, card families | `Majik.Core.Api.Tests` |
+| Bot tests, `tools/bot-play.sh` | `Majik.Bot.Tests` (and `Majik.Bot.Tests.Integration` for its tests) |
+| Server contract tests | `Majik.Server.Tests` |
+| `Majik.Console` commands (`replace-factories`, `generate-definitions`, the card export), then `dotnet run --project Majik.Console --no-build -- ...` | `Majik.Console` |
+| `tools/card-guards.sh` | the projects its refusal names |
+| `--guards --project <Name>` | nothing: it builds that project itself |
+
+`Majik.sln` is for what reads every project: `--guards` without `--project`, `tools/lower-ratchets.sh` and `banned-api-baseline.py` (with `--no-incremental`, so the analyzers report every use) and `tools/full-check.sh` when analyzers, a props file or the solution changed. Those keep it.
+
 ## The slot wrapper
 
 Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test-slot.ps1` (PowerShell). The machine can run at most three normal slots at once. `MAJIK_TEST_SLOTS` can lower that ceiling, and `-Slots` can request a lower count for one invocation. The wrapper waits for a free slot. Use the tool's background mode when a run might wait past its foreground timeout.
@@ -153,7 +178,7 @@ pwsh -NoProfile -File tools/test-slot-times.ps1                                 
 pwsh -NoProfile -File tools/test-slot-times.ps1 -From 2026-12-21 -To 2026-12-21    # a range of UTC days, inclusive
 ```
 
-For each category it prints the number of runs, how many never got a slot, were filtered, failed or hit the time limit, and the total, median and 90th percentile of wait and run seconds. The `all but light` line and the share of time spent waiting leave light runs out: they wait for slots of their own.
+For each category it prints the number of runs, how many never got a slot, were filtered, failed or hit the time limit, and the total, median and 90th percentile of wait and run seconds. The `all tests` line and the share of time spent waiting leave light runs and builds (category `build`) out: they wait for slots of their own.
 
 ## Test rules
 

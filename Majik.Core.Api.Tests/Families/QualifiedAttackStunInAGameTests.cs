@@ -223,7 +223,7 @@ public sealed partial class QualifiedAttackStunInAGameTests
         using (game.Game.EnterScope())
         {
             if (witness == "token")
-                TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Dinosaur", 3, 3, Subtypes: [CardSubtype.Dinosaur]),
+                TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(3, 3, Subtypes: [CardSubtype.Dinosaur]),
                     game.Alice, game.Services.Zones);
             else if (witness == "changeling")
                 game.Place(game.Alice, "Universal Automaton");

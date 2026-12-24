@@ -126,6 +126,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?:~|it) deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
+    // CR 111.4, 111.10: of the predefined tokens these lines make, only the Walker states a name.
+    private static string Named(string token) => token == "Walker" ? token : token + " Token";
+
     [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
     private static partial Regex Makes();
 
@@ -147,10 +150,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         foreach (var part in parts)
         {
             var lower = SliceInfo.Lower(part);
-            if (lower == "investigate") { words = words with { Made = ("Clue", 1, false) }; continue; }
+            if (lower == "investigate") { words = words with { Made = ("Clue Token", 1, false) }; continue; }
             if (Makes().Match(lower) is { Success: true } made)
             {
-                words = words with { Made = (made.Groups["name"].Value, made.Groups["n"].Value == "a" ? 1 : 2,
+                words = words with { Made = (Named(made.Groups["name"].Value), made.Groups["n"].Value == "a" ? 1 : 2,
                     made.Groups["tapped"].Success) };
                 continue;
             }
@@ -319,9 +322,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (Deals().Match(effect) is { Success: true } deals)
             return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
         if (effect == "investigate")
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue", 1, false) };
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false) };
         if (Makes().Match(effect) is { Success: true } made)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (made.Groups["name"].Value,
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (Named(made.Groups["name"].Value),
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
@@ -546,7 +549,7 @@ internal static partial class TriggeredLineGames
             || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null)
+        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is TapEffectGame)
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
@@ -568,7 +571,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         if (targets is null) return;
-        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null)
+        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not TapEffectGame)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -690,6 +693,7 @@ internal static partial class TriggeredLineGames
         // A source that has died is no permanent to change (CR 400.7); every other line names something on this board.
         if (!words.ChangesAPlayer && (states.ContainsKey(source) || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
+        words.Own?.Prepare(game, words, named);
         return new(snap, named, lifelink);
     }
 
@@ -1005,7 +1009,6 @@ internal static partial class TriggeredLineGames
 
     private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
-        if (words.Own is { } own) { CompareOwn(game, you, own, moment, snap, firings); return; }
         var after = snap.States;
         if (words.Chooses > 0)
         {
@@ -1014,6 +1017,7 @@ internal static partial class TriggeredLineGames
             moment = moment with { Named = [.. picked] };
         }
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
+        if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings); return; }
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");

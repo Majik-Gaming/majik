@@ -154,7 +154,6 @@ public static class EldraziSkyspawnerFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Eldrazi Scion",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Eldrazi, CardSubtype.Scion },

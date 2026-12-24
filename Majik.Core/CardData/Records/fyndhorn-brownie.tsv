@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fyndhorn Brownie	hash	4e7fd8c0238631c5	
+Fyndhorn Brownie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ouphe 1/1
+Fyndhorn Brownie	1	family:simple-activation(untap-target;{2}{G}%2C {T}: Untap target creature.)	{2}{G}, {T}: Untap target creature.

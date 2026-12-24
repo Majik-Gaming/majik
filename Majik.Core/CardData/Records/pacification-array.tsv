@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pacification Array	hash	97d32500382cde91	
+Pacification Array	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Pacification Array	1	family:simple-activation(tap-target;{2}%2C {T}: Tap target artifact or creature.)	{2}, {T}: Tap target artifact or creature.

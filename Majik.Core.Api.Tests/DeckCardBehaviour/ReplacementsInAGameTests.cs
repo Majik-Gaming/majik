@@ -395,7 +395,7 @@ public sealed class ReplacementsInAGameTests
         var fodder = t.In(t.Alice, ZoneType.Hand, "Dragon Fodder");
         await t.RunAsync(t.InMain(() => LiveTable.Cast(fodder)));
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Goblin")).Should().Be(4,
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Goblin Token")).Should().Be(4,
             "Parallel Lives: twice that many tokens");
     }
 
@@ -524,7 +524,7 @@ public sealed class ReplacementsInAGameTests
         var ability = ((Permanent)mirrex).EffectiveAbilities.OfType<IActivatedAbility>().First(a => a is not IManaAbility);
         await t.RunAsync(t.InMain(() => new ActivateAbilityCommand(mirrex.InstanceId, ability.Id)), maxTurns: 1);
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Phyrexian Mite")
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Phyrexian Mite Token")
             .Should().Be(2, "Parallel Lives doubles the one Mite");
     }
 

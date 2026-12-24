@@ -465,7 +465,7 @@ public partial class FactorySpellsInAGameTests
         await Play(t, alice, bob, 9, 0, new Step(true, "Crashing Footfalls", () => true) { OptionKind = "Suspend" });
 
         countersWhenExiled.Should().Be(4);
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Rhino").Should().Be(2, "it was cast and made two Rhinos");
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Rhino Token").Should().Be(2, "it was cast and made two Rhinos");
     }
 
     // ---- targeting, timing, protection ----

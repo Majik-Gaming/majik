@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zephyr Winder	hash	29f8d4583ca78149	
+Zephyr Winder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elemental 2/1
+Zephyr Winder	1	family:combat-keyword(flying)	Flying
+Zephyr Winder	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ untap up to one target creature.)	Whenever this creature deals combat damage to a player, untap up to one target creature.

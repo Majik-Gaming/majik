@@ -266,7 +266,6 @@ public static class WickTheWhorledMindFactory
     public static Creature CreateSnailToken(Player controller, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Snail",
             Power: SnailTokenPower,
             Toughness: SnailTokenToughness,
             Subtypes: new[] { CardSubtype.Snail },

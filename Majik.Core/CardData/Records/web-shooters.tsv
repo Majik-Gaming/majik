@@ -1,0 +1,5 @@
+card	line	proved by	text
+Web-Shooters	hash	d018cdab130a2f66	
+Web-Shooters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Web-Shooters	1	family:static-grant(Equipped creature;+1/+1;reach;Whenever this creature attacks%2C tap target creature an opponent controls.)	Equipped creature gets +1/+1 and has reach and "Whenever this creature attacks, tap target creature an opponent controls."
+Web-Shooters	2	family:equip({2})	Equip {2}

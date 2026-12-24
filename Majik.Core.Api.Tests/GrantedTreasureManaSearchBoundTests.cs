@@ -40,7 +40,7 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
                 using var game = await Board(grantor, glitters, lands, treasures);
                 var payer = game.Alice;
                 var sources = payer.Zones.Battlefield.GetCards()
-                    .Where(card => card.Name is "Forest" or "Treasure" or "Whisperer of the Wilds").ToList();
+                    .Where(card => card.Name is "Forest" or "Treasure Token" or "Whisperer of the Wilds").ToList();
                 var maximum = lands + (grantor == "none" ? 1 : 2) * treasures + (glitters ? 2 : 0);
                 var context = PaymentContext.For(payer);
 
@@ -141,7 +141,7 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
                     + $"{(GC.GetAllocatedBytesForCurrentThread() - before) >> 20} MB");
 
                 Assert.True(states <= 128 * lands, $"Visited {states} states on {lands} lands and {treasures} Treasures.");
-                Assert.Equal(treasures, sources!.Count(card => card.Name == "Treasure"));
+                Assert.Equal(treasures, sources!.Count(card => card.Name == "Treasure Token"));
 
                 // The sources chosen pay: the payment a bot then makes names each one.
                 if (treasures != 7) continue;
@@ -166,7 +166,7 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
                 using var game = await Board(grantor, glitters, lands, treasures);
                 if (filter) game.Place(game.Alice, "Boros Signet");
                 var sources = game.Alice.Zones.Battlefield.GetCards()
-                    .Where(card => card.Name is "Forest" or "Treasure" or "Whisperer of the Wilds" or "Boros Signet").ToList();
+                    .Where(card => card.Name is "Forest" or "Treasure Token" or "Whisperer of the Wilds" or "Boros Signet").ToList();
                 var maximum = lands + 2 * treasures + (glitters ? 2 : 0) + (filter ? 1 : 0);
 
                 // All of it, one less, and about half the Treasures' second mana.
@@ -225,7 +225,7 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
         var talent = (Permanent)await game.EnterAsync(game.Alice, "Alchemist's Talent");
         await game.ResolveAsync();
         foreach (var token in game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
-                     .Where(card => card.Name == "Treasure").ToArray())
+                     .Where(card => card.Name == "Treasure Token").ToArray())
             game.Leave(token, ZoneType.Graveyard);
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "1R");

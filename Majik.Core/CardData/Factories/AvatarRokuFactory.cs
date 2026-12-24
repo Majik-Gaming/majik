@@ -176,7 +176,6 @@ public static class AvatarRokuFactory
                 var controller = rc.You(card);
                 var dragon = TokenFactory.CreateOnBattlefield(
                     new TokenFactory.TokenSpec(
-                        Name: "Dragon",
                         Power: 4,
                         Toughness: 4,
                         Subtypes: new[] { CardSubtype.Dragon },

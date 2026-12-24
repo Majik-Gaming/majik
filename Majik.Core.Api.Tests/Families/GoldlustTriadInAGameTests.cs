@@ -87,7 +87,7 @@ public sealed class GoldlustTriadInAGameTests
         Assert.Equal(treasureCount, tokens.Length);
         Assert.All(tokens, token =>
         {
-            Assert.Equal("Treasure", token.Name);
+            Assert.Equal("Treasure Token", token.Name);
             Assert.False(token.IsTapped);
             Assert.Same(attacker, token.Owner);
             Assert.Same(attacker, token.Controller);

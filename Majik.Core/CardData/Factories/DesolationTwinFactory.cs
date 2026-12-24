@@ -65,7 +65,7 @@ public static class DesolationTwinFactory
 
     /// <summary>The minted token's name, power, and toughness — a 10/10
     /// colorless Eldrazi (CR 111.4).</summary>
-    public const string TokenName = "Eldrazi";
+    public const string TokenName = "Eldrazi Token";
     public const int TokenPower = 10;
     public const int TokenToughness = 10;
 
@@ -138,7 +138,6 @@ public static class DesolationTwinFactory
                 // (CR 111.4) rather than inferring from a non-existent mana
                 // cost.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: TokenName,
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Eldrazi },

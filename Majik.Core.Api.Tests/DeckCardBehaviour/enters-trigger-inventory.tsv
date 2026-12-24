@@ -22,6 +22,7 @@ Boggart Harbinger	no-effect
 Bone Pit Brute	no-effect
 Borrowed Time	duration
 Brain Maggot	duration
+Breaching Hippocamp	no-effect
 Brightglass Gearhulk	no-effect
 Bringer of the Last Gift	no-effect
 Bruse Tarl, Boorish Herder	no-effect
@@ -31,9 +32,12 @@ Captain America's Motorcycle	no-effect
 Cast Out	duration
 Cavalry Drillmaster	no-effect
 Charming Prince	no-effect
+Chrome Prowler	no-effect
 Civic Stalwart	no-effect
+Cloud of Faeries	no-effect
 Cogwork Wrestler	no-effect
 Conclave Tribunal	duration
+Corridor Monitor	no-effect
 Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
 Cryptic Annelid	no-effect
@@ -79,14 +83,19 @@ Goblin Ringleader	no-effect
 Goblin Shortcutter	no-effect
 Grave Scrabbler	unmeasured
 Gray Merchant of Asphodel	lost
+Great Whale	no-effect
 Guardian of Pilgrims	no-effect
 Haazda Officer	no-effect
 Halo Hunter	unmeasured
 Harbinger of the Tides	no-effect
+Harrier Strix	no-effect
+Heavy Infantry	no-effect
 Heliod's Pilgrim	no-effect
 Hellkite Courser	no-effect
 Herald of the Fair	no-effect
+High-Speed Hoverbike	no-effect
 Hostile Investigator	differs
+Hyrax Tower Scout	no-effect
 Imperial Aerosaur	no-effect
 Inspiring Captain	no-effect
 Intrepid Provisioner	unmeasured
@@ -97,6 +106,7 @@ Keldon Marauders	differs
 Kessig Malcontents	lost
 Kinsbaile Skirmisher	no-effect
 Kitesail Freebooter	duration
+Kitsune Dawnblade	no-effect
 Knight of Autumn	no-effect
 Knight of the White Orchid	no-effect
 Kor Outfitter	no-effect
@@ -106,6 +116,7 @@ Kutzil's Flanker	no-effect
 Kyodai, Soul of Kamigawa	no-effect
 Lava Zombie	unmeasured
 Leonin Armorguard	no-effect
+Leonin Snarecaster	no-effect
 Leyline Binding	duration
 Lotusguard Disciple	no-effect
 Loxodon Sergeant	no-effect
@@ -120,10 +131,14 @@ Muck Drubb	unmeasured
 Munitions Expert	no-effect
 Murasa Sproutling	unmeasured
 Mystic Snake	unmeasured
+Network Disruptor	no-effect
 Neurok Invisimancer	no-effect
+Niblis of the Mist	no-effect
 Nightshade Assassin	no-effect
 Opportunistic Dragon	lost
+Palinchron	no-effect
 Patagia Tiger	unmeasured
+Peregrine Drake	no-effect
 Pestermite	no-effect
 Phyrexian Driver	no-effect
 Plague Belcher	differs
@@ -153,7 +168,9 @@ Skyline Despot	no-effect
 Slayer of the Wicked	unmeasured
 Snapcaster Mage	no-effect
 Solitary Sanctuary	differs
+Somnomancer	no-effect
 Sower of Temptation	no-effect
+Sparring Mummy	no-effect
 Spell Queller	unmeasured
 Spellstutter Sprite	unmeasured
 Spider-Man, Hometown Hero	no-effect
@@ -188,6 +205,7 @@ Trinket Mage	no-effect
 Unstoppable Ogre	no-effect
 Vengeful Ancestor	no-effect
 Verix Bladewing	unmeasured
+Vexing Drone	no-effect
 Viashino Firstblade	no-effect
 Voldaren Duelist	no-effect
 Voltaic Brawler	no-effect

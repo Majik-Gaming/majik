@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nebelgast Herald	hash	d211e335fc1f6ff6	
+Nebelgast Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 2/1
+Nebelgast Herald	1	family:flash(this)	Flash
+Nebelgast Herald	2	family:combat-keyword(flying)	Flying
+Nebelgast Herald	3	family:triggered(watched-event;Whenever ~ or another Spirit you control enters^ tap target creature an opponent controls.)	Whenever this creature or another Spirit you control enters, tap target creature an opponent controls.

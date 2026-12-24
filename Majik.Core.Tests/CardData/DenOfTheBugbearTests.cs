@@ -175,7 +175,7 @@ public class DenOfTheBugbearTests
         var token = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
             .Single(c => c.IsToken);
-        token.Name.Should().Be("Goblin");
+        token.Name.Should().Be("Goblin Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Goblin).Should().BeTrue(

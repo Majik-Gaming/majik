@@ -257,7 +257,7 @@ public sealed class AttackEventQualificationInAGameTests
         Assert.Equal(pays, usher.IsTapped);
         Assert.Equal(pays, bears.IsTapped);
         Assert.Equal(pays ? 2 : 0, game.Services.TurnState.CreaturesDeclaredAsAttackersBy(game.Alice));
-        Assert.Equal(pays ? 1 : 0, game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Human Warrior"));
+        Assert.Equal(pays ? 1 : 0, game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Human Warrior Token"));
     }
 
     private static CombatPlan TwoAttackers(TestGame game, Permanent attacker, Permanent other, bool attackerLast)

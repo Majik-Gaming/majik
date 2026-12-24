@@ -1,0 +1,5 @@
+card	line	proved by	text
+War Machine, James Rhodes	hash	bcfdbf05007317cb	
+War Machine, James Rhodes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W/U} Legendary Artifact Creature — Human Hero 3/2
+War Machine, James Rhodes	1	family:combat-keyword(flying)	Flying
+War Machine, James Rhodes	2	family:triggered(watched-event;Whenever ~ attacks^ tap up to one target creature.)	Whenever War Machine attacks, tap up to one target creature.

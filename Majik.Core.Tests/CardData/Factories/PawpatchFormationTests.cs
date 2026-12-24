@@ -180,7 +180,7 @@ public class PawpatchFormationTests : IDisposable
 
         // CR 111 — created exactly one Food artifact token.
         var food = _alice.Zones.Battlefield.GetCards().OfType<Artifact>()
-            .Where(a => a.Name == "Food").ToList();
+            .Where(a => a.Name == "Food Token").ToList();
         food.Should().ContainSingle(because: "mode 2 creates one Food token");
         food[0].IsToken.Should().BeTrue();
         food[0].HasSubtype(CardSubtype.Food).Should().BeTrue();

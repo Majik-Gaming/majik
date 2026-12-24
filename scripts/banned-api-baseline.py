@@ -91,8 +91,12 @@ def update(allow_growth):
         if os.path.exists(report):
             os.remove(report)
 
+    # A developer's Windows PC gives builds slots (tools/test-slot.ps1).
+    slot = []
+    if os.name == "nt" and os.environ.get("GITHUB_ACTIONS") != "true":
+        slot = ["pwsh", "-NoProfile", "-File", os.path.join(ROOT, "tools", "test-slot.ps1"), "--"]
     subprocess.run(
-        ["dotnet", "build", os.path.join(ROOT, "Majik.sln"),
+        slot + ["dotnet", "build", os.path.join(ROOT, "Majik.sln"),
          "--no-incremental", "-p:BannedApiReport=true", "-p:TreatWarningsAsErrors=false",
          "--verbosity", "quiet", "-clp:ErrorsOnly"],
         check=True)

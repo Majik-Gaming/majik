@@ -28,7 +28,7 @@ public sealed class AjaniNacatlPariahInAGameTests
 {
     private const string Ajani = "Ajani, Nacatl Pariah";
     private const string Avenger = "Ajani, Nacatl Avenger";
-    private const string Token = "Cat Warrior";
+    private const string Token = "Cat Warrior Token";
     private const string Bolt = "Lightning Bolt";
     private const string Swiftspear = "Monastery Swiftspear";
 

@@ -181,7 +181,7 @@ public sealed class RemovedPermanentSearchTests
 
         await UseOn(game, "Volatile Fault", Cards["Volatile Fault"], game.Place(game.Bob, "Underground Mortuary"));
 
-        game.Alice.Zones.Battlefield.GetCards().Select(c => c.Name).Should().Equal("Treasure");
+        game.Alice.Zones.Battlefield.GetCards().Select(c => c.Name).Should().Equal("Treasure Token");
     }
 
     [Fact]

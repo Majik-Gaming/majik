@@ -145,7 +145,7 @@ public sealed partial class FactorySpellsInAGameTests
             new Step(true, "Crashing Footfalls", () => true) { OptionKind = "Suspend" });
 
         t.Cast.Should().Contain("Crashing Footfalls");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.HasType(CardType.Creature) && c.Name.Contains("Rhino"))
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.HasType(CardType.Creature) && c.Name.Contains("Rhino Token"))
             .Should().Be(2, "Crashing Footfalls creates two 4/4 Rhino tokens with trample");
     }
 

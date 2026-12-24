@@ -63,7 +63,7 @@ public static class GenerousGiftFactory
     public const string PrintedManaCost = "{2}{W}";
 
     private static readonly TokenFactory.TokenSpec ElephantTokenSpec =
-        new(Name: "Elephant", Power: 3, Toughness: 3,
+        new(Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Elephant },
             // CR 105 / CR 111.4 — printed "3/3 green Elephant creature token".
             Colors: new[] { Majik.Core.ValueObjects.ManaColor.Green });

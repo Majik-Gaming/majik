@@ -129,7 +129,6 @@ public static class PreacherOfTheSchismFactory
                     // CR 111 — 1/1 white Vampire creature token with lifelink.
                     TokenFactory.CreateOnBattlefield(
                         new TokenFactory.TokenSpec(
-                            Name: "Vampire",
                             Power: 1,
                             Toughness: 1,
                             Subtypes: new[] { CardSubtype.Vampire },

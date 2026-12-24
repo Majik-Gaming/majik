@@ -1,0 +1,4 @@
+card	line	proved by	text
+Juniper Order Druid	hash	d0c9b1c94a5a9327	
+Juniper Order Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Cleric Druid 1/1
+Juniper Order Druid	1	family:simple-activation(untap-target;{T}: Untap target land.)	{T}: Untap target land.

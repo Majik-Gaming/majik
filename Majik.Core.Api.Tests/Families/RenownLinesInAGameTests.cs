@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -34,17 +35,20 @@ public sealed partial class RenownLinesInAGameTests
     private static readonly string[] Admissions =
     [
         "Akroan Sergeant", "Citadel Castellan", "Firefiend Elemental", Knight, "Pharika's Disciple",
-        "Rhox Maulers", "Stalwart Aven", "Topan Freeblade", "Undercity Troll", "War Oracle",
+        "Rhox Maulers", "Stalwart Aven", "Topan Freeblade", "Undercity Troll", "War Oracle", "Kytheon's Irregulars",
     ];
 
     private static readonly string[] StillRefused =
     [
         "Acolyte of the Inferno", "Constable of the Realm", "Consul's Lieutenant", "Goblin Glory Chaser",
-        "Honored Hierarch", "Kytheon's Irregulars", "Outland Colossus", "Relic Seeker",
+        "Honored Hierarch", "Outland Colossus", "Relic Seeker",
         "Scab-Clan Berserker", "Valeron Wardens",
     ];
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        HitsPlayer(name, int.Parse(Family.LinesOf(name).Single().Text.AsSpan("Renown ".Length), CultureInfo.InvariantCulture)));
 
     [Theory]
     [MemberData(nameof(Cards))]

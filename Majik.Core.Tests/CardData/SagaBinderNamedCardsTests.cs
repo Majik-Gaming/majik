@@ -47,8 +47,8 @@ public class SagaBinderNamedCardsTests
             .ToList();
         tokens.Should().HaveCount(1);
         // Scryfall-confirmed: chapter I creates a 2/2 red Goblin Shaman token
-        // (both subtypes). "Goblin Shaman" is the token name.
-        tokens[0].Name.Should().Be("Goblin Shaman");
+        // (both subtypes). "Goblin Shaman Token" is the token name.
+        tokens[0].Name.Should().Be("Goblin Shaman Token");
         tokens[0].Power.Should().Be(2);
         tokens[0].Toughness.Should().Be(2);
         tokens[0].HasSubtype(CardSubtype.Goblin).Should().BeTrue();
@@ -186,7 +186,7 @@ public class SagaBinderNamedCardsTests
 
         saga.SagaState!.PutLoreAndResolve();
         owner.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Any(c => c.IsToken && c.Name == "Goblin Shaman")
+            .Any(c => c.IsToken && c.Name == "Goblin Shaman Token")
             .Should().BeTrue("chapter I token is a Goblin Shaman (Scryfall-confirmed)");
     }
 }

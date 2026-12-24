@@ -97,7 +97,7 @@ public class WildwoodMentorFactoryTests
 
         // A token entering under Alice's control.
         TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Squirrel", 1, 1, new[] { CardSubtype.Squirrel },
+            new TokenFactory.TokenSpec(1, 1, new[] { CardSubtype.Squirrel },
                 Colors: new[] { ManaColor.Green }),
             _alice, zones);
 
@@ -142,7 +142,7 @@ public class WildwoodMentorFactoryTests
 
         // A token entering under the OPPONENT's control does NOT trigger.
         TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Goblin", 1, 1, Colors: new[] { ManaColor.Red }),
+            new TokenFactory.TokenSpec(1, 1, Colors: new[] { ManaColor.Red }, Named: "Goblin"),
             _bob, zones);
 
         triggers.PendingCount.Should().Be(0,

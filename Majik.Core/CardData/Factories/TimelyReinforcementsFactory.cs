@@ -161,7 +161,6 @@ public static class TimelyReinforcementsFactory
                     if (ControlsFewerCreaturesThanAnOpponent(caster, opponents))
                     {
                         var spec = new TokenFactory.TokenSpec(
-                            Name: "Soldier",
                             Power: TokenPower,
                             Toughness: TokenToughness,
                             Subtypes: new[] { CardSubtype.Soldier },

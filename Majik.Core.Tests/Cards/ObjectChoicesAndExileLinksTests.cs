@@ -216,8 +216,8 @@ public sealed class ObjectChoicesAndExileLinksTests
 
         await Leaves(skyclave);
 
-        Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Illusion");
-        Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Illusion");
+        Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Illusion Token");
+        Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Illusion Token");
     }
 
     [Fact]

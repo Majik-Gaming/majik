@@ -110,7 +110,7 @@ public sealed class ManaPaymentExchangeableTokenTests
         var (sources, counted) = Choose(byIdentity: true);
         var (before, each) = Choose(byIdentity: false);
         sources.Should().NotBeNull();
-        sources!.Count(card => card.Name == "Treasure").Should().Be(before!.Count(card => card.Name == "Treasure"));
+        sources!.Count(card => card.Name == "Treasure Token").Should().Be(before!.Count(card => card.Name == "Treasure Token"));
         // Fewer outputs leave less to gain: 71 states against 210.
         counted.Should().BeLessThan(everyOutput ? each / 4 : each / 2);
 
@@ -152,7 +152,7 @@ public sealed class ManaPaymentExchangeableTokenTests
     private static ICard[] Sources(TestGame game) => Sources(game.Alice);
 
     private static ICard[] Sources(Majik.Core.Players.Player payer) => payer.Zones.Battlefield.GetCards()
-        .Where(card => card.Name is "Whisperer of the Wilds" or "Forest" or "Treasure").ToArray();
+        .Where(card => card.Name is "Whisperer of the Wilds" or "Forest" or "Treasure Token").ToArray();
 
     public static TheoryData<string> Marks => new()
     {

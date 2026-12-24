@@ -113,7 +113,7 @@ public static class HangarbackWalkerFactory
     public const string ActivatedManaCost = "{1}";
     public const int ThopterPower = 1;
     public const int ThopterToughness = 1;
-    public const string ThopterTokenName = "Thopter";
+    public const string ThopterTokenName = "Thopter Token";
 
     /// <summary>
     /// Construct Hangarback Walker with no live wiring. ETB + dies
@@ -218,7 +218,6 @@ public static class HangarbackWalkerFactory
                 for (var i = 0; i < n; i++)
                 {
                     var spec = new TokenFactory.TokenSpec(
-                        Name: ThopterTokenName,
                         Power: ThopterPower,
                         Toughness: ThopterToughness,
                         Subtypes: new[] { CardSubtype.Thopter },
