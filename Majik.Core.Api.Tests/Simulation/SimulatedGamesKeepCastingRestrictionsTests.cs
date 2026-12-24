@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -112,7 +113,7 @@ public sealed class SimulatedGamesKeepCastingRestrictionsTests
 
         public static IPlayerAgent Make(Action<Majik.Core.Game.GameContext>? onPriority)
         {
-            var proxy = Create<IPlayerAgent, AsksOnce>();
+            var proxy = SeatProxies.Over<AsksOnce>(null);
             ((AsksOnce)(object)proxy)._onPriority = onPriority;
             return proxy;
         }

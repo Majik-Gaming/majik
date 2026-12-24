@@ -551,7 +551,7 @@ public sealed class AlchemistsTalentInAGameTests
 
         public static IPlayerAgent For(IPlayerAgent inner, Action onOrder)
         {
-            var proxy = Create<IPlayerAgent, ConcedingAgent>();
+            var proxy = SeatProxies.Over<ConcedingAgent>(inner);
             var self = (ConcedingAgent)(object)proxy;
             self._inner = inner;
             self._onOrder = onOrder;

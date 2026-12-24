@@ -333,10 +333,10 @@ public sealed class DomriAnarchInAGameTests
     {
         var t = LiveTable.Create(new Seat(Hand: [Bears], Battlefield: [Domri, "Forest"]), new Seat());
         using var facade = t.Facade;
-        var bot = System.Reflection.DispatchProxy
-            .Create<IPlayerAgent, BotNeverPaysItsLastLifeForManaInAGameTests.KeepsItsHand>();
-        ((BotNeverPaysItsLastLifeForManaInAGameTests.KeepsItsHand)(object)bot).Inner = new Majik.Bot.BotPlayerAgent(
+        var inner = new Majik.Bot.BotPlayerAgent(
             t.Alice, new Majik.Bot.BotConfig("Burn", Strategy: "heuristic", RandomSeed: 1));
+        var bot = SeatProxies.Over<BotNeverPaysItsLastLifeForManaInAGameTests.KeepsItsHand>(inner);
+        ((BotNeverPaysItsLastLifeForManaInAGameTests.KeepsItsHand)(object)bot).Inner = inner;
         facade.ReplaceAliceAgent(bot);
         var bears = t.In(t.Alice, ZoneType.Hand, Bears);
 

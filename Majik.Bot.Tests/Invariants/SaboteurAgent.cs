@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Majik.Core.Abilities;
@@ -33,7 +34,7 @@ public class SaboteurAgent : DispatchProxy
 
     public static (IPlayerAgent Agent, SaboteurAgent Saboteur) Over(IPlayerAgent inner, int seed)
     {
-        var agent = Create<IPlayerAgent, SaboteurAgent>();
+        var agent = SeatProxies.Over<SaboteurAgent>(inner);
         var saboteur = (SaboteurAgent)(object)agent;
         saboteur.Inner = inner;
         saboteur._rng = new System.Random(seed);

@@ -38,9 +38,10 @@ public sealed class BotChoosesOnlyOfferedModesAndTargetsTests
         var alice = Deck(lands.Concat(new[] { (spell, 24) }).ToArray());
         var bob = Deck(("Mountain", 12), ("Grizzly Bears", 12), ("Llanowar Elves", 6), ("Lightning Bolt", 6), ("Forest", 4));
         var facade = GameFacade.Create("Alice", "Bob", alice, bob, cardRepo: Repo);
-        var proxy = System.Reflection.DispatchProxy.Create<IPlayerAgent, BotCastsWhatTheEngineOffersTests.Recorder>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<BotCastsWhatTheEngineOffersTests.Recorder>(bot);
         var recorder = (BotCastsWhatTheEngineOffersTests.Recorder)(object)proxy;
-        recorder.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        recorder.Inner = bot;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
         var casts = 0;

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api;
@@ -85,9 +86,10 @@ public sealed class BotPaysWithCardsTests
         Put(facade.Bob, bob);
 
         var game = new Game { Facade = facade };
-        var proxy = DispatchProxy.Create<IPlayerAgent, KeepsItsHand>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<KeepsItsHand>(bot);
         var seat = (KeepsItsHand)(object)proxy;
-        seat.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        seat.Inner = bot;
         seat.Reversed = game.Reversed;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
