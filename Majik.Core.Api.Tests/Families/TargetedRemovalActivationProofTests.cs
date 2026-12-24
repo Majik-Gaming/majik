@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Xunit;
@@ -29,6 +30,14 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
         CardLineGame.OfCard(name => TargetedRemovalActivationGame.Plays(name, Variant.ThreeSeats));
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    // A card with a factory is this family's only where its definition holds the frame the line reads as; the others keep
+    // the proofs of their own ability.
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        !EmbeddedCardRepository.HasFactory(card.Name)
+        || FamilyRegistry.Reader<TargetedRemovalActivationFamily>().Read(card, line) is { } reading
+            && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
+            && definition.Faces[0].Abilities.Contains(FamilyRegistry.Reader<TargetedRemovalActivationFamily>().From(reading)!);
 
     public static TheoryData<string> Readings()
     {

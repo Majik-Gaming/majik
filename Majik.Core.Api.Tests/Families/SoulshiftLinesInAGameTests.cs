@@ -12,6 +12,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -30,6 +31,8 @@ public sealed class SoulshiftLinesInAGameTests
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("soulshift");
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.ThreeSeats));
 
     [Theory]
     [MemberData(nameof(Cards))]
