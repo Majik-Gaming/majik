@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// from <c>Majik.Core/CardData/Cards/ichorclaw-myr.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 /// <see cref="CardDefinitionFactory.Build"/> — same JSON-driven posture as
-/// <see cref="PlatedGeopedeFactory"/> / Bottle Gnomes. The
+/// Plated Geopede / Bottle Gnomes. The
 /// "Creature" type is listed first so <see cref="CardDefinitionFactory.Build"/>
 /// materialises a <see cref="Creature"/>; the JSON's <c>types</c> array also
 /// carries Artifact (CR 205.2a — a permanent can have multiple card types) so

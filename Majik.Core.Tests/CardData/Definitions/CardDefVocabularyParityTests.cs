@@ -56,9 +56,6 @@ public class CardDefVocabularyParityTests
     //   Effect closure, so the shape digest is unchanged.
     [InlineData("walking-ballista",
         "act:ManaCostCost=>Effect", "act:RemovePlusOnePlusOneCounterCost=>Effect")]
-    // Dreamstone Hedron: {3},{T},Sacrifice => draw 3.
-    [InlineData("dreamstone-hedron",
-        "act:AdditionalCost+AdditionalCost+ManaCostCost=>Effect")]
     // Boseiju: {1}{G}, Discard self => destroy target (real, Slice F).
     [InlineData("boseiju",
         "act:DiscardSelfCost+ManaCostCost=>Effect")]

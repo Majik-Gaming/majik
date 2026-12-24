@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.Lord"/> with <c>matchingSubtype: Elf,
 ///   power: 1, toughness: 1, includeSelf: false, allPlayers: false</c>
 ///   (controller-scoped; opponents' Elves are unaffected). Identical
-///   shape to <see cref="GoblinChieftainFactory"/> / Lord of Atlantis
+///   shape to Goblin Chieftain / Lord of Atlantis
 ///   without the Haste/Islandwalk rider. The Archdruid itself is also
 ///   an Elf — <c>includeSelf: false</c> honours the printed "Other".
 /// - <b>Tribal mana ability (CR 605.1 / 107.1b)</b>: <c>{T}: Add an

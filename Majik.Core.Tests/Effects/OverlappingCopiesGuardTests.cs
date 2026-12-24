@@ -254,12 +254,14 @@ public sealed class OverlappingCopiesGuardTests
         var king = (Permanent)game.Game.CreateCard(game.Alice, "Goblin King");
         var bear = (Permanent)game.Game.CreateCard(game.Alice, "Runeclaw Bear");
         var copy = CopyEffects.RegisterCopy(effects, host, king);
-        var anthem = effects.RegisteredEffects.Single(e => ReferenceEquals(e.StaticAbilityOf, host));
-        anthem.Timestamp.Should().Be(copy.Timestamp);
+        // Goblin King's bonus and its mountainwalk are one static ability, registered as two effects.
+        ContinuousEffect[] Anthem() =>
+            effects.RegisteredEffects.Where(e => ReferenceEquals(e.StaticAbilityOf, host)).ToArray();
+        var before = Anthem();
+        before.Should().NotBeEmpty().And.OnlyContain(e => e.Timestamp == copy.Timestamp);
         CopyEffects.RegisterCopy(effects, host, bear, expiresAtEndOfTurn: true);
         effects.ExpireEndOfTurn();
-        effects.RegisteredEffects.Should().Contain(anthem);
-        anthem.Timestamp.Should().Be(copy.Timestamp);
+        Anthem().Should().HaveCount(before.Length).And.OnlyContain(e => e.Timestamp == copy.Timestamp);
     }
 
     // Rules 613.2a, 707.2: exercise an anthem, a replacement, and both typed and legacy

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 2/2 Creature — Goblin Scout, mana cost {R}, owner/controller wired.
 /// - <b>Haste (CR 702.10)</b>: <see cref="KeywordAbility"/> marker —
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasHaste"/> reads it.
-///   Same wiring shape as <see cref="GoblinChieftainFactory"/>.
+///   Same wiring shape as Goblin Chieftain.
 /// - <b>Attack trigger (CR 508.1f / CR 603.6c)</b>: triggered ability
 ///   over <see cref="CreatureAttacksEvent"/> filtered via
 ///   <see cref="Triggers.OnAttackSelf"/>. On resolution the captured

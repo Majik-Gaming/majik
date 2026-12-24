@@ -1,4 +1,4 @@
 card	line	proved by	text
 Goblin Tomb Raider	hash	8a4431359ec0d504	
 Goblin Tomb Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Pirate 1/2
-Goblin Tomb Raider	1	FactoryPowerToughnessInAGameTests.RaiderChecksForAnArtifactAndGainsHaste	As long as you control an artifact, this creature gets +1/+0 and has haste.
+Goblin Tomb Raider	1	FactoryPowerToughnessInAGameTests.RaiderChecksForAnArtifactAndGainsHaste, family:conditional-self-static(first;+1/+0;haste;you control an artifact;)	As long as you control an artifact, this creature gets +1/+0 and has haste.
