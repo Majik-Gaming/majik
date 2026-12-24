@@ -1,0 +1,4 @@
+card	line	proved by	text
+Irenicus's Vile Duplication	hash	73fb4602cc0681cb	
+Irenicus's Vile Duplication	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Irenicus's Vile Duplication	1	family:spell-instruction(token-copy;create a token that's a copy of target creature you control%2C except the token has flying and it isn't legendary)	Create a token that's a copy of target creature you control, except the token has flying and it isn't legendary.

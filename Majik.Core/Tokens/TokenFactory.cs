@@ -305,8 +305,10 @@ public static class TokenFactory
         bool entersTapped = false, ObjectRef? sourceObject = null, AuraEntry? auraEntry = null)
     {
         var created = new List<Permanent>();
-        await PlaceCopiesAsync(PrepareCopies(source, controller, count, zones ?? controller.Game?.Services.Zones, except, sourceObject),
-            ctx, entersTapped, auraEntry, created).ConfigureAwait(false);
+        if (count <= 0) return created;
+        var copies = await PrepareCopiesAsync(CopyEffects.CopiableValuesOf(source, except, sourceObject), controller, count,
+            zones ?? controller.Game?.Services.Zones, ctx).ConfigureAwait(false);
+        await PlaceCopiesAsync(copies, ctx, entersTapped, auraEntry, created).ConfigureAwait(false);
         return created;
     }
 
@@ -316,7 +318,10 @@ public static class TokenFactory
         zones ??= controller.Game?.Services.Zones;
         var created = new List<Permanent>();
         var copies = new List<PreparedCopy>();
-        foreach (var source in sources) copies.AddRange(PrepareCopies(source, controller, count, zones, null, null));
+        if (count > 0)
+            foreach (var source in sources)
+                copies.AddRange(await PrepareCopiesAsync(CopyEffects.CopiableValuesOf(source), controller, count, zones, ctx)
+                    .ConfigureAwait(false));
         await PlaceCopiesAsync(copies, ctx, tapped: false, attachment: null, created).ConfigureAwait(false);
         return created;
     }
@@ -370,7 +375,7 @@ public static class TokenFactory
 
     // CR 616.1. Resolve replacement ordering before making the resulting copies.
     internal static async ValueTask<IReadOnlyList<PreparedCopy>> PrepareCopiesAsync(
-        CopyEffects.Snapshot copied, Player controller, int count, ZoneService zones, ResolutionContext ctx)
+        CopyEffects.Snapshot copied, Player controller, int count, ZoneService? zones, ResolutionContext ctx)
     {
         var asSpec = AsTokenSpec(copied);
         var intent = new TokenCreationIntent(controller, asSpec, count);

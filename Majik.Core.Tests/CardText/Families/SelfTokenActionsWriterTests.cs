@@ -42,7 +42,7 @@ public sealed class SelfTokenActionsWriterTests
             entry.Effect);
         var attack = Assert.IsType<TriggeredAbilityDef>(Assert.Single(read.Lines[1].Abilities));
         Assert.IsType<TriggerDef.AttacksSelf>(attack.When);
-        Assert.Equal(new EffectDef.CreateTokenCopy(new Affected.Target(0)), attack.Effect);
+        Assert.Equal(new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1)), attack.Effect);
         Assert.Equal("target token you control", Assert.Single(attack.Targets).Description);
     }
 

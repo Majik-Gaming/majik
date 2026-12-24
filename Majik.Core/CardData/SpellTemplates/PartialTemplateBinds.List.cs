@@ -1691,7 +1691,6 @@ public static partial class PartialTemplateBinds
         @"Seized from Slumber",
         @"Select for Inspection",
         @"Selesnya Charm",
-        @"Self-Reflection",
         @"Send in the Pest",
         @"Send to Sleep",
         @"Serpentine Curve",

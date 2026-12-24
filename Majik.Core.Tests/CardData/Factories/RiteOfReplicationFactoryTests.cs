@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    kicked, create five of those tokens instead."
 ///
 /// Combines the copy-token mechanism of
-/// <see cref="CacklingCounterpartFactory"/> (CR 706.2 / CR 707.2) with the
+/// Cackling Counterpart's definition (CR 706.2 / CR 707.2) with the
 /// kicker-conditional branch of <see cref="RoilEruptionFactory"/>
 /// (CR 702.33b — "if this spell was kicked"). Differences from Cackling
 /// Counterpart: this is a Sorcery, its target is ANY creature (not "you
