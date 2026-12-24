@@ -143,7 +143,6 @@ public class UnsupportedSpellsTests
         ["Kazuul's Fury"] = 3641,
         ["Lead the Stampede"] = 4406,
         ["Light Up the Stage"] = 3836,
-        ["Meltdown"] = 4405,
         ["Memory Deluge"] = 4076,
         ["Past in Flames"] = 4076,
         ["Pelakka Predation"] = 3641,

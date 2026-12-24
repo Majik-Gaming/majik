@@ -1,5 +1,5 @@
 card	line	proved by	text
 Ancient Grudge	hash	c388c1d090213d1a	
 Ancient Grudge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
-Ancient Grudge	1	FlashbackCardsInAGameTests.EveryPrintedClauseWorks	Destroy target artifact.
+Ancient Grudge	1	FlashbackCardsInAGameTests.EveryPrintedClauseWorks, family:destroy-target(artifact)	Destroy target artifact.
 Ancient Grudge	2	family:flashback-keyword({G})	Flashback {G}
