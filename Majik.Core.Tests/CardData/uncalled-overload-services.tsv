@@ -61,8 +61,6 @@ Big Game Hunter	TriggerManager	Factory:owner/name/args	-	-
 Birgi, God of Storytelling	TriggerManager	FrontFactory:owner/name/args	-	-
 Birthing Ritual	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Birthing Ritual	ZoneService	Factory:owner/name/args	SultaiMidrange	-
-Bitterblossom	TriggerManager	Factory:owner/name/args	-	-
-Bitterblossom	ZoneService	Factory:owner/name/args	-	-
 Bituminous Blast	TriggerManager	Factory:owner/name/args	-	-
 Blade of the Bloodchief	ReplacementBus	Factory:owner/name/args	-	-
 Blade of the Bloodchief	TriggerManager	Factory:owner/name/args	-	-
