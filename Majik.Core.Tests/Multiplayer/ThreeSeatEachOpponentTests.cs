@@ -430,6 +430,19 @@ public class ThreeSeatEachOpponentTests
         Alice.LifeTotal.Should().Be(yours);
     }
 
+    // CR 707.10, 800.1: the copy half of "cast or copy" is the trigger product's; the cast half reaches every opponent.
+    [Fact]
+    [ThreeSeatProof("Witherbloom Apprentice", 1, Each)]
+    public async Task WitherbloomApprentice_WhenYouCastAnInstant_EachOpponentLosesOne()
+    {
+        _game.Place(Alice, "Witherbloom Apprentice");
+
+        await BoltAsync(_game.Place(Alice, "Grizzly Bears"));
+
+        BothOpponentsAreAt(19);
+        Alice.LifeTotal.Should().Be(21);
+    }
+
     // ── Whenever a creature you control dies ────────────────────────────
 
     [Theory]

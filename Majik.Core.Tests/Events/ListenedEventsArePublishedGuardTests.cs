@@ -53,7 +53,7 @@ public sealed class ListenedEventsArePublishedGuardTests
             .ToDictionary(g => g.Key, g => g.Select(l => l.File).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList());
 
         var neverPublished = listened
-            .Where(l => !Regex.IsMatch(all, @"\bnew\s+(?:[\w.]+\.)?" + Regex.Escape(l.Key) + @"\s*[({]"))
+            .Where(l => !IsMade(all, l.Key))
             .Select(l => $"{l.Key}: {string.Join(", ", l.Value.Take(3))}{(l.Value.Count > 3 ? $" and {l.Value.Count - 3} more" : "")}")
             .OrderBy(l => l, StringComparer.Ordinal)
             .ToList();
@@ -63,6 +63,13 @@ public sealed class ListenedEventsArePublishedGuardTests
             "an event nothing in the engine constructs is never published in a game, so what listens for it never happens: " +
             "publish it from the flow that performs the action, or listen for an event that is published");
     }
+
+    // An abstract event is published where an event derived from it is constructed.
+    private static bool IsMade(string all, string type) =>
+        Regex.IsMatch(all, @"\bnew\s+(?:[\w.]+\.)?" + Regex.Escape(type) + @"\s*[({]")
+        || Regex.IsMatch(all, @"\babstract\s+class\s+" + Regex.Escape(type) + @"\b")
+        && Regex.Matches(all, @"\bclass\s+(\w+)\s*(?:\([^{};]*?\))?\s*:\s*" + Regex.Escape(type) + @"\b")
+            .Any(derived => IsMade(all, derived.Groups[1].Value));
 
     private static string WithoutLineComments(string source) =>
         Regex.Replace(source, @"//[^\n]*", "");

@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// #350947752 slice 4 — "Whenever you cast or copy an instant or sorcery spell" (CR 601.2i, 603.2, 707.10, 707.12): the new
 /// cards played whole at two and four seats with a real copying spell, and what is and is not a cast or a copy of yours.
 /// </summary>
+[OwnCardRows("each new card under a real copying spell, Twincast: its own cast and the copy both trigger it")]
 public sealed class CastOrCopyTriggerRulesTests
 {
     private const string Source = "Fixture Listener";
