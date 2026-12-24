@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Services;
 
 namespace Majik.Core.Zones;
@@ -9,12 +10,15 @@ namespace Majik.Core.Zones;
 internal static class HandToLibraryTop
 {
     /// <summary>Put <paramref name="topFirst"/> on top; the first of them ends on top.</summary>
-    internal static async ValueTask PutAsync(ResolutionContext ctx, IReadOnlyList<ICard> topFirst)
+    internal static async ValueTask PutAsync(ResolutionContext ctx, Player player, IReadOnlyList<ICard> topFirst)
     {
         if (topFirst.Count == 0) return;
-        var owner = topFirst[0].Owner!;
-        ZoneMove[] moves = [.. topFirst.Select((card, index) => new ZoneMove(card, ZoneType.Library) { LibraryIndex = index })];
-        var zones = ZoneServiceRegistry.Get(owner) ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        ZoneMove[] moves =
+        [
+            .. topFirst.Select((card, index) => new ZoneMove(card, ZoneType.Library, player) { LibraryIndex = index }),
+        ];
+        // A bare test table has no zone service: a detached one moves the same cards.
+        var zones = ZoneServiceRegistry.Get(player) ?? Game.GameBuilder.BuildDetached().Services.Zones;
         await zones.MoveCardsToAsync(moves, ctx).ConfigureAwait(false);
     }
 }

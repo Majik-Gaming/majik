@@ -19,8 +19,8 @@ namespace Majik.Core.CardData.Factories;
 ///   "+2: Ugin, the Spirit Dragon deals 3 damage to any target.
 ///    −X: Exile each permanent with mana value X or less that's one or
 ///        more colors.
-///    −10: You gain 7 life, return up to seven permanent cards from your
-///         graveyard to the battlefield, then draw seven cards."
+///    −10: You gain 7 life, draw seven cards, then put up to seven
+///         permanent cards from your hand onto the battlefield."
 ///
 /// ## Implemented (v1)
 /// - Legendary Planeswalker — Ugin at {8}, starting loyalty 7
@@ -48,17 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///   activator; mirrors Chalice / Spell Queller's PendingCastX posture for
 ///   X abilities). When no X is stamped the effect snapshots X = 0, which
 ///   still legally exiles 0-cost coloured permanents (CR 202.3b + CR 105).
-/// - <b>-10: gain 7 life, return up to 7 permanent cards from
-///   controller's graveyard, then draw 7 (CR 606 + CR 119.3 + CR 701.20
-///   + CR 121)</b>: three-step ordered resolution — gain life first via
-///   <see cref="Fx.GainLife"/>; then move up to 7 permanent cards from
-///   the controller's graveyard to the battlefield (filtered to
-///   <c>HasType(Land) || HasType(Creature) || HasType(Artifact) ||
-///   HasType(Enchantment) || HasType(Planeswalker)</c>; deterministic
-///   first-in-graveyard pick — same shape Priest of Fell Rites uses);
-///   finally draw seven via <see cref="Fx.DrawCards"/>. The "up to" is
-///   auto-accepted at v1. The controller is read off the LIVE
-///   <see cref="ResolutionContext"/> (<c>rc.Controller</c>) at resolution.
+/// - <b>-10</b>: gain 7 life, draw seven, then the controller is asked for up to
+///   seven permanent cards from their hand, which enter together (CR 603.6a).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Loyalty target prompts</b>: <see cref="LoyaltyAbility"/> doesn't
@@ -66,10 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   via the supplied resolver; -X picks the X value from
 ///   cast X. Agent-driven target / X choice is
 ///   the same gap Karn / Liliana have.
-/// - <b>ZoneService routing</b>: -X exile + -10 reanimation use raw zone
-///   manipulation, so <see cref="Majik.Core.Events.CardMovedEvent"/>
-///   doesn't publish via this path. Wire ZoneService when the broader
-///   loyalty-ability infrastructure pass lands (same as Karn / Liliana).
+/// - <b>ZoneService routing</b>: the -X exile uses raw zone manipulation.
 /// </summary>
 [CardName("Ugin, the Spirit Dragon")]
 public static class UginTheSpiritDragonFactory
@@ -168,16 +156,9 @@ public static class UginTheSpiritDragonFactory
                 }),
             }) { RemovesVariableLoyalty = true });
 
-        // -- -10: You gain 7 life, return up to seven permanent cards
-        //    from your graveyard to the battlefield, then draw seven
-        //    cards. -------------------------------------------------------
-        // CR 606 (loyalty) + CR 119.3 (life) + CR 701.20 (graveyard →
-        // battlefield) + CR 121 (draw). Three-step printed-order
-        // resolution (CR 608.2c — events in printed order). "Up to seven"
-        // auto-accepted at v1; deterministic first-in-graveyard pick. The
-        // controller is read off the LIVE ResolutionContext (rc.Controller)
-        // at resolution, falling back to the captured owner on the legacy
-        // direct-activation path.
+        // -- -10: You gain 7 life, draw seven cards, then put up to seven
+        //    permanent cards from your hand onto the battlefield. -----------
+        // CR 119.3, 121.1, 608.2c (printed order), 603.6a (they enter together).
         ugin.AddAbility(new LoyaltyAbility(ugin, -10,
             new[]
             {
@@ -214,7 +195,7 @@ public static class UginTheSpiritDragonFactory
     /// <summary>
     /// CR 110.4a — a permanent card is a card whose type is Artifact,
     /// Creature, Enchantment, Land, or Planeswalker. Used by the -10
-    /// graveyard-return filter so Instants / Sorceries are skipped.
+    /// -10 filter so Instants / Sorceries are skipped.
     /// </summary>
     private static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
 }

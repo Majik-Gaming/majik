@@ -76,6 +76,6 @@ public sealed class BrainstormTemplate : ISpellTemplate
                     .ConfigureAwait(false)
                 : hand.Skip(hand.Count - returnCount).Reverse().ToList();
 
-            await Majik.Core.Zones.HandToLibraryTop.PutAsync(rc, ordered).ConfigureAwait(false);
+            await Majik.Core.Zones.HandToLibraryTop.PutAsync(rc, you, ordered).ConfigureAwait(false);
         }) });
 }

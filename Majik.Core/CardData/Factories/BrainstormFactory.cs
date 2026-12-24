@@ -129,7 +129,7 @@ public static class BrainstormFactory
                         : DeterministicTopOrder(hand, returnCount);
 
                     // result[0] ends on top; the cards move together.
-                    await HandToLibraryTop.PutAsync(ctx, ordered).ConfigureAwait(false);
+                    await HandToLibraryTop.PutAsync(ctx, caster, ordered).ConfigureAwait(false);
                 }
             }),
         };

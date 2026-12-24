@@ -159,7 +159,8 @@ public static class JaceTheMindSculptorFactory
                     // CR 401.7 — a private look; CR 608.2d — "you may put that card on the bottom".
                     var you = rc.You(source);
                     LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null), you, target, "Jace, the Mind Sculptor");
-                    if (rc.Decisions.IsSeated(you) && await rc.Decisions.Ask(new YesNo(you, new DecisionContext(
+                    // With nobody to ask, it goes to the bottom.
+                    if (!rc.Decisions.IsSeated(you) || await rc.Decisions.Ask(new YesNo(you, new DecisionContext(
                             DecisionReason.May, $"Put {top.Name} on the bottom of {target.Name}'s library?")
                             { View = rc.Game }), rc.Ct).ConfigureAwait(false))
                         BottomHop(target, top);
@@ -185,8 +186,8 @@ public static class JaceTheMindSculptorFactory
             IReadOnlyList<ICard> ordered = ctx.Decisions.IsSeated(controller)
                 ? await ctx.Decisions.OrderFromHandAsync(controller, hand, count, BotIntent.LibraryReorder, ctx.Ct)
                     .ConfigureAwait(false)
-                : [.. hand.Take(count)];
-            await HandToLibraryTop.PutAsync(ctx, ordered).ConfigureAwait(false);
+                : [.. hand.Take(count).Reverse()];
+            await HandToLibraryTop.PutAsync(ctx, controller, ordered).ConfigureAwait(false);
         }));
 
         // -- -1: Return target creature to its owner's hand. ---------------

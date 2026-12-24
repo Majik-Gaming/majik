@@ -105,7 +105,7 @@ public class BrainstormTests
     {
         // Hand: h0..h4 (h4 is last-added).
         var handCards = Enumerable.Range(0, 5)
-            .Select(i => new Card($"h{i}", ""))
+            .Select(i => new Card($"h{i}", "") { Owner = _alice })
             .ToList();
         foreach (var c in handCards)
         {
@@ -114,7 +114,7 @@ public class BrainstormTests
         }
         // Library top → bottom: l0..l9.
         var libCards = Enumerable.Range(0, 10)
-            .Select(i => new Card($"l{i}", ""))
+            .Select(i => new Card($"l{i}", "") { Owner = _alice })
             .ToList();
         foreach (var c in libCards)
         {
