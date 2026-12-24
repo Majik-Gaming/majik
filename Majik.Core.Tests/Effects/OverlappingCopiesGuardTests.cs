@@ -55,7 +55,7 @@ public sealed class OverlappingCopiesGuardTests
         using var game = new TestGame();
         var king = (Permanent)game.Game.CreateCard(game.Alice, "Goblin King");
         var token = TokenFactory.CreateCopies(king, game.Alice).Single();
-        var bird = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bird", 1, 1, [CardSubtype.Bird], ["Flying"],
+        var bird = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bird], ["Flying"],
             Abilities: (bearer, owner) => [new KeywordAbility("Ward", bearer, owner, arg: 2),
                 new ManaAbility(bearer, owner, Majik.Core.ValueObjects.ManaCost.Parse("C"))]),
             game.Alice, game.Services.Zones);
@@ -99,7 +99,7 @@ public sealed class OverlappingCopiesGuardTests
         using var game = new TestGame();
         var king = (Permanent)game.Game.CreateCard(game.Alice, "Goblin King");
         var guide = (Creature)game.Place(game.Alice, "Goblin Guide");
-        var bird = new TokenFactory.TokenSpec("Bird", 1, 1, [CardSubtype.Bird], ["Flying"]);
+        var bird = new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bird], ["Flying"]);
         game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
             (intent, _) => intent.Spec.Name == "Goblin King", (intent, _) => intent with { Spec = bird }));
 
@@ -191,7 +191,7 @@ public sealed class OverlappingCopiesGuardTests
     {
         using var game = new TestGame();
         var donor = name == "Bird"
-            ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bird", 1, 1, [CardSubtype.Bird], ["Flying"]),
+            ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bird], ["Flying"]),
                 game.Alice, game.Services.Zones)
             : (Permanent)game.Game.CreateCard(game.Alice, name);
         var bear = (Permanent)game.Game.CreateCard(game.Alice, "Runeclaw Bear");

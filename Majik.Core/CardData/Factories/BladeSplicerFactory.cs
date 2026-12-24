@@ -144,7 +144,6 @@ public static class BladeSplicerFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Phyrexian Golem",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Golem },

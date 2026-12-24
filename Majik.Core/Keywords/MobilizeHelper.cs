@@ -31,7 +31,6 @@ public static class MobilizeHelper
     /// <summary>The 1/1 red Warrior token spec minted by Mobilize.</summary>
     public static TokenFactory.TokenSpec WarriorTokenSpec { get; } =
         new(
-            Name: "Warrior",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Warrior },

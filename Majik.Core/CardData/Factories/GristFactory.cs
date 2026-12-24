@@ -182,7 +182,6 @@ public static class GristFactory
             {
                 // Create a 1/1 black and green Insect creature token.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Insect",
                     Power: InsectTokenPower,
                     Toughness: InsectTokenToughness,
                     Subtypes: new[] { CardSubtype.Insect },

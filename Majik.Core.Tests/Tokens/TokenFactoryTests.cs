@@ -32,7 +32,7 @@ public class TokenFactoryTests
     public void Create_PutsTokenOnBattlefield_FlaggedAsToken()
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Spirit", 1, 1, Keywords: new[] { "Flying" }),
+            new TokenFactory.TokenSpec(1, 1, Keywords: new[] { "Flying" }, Named: "Spirit"),
             _alice, _zones);
 
         token.Zone.Should().Be(ZoneType.Battlefield);
@@ -45,7 +45,7 @@ public class TokenFactoryTests
     public void Token_MovedToGraveyard_CeasesToExistViaSBA()
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Soldier", 1, 1), _alice, _zones);
+            new TokenFactory.TokenSpec(1, 1, Named: "Soldier"), _alice, _zones);
 
         // Move to graveyard (simulating death).
         _zones.MoveCardTo(token, ZoneType.Graveyard);

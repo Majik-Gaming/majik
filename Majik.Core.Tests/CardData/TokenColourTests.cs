@@ -40,7 +40,7 @@ public class TokenColourTests
     public void TokenFactory_StampsExplicitColour_OnSingleColourToken()
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Cat", Power: 1, Toughness: 1,
+            Power: 1, Toughness: 1,
             Subtypes: new[] { CardSubtype.Cat },
             Colors: new[] { ManaColor.White });
 
@@ -53,7 +53,7 @@ public class TokenColourTests
     public void TokenFactory_StampsExplicitColour_OnMultiColourToken()
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Mercenary", Power: 1, Toughness: 1,
+            Power: 1, Toughness: 1,
             Subtypes: new[] { CardSubtype.Mercenary },
             Colors: new[] { ManaColor.Blue, ManaColor.Red });
 
@@ -67,9 +67,9 @@ public class TokenColourTests
     public void TokenFactory_EmptyColourList_ReportsColourless()
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Phyrexian Wurm", Power: 3, Toughness: 3,
+            Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Wurm },
-            Colors: System.Array.Empty<ManaColor>());
+            Colors: System.Array.Empty<ManaColor>(), Named: "Phyrexian Wurm");
 
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
 
@@ -82,7 +82,7 @@ public class TokenColourTests
         // No Colors argument → stamped as empty (explicit colourless), not
         // a "no override" probe of the empty mana cost.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Anonymous", Power: 1, Toughness: 1);
+            Power: 1, Toughness: 1, Named: "Anonymous");
 
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
 
@@ -109,8 +109,8 @@ public class TokenColourTests
         // reports the override colours (the empty cost would otherwise
         // collapse to colourless).
         var spec = new TokenFactory.TokenSpec(
-            Name: "Cat", Power: 1, Toughness: 1,
-            Colors: new[] { ManaColor.White });
+            Power: 1, Toughness: 1,
+            Colors: new[] { ManaColor.White }, Named: "Cat");
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
 
         CardColors.GetColors(token).Should().BeEquivalentTo(new[] { ManaColor.White });
@@ -150,9 +150,9 @@ public class TokenColourTests
         // retrofit passes Array.Empty<ManaColor>() so this is the same
         // observation surface.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Phyrexian Wurm", Power: 3, Toughness: 3,
+            Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Wurm },
-            Colors: System.Array.Empty<ManaColor>());
+            Colors: System.Array.Empty<ManaColor>(), Named: "Phyrexian Wurm");
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
         CardColors.GetColors(token).Should().BeEmpty();
     }
@@ -170,7 +170,7 @@ public class TokenColourTests
         // OcelotPride's private CreateCatTokens isn't exposed; assert
         // through the factory's shape by spawning the spec it uses.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Cat", Power: 1, Toughness: 1,
+            Power: 1, Toughness: 1,
             Subtypes: new[] { CardSubtype.Cat },
             Colors: new[] { ManaColor.White });
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
@@ -185,7 +185,7 @@ public class TokenColourTests
         // CoriSteelCutterFactoryTests). Assert the spec's shape directly
         // here so the colour-primitive coverage is self-contained.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Monk", Power: 1, Toughness: 1,
+            Power: 1, Toughness: 1,
             Subtypes: new[] { CardSubtype.Monk },
             Keywords: new[] { "Prowess" },
             Colors: new[] { ManaColor.White });
@@ -217,7 +217,7 @@ public class TokenColourTests
         // The Mercenary spawn helper is private to StormchasersTalentFactory;
         // mirror the spec it builds.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Mercenary", Power: 1, Toughness: 1,
+            Power: 1, Toughness: 1,
             Subtypes: new[] { CardSubtype.Mercenary },
             Keywords: new[] { "Prowess" },
             Colors: new[] { ManaColor.Blue, ManaColor.Red });
@@ -232,7 +232,7 @@ public class TokenColourTests
     {
         // Token shape from SkyclaveApparitionFactory's LTB body.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Illusion", Power: 3, Toughness: 3,
+            Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Illusion },
             Colors: new[] { ManaColor.Blue });
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
@@ -244,7 +244,7 @@ public class TokenColourTests
     {
         // BeastTokenSpec is private — mirror it.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Beast", Power: 3, Toughness: 3,
+            Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Beast },
             Colors: new[] { ManaColor.Green });
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);
@@ -257,7 +257,7 @@ public class TokenColourTests
         // Bridge from Below's CreateZombieToken is private; verify the
         // spec shape it uses.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Zombie", Power: 2, Toughness: 2,
+            Power: 2, Toughness: 2,
             Subtypes: new[] { CardSubtype.Zombie },
             Colors: new[] { ManaColor.Black });
         var token = TokenFactory.CreateOnBattlefield(spec, _alice, _zones);

@@ -20,16 +20,16 @@ internal static class EquipmentEntry
 
     // CR 111.4: these tokens take their names from their creature subtypes.
     internal static readonly TokenFactory.TokenSpec PhyrexianGerm = new(
-        "Phyrexian Germ Token", 0, 0,
+        0, 0,
         Subtypes: ImmutableArray.Create(CardSubtype.Phyrexian, CardSubtype.Germ),
         Colors: ImmutableArray.Create(ManaColor.Black));
 
     private static readonly TokenFactory.TokenSpec Rebel = new(
-        "Rebel Token", 2, 2, Subtypes: ImmutableArray.Create(CardSubtype.Rebel),
+        2, 2, Subtypes: ImmutableArray.Create(CardSubtype.Rebel),
         Colors: ImmutableArray.Create(ManaColor.Red));
 
     private static readonly TokenFactory.TokenSpec Hero = new(
-        "Hero Token", 1, 1, Subtypes: ImmutableArray.Create(CardSubtype.Hero));
+        1, 1, Subtypes: ImmutableArray.Create(CardSubtype.Hero));
 
     internal static TokenFactory.TokenSpec? PrintedToken(string keyword) => keyword switch
     {

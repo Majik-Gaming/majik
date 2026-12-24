@@ -86,7 +86,7 @@ public static class PiaNalaarFactory
     /// <summary>"Can't block" activation mana cost — {1} (plus Sacrifice an artifact).</summary>
     public const string CantBlockManaCost = "{1}";
 
-    public const string ThopterTokenName = "Thopter";
+    public const string ThopterTokenName = "Thopter Token";
     public const int ThopterPower = 1;
     public const int ThopterToughness = 1;
 
@@ -131,7 +131,6 @@ public static class PiaNalaarFactory
                 var controller = rc.You(abilitySource);
 
                 var spec = new TokenFactory.TokenSpec(
-                    Name: ThopterTokenName,
                     Power: ThopterPower,
                     Toughness: ThopterToughness,
                     Subtypes: new[] { CardSubtype.Thopter },

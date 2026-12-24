@@ -205,7 +205,7 @@ public abstract partial record EffectDef
         {
             var player = context.Controller;
             var services = player.Game?.Services;
-            TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(Subtype.ToString(), Power, Toughness,
+            TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(Power, Toughness,
                 [Subtype], Colors: [Color]), player, 1, services?.Zones, services?.Replacements);
             if (player.Zones.Battlefield.GetCards().Count(c => CurrentTypes.HasType(c, CardType.Creature)) >= Threshold)
                 await new FlipSelf().Resolve(context).ConfigureAwait(false);

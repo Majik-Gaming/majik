@@ -105,7 +105,6 @@ public static class CrashingFootfallsFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Rhino",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Rhino, CardSubtype.Warrior },

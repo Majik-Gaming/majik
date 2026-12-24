@@ -159,7 +159,6 @@ public static class TheWanderingEmperorFactory
         {
             var controller = rc.You(source);
             var spec = new TokenFactory.TokenSpec(
-                Name: "Samurai",
                 Power: 2,
                 Toughness: 2,
                 Subtypes: new[] { CardSubtype.Samurai },

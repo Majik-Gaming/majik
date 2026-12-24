@@ -69,7 +69,7 @@ public static class WrennAndSevenFactory
     public const int StartingLoyalty = 5;
 
     /// <summary>Token created by the −3 — a green Treefolk with reach.</summary>
-    public const string TokenName = "Treefolk";
+    public const string TokenName = "Treefolk Token";
     public const string Reach = "Reach";
 
     /// <summary>Build the card with its four loyalty abilities.</summary>
@@ -154,7 +154,6 @@ public static class WrennAndSevenFactory
             // CR 111.4 / 604.3 — green Treefolk with reach whose own ability
             // sets its size.
             var spec = new TokenFactory.TokenSpec(
-                Name: TokenName,
                 Power: 0,
                 Toughness: 0,
                 Subtypes: new[] { CardSubtype.Treefolk },

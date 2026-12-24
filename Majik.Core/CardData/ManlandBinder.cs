@@ -1188,7 +1188,6 @@ public static class ManlandBinder
                     {
                         var ctrl = ctx.You(bearer);
                         var spec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
-                            Name: subtype.ToString(),
                             Power: p,
                             Toughness: t,
                             Subtypes: new[] { subtype },

@@ -900,7 +900,7 @@ public class ThreeSeatEachOpponentTests
         {
             using var scope = _game.Game.EnterScope();
             return Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
-                new Majik.Core.Tokens.TokenFactory.TokenSpec("Spirit", 1, 1), p, _game.Services.Zones);
+                new Majik.Core.Tokens.TokenFactory.TokenSpec(1, 1, Named: "Spirit"), p, _game.Services.Zones);
         }
         var mine = Token(Alice);
         var bobs = Token(Bob);

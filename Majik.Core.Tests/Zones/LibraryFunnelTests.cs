@@ -153,7 +153,7 @@ public sealed class LibraryFunnelTests : IDisposable
     public void ATokenComesFromNoZone_NotFromALibrary(bool passZoneService)
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Spirit", 1, 1), _alice, passZoneService ? _zones : null);
+            new TokenFactory.TokenSpec(1, 1, Named: "Spirit"), _alice, passZoneService ? _zones : null);
 
         token.Zone.Should().Be(ZoneType.Battlefield);
         token.ZoneChangeCount.Should().Be(1);
@@ -178,7 +178,7 @@ public sealed class LibraryFunnelTests : IDisposable
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
         card.Zone.Should().Be(ZoneType.Library, "the Cage stops a creature card from a library");
 
-        var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Zombie", 2, 2), _alice, _zones);
+        var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2, Named: "Zombie"), _alice, _zones);
 
         token.Zone.Should().Be(ZoneType.Battlefield);
         _alice.Zones.Battlefield.ContainsCard(token).Should().BeTrue();

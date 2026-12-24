@@ -149,7 +149,6 @@ public static class BezaTheBoundingSpringFactory
                 if (AnOpponentHasMore(ctx, controller, CountCreatures))
                 {
                     var spec = new TokenFactory.TokenSpec(
-                        Name: "Fish",
                         Power: 1,
                         Toughness: 1,
                         Subtypes: new[] { CardSubtype.Fish },

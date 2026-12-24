@@ -146,7 +146,6 @@ public static class ThragtuskFactory
                 // CR 109.5, 603.3a, 603.10a — the controller the card had as it left.
                 var controller = rc.You(abilitySource);
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Beast",
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Beast },

@@ -96,7 +96,6 @@ public class AnointerPriestFactoryTests
         // Create a 1/1 Soldier creature token under Alice via TokenFactory
         // — ZoneService publishes the CardMovedEvent that drives the trigger.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Soldier",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Soldier },
@@ -124,11 +123,10 @@ public class AnointerPriestFactoryTests
         for (int i = 0; i < 2; i++)
         {
             var spec = new TokenFactory.TokenSpec(
-                Name: $"Soldier {i}",
                 Power: 1,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Soldier },
-                Colors: new[] { ManaColor.White });
+                Colors: new[] { ManaColor.White }, Named: $"Soldier {i}");
             TokenFactory.CreateOnBattlefield(spec, _alice, zones);
 
             triggers.PutPendingTriggersOnStack(_alice);
@@ -190,7 +188,6 @@ public class AnointerPriestFactoryTests
 
         // Bob's creature token — should NOT trigger ("you control" gate).
         var spec = new TokenFactory.TokenSpec(
-            Name: "Goblin",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Goblin },

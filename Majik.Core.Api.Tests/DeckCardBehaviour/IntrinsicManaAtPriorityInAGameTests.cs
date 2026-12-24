@@ -722,7 +722,7 @@ public sealed class IntrinsicManaAtPriorityInAGameTests
         using var game = new TestGame();
         string Made(Permanent p) => string.Concat(EffectiveManaAbilities.For(p, game.Services.Effects).Select(a => a.ManaGenerated.ToString()).Order());
         var original = donor is null
-            ? Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(new("Bear", 2, 2, [CardSubtype.Bear]), game.Bob, game.Services.Zones)
+            ? Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(new(2, 2, [CardSubtype.Bear], Named: "Bear"), game.Bob, game.Services.Zones)
             : (Permanent)game.Place(game.Bob, donor);
         game.Script(game.Alice).QueueFromPile(original);
         var effigy = (Permanent)await game.EnterAsync(game.Alice, "Machine God's Effigy");

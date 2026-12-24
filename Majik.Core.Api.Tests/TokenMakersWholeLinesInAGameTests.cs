@@ -229,7 +229,7 @@ public partial class FactorySpellsInAGameTests
         await Play(t, alice, bob, 1, 0, new Step(true, "Giant Growth", () =>
         {
             token ??= Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
-                new Majik.Core.Tokens.TokenFactory.TokenSpec("Soldier", 1, 1, [CardSubtype.Soldier]), t.Alice,
+                new Majik.Core.Tokens.TokenFactory.TokenSpec(1, 1, [CardSubtype.Soldier]), t.Alice,
                 Majik.Core.Services.ZoneServiceRegistry.Get(t.Alice) ?? throw new InvalidOperationException("no zone service"));
             return true;
         }) { Targets = ["Soldier"] });

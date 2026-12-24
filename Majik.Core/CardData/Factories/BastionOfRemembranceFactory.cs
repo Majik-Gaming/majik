@@ -194,7 +194,6 @@ public static class BastionOfRemembranceFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Human Soldier",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Human, CardSubtype.Soldier },

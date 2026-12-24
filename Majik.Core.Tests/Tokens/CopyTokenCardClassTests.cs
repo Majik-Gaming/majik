@@ -25,7 +25,7 @@ public sealed class CopyTokenCardClassTests
     public async Task PopulateCopiesACreatureEvenWhenItsNameIsAPredefinedArtifact()
     {
         using var game = new TestGame();
-        TokenFactory.CreateOnBattlefield(new("Treasure", 3, 4, [CardSubtype.Bear]), game.Alice, game.Services.Zones);
+        TokenFactory.CreateOnBattlefield(new(3, 4, [CardSubtype.Bear], Named: "Treasure"), game.Alice, game.Services.Zones);
         var copy = (await Majik.Core.Keywords.PopulateAction.PopulateAsync(game.Alice)).Single();
         copy.IsEffectivelyCreature().Should().BeTrue();
         copy.GetEffectivePower().Should().Be(3);

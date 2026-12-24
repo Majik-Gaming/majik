@@ -174,7 +174,6 @@ public static class GlimmerlightFactory
 
         var token = TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(
-                Name: "Glimmer",
                 Power: 1,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Glimmer },

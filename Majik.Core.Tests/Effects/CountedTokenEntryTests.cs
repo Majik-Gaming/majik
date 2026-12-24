@@ -22,8 +22,8 @@ public sealed class CountedTokenEntryTests
         int requested, int? adjusted, int passes, int entered)
     {
         using var game = new TestGame();
-        var spec = new TokenFactory.TokenSpec("Beast Token", 4, 4, [CardSubtype.Beast]);
-        var bird = new TokenFactory.TokenSpec("Bird Token", 2, 3, [CardSubtype.Bird], ["Flying"]);
+        var spec = new TokenFactory.TokenSpec(4, 4, [CardSubtype.Beast]);
+        var bird = new TokenFactory.TokenSpec(2, 3, [CardSubtype.Bird], ["Flying"]);
         var seen = new List<TokenCreationIntent>();
         game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
             (_, _) => true, (_, _) => throw new InvalidOperationException("Use the awaited replacement."),
@@ -68,12 +68,12 @@ public sealed class CountedTokenEntryTests
     {
         using var game = new TestGame();
         var built = new List<Permanent>();
-        var spec = new TokenFactory.TokenSpec("Beast Token", 4, 4, [CardSubtype.Beast], Abilities: (token, _) =>
+        var spec = new TokenFactory.TokenSpec(4, 4, [CardSubtype.Beast], Abilities: (token, _) =>
         {
             built.Add(token);
             return [];
         });
-        var bird = new TokenFactory.TokenSpec("Bird Token", 1, 1, [CardSubtype.Bird]);
+        var bird = new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bird]);
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (intent, _) => intent.ToZone == ZoneType.Battlefield && intent.Card.Name == spec.Name,
             (_, _) => throw new InvalidOperationException("Use the awaited replacement."),
@@ -106,7 +106,7 @@ public sealed class CountedTokenEntryTests
         var replaced = 0;
         game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
             (_, _) => true, (intent, _) => { replaced++; return intent; }));
-        var spec = new TokenFactory.TokenSpec("Beast Token", 4, 4);
+        var spec = new TokenFactory.TokenSpec(4, 4, Named: "Beast Token");
         using (game.Services.Zones.Simultaneously())
         {
             Func<Task> create = async () => await TokenFactory.CreateEntrantsAsync(spec, game.Alice, 2,
@@ -123,7 +123,7 @@ public sealed class CountedTokenEntryTests
         game.Place(game.Alice, "Parallel Lives");
         var built = new List<Permanent>();
         ObjectRef siblingEntry = default;
-        var spec = new TokenFactory.TokenSpec("Receipt Beast Token", 4, 4, Abilities: (token, _) =>
+        var spec = new TokenFactory.TokenSpec(4, 4, Abilities: (token, _) =>
         {
             built.Add(token);
             if (built.Count == 1)
@@ -135,7 +135,7 @@ public sealed class CountedTokenEntryTests
                     game.Services.Zones.MoveCard(sibling, ZoneType.Battlefield, ZoneType.Exile);
                 };
             return [];
-        });
+        }, Named: "Receipt Beast Token");
 
         var receipts = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, new(game.Alice, null, null, []));
 
@@ -155,7 +155,7 @@ public sealed class CountedTokenEntryTests
         using var game = new TestGame();
         var built = new List<Permanent>();
         ObjectRef entry = default;
-        var spec = new TokenFactory.TokenSpec("Receipt Beast Token", 4, 4, Abilities: (token, _) =>
+        var spec = new TokenFactory.TokenSpec(4, 4, Abilities: (token, _) =>
         {
             built.Add(token);
             if (built.Count == 1)
@@ -166,7 +166,7 @@ public sealed class CountedTokenEntryTests
                     game.Services.Zones.MoveCard(token, ZoneType.Battlefield, ZoneType.Exile);
                 };
             return [];
-        });
+        }, Named: "Receipt Beast Token");
         if (reduceCount)
             game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
                 (_, _) => true, (intent, _) => intent with { Count = 1 }));

@@ -170,7 +170,6 @@ public static partial class SagaBinder
     {
         var goblin = Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
             new Majik.Core.Tokens.TokenFactory.TokenSpec(
-                Name: "Goblin Shaman",
                 Power: 2,
                 Toughness: 2,
                 Subtypes: new[] { CardSubtype.Goblin, CardSubtype.Shaman },
@@ -520,7 +519,6 @@ public static partial class SagaBinder
     {
         Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
             new Majik.Core.Tokens.TokenFactory.TokenSpec(
-                Name: "Beast",
                 Power: 3,
                 Toughness: 3,
                 Subtypes: new[] { CardSubtype.Beast },

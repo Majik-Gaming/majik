@@ -66,7 +66,7 @@ public sealed class ReplacementOrderingTests
         var asked = Ask(bus, answer);
         bus.Register(Rewrite<TokenCreationIntent>(i => i with { Count = i.Count * 2 }));
         bus.Register(Rewrite<TokenCreationIntent>(i => i with { Count = i.Count + 1 }));
-        var spec = new TokenFactory.TokenSpec("Soldier", 1, 1);
+        var spec = new TokenFactory.TokenSpec(1, 1, Named: "Soldier");
 
         bus.Apply(new TokenCreationIntent(_alice, spec, 3))!.Count.Should().Be(expected);
 

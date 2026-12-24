@@ -379,7 +379,7 @@ public sealed class CelebrationInAGameTests
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         await TokenFactory.CreateOnBattlefieldAsync(
-            new TokenFactory.TokenSpec("Fixture Token", 1, 1), game.Alice, 100, context);
+            new TokenFactory.TokenSpec(1, 1, Named: "Fixture Token"), game.Alice, 100, context);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Console.WriteLine($"100 tokens, condition on the board: {withCondition}, allocated {allocated} bytes");

@@ -137,7 +137,6 @@ public static class WurmcoilEngineFactory
         // artifact creature token". Empty Colors list = explicit
         // colourless.
         var dtSpec = new TokenFactory.TokenSpec(
-            Name: "Phyrexian Wurm",
             Power: 3,
             Toughness: 3,
             Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Wurm },
@@ -145,7 +144,6 @@ public static class WurmcoilEngineFactory
             Colors: Array.Empty<Majik.Core.ValueObjects.ManaColor>());
 
         var llSpec = new TokenFactory.TokenSpec(
-            Name: "Phyrexian Wurm",
             Power: 3,
             Toughness: 3,
             Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Wurm },
