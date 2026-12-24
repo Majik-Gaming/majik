@@ -103,6 +103,11 @@ internal static class TargetedRemovalSpellGame
                 if (ReferenceEquals(p.Controller, you)) return false;
                 more = true;
             }
+            else if (Take(ref text, " you own"))
+            {
+                if (!ReferenceEquals(p.Owner, you)) return false;
+                more = true;
+            }
             else if (Take(ref text, " with flying"))
             {
                 if (!p.HasEffectiveKeyword("flying")) return false;

@@ -185,15 +185,11 @@ public sealed class StackForkKnownGapsTests
 
     [Fact]
     [StackWitness(typeof(DelayedTriggeredAbility))]
-    public async Task Flickerwisp_LosesItsWaitingReturn_KnownGap5533()
+    public async Task AnOpaqueWaitingReturn_IsLostByTheCopy_KnownGap5533()
     {
         using var live = new TestGame();
         var bear = live.Place(live.Bob, "Grizzly Bears");
-        var spell = live.Place(live.Alice, "Flickerwisp", ZoneType.Hand);
-        live.AddMana(live.Alice, "1WW");
-        (await live.CastAsync(live.Alice, spell)).Should().BeTrue();
-        live.Script(live.Alice).QueueTargets([bear]);
-        await live.ResolveAsync();
+        OpaqueDelayedReturn.Exile(live, (Card)bear);
         bear.Zone.Should().Be(ZoneType.Exile);
         var waiting = Assert.Single(live.Services.Triggers.WaitingOrDelayed);
         var fork = Fork(live.Game);

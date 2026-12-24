@@ -66,6 +66,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The named permanents are exiled and not destroyed (CR 701.13a).</summary>
     public bool Exiles { get; init; }
 
+    /// <summary>The named permanents are exiled and their cards return (CR 400.7), at once or at the next end step
+    /// (CR 603.7a), under your control or their owner's.</summary>
+    public (bool Later, bool Yours)? Blinks { get; init; }
+
     /// <summary>Whether the named permanents go to their owners' hands (CR 400.3).</summary>
     public bool Returns { get; init; }
 
@@ -127,6 +131,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"(?<subject>(?:another |up to (?:one|two) (?:other )?|two )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
     private static partial Regex Destroy();
 
+    [GeneratedRegex(@"^(?<may>you may )?exile (?<subject>(?:another |up to one (?:other )?)?target .+?)(?:, then return|\. Return) "
+        + @"(?:it|that card) to the battlefield under (?<under>its owner's|your) control(?<later> at the beginning of the next end step)?$")]
+    private static partial Regex ExileAndReturn();
+
     [GeneratedRegex(@"^(?<may>you may )?return (?<subject>(?!.*\bcards?\b).+?) to (?:its|their) owner(?:'s|s') hands?$")]
     private static partial Regex Return();
 
@@ -183,6 +191,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         if (Joined(trigger, effect) is { } joined) return joined;
+        if (ExileAndReturn().Match(effect) is { Success: true } blink)
+            return new(trigger, blink.Groups["subject"].Value, 0, 0, [], null, 0, [])
+                { Blinks = (blink.Groups["later"].Success, blink.Groups["under"].Value == "your"), Optional = blink.Groups["may"].Success };
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (Destroy().Match(effect) is { Success: true } destroy)
         {
@@ -298,7 +309,7 @@ internal static partial class TriggeredLineGames
         }
     }
 
-    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender);
+    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender, object Ref);
 
     // The line's keywords, and those a changed reading could give instead.
     private static IEnumerable<string> Watched(TriggeredWords words) =>
@@ -309,7 +320,7 @@ internal static partial class TriggeredLineGames
         string.Join(",", Watched(words).Select(k => CombatAbilities.HasKeyword(p, k))),
         words.Counter is { } counter ? p.Counters.Count(counter) : 0,
         string.Join(",", words.Restrictions.Select(r => game.Services.Effects.HasRestriction(p, r))),
-        game.Services.Effects.CanIgnoreDefender(p));
+        game.Services.Effects.CanIgnoreDefender(p), p.Ref);
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
     private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage);
@@ -335,6 +346,8 @@ internal static partial class TriggeredLineGames
 
         var ok = true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
+        if (Take(@"\byou own\b")) ok &= ReferenceEquals(p.Owner, you);
+        if (Take(@"\bnonenchantment\b")) ok &= !p.HasType(CardType.Enchantment);
         // No seat of these games has a teammate, so every other controller is an opponent (CR 102.2).
         if (Take(@"\b(an opponent controls|you don't control)\b")) ok &= !ReferenceEquals(p.Controller, you);
         if (Take(@"\bwithout flying\b")) ok &= !CombatAbilities.HasKeyword(p, "Flying");
@@ -450,11 +463,11 @@ internal static partial class TriggeredLineGames
         if (words.Chooses > 0 || !IsTargeted(subject)) return null;
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
-        var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b")
+        var yours = Regex.IsMatch(filter, @"\byou (control|own)\b|\battacking\b")
             || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys || words.Returns)
+        if (words.Destroys || words.Returns || words.Blinks is not null)
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
@@ -475,7 +488,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         if (targets is null) return;
-        if (!words.Destroys && !words.Returns)
+        if (!words.Destroys && !words.Returns && words.Blinks is null)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -902,7 +915,7 @@ internal static partial class TriggeredLineGames
         }
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
-        if (words.Destroys || words.Returns)
+        if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings,
             // CR 111.7: a token returned to a hand ceases to exist.
@@ -938,6 +951,26 @@ internal static partial class TriggeredLineGames
             {
                 after.Should().NotContainKey(permanent, label);
                 permanent.Zone.Should().Be(words.Exiles ? ZoneType.Exile : ZoneType.Graveyard, label);
+                continue;
+            }
+            if (named && words.Blinks is var (later, mine))
+            {
+                if (later)
+                {
+                    after.Should().NotContainKey(permanent, label);
+                    // CR 603.7a: a whole turn may have reached the end step already. Another player's is the next one
+                    // otherwise, which no "your end step" ability of the source sees.
+                    if (permanent.Zone == ZoneType.Exile)
+                    {
+                        game.SetTurn(game.Players.First(seat => seat != you));
+                        game.BeginStepAsync(StepStateType.End).GetAwaiter().GetResult();
+                        game.ResolveAsync().GetAwaiter().GetResult();
+                    }
+                }
+                else after.Should().ContainKey(permanent, label);
+                permanent.Zone.Should().Be(ZoneType.Battlefield, label);
+                permanent.Ref.Should().NotBe(was.Ref, $"{label}: it returns as a new object (CR 400.7)");
+                permanent.Controller.Should().Be(mine ? you : permanent.Owner, label);
                 continue;
             }
             if (!named)

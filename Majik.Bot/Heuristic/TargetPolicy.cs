@@ -61,8 +61,7 @@ public static class TargetPolicy
             .Select(c =>
             {
                 var score = Score(c, self, effect, threat);
-                // Of its own, a spell that exiles and returns takes the one that gains by it before the biggest one.
-                if (effect.Reenters && score > 0 && Search.EmptySpellRule.WorthExiling(ctx, self, c)) score += 1000;
+                if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)
@@ -270,6 +269,16 @@ public static class TargetPolicy
         return candidate is Player ? score + weight : score * (1 + weight) / 2;
     }
 
+    // Of its own, the one that gains by it comes first. One that gains nothing is never an optional pick, and as a
+    // required one the smallest is risked. Another player's scores only when they lose it, and lending them a new
+    // object is still better than losing one of its own.
+    private static double ReturnScore(
+        GameContext ctx, Player self, object candidate, Majik.Core.Definitions.EffectDef.ExileThenReturn returns, double score) =>
+        score <= 0 ? ReferenceEquals(ControllerOf(candidate), self) ? score - 100 : score
+            : !ReferenceEquals(ControllerOf(candidate), self) || Search.EmptySpellRule.WorthExiling(ctx, self, candidate, returns)
+            ? score + 1000
+            : returns.With is null ? -score / 1000 : score;
+
     private static Player? ControllerOf(object candidate) =>
         (candidate is StackEntry entry ? entry.Object : candidate) switch
         {
@@ -302,6 +311,12 @@ public static class TargetPolicy
         var target = candidate is StackEntry entry ? entry.Object : candidate;
         var controller = ControllerOf(target);
         var harmful = effect.Polarity == TargetPolarity.Harmful;
+        // Exiled and returned: who has it afterwards says whom that helps. A token is gone (CR 111.7).
+        if (effect.Returns is { } returns && target is Permanent permanent)
+        {
+            var back = returns.ComesBackUnder(permanent, self);
+            harmful = ReferenceEquals(controller, self) ? !back : back || permanent.IsToken;
+        }
         if (ReferenceEquals(controller, self) == harmful) return -100;
 
         return target switch
