@@ -31,6 +31,14 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// "until end of turn" ends.</summary>
     internal abstract Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch);
 
+    /// <summary>How many events an "or" head names, each played in a game of its own (<see cref="CauseHalf"/>).</summary>
+    internal virtual int Halves => 1;
+
+    internal virtual ZoneType StartsIn(int half) => SourceStartsIn;
+
+    internal virtual Task CauseHalf(int half, TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
+        Cause(game, you, source, head, watch);
+
     /// <summary>The player whose objects the head speaks of: "you", or the last of your opponents.</summary>
     protected static Player Actor(TestGame game, Player you, string head) =>
         head.Contains("an opponent controls", StringComparison.Ordinal) ? game.Players.Last(seat => seat != you) : you;
@@ -111,17 +119,17 @@ internal static class TriggerProductGame
     /// <see cref="TriggeredPartitionGame.PlayCard"/>. <paramref name="owner"/> puts the source out and <paramref name="you"/> control it: the two
     /// differ for a control change (CR 108.3, 109.5).</summary>
     internal static async Task Play(TestGame game, Player owner, Player you, TriggerEventGame on, string head,
-        TriggerInstructionGame then, string words, bool accepts = true)
+        TriggerInstructionGame then, string words, bool accepts = true, int half = 0)
     {
         var card = CardDefinition.Creature(SourceName, "", 2, 8).WithAbility(Frame(head, words));
-        var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.SourceStartsIn);
+        var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
         if (words.StartsWith(May, StringComparison.Ordinal))
             for (var i = 0; i < 16; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;
         then.Arrange(game, you, source, head, words);
 
-        await on.Cause(game, you, source, head, () =>
+        await on.CauseHalf(half, game, you, source, head, () =>
         {
             var check = then.Watch(game, you, source, words);
             return times =>

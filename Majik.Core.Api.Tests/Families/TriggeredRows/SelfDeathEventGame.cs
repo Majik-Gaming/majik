@@ -9,7 +9,8 @@ internal sealed class SelfDeathEventGame : TriggerEventGame
 {
     internal override string Id => "self-death";
 
-    internal override IReadOnlyList<string> Heads => ["When this creature dies"];
+    internal override IReadOnlyList<string> Heads =>
+        ["When this creature dies", "When this creature is put into a graveyard from the battlefield"];
 
     // Another creature dies first: it is no event of the source (CR 700.4).
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

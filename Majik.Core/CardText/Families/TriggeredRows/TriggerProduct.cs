@@ -174,7 +174,8 @@ internal static class TriggerProduct
     {
         targets ??= [];
         if (!then.Takes(effect, targets)) return false;
-        var offers = on.Offers(trigger) | (trigger.Referent == Referent.Source ? TriggerOffer.It : TriggerOffer.None);
+        var offers = on.Offers(trigger)
+            | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
         return ((then.Needs(effect) | NeedsOf(targets)) & ~offers) == 0;
     }
 

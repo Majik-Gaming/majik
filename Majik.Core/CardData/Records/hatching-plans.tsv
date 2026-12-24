@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hatching Plans	hash	868ce9f338bbdab7	
+Hatching Plans	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Hatching Plans	1	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw three cards.)	When this enchantment is put into a graveyard from the battlefield, draw three cards.

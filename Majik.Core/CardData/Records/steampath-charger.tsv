@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steampath Charger	hash	7496f192b31c1b14	
+Steampath Charger	0	-	{1}{R} Creature — Lizard Warlock 2/1
+Steampath Charger	1	-	Offspring {2}
+Steampath Charger	2	family:triggered(watched-event;When ~ dies^ it deals 1 damage to target player.)	When this creature dies, it deals 1 damage to target player.

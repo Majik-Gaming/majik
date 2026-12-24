@@ -71,6 +71,8 @@ public sealed class PerCardGames(ITestOutputHelper output)
     private static async Task<Attempt> Play(Game game, Variant variant, bool byName, int index)
     {
         using var scene = new Scene(variant == Variant.ThreeSeats ? 3 : 2);
+        // What the card's other lines do when it leaves is their own games' (CR 603.2).
+        Families.OtherLines.SilenceOwnEvents(scene.Game);
         if (variant == Variant.Copy) scene.Game.UseRiotCounterForUnscriptedEntry();
         AbilityRun? run = null;
         try

@@ -19,10 +19,14 @@ internal static class FixedOpponentDamage
         var number = text[(separator + Deals.Length)..^Opponents.Length];
         return number[0] != '0' && number.All(char.IsAsciiDigit)
             && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
-            && SelfReference.IsWholeReference(self, phrase.Card)
+            && Names(self, phrase)
             ? new(DamagedPlayers.Opponents, QuantityDef.Of(amount)) { PrintedSource = self }
             : null;
     }
+
+    // "it" is the source only after the source's own event (CR 603.2, 608.2h).
+    private static bool Names(string self, Phrase phrase) => self == "it"
+        ? phrase.Referent is Referent.Source or Referent.DepartedSource : SelfReference.IsWholeReference(self, phrase.Card);
 
     internal static bool HasShape(EffectDef effect) => effect is EffectDef.DealDamage
     {

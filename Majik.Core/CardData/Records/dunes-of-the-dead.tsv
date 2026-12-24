@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dunes of the Dead	hash	6691badac4612776	
+Dunes of the Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Desert
+Dunes of the Dead	1	family:tap-for-mana(C)	{T}: Add {C}.
+Dunes of the Dead	2	family:triggered(self-trigger-creature-token;When ~ is put into a graveyard from the battlefield^ create a 2/2 black Zombie creature token.)	When this land is put into a graveyard from the battlefield, create a 2/2 black Zombie creature token.

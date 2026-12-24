@@ -1,0 +1,6 @@
+card	line	proved by	text
+Apex Witchstalker	hash	12162fa97c1edce3	
+Apex Witchstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Wolf 6/4
+Apex Witchstalker	1	family:combat-keyword(menace)	Menace
+Apex Witchstalker	2	family:triggered(watched-event;When ~ enters or dies^ you gain 2 life.)	When this creature enters or dies, you gain 2 life.
+Apex Witchstalker	3	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}
