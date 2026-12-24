@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire-Omen Crane	hash	bd9d664e01fe23b6	
+Fire-Omen Crane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Bird Spirit 3/3
+Fire-Omen Crane	1	family:combat-keyword(flying)	Flying
+Fire-Omen Crane	2	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to target creature an opponent controls.)	Whenever this creature attacks, it deals 1 damage to target creature an opponent controls.

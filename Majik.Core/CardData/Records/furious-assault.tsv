@@ -1,0 +1,4 @@
+card	line	proved by	text
+Furious Assault	hash	c4ddf8451c16ef2c	
+Furious Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Furious Assault	1	family:triggered(watched-event;Whenever you cast a creature spell^ ~ deals 1 damage to target player or planeswalker.)	Whenever you cast a creature spell, this enchantment deals 1 damage to target player or planeswalker.

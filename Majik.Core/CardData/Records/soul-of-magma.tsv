@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul of Magma	hash	c428762d99e8e178	
+Soul of Magma	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Spirit 2/2
+Soul of Magma	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ ~ deals 1 damage to target creature.)	Whenever you cast a Spirit or Arcane spell, this creature deals 1 damage to target creature.

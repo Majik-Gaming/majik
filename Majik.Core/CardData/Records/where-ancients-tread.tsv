@@ -1,0 +1,4 @@
+card	line	proved by	text
+Where Ancients Tread	hash	783acf595e72aa6f	
+Where Ancients Tread	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Enchantment
+Where Ancients Tread	1	family:triggered(watched-event;Whenever a creature you control with power 5 or greater enters^ you may have ~ deal 5 damage to any target.)	Whenever a creature you control with power 5 or greater enters, you may have this enchantment deal 5 damage to any target.

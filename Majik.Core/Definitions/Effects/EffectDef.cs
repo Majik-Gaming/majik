@@ -96,6 +96,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// must. A bot holds a cast that would only take the permanent itself back.</summary>
     internal virtual (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>
+    internal virtual Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) => null;
+
+    /// <summary>The fixed damage this must deal to the ability's controller, "you" (CR 109.5): for the same bot choices.</summary>
+    internal virtual int DamageToYou => 0;
+
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
 

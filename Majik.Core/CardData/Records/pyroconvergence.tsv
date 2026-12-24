@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pyroconvergence	hash	385eb971d141fa74	
+Pyroconvergence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Enchantment
+Pyroconvergence	1	family:triggered(watched-event;Whenever you cast a multicolored spell^ ~ deals 2 damage to any target.)	Whenever you cast a multicolored spell, this enchantment deals 2 damage to any target.

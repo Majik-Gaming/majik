@@ -204,7 +204,7 @@ public static partial class TargetCandidateService
         @"\b(artifact|creature|enchantment|land|planeswalker)s?\s*(?:,|\bor\b)",
         RegexOptions.CultureInvariant);
 
-    private static bool HasKeyword(ICard c, string keyword)
+    internal static bool HasKeyword(ICard c, string keyword)
     {
         IEnumerable<string> keywords = c is Permanent { ActiveEffects: { } effects } p
             ? effects.Compute(p).Keywords

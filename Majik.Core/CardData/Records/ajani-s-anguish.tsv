@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ajani's Anguish	hash	400477afec77e63c	
+Ajani's Anguish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Enchantment
+Ajani's Anguish	1	family:triggered(watched-event;When ~ enters^ it deals X damage to any target.)	When this enchantment enters, it deals X damage to any target.
+Ajani's Anguish	2	family:static-bonus(creatures-you-control trample)	Creatures you control have trample.

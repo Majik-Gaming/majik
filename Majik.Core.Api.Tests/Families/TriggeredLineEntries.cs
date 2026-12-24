@@ -211,6 +211,7 @@ internal static partial class TriggeredLineGames
     // as an answer the engine refuses.
     private static void Aim(TestGame game, TriggeredWords words, Player you, Permanent[]? targets, Func<Permanent?> source)
     {
+        if (words.Dealt is not null) AimDamage(game, you, words, source);
         if (targets is null) return;
         game.Script(you).OtherTargets = request =>
         {

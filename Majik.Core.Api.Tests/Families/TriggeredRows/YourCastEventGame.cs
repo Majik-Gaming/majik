@@ -75,6 +75,9 @@ internal static class CastSpells
             ["a red"] = (Trick, Rite),
             ["a green"] = (Bear, Trick),
             ["a blue, black, or red"] = (Of("{B}", CardType.Instant), Bear),
+            ["a Lizard"] = (Of("{R}", CardType.Creature, CardSubtype.Lizard), Bear),
+            ["a red permanent"] = (Of("{R}", CardType.Creature, CardSubtype.Goblin), Trick),
+            ["an Elf"] = (Of("{G}", CardType.Creature, CardSubtype.Elf), Bear),
             ["a Treefolk"] = (Of("{1}{G}", CardType.Creature, CardSubtype.Treefolk), Bear),
             ["an Adventure"] = (Of("{1}{G}", CardType.Instant, CardSubtype.Adventure), Trick),
             // A pool Aura with flash: an Aura spell is cast with a target (CR 303.4a).
