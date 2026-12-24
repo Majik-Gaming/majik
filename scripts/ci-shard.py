@@ -144,6 +144,8 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
 
 
 API = "Majik.Core.Api.Tests"
+CORE = "Majik.Core.Tests"
+RUNS = {API: "api-tests", CORE: "core-tests"}  # the job that runs what no guards leg does
 GUARDS_FILTER = 'filter="Category=Guard&($shard_filter)"'
 
 
@@ -183,25 +185,26 @@ def matches(expression, name, categories):
     return either()
 
 
-def api_run_errors(ci_text, slot_text, classes):
-    """Why some Api test would run in no job, in two, or in the wrong configuration.
+def run_errors(project, ci_text, slot_text, classes):
+    """Why some Api or Core test would run in no job, in two, or in the wrong configuration.
 
-    A guard test (Category=Guard) runs in one guards-api leg and nowhere else;
-    every other test runs in one api-tests shard and nowhere else. Checked for
+    A guard test (Category=Guard) runs in one guards leg and nowhere else;
+    every other test runs in one shard of the project's job and nowhere else
+    (a filter without a shard, Core's scanner step, is not one of these). Checked for
     every class, as a guard and as not one, with and without another category.
     """
-    body = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M)).get("api-tests", "")
-    release = re.findall(r'--filter "([^"]+)"', body)
-    legs = [(leg, shard) for leg, projects, shard in guard_legs(ci_text) if API in projects]
+    body = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M)).get(RUNS[project], "")
+    release = [f for f in re.findall(r'--filter "([^"]+)"', body) if f != "Category=Scanner"]
+    legs = [(leg, shard) for leg, projects, shard in guard_legs(ci_text) if project in projects]
     if not release:
-        return ["ci.yml: the api-tests job has no test step with a filter"]
+        return [f"ci.yml: the {RUNS[project]} job has no test step with a filter"]
     if GUARDS_FILTER not in slot_text:
         return [f"tools/test-slot.sh: the guards of a shard are no longer selected by `{GUARDS_FILTER}`"]
     selections = []  # (job, the shard it takes, its filter)
     for text in release:
-        selections += [(f"api-tests ({n})", text.replace("$SHARD_FILTER", shard_filter(API, n))) for n in shards(API)]
+        selections += [(f"{RUNS[project]} ({n})", text.replace("$SHARD_FILTER", shard_filter(project, n))) for n in shards(project)]
     for leg, shard in legs:
-        selections.append((leg, f"Category=Guard&({shard_filter(API, shard)})" if shard else "Category=Guard"))
+        selections.append((leg, f"Category=Guard&({shard_filter(project, shard)})" if shard else "Category=Guard"))
     errors = []
     for guard in (True, False):
         for other in ((), ("DeckCoverage",)):
@@ -213,34 +216,35 @@ def api_run_errors(ci_text, slot_text, classes):
                     wrong.append(f"{name} runs in {ran or 'no job'}")
             if wrong:
                 kind = " and ".join(sorted(categories)) or "no category"
-                errors.append(f"ci.yml: {len(wrong)} {API} classes with {kind} run in the wrong jobs, e.g. {wrong[0]}")
+                errors.append(f"ci.yml: {len(wrong)} {project} classes with {kind} run in the wrong jobs, e.g. {wrong[0]}")
     return errors
 
 
-def api_run_self_test(ci_text, slot_text, classes):
-    errors = api_run_errors(ci_text, slot_text, classes)
+def run_self_test(project, ci_text, slot_text, classes):
+    errors = run_errors(project, ci_text, slot_text, classes)
     if errors:
         return errors
     # Each mutation loses a test or runs it twice; each must be caught.
-    release = '--filter "(Category!=Guard)&($SHARD_FILTER)"'
-    for why, new in (("the api-tests legs running the guards too", '--filter "$SHARD_FILTER"'),
-                     ("the api-tests legs leaving out a category no leg runs",
-                      '--filter "(Category!=Guard)&(Category!=DeckCoverage)&($SHARD_FILTER)"'),
-                     ("a second test step", release + "\n            " + release)):
-        if ci_text.count(release) != 1 or not api_run_errors(ci_text.replace(release, new), slot_text, classes):
-            errors.append(f"run check missed {why}")
+    scanner = "(Category!=Scanner)&" if project == CORE else ""
+    release = f'--filter "{scanner}(Category!=Guard)&($SHARD_FILTER)"'
+    for why, new in (("running the guards too", f'--filter "{scanner}($SHARD_FILTER)"'),
+                     ("leaving out a category no leg runs",
+                      f'--filter "{scanner}(Category!=Guard)&(Category!=DeckCoverage)&($SHARD_FILTER)"'),
+                     ("running a second test step", release + "\n            " + release)):
+        if ci_text.count(release) != 1 or not run_errors(project, ci_text.replace(release, new), slot_text, classes):
+            errors.append(f"run check missed the {RUNS[project]} legs {why}")
     return errors
 
 
 def skipped_guard_errors(sources):
-    """Files of Api tests with a guard that also holds an [OptimizedBuildFact].
+    """Files of Api or Core tests with a guard that also holds an [OptimizedBuildFact].
 
-    That fact is skipped where DEBUG is defined, and CI runs the Api guard classes
+    That fact is skipped where DEBUG is defined, and CI runs their guard classes
     only in Debug, so a guard test with it would run nowhere. `sources` is
     [(file name, text)].
     """
-    return [f"{name}: [OptimizedBuildFact] is skipped in the Debug guards legs, the only CI run of an Api "
-            "guard class; move the test to a class with no Guard trait"
+    return [f"{name}: [OptimizedBuildFact] is skipped in the Debug guards legs, the only CI run of their "
+            "guard classes; move the test to a class with no Guard trait"
             for name, text in sources
             if re.search(r'"Category",\s*"Guard"', text) and re.search(r"\[\s*OptimizedBuildFact\b", text)]
 
@@ -313,7 +317,7 @@ def self_test():
                 declared = re.findall(r"^[\w ]*\b(?:class|record)\s+(\w+)", text, re.M)
                 classes.update(f"{m.group(1)}.{name}" for name in declared)
         found[project] = classes
-        if project == API:
+        if project in RUNS:
             errors += skipped_guard_errors(sources)
         used = {n: 0 for n in cfg}
         for name in classes:
@@ -344,7 +348,9 @@ def self_test():
         and not path.parent.name.startswith(".") and not path.name.startswith(".")
     }
     errors += guard_coverage_self_test(ci, test_projects, CONFIG)
-    errors += api_run_self_test(ci, (ROOT / "tools" / "test-slot.sh").read_text(encoding="utf-8"), found[API])
+    slot = (ROOT / "tools" / "test-slot.sh").read_text(encoding="utf-8")
+    for project in RUNS:
+        errors += run_self_test(project, ci, slot, found[project])
     errors += matrix_results_errors(ci)
     guarded = '[Trait("Category", "Guard")]\nclass C\n{\n    [OptimizedBuildFact]\n    void T() {}\n}\n'
     if not skipped_guard_errors([("C.cs", guarded)]) or skipped_guard_errors([("C.cs", guarded.replace("Guard", "Other"))]):

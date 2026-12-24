@@ -296,6 +296,7 @@ jobs:
     timeout-minutes: 12
     env:
       JOB_LIMIT_MIN: 12
+      MajikSkipAnalyzers: 'true' # Directory.Build.props
     strategy:
       fail-fast: false
       matrix:
@@ -327,7 +328,8 @@ jobs:
       - name: Build
         # BannedApiReport writes each guarded project's analyzer report, for
         # the step below.
-        run: dotnet build Majik.Core.Tests/Majik.Core.Tests.csproj --configuration Release -p:BannedApiReport=true
+        # The report (and with it the analyzers) is for the baseline step below.
+        run: dotnet build Majik.Core.Tests/Majik.Core.Tests.csproj --configuration Release ${{ matrix.shard == 'definitions' && '-p:BannedApiReport=true' || '' }}
 
       - name: Banned-API baseline
         if: matrix.shard == 'definitions'
@@ -338,7 +340,7 @@ jobs:
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}')"
           dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release --verbosity normal \
-            --filter "(Category!=Scanner)&($SHARD_FILTER)" \
+            --filter "(Category!=Scanner)&(Category!=Guard)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 210s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
@@ -359,7 +361,7 @@ jobs:
       - name: Summarize unfinished tests
         if: failure()
         run: |
-          FILTER="(Category!=Scanner)&($(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}'))"
+          FILTER="(Category!=Scanner)&(Category!=Guard)&($(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}'))"
           python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload blame sequences and results files
@@ -386,9 +388,10 @@ jobs:
         id: passed
         run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
 
-  # The Api guard classes ([Trait("Category", "Guard")]) are not run here: they
-  # run once per head, in the guards-api-* legs of bot-server-gate (Debug), with
-  # the rules map and catalog evidence they write and the built-in deck coverage.
+  # The guard classes ([Trait("Category", "Guard")]) of Core and Api are not run
+  # by core-tests and api-tests: they run once per head, in the guards-core and
+  # guards-api-* legs of bot-server-gate (Debug), with the rules map and catalog
+  # evidence they write and the built-in deck coverage.
   # `ci-shard.py --self-test` fails when a test class would run twice or nowhere.
   api-tests:
     name: api-tests (${{ matrix.shard }})
@@ -406,6 +409,7 @@ jobs:
     timeout-minutes: 15
     env:
       JOB_LIMIT_MIN: 15
+      MajikSkipAnalyzers: 'true' # Directory.Build.props
     strategy:
       fail-fast: false
       matrix:
@@ -492,6 +496,7 @@ jobs:
     timeout-minutes: 9
     env:
       JOB_LIMIT_MIN: 9
+      MajikSkipAnalyzers: 'true' # Directory.Build.props
     steps:
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -687,6 +692,9 @@ jobs:
     timeout-minutes: ${{ matrix.limit }}
     env:
       JOB_LIMIT_MIN: ${{ matrix.limit }}
+      # The `tests` and `guards-other` legs build the whole solution with the
+      # analyzers; the others only run tests (Directory.Build.props).
+      MajikSkipAnalyzers: ${{ matrix.leg != 'tests' && matrix.leg != 'guards-other' }}
     strategy:
       fail-fast: false
       matrix:

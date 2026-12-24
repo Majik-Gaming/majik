@@ -4524,10 +4524,14 @@ done
 fresh0
 preload 354
 world "$(dr 354)"
-bash -c 'sleep 60; :' pr-refresh &
+# It runs until the last wait, not for a fixed time: the stop waits for it.
+rm -f "$FAKE_GH/release"
+bash -c 'until [[ -e $FAKE_GH/release ]]; do sleep 0.1; done' pr-refresh &
 live_child=$!
 mkjob 354 job-live "$live_child"
 : >"$FAKE_GH/no-child-wait"
+mkdir -p "$FAKE_GH/on-sleep"
+echo ': >"$FAKE_GH/release"' >"$FAKE_GH/on-sleep/3"
 loop 3
 check "a job whose child still runs is waited for: no second preparation, no publish" test "$(prepares) $(publishes) $(discards)" == "0 0 0"
 kill "$live_child" 2>/dev/null; wait "$live_child" 2>/dev/null
