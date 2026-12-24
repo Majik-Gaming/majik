@@ -66,6 +66,12 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
         await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Alice));
     }
 
+    /// <summary>The abilities above the top spell resolve, as triggers of a cast or a copy do.</summary>
+    private static async Task ResolveAbilities(TestGame game)
+    {
+        while (game.Services.Stack.Top is not (Spell or null)) await ResolveTop(game);
+    }
+
     /// <summary>Flare of Duplication on <paramref name="target"/> resolves; the copy is on top. Targets are kept.</summary>
     private static async Task<Spell> Flare(TestGame game, Spell target, params object[] targets)
     {
@@ -74,8 +80,9 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
         game.Script(game.Alice).QueueTargets([target]);
         foreach (var kept in targets) game.Script(game.Alice).QueueTargets([kept]);
         (await game.CastAsync(game.Alice, flare)).Should().BeTrue("the copy is a legal target (CR 707.10)");
+        await ResolveAbilities(game);
         await ResolveTop(game);
-        var copy = Top(game);
+        var copy = game.Services.Stack.GetAll().OfType<Spell>().Last();
         copy.IsCopy.Should().BeTrue();
         return copy;
     }
@@ -86,6 +93,7 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
         var card = Give(game, Last(game), with);
         game.AddMana(Last(game), "1UU");
         (await game.CastAsync(Last(game), card, spell)).Should().BeTrue($"{with} is cast");
+        await ResolveAbilities(game);
         await ResolveTop(game);
     }
 
@@ -260,6 +268,27 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
         IsSpellOf(copy, "Harnfel, Horn of Bounty", CardType.Artifact);
         await game.ResolveAsync();
         game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Harnfel, Horn of Bounty");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CastOrCopyTriggersSeeTheCopyOfTheCopy(int seats)
+    {
+        using var game = NewGame(seats);
+        await game.EnterAsync(game.Alice, "Archmage Emeritus");
+        await game.ResolveAsync();
+        var card = Give(game, game.Alice, Frolic);
+        var library = game.Alice.Zones.Library.GetCards().Count();
+        var original = await CastAs(game, card, "Fungus Frolic", "2G");
+        var copy = await Flare(game, original);
+        await Remove(game, original, "Counterspell");
+        await Flare(game, copy);
+
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Library.GetCards().Count().Should().Be(library - 5,
+            "three casts of Alice's and two copies, the second a copy of the copy, each draw a card");
     }
 
     private static SandboxGame Fork(TestGame game)
