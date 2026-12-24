@@ -1,0 +1,4 @@
+card	line	proved by	text
+Footlight Fiend	hash	737bcfbd4df04c0d	
+Footlight Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R} Creature — Devil 1/1
+Footlight Fiend	1	family:triggered(watched-event;When ~ dies^ it deals 1 damage to any target.)	When this creature dies, it deals 1 damage to any target.

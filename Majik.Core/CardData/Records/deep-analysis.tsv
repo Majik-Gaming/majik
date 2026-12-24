@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deep Analysis	hash	fe4a05c96758a3f2	
+Deep Analysis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Deep Analysis	1	family:spell-instruction(target-draws;target player draws two cards)	Target player draws two cards.
+Deep Analysis	2	family:flashback-keyword({1}{U}%2C Pay 3 life)	Flashback—{1}{U}, Pay 3 life.

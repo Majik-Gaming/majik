@@ -46,13 +46,17 @@ public abstract class SelfTriggerFamily<TTrigger> : INodeFamily<TTrigger>
 
     public FamilyInfo Info { get; }
 
-    public virtual TTrigger? Read(Phrase phrase, IGrammar grammar)
+    public virtual TTrigger? Read(Phrase phrase, IGrammar grammar) =>
+        ReadSelf(phrase, _prefix, _suffix) is { } self ? _make(self) : null;
+
+    /// <summary>The words that name the source between <paramref name="prefix"/> and <paramref name="suffix"/>, or null.</summary>
+    private protected static string? ReadSelf(Phrase phrase, string prefix, string suffix)
     {
         var text = phrase.Text;
-        if (!text.StartsWith(_prefix, StringComparison.Ordinal) || !text.EndsWith(_suffix, StringComparison.Ordinal)
-            || text.Length <= _prefix.Length + _suffix.Length) return null;
-        var self = text[_prefix.Length..^_suffix.Length];
-        return self != WholeLineFamily.OwnName && SelfReference.IsWholeReference(self, phrase.Card) ? _make(self) : null;
+        if (!text.StartsWith(prefix, StringComparison.Ordinal) || !text.EndsWith(suffix, StringComparison.Ordinal)
+            || text.Length <= prefix.Length + suffix.Length) return null;
+        var self = text[prefix.Length..^suffix.Length];
+        return self != WholeLineFamily.OwnName && SelfReference.IsWholeReference(self, phrase.Card) ? self : null;
     }
 
     public virtual string Render(TTrigger node, IRenderer renderer) =>

@@ -227,7 +227,6 @@ Scavenging Ooze: line 1
 Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
-Sentinel of the Nameless City: line 2
 Serra Ascendant: line 2
 Sheltered by Ghosts: line 2
 Sheltered by Ghosts: line 3
