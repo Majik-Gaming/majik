@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scorched Rusalka	hash	a2eee925d85728f1	
+Scorched Rusalka	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Spirit 1/1
+Scorched Rusalka	1	family:targeted-damage-activation(player;{R}%2C Sacrifice a creature: This creature deals 1 damage to target player or planeswalker.)	{R}, Sacrifice a creature: This creature deals 1 damage to target player or planeswalker.

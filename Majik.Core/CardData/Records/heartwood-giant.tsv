@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heartwood Giant	hash	d6d3d7a96a378d92	
+Heartwood Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Giant 4/4
+Heartwood Giant	1	family:targeted-damage-activation(player;{T}%2C Sacrifice a Forest: This creature deals 2 damage to target player or planeswalker.)	{T}, Sacrifice a Forest: This creature deals 2 damage to target player or planeswalker.

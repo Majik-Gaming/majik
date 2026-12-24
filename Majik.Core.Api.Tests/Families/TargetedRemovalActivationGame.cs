@@ -26,12 +26,6 @@ internal static partial class TargetedRemovalActivationGame
     [GeneratedRegex(@"^(?<costs>[^:]+): (?<verb>Destroy|Exile) (?<words>[^.]+)\.(?<rider> It can't be regenerated\.)?(?<timing> Activate only [^.]+\.)?$")]
     private static partial Regex Line();
 
-    [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four) (?<counter>\+1/\+1|-1/-1|blood|oil|charge) counters? from ")]
-    private static partial Regex Removing();
-
-    [GeneratedRegex(@"^Sacrifice (?:a|an|another) (?<noun>.+)$")]
-    private static partial Regex SacrificingOther();
-
     internal sealed record Printed(
         IReadOnlyList<string> Costs, bool Exiles, string Words, bool NoRegeneration, string Timing)
     {
@@ -45,11 +39,9 @@ internal static partial class TargetedRemovalActivationGame
 
         internal bool Sorcery => Timing.Contains("as a sorcery", StringComparison.Ordinal);
 
-        internal bool SacrificesSource => Costs.Any(cost =>
-            cost.StartsWith("Sacrifice ", StringComparison.Ordinal) && !SacrificingOther().IsMatch(cost));
+        internal bool SacrificesSource => ActivationCostGame.SacrificesSource(Costs);
 
-        internal string? Fodder => Costs.Select(cost => SacrificingOther().Match(cost))
-            .FirstOrDefault(m => m.Success)?.Groups["noun"].Value;
+        internal string? Fodder => ActivationCostGame.FodderNoun(Costs);
 
         internal bool Combat => Words.Contains("attacking", StringComparison.Ordinal)
             || Words.Contains("blocking", StringComparison.Ordinal);
@@ -82,7 +74,7 @@ internal static partial class TargetedRemovalActivationGame
                 var word = capital.Value;
                 var subtype = Enum.Parse<CardSubtype>(word.EndsWith("s", StringComparison.Ordinal) && !Enum.TryParse<CardSubtype>(word, out _)
                     ? word[..^1] : word);
-                Typed(game, player, subtype);
+                ActivationCostGame.Typed(game, player, subtype);
             }
 
             // The common board's only tapped creature is black.
@@ -91,40 +83,6 @@ internal static partial class TargetedRemovalActivationGame
             if (words.Contains("with a counter", StringComparison.Ordinal))
                 CountersService.Add((Permanent)game.Place(player, "Grizzly Bears"), CounterType.PlusOnePlusOne, 1);
         }
-    }
-
-    private static Permanent Typed(TestGame game, Player player, CardSubtype subtype)
-    {
-        var definition = CardDefinition.Creature($"Sample {subtype}", "{1}", 2, 2).WithSubtype(subtype);
-        return game.Place(player, (Permanent)DefinitionBuild.Build(definition.Build(), player));
-    }
-
-    // The permanent the other sacrifice cost takes: a new one, so it is not the target.
-    private static Permanent Fodder(TestGame game, Player you, string noun) => noun switch
-    {
-        "creature" => (Permanent)game.Place(you, "Grizzly Bears"),
-        "land" => (Permanent)game.Place(you, "Forest"),
-        "enchantment" => (Permanent)game.Place(you, "Glorious Anthem"),
-        _ => Typed(game, you, Enum.Parse<CardSubtype>(noun)),
-    };
-
-    private static CounterType CounterOf(string word) => word switch
-    {
-        "+1/+1" => CounterType.PlusOnePlusOne,
-        "-1/-1" => CounterType.MinusOneMinusOne,
-        "blood" => CounterType.Blood,
-        "oil" => CounterType.Oil,
-        _ => CounterType.Charge,
-    };
-
-    private static int Number(string word) => word switch { "a" or "an" => 1, "two" => 2, "three" => 3, _ => 4 };
-
-    /// <summary>The counters the source must have to pay: more than it removes, so that paying shows.</summary>
-    internal static void Stock(Permanent source, Printed printed)
-    {
-        foreach (var cost in printed.Costs)
-            if (Removing().Match(cost) is { Success: true } remove)
-                CountersService.Add(source, CounterOf(remove.Groups["counter"].Value), Number(remove.Groups["n"].Value) + 1);
     }
 
     /// <summary>The installed ability of this line.</summary>
@@ -173,10 +131,10 @@ internal static partial class TargetedRemovalActivationGame
         var bin = replaced ? ZoneType.Exile : ZoneType.Graveyard;
         source.ClearSummoningSickness();
         if (source.IsTapped) source.Untap();
-        Stock(source, printed);
-        var fodder = printed.Fodder is { } noun ? Fodder(game, you, noun) : null;
+        ActivationCostGame.Stock(source, printed.Costs);
+        var fodder = printed.Fodder is { } noun ? ActivationCostGame.Fodder(game, you, noun) : null;
         ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
-        var mana = string.Concat(printed.Costs.Where(c => c.StartsWith('{') && c != "{T}"));
+        var mana = ActivationCostGame.Mana(printed.Costs);
 
         var named = Named(game, you, source, printed.Words);
         named.Should().NotBeEmpty($"the board has something \"{printed.Words}\" names");
@@ -228,8 +186,8 @@ internal static partial class TargetedRemovalActivationGame
         fodder?.Zone.Should().NotBe(ZoneType.Battlefield, "the chosen permanent is sacrificed");
         discard?.Zone.Should().Be(bin, "the card is discarded");
         foreach (var cost in printed.Costs)
-            if (!printed.SacrificesSource && Removing().Match(cost) is { Success: true } remove)
-                source.Counters.Count(CounterOf(remove.Groups["counter"].Value)).Should().Be(1, cost);
+            if (!printed.SacrificesSource && ActivationCostGame.Removing().Match(cost) is { Success: true } remove)
+                source.Counters.Count(ActivationCostGame.CounterOf(remove.Groups["counter"].Value)).Should().Be(1, cost);
         you.LifeTotal.Should().Be(life, line);
 
         picked.Zone.Should().Be(ZoneType.Battlefield, "nothing has resolved");

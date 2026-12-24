@@ -3,13 +3,16 @@ name: Bot games over the card pool
 # Full bot games over every playable card, in generated decks (Majik.Bot.Tests/BotPlay). Never on a
 # pull request or in the merge queue, so it is never a check. A red run lists what it found by class,
 # and each case replays with `tools/bot-play.sh replay <run id> <n>` (docs/reference/testing.md).
+# A later night can find a new class while an older one is still open, so the watcher
+# says each red night, not only the first (tools/pr-shepherd-scheduled.py):
+# pr-shepherd: say every red run
 on:
   schedule:
-    - cron: '0 3 * * 0'
+    - cron: '0 3 * * *'
   workflow_dispatch:
     inputs:
       seed:
-        description: Cycle seed (default is the ISO year and week)
+        description: Cycle seed (default is the year and day of the year)
         required: false
 
 permissions:
@@ -39,7 +42,7 @@ jobs:
         env:
           BOTPLAY_CONFIGURATION: Release
           SEED: ${{ inputs.seed }}
-        run: tools/bot-play.sh run "${SEED:-$(date -u +%G%V)}" "$RUNNER_TEMP/bot-play"
+        run: tools/bot-play.sh run "${SEED:-$(date -u +%Y%j)}" "$RUNNER_TEMP/bot-play"
 
       - name: Summarize
         if: always()

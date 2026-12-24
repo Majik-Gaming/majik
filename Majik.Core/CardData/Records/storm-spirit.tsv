@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Spirit	hash	16056f4f82c21388	
+Storm Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W}{U} Creature — Elemental Spirit 3/3
+Storm Spirit	1	family:combat-keyword(flying)	Flying
+Storm Spirit	2	family:targeted-damage-activation(permanent;{T}: This creature deals 2 damage to target creature.)	{T}: This creature deals 2 damage to target creature.

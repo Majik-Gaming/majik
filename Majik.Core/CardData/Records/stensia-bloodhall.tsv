@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stensia Bloodhall	hash	118746d88b492788	
+Stensia Bloodhall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Stensia Bloodhall	1	family:tap-for-mana(C)	{T}: Add {C}.
+Stensia Bloodhall	2	family:targeted-damage-activation(player;{3}{B}{R}%2C {T}: This land deals 2 damage to target player or planeswalker.)	{3}{B}{R}, {T}: This land deals 2 damage to target player or planeswalker.

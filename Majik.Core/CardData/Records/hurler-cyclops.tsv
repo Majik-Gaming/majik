@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hurler Cyclops	hash	aa1d92ac09de8118	
+Hurler Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Cyclops 5/4
+Hurler Cyclops	1	family:targeted-damage-activation(any-target;{1}%2C Sacrifice another creature: This creature deals 1 damage to any target.)	{1}, Sacrifice another creature: This creature deals 1 damage to any target.

@@ -99,12 +99,13 @@ line.spell-cost-reduction	283
 line.spell-instruction	802
 line.static-bonus	4592
 line.static-combat-restriction	272
-line.static-grant	217
+line.static-grant	224
 line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
 line.targeted-damage	1395
+line.targeted-damage-activation	1439
 line.targeted-removal-activation	876
 line.targeted-removal-spell	517
-line.triggered	9256
+line.triggered	9733
 quantity.signed	16

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orcish Mechanics	hash	252355efea28af07	
+Orcish Mechanics	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc 1/1
+Orcish Mechanics	1	family:targeted-damage-activation(any-target;{T}%2C Sacrifice an artifact: This creature deals 2 damage to any target.)	{T}, Sacrifice an artifact: This creature deals 2 damage to any target.

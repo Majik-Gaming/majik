@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ominous Parcel	hash	f9bdab8e9d6daa5d	
+Ominous Parcel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Ominous Parcel	1	family:land-search-activation(hand;{2}+{T}+Sacrifice this artifact;basic land;it)	{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Ominous Parcel	2	family:targeted-damage-activation(permanent;{5}%2C {T}%2C Sacrifice this artifact: It deals 4 damage to target creature.)	{5}, {T}, Sacrifice this artifact: It deals 4 damage to target creature.

@@ -5378,6 +5378,29 @@ due
 due
 check "and a newer scheduled success recovers it" test "$(event_count "SCHEDULED-OK nightly.yml $(url 16)")" == 1
 
+# A workflow that asks for every red run to be said.
+scheduled_world
+workflow nightly.yml '  schedule:' "    - cron: '1 2 * * *'"
+sed -i '1i # pr-shepherd: say every red run' "$SHEPHERD_WORKFLOWS/nightly.yml"
+runs schedule 61 nightly.yml failure 1
+runs workflow_dispatch
+run_log 61 '##[error]Process completed with exit code 1.'
+loop 1
+due
+due
+check "its first red is said" events_are "SCHEDULED-RED nightly.yml $(url 61)"
+due
+due
+due
+check "and once, while no newer run ends" events_are "SCHEDULED-RED nightly.yml $(url 61)"
+runs schedule 62 nightly.yml failure 2 61 nightly.yml failure 1
+run_log 62 '##[error]Process completed with exit code 1.'
+due
+due
+due
+due
+check "a newer red run is said too" events_are "SCHEDULED-RED nightly.yml $(url 61)|SCHEDULED-RED nightly.yml $(url 62)"
+
 # Already made good by hand before the watcher first saw it: nothing to say.
 scheduled_world
 runs schedule 21 weekly.yml failure 1 20 nightly.yml cancelled 2

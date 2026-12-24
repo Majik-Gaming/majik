@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shauku's Minion	hash	a4194b1af2683af2	
+Shauku's Minion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Human Minion 2/2
+Shauku's Minion	1	family:targeted-damage-activation(permanent;{B}{R}%2C {T}: This creature deals 2 damage to target white creature.)	{B}{R}, {T}: This creature deals 2 damage to target white creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Gorge	hash	99e60c90c9d0b9cb	
+Blighted Gorge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Blighted Gorge	1	family:tap-for-mana(C)	{T}: Add {C}.
+Blighted Gorge	2	family:targeted-damage-activation(any-target;{4}{R}%2C {T}%2C Sacrifice this land: It deals 2 damage to any target.)	{4}{R}, {T}, Sacrifice this land: It deals 2 damage to any target.

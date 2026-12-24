@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Rites	hash	c2926aedbfa638a0	
+Blood Rites	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Blood Rites	1	family:targeted-damage-activation(any-target;{1}{R}%2C Sacrifice a creature: This enchantment deals 2 damage to any target.)	{1}{R}, Sacrifice a creature: This enchantment deals 2 damage to any target.

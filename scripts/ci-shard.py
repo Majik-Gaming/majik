@@ -245,11 +245,18 @@ def skipped_guard_errors(sources):
             if re.search(r'"Category",\s*"Guard"', text) and re.search(r"\[\s*OptimizedBuildFact\b", text)]
 
 
+def windows_parts(text):
+    """The `part: [..]` matrix of the windows-slots job."""
+    matrix = re.search(r"^        part: \[([^\]]+)\]$", text, re.M)
+    return matrix.group(1).split(", ") if matrix else []
+
+
 def matrix_results_errors(ci_text):
     """Every matrix leg must report its own success to build-test."""
     jobs = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M))
     errors = []
     for job, project, result in (("script-suites", None, "SCRIPT_RESULTS"),
+                                 ("windows-slots", None, "WINDOWS_RESULTS"),
                                  ("core-tests", "Majik.Core.Tests", "CORE_RESULTS"),
                                  ("api-tests", "Majik.Core.Api.Tests", "API_RESULTS"),
                                  ("bot-server-gate", None, "BOT_SERVER_RESULTS")):
@@ -259,6 +266,8 @@ def matrix_results_errors(ci_text):
             legs = matrix.group(1).split(", ") if matrix else []
             if sorted(legs) != sorted(shards(project)):
                 errors.append(f"ci.yml: {job} matrix does not match the shards of {project}")
+        elif job == "windows-slots":
+            legs = [f"{job}-{part}" for part in windows_parts(body)]
         else:
             legs = re.findall(r"^          - leg: ([\w-]+)$", body, re.M)
         declared = re.findall(r"^      ([\w-]+): \$\{\{ steps\.(?:passed|guards)\.outputs\.\1 \}\}$", body, re.M)
@@ -277,7 +286,7 @@ def suite_part_errors(ci_text, suite_text):
     declared = re.search(r"^param\(\[ValidateSet\('all', ([^)]+)\)\]\[string\] \$Part", suite_text, re.M)
     parts = re.findall(r"\w+", declared.group(1)) if declared else []
     errors = []
-    if not parts or sorted(re.findall(r"^            part: (\w+)$", ci_text, re.M)) != sorted(parts):
+    if not parts or sorted(windows_parts(ci_text)) != sorted(parts):
         errors.append("ci.yml: each part of tools/test-slot.tests.ps1 needs one windows-slots leg (`part:`)")
     if "tools/test-slot.tests.ps1 -Part ${{ matrix.part }}\n" not in ci_text:
         errors.append("ci.yml: the test-slot suite must be given its leg's part")
@@ -318,7 +327,7 @@ def self_test():
                 if not any((x + ".").startswith(f"{project}.{p}.") and shard_of(project, x, cfg) == n for x in classes):
                     errors.append(f"{project}: prefix '{p}' of shard '{n}' takes no test class")
         print(f"{project}: " + ", ".join(f"{n}={c} classes" for n, c in used.items()))
-    for name, required in (("ci.yml", ("script-suites", "core-tests", "api-tests", "bot-server-gate")), ("client-contract.yml", ("client-contract",))):
+    for name, required in (("ci.yml", ("script-suites", "windows-slots", "full-game-gate", "core-tests", "api-tests", "bot-server-gate")), ("client-contract.yml", ("client-contract",))):
         ci = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         for job, body in re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci, re.M):
             limit = re.search(r"^    timeout-minutes: (.+)$", body, re.M)
@@ -343,7 +352,7 @@ def self_test():
     suite = (ROOT / "tools" / "test-slot.tests.ps1").read_text(encoding="utf-8")
     errors += suite_part_errors(ci, suite)
     # Each mutation loses a part or its argument; each must be caught.
-    for old, new in (("            part: 2\n", "            part: 1\n"),
+    for old, new in (("        part: [1, 2]\n", "        part: [1]\n"),
                      (" -Part ${{ matrix.part }}", "")):
         if not suite_part_errors(ci.replace(old, new), suite):
             errors.append(f"suite part check missed `{old.strip()}` being lost")

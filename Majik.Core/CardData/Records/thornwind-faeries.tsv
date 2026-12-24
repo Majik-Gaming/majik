@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thornwind Faeries	hash	fcaf4156aff98ad5	
+Thornwind Faeries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Faerie 1/1
+Thornwind Faeries	1	family:combat-keyword(flying)	Flying
+Thornwind Faeries	2	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

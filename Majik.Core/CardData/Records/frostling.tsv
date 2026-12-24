@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frostling	hash	3410f472de662ced	
+Frostling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Spirit 1/1
+Frostling	1	family:targeted-damage-activation(permanent;Sacrifice this creature: It deals 1 damage to target creature.)	Sacrifice this creature: It deals 1 damage to target creature.

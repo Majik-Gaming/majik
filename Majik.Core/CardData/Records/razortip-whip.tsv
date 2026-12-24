@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razortip Whip	hash	744b52baf73d36b8	
+Razortip Whip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Razortip Whip	1	family:targeted-damage-activation(player;{1}%2C {T}: This artifact deals 1 damage to target opponent or planeswalker.)	{1}, {T}: This artifact deals 1 damage to target opponent or planeswalker.

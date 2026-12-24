@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Fireslinger	hash	e849be8f73a79c8f	
+Goblin Fireslinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Goblin Fireslinger	1	family:targeted-damage-activation(player;{T}: This creature deals 1 damage to target player or planeswalker.)	{T}: This creature deals 1 damage to target player or planeswalker.

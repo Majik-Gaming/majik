@@ -31,7 +31,7 @@ public static class SacrificeGain
     private const string Number = @"(a|an|one|two|three|four|five|six|seven|ten|\d+)";
 
     private static readonly Regex Draw = Rx(@"\bdraws?\s+" + Number + @"\s+cards?\b");
-    private static readonly Regex DamageAny = Rx(@"(\d+)\s+damage\s+to\s+(any target|target creature|target player|target attacking|target blocking|itself)");
+    private static readonly Regex DamageAny = Rx(@"(\d+)\s+damage\s+to\s+(any target|target creature|target player|target opponent|target attacking|target blocking|itself)");
     private static readonly Regex DamageOpponents = Rx(@"(\d+)\s+damage\s+to\s+each\s+opponent");
     private static readonly Regex LoseLife = Rx(@"\b(?:(each opponent)|target player|target opponent|target players each)\s+loses?\s+(\d+)\s+life\b");
     private static readonly Regex Edict = Rx(@"\bsacrifices?\s+a\s+creature\b");

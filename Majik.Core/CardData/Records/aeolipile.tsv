@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aeolipile	hash	6df495a22c351659	
+Aeolipile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Aeolipile	1	family:targeted-damage-activation(any-target;{1}%2C {T}%2C Sacrifice this artifact: It deals 2 damage to any target.)	{1}, {T}, Sacrifice this artifact: It deals 2 damage to any target.

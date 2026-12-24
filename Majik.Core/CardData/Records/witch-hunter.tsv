@@ -1,0 +1,5 @@
+card	line	proved by	text
+Witch Hunter	hash	25a13db1fbc43f32	
+Witch Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Cleric 1/1
+Witch Hunter	1	family:targeted-damage-activation(player;{T}: This creature deals 1 damage to target player or planeswalker.)	{T}: This creature deals 1 damage to target player or planeswalker.
+Witch Hunter	2	family:simple-activation(return-target;{1}{W}{W}%2C {T}: Return target creature an opponent controls to its owner's hand.)	{1}{W}{W}, {T}: Return target creature an opponent controls to its owner's hand.

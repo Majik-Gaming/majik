@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mawcor	hash	470296c3cd06237c	
+Mawcor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Beast 3/3
+Mawcor	1	family:combat-keyword(flying)	Flying
+Mawcor	2	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

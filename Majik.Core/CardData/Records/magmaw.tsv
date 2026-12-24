@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magmaw	hash	c775c6b654329d7a	
+Magmaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental 4/4
+Magmaw	1	family:targeted-damage-activation(any-target;{1}%2C Sacrifice a nonland permanent: This creature deals 1 damage to any target.)	{1}, Sacrifice a nonland permanent: This creature deals 1 damage to any target.

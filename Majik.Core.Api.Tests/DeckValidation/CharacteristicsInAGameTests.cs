@@ -572,7 +572,7 @@ public sealed partial class CharacteristicsInAGameTests
     private static bool NeedsCombatTarget(Printed printed) =>
         NeedsBlocker(printed)
         || Repo.GetByName(printed.Name)?.OracleText is { } text
-            && (text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
+            && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true);
 
     private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature";
