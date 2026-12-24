@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prosperity	hash	5a17741c40242230	
+Prosperity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Sorcery
+Prosperity	1	family:spell-instruction(each-draws;each player draws X cards)	Each player draws X cards.

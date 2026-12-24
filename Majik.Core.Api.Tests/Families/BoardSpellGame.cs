@@ -38,6 +38,9 @@ internal abstract class BoardSpellGame : SpellRowGame
     /// <summary>The words of the instruction the family's proof plays.</summary>
     internal abstract string Words { get; }
 
+    /// <summary>Whether the row's spell chooses an opponent of its controller.</summary>
+    internal virtual bool TargetsAnOpponent => false;
+
     /// <param name="casters">Who controls each spell that resolves, the caster of the card first.</param>
     private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
 
@@ -85,6 +88,18 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
 
+    // The paragraphs of one spell: what each may choose in the order printed, and everything each leaves behind.
+    private static Board Together(IReadOnlyList<Board> boards) => boards is [var one] ? one : new(
+        () => string.Join(" | ", boards.Select(b => b.Observe())), string.Join(" | ", boards.Select(b => b.Expected)))
+    {
+        Chosen = [.. boards.SelectMany(b => b.Chosen)],
+        Named = boards.Select(b => b.Named).FirstOrDefault(named => named is not null),
+        Then = async () =>
+        {
+            foreach (var board in boards) await board.Then();
+        },
+    };
+
     internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
 
     internal Task CounteredThenCastAgain(string name, Variant variant) => Play(name, Variant.Plain, 2, countered: true);
@@ -92,15 +107,22 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal async Task Play(string name, Variant variant, int seats, bool countered = false, bool restInPeace = false)
     {
         var family = InstructionSpellInAGameTests.Family;
-        var parameters = family.LinesOf(name).Single().Reading.Parameters;
-        var words = parameters[(parameters.IndexOf(';') + 1)..];
+        // A card of several instruction paragraphs is one spell: each line's own row arranges its part of the board.
+        var lines = family.LinesOf(name).Select(line => (
+            Game: (BoardSpellGame)SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)),
+            Words: line.Reading.Parameters[(line.Reading.Parameters.IndexOf(';') + 1)..])).ToList();
+        var words = string.Join(". ", lines.Select(line => line.Words));
         using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
         var table = Table.Of(game);
         var (you, owner) = (table.You, table.Owner);
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
         var foe = game.Players.First(p => !ReferenceEquals(p, caster));
-        var board = Arrange(game, variant == Variant.Copy ? [owner, you] : [caster], foe, words);
+        IReadOnlyList<Player> casters = variant == Variant.Copy ? [owner, you] : [caster];
+        // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
+        if (lines.Any(line => line.Game.TargetsAnOpponent))
+            casters = [.. casters.Where(c => !ReferenceEquals(c, foe))];
+        var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
             + (row.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");

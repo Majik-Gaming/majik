@@ -60,6 +60,11 @@ public sealed class SpellInstructionRowTests
     [InlineData("target-draws", "Target player draws a card.")]
     [InlineData("target-draws", "Target player draws three cards.")]
     [InlineData("target-draws", "Target player draws X cards.")]
+    [InlineData("opponent-draws", "Target opponent draws a card.")]
+    [InlineData("each-draws", "Each player draws two cards.")]
+    [InlineData("each-draws", "Each player draws X cards.")]
+    [InlineData("you-and-opponent-draw", "You and target opponent each draw three cards.")]
+    [InlineData("counted-for-drawer", "Each player draws a card for each creature card in their graveyard.")]
     public void AnInstructionOfARow_IsReadCitedAndPrintedBack(string row, string paragraph)
     {
         var reading = Family.Read(Spell(paragraph), paragraph);
@@ -104,7 +109,11 @@ public sealed class SpellInstructionRowTests
     [InlineData("Prevent all damage that would be dealt this turn.")]
     [InlineData("Regenerate target creature. You gain 3 life.")]
     [InlineData("Regenerate all creatures.")]
-    [InlineData("Target opponent draws a card.")]
+    [InlineData("Each opponent draws a card.")]
+    [InlineData("You and target player each draw three cards.")]
+    [InlineData("Each player draws a card for each creature card in your graveyard.")]
+    [InlineData("Target player draws a card for each basic land type among lands they control.")]
+    [InlineData("Each player draws a card for each creature card in their hand.")]
     [InlineData("Target player draws a card and loses 1 life.")]
     public void AWordingOneWordAway_IsReadByNoRow(string paragraph) =>
         Family.Read(Spell(paragraph), paragraph).Should().BeNull();

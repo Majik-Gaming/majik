@@ -17,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"Target player draws", "target opponent draws" and "each player draws" (CR 115, 121.2, 121.2c): three seats,
 /// seat two or three active and seat three casting, so turn order differs from seat order.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("turn order with a dredge, a leave, a short library, a prohibited draw, a replaced count and a copy with a new target")]
 public sealed class PlayersDrawInAGameTests
 {
     private const string Mana = "UUUUUUUUWW";

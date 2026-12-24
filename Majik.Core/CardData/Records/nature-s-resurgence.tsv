@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nature's Resurgence	hash	1f8fcbdfebfda70d	
+Nature's Resurgence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Nature's Resurgence	1	family:spell-instruction(counted-for-drawer;each player draws a card for each creature card in their graveyard)	Each player draws a card for each creature card in their graveyard.
