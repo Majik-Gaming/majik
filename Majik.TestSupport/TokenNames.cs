@@ -36,6 +36,8 @@ public static class TokenNames
     /// <summary>What is wrong with the name <paramref name="token"/> was created with, or null.</summary>
     public static string? Finding(Permanent token)
     {
+        // CR 708.2a: a copy of a face-down permanent has no name; "Token" is what the engine shows for it.
+        if (token.Name == "Token") return null;
         // CR 702.73a: a changeling is every creature type, and a copy of one is made with them all.
         if (token.Abilities.OfType<KeywordAbility>().Any(k => string.Equals(k.Keyword, Changeling.Keyword, StringComparison.OrdinalIgnoreCase)))
             return null;
