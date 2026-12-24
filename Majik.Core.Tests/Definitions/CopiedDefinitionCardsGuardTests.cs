@@ -126,7 +126,7 @@ public class CopiedDefinitionCardsGuardTests
         using var game = new TestGame();
         var row = new CardEntity
         {
-            Name = "Elvish Visionary", TypeLine = "Creature — Elf", Power = "1", Toughness = "1",
+            Name = "Mulldrifter", TypeLine = "Creature — Elemental", Power = "1", Toughness = "1",
             OracleText = "{R}: This creature gets +1/+0 until end of turn."
         };
         var services = game.Services;

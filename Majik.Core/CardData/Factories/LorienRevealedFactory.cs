@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   first-match fallback — CR 701.19a) + shuffles (CR 701.20a) + publishes
 ///   <see cref="CardCycledEvent"/> for the CR 702.32d "Whenever a player
 ///   cycles" subscribers (Lightning Rift, Astral Slide, etc.). Mirrors
-///   <see cref="GenerousEntFactory"/>'s Forestcycling wiring.
+///   Generous Ent's Forestcycling wiring.
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — card shape only. Islandcycling ability

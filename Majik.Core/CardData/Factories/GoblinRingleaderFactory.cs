@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>Haste (CR 702.10)</b> — wired as a <see cref="KeywordAbility"/> marker
 ///   so <see cref="Majik.Core.Combat.CombatAbilities.HasHaste"/> surfaces it.
-///   Same shape as <see cref="GoblinChieftainFactory"/>.
+///   Same shape as Goblin Chieftain.
 /// - <b>ETB triggered ability (CR 603.1 / CR 603.6a)</b>: self-ETB via
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/>. No intervening-if
 ///   (CR 603.4 does not apply — the oracle text has no "if" at trigger time).

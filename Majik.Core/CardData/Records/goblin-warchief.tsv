@@ -2,4 +2,4 @@ card	line	proved by	text
 Goblin Warchief	hash	dcdbad1c883335d2	
 Goblin Warchief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Goblin Warrior 2/2
 Goblin Warchief	1	FactorySpellsInAGameTests.FilteredReducer_PaysTheOfferedPriceAndResolves, family:spell-cost-reduction(1;Goblin)	Goblin spells you cast cost {1} less to cast.
-Goblin Warchief	2	-	Goblins you control have haste.
+Goblin Warchief	2	family:static-bonus(of Goblins_you_control haste)	Goblins you control have haste.

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Flinthoof Boar	hash	2b7e38ea9dff8397	
 Flinthoof Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Boar 2/2
-Flinthoof Boar	1	FactoryPowerToughnessInAGameTests.BoarChecksForAMountain	This creature gets +1/+1 as long as you control a Mountain.
+Flinthoof Boar	1	FactoryPowerToughnessInAGameTests.BoarChecksForAMountain, family:conditional-self-static(last;+1/+1;;you control a Mountain;)	This creature gets +1/+1 as long as you control a Mountain.
 Flinthoof Boar	2	FactoryPowerToughnessInAGameTests.BoarCanAttackTheTurnItEntersAfterPayingForHaste, family:self-keyword-grant({R};Haste)	{R}: This creature gains haste until end of turn.

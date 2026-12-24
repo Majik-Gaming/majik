@@ -102,7 +102,7 @@ A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `
 tools/test-slot.sh --full "guards-api leg fails only as a whole suite" -- dotnet test Majik.Core.Api.Tests --no-build
 ```
 
-In PowerShell, `tools/test-slot.ps1` takes `--full "<reason>"` or `-Full:"<reason>"`. An empty reason is refused. Filtered runs, `--list-tests`, `--guards` and its shards, and the other test projects need nothing. The filter must be `dotnet test`'s own `--filter`: one in a run settings file or after `--` is not read. `dotnet vstest` and a `dotnet test` handed to a shell are not checked. A checkout whose wrapper has no `--full` fails on the option; merge `main` into it.
+In PowerShell, `tools/test-slot.ps1` takes `--full "<reason>"` or `-Full:"<reason>"`. An empty reason is refused. Filtered runs, `--list-tests`, `--guards` and its shards, and the other test projects need nothing. The filter is `dotnet test`'s own `--filter`, or the `<RunConfiguration><TestCaseFilter>` of a run settings file passed with `--settings` (for one too long for a command line: Git Bash started by a Windows program cuts a `--filter` with a space, `(` or `*` in it at 8,186 characters); one after `--` is not read. `dotnet vstest` and a `dotnet test` handed to a shell are not checked. A checkout whose wrapper has no `--full` fails on the option; merge `main` into it.
 
 ### Light runs
 

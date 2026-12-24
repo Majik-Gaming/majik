@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   gated on the creature being colorless
 ///   (<see cref="CardColors.GetColors"/> returns an empty set — CR 105.2c
 ///   "a colorless object has no color"). Mirrors
-///   <see cref="HonorOfThePureFactory"/>'s colour-gated anthem, but the gate
+///   Honor of the Pure's colour-gated anthem, but the gate
 ///   is the absence of colour rather than the presence of one. "OTHER"
 ///   colorless creatures — Ruination Guide is itself Devoid (colorless), so
 ///   <c>includeSelf: false</c> excludes it from its own buff (CR 613.7c).

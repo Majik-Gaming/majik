@@ -1,8 +1,9 @@
-using System.Reflection;
+﻿using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -61,6 +62,9 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
             var rows = generated[card].ToList();
             if (rows.Count == 0 && perCard is not null) rows.Add((perCard, [card, Variant.Plain]));
             if (rows.Count == 0) rows = written[card].ToList();
+            // A class whose theories take their cards from its own selection plays any other card by its line game.
+            if (rows.Count == 0 && games.GetProperty("LineGame")?.GetValue(null) is IPlaysLine lineGame && lineGame.CanPlay(card))
+                rows.Add((((Func<IPlaysLine, string, string, Task>)Play).Method, [lineGame, card, family]));
             if (rows.Count == 0) failed.Add($"{card}: {games.Name} has no game of it");
             foreach (var (method, row) in rows)
             {
@@ -80,6 +84,9 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
 
         failed.Should().BeEmpty($"each line of family {family} works at {seats} seats");
     }
+
+    private static Task Play(IPlaysLine game, string card, string family) =>
+        game.Play(card, [.. FamilyRegistry.LineFamily(family).LinesOf(card)]);
 
     // Each theory row that names a card first, under that card.
     private static ILookup<string, (MethodInfo Method, object[] Row)> Rows<TData>(IEnumerable<MethodInfo> theories)

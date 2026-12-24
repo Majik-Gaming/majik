@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "Landfall — Whenever a land you control enters, this creature gets
 ///    +2/+2 until end of turn."
 ///
-/// Same landfall trigger pattern as <see cref="SteppeLynxFactory"/> — the
+/// Same landfall trigger pattern as Steppe Lynx — the
 /// red analogue of the white {W} 0/1. Covers:
 /// - Identity (Creature — Elemental Dog, 0/1, {R}, Red, owner / controller).
 /// - <see cref="NamedCardFactory"/> dispatch.
