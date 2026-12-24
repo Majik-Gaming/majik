@@ -43,7 +43,11 @@ public sealed class BotPlayTests(ITestOutputHelper output)
     public async Task ACycle_PlaysEveryGameWithNoNewFinding()
     {
         if (Env("MAJIK_BOTPLAY") != "1") return;
-        var clock = Stopwatch.StartNew();
+        // The budget is a limit of the run itself, not of a test's verdict on speed: a run out of time
+        // says what it did not play instead of being killed by its job.
+        var clock = TimeProvider.System;
+        var start = clock.GetTimestamp();
+        TimeSpan Elapsed() => clock.GetElapsedTime(start);
         var seed = Number("MAJIK_BOTPLAY_SEED", 1);
         var gamesPerDeck = Number("MAJIK_BOTPLAY_GAMES", 8);
         var parallel = Number("MAJIK_GATE_SHARDS", Environment.ProcessorCount);
@@ -53,9 +57,9 @@ public sealed class BotPlayTests(ITestOutputHelper output)
         var cards = EmbeddedCardRepository.Shared;
         var pool = DeckGenerator.PlayablePool(cards);
         var decks = DeckGenerator.Generate(pool, cards, seed);
-        var generated = clock.Elapsed;
+        var generated = Elapsed();
         var games = BotPlayRunner.Schedule(decks, seed, gamesPerDeck);
-        var run = await BotPlayRunner.RunAsync(games, parallel, () => clock.Elapsed > budget);
+        var run = await BotPlayRunner.RunAsync(games, parallel, () => Elapsed() > budget);
 
         var process = Process.GetCurrentProcess();
         var seconds = run.Played.Select(p => p.Result.Elapsed.TotalSeconds).Order().ToList();
@@ -70,7 +74,7 @@ public sealed class BotPlayTests(ITestOutputHelper output)
             $"commit {Commit}, cycle seed {seed}, {gamesPerDeck} games a deck, {parallel} at once",
             $"playable pool: {pool.Count} cards",
             $"four seats: {Times(4)}; two seats: {Times(2)}; all p95 {Percentile(95)} s",
-            $"decks generated in {generated.TotalSeconds:F1} s; wall {clock.Elapsed.TotalSeconds:F0} s, CPU {process.TotalProcessorTime.TotalSeconds:F0} s, peak memory {process.PeakWorkingSet64 / (1024 * 1024)} MB",
+            $"decks generated in {generated.TotalSeconds:F1} s; wall {Elapsed().TotalSeconds:F0} s, CPU {process.TotalProcessorTime.TotalSeconds:F0} s, peak memory {process.PeakWorkingSet64 / (1024 * 1024)} MB",
         ];
 
         var known = ExceptionList.Texts(BotPlayReport.KnownFile);

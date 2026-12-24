@@ -50,9 +50,9 @@ public static class BotPlayRunner
         }
     }
 
-    public static Task<GateGameResult> PlayAsync(BotPlayGame game, TimeSpan? timeout = null) =>
+    public static Task<GateGameResult> PlayAsync(BotPlayGame game) =>
         FullGameGateRunner.RunDecksAsync(game.Decks.Select(d => new CommanderGateDeck(d.Name, d.List)).ToArray(),
-            game.Format, game.Seed, game.MaxTurns, timeout ?? HangGuard.Bound);
+            game.Format, game.Seed, game.MaxTurns, HangGuard.Bound);
 
     /// <summary>Plays <paramref name="games"/>, <paramref name="parallel"/> at once. No game starts
     /// once <paramref name="outOfTime"/> says so; those are reported as not played.</summary>
