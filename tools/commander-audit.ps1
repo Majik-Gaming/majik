@@ -40,7 +40,7 @@ try {
     Push-Location -LiteralPath $snapshot.Source
     try {
         $consoleProject = Join-Path $snapshot.Source 'Majik.Console/Majik.Console.csproj'
-        & dotnet build $consoleProject --no-incremental --nologo
+        & (Join-Path $PSScriptRoot 'test-slot.ps1') -- dotnet build $consoleProject --no-incremental --nologo
         if ($LASTEXITCODE -ne 0) { exit 2 }
         Assert-CommanderAuditCheckout $snapshot.Source $ExpectedRevision
         Assert-CommanderAuditCheckout $checkout $ExpectedRevision

@@ -82,7 +82,18 @@ without a word. A wrapper killed from outside leaves no line.
 $env:MAJIK_TEST_SLOT_LOG_DIR overrides the folder; without it, a private
 MAJIK_TEST_SLOT_DIR keeps the record in a folder beside it ("<dir>-times").
 
-Windows only. The slot files (slot-N.lock, light-N.lock) are in
+"dotnet build" (and publish, pack, msbuild) takes a build slot by itself, a
+third class (default 2; -Slots, else $env:MAJIK_TEST_SLOTS_BUILD), so
+builds queue behind each other and never behind tests:
+
+  tools/test-slot.sh -- dotnet build Majik.Core.Tests
+
+A build asked for by something that already holds a normal slot runs at once, in
+that slot: a test slot holder that waited for a build slot, while a build slot
+holder waited for a test slot, would wait for ever. A build with nothing to do
+takes a build slot like any other, so do not build again when nothing changed.
+
+Windows only. The slot files (slot-N.lock, light-N.lock, build-N.lock) are in
 %ProgramData%\majik\test-slots. For test-slot.tests.ps1 only:
 $env:MAJIK_TEST_SLOT_DIR overrides that folder, $env:MAJIK_TEST_SLOT_CLOCK names
 a file that holds the time (UTC ticks) the waiting message goes by, and
@@ -1004,7 +1015,19 @@ if ($light -and (Test-TestRun $name $rest)) {
     Stop-Usage '--light is for runs that start no testhost; this one does, so run it without --light' 2
 }
 
-if ($light) {
+# A build is recognized by its verb, so callers have one command to remember.
+$build = $false
+if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet' -and -not (Test-TestRun $name $rest)) {
+    $at = Get-DotnetVerbIndex $rest
+    $build = $at -ge 0 -and $rest[$at] -in 'build', 'publish', 'pack', 'msbuild'
+}
+if ($build) { $light = $false }
+
+if ($build) {
+    if (-not $slots) { $slots = $env:MAJIK_TEST_SLOTS_BUILD }
+    if (-not $slots) { $slots = '2' }
+    if ($slots -notmatch '^[1-9][0-9]{0,2}$') { Stop-Usage "the build slot count must be a number from 1 to 999, not '$slots'" 2 }
+} elseif ($light) {
     if (-not $slots) { $slots = $env:MAJIK_TEST_SLOTS_LIGHT }
     if (-not $slots) { $slots = '4' }
     if ($slots -notmatch '^[1-9][0-9]{0,2}$') { Stop-Usage "the light slot count must be a number from 1 to 999, not '$slots'" 2 }
@@ -1029,6 +1052,7 @@ if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
 $suiteNames = 'Core.Tests', 'Core.Api.Tests', 'Bot.Tests', 'Bot.Tests.Integration', 'Server.Tests'
 function Get-Category {
     if ($light) { return 'light' }
+    if ($build) { return 'build' }
     if ($rest -contains '--guards-held') { return 'guards' }
     if ([IO.Path]::GetFileNameWithoutExtension($name) -ne 'dotnet') { return 'other' }
     $at = Get-DotnetVerbIndex $rest
@@ -1080,11 +1104,16 @@ function Start-Record {
 
 $DefaultLimit = 1800   # seconds
 $limit = $DefaultLimit
-# The slot this call would run in. A normal slot covers both classes; a light one
-# only light calls. They are marked by different variables so that a normal call
-# inside a light run, from an older checkout's wrapper too, takes a normal slot.
+# The slot this call would run in. A normal slot covers every class; a build slot
+# also light calls (a build run must not wait for one); a light one only light
+# calls. They are marked by different variables so that a normal call inside a
+# light or build run, from an older checkout's wrapper too, takes a normal slot.
 $held = $env:MAJIK_TEST_SLOT_HELD
 $heldLimit = $env:MAJIK_TEST_SLOT_LIMIT
+if (-not $held -and ($light -or $build)) {
+    $held = $env:MAJIK_TEST_SLOT_BUILD_HELD
+    $heldLimit = $env:MAJIK_TEST_SLOT_BUILD_LIMIT
+}
 if (-not $held -and $light) {
     $held = $env:MAJIK_TEST_SLOT_LIGHT_HELD
     $heldLimit = $env:MAJIK_TEST_SLOT_LIGHT_LIMIT
@@ -1142,7 +1171,7 @@ $finished = $false
 try {
     if (-not $held) {
         # Before waiting: a caller that dies while we wait wants no run.
-        $jobName = if (-not $light) { "majik-test-slot-$PID-$([DateTime]::UtcNow.Ticks)" }
+        $jobName = if (-not $light -and -not $build) { "majik-test-slot-$PID-$([DateTime]::UtcNow.Ticks)" }
         Enter-RunJob $jobName
         $inJob = $true
         Watch-Caller
@@ -1155,8 +1184,8 @@ try {
         $directory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($directory)
         [void][IO.Directory]::CreateDirectory($directory)
 
-        $prefix = if ($light) { 'light' } else { 'slot' }
-        $kind = if ($light) { 'light slot' } else { 'slot' }
+        $prefix = if ($build) { 'build' } elseif ($light) { 'light' } else { 'slot' }
+        $kind = if ($build) { 'build slot' } elseif ($light) { 'light slot' } else { 'slot' }
         $slot = Wait-Slot $directory ([int]$slots) $prefix $kind
         [MajikTestSlotJob]::Acquired()
         $record = @{
@@ -1182,6 +1211,9 @@ try {
                 "--light run; stopped it. Run tests without --light: in a script, each through tools/test-slot.sh")
             $env:MAJIK_TEST_SLOT_LIGHT_HELD = "$PID"
             $env:MAJIK_TEST_SLOT_LIGHT_LIMIT = "$limit"
+        } elseif ($build) {
+            $env:MAJIK_TEST_SLOT_BUILD_HELD = "$PID"
+            $env:MAJIK_TEST_SLOT_BUILD_LIMIT = "$limit"
         } else {
             $env:MAJIK_TEST_SLOT_HELD = "$PID"
             $env:MAJIK_TEST_SLOT_LIMIT = "$limit"

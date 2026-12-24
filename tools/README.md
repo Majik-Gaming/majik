@@ -23,7 +23,7 @@ Which tests to run before a push, chosen from the diff and not from memory (#617
 never certifies a head.
 
 ```bash
-dotnet build Majik.sln          # once; the printed lines use --no-build
+tools/test-slot.sh -- dotnet build <test project>   # once each; the printed lines use --no-build
 tools/covering-tests.sh         # the diff against the merge base of origin/main and HEAD
 tools/covering-tests.sh <base>  # or against another base (a branch, tag or commit)
 ```
@@ -68,7 +68,7 @@ A change that makes cards playable is mostly red in tests that no changed path s
 guards and the family tests over the changed cards only, and the tests that name those cards, before the push. `covering-tests.sh` prints it whenever a card file changed.
 
 ```bash
-dotnet build Majik.sln        # after the last change; the runs use --no-build
+tools/test-slot.sh -- dotnet build <test project>   # after the last change; the runs use --no-build
 tools/card-guards.sh          # the cards changed since the merge base of origin/main and HEAD
 tools/card-guards.sh <base>   # or against another base
 ```

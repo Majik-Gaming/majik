@@ -1314,7 +1314,7 @@ def card_run_cases():
         card_run()
         later(root / "Majik.Core/CardData/Records/bea.tsv")
         status, calls, _, err = card_run(build=False)
-        check(status != 0 and not calls and "changed: Majik.Core/CardData/Records/bea.tsv" in err and "dotnet build Majik.sln" in err,
+        check(status != 0 and not calls and "changed: Majik.Core/CardData/Records/bea.tsv" in err and "tools/test-slot.sh -- dotnet build Majik." in err,
               f"card run: a build older than the change runs nothing ({status}, {err})")
         status, calls, _, err = card_run(wsl=True)
         check(status != 0 and not calls and "Git Bash" in err, f"card run: refused in WSL, which has no test slot ({err})")

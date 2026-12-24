@@ -347,8 +347,12 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     git('Checking out the revision', '-c', `core.hooksPath=${scratch}`, 'worktree', 'add', '--quiet', '--detach', tree, revision);
     report(`Measuring the Commander decks at ${revision.slice(0, 9)}.`);
     const inTree = { cwd: tree, log };
-    must('The Release build', 'dotnet', ['build', 'Majik.Console/Majik.Console.csproj', '-c', 'Release', '-m:2', '--nologo',
-      '-nodeReuse:false', '-p:UseSharedCompilation=false'], inTree);
+    // On a Windows PC the build takes a build slot (tools/test-slot.ps1).
+    const build = ['build', 'Majik.Console/Majik.Console.csproj', '-c', 'Release', '-m:2', '--nologo',
+      '-nodeReuse:false', '-p:UseSharedCompilation=false'];
+    if (process.platform === 'win32' && !env.GITHUB_ACTIONS)
+      must('The Release build', 'pwsh', ['-NoProfile', '-File', path.join(tree, 'tools', 'test-slot.ps1'), '--', 'dotnet', ...build], inTree);
+    else must('The Release build', 'dotnet', build, inTree);
 
     const bin = path.join(tree, 'Majik.Console', 'bin', 'Release', 'net10.0');
     const console_ = path.join(bin, 'Majik.Console.dll');
