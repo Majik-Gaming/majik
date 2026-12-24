@@ -40,6 +40,7 @@ Bandit's Talent	3	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelTw
 Bandit's Talent	5	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelThree_DrawsACardForEachOpponentWithOneOrFewerCards	At the beginning of your draw step, draw an additional card for each opponent who has one or fewer cards in hand.
 Bane of Bala Ged	1	defending player	ThreeSeatDefendingPlayerTests.BaneOfBalaGed_ExilesTwoOfTheAttackedPlayersPermanents	Whenever this creature attacks, defending player exiles two permanents they control.
 Banishing Light	1	an opponent	ThreeSeatOpponentTests.BanishingLight_MayExileTheThirdSeatsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Bargain	1	target opponent	ThreeSeatDrawSpellTests.Bargain_TheThirdSeatMayBeTheOpponent	Target opponent draws a card.
 Bastion of Remembrance	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
 Bat'leth	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this Equipment enters, target creature an opponent controls gets -2/-2 until end of turn.
 Beastie Beatdown	1	an opponent	ThreeSeatAnOpponentControlsTests.BeastieBeatdown_FightsACreatureOfEitherOpponent	Choose target creature you control and target creature an opponent controls.
@@ -308,6 +309,7 @@ Molten Gatekeeper	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_Reach
 Morphic Pool	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Nadier's Nightblade	1	each opponent	ThreeSeatEachOpponentTests.NadiersNightblade_WhenATokenLeaves_EachOpponentLosesOne	Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.
 Narset, Parter of Veils	1	each opponent	ThreeSeatEachOpponentTests.Narset_EachOpponentDrawsNoMoreThanOneCardATurn	Each opponent can't draw more than one card each turn.
+Nature's Resurgence	1	each player	ThreeSeatDrawSpellTests.NaturesResurgence_EachPlayerCountsTheirOwnGraveyard	Each player draws a card for each creature card in their graveyard.
 Nebelgast Intruder	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, up to one target creature an opponent controls gets -2/-0 until end of turn.
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
 Netherborn Phalanx	1	each opponent	-	When this creature enters, each opponent loses 1 life for each creature they control.
@@ -335,6 +337,7 @@ Plague Engineer	3	an opponent	ThreeSeatAnOpponentControlsTests.PlagueEngineer_Sh
 Plaguecrafter	1	each player	ThreeSeatEachPlayerTests.Plaguecrafter_EachPlayerSacrifices_AndAPlayerWhoCannotDiscards	When this creature enters, each player sacrifices a creature or planeswalker of their choice. Each player who can't discards a card.
 Poison-Tip Archer	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature dies, each opponent loses 1 life.
 Portable Hole	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this artifact enters, exile target nonland permanent an opponent controls with mana value 2 or less until this artifact leaves the battlefield.
+Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Each player draws X cards.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
 Quirion Explorer	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
@@ -374,6 +377,7 @@ Sea Monster	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThir
 Sea of Clouds	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Seal Away	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.
 Searing Flesh	1	target opponent	ThreeSeatDamageSpellTests.SearingFlesh_DamagesTheTargetedOpponent	Searing Flesh deals 7 damage to target opponent or planeswalker.
+Secret Rendezvous	1	target opponent	ThreeSeatDrawSpellTests.SecretRendezvous_YouAndTheThirdSeatDraw	You and target opponent each draw three cards.
 Selvala's Stampede	1	each player	SelvalasStampedeThreeSeatTests.EachOfThreePlayersVotesAndTheCasterTakesTheOutcomes	Council's dilemma — Starting with you, each player votes for wild or free. Reveal cards from the top of your library until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library. You may put a permanent card from your hand onto the battlefield for each free vote.
 Septic Rats	2	defending player	ThreeSeatDefendingPlayerTests.SepticRats_GrowAgainstAPoisonedDefender	Whenever this creature attacks, if defending player is poisoned, it gets +1/+1 until end of turn.
 Serpent of the Endless Sea	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.

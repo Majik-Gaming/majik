@@ -11,8 +11,10 @@ public abstract partial record EffectDef
     /// player" as the one drawing. Then each named player in turn order
     /// makes all of their draws before the next player starts, through the one draw path, which replaces the number and each
     /// draw for that player (CR 121.2a, 121.6b). State-based actions wait for the instruction's end (CR 704.3), so an empty
-    /// library loses only then (CR 704.5b).</summary>
-    public sealed record PlayersDraw(Drawers Who, QuantityDef Count) : EffectDef
+    /// library loses only then (CR 704.5b).
+    /// <para><paramref name="CountedByDrawer"/> is for a count the card words for the player drawing ("in their graveyard",
+    /// "they control"): it is read with that player as "you", once for each of them.</para></summary>
+    public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Draw;
 
@@ -22,7 +24,7 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
-                ? $"new EffectDef.PlayersDraw({who}, {count})" : null;
+                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")})" : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
@@ -30,7 +32,8 @@ public abstract partial record EffectDef
             if (players.Count == 0) return;
             // CR 608.2h — every number is fixed before anyone draws; each may be that player's own.
             var counts = new int[players.Count];
-            for (var i = 0; i < counts.Length; i++) counts[i] = Count.Evaluate(context.WithChosenPlayer(players[i]));
+            for (var i = 0; i < counts.Length; i++) counts[i] = Count.Evaluate(
+                (CountedByDrawer ? context.ForTargetlessPlayer(players[i]) : context).WithChosenPlayer(players[i]));
             for (var i = 0; i < counts.Length; i++)
                 if (counts[i] > 0 && !players[i].HasLost)
                     await Fx.DrawCardsAsync(players[i], counts[i], context.Resolution).ConfigureAwait(false);
