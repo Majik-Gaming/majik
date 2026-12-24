@@ -9,6 +9,7 @@ using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.Rules;
 
@@ -44,7 +45,7 @@ public class ProtectionAttachmentTests
     public void GainingProtectionFromWhite_PutsPacifismIntoTheGraveyard_TheEquipmentStays(string quality, bool falls)
     {
         var bear = Put(new Creature("Grizzly Bears", "{1}{G}", 2, 2));
-        var pacifism = Put(PacifismFactory.Create(_alice));
+        var pacifism = Put((Enchantment)NamedCardFactory.Create("Pacifism", _alice));
         var bonesplitter = Put(new Artifact("Bonesplitter", "{1}", subtypes: new[] { CardSubtype.Equipment }));
         pacifism.AttachTo(bear);
         bonesplitter.AttachTo(bear);

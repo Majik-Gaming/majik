@@ -63,7 +63,7 @@ public class KnightOfTheReliquaryFactoryTests
     [Fact]
     public void Knight_Identity()
     {
-        var knight = KnightOfTheReliquaryFactory.Create(_alice);
+        var knight = (Creature)NamedCardFactory.Create("Knight of the Reliquary", _alice);
 
         knight.Name.Should().Be("Knight of the Reliquary");
         knight.ManaCost.Should().Be("{1}{G}{W}");
@@ -90,7 +90,7 @@ public class KnightOfTheReliquaryFactoryTests
     [Fact]
     public void TutorAbility_IsAttached_WithTapCost()
     {
-        var knight = KnightOfTheReliquaryFactory.Create(_alice);
+        var knight = (Creature)NamedCardFactory.Create("Knight of the Reliquary", _alice);
 
         var activated = knight.Abilities.OfType<ActivatedAbility>().ToList();
         activated.Should().HaveCount(1, "Knight has one printed activated ability");
@@ -120,7 +120,7 @@ public class KnightOfTheReliquaryFactoryTests
         // The {T}, Sacrifice a Forest/Plains: tutor a land ability reads its
         // source + controller off the live ResolutionContext, so Agatha's Soul
         // Cauldron may re-home it to a bearer via ActivatedAbility.RebindTo.
-        var knight = KnightOfTheReliquaryFactory.Create(_alice);
+        var knight = (Creature)NamedCardFactory.Create("Knight of the Reliquary", _alice);
         var ability = knight.Abilities.OfType<ActivatedAbility>().Single();
         ability.RebindSafe.Should().BeTrue(
             "the re-sourced tutor reads ResolutionContext.Source for the bearer's controller "

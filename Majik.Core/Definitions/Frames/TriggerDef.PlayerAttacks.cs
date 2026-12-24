@@ -1,0 +1,45 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Targeting;
+using Majik.Core.Layers;
+using Majik.Core.Players;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record TriggerDef
+{
+    /// <summary>
+    /// "Whenever you attack", "Whenever you attack with two or more [creatures]" and "Whenever one or more [creatures] you
+    /// control attack" (CR 508.1, 508.3, 603.2): once for a declaration of attackers, however many creatures it names and
+    /// whatever they attack. It reads the declaration as it is made, so a creature put onto the battlefield attacking is not
+    /// counted (CR 508.4), and a creature that stops attacking later changes nothing. "You" is the ability's controller as
+    /// it triggers (CR 603.3a).
+    /// </summary>
+    /// <param name="With">What the counted attackers are; null for "you attack", which counts none.</param>
+    /// <param name="AtLeast">"N or more" of them.</param>
+    /// <param name="ByCreatures">The creatures are the printed subject: "one or more [creatures] you control attack".</param>
+    public sealed record PlayerAttacks(ObjectFilter? With = null, int AtLeast = 1, bool ByCreatures = false) : TriggerDef
+    {
+        internal override string Words => With is null ? "you attack" : ByCreatures ? "creatures you control attack"
+            : "you attack with creatures";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<AttackersDeclaredEvent>((declaration, ability) =>
+            {
+                var you = Triggers.You(ability, builtFor);
+                if (!ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
+                if (With is not { } filter) return true;
+
+                var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;
+                var left = AtLeast;
+                foreach (var attacker in declaration.Combat.AttackingCreatures())
+                {
+                    var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
+                    if (LiveDefinition.Matches(filter, scope, attacker) && --left <= 0) return true;
+                }
+                return false;
+            });
+    }
+}

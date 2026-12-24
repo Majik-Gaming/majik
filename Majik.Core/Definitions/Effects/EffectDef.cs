@@ -61,6 +61,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;
 
+    /// <summary>The group this takes off the battlefield, sized by X; null when X sizes none.</summary>
+    public virtual XGroup? DescribeXGroup() => null;
+
     /// <summary>What has to be so before a spell of this instruction is worth casting.</summary>
     public enum CastNeed
     {

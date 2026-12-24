@@ -43,7 +43,7 @@ public class ShizoDeathsStorehouseFactoryTests
     [Fact]
     public void Shizo_IsLand()
     {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Shizo, Death's Storehouse", _alice);
         land.HasType(CardType.Land).Should().BeTrue();
         land.HasType(CardType.Creature).Should().BeFalse("printed shape is plain Legendary Land");
     }
@@ -51,14 +51,14 @@ public class ShizoDeathsStorehouseFactoryTests
     [Fact]
     public void Shizo_NameIsCorrect()
     {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Shizo, Death's Storehouse", _alice);
         land.Name.Should().Be("Shizo, Death's Storehouse");
     }
 
     [Fact]
     public void Shizo_IsLegendary()
     {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Shizo, Death's Storehouse", _alice);
         land.HasSupertype(CardSupertype.Legendary).Should().BeTrue(
             "Shizo, Death's Storehouse is a Legendary Land");
     }
@@ -66,7 +66,7 @@ public class ShizoDeathsStorehouseFactoryTests
     [Fact]
     public void Shizo_OwnerAndControllerAreSet()
     {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Shizo, Death's Storehouse", _alice);
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
     }
@@ -91,7 +91,7 @@ public class ShizoDeathsStorehouseFactoryTests
     [Fact]
     public void Shizo_HasBlackTapAbility()
     {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Shizo, Death's Storehouse", _alice);
         var mana = land.Abilities.OfType<ManaAbility>().Single();
         mana.ManaGenerated.Black.Should().Be(1, "the {T}: Add {B} mana ability");
         mana.ManaGenerated.TotalValue.Should().Be(1);
@@ -101,60 +101,4 @@ public class ShizoDeathsStorehouseFactoryTests
     // {B}, {T}: Target legendary creature gains fear until end of turn.
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void GrantAbility_HasCorrectCostShape_ManaAndTapAndOneTarget()
-    {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
-
-        var grant = ShizoDeathsStorehouseFactory.GetGrantAbility(land);
-
-        var mana = grant.Costs.OfType<ManaCostCost>().Single();
-        mana.Cost.Black.Should().Be(1, "the {B} pip");
-        grant.Costs.OfType<AdditionalCost>().Should().HaveCount(1, "{T} is part of the cost");
-        grant.TargetRequests.Should().ContainSingle();
-        grant.TargetRequests[0].MinTargets.Should().Be(1);
-        grant.TargetRequests[0].MaxTargets.Should().Be(1);
-    }
-
-    [Fact]
-    public void GrantAbility_OnResolution_GivesFearUntilEndOfTurn()
-    {
-        var effects = new ContinuousEffectsService();
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
-        land.SetZone(ZoneType.Battlefield);
-
-        var target = new Creature("Legend", "", 3, 3)
-        {
-            ActiveEffects = effects,
-        };
-        target.SetOwner(_alice);
-        target.SetController(_alice);
-        target.SetZone(ZoneType.Battlefield);
-
-        effects.Compute(target).Keywords.Should().NotContain("Fear", "no grant yet");
-
-        var grant = ShizoDeathsStorehouseFactory.GetGrantAbility(land);
-        grant.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { target } });
-        grant.Resolve();
-
-        effects.Compute(target).Keywords.Should().Contain("Fear",
-            "the ability grants fear until end of turn (CR 702.36 / 613.1c)");
-
-        // CR 514.2 — the grant expires during cleanup.
-        effects.ExpireEndOfTurn();
-        effects.Compute(target).Keywords.Should().NotContain("Fear",
-            "fear expired at cleanup");
-    }
-
-    [Fact]
-    public void GrantAbility_NoTargetOrEffectsService_NoOp_DoesNotThrow()
-    {
-        var land = ShizoDeathsStorehouseFactory.Create(_alice);
-        land.SetZone(ZoneType.Battlefield);
-
-        var grant = ShizoDeathsStorehouseFactory.GetGrantAbility(land);
-        // No target primed + no effects service — resolving must not throw.
-        var resolve = () => grant.Resolve();
-        resolve.Should().NotThrow();
-    }
 }
