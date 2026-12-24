@@ -139,7 +139,8 @@ internal static class EmptySpellRule
         || self.Emblems.Any(e => e.Abilities.Any(OnACast));
 
     private static bool OnACast(IAbility ability) =>
-        ability is ITriggeredAbility { Condition.EventType: var type } && type == typeof(SpellCastEvent);
+        ability is ITriggeredAbility { Condition.EventType: var type }
+        && (type == typeof(SpellCastEvent) || type == typeof(SpellCastOrCopiedEvent));
 
     private readonly record struct SpellImpact(GameContext Ctx, Player Self, ICard Card,
         SpellDefinition Definition, TargetPools? Pools)

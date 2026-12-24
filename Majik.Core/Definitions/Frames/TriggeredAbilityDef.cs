@@ -427,7 +427,7 @@ public abstract partial record TriggerDef : IDefinitionData
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
 
-        private static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
+        internal static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
         {
             CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color
                 or CostSpellFilter.Multicolored or CostSpellFilter.Monocolored or CostSpellFilter.Historic

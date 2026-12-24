@@ -39,7 +39,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 
     // "X", "X Y", "X or Y" and "X, Y, or Z". In a list each entry is one word: "Beast or Bird creature" does not say
     // whether "creature" qualifies both.
-    private static CostSpellFilter? ReadKind(string words)
+    internal static CostSpellFilter? ReadKind(string words)
     {
         var list = words.Split(", ");
         if (list.Length == 1) list = words.Split(" or ");
@@ -79,7 +79,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         _ => CostModifierFamily.ReadFilterWords(word, eachSpell: false),
     };
 
-    private static string PrintKind(CostSpellFilter filter)
+    internal static string PrintKind(CostSpellFilter filter)
     {
         var list = new List<CostSpellFilter>();
         for (var at = filter; ; )

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Archmage Emeritus	hash	6d69de992212c994	
+Archmage Emeritus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Wizard 2/2
+Archmage Emeritus	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ draw a card.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card.

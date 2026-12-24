@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/TriggeredRows/YourCastOrCopyRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/CardText/Families/TriggeredRows/YourCastOrCopyRow.cs	Majik.Core.Api.Tests	class	Families.CastOrCopyTriggerRulesTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/CardText/Families/Triggers/SpellCastOrCopyTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/CardText/Families/Triggers/SpellCastOrCopyTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CastOrCopyTriggerRulesTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/Definitions/Frames/SpellCastOrCopied.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/Definitions/Frames/SpellCastOrCopied.cs	Majik.Core.Api.Tests	class	Families.CastOrCopyTriggerRulesTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/Domain/DomainEvents/SpellCopiedEvent.cs	Majik.Core.Api.Tests	class	Families.CastOrCopyTriggerRulesTests	-	Project item 350947752: the cast-or-copy event row
+Majik.Core/Domain/DomainEvents/SpellCastOrCopiedEvent.cs	Majik.Core.Api.Tests	class	Families.CastOrCopyTriggerRulesTests	-	Project item 350947752: the cast-or-copy event row

@@ -100,6 +100,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.When is TriggerDef.DamageReceivedSelf) return IsDamageReceivedDraw(frame);
         if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame);
+        // CR 707.10: only the trigger product's pairs play a copy.
+        if (frame.When is TriggerDef.SpellCastOrCopied) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -579,6 +581,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.EachCombat => EachCombatDouble,
         TriggerDef.Expend => Expend,
         TriggerDef.SpellCast => SpellCastDraw,
+        // Only the product's row claims a copied spell; no other effect of one is proved.
+        TriggerDef.SpellCastOrCopied => "cast-or-copy",
         TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };

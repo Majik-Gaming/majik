@@ -57,12 +57,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gap)
 /// - <b>Magecraft — "or copy" half.</b> Magecraft also triggers when the
-///   controller COPIES an instant or sorcery spell (CR 707.10 / 702.151). The
-///   engine publishes no spell-copy domain event yet (there is no
-///   <c>SpellCopiedEvent</c>), so only the "cast" half is wired — identical to
-///   every other magecraft / "whenever you cast or copy" card. When a
-///   spell-copy event lands this trigger's predicate can fold it in with no
-///   shape change.
+///   controller COPIES an instant or sorcery spell (CR 707.10). This factory watches
+///   <see cref="Domain.DomainEvents.SpellCastEvent"/> alone, so only the "cast" half is wired: the card
+///   stays unproved and refused until its lines are read from text.
 /// </summary>
 [CardName("Sedgemoor Witch")]
 public static class SedgemoorWitchFactory

@@ -169,6 +169,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
         TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",
+        TriggerDef.SpellCastOrCopied copied => SpellCostReductionFamily.SourceOf(copied.Spell, writer.Namespaces) is { } copiedFilter
+            ? $"new TriggerDef.SpellCastOrCopied({copiedFilter})" : null,
         TriggerDef.SpellCast { Spell: { } spell } cast =>
             SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
                 ? $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {castFilter})" : null,
