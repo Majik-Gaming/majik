@@ -18,7 +18,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// End-to-end tests for Soulherder (Modern Horizons, {1}{W}{U}).
 ///
 /// Oracle:
-///   "Flying."
 ///   "Whenever a creature is exiled from the battlefield, put a +1/+1
 ///    counter on Soulherder."
 ///   "At the beginning of your end step, you may exile target creature
@@ -28,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Coverage:
 ///   * Identity (name, type, cost, Spirit subtype, 1/1, owner / controller).
 ///   * NamedCardFactory dispatch.
-///   * Flying keyword (CR 702.9).
+///   * No keyword: none is printed.
 ///   * Exile trigger: creature moving Battlefield → Exile bumps a +1/+1
 ///     counter onto Soulherder. Symmetric — works for opponent's creatures.
 ///   * Exile trigger does NOT fire on graveyard / hand bounces.
@@ -61,13 +60,11 @@ public class SoulherderFactoryTests
         s.Controller.Should().BeSameAs(_alice);
     }
     [Fact]
-    public void Soulherder_HasFlying()
+    public void Soulherder_HasNoFlying()
     {
         var s = SoulherderFactory.Create(_alice);
 
-        s.Abilities.OfType<KeywordAbility>()
-            .Should().Contain(k => k.Keyword == "Flying",
-                "CR 702.9 — Flying is the first printed keyword on Soulherder.");
+        s.Abilities.OfType<KeywordAbility>().Should().BeEmpty("no keyword is printed on it");
     }
 
     // ------------------------------------------------------------------

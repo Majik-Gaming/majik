@@ -17,17 +17,14 @@ namespace Majik.Core.CardData.Factories;
 /// Named-card factory for Soulherder (Modern Horizons, {1}{W}{U}).
 ///
 /// Creature — Spirit 1/1. Oracle text:
-///   "Flying."
 ///   "Whenever a creature is exiled from the battlefield, put a +1/+1
 ///    counter on Soulherder."
-///   "At the beginning of your end step, you may exile target creature
+///   "At the beginning of your end step, you may exile another target creature
 ///    you control, then return it to the battlefield under its owner's
 ///    control."
 ///
 /// ## Implemented (v1)
 /// - 1/1 Creature — Spirit at {1}{W}{U}, owner / controller wired.
-/// - <b>Flying</b> (CR 702.9) wired as a <see cref="KeywordAbility"/>
-///   marker — consumed by the combat-validator block restrictions.
 /// - <b>Exile-trigger</b> (CR 603.1) — "Whenever a creature is exiled
 ///   from the battlefield, put a +1/+1 counter on Soulherder." Listens
 ///   to <see cref="CardMovedEvent"/> filtered to
@@ -39,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CountersService.Add"/> so Hardened Scales / Doubling
 ///   Season replacements (CR 614) can rewrite the amount.
 /// - <b>End-step flicker trigger</b> (CR 500.4 / CR 603.1 + CR 701.20):
-///   "At the beginning of your end step, you may exile target creature
+///   "At the beginning of your end step, you may exile another target creature
 ///   you control, then return it to the battlefield under its owner's
 ///   control." Wired via <see cref="Triggers.OnStepBegin"/> filtered to
 ///   the controller's End step. The "may" decision + the target
@@ -86,8 +83,7 @@ public static class SoulherderFactory
     public const int Toughness = 1;
 
     /// <summary>
-    /// Construct Soulherder with no runtime services. Flying keyword +
-    /// both triggers are attached to the card shape; neither trigger is
+    /// Construct Soulherder with no runtime services. Both triggers are attached to the card shape; neither trigger is
     /// registered with a <see cref="TriggerManager"/>. Suitable for
     /// shape / dispatcher tests.
     /// </summary>
@@ -128,10 +124,6 @@ public static class SoulherderFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.9 — Flying. KeywordAbility marker consumed by the
-        // combat-validator block restrictions.
-        card.AddAbility(new KeywordAbility("Flying", card, owner));
-
         // ----------------------------------------------------------------
         // Exile trigger — CR 603.1.
         //   "Whenever a creature is exiled from the battlefield, put a
@@ -157,15 +149,15 @@ public static class SoulherderFactory
 
         // ----------------------------------------------------------------
         // End-step flicker trigger — CR 500.4 / CR 603.1 + CR 701.20.
-        //   "At the beginning of your end step, you may exile target
+        //   "At the beginning of your end step, you may exile another target
         //    creature you control, then return it to the battlefield
         //    under its owner's control."
-        // The "may" is honoured by the optional target slot — when the
-        // controller passes no target the resolve body no-ops.
+        // The target is chosen as the ability is put on the stack (CR 603.3d);
+        // the "may" is asked as it resolves (CR 603.5).
         // ----------------------------------------------------------------
         TriggeredAbility? flickerTrigger = null;
         var flickerEffect = new Effect(
-            $"{CardName}: end-step exile-and-return target creature you control",
+            $"{CardName}: end-step exile-and-return another target creature you control",
             async ctx =>
             {
                 // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
@@ -191,7 +183,7 @@ public static class SoulherderFactory
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {
-                TargetRequest.For(TargetSpec.Target("target creature you control", min: 0, max: 1)),
+                TargetRequest.For(TargetSpec.Target("another target creature you control")),
             },
             optionalPrompt: new OptionalTriggerPrompt("Soulherder: exile the target creature, then return it?", BotIntent.None));
 
@@ -206,9 +198,8 @@ public static class SoulherderFactory
     /// the battlefield under its owner's control. Routes through
     /// <see cref="ZoneService"/> when supplied so
     /// <see cref="CardMovedEvent"/> fires for both halves (Soulherder's
-    /// own exile trigger feeds back through the same bus). v1 reuses
-    /// the same <see cref="Card"/> instance — no "new object" semantics
-    /// per CR 400.7.
+    /// own exile trigger feeds back through the same bus); each
+    /// move makes it a new object (CR 400.7).
     /// </summary>
     private static async ValueTask FlickerToOwnerAsync(Creature target, ZoneService? zones, ResolutionContext rc)
     {
