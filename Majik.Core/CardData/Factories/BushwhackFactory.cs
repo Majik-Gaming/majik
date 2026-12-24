@@ -129,17 +129,13 @@ public static class BushwhackFactory
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targetResolver);
 
-        // CR 601.2c — one target slot per mode so the chosen mode index lines
-        // up with its slot. The tutor mode is targetless; the fight mode needs
-        // both a creature you control and a creature you don't (CR 701.13).
+        // CR 601.2c, 700.2c — only the fight mode has targets: a creature you
+        // control and a creature you don't (CR 701.14). They follow the tutor
+        // mode's empty slot (ModalTargetLayout).
         var targetRequests = new[]
         {
-            // Mode 0 — tutor a basic land to hand (no target).
-            TargetRequest.For(TargetSpec.Target("no target", min: 0, max: 0), BotIntent.Ramp),
-            // Mode 1 — your creature.
-            TargetRequest.For(TargetSpec.Target("target creature you control", min: 0, max: 1), BotIntent.Burn),
-            // Mode 1 — their creature.
-            TargetRequest.For(TargetSpec.Target("target creature you don't control", min: 0, max: 1), BotIntent.Burn),
+            TargetRequest.For(TargetSpec.CreatureYouControl(), BotIntent.Burn, modeIndex: ModeFight),
+            TargetRequest.For(TargetSpec.CreatureYouDontControl(), BotIntent.Burn, modeIndex: ModeFight),
         };
 
         return new SpellDefinition(
@@ -225,8 +221,8 @@ public static class BushwhackFactory
 
             // CR 608.2b — both targets must still be creatures on the
             // battlefield; otherwise the fight does nothing.
-            if (a is not Creature ca || ca.Zone != ZoneType.Battlefield) return;
-            if (b is not Creature cb || cb.Zone != ZoneType.Battlefield) return;
+            if (a is not Permanent { Zone: ZoneType.Battlefield } ca || !ca.IsEffectivelyCreature()) return;
+            if (b is not Permanent { Zone: ZoneType.Battlefield } cb || !cb.IsEffectivelyCreature()) return;
 
             Majik.Core.Primitives.Fx.Fight(ca, cb);
         });

@@ -18,8 +18,6 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 ///   - Card identity (Creature, {W}, 1/1, Human + Soldier subtypes).
 ///   - NamedCardFactory dispatch.
-///   - "Can block as if it had reach" via KeywordAbility("Reach") so
-///     CombatAbilities.CanBlockFlying returns true.
 ///   - {3}{W} activated ability shape (cost + effects attached).
 ///   - Look-4 resolution: picks first eligible creature with mv ≤ 3,
 ///     puts the rest on the bottom.
@@ -61,16 +59,15 @@ public class RecruitmentOfficerTests
     }
 
     // -----------------------------------------------------------------------
-    // Reach rider
+    // It prints no keyword
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void RecruitmentOfficer_CanBlockFlying_ViaReachRider()
+    public void RecruitmentOfficer_CannotBlockFlying()
     {
         var c = RecruitmentOfficerFactory.Create(_alice);
 
-        CombatAbilities.HasReach(c).Should().BeTrue();
-        CombatAbilities.CanBlockFlying(c).Should().BeTrue();
+        CombatAbilities.CanBlockFlying(c).Should().BeFalse();
     }
 
     // -----------------------------------------------------------------------

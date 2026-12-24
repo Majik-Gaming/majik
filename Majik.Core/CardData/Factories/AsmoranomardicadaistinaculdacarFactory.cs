@@ -191,7 +191,7 @@ public static class AsmoranomardicadaistinaculdacarFactory
                 {
                     // CR 119.3 — the target creature is the SOURCE of the
                     // damage and the recipient: it deals 6 to itself.
-                    Fx.DealDamage(target, SelfDamage);
+                    Fx.DealDamageFrom(target, target, SelfDamage);
                 }
             });
 

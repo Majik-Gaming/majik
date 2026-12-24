@@ -47,12 +47,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/>.
 /// - <see cref="SpellDefinition.HasVariableX"/> = true so the cast flow prompts
-///   for X at cast time (CR 601.2f). One open-cardinality
-///   <see cref="TargetRequest"/> (<c>MinTargets = 0, MaxTargets = int.MaxValue</c>)
-///   gathering every permanent. As with By Force / Indomitable Creativity the
-///   engine cannot yet bind <c>MinTargets = X</c> dynamically, so callers supply
-///   exactly X chosen targets and the resolve closure derives X from the chosen
-///   list's cardinality.
+///   for X at cast time (CR 601.2b). One <see cref="TargetRequest"/> of exactly
+///   X permanents (<see cref="TargetRequest.CountIsX"/>), so the resolve closure
+///   reads X from the number chosen.
 /// - Resolve: <c>X = chosenTargets.Count</c>. For each chosen target still on
 ///   the battlefield (CR 608.2b), create X token copies under the caster's
 ///   control (CR 707.2 — a copy token's controller is the controller of the
@@ -68,11 +65,6 @@ namespace Majik.Core.CardData.Factories;
 ///   name, P/T, subtypes, keyword abilities, colour identity).
 /// - CR 707.2 — the copy token's controller is the controller of the effect
 ///   creating it (the caster), not the source's owner.
-///
-/// - <b>X-keyed target count</b>: there is no <c>MinTargets = X</c> binding on
-///   <see cref="TargetRequest"/>; callers pre-supply exactly X targets and the
-///   resolve closure trusts the chosen-target list cardinality (same as By
-///   Force / Indomitable Creativity).
 /// </summary>
 [CardName("Doppelgang")]
 public static class DoppelgangFactory
@@ -120,7 +112,7 @@ public static class DoppelgangFactory
                 TargetRequest.For(
                     TargetSpec.Target("X target permanents", min: 0, max: int.MaxValue),
                     BotIntent.Token,
-                    bringsItsPool: true),
+                    bringsItsPool: true) with { CountIsX = true },
             },
             EffectFactory: p => new IEffect[]
             {

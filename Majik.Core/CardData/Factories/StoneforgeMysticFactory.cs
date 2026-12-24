@@ -1,3 +1,4 @@
+using Majik.Core.Decisions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -16,43 +17,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "When Stoneforge Mystic enters, you may search your library for an
 ///    Equipment card, reveal it, put it into your hand, then shuffle.
 ///    {1}{W}, {T}: You may put an Equipment card from your hand onto the
-///    battlefield. Then attach it to a creature you control."
-///
-/// ## Implemented (v1)
-/// - 1/2 Kor Artificer with mana cost {1}{W}.
-/// - <b>ETB tutor (CR 701.19a)</b>: When Stoneforge Mystic enters, the
-///   controller's library is searched deterministically for the first
-///   Equipment card; if found, it is moved Library → Hand. Per CR 701.19a
-///   the search is a "may" and the v1 deterministic picker simply takes
-///   the first eligible card. The single-arg factory attaches the trigger
-///   to the card but does NOT register it with a TriggerManager; tests
-///   exercise the ETB effect by either firing the trigger manually or
-///   driving the card through ZoneService (which publishes the
-///   <see cref="CardMovedEvent"/> that the trigger consumes).
-/// - <b>Activated alt-zone-cast ability (CR 113.6c, 117.1a)</b>:
-///   <c>{1}{W}, {T}: You may put an Equipment card from your hand onto
-///   the battlefield. Then attach it to a creature you control.</c> The
-///   activation requires a controller-side decision at resolution time
-///   (CR 117 — choices are made on resolution, not on activation). The
-///   v1 picker is deterministic: it takes the first Equipment in hand and
-///   attaches to the first creature on the controller's battlefield.
-///   Movement is funnelled through <see cref="ZoneService.MoveCard"/>
-///   when a service is supplied, so ETB-replacement effects on the
-///   Equipment fire (CR 614 / 603.6a). When no ZoneService is supplied
-///   the move falls back to raw zone manipulation suitable for shape
-///   tests.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Hand-search agent prompt</b>: the activated ability hard-codes
-///   "first Equipment in hand". A full implementation would prompt the
-///   controller's agent (CR 701.19a style) for which Equipment to put
-///   onto the battlefield, including the "you may" opt-out clause.
-/// - <b>Attach target prompt</b>: "attach it to a creature you control"
-///   should prompt the controller for any of their creatures (CR 701.3a).
-///   v1 auto-picks the first creature on the controller's battlefield.
-/// - <b>Reveal event</b>: the ETB tutor moves the card to hand without
-///   emitting a CardRevealedEvent. Wire a reveal when CardRevealedEvent
-///   plumbing is exercised by an in-engine prompt path.
+///    battlefield."
 /// </summary>
 [CardName("Stoneforge Mystic")]
 public static class StoneforgeMysticFactory
@@ -124,17 +89,9 @@ public static class StoneforgeMysticFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
-        // Activated ability — {1}{W}, {T}: put an Equipment from hand onto
-        // battlefield, then attach to a creature you control.
-        //
-        // CR 113.6c / 117.1a — putting a permanent directly onto the
-        // battlefield is NOT casting, but the effect surface is analogous.
-        // CR 117 — controller-side choices ("which Equipment", "which
-        // creature") are made at resolution time, not on activation.
-        // CR 603.6a — the hand → battlefield move funnels through
-        // ZoneService so ETB triggers + replacements on the Equipment
-        // fire (PR #165).
-        // v1 picker is deterministic — see class xmldoc.
+        // Activated ability — {1}{W}, {T}: You may put an Equipment card
+        // from your hand onto the battlefield. The choice is made as it
+        // resolves (CR 608.2d), and the Equipment enters unattached.
         //
         // RE-SOURCE-SAFE (agatha-stoneforge-mystic-source-migration): the
         // acting player is the controller of the LIVE ResolutionContext.Source
@@ -144,8 +101,7 @@ public static class StoneforgeMysticFactory
         // Soul Cauldron re-homes the REAL put-Equipment-onto-battlefield
         // ability to a counter-bearing bearer via ActivatedAbility.RebindTo
         // (CR 707.2 / 613.1f) — the BEARER'S controller plays an Equipment from
-        // THEIR hand onto the battlefield and attaches it to a creature THEY
-        // control, never the exiled Stoneforge Mystic. The {T} cost auto-re-homes
+        // THEIR hand onto the battlefield, never the exiled Stoneforge Mystic. The {T} cost auto-re-homes
         // (RebindTo Stage 1); the {1}{W} mana cost passes through and is paid by
         // the bearer's controller (the activating player), which is sound.
         // "Put an Equipment card from your hand onto the battlefield" is outside
@@ -153,55 +109,19 @@ public static class StoneforgeMysticFactory
         // real ability is the only sound re-home.
         // ----------------------------------------------------------------
         var activatedEffect = new Effect(
-            "Stoneforge Mystic: put Equipment from hand to battlefield, then attach",
-            ctx =>
+            "Stoneforge Mystic: you may put an Equipment card from hand onto the battlefield",
+            async ctx =>
             {
-                // The acting player = the controller of the live source at
-                // resolution (CR 117.x). Fall back to the captured card's
-                // controller / owner on the context-less legacy sync path.
                 var player = ctx.You(abilitySource);
-
-                // Choose the Equipment at resolution time (CR 117.1a).
                 var equipment = player.Zones.Hand.GetCards()
-                    .OfType<Permanent>()
-                    .FirstOrDefault(p => p.HasSubtype(CardSubtype.Equipment));
-
-                // "You may …" + "if you can't, …" — declining or having no
-                // Equipment in hand resolves as a no-op (CR 605.1 / 117.x —
-                // a may-effect with no valid execution simply does nothing).
-                if (equipment == null) return default;
-
-                // Move hand → battlefield. Prefer the player's registered
-                // ZoneService so ETB triggers / replacements on the Equipment
-                // fire (CR 603.6a, CR 614). The ctor-captured zoneService is
-                // used when the acting player IS this card's owner (legacy
-                // path); otherwise consult the registry for the acting player.
-                // Fall back to raw zone manipulation when no service is wired
-                // (test / shape path).
-                var service = ReferenceEquals(player, owner)
-                    ? (zoneService ?? ZoneServiceRegistry.Get(player))
-                    : ZoneServiceRegistry.Get(player);
-                if (service != null)
-                {
-                    service.MoveCard(equipment, ZoneType.Hand, ZoneType.Battlefield, player);
-                }
-                else
-                {
-                    player.Zones.Hand.RemoveCard(equipment);
-                    player.Zones.Battlefield.AddCard(equipment);
-                    equipment.SetZone(ZoneType.Battlefield);
-                    equipment.SetController(player);
-                }
-
-                // Then attach to a creature the acting player controls
-                // (CR 701.3a). v1 picks the first creature deterministically.
-                var bearer = player.Zones.Battlefield.GetCards()
-                    .Creatures()
-                    .FirstOrDefault(c => ReferenceEquals(c.Controller, player));
-                if (bearer == null) return default; // No creature → Equipment sits unattached.
-
-                equipment.AttachTo(bearer);
-                return default;
+                    .Where(static c => CurrentTypes.HasSubtype(c, CardSubtype.Equipment)).ToList();
+                if (equipment.Count == 0) return;
+                var chosen = ctx.Decisions.IsSeated(player)
+                    ? await ctx.Decisions.MayFromHandAsync(player, equipment, BotIntent.Buff, ctx.Ct).ConfigureAwait(false)
+                    : equipment[0];
+                if (chosen is null || chosen.Zone != ZoneType.Hand) return;
+                await ZoneService.PutOntoBattlefieldAsync(chosen, player, ctx,
+                    ReferenceEquals(player, owner) ? zoneService : null).ConfigureAwait(false);
             });
 
         var activatedAbility = new ActivatedAbility(

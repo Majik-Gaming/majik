@@ -117,7 +117,7 @@ public class GoblinCharbelcherTests
         // Seed the RNG so the random-bottom step is deterministic.
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 1234));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(_alice, _bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, _alice, _bob).Sync();
 
         result.NonlandCount.Should().Be(3);
         result.RevealedLandIsMountain.Should().BeFalse();
@@ -146,7 +146,7 @@ public class GoblinCharbelcherTests
 
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 1));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(_alice, _bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, _alice, _bob).Sync();
 
         result.NonlandCount.Should().Be(3);
         result.RevealedLandIsMountain.Should().BeTrue("the terminating land is a Mountain");
@@ -171,7 +171,7 @@ public class GoblinCharbelcherTests
 
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 7));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(_alice, _bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, _alice, _bob).Sync();
 
         result.NonlandCount.Should().Be(5);
         result.RevealedLandIsMountain.Should().BeFalse("no land was revealed at all");
@@ -196,7 +196,7 @@ public class GoblinCharbelcherTests
 
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 2));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(_alice, _bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, _alice, _bob).Sync();
 
         result.NonlandCount.Should().Be(0);
         result.RevealedLandIsMountain.Should().BeTrue();
@@ -210,7 +210,7 @@ public class GoblinCharbelcherTests
         // Empty library → reveal exits immediately; no damage; no throw.
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 99));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(_alice, _bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, _alice, _bob).Sync();
 
         result.NonlandCount.Should().Be(0);
         result.Damage.Should().Be(0);
@@ -231,7 +231,7 @@ public class GoblinCharbelcherTests
         });
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 3));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(_alice, target: null);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, _alice, target: null).Sync();
 
         result.NonlandCount.Should().Be(2);
         result.Damage.Should().Be(4, "2 nonlands × Mountain-double = 4 (computed but not dealt)");

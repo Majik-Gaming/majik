@@ -132,9 +132,6 @@ public static class VibranceFactory
                 {
                     Fx.DealDamageAny(chosen[0][0], EtbDamage);
                 }
-                // Consume the spent ledger so a later non-cast re-entry
-                // (blink, token copy) doesn't reuse this cast's colors.
-                if (!rc.SourceHasLeft(abilitySource)) abilitySource.ClearPendingCastColors();
             });
 
         rrTrigger = new TriggeredAbility(
@@ -163,7 +160,6 @@ public static class VibranceFactory
                 var controller = ctx.You(abilitySource);
                 await TutorOneLandToHandAsync(controller, ctx).ConfigureAwait(false);
                 Fx.GainLife(controller, LifeGain);
-                if (!ctx.SourceHasLeft(abilitySource)) abilitySource.ClearPendingCastColors();
             });
 
         var ggTrigger = new TriggeredAbility(

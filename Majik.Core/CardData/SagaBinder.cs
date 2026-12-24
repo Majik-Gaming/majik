@@ -69,7 +69,7 @@ public static partial class SagaBinder
                 {
                     frame.Add(resolve is null
                         ? new UnreadSagaChapter(number, line.Text)
-                        : SagaState.Chapter(perm, owner, number, resolve));
+                        : SagaState.Chapter(perm, owner, number, resolve, LegacyTargets(name, number)));
                 }
             }
             if (CardText.LineSplitter.Paragraphs(text).Any(p => p.Equals("Read ahead", StringComparison.OrdinalIgnoreCase)))
@@ -496,10 +496,8 @@ public static partial class SagaBinder
     ///     701.20a). The optional sacrifice is agent-driven; declining honours
     ///     the "you may" and the reflexive tutor never fires.
     /// III — Up to two target creatures each get +2/+2 and gain trample until
-    ///     end of turn (CR 613 layered until-EOT pump + keyword grant). The
-    ///     up-to-two creatures are picked deterministically (v1 — same posture
-    ///     as Eiganjo chapter II's reanimation target) and require a
-    ///     <paramref name="effects"/> service to register the until-EOT effects.
+    ///     end of turn (CR 613 layered until-EOT pump + keyword grant), chosen as
+    ///     the chapter goes on the stack (<see cref="LegacyTargets"/>).
     /// After chapter III resolves the Saga self-sacrifices via the generic
     /// Saga-sacrifice SBA (CR 714.5 / 704.5r) — it does NOT transform, so
     /// <see cref="SagaState"/> is left intact for the SBA to consume.
@@ -518,7 +516,7 @@ public static partial class SagaBinder
                 await HuntsmanSacrificeThenTutorAsync(controller, zones, rc).ConfigureAwait(false);
                 break;
             case 3:
-                HuntsmanPumpUpToTwoCreatures(controller, effects);
+                HuntsmanPumpTargets(rc, effects);
                 break;
         }
     };
@@ -567,7 +565,7 @@ public static partial class SagaBinder
         if (sacrifice == null) return; // "you may" declined → "if you do" never fires.
 
         // CR 701.21a — to its owner's graveyard, announced as a sacrifice.
-        await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(sacrifice, controller, ctx).ConfigureAwait(false);
+        if (!await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(sacrifice, controller, ctx).ConfigureAwait(false)) return;
 
         // Reflexive "if you do" — Rule 701.23a, 701.24a. Search the controller's
         // library for a creature OR basic land card, put it into hand, shuffle.
@@ -578,25 +576,13 @@ public static partial class SagaBinder
     }
 
     /// <summary>Huntsman chapter III — CR 613. "Up to two target creatures each
-    /// get +2/+2 and gain trample until end of turn." Registers a
-    /// <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> (Layer 7c, +2/+2) and a
-    /// <see cref="AbilityEffects.GrantUntilEndOfTurn"/> (Layer 6, Trample) per
-    /// chosen creature on the supplied <paramref name="effects"/> service.
-    /// v1 deterministic target pick — up to two of the controller's own
-    /// creatures, highest power first (a buff is most useful on the
-    /// controller's board; same documented v1 Saga posture as Eiganjo chapter
-    /// II's deterministic reanimation target). No-op when no
-    /// <paramref name="effects"/> service is supplied (shape tests) or no
-    /// creatures are present.</summary>
-    private static void HuntsmanPumpUpToTwoCreatures(Player controller, ContinuousEffectsService? effects)
+    /// get +2/+2 and gain trample until end of turn": those of the chosen targets
+    /// that are still legal (CR 608.2b).</summary>
+    private static void HuntsmanPumpTargets(ResolutionContext rc, ContinuousEffectsService? built)
     {
-        if (effects == null) return;
-
-        var targets = controller.Zones.Battlefield.GetCards()
-            .Creatures()
-            .OrderByDescending(c => c.GetEffectivePower())
-            .Take(2)
-            .ToList();
+        if (ResolvingGame.Effects(rc, built) is not { } effects) return;
+        var targets = rc.ChosenTargets.SelectMany(static slot => slot).OfType<Permanent>()
+            .Where(static p => p.Zone == ZoneType.Battlefield && p.IsEffectivelyCreature()).ToList();
 
         using var change = Fx.ChangeTogether(effects);
         foreach (var creature in targets)

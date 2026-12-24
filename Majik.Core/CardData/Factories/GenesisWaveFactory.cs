@@ -229,47 +229,14 @@ public static class GenesisWaveFactory
 
         // Move picked permanents Library → Battlefield (CR 603.6a via service).
         var effectiveZones = zoneService ?? ZoneServiceRegistry.Get(caster);
-        foreach (var pick in picks)
-        {
-            if (effectiveZones != null)
-            {
-                // Async move so the ResolutionContext (carrying the caster's
-                // agent) reaches a prompting ETB replacement — a revealed
-                // shock land must offer the "pay 2 life?" choice
-                // (ShockLandReplacement.ReplaceAsync) instead of auto-paying
-                // via the synchronous replacement path. Genesis Wave puts
-                // permanents in untapped, so the prompt's outcome matters.
-                await effectiveZones.MoveCardToAsync(
-                    pick, ZoneType.Battlefield, ctx, controller: caster)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                library.RemoveCard(pick);
-                caster.Zones.Battlefield.AddCard(pick);
-                pick.SetZone(ZoneType.Battlefield);
-                pick.SetController(caster);
-            }
-        }
+        await ZoneService.PutOntoBattlefieldAsync(
+            [.. picks.Where(showing.Shows).Select(pick => new ZoneMove(pick, ZoneType.Battlefield, caster))],
+            ctx, effectiveZones).ConfigureAwait(false);
 
-        // CR 608.2 — every revealed card not put onto the battlefield goes to
-        // the caster's graveyard (over-cost permanents, nonpermanents, and
-        // declined permanents alike).
-        var toGraveyard = revealed.Where(c => !taken.Contains(c)).ToList();
-        foreach (var c in toGraveyard)
-        {
-            if (effectiveZones != null)
-            {
-                effectiveZones.MoveCard(
-                    c, ZoneType.Library, ZoneType.Graveyard, caster);
-            }
-            else
-            {
-                library.RemoveCard(c);
-                caster.Zones.Graveyard.AddCard(c);
-                c.SetZone(ZoneType.Graveyard);
-            }
-        }
+        // "Then put all cards revealed this way that weren't put onto the battlefield into your graveyard":
+        // also a chosen one that could not enter.
+        ZoneService.MoveNonbattlefieldCards(
+            revealed.Where(c => c.Zone == ZoneType.Library && showing.Shows(c)), ZoneType.Graveyard, effectiveZones);
     }
 
     /// <summary>

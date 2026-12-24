@@ -36,10 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///        Pre-agent deterministic fallback: pick the first eligible card
 ///        (consistent with Magmatic Channeler / Sleight of Hand factories).
 ///     4. Move the pick (if any) Library → Hand via raw zone manipulation.
-///     5. Put the rest — the peeked cards that were NOT picked — on the
-///        bottom of the library in snapshot order (v1: identity ordering;
-///        the "in any order" agent prompt is a future plug-in per the same
-///        gap noted in <see cref="MagmaticChannelerFactory"/>).
+///     5. Put the rest on the bottom in the order the controller chooses (CR 401.4).
 ///
 /// ## Wiring overloads
 ///
@@ -52,8 +49,6 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>"In any order" agent prompt for re-bottoming</b>: v1 preserves
-///   snapshot order. A multi-card library-place prompt plugs in here.
 /// - <b>Reveal-event emission</b>: the printed "reveal" should emit a
 ///   <see cref="Majik.Core.Events.CardRevealedEvent"/> for the picked card
 ///   (deferred behind the reveal-event plumbing pass — same gap as
@@ -168,7 +163,7 @@ public static class AugurOfBolasFactory
     /// <see cref="IPlayerAgent"/> via
     /// <see cref="IPlayerAgent.ChooseLibraryPickAsync"/> — which card (if any)
     /// to reveal and put into hand. The picked card is moved Library → Hand;
-    /// all others are moved to the bottom of the library in snapshot order.
+    /// all others go to the bottom in the order the controller chooses.
     /// </summary>
     public static async ValueTask<Result> ResolveEtbAsync(
         Player controller,
@@ -204,7 +199,7 @@ public static class AugurOfBolasFactory
         //   2. Registered IPlayerAgent via AgentRegistry.
         //   3. Deterministic fallback: first eligible card.
         var taken = await RevealAndChoose.LookRevealAndTakeAsync(ctx, controller, LookCount, eligible.Contains,
-            "instant or sorcery card", CardName, choose: choosePick).ConfigureAwait(false);
+            "instant or sorcery card", CardName, choose: choosePick, anyOrder: true).ConfigureAwait(false);
         var pick = taken.Count > 0 ? taken[0] : null;
 
         return new Result(

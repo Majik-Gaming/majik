@@ -14,6 +14,10 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Search;
 
 internal static class SearchSpellFactory
 {
+    /// <summary>Rule 701.20a: the search reveals what it finds when the card says so.</summary>
+    internal static string? RevealReason(SpellBindContext ctx) =>
+        ctx.RawText.Contains("reveal", StringComparison.OrdinalIgnoreCase) ? ctx.Entity.Name : null;
+
     /// <summary>
     /// "Search your library for [kind], put it into your hand, then shuffle"
     /// (Diabolic/Demonic-style tutors that deliver to hand).
@@ -24,10 +28,6 @@ internal static class SearchSpellFactory
     /// Scrying, Eladamri's Call, Steelshaper's Gift, Goblin Matron, …). Pass
     /// the card name. Leave null for tutors that don't reveal (Diabolic Tutor,
     /// Profane Tutor, Wishclaw Talisman).</param>
-    /// <summary>Rule 701.20a: the search reveals what it finds when the card says so.</summary>
-    internal static string? RevealReason(SpellBindContext ctx) =>
-        ctx.RawText.Contains("reveal", StringComparison.OrdinalIgnoreCase) ? ctx.Entity.Name : null;
-
     internal static SpellDefinition SearchLibrarySpell(
         Player caster, string kindRaw, string? revealReason = null) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,

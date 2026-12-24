@@ -29,53 +29,6 @@ namespace Majik.Core.CardData.Factories;
 /// loyalty abilities, library digs, destroy clauses, or emblems, so they live
 /// in the factory (same posture as <see cref="ChandraTorchOfDefianceFactory"/>
 /// / <see cref="LilianaTheLastHopeFactory"/> / <see cref="KaitoBaneOfNightmaresFactory"/>).
-///
-/// ## Implemented (v1)
-/// - <b>+1: Look at the top four cards of your library; you may reveal a
-///   creature or land card from among them and put it into your hand; put the
-///   rest on the bottom of your library (CR 606 + CR 701.15 reveal-and-choose
-///   + CR 121.2)</b>: routed through the shared
-///   <see cref="RevealAndChoose.RevealTopAndChoose"/> primitive — peeks the
-///   top four (clamped to library size), prompts the registered agent to pick
-///   one creature/land card (deterministic first-eligible when no agent is
-///   wired), puts the pick into hand, and re-bottoms the rest. "You may" ⇒ an
-///   empty eligible set / decline is a legal no-op (CR 116.1b). Empty library
-///   ⇒ no dig, loyalty change still applies (CR 606.3).
-/// - <b>−3: Destroy target artifact, enchantment, or creature with flying
-///   (CR 606 + CR 701.7)</b>: destroys the first legal permanent the
-///   <paramref name="targetResolver"/> offers — an artifact, an enchantment,
-///   or a creature with the Flying keyword (CR 702.9). The destroy routes
-///   through <see cref="OracleSpellBinder.MoveToGraveyard"/> with
-///   <see cref="ZoneMoveReason.Destroy"/>, so indestructible (CR 702.12b) and
-///   regeneration shields (CR 701.15c) are respected. No resolver / no legal
-///   target ⇒ no-op (loyalty change still applies).
-/// - <b>−8: You get an emblem with "Creatures you control get +2/+2 and have
-///   vigilance, trample, and indestructible" (CR 606 + CR 114)</b>: mints a
-///   structural <see cref="Emblem"/> in the controller's command zone. The
-///   continuous team-wide anthem (Layer 7c +2/+2 + Layer 6 keyword grants) is
-///   recorded structurally — same posture as the Kaito / Liliana / Wrenn
-///   emblems, whose anthem layer wiring is the deferred surface below.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>+1 "in a random order"</b>: the rest of the revealed cards go to the
-///   bottom in reveal order, not a randomized order. Library order is hidden
-///   information, so the printed randomization is cosmetic for the observable
-///   contract; the deterministic re-bottom is the same posture every
-///   reveal-and-choose card (Impulse, Sleight of Hand) takes through the
-///   shared primitive.
-/// - <b>−3 target prompt</b>: <see cref="LoyaltyAbility"/> doesn't declare a
-///   <see cref="Majik.Core.Targeting.TargetRequest"/>; the destroy target is
-///   picked from <paramref name="targetResolver"/> rather than the agent.
-///   Same gap Chandra / Liliana / Nahiri share.
-/// - <b>−8 emblem anthem layer</b>: the "+2/+2 and vigilance/trample/
-///   indestructible to creatures you control" continuous static is structural
-///   (the emblem exists in the command zone); the live layer-system anthem is
-///   not auto-registered (same posture as the Kaito / Liliana / Wrenn
-///   emblems). <see cref="Majik.Core.Effects.PtEffects.Lord"/> exists for a battlefield-source
-///   team buff, but it gates on its source being a battlefield permanent
-///   (<c>IsActive() => Source.Zone == Battlefield</c>); an emblem lives in the
-///   command zone, so an emblem-sourced static needs a separate command-zone
-///   anthem primitive that does not exist yet — deferred, not half-built.
 /// </summary>
 [CardName("Vivien Reid")]
 public static class VivienReidFactory
@@ -175,6 +128,8 @@ public static class VivienReidFactory
                     "vigilance, trample, and indestructible\" emblem",
                 abilities: Array.Empty<IAbility>());
             controller.AddEmblem(emblem);
+            ResolvingGame.Effects(ctx, null)?.Register(
+                PtEffects.EmblemAnthem(controller, matchingSubtype: null, 2, 2, ["Vigilance", "Trample", "Indestructible"]));
         }));
 
         return vivien;
@@ -190,12 +145,8 @@ public static class VivienReidFactory
     {
         if (p.HasType(CardType.Artifact)) return true;
         if (p.HasType(CardType.Enchantment)) return true;
-        if (p.HasType(CardType.Creature) && HasFlying(p)) return true;
+        if (p.HasType(CardType.Creature) && Majik.Core.Combat.CombatAbilities.HasFlying(p)) return true;
         return false;
     }
 
-    private static bool HasFlying(Permanent p) =>
-        p.Abilities
-            .OfType<KeywordAbility>()
-            .Any(k => string.Equals(k.Keyword, "Flying", StringComparison.OrdinalIgnoreCase));
 }

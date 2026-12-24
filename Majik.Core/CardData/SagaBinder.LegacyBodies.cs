@@ -1,3 +1,5 @@
+using Majik.Core.Targeting;
+using Majik.Core.Players.Agents;
 using System.Collections.Frozen;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -23,6 +25,16 @@ public static partial class SagaBinder
             ["The Restoration of Eiganjo"] = static c => MakeEiganjoChapterHandler(c.Source, c.Zones, c.Triggers, c.Events),
             ["The Huntsman's Redemption"] = static c => MakeHuntsmansRedemptionChapterHandler(c.Zones, c.Effects),
         }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>CR 603.3d, 714.2b: the targets chosen as a chapter ability goes on the stack.</summary>
+    private static TargetRequest[]? LegacyTargets(string name, int chapter) => (name, chapter) switch
+    {
+        ("The Huntsman's Redemption", 3) =>
+        [
+            TargetRequest.For(TargetSpec.Target("up to two target creatures", min: 0, max: 2), Majik.Core.Cards.BotIntent.Buff),
+        ],
+        _ => null,
+    };
 
     internal static IEnumerable<string> LegacyBodyNames => LegacyBodies.Keys;
 }

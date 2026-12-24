@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData;
 /// - NamedCardFactory dispatch.
 /// - Activated ability shape: {1}{W} mana cost + tap cost.
 /// - Activated ability resolve: picks an Equipment from hand → battlefield,
-///   attaches to a controller creature.
+///   attaches it to nothing.
 /// - Activated ability no-op when no Equipment is in hand.
 /// - ETB tutor: pulls an Equipment from library → hand.
 /// </summary>
@@ -81,7 +81,7 @@ public class StoneforgeMysticTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void StoneforgeMystic_ActivatedAbility_PutsEquipmentFromHand_AndAttaches()
+    public void StoneforgeMystic_ActivatedAbility_PutsEquipmentFromHand_Unattached()
     {
         var alice = new Player("Alice", 20);
 
@@ -112,8 +112,7 @@ public class StoneforgeMysticTests
             "the Equipment was removed from hand");
         alice.Zones.Battlefield.GetCards().Should().Contain(sword,
             "the Equipment was added to the battlefield");
-        sword.AttachedTo.Should().BeSameAs(bearer,
-            "the Equipment was attached to the controller's creature (CR 701.3a)");
+        sword.AttachedTo.Should().BeNull("the ability attaches nothing");
         sword.Controller.Should().BeSameAs(alice,
             "the Equipment is controlled by the activating player");
     }
@@ -242,7 +241,7 @@ public class StoneforgeMysticTests
         foreach (var effect in ability.Effects) effect.Execute();
 
         sword.Zone.Should().Be(ZoneType.Battlefield);
-        sword.AttachedTo.Should().BeSameAs(bearer);
+        sword.AttachedTo.Should().BeNull("the ability attaches nothing");
         // ZoneService.MoveCard sets controller on entry to Battlefield.
         sword.Controller.Should().BeSameAs(alice);
     }

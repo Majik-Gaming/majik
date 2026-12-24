@@ -213,7 +213,7 @@ public static class GlintNestCraneFactory
         //   2. Registered IPlayerAgent via AgentRegistry.
         //   3. Deterministic fallback: first eligible artifact.
         var taken = await RevealAndChoose.LookRevealAndTakeAsync(ctx, controller, LookCount, eligible.Contains,
-            "artifact card", CardName, choose: choosePick).ConfigureAwait(false);
+            "artifact card", CardName, choose: choosePick, anyOrder: true).ConfigureAwait(false);
         var pick = taken.Count > 0 ? taken[0] : null;
 
         return new Result(

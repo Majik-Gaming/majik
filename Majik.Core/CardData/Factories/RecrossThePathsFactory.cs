@@ -34,9 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   triggers / enters-tapped replacements fire — same posture as
 ///   <see cref="WoodElvesFactory"/>); every other revealed card (including a
 ///   library exhausted with no land found) goes to the BOTTOM of the library.
-///   "In any order" is resolved deterministically as reveal order (a lossy v1
-///   simplification shared with the rest of the reveal-onto-battlefield
-///   family).
+///   The caster chooses their order (CR 401.4).
 /// - <b>Clause 2 — Clash with an opponent (CR 701.30):</b>
 ///   <see cref="ClashAction.ClashWithAnOpponentAsync"/> — the caster chooses the
 ///   opponent, both reveal the top of their library, choose top-or-bottom, and
@@ -46,11 +44,6 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Card.MarkReturnToHandOnResolution"/> on the spell card so
 ///   <see cref="Majik.Core.Services.StackResolver"/> sends the spell to its
 ///   owner's hand instead of the graveyard.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Reveal events</b>: the reveal-until-land pile and the clash reveals do
-///   not publish a dedicated reveal event — same posture as every other
-///   reveal-and-choose factory (Grisly Salvage, Malevolent Rumble).
 /// </summary>
 [CardName("Recross the Paths")]
 public static class RecrossThePathsFactory
@@ -133,11 +126,10 @@ public static class RecrossThePathsFactory
     /// CR (reveal-until-land) — reveal cards off the top of
     /// <paramref name="caster"/>'s library in order until a land card is
     /// revealed; put that land onto the battlefield and every other revealed
-    /// card on the BOTTOM of the library (reveal order — the deterministic v1
-    /// reading of "in any order"). If the library is exhausted without a land,
+    /// card on the bottom of the library in the order they choose. If the library is exhausted without a land,
     /// every revealed card is on the bottom and nothing enters.
     /// </summary>
-    private static async ValueTask RevealUntilLandToBattlefieldAsync(Player caster, ResolutionContext ctx)
+    internal static async ValueTask RevealUntilLandToBattlefieldAsync(Player caster, ResolutionContext ctx)
     {
         var library = caster.Zones.Library;
         var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentTypes.HasType(card, CardType.Land), CardName);
@@ -168,12 +160,6 @@ public static class RecrossThePathsFactory
             }
         }
 
-        // The rest go on the bottom of the library, in reveal order (Zone.AddCard
-        // appends == bottom; remove-then-add re-seats each at the end).
-        foreach (var c in bottomed)
-        {
-            library.RemoveCard(c);
-            library.AddCard(c);
-        }
+        await LibraryBottom.PutInChosenOrderAsync(ctx, caster, bottomed, shown).ConfigureAwait(false);
     }
 }

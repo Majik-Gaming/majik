@@ -151,10 +151,10 @@ public static class RevealAndChoose
 
     /// <summary>Rules 701.20a, 608.2c: "look at the top <paramref name="count"/> cards. You may reveal up to
     /// <paramref name="max"/> [eligible] cards from among them and put them into your hand. Put the rest on the bottom in
-    /// a random order." A card taken is revealed before it moves; a seat may decline.</summary>
+    /// a random order", or in any order when <paramref name="anyOrder"/>. A card taken is revealed before it moves; a seat may decline.</summary>
     internal static async ValueTask<IReadOnlyList<ICard>> LookRevealAndTakeAsync(
         ResolutionContext ctx, Player player, int count, Func<ICard, bool> eligible, string label, string reason, int max = 1,
-        Func<IReadOnlyList<ICard>, ICard?>? choose = null)
+        Func<IReadOnlyList<ICard>, ICard?>? choose = null, bool anyOrder = false)
     {
         var looked = player.Zones.Library.GetCards().Take(count).ToList();
         if (looked.Count == 0) return [];
@@ -165,7 +165,9 @@ public static class RevealAndChoose
             : candidates.Count > 0 && choose(candidates) is { } chosen && candidates.Contains(chosen) ? [chosen] : [];
         foreach (var card in taken) LibrarySearch.PublishRevealIfRequested(player, card, reason);
         await LibrarySearch.MoveToHandAsync(ctx, player, taken).ConfigureAwait(false);
-        LibraryBottom.PutInRandomOrder(player, looked.Where(card => !taken.Contains(card)), looking);
+        var rest = looked.Where(card => !taken.Contains(card));
+        if (anyOrder) await LibraryBottom.PutInChosenOrderAsync(ctx, player, rest, looking).ConfigureAwait(false);
+        else LibraryBottom.PutInRandomOrder(player, rest, looking);
         return taken;
     }
 
