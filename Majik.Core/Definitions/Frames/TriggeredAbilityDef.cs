@@ -43,6 +43,10 @@ public enum Referent
 
     /// <summary>The player named by the event, used by "that player".</summary>
     TriggeringPlayer,
+
+    /// <summary>The source after its own death, "it" being the source as it last existed (CR 113.7a, 608.2h). Only damage
+    /// reads "it" then; the permanent is gone, so nothing changes it (CR 400.7).</summary>
+    DepartedSource,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
@@ -90,6 +94,8 @@ public abstract partial record TriggerDef : IDefinitionData
         public bool SaysPutIntoAGraveyard { get; init; }
 
         internal override string Words => SaysPutIntoAGraveyard ? PutIntoAGraveyard : "dies";
+
+        internal override Referent Referent => Referent.DepartedSource;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Dies;
     }
@@ -198,6 +204,8 @@ public abstract partial record TriggerDef : IDefinitionData
         public bool SaysPutIntoAGraveyard { get; init; }
 
         internal override string Words => SaysPutIntoAGraveyard ? "enters or " + PutIntoAGraveyard : "enters or dies";
+
+        internal override Referent Referent => Referent.DepartedSource;
 
         private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Dies);
 
