@@ -561,6 +561,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.ObjectAttacks => AttackingSubtypeTokens,
         // Only the watched-event partition claims a departure; no other effect of one is proved.
         TriggerDef.ObjectLeaves => "object-leaves",
+        TriggerDef.PlayerAttacks => "player-attacks",
         TriggerDef.AttacksOrBlocksSelf => "attacks-or-blocks",
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Military Intelligence	hash	62a09639657927e7	
+Military Intelligence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Military Intelligence	1	family:triggered(watched-event;Whenever you attack with two or more creatures^ draw a card.)	Whenever you attack with two or more creatures, draw a card.

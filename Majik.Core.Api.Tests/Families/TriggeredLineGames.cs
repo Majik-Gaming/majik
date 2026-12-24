@@ -112,7 +112,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
-    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk) tokens?$")]
+    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Blood|Powerstone|Map|Clue|Shard|Walker|Junk) tokens?$")]
     private static partial Regex Makes();
 
     // CR 608.2c: the parts of a joined sentence, each a draw or life gained or lost.
@@ -169,6 +169,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
+        + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
+        + @"|Whenever one or more [^,]+ you control attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
 
@@ -737,6 +739,9 @@ internal static partial class TriggeredLineGames
                 return;
             case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
                 await OwnCast(game, you, words, bearer, board, sourceLeaves);
+                return;
+            case var declared when Declarations().IsMatch(declared):
+                await Declare(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             default:
                 var step = words.Trigger switch
