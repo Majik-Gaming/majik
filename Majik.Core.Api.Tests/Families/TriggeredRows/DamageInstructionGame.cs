@@ -25,6 +25,8 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
     private static readonly Dictionary<string, (int Amount, Hit On)> Wordings = new(StringComparer.Ordinal)
     {
         ["this creature deals 1 damage to any target"] = (1, Hit.LastOpponent),
+        // After the source's own event, "it" is the source (CR 603.2, 608.2h).
+        ["it deals 2 damage to any target"] = (2, Hit.LastOpponent),
         ["this creature deals 2 damage to any target"] = (2, Hit.OpposingCreature),
         ["this creature deals 2 damage to target creature"] = (2, Hit.OpposingCreature),
         ["this creature deals 1 damage to another target creature"] = (1, Hit.OpposingCreature),

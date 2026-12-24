@@ -1,0 +1,4 @@
+card	line	proved by	text
+Perilous Myr	hash	c9e2c38a105c5076	
+Perilous Myr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Phyrexian Myr 1/1
+Perilous Myr	1	family:triggered(watched-event;When ~ dies^ it deals 2 damage to any target.)	When this creature dies, it deals 2 damage to any target.

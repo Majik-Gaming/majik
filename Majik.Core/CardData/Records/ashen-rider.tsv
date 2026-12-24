@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ashen Rider	hash	e8479c9e5ffb83fa	
+Ashen Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W}{B}{B} Creature — Archon 5/5
+Ashen Rider	1	family:combat-keyword(flying)	Flying
+Ashen Rider	2	family:triggered(watched-event;When ~ enters or dies^ exile target permanent.)	When this creature enters or dies, exile target permanent.

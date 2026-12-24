@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Arsonist	hash	faea8625495471e0	
+Goblin Arsonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Shaman 1/1
+Goblin Arsonist	1	family:triggered(watched-event;When ~ dies^ you may have it deal 1 damage to any target.)	When this creature dies, you may have it deal 1 damage to any target.

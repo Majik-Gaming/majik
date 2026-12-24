@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sell-Sword Brute	hash	36d717db9e5bca3a	
+Sell-Sword Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Mercenary 2/2
+Sell-Sword Brute	1	family:triggered(watched-event;When ~ dies^ it deals 2 damage to you.)	When this creature dies, it deals 2 damage to you.

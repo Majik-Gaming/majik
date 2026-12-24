@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shroudstomper	hash	4e13904d96feb2de	
+Shroudstomper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{B}{B} Creature — Elemental 5/5
+Shroudstomper	1	family:combat-keyword(deathtouch)	Deathtouch
+Shroudstomper	2	family:triggered(watched-event;Whenever ~ enters or attacks^ each opponent loses 2 life. You gain 2 life and draw a card.)	Whenever this creature enters or attacks, each opponent loses 2 life. You gain 2 life and draw a card.
