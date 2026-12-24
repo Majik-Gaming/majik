@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -8,7 +9,17 @@ internal sealed class WatchedEntryRow : TriggerEventRow
 {
     internal override string Id => "entry";
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+    // "One or more" names no one entrant (CR 603.2c). A head that says "nontoken" sees no token, so it hands Once.
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
+        | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry && NoToken(entry.What)
+            ? TriggerOffer.Object | TriggerOffer.Once : TriggerOffer.None);
+
+    private static bool NoToken(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.Not { A: ObjectFilter.IsAToken } => true,
+        ObjectFilter.And both => NoToken(both.A) || NoToken(both.B),
+        _ => false,
+    };
 
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectEnters { SaysWhen: false, NotPutWithThisAbility: false };

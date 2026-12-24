@@ -257,6 +257,24 @@ public sealed class ReadAheadEntryInAGameTests
             .Should().BeEquivalentTo([2, 1], "II was chosen for the first token and I for its copy");
     }
 
+    /// <summary>CR 614.12, 702.155a, 707.2. Extravagant Replication copies a Saga at upkeep and its controller chooses
+    /// the chapter; the precombat main phase then adds one lore counter (CR 714.3b).</summary>
+    [Fact]
+    public async Task ASagaCopiedAtUpkeep_AsksForItsChapter()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Extravagant Replication", War]), new Seat());
+        table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, War).InstanceId);
+        var asked = new List<Guid>();
+        table.Observe = p => { if (p.Label?.Contains("Read ahead", StringComparison.Ordinal) == true) asked.Add(p.PlayerId); };
+
+        await table.RunAsync(_ => null);
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal([table.Alice.Id]);
+        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should()
+            .ContainSingle(p => p.IsToken && p.SagaState != null).Which.SagaState!.LoreCounters.Should().Be(2, "I was chosen");
+    }
+
     /// <summary>CR 101.4, 610.3, 614.12, 702.155a. One sweep ends both exiles, so the Sagas of two players come
     /// back in one event: each player is asked for their own Saga, in turn order, whatever was exiled first.</summary>
     [Theory]

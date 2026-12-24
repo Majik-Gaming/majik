@@ -7,29 +7,21 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A permanent's own entry creates two 2/2 green Cat creature tokens together, or its declared attack
-/// makes one copy of a controlled token (CR 111.4, 508.3a, 603.3d, 608.2b, 701.7a, 707.2).</summary>
+/// <summary>A permanent's own entry creates two 2/2 green Cat creature tokens together (CR 111.4, 701.7a).</summary>
 public sealed class SelfTokenActionsFamily()
-    : WholeLineFamily(FamilyName, "CR 111.4", "CR 508.3a", "CR 603.3d", "CR 608.2b", "CR 701.7a", "CR 707.2"),
+    : WholeLineFamily(FamilyName, "CR 111.4", "CR 701.7a"),
         IAbilitySourceWriter
 {
     public const string FamilyName = "self-token-actions";
     private const string Entry = "enters;";
-    private const string AttackCopy = "attacks-copy-controlled-token";
-    private const string Copy = "create a token that's a copy of target token you control";
     private const string Delimiter = ", ";
 
     private static readonly EffectDef.CreateCreatureTokens CatPair = new(QuantityDef.Of(2), 2, 2,
         ManaColor.Green, Seq.Of(CardSubtype.Cat), default);
-    private static readonly TargetSpec CopyTarget = TargetPhraseFamily.Describe(new TargetSpec(
-        Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl), 1, 1, new TargetRules()));
-    private static readonly EffectDef.CreateTokenCopies CopyEffect =
-        new(new CopiedObject.Target(0), new QuantityDef.Fixed(1));
-
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (card is not { Faces.Count: 0, Layout: null or "normal" } || !text.StartsWith("When", StringComparison.Ordinal)
-            || !(text.Contains(", create two ", StringComparison.Ordinal) || text.Contains(Copy, StringComparison.Ordinal))) return null;
+            || !text.Contains(", create two ", StringComparison.Ordinal)) return null;
         var bare = LineText.Bare(text);
         if (!bare.EndsWith('.') || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
             || printed.Face is not null) return null;
@@ -39,13 +31,9 @@ public sealed class SelfTokenActionsFamily()
         {
             var head = Grammar.Engine.Start(card).Read<TriggerDef>(NodeKind.Trigger, new Phrase(bare[..comma], card));
             var body = bare[(comma + Delimiter.Length)..^1];
-            var reading = head switch
-            {
-                TriggerDef.EntersSelf { PrintedReference: { } self } => new LineReading(Name, Entry + body, self),
-                TriggerDef.AttacksSelf { While: null, PrintedReference: { } self } when body == Copy =>
-                    new LineReading(Name, AttackCopy, self),
-                _ => null,
-            };
+            var reading = head is TriggerDef.EntersSelf { PrintedReference: { } self }
+                ? new LineReading(Name, Entry + body, self)
+                : null;
             if (reading is not null && PrintLine(reading) == bare) return reading;
             comma = bare.IndexOf(Delimiter, comma + Delimiter.Length, StringComparison.Ordinal);
         }
@@ -61,8 +49,6 @@ public sealed class SelfTokenActionsFamily()
     private static TriggeredAbilityDef? Frame(LineReading reading)
     {
         if (reading is not { Family: FamilyName, Self: { Length: > 0 } self, Rest: null }) return null;
-        if (reading.Parameters == AttackCopy)
-            return new(new TriggerDef.AttacksSelf(self), CopyEffect, Seq.Of(CopyTarget));
         if (!reading.Parameters.StartsWith(Entry, StringComparison.Ordinal)) return null;
         var renderer = Grammar.Engine.Start();
         var body = reading.Parameters[Entry.Length..];
@@ -72,11 +58,7 @@ public sealed class SelfTokenActionsFamily()
 
     private static string? BodyOf(TriggeredAbilityDef frame)
     {
-        if (frame.Optional || frame.If is not null || frame.Word is not null) return null;
-        if (OwnsEntry(frame))
-            return Grammar.Engine.Start().Render(NodeKind.Effect, CatPair);
-        return frame is { When: TriggerDef.AttacksSelf { While: null, PrintedReference: not null }, Targets: [var target] }
-            && frame.Effect == CopyEffect && target == CopyTarget ? Copy : null;
+        return OwnsEntry(frame) ? Grammar.Engine.Start().Render(NodeKind.Effect, CatPair) : null;
     }
 
     internal static bool OwnsEntry(TriggeredAbilityDef frame) =>
