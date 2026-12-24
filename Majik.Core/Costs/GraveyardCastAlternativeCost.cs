@@ -45,6 +45,10 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
     /// cost, read from the card (<see cref="Card.PrintedGraveyardCastCost"/>).</summary>
     public bool PaysPrintedCost { get; init; }
 
+    /// <summary>CR 118.8 — what the permission to cast makes the caster pay in
+    /// addition (retrace's land card): the cast-costs judge adds it.</summary>
+    internal Func<IAdditionalCost>? AdditionalCost { get; init; }
+
     public GraveyardCastAlternativeCost(
         string description,
         ManaCost cost,
@@ -63,6 +67,7 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
     /// (CR 601.3).</summary>
     internal bool SameRidersAs(GraveyardCastAlternativeCost other) =>
         LifeCost == other.LifeCost && PaysPrintedCost == other.PaysPrintedCost
+        && AdditionalCost?.Invoke().Description == other.AdditionalCost?.Invoke().Description
         && (_gate is null || other._gate is not null);
 
     public bool CanCastFor(ICard card, Player caster)

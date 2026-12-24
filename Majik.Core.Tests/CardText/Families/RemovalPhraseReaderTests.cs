@@ -49,6 +49,10 @@ public sealed class RemovalPhraseReaderTests
     [InlineData("destroy another target creature")]
     [InlineData("destroy target creature. It can't be regenerated")]
     [InlineData("destroy up to two target creatures. They can't be regenerated")]
+    [InlineData("destroy target artifact, enchantment, or land")]
+    [InlineData("exile target artifact, creature, or enchantment an opponent controls")]
+    [InlineData("destroy target nonartifact, nonblack creature")]
+    [InlineData("destroy target nonartifact, nonblack creature. It can't be regenerated")]
     public void AnAcceptedPhrase_PrintsBackExactly_WithOneSlot(string text)
     {
         var (effect, targets, session) = Read(text);
@@ -71,6 +75,11 @@ public sealed class RemovalPhraseReaderTests
     [InlineData("destroy target creature. They can't be regenerated")]
     [InlineData("destroy up to two target creatures. It can't be regenerated")]
     [InlineData("exile target creature. It can't be regenerated")]
+    [InlineData("destroy target artifact, creature, or land with mana value 3 or less")]
+    [InlineData("destroy target nonartifact nonblack creature")]
+    [InlineData("destroy target nonartifact, black creature")]
+    [InlineData("destroy target artifact, non-Aura enchantment, or land")]
+    [InlineData("destroy target artifact, enchantment or land")]
     public void AnotherReading_StaysUnread(string text) => Read(text).Effect.Should().BeNull();
 
     [Fact]
@@ -87,13 +96,29 @@ public sealed class RemovalPhraseReaderTests
         Read("destroy up to two target creatures").Effect
             .Should().Be(new EffectDef.Destroy(new Affected.Target(0, Distributive: true)));
 
-    // A trigger or an activation with this effect is read by its frame and claimed by no one until it has its own games.
+    // A trigger with this effect is a row of the trigger product where an event row has its head; the others stay unread.
     [Theory]
-    [InlineData("When this creature dies, exile target permanent.")]
-    public void ATargetedRemovalTrigger_IsNotClaimedYet(string line)
+    [InlineData("When you cast this spell, exile target permanent.")]
+    [InlineData("When this creature is turned face up, destroy target land.")]
+    [InlineData("Whenever this creature attacks, destroy target artifact defending player controls.")]
+    [InlineData("When this creature enters, exile any number of target creatures.")]
+    public void ARemovalTriggerNoRowHolds_IsNotClaimed(string line)
     {
         var card = new Majik.Core.CardData.CardEntity { Name = "Source", TypeLine = "Creature", OracleText = line };
 
         new TriggeredLineFamily().Read(card, line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("When this creature dies, exile target permanent.")]
+    [InlineData("When this creature enters, destroy target artifact, enchantment, or land.")]
+    [InlineData("When this creature enters, destroy target nonartifact, nonblack creature. It can't be regenerated.")]
+    [InlineData("At the beginning of your upkeep, destroy up to two target creatures.")]
+    [InlineData("Whenever this creature attacks, you may exile target artifact.")]
+    public void ARemovalTriggerOfARow_IsClaimed(string line)
+    {
+        var card = new Majik.Core.CardData.CardEntity { Name = "Source", TypeLine = "Creature", OracleText = line };
+
+        new TriggeredLineFamily().Read(card, line).Should().NotBeNull();
     }
 }

@@ -1248,6 +1248,36 @@ check "forced refresh still tracks no reports" no_reports beta
 check "forced refresh rechecks catalog facts" grep -q '^check .*CatalogFactGuardTests' "$FAKE_GH/dotnet-calls"
 check "the family refresh leaves no worktree or ref" no_leftovers
 
+# Two branches raise one family's count from the same base to the same value (#6990 and #6991: 48 to 54, together
+# 60). The text merge is clean and keeps a count that is neither side's sum, so the merge that runs nothing leaves such
+# a branch to the refresh that has the generator. The neighbouring table rows make the branch conflict with main, which
+# is what hands it to the merge by row.
+count_fact() { # count_fact <file> <passing>
+    printf 'family\tstanding\tcells\texclusions\tblocks\ngamma\tper-card games\t%s/70\t0\t-\n' "$2" >"$FACTS/$1.tsv"
+}
+no_drift
+git switch -q main
+count_fact family-gamma 48
+git add -A && git commit -qm 'a family with 48 cells' && git push -q origin main
+branch count-first 'count_fact family-gamma 54; low a.cs 3'
+branch count-second 'count_fact family-gamma 54; low b.cs 1'
+branch count-partition 'count_fact partition-gamma--6162 1; low b.cs 1'
+branch count-other 'count_fact family-delta 2; low b.cs 1'
+git merge -q --ff-only count-first && git push -q origin main
+run --rows-only count-second
+check "a count both sides raised alike is not merged by row" line "SKIPPED count-second (*catalog facts*gamma*"
+check "so no stale count is pushed" untouched count-second
+check "and it is no failure of the run" test "$CODE" == 0
+run --rows-only count-partition
+check "a partition and the family it belongs to count as the same facts" line "SKIPPED count-partition (*catalog facts*gamma*"
+run --rows-only count-other
+check "different families on each side still merge by row" line "REFRESHED count-other (rows merged:*"
+drift MAJIK_UPDATE_CATALOG "$FACTS/family-gamma.tsv" 'family\tstanding\tcells\texclusions\tblocks\ngamma\tper-card games\t60/70\t0\t-\n'
+run --branch count-second
+check "the refresh that has the generator regenerates it" line "REGENERATED count-second*family-gamma.tsv*"
+check "and the merged branch gets the generator's number" grep -q $'\t60/70\t' <<<"$(file count-second "$FACTS/family-gamma.tsv")"
+no_drift
+
 # The cutover of #6560: main keeps one fact file per family and drops the per-row ones. A branch that edited one old row
 # fact and added another is refreshed across it: the conflict is regenerated and neither file stays.
 no_drift

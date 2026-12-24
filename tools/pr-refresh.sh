@@ -91,7 +91,10 @@
 # only on a branch whose conflicts with main are all in tables .gitattributes
 # gives merge=majik-rows: it merges main in by row and pushes, without checking
 # the branch out or running anything of it. Needs git and python only. Prints
-# REFRESHED, SKIPPED or NEEDS-AGENT (the push was refused).
+# REFRESHED, SKIPPED or NEEDS-AGENT (the push was refused). A branch where both
+# sides changed the catalog facts of one family is SKIPPED even so: a count both
+# raised to the same value merges clean and wrong, and only the refresh that runs
+# the generator (the watcher's, or a plain run) can write it.
 # Exit code: 3 when any line is WORKFLOW-BROKEN, else 1 when any line is
 # NEEDS-AGENT, else 0; 2 for a call it does not understand.
 #
@@ -1467,11 +1470,33 @@ refresh_branch() {
     esac
 }
 
+# The catalog facts count what is proved (cells 48/60). Two sides that each raise
+# one count to the same value merge as text with no conflict, and the file keeps
+# that value, not the total; only the generator gives it. So a merge that runs
+# nothing is not for a branch where both sides changed the facts of one family
+# (its family- file or one of its partition- files).
+FACTS=Majik.Core/CardData/Catalog/Facts
+
+# fact_families <from> <to> — the families, one a line and sorted, whose facts differ.
+fact_families() {
+    local paths
+    paths=$(git -C "$ROOT" diff --name-only --no-renames "$1" "$2" -- "$FACTS") || return 1
+    sed -nE 's#^.*/(family-([a-z0-9-]+)|partition-([a-z0-9-]+)--[0-9a-f]+)\.tsv$#\2\3#p' <<<"$paths" | LC_ALL=C sort -u
+}
+
+# families_both_changed <main> <head> — the families whose facts both changed since their merge base.
+families_both_changed() {
+    local base ours theirs
+    base=$(git -C "$ROOT" merge-base "$1" "$2") && ours=$(fact_families "$base" "$2") &&
+        theirs=$(fact_families "$base" "$1") || return 1
+    LC_ALL=C comm -12 <(printf '%s\n' "$ours") <(printf '%s\n' "$theirs") | grep . || true
+}
+
 # The rows-only merge (#4897). It works on git objects alone (git merge-tree):
 # the branch is never checked out, and the attributes and the merge driver are
 # those of this checkout (main's in CI), so nothing of the branch is run.
 refresh_rows() {
-    local branch=$1 main head status=0 conflicted path outside='' files tree views who commit dry=''
+    local branch=$1 main head status=0 conflicted path outside='' files tree views who commit dry='' families
     if protected_branch "$branch"; then report SKIPPED "($branch is never pushed to)"; return; fi
     fetch_tips "$branch" || { report SKIPPED "($MERGE_WHAT)"; return; }
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || { report SKIPPED "(up to date with main)"; return; }
@@ -1486,6 +1511,10 @@ refresh_rows() {
     done <<<"$conflicted"
     [[ -z $outside ]] || { report SKIPPED "(conflicts outside the generated tables:$outside)"; return; }
     files=$(paste -sd' ' - <<<"$conflicted")
+    families=$(families_both_changed "$main" "$head") ||
+        { report SKIPPED "(could not compare the catalog facts, see $LOG)"; return; }
+    [[ -z $families ]] ||
+        { report SKIPPED "(both sides changed the catalog facts of $(some_files "$families"), run tools/pr-refresh.sh)"; return; }
 
     # The paths go through the environment: Git Bash would rewrite them inside -c.
     tree=$(MAJIK_PYTHON=$PYTHON MAJIK_ROWS=$ROOT/scripts/merge-rows.py git -C "$ROOT"         -c merge.majik-rows.driver='"$MAJIK_PYTHON" -I "$MAJIK_ROWS" %O %A %B %P'         merge-tree --write-tree --no-messages "$head" "$main" 2>>"$LOG") ||

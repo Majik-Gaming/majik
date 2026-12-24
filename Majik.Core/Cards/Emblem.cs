@@ -1,5 +1,8 @@
 using Majik.Core.Abilities;
+using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Rules;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Cards;
 
@@ -23,6 +26,7 @@ namespace Majik.Core.Cards;
 public sealed class Emblem
 {
     private readonly List<object> _effects = new();
+    private readonly List<IAbility> _abilities;
 
     /// <summary>Stable identifier for this emblem instance.</summary>
     public Guid Id { get; }
@@ -37,7 +41,7 @@ public sealed class Emblem
 
     /// <summary>The abilities this emblem grants. Typically one triggered or
     /// static ability copied verbatim from the planeswalker's oracle text.</summary>
-    public IReadOnlyList<IAbility> Abilities { get; }
+    public IReadOnlyList<IAbility> Abilities => _abilities;
 
     /// <summary>
     /// Lifecycle effect objects attached to this emblem (e.g. a
@@ -57,7 +61,7 @@ public sealed class Emblem
     {
         Controller = controller ?? throw new ArgumentNullException(nameof(controller));
         SourceName = sourceName ?? string.Empty;
-        Abilities = abilities?.ToArray() ?? Array.Empty<IAbility>();
+        _abilities = abilities?.ToList() ?? [];
         // PLAN 08 — per-game deterministic id; Guid.NewGuid() fallback outside
         // a game scope.
         Id = Majik.Core.Game.DeterministicIdScope.NewId();
@@ -74,6 +78,44 @@ public sealed class Emblem
     {
         ArgumentNullException.ThrowIfNull(effect);
         _effects.Add(effect);
+    }
+
+    /// <summary>Gives the emblem an ability made after it: one whose source is the emblem itself.</summary>
+    public void AddAbility(IAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        _abilities.Add(ability);
+    }
+
+    /// <summary>
+    /// CR 114.4, 613.1f — "[permanents] you control have [ability]": a layer 6 effect of the emblem for the
+    /// rest of the game, over whatever matches at any time, with "you" the emblem's controller.
+    /// </summary>
+    public void Grant(ContinuousEffectsService effects, ObjectFilter permanents, GrantedAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(effects);
+        ArgumentNullException.ThrowIfNull(permanents);
+        if (!InCommandZone) return;
+        var effect = AbilityEffects.PlayerPermanentsHave(Controller, ObjectFilter.YouControl & permanents, ability);
+        effects.Register(effect);
+        AddEffect(effect);
+    }
+
+    /// <summary>CR 114.4, 601.3 — the emblem lets its controller play or cast cards as
+    /// <paramref name="permission"/> says, for the rest of the game.</summary>
+    public void Permit(ZonePlayPermission permission)
+    {
+        if (!InCommandZone) return;
+        ZonePlayPermissions.Add(this, Controller, permission);
+        AddEffect(new EmblemPermission(this));
+    }
+
+    // CR 800.4d — no emblem is made for a player who has left.
+    private bool InCommandZone => Controller.Emblems.Contains(this);
+
+    private sealed class EmblemPermission(Emblem emblem) : IDisposable
+    {
+        public void Dispose() => ZonePlayPermissions.Remove(emblem);
     }
 
     public override string ToString() => $"Emblem — {SourceName} (ctrl: {Controller.Name})";

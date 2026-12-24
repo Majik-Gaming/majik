@@ -1,0 +1,26 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// "exile target ...", "exile up to one target ...", two targets or up to two (CR 701.13a): chosen, rechecked and moved as
+/// <see cref="DestroyTargetRow"/>'s are. Indestructible does not stop it (CR 702.12b).
+/// </summary>
+internal sealed class ExileTargetRow : TriggerInstructionRow
+{
+    internal override string Id => "exile-target";
+
+    internal override bool Records(EffectDef effect) => effect is EffectDef.Exile;
+
+    internal override bool Matches(EffectDef effect) =>
+        effect is EffectDef.Exile { Who: Affected.Target { JoinedSource: null } };
+
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => DestroyTargetRow.OneOrTwo(targets);
+
+    internal override bool Joins(EffectDef effect) => true;
+
+    // CR 603.5: "you may" is chosen as the ability resolves; the target was chosen before.
+    internal override bool MayBeOptional(EffectDef effect) => true;
+}
