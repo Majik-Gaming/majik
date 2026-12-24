@@ -91,7 +91,7 @@ public sealed class CombatKeywordLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [SlicedTheory]
+    [SlicedTheory(CardRows = true)]
     [MemberData(nameof(Cards))]
     // A declaration the rules refuse is a scripted seat's fault to the engine,
     // and here it is the subject: each game below names the faults it expects

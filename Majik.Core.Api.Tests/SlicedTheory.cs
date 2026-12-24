@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 using Xunit.Sdk;
@@ -32,6 +33,10 @@ public sealed class SlicedTheoryAttribute : TheoryAttribute
     public const int DefaultSlices = 64;
 
     public int Slices { get; set; } = DefaultSlices;
+
+    /// <summary>The first argument of a row is a card name: a filtered run (<c>tools/card-guards.sh</c>)
+    /// keeps the listed cards' rows, or the first row when none is listed.</summary>
+    public bool CardRows { get; set; }
 }
 
 public sealed class SlicedTheoryDiscoverer(IMessageSink diagnosticMessageSink) : IXunitTestCaseDiscoverer
@@ -124,9 +129,14 @@ public sealed class SlicedTheoryTestCase : XunitTestCase
             return summary;
         }
 
-        private static (object[], string?)[] Read(MethodInfo method) =>
-            method.GetCustomAttributes<DataAttribute>(inherit: false)
+        private static (object[], string?)[] Read(MethodInfo method)
+        {
+            var rows = method.GetCustomAttributes<DataAttribute>(inherit: false)
                 .SelectMany(data => data.GetData(method).Select(row => (row, (string?)data.Skip)))
                 .ToArray();
+            return method.GetCustomAttribute<SlicedTheoryAttribute>()!.CardRows
+                ? [.. CardFilter.Current.OfOrFirst(rows, r => (string)r.row[0])]
+                : rows;
+        }
     }
 }

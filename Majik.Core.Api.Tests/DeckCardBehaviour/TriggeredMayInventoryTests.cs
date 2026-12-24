@@ -356,7 +356,7 @@ public sealed class TriggeredMayInventoryTests
         var repo = new EmbeddedCardRepository();
         var rows = new List<string>();
         var notAsked = new List<string>();
-        var measured = await GuardSweep.SelectAsync(Candidates(), async candidate =>
+        var measured = await GuardSweep.SelectAsync(Candidates(), candidate => candidate.Name, async candidate =>
         {
             var (name, line) = candidate;
             if (line.StartsWith("permission:", StringComparison.Ordinal)) return (name, line, verdict: "permission", drive: Drive.Unmeasured, problems: "");
@@ -380,7 +380,7 @@ public sealed class TriggeredMayInventoryTests
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
         notAsked.Except(NotAskedKnown.Keys).Should().BeEmpty(
             "a triggered \"you may\" is the controller's choice as the ability resolves (CR 603.5, 608.2d); list a card in NotAskedKnown with its item only if it cannot ask yet");
-        NotAskedKnown.Keys.Except(notAsked).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
+        NotAskedKnown.Keys.Where(CardFilter.Current.Lists).Except(notAsked).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
         ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not asks (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)", "asks", rows, 181,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY") == "1",
             $"the checked-in inventory lists every card whose verdict is not \"asks\"; {GeneratedTables.HowToRegenerate("maytriggers")}");

@@ -10,6 +10,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
 | `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the rows of `covering-tests.tsv` and `covering-tests/`. | `scripts/covering-tests.py --self-test` |
+| `card-guards.sh` | Runs the per-card guards over only the cards your diff changes, against `origin/main` (or a base you name). | `scripts/covering-tests.py --self-test`, `CardFilterTests` |
 | `full-check.sh` | Before a push: builds the projects you changed against `origin/main` with analyzers on, which a local build skips. | `tools/full-check.tests.sh` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/refresh-commander.mjs` | Measures the status page's Commander figures from the private deck fixtures after each merge and publishes a change to the `status-data` branch ([how it runs](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs`, `status-page/commander-push.test.mjs` (real git, a local remote) |
@@ -60,6 +61,35 @@ Run the affected tests and add the corresponding rows before pushing.
 **A miss** (a head red in CI on a test the selection did not name): record it as a fixture
 (`scripts/covering-tests-fixtures/README.md`), add the narrowest reusable row to your branch's file with the pull request as evidence, and run
 `python3 scripts/covering-tests.py --self-test`. A test no path reaches is recorded in the fixture as out of reach.
+
+## card-guards.sh
+
+A change that makes cards playable is mostly red in guards that check every card and run only in CI. This runs those
+classes over the changed cards only, before the push. `covering-tests.sh` prints it whenever a card file changed.
+
+```bash
+dotnet build Majik.sln        # once; the runs use --no-build
+tools/card-guards.sh          # the cards changed since the merge base of origin/main and HEAD
+tools/card-guards.sh <base>   # or against another base
+```
+
+- **Cards:** the names on the added, removed and changed rows of `Majik.Core/CardData/Records/*.tsv`, the `CardName`
+  of changed files under `CardData/Defined/`, and the `name` of changed `CardData/Cards/*.json`. A face names its whole
+  card; a card JSON that is no card of the pool is left out with a note.
+- **Classes:** the rows whose path is `@cards` in the `covering-tests` tables. Their seconds are each class's share of
+  the measured time of a filtered run, and together stay within 180. Only the line families are not in it yet.
+- **How:** the script writes the cards to a temporary file, names it in `MAJIK_GUARD_CARDS`, and runs the classes of
+  one test project at a time (through `test-slot.sh` on Windows; directly elsewhere, where there is no slot wrapper).
+  `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep` and
+  `ExceptionInventory` then look at those cards alone. A family none of them uses plays its first card.
+- **It fails** when no card file changed or names a card, when a name is not in the pool, when a `@cards` class is gone
+  or a filter matches no test, when the list did not reach the test host, and when either project fails.
+- **CI never sets the variable** and runs every card; the filter and the script refuse to run there, and the filter
+  refuses a `MAJIK_UPDATE_*` or `MAJIK_REGEN_*` switch, so no table is written from a part of the cards.
+
+A green card run does not certify a head: it does not see a change that breaks a card it does not touch.
+
+**A new per-card guard** takes its cards from one of the four points above and adds its `@cards` row.
 
 ## The ability status page
 

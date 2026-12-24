@@ -1,0 +1,26 @@
+# path	project	kind	target	seconds	evidence
+@cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckValidation.CardFilterCoverageTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.SweeperInventoryInAGameTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	WholeCards.WholeCardListGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	CardData.CostModifierInventoryTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	CardData.PrintedKeywordsGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	Players.Agents.CreatureSacrificeActivationPolicyGuardTests	1	Project item 354202753: per-card guard
+@cards	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	1	Project item 354202753: per-card guard
+Majik.TestSupport/CardFilter.cs	Majik.Core.Tests	class	CardFilterTests	1	Project item 354202753: the card filter
+Majik.TestSupport/CardFilter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ExceptionInventoryTests	1	Project item 354202753: the card filter
+Majik.TestSupport/GuardSweep.cs	Majik.Core.Tests	class	CardFilterTests	1	Project item 354202753: the card filter
+Majik.TestSupport/GuardSweep.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ExceptionInventoryTests	1	Project item 354202753: the card filter

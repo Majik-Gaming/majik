@@ -1,5 +1,7 @@
 using FluentAssertions;
 
+using Majik.TestSupport;
+
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
@@ -16,14 +18,23 @@ internal static class ExceptionInventory
     /// and any further columns.</param>
     /// <param name="atLeast">Fewer cards than this means the guard lost sight of
     /// its class. A floor, not a count: it does not move as cards are added.</param>
+    /// <param name="filter">The cards of a filtered run (<see cref="CardFilter.Current"/> when
+    /// none is passed): only their rows of the file are compared, and the floor, which guards the
+    /// whole class, is not applied.</param>
     public static void ShouldList(
         string path, string header, string usual, IReadOnlyList<string> measured,
-        int atLeast, bool update, string because)
+        int atLeast, bool update, string because, CardFilter? filter = null)
     {
-        measured.Count.Should().BeGreaterThanOrEqualTo(atLeast, "the guard still finds the cards of its class");
-        var exceptions = measured.Where(row => row.Split('\t')[1] != usual).ToList();
+        filter ??= CardFilter.Current;
+        if (update && filter.IsActive)
+            throw new InvalidOperationException($"{CardFilter.Variable} is set: {path} is only written from a run over every card");
+        if (!filter.IsActive)
+            measured.Count.Should().BeGreaterThanOrEqualTo(atLeast, "the guard still finds the cards of its class");
+        var exceptions = filter.Of(measured, Card).Where(row => row.Split('\t')[1] != usual).ToList();
         if (update)
             File.WriteAllLines(path, new[] { header }.Concat(exceptions));
-        File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')).Should().Equal(exceptions, because);
+        filter.Of(File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')), Card).Should().Equal(exceptions, because);
     }
+
+    private static string Card(string row) => row.Split('\t')[0];
 }
