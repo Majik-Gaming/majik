@@ -252,16 +252,29 @@ public sealed class CoverageRecorder
             _pending[ctx.Self.Id] = chosen;
             foreach (var action in offered) Note(action, weighed: false);
             foreach (var action in weighed) Note(action, weighed: true);
-            if (ctx.ActivePlayer == ctx.Self && ctx.Stack.Count == 0
-                && ctx.CurrentPhase is StepStateType.PreCombatMain or StepStateType.PostCombatMain)
+            var ownMain = ctx.ActivePlayer == ctx.Self && ctx.Stack.Count == 0
+                && ctx.CurrentPhase is StepStateType.PreCombatMain or StepStateType.PostCombatMain;
+            var mana = ownMain ? LegalActionEnumerator.UntappedManaSources(ctx.Self) : 0;
+            foreach (var card in ctx.Self.Zones.Hand.GetCards())
             {
-                var mana = LegalActionEnumerator.UntappedManaSources(ctx.Self);
-                foreach (var card in ctx.Self.Zones.Hand.GetCards())
-                {
-                    if (Of(card) is not { } m) continue;
-                    m.HeldAtOwnMain = true;
-                    m.MostMana = Math.Max(m.MostMana, mana);
-                }
+                if (Of(card) is not { } m) continue;
+                m.Hand = true;
+                if (!ownMain) continue;
+                m.HeldAtOwnMain = true;
+                m.MostMana = Math.Max(m.MostMana, mana);
+            }
+        }
+    }
+
+    /// <summary>The hand a mulligan is asked about. Opening hands and mulligans are dealt with no
+    /// draw event (CR 103.5: they are not draws).</summary>
+    private void Dealt(IEnumerable<ICard> hand)
+    {
+        lock (_lock)
+        {
+            foreach (var card in hand)
+            {
+                if (Of(card) is { } m) m.Hand = true;
             }
         }
     }
@@ -297,6 +310,7 @@ public sealed class CoverageRecorder
             var name = method!.Name;
             if (name == nameof(IPlayerAgent.ChoosePriorityActionAsync))
                 return PriorityAsync((GameContext)args![0]!, (CancellationToken)args[1]!);
+            if (name == nameof(IPlayerAgent.ChooseMulliganAsync)) Recorder.Dealt((IReadOnlyList<ICard>)args![1]!);
             if (name == nameof(IEntryDecisionAgent.DecideEntryAsync)) Recorder.EntryChoice((Decision)args![0]!);
             try
             {

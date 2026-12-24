@@ -123,6 +123,9 @@ public sealed class CoverageRecorderTests(BotPlayPoolFixture cycle) : IClassFixt
         // It did record: cards reached hands, were offered, cast, and abilities used.
         table.Values.Should().Contain(c => c.Hand > 0).And.Contain(c => c.Offered > 0).And.Contain(c => c.Played > 0);
         table.Values.SelectMany(c => c.Abilities).Should().Contain(a => a.Offered > 0).And.Contain(a => a.Used > 0);
+        // A card held at a main phase reached a hand, also one dealt in an opening hand, which no
+        // event announces.
+        table.Values.Should().OnlyContain(c => c.HeldAtOwnMain <= c.Hand);
         // Whatever the bot cast or played was offered or reached without an offer (a cascade), and
         // every card cast from a hand was seen there.
         table.Values.Should().OnlyContain(c => c.Played <= c.Games && c.Offered <= c.Games);
