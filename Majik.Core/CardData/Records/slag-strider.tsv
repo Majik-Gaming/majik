@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slag Strider	hash	fa7ffc8ee317f95a	
+Slag Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Elemental 3/3
+Slag Strider	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Slag Strider	2	family:targeted-damage-activation(any-target;{1}%2C Sacrifice an artifact: This creature deals 1 damage to any target.)	{1}, Sacrifice an artifact: This creature deals 1 damage to any target.

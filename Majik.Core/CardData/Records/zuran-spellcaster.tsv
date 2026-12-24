@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zuran Spellcaster	hash	7ac05939dc0cae13	
+Zuran Spellcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/1
+Zuran Spellcaster	1	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

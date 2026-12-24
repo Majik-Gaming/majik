@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flamewave Invoker	hash	356110a4e91a1057	
+Flamewave Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Mutant 2/2
+Flamewave Invoker	1	family:targeted-damage-activation(player;{7}{R}: This creature deals 5 damage to target player or planeswalker.)	{7}{R}: This creature deals 5 damage to target player or planeswalker.

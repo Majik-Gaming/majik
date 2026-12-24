@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thorn Thallid	hash	ea68523b0c7cf900	
+Thorn Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Fungus 2/2
+Thorn Thallid	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Thorn Thallid	2	family:targeted-damage-activation(any-target;Remove three spore counters from this creature: It deals 1 damage to any target.)	Remove three spore counters from this creature: It deals 1 damage to any target.

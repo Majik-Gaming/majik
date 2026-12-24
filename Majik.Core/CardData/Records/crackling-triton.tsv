@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crackling Triton	hash	9ee0fb37dc61a750	
+Crackling Triton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 2/3
+Crackling Triton	1	family:targeted-damage-activation(any-target;{2}{R}%2C Sacrifice this creature: It deals 2 damage to any target.)	{2}{R}, Sacrifice this creature: It deals 2 damage to any target.

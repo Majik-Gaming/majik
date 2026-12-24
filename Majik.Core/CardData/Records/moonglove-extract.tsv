@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moonglove Extract	hash	2dd69e7e04d6ddac	
+Moonglove Extract	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Moonglove Extract	1	family:targeted-damage-activation(any-target;Sacrifice this artifact: It deals 2 damage to any target.)	Sacrifice this artifact: It deals 2 damage to any target.

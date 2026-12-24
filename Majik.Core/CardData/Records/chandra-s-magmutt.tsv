@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chandra's Magmutt	hash	f4fe94fd79961ba1	
+Chandra's Magmutt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Dog 2/2
+Chandra's Magmutt	1	family:targeted-damage-activation(player;{T}: This creature deals 1 damage to target player or planeswalker.)	{T}: This creature deals 1 damage to target player or planeswalker.

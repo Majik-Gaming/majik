@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sarpadian Simulacrum	hash	92cb39d475925639	
+Sarpadian Simulacrum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact Creature — Goblin 1/1
+Sarpadian Simulacrum	1	family:combat-keyword(haste)	Haste
+Sarpadian Simulacrum	2	family:targeted-damage-activation(permanent;{3}{R}%2C Sacrifice this creature: It deals 4 damage to target creature.)	{3}{R}, Sacrifice this creature: It deals 4 damage to target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skull Catapult	hash	3dc0b8f7bc5bc53f	
+Skull Catapult	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Skull Catapult	1	family:targeted-damage-activation(any-target;{1}%2C {T}%2C Sacrifice a creature: This artifact deals 2 damage to any target.)	{1}, {T}, Sacrifice a creature: This artifact deals 2 damage to any target.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disruptor Pistol	hash	390fd31a461822c2	
+Disruptor Pistol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Disruptor Pistol	1	family:targeted-damage-activation(permanent;{4}%2C {T}%2C Sacrifice this artifact: It deals 5 damage to target creature.)	{4}, {T}, Sacrifice this artifact: It deals 5 damage to target creature.

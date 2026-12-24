@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vulshok Sorcerer	hash	ff1ed37cc0c9f7f3	
+Vulshok Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Human Shaman Sorcerer 1/1
+Vulshok Sorcerer	1	family:combat-keyword(haste)	Haste
+Vulshok Sorcerer	2	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

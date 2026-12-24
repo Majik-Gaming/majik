@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flamekin Spitfire	hash	f6fd9f431263020e	
+Flamekin Spitfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental Shaman 1/1
+Flamekin Spitfire	1	family:targeted-damage-activation(any-target;{3}{R}: This creature deals 1 damage to any target.)	{3}{R}: This creature deals 1 damage to any target.

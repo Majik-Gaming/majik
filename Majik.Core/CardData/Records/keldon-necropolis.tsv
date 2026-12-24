@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keldon Necropolis	hash	87c9e7b533973460	
+Keldon Necropolis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Keldon Necropolis	1	family:tap-for-mana(C)	{T}: Add {C}.
+Keldon Necropolis	2	family:targeted-damage-activation(any-target;{4}{R}%2C {T}%2C Sacrifice a creature: Keldon Necropolis deals 2 damage to any target.)	{4}{R}, {T}, Sacrifice a creature: Keldon Necropolis deals 2 damage to any target.

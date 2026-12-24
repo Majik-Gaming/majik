@@ -28,6 +28,40 @@ env:
   MAJIK_RATCHET_BASE: HEAD^1
 
 jobs:
+  # What this run needs (scripts/ci-plan.py). A push to main whose exact commit
+  # passed this workflow in the merge queue does not repeat the suite: it runs the
+  # full-game gate (which records the allow-list entries of main) and saves the
+  # package caches pull requests restore from main. The Windows test-slot legs run
+  # on a pull request only when what they test changed. Anything that cannot be
+  # read runs everything.
+  plan:
+    runs-on: ubuntu-latest
+    # Above the waits and the per-read timeout of ci-plan.py, so that a slow GitHub
+    # ends in "run everything", not in a cancelled job.
+    timeout-minutes: 10
+    outputs:
+      suite: ${{ steps.plan.outputs.suite }}
+      windows: ${{ steps.plan.outputs.windows }}
+      queue_run: ${{ steps.plan.outputs.queue_run }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD^1, what a pull request changes
+          sparse-checkout: |
+            scripts
+            tools
+            .github/workflows
+          persist-credentials: false
+
+      - name: What this run needs
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci-plan.py plan
+
   # #4209: the tests run in parallel jobs, each building only what it
   # tests, instead of one ~11-minute job. Required checks are unchanged: the
   # build-test job below passes only when all of them pass. Within a job the test
@@ -66,18 +100,16 @@ jobs:
   # them. In a core-tests leg they followed a 3 minute build and took 7 m 43 s,
   # and the leg was cancelled at its limit before its tests ran. They start no
   # testhost. The shepherd suite takes about 5 minutes alone and grows, so it is
-  # a leg of its own. The other Linux suites share a leg, and the test-slot
-  # suite exercises Windows process and slot handling on a Windows runner. Its
-  # sections took up to 80% of 12 minutes in one leg, so they are two legs.
+  # a leg of its own. The other Linux suites share a leg.
   script-suites:
     name: script-suites (${{ matrix.leg }})
+    needs: plan
+    if: needs.plan.outputs.suite == 'run'
     # One output per leg, as for the test jobs below.
     outputs:
       shepherd: ${{ steps.passed.outputs.shepherd }}
       other: ${{ steps.passed.outputs.other }}
-      windows-slots-1: ${{ steps.passed.outputs.windows-slots-1 }}
-      windows-slots-2: ${{ steps.passed.outputs.windows-slots-2 }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
       JOB_LIMIT_MIN: 12
@@ -86,15 +118,7 @@ jobs:
       matrix:
         include:
           - leg: shepherd
-            runner: ubuntu-latest
           - leg: other
-            runner: ubuntu-latest
-          - leg: windows-slots-1
-            runner: windows-latest
-            part: 1
-          - leg: windows-slots-2
-            runner: windows-latest
-            part: 2
     permissions:
       contents: read
     steps:
@@ -112,7 +136,7 @@ jobs:
         # still knows every job of this workflow.
         run: tools/pr-shepherd.tests.sh
 
-      # The codemod self-test and the Windows host stand-in each build a small project.
+      # The codemod self-test builds a small project.
       - name: Setup .NET
         if: matrix.leg != 'shepherd'
         uses: actions/setup-dotnet@v6
@@ -185,6 +209,7 @@ jobs:
           python3 scripts/ci-shard.py --self-test
           python3 scripts/ci-job-summary.py --self-test
           python3 scripts/ci-slow-legs.py --self-test
+          python3 scripts/ci-plan.py --self-test
           python3 scripts/ci-rules-map.py --self-test
           python3 scripts/covering-tests.py --self-test
           python3 scripts/remote-tests.py --self-test
@@ -192,11 +217,6 @@ jobs:
       - name: Catalog publication and status page fixtures
         if: matrix.leg == 'other'
         run: node --test tools/status-page/*.test.mjs
-
-      - name: Windows test-slot wrapper
-        if: startsWith(matrix.leg, 'windows-slots-')
-        shell: pwsh
-        run: ./tools/test-slot.ps1 --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1 -Part ${{ matrix.part }}
 
       - name: Job time
         shell: bash
@@ -208,8 +228,63 @@ jobs:
         id: passed
         run: echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
 
+  # The test-slot suite exercises Windows process and slot handling on a Windows
+  # runner. Its sections took up to 80% of 12 minutes in one leg, so they are two
+  # legs. A job of their own so that a run that does not need them skips the job,
+  # and shows it as skipped: always in the merge queue, on a pull request only
+  # when scripts/ci-plan.py finds a change to what the suite uses or to this job.
+  windows-slots:
+    needs: plan
+    if: needs.plan.outputs.suite == 'run' && needs.plan.outputs.windows == 'true'
+    # One output per leg, as for the test jobs below.
+    outputs:
+      windows-slots-1: ${{ steps.passed.outputs.windows-slots-1 }}
+      windows-slots-2: ${{ steps.passed.outputs.windows-slots-2 }}
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      JOB_LIMIT_MIN: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    permissions:
+      contents: read
+    steps:
+      - name: Job start
+        shell: bash
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+
+      # The Windows host stand-in builds a small project.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          global-json-file: global.json
+
+      - name: Windows test-slot wrapper
+        shell: pwsh
+        run: ./tools/test-slot.ps1 --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1 -Part ${{ matrix.part }}
+
+      - name: Job time
+        shell: bash
+        if: always()
+        run: python scripts/ci-job-summary.py duration "windows-slots (${{ matrix.part }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report the passing leg
+        shell: bash
+        id: passed
+        run: echo "windows-slots-${{ matrix.part }}=success" >> "$GITHUB_OUTPUT"
+
   core-tests:
     name: core-tests (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.suite == 'run'
     outputs:
       definitions: ${{ steps.passed.outputs.definitions }}
       card-data: ${{ steps.passed.outputs.card-data }}
@@ -317,6 +392,8 @@ jobs:
   # `ci-shard.py --self-test` fails when a test class would run twice or nowhere.
   api-tests:
     name: api-tests (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.suite == 'run'
     outputs:
       deck-behaviour: ${{ steps.passed.outputs.deck-behaviour }}
       families: ${{ steps.passed.outputs.families }}
@@ -401,13 +478,178 @@ jobs:
         id: passed
         run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
 
+  # The full-game gate is a job of its own because it also runs on a push to main
+  # that does not repeat the suite: only that run lists and uploads the allow-list
+  # entries that no longer occur on main.
+  full-game-gate:
+    needs: plan
+    # Read-only token: it is in the environment of the step that runs the
+    # pull request's test code (the gate reads item states with it, #4199).
+    permissions:
+      contents: read
+      issues: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      JOB_LIMIT_MIN: 9
+    steps:
+      - name: Job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          global-json-file: global.json
+
+      # Restored only: the bot-server-gate legs, or main-caches, save this key from
+      # a restore of more than the Bot tests.
+      - name: NuGet cache (read only)
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-bot-server-gate-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-bot-server-gate-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
+
+      - name: Full-game gate
+        # #3543 — every ordered BotDeckCatalog archetype pair x 2 seeds,
+        # heuristic bot on both seats, turn cap 30, in parallel shards (~7s on
+        # 16 cores). Fails on a fault / zone-desync signature not on the
+        # allow-list in Majik.Bot.Tests/FullGameGate/FullGameGateTests.cs, or on
+        # a stale listed one (below). Also fails on a card name whose
+        # cast or activation changed nothing (NoChangeDetector) that is not on
+        # Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv (the detector adds
+        # about 3 s: ~10 s on 16 cores, ~12 s with 4 shards). Its own step so the signature table
+        # (detailed logger) is readable in the log.
+        # #4199: a listed entry (either list) that no longer occurs fails only
+        # when its item is closed, and otherwise is a warning (step summary and
+        # an annotation below), since which seeded games reach an open defect
+        # moves with bot play. Local runs follow the same rule (#5060). A main
+        # push also lists every such entry in the gate summary and artifact.
+        # An item whose state GitHub does not give is a
+        # warning here, not a failure, so an outage costs no pull request a
+        # review round; the daily gate on main (gate-allow-list.yml) fails on it.
+        # The mode is explicit: without MAJIK_GATE_UNREADABLE=warn a CI run is
+        # strict (#6206).
+        env:
+          MAJIK_GATE_UNREADABLE: warn
+          MAJIK_GATE_WARNINGS: ${{ runner.temp }}/gate-warnings.txt
+          MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
+            --filter "Category=FullGameGate" --logger "console;verbosity=detailed" \
+            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
+
+      - name: Summarize unfinished tests
+        if: failure()
+        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" 'Category=FullGameGate' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload blame sequences and results files
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-blame-full-game-gate
+          path: |
+            ${{ runner.temp }}/trx/**/Sequence_*.xml
+            ${{ runner.temp }}/trx/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Job time
+        if: always()
+        run: python3 scripts/ci-job-summary.py duration "full-game-gate" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Full-game gate warnings
+        # Turn the gate's warnings (allow-list entries not reached on a pull
+        # request, #4199) into annotations shown on the pull request's checks.
+        if: always()
+        env:
+          WARNINGS: ${{ runner.temp }}/gate-warnings.txt
+        run: |
+          if [ -s "$WARNINGS" ]; then
+            while IFS= read -r line; do echo "::warning title=Full-game gate allow-list::$line"; done < "$WARNINGS"
+          fi
+
+      - name: Summarize full-game gate allow-list entries on main
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: python3 scripts/ci-job-summary.py allow-list "$RUNNER_TEMP/gate-gone.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload full-game gate allow-list entries on main
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-gone
+          path: ${{ runner.temp }}/gate-gone.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # On a push to main that skips the suite: save the package caches that pull
+  # requests and remote-tests restore from main (a cache saved by a merge queue
+  # run is visible to that run's ref only). One entry per job that saves a cache;
+  # `ci-plan.py --self-test` fails when they differ.
+  main-caches:
+    # No `name:`: a skipped matrix job would show the expression unexpanded.
+    needs: plan
+    if: needs.plan.outputs.suite == 'covered'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      JOB_LIMIT_MIN: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cache: core-tests
+            target: Majik.Core.Tests/Majik.Core.Tests.csproj
+          - cache: api-tests
+            target: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+          - cache: bot-server-gate
+            target: Majik.sln
+          - cache: script-suites
+            target: scripts/codemod
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: NuGet cache
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ matrix.cache }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          lookup-only: true
+
+      - name: Setup .NET
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          global-json-file: global.json
+
+      - name: Restore the packages to save
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: dotnet restore ${{ matrix.target }}
+
   # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
-  # banned-API check), "bot" (Bot.Tests but the gate, split off "tests" by
-  # #6111: it was 73% of its limit; and Server.Tests, moved from "tests" when
-  # that leg passed 70% again), "gate" (the full-game gate,
-  # which builds only Majik.Bot.Tests) and the guards-* legs
-  # (tools/test-slot.sh --guards). One job took 7 m 20 s of its 9 minute limit;
-  # the tests and gate legs are each about half of that.
+  # banned-API check), "bot" (Bot.Tests but the full-game gate, split off "tests"
+  # by #6111: it was 73% of its limit; and Server.Tests, moved from "tests" when
+  # that leg passed 70% again) and the guards-* legs
+  # (tools/test-slot.sh --guards). The full-game gate is the job above.
   # Majik-Gaming/majik.project#203 (owner, 2026-12-14): CI is the pre-push guard
   # run, so the guards legs together run exactly what a local --guards runs:
   # every *.Tests* project, Category=Guard, in the Debug configuration. The other
@@ -423,11 +665,12 @@ jobs:
   # limit and says so in the job summary (a timeout is not a test failure).
   bot-server-gate:
     name: bot-server-gate (${{ matrix.leg }})
+    needs: plan
+    if: needs.plan.outputs.suite == 'run'
     # One output per leg. A missing result must fail build-test even if
     # GitHub reports success for a matrix with a leg that never got a runner.
     outputs:
       tests: ${{ steps.passed.outputs.tests }}
-      gate: ${{ steps.passed.outputs.gate }}
       bot: ${{ steps.passed.outputs.bot }}
       guards-api-catalog: ${{ steps.guards.outputs.guards-api-catalog }}
       guards-api-deck: ${{ steps.guards.outputs.guards-api-deck }}
@@ -436,7 +679,7 @@ jobs:
       guards-core: ${{ steps.guards.outputs.guards-core }}
       guards-other: ${{ steps.guards.outputs.guards-other }}
     # Read-only token: it is in the environment of the step that runs the
-    # pull request's test code (the gate reads item states with it, #4199).
+    # pull request's test code (guards read item states with it, #4199).
     permissions:
       contents: read
       issues: read
@@ -449,8 +692,6 @@ jobs:
       matrix:
         include:
           - leg: tests
-            limit: 9
-          - leg: gate
             limit: 9
           - leg: bot
             limit: 9
@@ -502,8 +743,8 @@ jobs:
           key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
           restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
-      - name: Build (gate, bot)
-        if: matrix.leg == 'gate' || matrix.leg == 'bot'
+      - name: Build (bot)
+        if: matrix.leg == 'bot'
         run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
 
       - name: Build (server tests)
@@ -538,38 +779,6 @@ jobs:
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
-      - name: Full-game gate
-        if: matrix.leg == 'gate'
-        # #3543 — every ordered BotDeckCatalog archetype pair x 2 seeds,
-        # heuristic bot on both seats, turn cap 30, in parallel shards (~7s on
-        # 16 cores). Fails on a fault / zone-desync signature not on the
-        # allow-list in Majik.Bot.Tests/FullGameGate/FullGameGateTests.cs, or on
-        # a stale listed one (below). Also fails on a card name whose
-        # cast or activation changed nothing (NoChangeDetector) that is not on
-        # Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv (the detector adds
-        # about 3 s: ~10 s on 16 cores, ~12 s with 4 shards). Its own step so the signature table
-        # (detailed logger) is readable in the log.
-        # #4199: a listed entry (either list) that no longer occurs fails only
-        # when its item is closed, and otherwise is a warning (step summary and
-        # an annotation below), since which seeded games reach an open defect
-        # moves with bot play. Local runs follow the same rule (#5060). A main
-        # push also lists every such entry in the gate summary and artifact.
-        # An item whose state GitHub does not give is a
-        # warning here, not a failure, so an outage costs no pull request a
-        # review round; the daily gate on main (gate-allow-list.yml) fails on it.
-        # The mode is explicit: without MAJIK_GATE_UNREADABLE=warn a CI run is
-        # strict (#6206).
-        env:
-          MAJIK_GATE_UNREADABLE: warn
-          MAJIK_GATE_WARNINGS: ${{ runner.temp }}/gate-warnings.txt
-          MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
-            --filter "Category=FullGameGate" --logger "console;verbosity=detailed" \
-            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
-
       # Debug, for `#if DEBUG` code (an event handler's unsunk exception is
       # rethrown there), but optimized: the guards are the only run of the Api
       # guard classes, and unoptimized code took them past 70% of the limit.
@@ -577,7 +786,7 @@ jobs:
         id: guards
         if: startsWith(matrix.leg, 'guards')
         env:
-          GITHUB_TOKEN: ${{ github.token }} # as in the full-game gate, for guards that read item states
+          GITHUB_TOKEN: ${{ github.token }} # as in the full-game gate job, for guards that read item states
         run: |
           # #6058: share the remaining budget between the Debug build and tests.
           # Leave two minutes for the summary, blame files and runner cleanup.
@@ -639,7 +848,6 @@ jobs:
         run: |
           FILTER='Category!=FullGameGate'
           case ${{ matrix.leg }} in
-            gate) FILTER='Category=FullGameGate' ;;
             guards*)
               FILTER='Category=Guard'
               set -- ${{ matrix.guards }}
@@ -672,40 +880,17 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Full-game gate warnings
-        # Turn the gate's warnings (allow-list entries not reached on a pull
-        # request, #4199) into annotations shown on the pull request's checks.
-        if: always() && matrix.leg == 'gate'
-        env:
-          WARNINGS: ${{ runner.temp }}/gate-warnings.txt
-        run: |
-          if [ -s "$WARNINGS" ]; then
-            while IFS= read -r line; do echo "::warning title=Full-game gate allow-list::$line"; done < "$WARNINGS"
-          fi
-
-      - name: Summarize full-game gate allow-list entries on main
-        if: always() && matrix.leg == 'gate' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        run: python3 scripts/ci-job-summary.py allow-list "$RUNNER_TEMP/gate-gone.txt" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload full-game gate allow-list entries on main
-        if: always() && matrix.leg == 'gate' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v7
-        with:
-          name: gate-gone
-          path: ${{ runner.temp }}/gate-gone.txt
-          if-no-files-found: ignore
-          retention-days: 7
-
       - name: Report the passing bot or server leg
         id: passed
         if: ${{ !startsWith(matrix.leg, 'guards') }}
         run: echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
 
   build-test:
-    # The required check: passes only when the script suites and every test job
-    # passed; a failed, cancelled or skipped one fails it.
-    needs: [script-suites, core-tests, api-tests, bot-server-gate]
+    # The required check: passes only when every job the plan asked for passed. A
+    # failed or cancelled one fails it, and so does a skipped one, except: the
+    # Windows test-slot legs of a pull request that changes nothing they use, and
+    # the suite on a push to main of a commit the merge queue passed.
+    needs: [plan, script-suites, windows-slots, core-tests, api-tests, bot-server-gate, full-game-gate, main-caches]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -716,22 +901,58 @@ jobs:
       actions: read
       checks: read
     steps:
-      - name: Every test job passed
+      - name: Every needed job passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          PLAN: ${{ needs.plan.result }}
+          SUITE: ${{ needs.plan.outputs.suite }}
+          WINDOWS: ${{ needs.plan.outputs.windows }}
+          QUEUE_RUN: ${{ needs.plan.outputs.queue_run }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SCRIPTS: ${{ needs.script-suites.result }}
+          WINDOWS_SLOTS: ${{ needs.windows-slots.result }}
+          CORE: ${{ needs.core-tests.result }}
+          API: ${{ needs.api-tests.result }}
+          BOT: ${{ needs.bot-server-gate.result }}
+          GATE: ${{ needs.full-game-gate.result }}
+          MAIN_CACHES: ${{ needs.main-caches.result }}
           SCRIPT_RESULTS: ${{ toJSON(needs.script-suites.outputs) }}
+          WINDOWS_RESULTS: ${{ toJSON(needs.windows-slots.outputs) }}
           CORE_RESULTS: ${{ toJSON(needs.core-tests.outputs) }}
           API_RESULTS: ${{ toJSON(needs.api-tests.outputs) }}
           BOT_SERVER_RESULTS: ${{ toJSON(needs.bot-server-gate.outputs) }}
         run: |
-          echo "script-suites core-tests api-tests bot-server-gate: $RESULTS"
-          [ "$RESULTS" = 'success success success success' ] || exit 1
+          # `scripts/ci-plan.py --self-test` runs this script on each way it can be wrong.
+          echo "plan=$PLAN suite=$SUITE windows=$WINDOWS full-game-gate=$GATE main-caches=$MAIN_CACHES"
+          echo "script-suites=$SCRIPTS windows-slots=$WINDOWS_SLOTS core-tests=$CORE api-tests=$API bot-server-gate=$BOT"
+          [ "$PLAN" = success ] && [ "$GATE" = success ] || exit 1
+          case $SUITE in
+            run) suite=success caches=skipped ;;
+            covered)
+              [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] || exit 1
+              suite=skipped caches=success ;;
+            *) exit 1 ;;
+          esac
+          [ "$MAIN_CACHES" = "$caches" ] || exit 1
+          [ "$SCRIPTS $CORE $API $BOT" = "$suite $suite $suite $suite" ] || exit 1
+          if [ "$SUITE" = covered ]; then
+            [ "$WINDOWS_SLOTS" = skipped ] || exit 1
+            echo "The suite did not run here. The merge queue passed this commit: $QUEUE_RUN"
+            exit 0
+          fi
+          if [ "$WINDOWS" = true ]; then
+            [ "$WINDOWS_SLOTS" = success ] || exit 1
+          else
+            [ "$EVENT" = pull_request ] && [ "$WINDOWS_SLOTS" = skipped ] || exit 1
+          fi
           echo "Script suite leg results: $SCRIPT_RESULTS"
+          echo "Windows leg results: $WINDOWS_RESULTS"
           echo "Core leg results: $CORE_RESULTS"
           echo "API leg results: $API_RESULTS"
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
-          all_passed "$SCRIPT_RESULTS" 4 && all_passed "$CORE_RESULTS" 6 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+          [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 6 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 8
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()
