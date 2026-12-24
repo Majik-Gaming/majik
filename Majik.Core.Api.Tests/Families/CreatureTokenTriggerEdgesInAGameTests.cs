@@ -14,6 +14,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>What the one-event games of the <c>creature-tokens</c> row leave out: a replacement of the tokens' creation or
 /// entry (CR 614.12, 614.16), and watchers that leave together with what they watch (CR 603.10a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "focused games of named cards; the per-card guards are TriggeredLineProofTests")]
+[WholeCards.OwnCardRows("watchers that leave with what they watch, as a token copy or under another player's control")]
 public sealed class CreatureTokenTriggerEdgesInAGameTests
 {
     // CR 113.7a, 603.3a, 614.16: the ability is on the stack, so it needs its source no more, and "you" is still who cast.

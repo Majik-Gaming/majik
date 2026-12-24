@@ -74,6 +74,7 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever another nontoken creature you control enters", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever you cast a noncreature spell", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever you attack", "create a 1/1 red Elemental creature token", true)]
     public void ATokenNeedsAnEventItCannotMakeAgain(string head, string words, bool allowed) =>
         Assert.Equal(allowed, TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame));
 
