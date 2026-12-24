@@ -26,6 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Activated destroy and exile where the rules are easy to get wrong (CR 602.2b, 601.2h, 608.2b, 702.12b,
 /// 903.9a), with the bot's answer, an activation taken back, and a saved and a copied game.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("illegal and indestructible targets, a commander, the bot, a copied and a replayed game")]
 public sealed class TargetedRemovalActivationAdversarialTests
 {
     private const int Seed = 348809445;
