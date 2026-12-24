@@ -51,8 +51,7 @@ public static class TargetedDamageActivationPolicy
         var sacrifices = frame.Costs.Any(c => c is CostDef.SacrificeSelf)
             && source is Permanent leaving && !SacrificeSituation.IsDoomed(leaving);
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
-        var theirs = TargetCollection.ResolveLivePool(ability.TargetRequests[0], game, synthesizeWhenEmpty: true, source)
-            .Where(o => SacrificeGain.CanTarget(o, game.Self, source))
+        var theirs = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source))
             .Where(o => o switch
             {
                 Player p => !ReferenceEquals(p, game.Self) && !p.HasLost,
