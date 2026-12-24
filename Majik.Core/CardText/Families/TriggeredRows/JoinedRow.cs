@@ -19,14 +19,18 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     // A joined effect is no step of another.
     private static bool MayJoin(EffectDef step) => step is not EffectDef.Instructions
-        && TriggerProduct.InstructionOf(step) is { } row && row.Joins(step);
+        && (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step));
+
+    // Discard, mill, scry, surveil and creature tokens have no row of one instruction: a lone line of one is another reader's.
+    private static bool JoinsWithoutARow(EffectDef step) => step is EffectDef.Discard or EffectDef.Mill
+        or EffectDef.LibraryLook or EffectDef.CreateCreatureTokens && OrderedSteps.Independent(step);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {
         EffectDef? targeted = null;
         foreach (var step in ((EffectDef.Instructions)effect).Steps)
         {
-            if (TriggerProduct.InstructionOf(step)!.Takes(step, [])) continue;
+            if (TriggerProduct.InstructionOf(step)?.Takes(step, []) ?? true) continue;
             if (targeted is not null) return false;
             targeted = step;
         }
@@ -35,7 +39,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
     }
 
     internal override TriggerOffer Needs(EffectDef effect) => ((EffectDef.Instructions)effect).Steps.Aggregate(
-        TriggerOffer.None, (needs, step) => needs | TriggerProduct.InstructionOf(step)!.Needs(step));
+        TriggerOffer.None, (needs, step) => needs | (TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None));
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => OrderedSteps.Read(phrase, session, MayJoin);
 

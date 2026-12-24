@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scour All Possibilities	hash	d1aebe16d69cc2e6	
+Scour All Possibilities	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Scour All Possibilities	1	family:ordered-steps-spell(scry 2; then draw a card)	Scry 2, then draw a card.
+Scour All Possibilities	2	family:flashback-keyword({4}{U})	Flashback {4}{U}

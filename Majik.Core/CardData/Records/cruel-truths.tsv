@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cruel Truths	hash	c2276dfd4facb2df	
+Cruel Truths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Cruel Truths	1	family:ordered-steps-spell(surveil 2; then draw two cards. You lose 2 life)	Surveil 2, then draw two cards. You lose 2 life.

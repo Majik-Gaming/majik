@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bargain	hash	97baa47ecfae0a27	
+Bargain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Bargain	1	family:spell-instruction(opponent-draws;target opponent draws a card)	Target opponent draws a card.
+Bargain	2	family:spell-instruction(gain-life;you gain 7 life)	You gain 7 life.

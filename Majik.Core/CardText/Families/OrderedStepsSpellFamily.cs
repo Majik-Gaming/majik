@@ -16,12 +16,30 @@ public sealed class OrderedStepsSpellFamily : SpellLineFamily
 
     // Keep catalog misses out of the grammar.
     private protected override bool Candidate(string paragraph) =>
-        !paragraph.Contains(';') && paragraph.Contains(" life", StringComparison.Ordinal);
+        !paragraph.Contains(';') && Joined(paragraph) && NamesAStep(paragraph);
+
+    private static bool Joined(string paragraph) => paragraph.Contains(", ", StringComparison.Ordinal)
+        || paragraph.Contains(". ", StringComparison.Ordinal) || paragraph.Contains(" and ", StringComparison.Ordinal);
+
+    // A verb or noun of one of the step kinds, in the middle of a paragraph or at its start.
+    private static bool NamesAStep(string paragraph)
+    {
+        foreach (var word in Verbs)
+            if (paragraph.Contains(word, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static readonly string[] Verbs = [" life", "discard ", "mill", "scry ", "surveil ", "investigate", "create "];
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) => OrderedSteps.Read(words, grammar);
 
     private protected override bool Accepts(SpellDef spell) =>
-        spell.Effect is EffectDef.Instructions steps && !SpellParagraphs.IsComposed(spell) && steps.Steps.All(OrderedSteps.Independent);
+        spell.Effect is EffectDef.Instructions steps && !SpellParagraphs.IsComposed(spell) && !IsDrawThenDiscard(steps)
+            && steps.Steps.All(OrderedSteps.Independent);
+
+    // "Draw two cards, then discard a card." is the draw-discard row's of the shared spell frame, with its own record.
+    private static bool IsDrawThenDiscard(EffectDef.Instructions steps) =>
+        steps is { Steps: [EffectDef.Draw, EffectDef.Discard], Joins: [EffectDef.StepJoin.CommaThen], Subjects.Count: 0 };
 
     private protected override string PartitionOfFrame(SpellDef spell) => "";
 

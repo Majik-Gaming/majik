@@ -38,7 +38,7 @@ public sealed class FixedSelfCreatureTokenWriterTests
     [InlineData("At the beginning of your upkeep, create two 1/1 red Goblin creature tokens with flying and haste.")]
     [InlineData("When this creature enters or dies, create a 1/1 red Goblin creature token.")]
     [InlineData("When this creature enters, you may create a 1/1 red Goblin creature token.")]
-    [InlineData("When this creature enters, create two 1/1 red Goblin creature tokens. Draw a card.")]
+    [InlineData("When this creature enters, create two 1/1 red Goblin creature tokens. If you do, draw a card.")]
     [InlineData("When another creature enters, create two 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create a 1/1 red Goblin creature tokens.")]
     [InlineData("Station\n4+ — When this creature enters, create a 1/1 red Goblin creature token.")]

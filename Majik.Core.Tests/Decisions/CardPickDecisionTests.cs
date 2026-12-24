@@ -46,9 +46,9 @@ public sealed class CardPickDecisionTests
         _game.Enter(_game.Alice, "Bellowing Crier");
         await _game.ResolveAsync();
 
-        _game.Alice.Zones.Hand.GetCards().Should().Equal(held);
-        _game.Alice.Zones.Graveyard.GetCards().Should().ContainSingle("the newest card is taken instead")
-            .Which.Name.Should().Be("Mountain");
+        _game.Alice.Zones.Graveyard.GetCards().Should().ContainSingle("an allowed card is taken instead")
+            .Which.Should().BeSameAs(held);
+        _game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Mountain");
         faults.Faults.Should().ContainSingle("an answer that is not allowed is reported");
     }
 }

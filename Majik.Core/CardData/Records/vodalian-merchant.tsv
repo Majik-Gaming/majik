@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vodalian Merchant	hash	b7680e4fd9c66236	
+Vodalian Merchant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk 1/2
+Vodalian Merchant	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

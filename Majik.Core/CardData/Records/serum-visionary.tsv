@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serum Visionary	hash	4b7bb31593d6869a	
+Serum Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Vedalken Wizard 2/2
+Serum Visionary	1	family:triggered(watched-event;When ~ enters^ draw a card^ then scry 2.)	When this creature enters, draw a card, then scry 2.

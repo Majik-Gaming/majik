@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quicksilver Fisher	hash	b938c1948219854e	
+Quicksilver Fisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Phyrexian Drake 4/3
+Quicksilver Fisher	1	family:combat-keyword(flying)	Flying
+Quicksilver Fisher	2	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

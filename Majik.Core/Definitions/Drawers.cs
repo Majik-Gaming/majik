@@ -57,4 +57,21 @@ public abstract record Drawers : IDefinitionData
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new Drawers.Each(DamagedPlayers.{Group})";
     }
+
+    /// <summary>"You and target opponent": the controller of the resolving object (CR 109.5) with the players
+    /// <paramref name="Others"/> names, all in turn order (CR 121.2c).</summary>
+    public sealed record YouAnd(Drawers Others) : Drawers
+    {
+        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats)
+        {
+            var you = context.Controller;
+            var others = Others.Resolve(context);
+            // A context with no game has no turn order to read: you, then the others.
+            return seats.Count == 0 ? others.Prepend(you).Distinct()
+                : seats.Where(player => ReferenceEquals(player, you) || others.Contains(player));
+        }
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Others.SourceIn(writer) is { } others ? $"new Drawers.YouAnd({others})" : null;
+    }
 }

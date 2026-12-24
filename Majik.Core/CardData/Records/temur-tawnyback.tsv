@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temur Tawnyback	hash	a537ee21bb6ee574	
+Temur Tawnyback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2/G}{2/U}{2/R} Creature — Beast 4/3
+Temur Tawnyback	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

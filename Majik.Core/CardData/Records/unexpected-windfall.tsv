@@ -2,4 +2,4 @@ card	line	proved by	text
 Unexpected Windfall	hash	1858d22cbd7acbc4	
 Unexpected Windfall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Instant
 Unexpected Windfall	1	PredefinedTokenCardsInAGameTests.DrawAndTreasureSpell_PaysTheDiscardThenDrawsBeforeCreating	As an additional cost to cast this spell, discard a card.
-Unexpected Windfall	2	PredefinedTokenCardsInAGameTests.DrawAndTreasureSpell_PaysTheDiscardThenDrawsBeforeCreating	Draw two cards and create two Treasure tokens.
+Unexpected Windfall	2	PredefinedTokenCardsInAGameTests.DrawAndTreasureSpell_PaysTheDiscardThenDrawsBeforeCreating, family:ordered-steps-spell(draw two cards and create two Treasure tokens)	Draw two cards and create two Treasure tokens.

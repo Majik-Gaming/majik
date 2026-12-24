@@ -1,0 +1,6 @@
+Majik.Core/Definitions/Drawers.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawSpellCardsInAGameTests	-	Project 348967017: who draws, and a count of their own
+Majik.Core/Definitions/Drawers.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawInAGameTests	-	Project 348967017: turn order, targets and replacements
+Majik.Core/Definitions/Effects/PlayersDraw.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawSpellCardsInAGameTests	-	Project 348967017: who draws, and a count of their own
+Majik.Core/Definitions/Effects/PlayersDraw.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawInAGameTests	-	Project 348967017: turn order, targets and replacements
+Majik.Core/Definitions/Quantities/InView.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawSpellCardsInAGameTests	-	Project 348967017: who draws, and a count of their own
+Majik.Core/Definitions/Quantities/InView.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawInAGameTests	-	Project 348967017: turn order, targets and replacements

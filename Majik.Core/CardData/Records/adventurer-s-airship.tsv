@@ -1,0 +1,6 @@
+card	line	proved by	text
+Adventurer's Airship	hash	35afd200d7d3ad94	
+Adventurer's Airship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/2
+Adventurer's Airship	1	family:combat-keyword(flying)	Flying
+Adventurer's Airship	2	family:triggered(watched-event;Whenever ~ attacks^ draw a card^ then discard a card.)	Whenever this Vehicle attacks, draw a card, then discard a card.
+Adventurer's Airship	3	family:crew(2)	Crew 2
