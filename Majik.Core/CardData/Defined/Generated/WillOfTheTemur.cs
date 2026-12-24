@@ -14,6 +14,6 @@ public static partial class WillOfTheTemur
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{5}{U}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 2, Seq.Of(
-                EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CreateTokenCopy(new Affected.Target(0), new CopyExceptionsDef(PowerToughness: (4, 4), AddTypes: Seq.Of(CardType.Creature), AddSubtypes: Seq.Of(CardSubtype.Dragon), AddKeywords: Seq.Of("Flying")))),
+                EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1), new CopyExceptionsDef(PowerToughness: (4, 4), AddTypes: Seq.Of(CardType.Creature), AddSubtypes: Seq.Of(CardSubtype.Dragon), AddKeywords: Seq.Of("Flying")))),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Player()), new EffectDef.PlayersDraw(new Drawers.Target(0), new QuantityDef.InView(Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.YouControl)))))), new ModeLimit(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 1)));
 }

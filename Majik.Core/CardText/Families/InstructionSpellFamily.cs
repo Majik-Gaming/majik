@@ -47,6 +47,9 @@ public sealed class InstructionSpellFamily : SpellLineFamily
     private protected override string? Render(SpellDef spell, string self) =>
         RowOf(spell) is { } row ? row.Render(spell) ?? base.Render(spell, self) : null;
 
+    private protected override bool Says(SpellDef spell, string self, string words) =>
+        base.Says(spell, self, RowOf(spell) is { } row ? row.Canonical(words) : words);
+
     private protected override bool Writes(SpellDef spell, string cardName) =>
         SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);
 }

@@ -45,7 +45,7 @@ public sealed class CommanderChoiceSpellWriterTests
     [InlineData(Header + Copy + Draw + "\n• Draw a card.")]
     [InlineData(Header + Copy + Draw + "\nDraw a card.")]
     [InlineData(Header + "\n• Create a token that's a copy of target permanent, except its name is Fixture Will." + Draw)]
-    [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it has haste." + Draw)]
+    [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it has haste and dethrone." + Draw)]
     [InlineData(Header + Copy + "\n• Target player draws cards equal to the greatest toughness among creatures you control.")]
     public void AnyOtherHeaderOrModeRefusesTheWholeLine(string text) => Refused(Sorcery(text)).Should().NotBeEmpty();
 

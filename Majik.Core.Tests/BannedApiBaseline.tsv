@@ -276,8 +276,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CabarettiCour
 new Player	CardData/Factories/CabarettiCourtyardFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CacheGrabFactoryTests.cs	2
 new Player	CardData/Factories/CacheGrabFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CacklingCounterpartFactoryTests.cs	1
-new Player	CardData/Factories/CacklingCounterpartFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CacklingProwlerFactoryTests.cs	4
 new EventBus	CardData/Factories/CacklingProwlerFactoryTests.cs	4
 new Player	CardData/Factories/CacklingProwlerFactoryTests.cs	2
