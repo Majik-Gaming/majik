@@ -469,7 +469,6 @@ Mistbind Clique	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	ZoneService	Factory:owner/name/args	-	-
 Mogg War Marshal	TriggerManager	Factory:owner/name/args	-	-
-Mogg War Marshal	ZoneService	Factory:owner/name/args	-	-
 Moonshaker Cavalry	TriggerManager	Factory:owner/name/args	-	-
 Mortician Beetle	ReplacementBus	Factory:owner/name/args	-	-
 Mortician Beetle	TriggerManager	Factory:owner/name/args	-	-

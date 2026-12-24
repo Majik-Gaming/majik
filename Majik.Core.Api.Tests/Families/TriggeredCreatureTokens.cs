@@ -64,7 +64,8 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
         };
     }
 
-    internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)
+    // current: the size after the effects the game put on the token; left out, it is the token's own size or larger.
+    internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount, (int Power, int Toughness)? current = null)
     {
         var created = newPermanents.ToArray();
         created.Should().HaveCount(expectedCount);
@@ -80,8 +81,15 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
             permanent.GetEffectiveColors().Should().BeEquivalentTo(Colors);
             // CR 111.3: the size the line gives is the token's own; its creator's static ability may still add to it.
             permanent.PrintedPowerToughness.Should().Be((Power, Toughness));
-            permanent.GetEffectivePower().Should().BeGreaterThanOrEqualTo(Power);
-            permanent.GetEffectiveToughness().Should().BeGreaterThanOrEqualTo(Toughness);
+            if (current is { } size)
+            {
+                (permanent.GetEffectivePower(), permanent.GetEffectiveToughness()).Should().Be(size);
+            }
+            else
+            {
+                permanent.GetEffectivePower().Should().BeGreaterThanOrEqualTo(Power);
+                permanent.GetEffectiveToughness().Should().BeGreaterThanOrEqualTo(Toughness);
+            }
             // A keyword the line does not print is not the token's own: another permanent may still give one.
             var own = permanent.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword).ToList();
             foreach (var keyword in Checked)

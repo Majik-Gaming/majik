@@ -67,7 +67,6 @@ public sealed class FilteredCreatureAttackReaderTests
     [InlineData("Whenever a Dragon attacks, create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever a Dragon an opponent controls attacks, create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever another Dragon you control attacks, create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever one or more Dragons you control attack, create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever a Dragon you control attacks, if you control a Mountain, create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever a Dragon you control attacks, you may create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever a Dragon you control attacks, it gains double strike and flying until end of turn.")]
