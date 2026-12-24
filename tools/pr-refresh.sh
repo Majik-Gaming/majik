@@ -120,7 +120,8 @@ REFRESH_SLEEP=${REFRESH_SLEEP:-sleep}
 ENQUEUE_WAIT=${ENQUEUE_WAIT:-3}  # seconds before auto-merge is read back after setting it
 FETCH_WAITS=(1 2 3)  # seconds between the tries of a fetch that another fetch crossed
 # What git says when it could not take a ref's lock, or the ref moved under it.
-# tools/status-page/fetch-retry.mjs holds the same rule.
+# tools/status-page/fetch-retry.mjs and the umbrella's tools/fetch-retry.mjs hold
+# the same rule.
 FETCH_RACE="cannot lock ref '[^']+': (is at [0-9a-f]+ but expected|reference already exists|Unable to create '.*\.lock': File exists)"
 
 # The required checks of main, each with the workflow file that reports it.

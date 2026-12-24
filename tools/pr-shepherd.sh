@@ -303,7 +303,7 @@
 #   SCHEDULED-RED <repository> <workflow> <run url>[ (...)]
 #   SCHEDULED-OK <repository> <workflow> <run url>
 #                            the same for a scheduled workflow of the client
-#                            (Majik-Gaming/majik.client); each newer red run is said
+#                            (Majik-Gaming/majik.client); one that stays red is said once
 #   STOPPED (exit <n>)       the loop ended
 # The scheduled workflows are those of .github/workflows beside this script whose "on:"
 # holds "schedule". A loop (not --once, not --dry-run) on the default repository reads

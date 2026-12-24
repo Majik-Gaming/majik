@@ -5790,7 +5790,8 @@ client_runs() {
 client_url() { echo "https://github.com/Majik-Gaming/majik.client/actions/runs/$1"; }
 client_red() { echo "SCHEDULED-RED Majik-Gaming/majik.client $1 $(client_url "$2")"; }
 client_reads() { count_calls "GET repos/Majik-Gaming/majik.client/actions/"; }
-client_due() { NOW=$((NOW + 1800)); loop "${1:-1}"; }
+# client_due [<reads>] — so many times half an hour later, one read each
+client_due() { local n; for ((n = 0; n < ${1:-1}; n++)); do NOW=$((NOW + 1800)); loop 1; done; }
 export SHEPHERD_CLIENT_REPO=Majik-Gaming/majik.client
 scheduled_world
 rm "$SHEPHERD_WORKFLOWS"/* # the engine has none here
@@ -5808,20 +5809,23 @@ client_due 2
 check "once" events_are "$(client_red ui-scenarios.yml 81)"
 client_runs schedule 83 ui-scenarios.yml failure 2 81 ui-scenarios.yml failure 1
 run_log 83 '##[error]Process completed with exit code 1.'
-client_due
-client_due
-client_due
-client_due
-check "a newer red run is said too" events_are "$(client_red ui-scenarios.yml 81)|$(client_red ui-scenarios.yml 83)"
-client_runs schedule 84 ui-scenarios.yml success 3
-client_due
-client_due
-check "and its recovery once" test "$(event_count "SCHEDULED-OK Majik-Gaming/majik.client ui-scenarios.yml $(client_url 84)") $(event_count SCHEDULED)" == "1 3"
+client_due 4
+check "a newer red run of one that stays red is not" events_are "$(client_red ui-scenarios.yml 81)"
+client_runs schedule 84 ui-scenarios.yml cancelled 3 83 ui-scenarios.yml failure 2
+client_due 2
+check "a cancelled run says nothing either way" events_are "$(client_red ui-scenarios.yml 81)"
+client_runs schedule 85 ui-scenarios.yml success 4
+client_due 2
+check "its recovery once" test "$(event_count "SCHEDULED-OK Majik-Gaming/majik.client ui-scenarios.yml $(client_url 85)") $(event_count SCHEDULED)" == "1 2"
+client_runs schedule 86 ui-scenarios.yml failure 5
+run_log 86 '##[error]Process completed with exit code 1.'
+client_due 4
+check "and a red after it is said again" test "$(event_count "$(client_red ui-scenarios.yml 86)") $(event_count SCHEDULED)" == "1 3"
 rm "$FAKE_GH"/get/client-runs-*
 client_due
 client_due
 client_due
-check "reads that fail are an ERROR that names the client, and no red" \
+check "reads that fail are an ERROR that names the client, and nothing new about the runs" \
     test "$(event_count 'ERROR could not read the scheduled runs of Majik-Gaming/majik.client') $(event_count SCHEDULED)" == "1 3"
 export SHEPHERD_CLIENT_REPO=
 rm -rf "$SHEPHERD_WORKFLOWS"

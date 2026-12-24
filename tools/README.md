@@ -260,7 +260,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `QUOTA <n> GraphQL points left until <UTC time> ...` | Under 1,000 of the account's hourly points are left: find what is spending them. Once for each quota window |
 | `SCHEDULED-RED <workflow> <run url>[ (...)]` | The latest scheduled run of that workflow on `main` failed: [what to do](../docs/reference/ci-and-merging.md#red-scheduled-runs). Once, also across restarts; a workflow with the line `# pr-shepherd: say every red run` is said again for each newer red scheduled run |
 | `SCHEDULED-OK <workflow> <run url>` | A newer scheduled run, or one started by hand on `main`, passed. Nothing to do |
-| `SCHEDULED-RED <repository> <workflow> <run url>[ (...)]` | A scheduled run of a client workflow (`Majik-Gaming/majik.client`: `ui-scenarios.yml`, `whole-game-sweeps.yml`, `preview-sweep.yml`, and any other that has a scheduled run) failed. Each newer red run is said once |
+| `SCHEDULED-RED <repository> <workflow> <run url>[ (...)]` | A scheduled run of a client workflow (`Majik-Gaming/majik.client`: `ui-scenarios.yml`, `whole-game-sweeps.yml`, `preview-sweep.yml`, and any other that has a scheduled run) failed. Once, also across restarts, and not again while it stays red. One renamed or deleted while red gets no `SCHEDULED-OK` |
 | `SCHEDULED-OK <repository> <workflow> <run url>` | That workflow passed again: a scheduled run, or one started by hand on its `main`. Nothing to do |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |

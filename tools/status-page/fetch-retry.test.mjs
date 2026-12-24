@@ -71,3 +71,29 @@ test('another failure is refused at once', t => {
   assert.notEqual(s.fetch(`${s.root}/nowhere.git`).status, 0);
   assert.equal(s.attempts(), 1);
 });
+
+// What git says, and whether it is tried again. The umbrella's tools/fetch-retry.test.mjs has the same cases.
+const ref = "error: cannot lock ref 'refs/remotes/origin/main':";
+const cases = [
+  [`${ref} is at 1a but expected 2b\n`, true],
+  [`${ref} reference already exists\n`, true],
+  [`${ref} Unable to create 'C:/x/.git/refs/remotes/origin/main.lock': File exists.\n`, true],
+  ["error: cannot lock ref 'refs/remotes/origin/a/b': 'refs/remotes/origin/a' exists; cannot create 'refs/remotes/origin/a/b'\n", false],
+  [`${ref} Unable to create 'C:/x/.git/refs/remotes/origin/main.lock': Permission denied\n`, false],
+  ["fatal: couldn't find remote ref refs/heads/main\n", false],
+  ["fatal: 'nowhere' does not appear to be a git repository\n", false],
+  ["fatal: unable to access 'http://127.0.0.1:1/r.git/': Could not connect to server\n", false],
+  ["fatal: could not read Username for 'https://github.com': terminal prompts disabled\n", false],
+  ["fatal: Authentication failed for 'https://github.com/x/y.git/'\n", false],
+];
+
+test('only a crossed fetch is tried again, and no more often than there are waits', () => {
+  for (const [stderr, raced] of cases) {
+    const paused = [];
+    let attempts = 0;
+    const result = retryRaced(() => { attempts++; return { status: 128, stderr }; }, ms => paused.push(ms));
+    assert.equal(result.stderr, stderr);
+    assert.equal(attempts, raced ? waits.length + 1 : 1, stderr);
+    assert.deepEqual(paused, raced ? waits : [], stderr);
+  }
+});

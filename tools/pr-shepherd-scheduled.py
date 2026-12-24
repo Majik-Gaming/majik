@@ -1,8 +1,8 @@
 """The scheduled workflows of main, for tools/pr-shepherd.sh (which makes the GitHub calls).
 
 With "-" for the workflow dir the repository is not checked out here (the client): its
-scheduled workflows are those that have a completed scheduled run in the listing, each
-newer red run is said, events name the repository before the workflow, and a read is due
+scheduled workflows are those that have a completed scheduled run in the listing, none
+of them asks for each red run (one that stays red is said once), events name the repository before the workflow, and a read is due
 half an hour after the last one.
 
 plan <state> <now> <workflow dir>
@@ -86,10 +86,10 @@ def watched(state, folder):
     return set(state['scheduled']) if folder == ELSEWHERE else scheduled_workflows(folder)
 
 
-def every_run(state, folder):
-    """The workflows of which each red run is said: all of them elsewhere, else those that ask."""
+def every_run(folder):
+    """The workflows that ask for each red run to be said; none elsewhere, with no file to ask in."""
     if folder == ELSEWHERE:
-        return set(state['scheduled'])
+        return set()
     return {path.name for path in Path(folder).glob('*.y*ml')
             if re.search(r'^# pr-shepherd: say every red run\s*$',
                          path.read_text(encoding='utf-8', errors='replace'), re.M)}
@@ -112,7 +112,7 @@ def is_red(state, workflow):
 def candidates(state, workflows, folder):
     """Red workflows that have not been said, or have a newer red run that is to be said: one
     said as unreadable, or of a workflow that asks for each."""
-    repeat = every_run(state, folder)
+    repeat = every_run(folder)
     found = []
     for workflow in sorted(workflows):
         if not is_red(state, workflow):

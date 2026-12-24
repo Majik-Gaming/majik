@@ -1,6 +1,7 @@
 // Two fetches of one clone that run in the same second: one is refused, because the ref is locked or has moved
 // under it. Only that is tried again, a few times with a short wait. Any other failure is returned at once.
-// tools/pr-refresh.sh (fetch_retry) holds the same rule in shell.
+// tools/pr-refresh.sh (fetch_retry) holds the same rule in shell, and the umbrella's tools/fetch-retry.mjs
+// holds it for its own scripts: change them together, with their cases.
 
 /** The waits between the tries, in milliseconds. */
 export const waits = [1000, 2000, 3000];
