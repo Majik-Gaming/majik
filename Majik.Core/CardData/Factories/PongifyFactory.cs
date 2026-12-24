@@ -46,7 +46,7 @@ public static class PongifyFactory
     public const string PrintedManaCost = "{U}";
 
     private static readonly TokenFactory.TokenSpec ApeTokenSpec =
-        new(Name: "Ape Token", Power: 3, Toughness: 3,
+        new(Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Ape },
             // CR 105 / CR 111.4 — printed "3/3 green Ape creature token".
             Colors: new[] { Majik.Core.ValueObjects.ManaColor.Green });

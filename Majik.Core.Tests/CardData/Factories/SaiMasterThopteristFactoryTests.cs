@@ -117,7 +117,7 @@ public class SaiMasterThopteristFactoryTests
         sai.SetZone(ZoneType.Battlefield);
 
         var before = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>().Count(c => c.Name == SaiMasterThopteristFactory.ThopterTokenName);
+            .OfType<Creature>().Count(c => c.Name == "Thopter Token");
 
         bus.Publish(new SpellCastEvent(NewArtifactSpell(_alice, "Mox Opal")));
 
@@ -127,7 +127,7 @@ public class SaiMasterThopteristFactoryTests
 
         var thopter = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.Name == SaiMasterThopteristFactory.ThopterTokenName);
+            .Single(c => c.Name == "Thopter Token");
 
         thopter.IsToken.Should().BeTrue("CR 111.1 — minted as a token");
         thopter.BasePower.Should().Be(1);

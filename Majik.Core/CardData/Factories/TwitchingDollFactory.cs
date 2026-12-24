@@ -204,7 +204,6 @@ public static class TwitchingDollFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Spider",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Spider },

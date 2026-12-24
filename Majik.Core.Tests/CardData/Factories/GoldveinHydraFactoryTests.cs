@@ -113,7 +113,7 @@ public class GoldveinHydraFactoryTests
         foreach (var e in dies.Effects) e.Execute();
 
         var treasures = _alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Treasure")
+            .Where(c => c.Name == "Treasure Token")
             .ToList();
         treasures.Should().HaveCount(3,
             "one tapped Treasure per point of power (LKI power = 3 → 3 Treasures)");
@@ -141,7 +141,7 @@ public class GoldveinHydraFactoryTests
         foreach (var e in dies.Effects) e.Execute();
 
         _alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Treasure").Should().BeEmpty(
+            .Where(c => c.Name == "Treasure Token").Should().BeEmpty(
                 "power 0 → zero Treasure tokens");
     }
 }

@@ -226,7 +226,6 @@ public static class MyrBattlesphereFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Myr",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Myr },

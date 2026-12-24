@@ -49,7 +49,7 @@ public sealed partial class RainOfRichesInAGameTests
         await live.RunAsync(_ =>
         {
             if (!live.IsMain || !live.AliceTurn || facade.LiveStack.Count != 0) return null;
-            var treasure = live.Alice.Zones.Battlefield.GetCards().FirstOrDefault(card => card.Name == "Treasure");
+            var treasure = live.Alice.Zones.Battlefield.GetCards().FirstOrDefault(card => card.Name == "Treasure Token");
             if (step == 0) { step = 1; return LiveTable.Cast(rain); }
             if (step == 1 && treasure is not null) { step = 2; return new ActivateManaAbilityCommand(treasure.InstanceId, "G"); }
             if (step == 2 && saves.Count == 1) { step = 3; return LiveTable.Cast(bear); }

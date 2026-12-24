@@ -151,7 +151,6 @@ public static class AdelineResplendentCatharFactory
 
         // CR 111.4 — 1/1 white Human creature token.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Human",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Human },

@@ -159,7 +159,6 @@ public static class FieldOfTheDeadFactory
                 }
 
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Zombie",
                     Power: 2,
                     Toughness: 2,
                     Subtypes: new[] { CardSubtype.Zombie },

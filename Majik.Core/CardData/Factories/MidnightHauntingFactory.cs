@@ -110,7 +110,6 @@ public static class MidnightHauntingFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Spirit",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Spirit },

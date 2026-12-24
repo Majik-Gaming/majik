@@ -93,7 +93,6 @@ public static class GisasBiddingFactory
                 rc =>
                 {
                     var spec = new TokenFactory.TokenSpec(
-                        Name: "Zombie",
                         Power: TokenPower,
                         Toughness: TokenToughness,
                         Subtypes: new[] { CardSubtype.Zombie },

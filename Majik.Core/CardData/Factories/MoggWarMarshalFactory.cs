@@ -32,9 +32,9 @@ public static class MoggWarMarshalFactory
     public const int Toughness = 1;
     public const string EchoCost = "{1}{R}";
 
-    // CR 111.4: the line gives the token no name, so it is its subtype and "Token".
+    // The line gives the token no name (CR 111.4).
     private static readonly TokenFactory.TokenSpec GoblinToken = new(
-        "Goblin Token", 1, 1, Subtypes: [CardSubtype.Goblin], Colors: [ManaColor.Red]);
+        1, 1, [CardSubtype.Goblin], Colors: [ManaColor.Red]);
 
     public static Creature Create(Player owner) => Create(owner, triggers: null);
 

@@ -48,7 +48,7 @@ public static class GuardClasses
     private static readonly HashSet<string> GamePlumbing = new(StringComparer.Ordinal)
     {
         "TestGame", "LayerShadow", "LayerShadowBaseline", "StateFingerprint", "ProvingGames",
-        "RealGameProbe", "RegistryStores", "NoChangeDetector",
+        "RealGameProbe", "RegistryStores", "NoChangeDetector", "TokenNames",
     };
 
     private const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Static

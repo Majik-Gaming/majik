@@ -61,7 +61,7 @@ public class TorchTheWitnessFactoryTests
     private static int ClueCount(Player p) =>
         p.Zones.Battlefield.GetCards()
             .OfType<Artifact>()
-            .Count(a => a.Name == "Clue");
+            .Count(a => a.Name == "Clue Token");
 
     // ── identity ────────────────────────────────────────────────────────────
 

@@ -94,7 +94,7 @@ public class UnexpectedWindfallTests
         var treasures = _alice.Zones.Battlefield.GetCards().ToList();
         treasures.Should().HaveCount(2,
             "Unexpected Windfall creates exactly two Treasure tokens (CR 111.10)");
-        treasures.Should().OnlyContain(t => t.Name == "Treasure");
+        treasures.Should().OnlyContain(t => t.Name == "Treasure Token");
         treasures.Should().OnlyContain(t => t.HasType(CardType.Artifact));
         treasures.Should().OnlyContain(t => t.Zone == ZoneType.Battlefield);
     }

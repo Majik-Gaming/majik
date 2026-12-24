@@ -48,7 +48,7 @@ public static class ScuteSwarmFactory
     public const int LandThreshold = 6;
 
     /// <summary>Name of the vanilla token minted under the normal case.</summary>
-    public const string InsectTokenName = "Insect";
+    public const string InsectTokenName = "Insect Token";
 
     public static Creature Create(Player owner) => Create(owner, zones: null, triggers: null);
 
@@ -107,7 +107,6 @@ public static class ScuteSwarmFactory
     /// <summary>CR 111.4 — the 1/1 green Insect token spec minted on the
     /// normal (fewer-than-six-lands) landfall branch.</summary>
     private static TokenFactory.TokenSpec VanillaInsectSpec => new(
-        Name: InsectTokenName,
         Power: 1,
         Toughness: 1,
         Subtypes: new[] { CardSubtype.Insect },

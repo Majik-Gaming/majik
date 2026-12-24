@@ -198,7 +198,7 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
             // A token made from a spec, not a copy: a copy effect in play makes every read of an ability list cost more, which is
             // not what a pair rule adds.
             return name != "Token Bears" ? (Permanent)game.Place(game.Bob, name)
-                : TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bear", 2, 2, Subtypes: [CardSubtype.Bear], Colors: [ManaColor.Green]),
+                : TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2, Subtypes: [CardSubtype.Bear], Colors: [ManaColor.Green]),
                     game.Bob, game.Services.Zones);
         }
 

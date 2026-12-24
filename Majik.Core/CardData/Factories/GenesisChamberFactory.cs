@@ -68,7 +68,7 @@ public static class GenesisChamberFactory
     public const string CardName = "Genesis Chamber";
     public const string Slug = "genesis-chamber";
     public const string PrintedManaCost = "{2}";
-    public const string MyrTokenName = "Myr";
+    public const string MyrTokenName = "Myr Token";
     public const int MyrPower = 1;
     public const int MyrToughness = 1;
 
@@ -172,7 +172,6 @@ public static class GenesisChamberFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: MyrTokenName,
             Power: MyrPower,
             Toughness: MyrToughness,
             Subtypes: new[] { CardSubtype.Myr },

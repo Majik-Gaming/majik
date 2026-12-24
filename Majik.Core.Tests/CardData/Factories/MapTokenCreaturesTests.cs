@@ -111,7 +111,7 @@ public class MapTokenCreaturesTests : IDisposable
         await game.ResolveAsync();
 
         var maps = game.Alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Map").ToList();
+            .Where(c => c.Name == "Map Token").ToList();
         maps.Should().ContainSingle("CR 111.10 — one Map token is created on ETB");
         maps[0].HasType(CardType.Artifact).Should().BeTrue();
         maps[0].HasSubtype(CardSubtype.Map).Should().BeTrue();

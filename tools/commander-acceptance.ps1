@@ -41,7 +41,7 @@ try {
         Push-Location -LiteralPath $snapshot.Source
         try {
             $project = 'Majik.Bot.Tests/Majik.Bot.Tests.csproj'
-            & dotnet build $project -c Release --no-incremental -m:2 --nologo *> $log
+            & (Join-Path $PSScriptRoot 'test-slot.ps1') -- dotnet build $project -c Release --no-incremental -m:2 --nologo *> $log
             if ($LASTEXITCODE -ne 0) { throw 'Could not build the Commander test project at the requested revision.' }
             Assert-CommanderAuditCheckout -Checkout $snapshot.Checkout -ExpectedRevision $revision
             Assert-CommanderAuditCheckout -Checkout $snapshot.Source -ExpectedRevision $revision

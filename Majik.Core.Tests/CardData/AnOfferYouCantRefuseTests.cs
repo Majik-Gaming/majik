@@ -126,7 +126,7 @@ public class AnOfferYouCantRefuseTests
 
         // CR 111.10 — the countered spell's CONTROLLER (Bob) gets two Treasures.
         var bobTreasures = _bob.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Treasure")
+            .Where(c => c.Name == "Treasure Token")
             .ToList();
         bobTreasures.Should().HaveCount(2,
             "the countered spell's controller creates two Treasure tokens");
@@ -166,7 +166,7 @@ public class AnOfferYouCantRefuseTests
         // CR 601.2c — a creature spell is not a legal target; the cast is reversed.
         bobBear.Zone.Should().NotBe(ZoneType.Graveyard,
             "An Offer You Can't Refuse does not counter creature spells");
-        _bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Treasure")
+        _bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Treasure Token")
             .Should().BeEmpty("no counter means no Treasures (CR 608.2b)");
     }
 }

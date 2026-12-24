@@ -183,7 +183,6 @@ public static class FelidarRetreatFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Cat Beast",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Cat, CardSubtype.Beast },

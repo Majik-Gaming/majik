@@ -116,7 +116,7 @@ public class BridgeFromBelowFactoryTests
 
         var zombies = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Zombie")
+            .Where(c => c.IsToken && c.Name == "Zombie Token")
             .ToList();
         zombies.Should().HaveCount(1);
         zombies[0].BasePower.Should().Be(2);
@@ -174,7 +174,7 @@ public class BridgeFromBelowFactoryTests
         bridge.SetZone(ZoneType.Graveyard);
 
         // Bob's creature dies into Bob's graveyard.
-        var bobsCreature = MakeCreature("Wolf", _bob);
+        var bobsCreature = MakeCreature("Wolf Token", _bob);
         bobsCreature.SetZone(ZoneType.Graveyard);
 
         // Pick the self-exile trigger (no intervening-if).

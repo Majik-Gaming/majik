@@ -39,7 +39,7 @@ public static class AjaniNacatlPariahFactory
     public const string BackName = "Ajani, Nacatl Avenger";
     public const string FrontCost = "{1}{W}";
     public const int BackLoyalty = 3;
-    private const string TokenName = "Cat Warrior";
+    private const string TokenName = "Cat Warrior Token";
 
     private static readonly CardType[] KeptTypes =
         { CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Planeswalker };
@@ -84,7 +84,6 @@ public static class AjaniNacatlPariahFactory
     private static IReadOnlyList<Creature> CreateCatWarrior(ResolutionContext rc, Player you) =>
         TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(
-                Name: TokenName,
                 Power: 2,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Cat, CardSubtype.Warrior },

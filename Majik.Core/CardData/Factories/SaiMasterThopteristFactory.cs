@@ -248,7 +248,6 @@ public static class SaiMasterThopteristFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: ThopterTokenName,
             Power: ThopterPower,
             Toughness: ThopterToughness,
             Subtypes: new[] { CardSubtype.Thopter },

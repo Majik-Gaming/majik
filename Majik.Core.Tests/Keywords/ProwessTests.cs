@@ -163,8 +163,8 @@ public class ProwessTests : IDisposable
     [InlineData(100, 2)]
     public async Task OnlyMatchingCastsFireAndResolveOncePerTokenInstance(int bearers, int instances)
     {
-        var spec = new TokenFactory.TokenSpec("Prowess token", 2, 2,
-            Keywords: Enumerable.Repeat("Prowess", instances).ToArray());
+        var spec = new TokenFactory.TokenSpec(2, 2,
+            Keywords: Enumerable.Repeat("Prowess", instances).ToArray(), Named: "Prowess token");
         var tokens = TokenFactory.CreateOnBattlefield(spec, _alice, bearers, _game.Services.Zones, _alice.Replacements);
         var memnite = _game.Place(_alice, "Memnite", ZoneType.Hand);
         var bauble = _game.Place(_alice, "Mishra's Bauble", ZoneType.Hand);
@@ -230,9 +230,9 @@ public class ProwessTests : IDisposable
     [Fact]
     public async Task ATokenCopyCreditsItsSuppliedProwessAndBuildsTheMissingInstance()
     {
-        var spec = new TokenFactory.TokenSpec("Double prowess token", 2, 2,
+        var spec = new TokenFactory.TokenSpec(2, 2,
             Keywords: ["Prowess", "Prowess"],
-            Abilities: (token, player) => [KeywordTriggers.Build("Prowess", token, player)]);
+            Abilities: (token, player) => [KeywordTriggers.Build("Prowess", token, player)], Named: "Double prowess token");
         var bearer = TokenFactory.CreateOnBattlefield(spec, _alice, _game.Services.Zones);
         Creature copy;
         using (_game.Game.EnterScope())

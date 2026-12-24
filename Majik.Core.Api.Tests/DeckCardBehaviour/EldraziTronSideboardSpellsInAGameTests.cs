@@ -289,7 +289,7 @@ public sealed class EldraziTronSideboardSpellsInAGameTests
         brontodon.Zone.Should().Be(ZoneType.Graveyard, "deathtouch: 6 damage was enough to kill a 9/9 (CR 702.2)");
         wurmcoil.Zone.Should().Be(ZoneType.Graveyard, "9 damage kills the 6/6");
         t.Alice.LifeTotal.Should().Be(26, "lifelink: 6 damage dealt, 6 life gained (CR 702.15)");
-        var tokens = t.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Phyrexian Wurm").ToList();
+        var tokens = t.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Phyrexian Wurm Token").ToList();
         tokens.Should().HaveCount(2, "when it dies: two tokens");
         tokens.Should().OnlyContain(c => c.GetPower() == 3 && c.GetToughness() == 3 && c.HasType(CardType.Artifact));
         var snaps = t.Facade.GetStateFor(t.Alice.Id)!.Players.SelectMany(p => p.Battlefield.Cards)

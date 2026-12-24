@@ -130,7 +130,6 @@ public static class LunarConvocationFactory
     private static void CreateBatToken(Player controller, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Bat",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Bat },

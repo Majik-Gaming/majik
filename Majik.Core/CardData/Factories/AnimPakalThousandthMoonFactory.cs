@@ -73,7 +73,7 @@ public static class AnimPakalThousandthMoonFactory
     public const string Slug = "anim-pakal-thousandth-moon";
 
     /// <summary>Gnome artifact creature token — 1/1 colourless.</summary>
-    public const string TokenName = "Gnome";
+    public const string TokenName = "Gnome Token";
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
@@ -186,7 +186,6 @@ public static class AnimPakalThousandthMoonFactory
 
         // CR 111.4 — 1/1 colourless Gnome artifact creature token.
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Gnome },

@@ -590,7 +590,7 @@ public sealed class DiscardTriggersInAGameTests
     }
 
     private static List<Creature> Zombies(Player player) => player.Zones.Battlefield.GetCards()
-        .OfType<Creature>().Where(c => c.IsToken && c.Name == "Zombie").ToList();
+        .OfType<Creature>().Where(c => c.IsToken && c.Name == "Zombie Token").ToList();
 
     private static int Clues(Player player) =>
         player.Zones.Battlefield.GetCards().Count(c => c.HasSubtype(CardSubtype.Clue));

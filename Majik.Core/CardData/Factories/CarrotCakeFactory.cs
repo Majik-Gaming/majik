@@ -217,7 +217,6 @@ public static class CarrotCakeFactory
                 // CR 111.4 — 1/1 white Rabbit creature token.
                 TokenFactory.CreateOnBattlefield(
                     new TokenFactory.TokenSpec(
-                        Name: "Rabbit",
                         Power: 1,
                         Toughness: 1,
                         Subtypes: new[] { CardSubtype.Rabbit },

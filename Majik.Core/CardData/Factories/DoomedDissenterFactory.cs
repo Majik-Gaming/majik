@@ -49,7 +49,6 @@ public static class DoomedDissenterFactory
     public const int Toughness = 1;
 
     private static readonly TokenFactory.TokenSpec ZombieTokenSpec = new(
-        Name: "Zombie",
         Power: 2,
         Toughness: 2,
         Subtypes: new[] { CardSubtype.Zombie },

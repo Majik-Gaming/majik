@@ -1,0 +1,9 @@
+using Majik.Core.Cards.Types;
+using Majik.Core.Tokens;
+
+public static class Factory
+{
+    public static object Beau() => new TokenFactory.TokenSpec(4, 4, [CardSubtype.Ox], Named: "Beau");
+
+    public static object Left(string word) => new TokenFactory.TokenSpec(word, 1, 1, [CardSubtype.Ox]);
+}

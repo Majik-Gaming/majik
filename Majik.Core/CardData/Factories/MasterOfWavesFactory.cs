@@ -170,7 +170,6 @@ public static class MasterOfWavesFactory
         // token survives the 0-toughness SBA (CR 704.5f).
         // ----------------------------------------------------------------
         var tokenSpec = new TokenFactory.TokenSpec(
-            Name: "Elemental",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Elemental },

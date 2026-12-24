@@ -94,7 +94,7 @@ public class SpectralProcessionFactoryTests
 
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Spirit");
+            t.Name.Should().Be("Spirit Token");
             t.BasePower.Should().Be(SpectralProcessionFactory.TokenPower);
             t.BaseToughness.Should().Be(SpectralProcessionFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Spirit).Should().BeTrue();

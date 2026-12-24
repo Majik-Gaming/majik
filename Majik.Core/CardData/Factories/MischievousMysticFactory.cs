@@ -30,7 +30,7 @@ public static class MischievousMysticFactory
             e.Player.CardsDrawnThisTurn == 2 && ReferenceEquals(e.Player, Triggers.You(ability, ability.Controller)));
         var createFaerie = new Effect("Create a 1/1 blue Faerie creature token with flying", static ctx =>
         {
-            var spec = new TokenFactory.TokenSpec("Faerie", 1, 1,
+            var spec = new TokenFactory.TokenSpec(1, 1,
                 Subtypes: [CardSubtype.Faerie], Keywords: ["Flying"], Colors: [ManaColor.Blue]);
             return TokenFactory.CreateOnBattlefieldAsync(spec, ctx.Controller, ctx);
         });

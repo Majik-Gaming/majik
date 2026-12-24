@@ -1,0 +1,12 @@
+namespace Majik.Core.Cards.Types
+{
+    public enum CardSubtype { Human, Soldier, Ox }
+}
+namespace Majik.Core.Tokens
+{
+    using Majik.Core.Cards.Types;
+    public static class TokenFactory
+    {
+        public sealed record TokenSpec(string Name, int Power, int Toughness, CardSubtype[]? Subtypes = null, string? Named = null);
+    }
+}

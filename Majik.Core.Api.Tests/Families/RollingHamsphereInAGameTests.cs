@@ -353,7 +353,7 @@ public sealed partial class RollingHamsphereInAGameTests
     }
 
     private static Permanent SeedHamster(TestGame game, Player controller) => TokenFactory.CreateOnBattlefield(
-        new TokenFactory.TokenSpec("Hamster Token", 1, 1, [CardSubtype.Hamster], Colors: [ManaColor.Red]), controller, game.Services.Zones);
+        new TokenFactory.TokenSpec(1, 1, [CardSubtype.Hamster], Colors: [ManaColor.Red]), controller, game.Services.Zones);
 
     private static Permanent KindredHamster(TestGame game, Player controller)
     {

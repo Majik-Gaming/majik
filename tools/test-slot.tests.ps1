@@ -26,6 +26,9 @@ $env:MAJIK_TEST_SLOT_LIMIT = $null
 $env:MAJIK_TEST_SLOTS_LIGHT = $null
 $env:MAJIK_TEST_SLOT_LIGHT_HELD = $null
 $env:MAJIK_TEST_SLOT_LIGHT_LIMIT = $null
+$env:MAJIK_TEST_SLOTS_BUILD = $null
+$env:MAJIK_TEST_SLOT_BUILD_HELD = $null
+$env:MAJIK_TEST_SLOT_BUILD_LIMIT = $null
 $env:MAJIK_TEST_SLOT_CLOCK = $null
 $env:MAJIK_TEST_SLOT_LOG_DIR = $null
 # Not "testhost": no real one is ever started, stopped or counted here.
@@ -1051,7 +1054,7 @@ exit $LASTEXITCODE
             @('Core.Tests', 'true', 0, @($testStub, 'test', 'x\Majik.Core.Tests\Majik.Core.Tests.csproj', '--no-build', '--filter=A')),
             @('other-tests', 'true', 0, @($testStub, 'test', 'Other.csproj', '--filter', 'Majik.Core.Tests')),
             @('solution', 'true', 0, @($testStub, 'test', 'Majik.sln', '-m:1', '--filter', 'A')),
-            @('other', 'false', 0, @($testStub, 'build', 'Majik.Core.Tests')),
+            @('build', 'false', 0, @($testStub, 'build', 'Majik.Core.Tests')),
             @('other', 'false', 3, @('cmd', '/c', 'exit 3')),
             @('other-tests', 'true', 0, @($testStub, 'test', 'no-such-drive-4541:\Other.csproj', '--filter', 'A')))
         foreach ($case in $cases) {
@@ -1198,7 +1201,7 @@ exit $LASTEXITCODE
         if (-not (Get-Command $engine -ErrorAction SilentlyContinue)) { continue }
         $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-21 -To 2026-12-21) -join "`n"
         $row = '\s+3\s+1\s+3\s+2\s+1\s+60\s+20\.0\s+30\.0\s+120\s+30\.0\s+90\.0(\n|$)'
-        Assert ($said -match "Core\.Tests$row" -and $said -match "all but light$row") "${engine}: counts and times of the day: $said"
+        Assert ($said -match "Core\.Tests$row" -and $said -match "all tests$row") "${engine}: counts and times of the day: $said"
         Assert ($said -notmatch 'Bot\.Tests' -and $said -match 'skipped 1 unreadable' -and $said -match 'Waiting was 33%') `
             "${engine}: other days left out, a bad line counted, the share of waiting"
         $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-01 -To 2026-12-01) -join "`n"
@@ -1374,6 +1377,124 @@ exit $LASTEXITCODE
     } else {
         Assert $false "Git Bash not found at $gitBash"
     }
+    Write-Host 'Builds are a class of their own'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'build'
+    $env:MAJIK_TEST_SLOTS_BUILD = $null
+    # Stands in for dotnet: says which slots its caller holds, then holds like hold.ps1.
+    $dotnetStub = Join-Path (New-Item -ItemType Directory (Join-Path $work 'build-stub')).FullName 'dotnet.ps1'
+    Set-Content $dotnetStub @'
+param($Verb, $Dir, $Name)
+Set-Content (Join-Path $Dir "$Name.env") "test=$([bool]$env:MAJIK_TEST_SLOT_HELD) build=$([bool]$env:MAJIK_TEST_SLOT_BUILD_HELD)"
+& (Join-Path $Dir 'hold.ps1') $Dir $Name
+'@
+    function Start-Build([string] $Name, [string[]] $Options = @(), [string] $Verb = 'build') {
+        $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"") + $Options +
+            @('--', "`"$dotnetStub`"", $Verb, "`"$work`"", $Name)
+        $process = Start-Process $shell -ArgumentList $arguments -PassThru -NoNewWindow `
+            -RedirectStandardError (Join-Path $work "$Name.err") -RedirectStandardOutput (Join-Path $work "$Name.out")
+        $null = $process.Handle
+        $started.Add($process)
+        return $process
+    }
+    function Get-Env([string] $Name) { (Get-Content (Join-Path $work "$Name.env")) }
+
+    $builds = 1..3 | ForEach-Object { Start-Build "b$_" }
+    Assert (Wait-Until { @(1..3 | Where-Object { Test-Running "b$_" }).Count -eq 3 }) '3 builds run by default'
+    $next = Start-Build 'bw' @() 'publish'
+    Assert ((Wait-Until { (Get-Waiting 'bw').Count -gt 0 }) -and -not (Test-Running 'bw')) 'one more waits'
+    $line = @(Get-Waiting 'bw')[0]
+    Assert ($line -match 'waiting for a build slot \(3 of 3 busy\)') "and says which class: $line"
+    $normal = 1..3 | ForEach-Object { Start-Holder "bs$_" }
+    Assert (Wait-Until { @(1..3 | Where-Object { Test-Running "bs$_" }).Count -eq 3 }) `
+        'with every build slot taken, three test runs still start'
+
+    # A test slot holder never waits for a build slot: that could wait for ever.
+    $env:SLOT_TEST_WRAPPER = $wrapper
+    $inner = Join-Path $work 'inner-build.ps1'
+    Set-Content $inner @'
+param($Stub, $Dir)
+& $env:SLOT_TEST_WRAPPER -- $Stub build $Dir nested
+'@
+    foreach ($number in 1..3) { Release "bs$number" }
+    foreach ($process in $normal) { $null = $process.WaitForExit(30000) }
+    $holder = Start-Process $shell -PassThru -NoNewWindow -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+        '-File', "`"$wrapper`"", '--', "`"$inner`"", "`"$dotnetStub`"", "`"$work`"") `
+        -RedirectStandardError (Join-Path $work 'inner.err') -RedirectStandardOutput (Join-Path $work 'inner.out')
+    $null = $holder.Handle
+    $started.Add($holder)
+    Assert (Wait-Until { Test-Running 'nested' } 15) 'a build asked for inside a test slot runs though every build slot is busy'
+    Assert ((Get-Env 'nested') -ceq 'test=True build=False' -and (Get-Waiting 'inner').Count -eq 0) "in the test slot: $(Get-Env 'nested')"
+    Release 'nested'
+    Assert ($holder.WaitForExit(30000) -and $holder.ExitCode -eq 0) 'and the run ends'
+
+    & taskkill /T /F /PID $builds[0].Id | Out-Null
+    Assert (Wait-Until { Test-Running 'bw' } 15) 'a killed build frees its slot'
+    Assert ((Get-Env 'bw') -ceq 'test=False build=True') "a build marks a build slot, not a test slot: $(Get-Env 'bw')"
+    1..3 | ForEach-Object { Release "b$_" }
+    Release 'bw'
+    foreach ($process in @($builds) + $next) { $null = $process.WaitForExit(30000) }
+
+    $env:MAJIK_TEST_SLOTS_BUILD = '1'
+    $first = Start-Build 'bx' @('--light')
+    Assert (Wait-Until { Test-Running 'bx' }) 'a build called --light runs'
+    $second = Start-Build 'by'
+    Assert ((Wait-Until { (Get-Waiting 'by').Count -gt 0 }) -and -not (Test-Running 'by')) 'in a build slot, of MAJIK_TEST_SLOTS_BUILD'
+    Release 'bx'
+    Assert (Wait-Until { Test-Running 'by' } 15) 'and the next build follows it'
+    Release 'by'
+    foreach ($process in $first, $second) { $null = $process.WaitForExit(30000) }
+
+    # A build run that starts a test run takes a test slot for it; another build inside it runs at once.
+    $outer = Join-Path (New-Item -ItemType Directory (Join-Path $work 'outer')).FullName 'dotnet.ps1'
+    Set-Content $outer @'
+param($Verb, $Stub, $Hold, $Dir)
+& $env:SLOT_TEST_WRAPPER -- $Stub build $Dir again
+& $env:SLOT_TEST_WRAPPER -- $Hold $Dir tested
+'@
+    $run = Start-Process $shell -PassThru -NoNewWindow -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+        '-File', "`"$wrapper`"", '--', "`"$outer`"", 'build', "`"$dotnetStub`"", "`"$holdScript`"", "`"$work`"") `
+        -RedirectStandardError (Join-Path $work 'outer.err') -RedirectStandardOutput (Join-Path $work 'outer.out')
+    $null = $run.Handle
+    $started.Add($run)
+    Assert (Wait-Until { Test-Running 'again' } 15) 'a build inside a build runs in its slot'
+    Release 'again'
+    Assert (Wait-Until { Test-Running 'tested' }) 'a test run inside a build runs'
+    Assert ((Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'slot-1.lock'))) 'in a test slot'
+    Release 'tested'
+    Assert ($run.WaitForExit(30000) -and $run.ExitCode -eq 0) 'and ends'
+    $env:MAJIK_TEST_SLOTS_BUILD = $null
+
+    # "-t:Test" makes a build a test run.
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'build-target'
+    $null = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $stubDotnet build /t:Test 2>&1
+    Assert ((Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'slot-1.lock')) -and
+        -not (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'a build with a test target takes a test slot'
+
+    # test-slot.sh: a build slot on this PC, none in GitHub Actions or off Windows.
+    if (Test-Path $gitBash) {
+        $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'build-bash'
+        $fake = Join-Path (New-Item -ItemType Directory (Join-Path $work 'bash-stub')).FullName 'dotnet'
+        [IO.File]::WriteAllText($fake, "#!/usr/bin/env bash`necho `"ran `$*`"`n")
+        $ci = $env:GITHUB_ACTIONS
+        $os = $env:OSTYPE
+        try {
+            foreach ($case in @(@('true', $os, 'in GitHub Actions'), @($null, 'linux-gnu', 'off Windows'))) {
+                $env:GITHUB_ACTIONS = $case[0]
+                $env:OSTYPE = $case[1]
+                $out = & $gitBash $bashWrapper -Timeout 5m -- $fake.Replace('\', '/') build x 2>&1
+                Assert ($LASTEXITCODE -eq 0 -and "$out" -ceq 'ran build x' -and -not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) `
+                    "a build runs directly $($case[2]): exit $LASTEXITCODE, $out"
+            }
+            $env:GITHUB_ACTIONS = $null
+            $env:OSTYPE = $os
+            $null = & $gitBash $bashWrapper -- $fake.Replace('\', '/') build x 2>&1
+            Assert ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'and in a build slot here'
+        } finally {
+            $env:GITHUB_ACTIONS = $ci
+            $env:OSTYPE = $os
+        }
+    }
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 }   # end of part 2
 } catch {
     [Console]::Error.WriteLine($_.ToString())
@@ -1384,7 +1505,8 @@ exit $LASTEXITCODE
     }
     foreach ($name in @('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 't', 'u', 'v', 'w', 'x', 'y', 'z',
             'mutant1', 'mutant2', 'between') + @(1..5 | ForEach-Object { "l$_"; "s$_" }) +
-            @(1..3 | ForEach-Object { "normal$_"; "light$_" }) + 'ta', 'tc' + @(1..8 | ForEach-Object { "tm$_" })) { Release $name }
+            @(1..3 | ForEach-Object { "normal$_"; "light$_"; "bs$_" }) + @(1..8 | ForEach-Object { "b$_" }) +
+            'bw', 'bx', 'by', 'nested', 'again', 'tested', 'ta', 'tc' + @(1..8 | ForEach-Object { "tm$_" })) { Release $name }
     foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse) {
         $left = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
         # Started after the file was written: the id was reused, not ours.

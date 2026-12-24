@@ -245,8 +245,8 @@ public sealed class ResolveBuilder
     /// <code>
     /// CardDef.Sorcery("Raise the Alarm", "{1}{W}")
     ///     .Resolve(c => c
-    ///         .CreateToken("Soldier", 1, 1, CardSubtype.Soldier).Colors(ManaColor.White)
-    ///         .CreateToken("Soldier", 1, 1, CardSubtype.Soldier).Colors(ManaColor.White));
+    ///         .CreateToken("Soldier Token", 1, 1, CardSubtype.Soldier).Colors(ManaColor.White)
+    ///         .CreateToken("Soldier Token", 1, 1, CardSubtype.Soldier).Colors(ManaColor.White));
     /// </code>
     /// </summary>
     public TokenBuilder CreateToken(

@@ -111,7 +111,7 @@ public class VoiceOfResurgenceTests
         var battlefield = _alice.Zones.Battlefield.GetCards();
         battlefield.Should().HaveCount(battlefieldBefore + 1, "one Elemental token created");
         var token = battlefield.OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Elemental").Single();
+            .Where(c => c.IsToken && c.Name == "Elemental Token").Single();
         token.Power.Should().Be(1, "its size is the creatures you control: the token itself here");
         token.Toughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Elemental).Should().BeTrue();
@@ -196,7 +196,7 @@ public class VoiceOfResurgenceTests
         // entered as 2/2.
         var token = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Elemental");
+            .Single(c => c.IsToken && c.Name == "Elemental Token");
         token.Power.Should().Be(3, "two bears and the token");
         token.Toughness.Should().Be(3);
         token.HasSubtype(CardSubtype.Elemental).Should().BeTrue();
@@ -221,7 +221,7 @@ public class VoiceOfResurgenceTests
 
         var token = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Elemental");
+            .Single(c => c.IsToken && c.Name == "Elemental Token");
         token.Power.Should().Be(1, "the token is a creature you control");
         token.Toughness.Should().Be(1);
     }

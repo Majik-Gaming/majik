@@ -231,7 +231,6 @@ public static class AetherChannelerFactory
     {
         TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(
-                Name: "Bird",
                 Power: 1,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Bird },

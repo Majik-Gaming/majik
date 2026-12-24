@@ -225,7 +225,6 @@ public static class SaheeliSublimeArtificerFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: ServoTokenName,
             Power: ServoPower,
             Toughness: ServoToughness,
             Subtypes: new[] { CardSubtype.Servo },

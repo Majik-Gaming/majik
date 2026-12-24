@@ -174,7 +174,6 @@ public static class StrokeOfMidnightFactory
                             if (tokenController != null)
                             {
                                 var spec = new TokenFactory.TokenSpec(
-                                    Name: "Human",
                                     Power: TokenPower,
                                     Toughness: TokenToughness,
                                     Subtypes: new[] { CardSubtype.Human },

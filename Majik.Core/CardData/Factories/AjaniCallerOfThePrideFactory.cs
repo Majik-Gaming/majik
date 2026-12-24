@@ -159,7 +159,6 @@ public static class AjaniCallerOfThePrideFactory
             if (x <= 0) return;
 
             var spec = new TokenFactory.TokenSpec(
-                Name: "Cat",
                 Power: TokenPower,
                 Toughness: TokenToughness,
                 Subtypes: new[] { CardSubtype.Cat },

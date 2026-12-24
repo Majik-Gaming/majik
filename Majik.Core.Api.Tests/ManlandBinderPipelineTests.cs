@@ -491,9 +491,9 @@ public class ManlandBinderPipelineTests
 
         // Fire the trigger → exactly one Map token appears on the controller's
         // battlefield.
-        var mapsBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map");
+        var mapsBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token");
         CollectAndExecute(trigger, Ctx(facade), null);
-        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map")
+        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token")
             .Should().Be(mapsBefore + 1, "the attack trigger mints exactly one Map token");
 
         // The animate ability still upgrades the land to a 2/3 flier.
@@ -634,8 +634,8 @@ public class ManlandBinderPipelineTests
         facade.Place(alice, land, ZoneType.Battlefield);
 
         // Two cards in Bob's graveyard — the agent picks the second to exile.
-        var gy1 = new Creature("Goblin", "{R}", 1, 1, null, new[] { CardSubtype.Goblin });
-        var gy2 = new Creature("Wizard", "{U}", 1, 1, null, new[] { CardSubtype.Wizard });
+        var gy1 = new Creature("Goblin Token", "{R}", 1, 1, null, new[] { CardSubtype.Goblin });
+        var gy2 = new Creature("Wizard Token", "{U}", 1, 1, null, new[] { CardSubtype.Wizard });
         foreach (var c in new[] { gy1, gy2 })
         {
             c.SetOwner(bob);
@@ -647,12 +647,12 @@ public class ManlandBinderPipelineTests
         trigger.TargetRequests.Should().ContainSingle()
             .Which.MinTargets.Should().Be(0, "the exile is \"up to one\"");
 
-        var foodBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food");
+        var foodBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food Token");
         var agent = new ScriptedAgent();
         agent.QueueTargets(new object[] { gy2 });
         CollectAndExecute(trigger, Ctx(facade), agent);
 
-        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food")
+        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food Token")
             .Should().Be(foodBefore + 1, "the Food token is created unconditionally");
         gy2.Zone.Should().Be(ZoneType.Exile, "the AGENT-CHOSEN graveyard card is exiled");
         gy1.Zone.Should().Be(ZoneType.Graveyard, "the non-chosen card stays in the graveyard");
@@ -749,9 +749,9 @@ public class ManlandBinderPipelineTests
         // The granted attack trigger now exists; firing it mints one Goblin.
         var trigger = live.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(
             "the granted attack trigger is added on animate").Subject;
-        var goblinsBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin");
+        var goblinsBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin Token");
         foreach (var e in trigger.Effects) e.Execute();
-        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin")
+        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin Token")
             .Should().Be(goblinsBefore + 1, "the granted attack trigger mints one 1/1 Goblin token");
     }
 
@@ -827,7 +827,7 @@ public class ManlandBinderPipelineTests
             .Which.Description.Should().Contain("graveyard");
 
         // A card in Bob's graveyard; the agent picks it; resolution exiles it.
-        var gyCard = new Creature("Goblin", "{R}", 1, 1, null, new[] { CardSubtype.Goblin });
+        var gyCard = new Creature("Goblin Token", "{R}", 1, 1, null, new[] { CardSubtype.Goblin });
         gyCard.SetOwner(bob);
         facade.Place(bob, gyCard, ZoneType.Graveyard);
 
@@ -1265,7 +1265,7 @@ public class ManlandBinderPipelineTests
         foreach (var c in new ICard[]
                  {
                      new Creature("Bear", "{1}{G}", 2, 2, null, new[] { CardSubtype.Bear }),
-                     new Creature("Goblin", "{R}", 1, 1, null, new[] { CardSubtype.Goblin }),
+                     new Creature("Goblin Token", "{R}", 1, 1, null, new[] { CardSubtype.Goblin }),
                      new Creature("Elf", "{G}", 1, 1, null, new[] { CardSubtype.Elf }),
                  })
         {
@@ -1296,7 +1296,7 @@ public class ManlandBinderPipelineTests
         // CDA recomputes — add a fourth creature card → P/T becomes 4/4. The
         // move's CardMovedEvent bumps the continuous-effects generation
         // (invalidating the P/T cache).
-        var wurm = new Creature("Wurm", "{4}{G}", 5, 5, null, new[] { CardSubtype.Wurm });
+        var wurm = new Creature("Wurm Token", "{4}{G}", 5, 5, null, new[] { CardSubtype.Wurm });
         wurm.SetOwner(alice);
         facade.Place(alice, wurm, ZoneType.Library);
         facade.Game.Services.Zones.MoveCard(wurm, ZoneType.Library, ZoneType.Graveyard);

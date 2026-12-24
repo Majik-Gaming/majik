@@ -202,7 +202,6 @@ public static class BridgeFromBelowFactory
     private static Creature CreateZombieToken(Player controller, ZoneService? zoneService)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Zombie",
             Power: 2,
             Toughness: 2,
             Subtypes: new[] { CardSubtype.Zombie },

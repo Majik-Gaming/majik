@@ -47,7 +47,6 @@ public static class BrimazKingOfOreskosFactory
 
     /// <summary>1/1 white Cat Soldier token with vigilance.</summary>
     private static TokenFactory.TokenSpec CatSoldierSpec() => new(
-        Name: "Cat Soldier",
         Power: TokenPower,
         Toughness: TokenToughness,
         Subtypes: new[] { CardSubtype.Cat, CardSubtype.Soldier },

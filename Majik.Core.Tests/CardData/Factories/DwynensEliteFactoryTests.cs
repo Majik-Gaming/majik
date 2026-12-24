@@ -68,7 +68,7 @@ public class DwynensEliteFactoryTests
     {
         var token = DwynensEliteFactory.CreateElfWarriorToken(_alice);
 
-        token.Name.Should().Be("Elf Warrior");
+        token.Name.Should().Be("Elf Warrior Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(1);
         token.IsToken.Should().BeTrue();
@@ -101,7 +101,7 @@ public class DwynensEliteFactoryTests
         // "another Elf", so no token is minted (CR 603.4 intervening-if false).
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elf Warrior")
+            .Where(c => c.Name == "Elf Warrior Token")
             .ToList();
 
         tokens.Should().BeEmpty(
@@ -132,7 +132,7 @@ public class DwynensEliteFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elf Warrior")
+            .Where(c => c.Name == "Elf Warrior Token")
             .ToList();
 
         tokens.Should().HaveCount(1,

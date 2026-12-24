@@ -267,7 +267,7 @@ public class MasterOfWavesFactoryTests
     private IReadOnlyList<Creature> ElementalTokensOnAliceBattlefield()
         => _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Elemental")
+            .Where(c => c.IsToken && c.Name == "Elemental Token")
             .ToList();
 
     private static Creature MakeElemental(string name, Player controller, ContinuousEffectsService svc)

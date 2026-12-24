@@ -121,7 +121,7 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
         await game.ResolveAsync();
         // The Beast shows that the spell affected a legal target, even if the target had Prowess or could not be destroyed.
         var affected = controller.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Any(card => card != subject && card.IsToken && card.Name == "Beast");
+            .Any(card => card != subject && card.IsToken && card.Name == "Beast Token");
         return new Outcome(offeredToFoe, own.Contains(subject), affected);
     }
 }

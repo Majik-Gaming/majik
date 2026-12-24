@@ -229,6 +229,6 @@ public class GildedGooseFactoryTests
     private List<Artifact> FoodTokens() =>
         _alice.Zones.Battlefield.GetCards()
             .OfType<Artifact>()
-            .Where(a => a.Name == "Food" && a.IsToken)
+            .Where(a => a.Name == "Food Token" && a.IsToken)
             .ToList();
 }

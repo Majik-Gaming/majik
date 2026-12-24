@@ -86,7 +86,7 @@ public class OriginSpellbombFactoryTests
             .OfType<Creature>()
             .Single(c => c.IsToken);
 
-        token.Name.Should().Be("Myr");
+        token.Name.Should().Be("Myr Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(1);
         token.HasType(CardType.Artifact).Should().BeTrue("Myr tokens are artifact creatures");

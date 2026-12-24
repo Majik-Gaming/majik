@@ -88,7 +88,7 @@ public sealed class FactoryTriggersFollowControlMToZInAGameTests
 
         t.Problems.Should().BeEmpty();
         bolted.Should().BeTrue();
-        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion").Should().BeEmpty("Alice cast the spell, not the thief");
-        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion").Should().BeEmpty();
+        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion Token").Should().BeEmpty("Alice cast the spell, not the thief");
+        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion Token").Should().BeEmpty();
     }
 }

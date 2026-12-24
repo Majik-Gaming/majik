@@ -219,7 +219,6 @@ public static class WarrenWarleaderFactory
     {
         // CR 111.4 — 1/1 white Rabbit creature token.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Rabbit",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Rabbit },

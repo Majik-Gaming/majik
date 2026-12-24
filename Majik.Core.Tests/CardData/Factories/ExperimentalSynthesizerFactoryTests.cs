@@ -163,7 +163,7 @@ public class ExperimentalSynthesizerFactoryTests
             .FirstOrDefault(c => c.IsToken);
 
         token.Should().NotBeNull();
-        token!.Name.Should().Be("Samurai");
+        token!.Name.Should().Be("Samurai Token");
         token.GetPower().Should().Be(2);
         token.GetToughness().Should().Be(2);
         token.HasSubtype(CardSubtype.Samurai).Should().BeTrue();

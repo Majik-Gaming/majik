@@ -89,7 +89,7 @@ public static class MirrexFactory
     public const string CardName = "Mirrex";
     public const string Slug = "mirrex";
 
-    public const string TokenName = "Phyrexian Mite";
+    public const string TokenName = "Phyrexian Mite Token";
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
     public const int TokenToxic = 1;
@@ -197,7 +197,6 @@ public static class MirrexFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
