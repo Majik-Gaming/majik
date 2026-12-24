@@ -1,3 +1,4 @@
+using Majik.Core.Rules;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -29,7 +30,7 @@ public static class EntryReturnPolicy
         {
             if (ability is not TriggeredAbility { Program: Simulation.TriggerProgram.FrameProgram { Frame: var frame } }
                 || frame.When is not TriggerDef.EntersSelf || frame.Optional || frame.If is not null) continue;
-            if (frame.Effect.DamageToYou is > 0 and var lost && lost >= self.LifeTotal) return false;
+            if (frame.Effect.DamageToYou is > 0 and var lost && LifePayment.IsLethal(self, lost)) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, ctx)) return false;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;
