@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class TriggeredLineGames
 {
     [GeneratedRegex(@"^Whenever (?:you attack(?: with (?<n>one|two|three|four|five) or more (?<noun>[^,]+))?"
-        + @"|one or more (?<noun>[^,]+) you control attack)$")]
+        + @"|one or more (?<noun>[^,]+) you control attack|one or more (?<noun>creatures) (?<any>attack))$")]
     private static partial Regex Declarations();
 
     private static async Task Declare(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
@@ -24,33 +24,40 @@ internal static partial class TriggeredLineGames
         var said = Declarations().Match(words.Trigger);
         var atLeast = said.Groups["n"].Success ? Majik.Core.CardText.LineText.NumberOf(said.Groups["n"].Value) : 1;
         var noun = said.Groups["noun"].Value;
-        var foes = game.Players.Where(seat => seat != you).ToArray();
+        // Any player's attack is another player's here: it and its attackers are on the other side of the table.
+        var active = said.Groups["any"].Success ? foe : you;
+        var foes = game.Players.Where(seat => seat != active).ToArray();
 
         // One fewer of those the words count attack, and creatures they do not count: nothing triggers.
         if (atLeast > 1 || noun is not ("" or "creatures"))
         {
-            var short_ = Enumerable.Range(0, atLeast - 1).Select(_ => Attacker(game, you, noun, counted: true))
-                .Concat(noun is "" or "creatures" ? [] : [Attacker(game, you, noun, counted: false)]).ToArray();
+            var short_ = Enumerable.Range(0, atLeast - 1).Select(_ => Attacker(game, active, noun, counted: true))
+                .Concat(noun is "" or "creatures" ? [] : [Attacker(game, active, noun, counted: false)]).ToArray();
             using (game.Game.EnterScope())
-                LiveAttack.Announce(LiveAttack.Declare(you, foe, short_));
+                LiveAttack.Announce(LiveAttack.Declare(active, foes[0], short_));
             game.Services.Triggers.PendingCount.Should().Be(0, $"too few of those '{words.Trigger}' counts attack");
         }
 
         var attacks = Enumerable.Range(0, atLeast + 1)
-            .Select(i => new AttackerDeclaration(Attacker(game, you, noun, counted: true), foes[i % foes.Length]))
+            .Select(i => new AttackerDeclaration(Attacker(game, active, noun, counted: true), foes[i % foes.Length]))
             .ToArray();
-        game.SetTurn(you);
-        var targets = Chosen(words, board, source, you);
+        game.SetTurn(active);
+        var targets = Chosen(words, active == you ? board : board with { Yours = board.Theirs, Theirs = board.Yours }, source, you);
         Target(game, you, words, targets, () => source);
+        // "target attacking ..." and "attacking creatures": what is chosen attacks too, and those declared are the attackers.
+        var attacking = words.Subject.Contains("attacking", StringComparison.Ordinal);
+        if (attacking)
+            attacks = [.. attacks, .. (targets ?? []).Select(chosen => new AttackerDeclaration(chosen, foes[0]))];
+        Permanent[] declared = attacking ? [.. attacks.Select(attack => attack.Attacker)] : [];
         if (words.Optional) game.Script(you).QueueYesNo(true);
-        game.Script(you).QueueAttackers(new CombatPlan(attacks));
+        game.Script(active).QueueAttackers(new CombatPlan(attacks));
         const StepStateType step = StepStateType.DeclareAttackers;
         Moment? before = null;
         Snap? after = null;
         game.Script(you).QueuePriorityAt(step, _ =>
         {
             if (sourceLeaves) Leave(game, source);
-            before = Look(game, words, source, you, targets, [], board);
+            before = Look(game, words, source, you, targets, declared, board);
             return PriorityAction.Pass;
         });
         game.Script(you).QueuePriorityAt(step, _ =>
@@ -58,7 +65,7 @@ internal static partial class TriggeredLineGames
             after = Capture(game, words);
             return PriorityAction.Pass;
         });
-        await game.RunTurnAsync(you);
+        await game.RunTurnAsync(active);
         before.Should().NotBeNull($"'{words.Trigger}' triggers on the declaration");
         after.Should().NotBeNull("priority comes back once the ability has resolved");
         Compare(game, you, words, before!, after!);

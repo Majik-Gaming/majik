@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battlesong Berserker	hash	f1f120379573670b	
+Battlesong Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Berserker 3/4
+Battlesong Berserker	1	family:triggered(watched-event;Whenever you attack^ target creature you control gets +1/+0 and gains menace until end of turn.)	Whenever you attack, target creature you control gets +1/+0 and gains menace until end of turn.

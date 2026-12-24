@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chocobo Knights	hash	9c407413b5217952	
+Chocobo Knights	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/3
+Chocobo Knights	1	family:triggered(watched-event;Whenever you attack^ creatures you control with counters on them gain double strike until end of turn.)	Whenever you attack, creatures you control with counters on them gain double strike until end of turn.

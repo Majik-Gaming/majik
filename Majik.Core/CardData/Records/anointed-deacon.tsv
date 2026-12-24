@@ -1,0 +1,4 @@
+card	line	proved by	text
+Anointed Deacon	hash	d617fda660ca5a1d	
+Anointed Deacon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Cleric 3/3
+Anointed Deacon	1	family:triggered(watched-event;At the beginning of combat on your turn^ you may have target Vampire get +2/+0 until end of turn.)	At the beginning of combat on your turn, you may have target Vampire get +2/+0 until end of turn.

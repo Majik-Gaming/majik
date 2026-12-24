@@ -11,8 +11,8 @@ internal sealed class WatchedEntryRow : TriggerEventRow
 
     // "One or more" names no one entrant (CR 603.2c). A head that says "nontoken" sees no token, so it hands Once.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
-        | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry && NoToken(entry.What)
-            ? TriggerOffer.Object | TriggerOffer.Once : TriggerOffer.None);
+        | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry
+            ? TriggerOffer.Object | (NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None) : TriggerOffer.None);
 
     private static bool NoToken(ObjectFilter filter) => filter switch
     {

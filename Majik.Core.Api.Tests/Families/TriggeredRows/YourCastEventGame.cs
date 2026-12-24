@@ -91,6 +91,7 @@ internal static class CastSpells
     private static readonly IReadOnlyDictionary<string, Spell> LineKinds = new Dictionary<string, Spell>(StringComparer.Ordinal)
     {
         ["a planeswalker"] = new("{1}{U}{U}", CardType.Planeswalker, [], Pool: "Jace Beleren"),
+        ["a black permanent"] = Of("{1}{B}", CardType.Creature, CardSubtype.Bear),
         ["a blue permanent"] = Of("{1}{U}", CardType.Creature, CardSubtype.Bear),
         ["a Druid"] = Of("{1}{G}", CardType.Creature, CardSubtype.Druid),
         ["a Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Hero),

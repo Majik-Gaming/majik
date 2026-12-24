@@ -1,0 +1,5 @@
+card	line	proved by	text
+Winter, Team Player	hash	b40a4a234ac74c7e	
+Winter, Team Player	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Legendary Creature — Human Warrior 3/3
+Winter, Team Player	1	family:convoke(convoke)	Convoke
+Winter, Team Player	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ creatures you control get +1/+0 until end of turn.)	Whenever you cast a noncreature spell, creatures you control get +1/+0 until end of turn.

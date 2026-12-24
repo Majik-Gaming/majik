@@ -17,6 +17,9 @@ public abstract partial record EffectDef
 
         public Seq<EffectDef> Steps { get; }
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            CardText.Families.TurnChangeRows.Question(this, targets);
+
         internal override string? SelfWords => Steps.Select(step => step.SelfWords).FirstOrDefault(words => words is not null);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
