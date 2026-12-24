@@ -9,6 +9,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The whole cards whose spell says who draws (CR 115.1, 121.2c, 608.2h), each at two and at four seats.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a target that gains hexproof, and a limit of one draw a turn")]
 public sealed class PlayersDrawSpellCardsInAGameTests
 {
     private const string Mana = "UUUUWWWWGGGG";
