@@ -74,8 +74,9 @@ tools/card-guards.sh <base>   # or against another base
 ```
 
 - **Cards:** the names on the added, removed and changed rows of `Majik.Core/CardData/Records/*.tsv`, the `CardName`
-  of changed files under `CardData/Defined/`, and the `name` of changed `CardData/Cards/*.json`. A face names its whole
-  card; a card JSON that is no card of the pool is left out with a note.
+  of changed files under `CardData/Defined/` and `CardData/Factories/`, and the `name` of changed
+  `CardData/Cards/*.json`. A face names its whole card; a factory or JSON card that is not in the pool is left out, and a
+  factory that states no card name is reported, each with a note.
 - **Classes:** the rows whose path is `@cards` in the `covering-tests` tables. Their seconds are each class's share of
   the measured time of a filtered run, and together stay within 180. Only the line families are not in it yet.
 - **How:** the script writes the cards to a temporary file, names it in `MAJIK_GUARD_CARDS`, and runs the classes of
@@ -85,9 +86,11 @@ tools/card-guards.sh <base>   # or against another base
 - **It fails** when no card file changed or names a card, when a name is not in the pool, when a `@cards` class is gone
   or a filter matches no test, when the list did not reach the test host, and when either project fails.
 - **CI never sets the variable** and runs every card; the filter and the script refuse to run there, and the filter
-  refuses a `MAJIK_UPDATE_*` or `MAJIK_REGEN_*` switch, so no table is written from a part of the cards.
+  refuses a `MAJIK_UPDATE_*` or `MAJIK_REGEN_*` switch, so no table is written from a part of the cards. It also refuses a
+  list the script did not mark (`<list>.card-guards`), so a variable set by hand narrows no run.
 
-A green card run does not certify a head: it does not see a change that breaks a card it does not touch.
+A green card run does not certify a head: it does not see a change that breaks a card it does not touch. When the diff
+changes other files under `Majik.*`, the run prints `NOT COVERED` with their number.
 
 **A new per-card guard** takes its cards from one of the four points above and adds its `@cards` row.
 

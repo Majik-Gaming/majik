@@ -60,11 +60,15 @@ CARDS_TOTAL_LIMIT = 180.0
 RECORDS_PATH = re.compile(r"Majik\.Core/CardData/Records/[^/]+\.tsv")
 DEFINED_PATH = re.compile(r"Majik\.Core/CardData/Defined/(?:[^/]+/)*[^/]+\.cs")
 JSON_PATH = re.compile(r"Majik\.Core/CardData/Cards/[^/]+\.json")
+FACTORY_PATH = re.compile(r"Majik\.Core/CardData/Factories/(?:[^/]+/)*[^/]+\.cs")
 CARD_NAME_RE = re.compile(r'(?:\bconst\s+string\s+CardName\s*=\s*|\[CardName\(\s*)"((?:[^"\\\n]|\\.)*)"')
 POOL = "Majik.Core/CardData/Embedded/modern-cards.json.gz"
 CARDS_VARIABLE = "MAJIK_GUARD_CARDS"
 CARDS_COMMAND = "tools/card-guards.sh"
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
+# [CardName(Ident)] names the card of a const of the same file.
+NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
+CONST_RE = re.compile(rf'\bconst\s+string\s+({IDENT})\s*=\s*"((?:[^"\\\n]|\\.)*)"')
 TARGET_RE = re.compile(rf"^{IDENT}(?:\.{IDENT})*$")
 PROJECT_RE = re.compile(r"^Majik\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$")
 PATH_RE = re.compile(r"^[A-Za-z0-9._@+*?/-]+$")
@@ -756,7 +760,7 @@ def run(root, base, out, err):
               + (f", {unknown} selector(s) unmeasured" if unknown else ""), file=out)
         for line in lines:
             print(line, file=out)
-        if card_files(paths):
+        if prints_card_command(root, mb, paths):
             print(CARDS_COMMAND if base == DEFAULT_BASE else f"{CARDS_COMMAND} {mb[:12]}", file=out)
         print(f"# {LAST_LINE}", file=out)
         return 0
@@ -768,8 +772,20 @@ def run(root, base, out, err):
 # ---- the card run --------------------------------------------------------------------
 
 
+def is_card_file(path):
+    return any(r.fullmatch(path) for r in (RECORDS_PATH, DEFINED_PATH, FACTORY_PATH, JSON_PATH))
+
+
 def card_files(paths):
-    return [p for p in paths if RECORDS_PATH.fullmatch(p) or DEFINED_PATH.fullmatch(p) or JSON_PATH.fullmatch(p)]
+    return [p for p in paths if is_card_file(p)]
+
+
+def code_names(text):
+    """The card names a definition or factory file states: a literal, or a const of the file that a
+    [CardName(...)] points at."""
+    consts = dict(CONST_RE.findall(text))
+    names = CARD_NAME_RE.findall(text) + [consts[i] for i in NAMED_BY_RE.findall(text) if i in consts]
+    return {re.sub(r"\\(.)", r"\1", name) for name in names}
 
 
 def record_rows(path, text):
@@ -791,8 +807,8 @@ def names_of(path, old, new):
     for text in (old, new):
         if text is None:
             continue
-        if DEFINED_PATH.fullmatch(path):
-            names.update(re.sub(r"\\(.)", r"\1", name) for name in CARD_NAME_RE.findall(text))
+        if DEFINED_PATH.fullmatch(path) or FACTORY_PATH.fullmatch(path):
+            names.update(code_names(text))
         else:
             try:
                 names.add(str(json.loads(text)["name"]))
@@ -823,7 +839,10 @@ def changed_cards(root, mb, paths, notes):
         old = before[path]
         new = read_text(pathlib.Path(root) / path)
         names = names_of(path, old, new)
-        if JSON_PATH.fullmatch(path):
+        if FACTORY_PATH.fullmatch(path) and not names:
+            notes.append(f"{show(path)} states no card name: the cards it builds are not run")
+        # A factory or a JSON file may be of a token or a fixture, which is no card of the pool.
+        if JSON_PATH.fullmatch(path) or FACTORY_PATH.fullmatch(path):
             from_json.update(names)
         else:
             found.update(names)
@@ -841,6 +860,25 @@ def changed_cards(root, mb, paths, notes):
         else:
             notes.append(f"'{show(name)}' is not a card of the pool; left out")
     return sorted(cards)
+
+
+def prints_card_command(root, mb, paths):
+    """Whether the card run has something to do. A card file it cannot read counts: the run says why."""
+    if not card_files(paths):
+        return False
+    try:
+        return bool(changed_cards(root, mb, paths, []))
+    except Problem:
+        return True
+
+
+def uncovered_note(paths):
+    """What a card run does not see: a change that is not one card's may break any card."""
+    other = [p for p in paths if p.startswith("Majik.") and not is_card_file(p)]
+    if not other:
+        return None
+    return (f"# NOT COVERED: {len(other)} changed file(s) under Majik.* are not one card's (first: {show(other[0])}); "
+            "cards they affect that are not listed above are not run")
 
 
 def card_command(project, targets):
@@ -899,6 +937,8 @@ def run_card_guards(root, base, out, err, env=None, runner=execute):
             listing.write_text("".join(f"{card}\n" for card in cards), encoding="utf-8", newline="\n")
             seen = pathlib.Path(f"{listing}.seen")
             env[CARDS_VARIABLE] = str(listing)
+            # The filter refuses a list without this mark, so a variable set by hand narrows no run.
+            pathlib.Path(f"{listing}.card-guards").touch()
             failed = []
             for project in sorted(selection):
                 print(f"# {project}", file=out, flush=True)
@@ -911,6 +951,9 @@ def run_card_guards(root, base, out, err, env=None, runner=execute):
                               "list (build first: dotnet build Majik.sln)")
             for line in report[1:]:
                 print(f"# {line}", file=out)
+        uncovered = uncovered_note(paths)
+        if uncovered:
+            print(uncovered, file=out)
         if failed:
             raise Problem("failed: " + "; ".join(failed))
         print(f"# the card run passed. {LAST_LINE}", file=out)

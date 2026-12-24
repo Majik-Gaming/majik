@@ -13,6 +13,9 @@ public sealed class CardFilter
 {
     public const string Variable = "MAJIK_GUARD_CARDS";
 
+    /// <summary>The suffix of the file <c>tools/card-guards.sh</c> writes beside its list.</summary>
+    public const string ScriptMark = ".card-guards";
+
     private static readonly Lazy<CardFilter> FromEnvironment = new(() => Read(
         System.Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
             .ToDictionary(e => (string)e.Key, e => (string?)e.Value ?? "", StringComparer.OrdinalIgnoreCase)));
@@ -67,6 +70,9 @@ public sealed class CardFilter
             throw Refused($"{writer} is set: a table written from a filtered run would lose the other cards' rows");
         if (!File.Exists(path))
             throw Refused($"there is no file {path}");
+        // The script marks its own list. A variable set by hand, or left in a shell, fails instead of narrowing a run.
+        if (!File.Exists(path + ScriptMark))
+            throw Refused($"{path} is not a list of tools/card-guards.sh: unset the variable");
 
         var names = File.ReadAllLines(path).Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
         if (names.Count == 0)

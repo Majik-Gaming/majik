@@ -7,15 +7,15 @@ namespace Majik.Core.Api.Tests.DeckValidation;
 
 /// <summary>
 /// The probe of <c>tools/card-guards.sh</c>. A filtered run leaves <c>&lt;list&gt;.seen</c> beside its list, so the script
-/// knows the filter reached the test host, and can name the listed cards the run could not play: those that are not
-/// playable, and playable ones whose printed characteristics no proof claims yet (their records say so too, so that is
-/// not a failure of a change).
+/// knows the filter reached the test host, and names the listed cards that are not playable. Every playable listed card
+/// must be one a line-0 game claims, so no card of the list passes unplayed.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class CardFilterCoverageTests
 {
     [Fact]
+    [ExpectsContainedFault] // asking about a card with an unpayable flashback cost reports it
     public void TheFilteredRunReportsTheListedCardsItCannotPlay()
     {
         var filter = CardFilter.Current;
@@ -27,13 +27,13 @@ public sealed class CardFilterCoverageTests
             return;
         }
 
-        var notPlayable = filter.Names.Where(name => !EmbeddedCardRepository.Shared.IsImplemented(name)).ToList();
+        var notPlayable = filter.Names.Where(name => !CardImplementation.IsPlayable(name, out _)).ToList();
         var played = CharacteristicsInAGameTests.Claims().Concat(CharacteristicsInAGameTests.NotYet.Keys)
             .ToHashSet(StringComparer.Ordinal);
-        var unclaimed = filter.Names.Except(notPlayable).Where(name => !played.Contains(name)).ToList();
+        filter.Names.Except(notPlayable).Where(name => !played.Contains(name)).Should().BeEmpty(
+            "a playable card's printed characteristics are proved in a real game");
         File.WriteAllLines(Environment.GetEnvironmentVariable(CardFilter.Variable) + ".seen",
             [$"listed {filter.Names.Count}",
-             .. notPlayable.Select(name => $"not playable: {name}"),
-             .. unclaimed.Select(name => $"no line-0 game claims: {name}")]);
+             .. notPlayable.Select(name => $"not playable: {name}")]);
     }
 }

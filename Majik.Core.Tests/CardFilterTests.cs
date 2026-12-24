@@ -10,7 +10,22 @@ public sealed class CardFilterTests : IDisposable
 {
     private readonly string _path = Path.GetTempFileName();
 
-    public void Dispose() => File.Delete(_path);
+    public CardFilterTests() => File.WriteAllText(_path + CardFilter.ScriptMark, "");
+
+    public void Dispose()
+    {
+        File.Delete(_path);
+        File.Delete(_path + CardFilter.ScriptMark);
+    }
+
+    [Fact]
+    public void AListTheScriptDidNotMake_Fails()
+    {
+        File.Delete(_path + CardFilter.ScriptMark);
+        File.WriteAllText(_path, "Forest\n");
+        FluentActions.Invoking(() => CardFilter.Read(Environment()))
+            .Should().Throw<InvalidOperationException>().WithMessage("*not a list of tools/card-guards.sh*");
+    }
 
     private Dictionary<string, string> Environment(params (string Name, string Value)[] more)
     {

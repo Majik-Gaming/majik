@@ -916,6 +916,16 @@ def card_name_cases():
     check(ct.card_files(["Majik.Core/CardData/Records/a.tsv", "Majik.Core/CardData/Defined/A.cs", card,
                          "Majik.Core/CardData/Embedded/x.json", "Majik.Core/Zones/Zone.cs", "docs/a.md"])
           == ["Majik.Core/CardData/Records/a.tsv", "Majik.Core/CardData/Defined/A.cs", card], "cards: which files are card files")
+    factory = "Majik.Core/CardData/Factories/AFactory.cs"
+    check(ct.card_files([factory]) == [factory], "cards: a factory is a card file")
+    shared = ('[CardName(One)]\n[CardName(Two, "Swamp")]\nclass F { const string One = "Ada"; const string Two = "Bea";\n'
+              'const string Text = "not a card"; }')
+    check(names(factory, None, shared) == {"Ada", "Bea"}, "cards: a factory names its cards by const")
+    check(names(factory, 'class F { public const string CardName = X.CardName; }', None) == set(),
+          "cards: a factory that states no name")
+    note = ct.uncovered_note([factory, "Majik.Core/Zones/Zone.cs", "docs/a.md"])
+    check(note and "NOT COVERED: 1 " in note and "Zone.cs" in note, "cards: shared code is reported as not covered")
+    check(ct.uncovered_note([factory, "docs/a.md"]) is None, "cards: no note for a diff of card files")
 
 
 def card_row_cases(real_rows):
@@ -958,6 +968,7 @@ def card_run_cases():
                 listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
                 cards = listing.read_text(encoding="utf-8").splitlines()
                 calls.append((command, cards))
+                check(pathlib.Path(f"{listing}.card-guards").is_file(), "card run: the list carries the script's mark")
                 if report and command[2] == "Majik.Core.Api.Tests":
                     pathlib.Path(f"{listing}.seen").write_text(f"listed {len(cards)}\nnot playable: Ada\n", encoding="utf-8")
                 return statuses[len(calls) - 1]
@@ -969,6 +980,13 @@ def card_run_cases():
         status, calls, _, err = card_run()
         check(status != 0 and not calls and "no card file changed" in err, "card run: an engine-only diff is refused")
         check(ct.CARDS_COMMAND not in repo.run()[1], "covering: no card line for an engine-only diff")
+
+        helper = "Majik.Core/CardData/Factories/Helper.cs"
+        write(root, helper, "class Helper {}\n")
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "states no card name" in err, f"card run: a nameless factory is named ({err})")
+        check(ct.CARDS_COMMAND not in repo.run()[1], "covering: no card line for a helper that names no card")
+        (root / helper).unlink()
 
         write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea").replace("text\n", "words\n"))
         status, calls, _, err = card_run()
@@ -984,6 +1002,7 @@ def card_run_cases():
         check(all(cards == ["Bea", "Fire // Ice"] for _, cards in calls), f"card run: a face is its card, a token is left out ({calls})")
         check(all(c[0][-2:] == ["--", "RunConfiguration.TreatNoTestsAsError=true"] and "--no-build" in c[0] for c in calls),
               "card run: a filter that matches no test fails")
+        check("NOT COVERED" in out and "Zone.cs" in out, "card run: a shared change is reported as not covered")
         check("not playable: Ada" in out and "Some Token" in err, "card run: the report and the left-out name are printed")
         for statuses in ((1, 0), (0, 1)):
             status, calls, _, _ = card_run(statuses=statuses)
