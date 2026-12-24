@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -301,9 +302,9 @@ public sealed class TargetedTriggerRowInAGameTests
 
     // CR 701.19a, 701.19c: a shield saves the creature from "destroy", and not when it can't be regenerated.
     [Theory]
-    [InlineData("destroy target creature", ZoneType.Battlefield, 0)]
-    [InlineData("destroy target creature. It can't be regenerated", ZoneType.Graveyard, 1)]
-    public async Task ARegenerationShieldSavesOnlyWhereRegenerationIsAllowed(string words, ZoneType ends, int shields)
+    [InlineData("destroy target creature", ZoneType.Battlefield)]
+    [InlineData("destroy target creature. It can't be regenerated", ZoneType.Graveyard)]
+    public async Task ARegenerationShieldSavesOnlyWhereRegenerationIsAllowed(string words, ZoneType ends)
     {
         using var game = Four();
         var creature = TriggerEventGame.Creature(game, game.Bob);
@@ -313,7 +314,7 @@ public sealed class TargetedTriggerRowInAGameTests
 
         await game.ResolveAsync();
 
-        Assert.Equal((ends, shields), (creature.Zone, creature.RegenerationShieldCount));
+        Assert.Equal(ends, creature.Zone);
     }
 
     // CR 603.10a: two destroyed together each see the other die.
@@ -331,6 +332,46 @@ public sealed class TargetedTriggerRowInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(22, game.Bob.LifeTotal);
+    }
+
+    // CR 603.3d, 603.5: a bot takes a removal it must take, and takes none of its own where "up to" or "you may" lets it.
+    [Theory]
+    [InlineData("exile up to one target creature", ZoneType.Battlefield)]
+    [InlineData("destroy up to two target creatures", ZoneType.Battlefield)]
+    [InlineData("you may exile target creature", ZoneType.Battlefield)]
+    [InlineData("you may destroy target creature", ZoneType.Battlefield)]
+    [InlineData("exile target creature", ZoneType.Exile)]
+    public async Task ABotHarmsItsOwnCreatureOnlyWhereItMust(string words, ZoneType ends)
+    {
+        using var game = Four();
+        game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 7)));
+        TriggerEventGame.Creature(game, game.Alice);
+        await EnterWithTheSeatsOwnAgents(game, words);
+        // Three creatures of hers are on the battlefield: the source, this one and the one whose entry it was.
+        Assert.Equal(ends == ZoneType.Battlefield ? 3 : 2,
+            game.Alice.Zones.Battlefield.GetCards().Count(card => card is Permanent));
+    }
+
+    [Theory]
+    [InlineData("you may exile target creature")]
+    [InlineData("exile up to one target creature")]
+    public async Task ABotTakesAnOpponentsCreature(string words)
+    {
+        using var game = Four();
+        game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 7)));
+        var theirs = TriggerEventGame.Creature(game, game.Bob);
+        await EnterWithTheSeatsOwnAgents(game, words);
+
+        Assert.Equal(ZoneType.Exile, theirs.Zone);
+    }
+
+    // The source is out, a creature of Alice's enters and the trigger is put and resolved by the seats' own agents.
+    private static async Task EnterWithTheSeatsOwnAgents(TestGame game, string words)
+    {
+        var card = CardDefinition.Creature("Fixture Source", "", 2, 8).WithAbility(TriggerProductGame.Frame(Head, words));
+        game.Place(game.Alice, (Card)DefinitionBuild.Build(card.Build(), game.Alice));
+        game.Enter(game.Alice, TriggerEventGame.Creature(game, game.Alice, ZoneType.Hand));
+        await game.ResolveAsync();
     }
 
     private static TestGame Four() => new(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),

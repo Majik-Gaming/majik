@@ -1478,6 +1478,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return name.Length == 0 ? offered
                 : offered with { Question = $"Have {CardNames.Current(copier).Display} become a copy of {name}?" };
         }
+        // A removal the controller may decline, with nothing but their own permanents chosen, helps only an opponent: the
+        // answer a bot reads (CR 603.5).
+        if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
+            && ChoosesOnlyOwn(context, controller))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
@@ -1489,6 +1494,18 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             && controller.Game?.AreOpponents(controller.Id, current.Id) != false)
             return offered with { Intent = BotIntent.BenefitsOpponent };
         return offered;
+    }
+
+    private static bool ChoosesOnlyOwn(ResolutionContext context, Player controller)
+    {
+        var any = false;
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+        {
+            if (chosen is not Permanent permanent || permanent.Controller?.Id != controller.Id) return false;
+            any = true;
+        }
+        return any;
     }
 
     /// <summary>

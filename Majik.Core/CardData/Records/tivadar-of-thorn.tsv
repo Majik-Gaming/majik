@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tivadar of Thorn	hash	bb1293cdcb3a8091	
+Tivadar of Thorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Legendary Creature — Human Knight 2/2
+Tivadar of Thorn	1	family:intrinsic-color-protection(first strike;red)	First strike, protection from red
+Tivadar of Thorn	2	family:triggered(watched-event;When ~ enters^ destroy target Goblin.)	When Tivadar enters, destroy target Goblin.

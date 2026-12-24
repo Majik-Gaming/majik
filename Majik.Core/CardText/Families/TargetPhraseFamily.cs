@@ -153,7 +153,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             return !text.Contains(" or ", StringComparison.Ordinal) && ReadFilter(text["nonattacking, nonblocking ".Length..]) is { } idle
                 ? ((!ObjectFilter.Attacking) & !new ObjectFilter.Blocking()) & idle : null;
 
-        if (ReadSubtypeList(text) is { } listed) return listed;
+        if (ReadNounList(text) is { } listed) return listed;
         var words = text.Split(' ');
         var join = Array.IndexOf(words, "or");
         if (join >= 0 && ReadIndependentBranches(words, join) is { } independent) return independent;
@@ -204,13 +204,15 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return ReadTerms(words[..join]) is { } left && ReadTerms(words[(join + 1)..]) is { } right ? left | right : null;
     }
 
-    // "Goblin, Orc, or Pirate": three or more creature subtypes in one slot, and no other noun.
-    private static ObjectFilter? ReadSubtypeList(string text)
+    // "Goblin, Orc, or Pirate", "artifact, enchantment, or land": three or more creature subtypes, or card types, in one
+    // slot, and no other noun.
+    private static ObjectFilter? ReadNounList(string text)
     {
         if (!text.Contains(", or ", StringComparison.Ordinal)) return null;
         var names = Regex.Split(text, ", or |, ");
-        return names.Length >= 3 && names.All(name => IsCreatureSubtype(Term(name)))
-            ? names.Select(name => Term(name)!).Aggregate(Union) : null;
+        var terms = names.Select(Term).ToArray();
+        return names.Length >= 3 && (terms.All(IsCreatureSubtype) || terms.All(term => term is ObjectFilter.HasCardType))
+            ? terms.Select(term => term!).Aggregate(Union) : null;
     }
 
     // A leading status shares scope over a list of creature subtypes. A list
@@ -262,7 +264,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         ObjectFilter? result = null;
         for (var i = 0; i < words.Length; i++)
         {
-            if (Term(words[i]) is not { } group) return null;
+            // "nonartifact, nonblack creature": a comma stands between two negations, and nowhere else.
+            var word = words[i];
+            if (word.EndsWith(',') && i + 1 < words.Length && Negated(words[i + 1].TrimEnd(',')) is not null)
+                word = word[..^1];
+            else if (Negated(word) is not null && i + 1 < words.Length && Negated(words[i + 1].TrimEnd(',')) is not null)
+                return null;
+            if (Term(word) is not { } group) return null;
             var first = group;
             while (i + 2 < words.Length && words[i + 1] == "or")
             {
@@ -325,6 +333,11 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         _ => null,
     };
 
+    private static bool IsNegation(ObjectFilter term) => term is ObjectFilter.Not
+    {
+        A: ObjectFilter.HasCardType or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype or ObjectFilter.IsAToken,
+    };
+
     private static string SubtypeWord(CardSubtype subtype) => subtype == CardSubtype.AssemblyWorker ? "Assembly-Worker" : subtype.ToString();
 
     private static string WriteFilter(ObjectFilter filter)
@@ -343,7 +356,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             if (and.B is ObjectFilter.PermanentManaValue mana)
                 return $"{WriteFilter(and.A)} with mana value {mana.Value}"
                     + (mana.AtLeast switch { true => " or greater", false => " or less", null => "" });
-            return $"{WriteFilter(and.A)} {WriteFilter(and.B)}";
+            var between = IsNegation(and.B) && IsNegation(and.A is ObjectFilter.And(_, var before) ? before : and.A) ? ", " : " ";
+            return WriteFilter(and.A) + between + WriteFilter(and.B);
         }
         return filter switch
         {

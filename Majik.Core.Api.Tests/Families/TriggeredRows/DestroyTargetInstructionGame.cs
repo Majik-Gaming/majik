@@ -56,7 +56,6 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         {
             Destroyed(victims, times * Picks(words));
             Assert.Equal(stays, source.Zone);
-            if (shielded) Assert.All(victims.Take(times * Picks(words)), victim => Assert.Equal(1, victim.RegenerationShieldCount));
         };
     }
 

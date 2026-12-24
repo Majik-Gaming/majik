@@ -1,0 +1,5 @@
+card	line	proved by	text
+Devout Lightcaster	hash	337aca83bad6f143	
+Devout Lightcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{W} Creature — Kor Cleric 2/2
+Devout Lightcaster	1	family:intrinsic-color-protection(black)	Protection from black
+Devout Lightcaster	2	family:triggered(watched-event;When ~ enters^ exile target black permanent.)	When this creature enters, exile target black permanent.
