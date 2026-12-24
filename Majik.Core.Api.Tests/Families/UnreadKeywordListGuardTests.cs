@@ -37,7 +37,9 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
             foreach (var line in (card.OracleText ?? "").Split('\n'))
             {
                 if (line.StartsWith(card.Name, StringComparison.Ordinal)) continue;
-                var begins = keywords.Where(k => !read.Contains(k) && line.StartsWith(k, StringComparison.Ordinal)
+                // "Echo of the First Murder — When ..." is a name for the ability, not the keyword (CR 207.2d).
+                var named = line.IndexOf(" — ", StringComparison.Ordinal);
+                var begins = keywords.Where(k => !read.Contains(k) && line.StartsWith(k, StringComparison.Ordinal) && named <= k.Length
                     && (line.Length == k.Length || !char.IsLetter(line[k.Length]))).ToList();
                 if (begins.Count > 0 && FamilyRegistry.LineFamilies.Any(family => family.Read(card, line) is not null))
                     read.UnionWith(begins);

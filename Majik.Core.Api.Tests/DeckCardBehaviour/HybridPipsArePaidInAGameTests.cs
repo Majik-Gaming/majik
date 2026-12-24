@@ -313,6 +313,7 @@ public sealed class HybridPipsArePaidInAGameTests
         {
             ManaColor.White => "W", ManaColor.Blue => "U", ManaColor.Black => "B", ManaColor.Red => "R", _ => "G",
         }));
-        return ManaCost.Parse(letters);
+        // Hybrid pips of all five colours ({2/W}{2/U}{2/B}{2/R}{2/G}) leave only colorless mana, which pays each generic half (CR 107.4e).
+        return ManaCost.Parse(off.Count == 0 ? $"{n}" : letters);
     }
 }
