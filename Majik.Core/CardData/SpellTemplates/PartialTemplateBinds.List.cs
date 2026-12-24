@@ -1665,7 +1665,6 @@ public static partial class PartialTemplateBinds
         @"Second Guess",
         @"Second Sight",
         @"Secret Identity",
-        @"Secret Rendezvous",
         @"Secrets of the Golden City",
         @"Secrets of the Key",
         @"Secure the Scene",

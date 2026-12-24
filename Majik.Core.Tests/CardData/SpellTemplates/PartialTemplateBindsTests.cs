@@ -52,7 +52,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // The spell rows: Djeru's Renunciation, Downpour, Galestrike, Repel the Darkness and Terashi's Cry have one too (-5).
     // Plague Wind and Shatterstorm are read whole by the group removal families (-2).
     // The kicked spell row: nine kicker spells are definitions now (-9).
-    private const int UnimplementedCount = 2203;
+    // Secret Rendezvous has a generated definition (-1).
+    private const int UnimplementedCount = 2202;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
