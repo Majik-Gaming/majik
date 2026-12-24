@@ -9,7 +9,7 @@ internal sealed class YourCastRow : TriggerEventRow
 {
     internal override string Id => "your-cast";
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You };
 }

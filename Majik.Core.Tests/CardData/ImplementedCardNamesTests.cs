@@ -17,8 +17,8 @@ public class ImplementedCardNamesTests
     [Fact]
     public void All_IncludesFactoryBackedNames()
     {
-        ImplementedCardNames.All.Should().Contain("Lightning Bolt",
-            "LightningBoltFactory carries [CardName(\"Lightning Bolt\")]");
+        ImplementedCardNames.All.Should().Contain("Abrupt Decay",
+            "AbruptDecayFactory carries [CardName(\"Abrupt Decay\")]");
         ImplementedCardNames.All.Should().Contain("Path to Exile",
             "PathToExileFactory carries [CardName(\"Path to Exile\")]");
     }
@@ -34,7 +34,7 @@ public class ImplementedCardNamesTests
     public void Contains_FactoryBacked_True()
     {
         ImplementedCardNames.Contains("Forest").Should().BeTrue();
-        ImplementedCardNames.Contains("Lightning Bolt").Should().BeTrue();
+        ImplementedCardNames.Contains("Abrupt Decay").Should().BeTrue();
     }
 
     [Fact]

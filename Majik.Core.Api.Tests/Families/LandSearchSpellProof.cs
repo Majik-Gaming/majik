@@ -88,6 +88,7 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
         var others = game.Players.Where(p => p != you)
             .Select(p => (Player: p, Library: p.Zones.Library.GetCards().ToArray())).ToArray();
         var shuffled = game.Record<LibraryShuffledEvent>();
+        var revealed = game.Record<CardRevealedEvent>();
         var seen = game.Script(you).LibraryPicksSeen.Count;
         var picked = new List<ICard>();
         LandSearchActivationProof.TakeTheFirst(game, you, Count(reading), picked);
@@ -101,6 +102,9 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
 
         Judge(reading, you, library, [.. game.Script(you).LibraryPicksSeen.Skip(seen).Select(p => p.Candidates)], picked);
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
+        // "Reveal it, put it into your hand": to every player (CR 701.20a). A land put onto the battlefield is not revealed.
+        revealed.Select(r => r.Card).Should().Equal(reading.Parameters.Split(';')[0] == LandSearchSpellFamily.Hand ? picked : []);
+        revealed.Should().OnlyContain(r => r.Player == you && r.From == ZoneType.Library && r.Viewers == null);
         foreach (var other in others) other.Player.Zones.Library.GetCards().Should().Equal(other.Library);
     }
 

@@ -26,10 +26,13 @@ public class PriorityAfterCastTests
     public async Task TheNonActivePlayer_WhoCastsAnInstant_IsAskedNext_AndCanRespondToTheirOwnSpell()
     {
         var deck = Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Wastes")).ToList();
+        // Bob's Bolts are built the production way (shells in his deck, bound by the facade).
         var facade = GameFacade.Create("Alice", "Bob", deck,
-            deck.Select(_ => (ICard)new Land("Wastes")).ToList(), cardRepo: Repo);
+            deck.Select(_ => (ICard)new Land("Wastes"))
+                .Concat(Enumerable.Range(0, 2).Select(_ => (ICard)DeckCardShellBuilder.Build(Repo.GetByName("Lightning Bolt")!)))
+                .ToList(), cardRepo: Repo);
         var mountains = new List<Land>();
-        var bolts = new List<Instant>();
+        var bolts = facade.Bob.Zones.Library.GetCards().Where(c => c.Name == "Lightning Bolt").ToList();
         for (var i = 0; i < 2; i++)
         {
             var mountain = new Land("Mountain", supertypes: new[] { CardSupertype.Basic }, subtypes: new[] { CardSubtype.Mountain });
@@ -37,10 +40,7 @@ public class PriorityAfterCastTests
             OracleManaBinder.BindBasicLandMana(mountain, facade.Bob);
             facade.Place(facade.Bob, mountain, ZoneType.Battlefield);
             mountains.Add(mountain);
-            var bolt = new Instant("Lightning Bolt", "{R}");
-            bolt.SetOwner(facade.Bob); bolt.SetController(facade.Bob);
-            facade.Place(facade.Bob, bolt, ZoneType.Hand);
-            bolts.Add(bolt);
+            facade.Place(facade.Bob, bolts[i], ZoneType.Hand);
         }
 
         // Every priority prompt in order once Bob has cast: (Bob?, Bolts on the stack).

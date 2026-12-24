@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spawnwrithe	hash	2281d76513650c70	
+Spawnwrithe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elemental 2/2
+Spawnwrithe	1	family:combat-keyword(trample)	Trample
+Spawnwrithe	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a token that's a copy of ~.)	Whenever this creature deals combat damage to a player, create a token that's a copy of this creature.

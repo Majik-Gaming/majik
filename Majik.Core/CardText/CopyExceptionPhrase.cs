@@ -39,7 +39,7 @@ internal static partial class CopyExceptionPhrase
     internal static CopyExceptionsDef? Read(string words, string ownName)
     {
         var rest = Canonical(words);
-        var name = Take(ref rest, NameIs + ownName) ? ownName : null;
+        var name = ownName.Length > 0 && Take(ref rest, NameIs + ownName) ? ownName : null;
         var legendary = Take(ref rest, Legendary);
         (int, int)? size = null;
         Seq<CardType> types = default;
