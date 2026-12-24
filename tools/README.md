@@ -68,7 +68,7 @@ A change that makes cards playable is mostly red in tests that no changed path s
 guards and the family tests over the changed cards only, and the tests that name those cards, before the push. `covering-tests.sh` prints it whenever a card file changed.
 
 ```bash
-dotnet build Majik.sln        # once; the runs use --no-build
+dotnet build Majik.sln        # after the last change; the runs use --no-build
 tools/card-guards.sh          # the cards changed since the merge base of origin/main and HEAD
 tools/card-guards.sh <base>   # or against another base
 ```
@@ -82,9 +82,15 @@ tools/card-guards.sh <base>   # or against another base
   Also every test class of `Majik.Core.Tests` and `Majik.Core.Api.Tests` whose source names a changed card
   (`"Name"`) or a changed factory or definition class, unless it is a guard (a guard judges the whole pool).
 - **How:** the script writes the cards to a temporary file, names it in `MAJIK_GUARD_CARDS`, and runs the classes of
-  one test project at a time (through `test-slot.sh` on Windows; directly elsewhere, where there is no slot wrapper).
+  one test project at a time (through `test-slot.sh` on Windows; directly on other systems, where there is no slot wrapper).
+  In WSL it refuses: the test limit is the machine's and the wrapper does not run there, so use Git Bash.
   `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep`,
   `ExceptionInventory` and `FamilyLines.Cards()` then look at those cards alone. A family none of them uses plays its first card.
+- **It refuses an out-of-date build**, since `--no-build` would pass on the old assemblies. `Directory.Build.targets`
+  writes `<project>.build-inputs` beside each assembly after every successful build. A listed file that is newer than
+  that list or gone, a new C# or globbed data file that is not listed, and a project with no list or assembly, in the
+  test projects or in any project they reference, each stop the run before a test starts. A file that was only
+  rewritten is current again after a build. A new worktree, or one built before this check, needs one build.
 - **It fails** when no card file changed or names a card, when a name is not in the pool, when a `@cards` class is gone
   or a filter matches no test, when the list did not reach the test host, and when either project fails.
 - **CI never sets the variable** and runs every card; the filter and the script refuse to run there, and the filter
