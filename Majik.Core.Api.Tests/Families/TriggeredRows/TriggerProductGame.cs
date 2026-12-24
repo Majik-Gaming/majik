@@ -117,7 +117,7 @@ internal static class TriggerProductGame
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.SourceStartsIn);
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
         if (words.StartsWith(May, StringComparison.Ordinal))
-            for (var i = 0; i < 4; i++) game.Script(you).QueueYesNo(accepts);
+            for (var i = 0; i < 16; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;
         then.Arrange(game, you, source, head, words);
 

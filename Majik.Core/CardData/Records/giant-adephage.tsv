@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Adephage	hash	347ad19b873757fd	
+Giant Adephage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Insect 7/7
+Giant Adephage	1	family:combat-keyword(trample)	Trample
+Giant Adephage	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a token that's a copy of ~.)	Whenever this creature deals combat damage to a player, create a token that's a copy of this creature.
