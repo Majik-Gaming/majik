@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// which a mana-ability tap (CR 605.3 — never on the stack) does not run).
 /// The only way City of Brass taps itself is its own {T} mana ability, so
 /// the "deals 1 damage to you" rider is modelled the same way the merged
-/// <see cref="PainLandCycleFactory"/> models its pain: an
+/// the pain lands model their pain: an
 /// <c>additionalCostPayer = controller.LoseLife(1)</c> attached to each of
 /// the five WUBRG <see cref="ManaAbility"/> instances (the
 /// <see cref="ManaConfluenceFactory"/> any-colour fan-out). CR 120.3 —

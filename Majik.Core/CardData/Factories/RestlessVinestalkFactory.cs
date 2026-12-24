@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.Factories;
 /// <summary>
 /// Named-card factory for Restless Vinestalk (Wilds of Eldraine "Restless"
 /// creature-land cycle, G/U member — sibling of the Worldwake/BFZ/OGW
-/// manland cycle handled by <see cref="LumberingFallsFactory"/> /
+/// manland cycle handled by Lumbering Falls /
 /// <see cref="DenOfTheBugbearFactory"/>). Land.
 ///
 /// Oracle text (verified against Scryfall, WOE printing):
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Unconditional ETB-tapped (CR 614.1c)</b> — registered as an
 ///   <see cref="EntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/> (same shape as
-///   <see cref="LumberingFallsFactory"/>). On the production load path the
+///   Lumbering Falls). On the production load path the
 ///   <see cref="Majik.Core.CardData.EntersTappedBinder"/> applies it; this
 ///   factory builds the land without it when no bus is supplied (test
 ///   convenience).

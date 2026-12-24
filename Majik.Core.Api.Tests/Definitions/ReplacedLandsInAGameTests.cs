@@ -106,6 +106,20 @@ public sealed class ReplacedLandsInAGameTests
         "Battlefield Forge", "Caves of Koilos", "Llanowar Wastes", "Shivan Reef", "Yavimaya Coast",
     ];
 
+    // The lands that print one activated ability that is not mana: cycling, or becoming a creature.
+    private static readonly string[] WithAnActivation =
+    [
+        "Barren Moor", "Forgotten Cave", "Lonely Sandbar", "Secluded Steppe", "Tranquil Thicket",
+        "Canyon Slough", "Drifting Meadow", "Fetid Pools", "Scattered Groves", "Slippery Karst",
+        "Smoldering Crater", "Jetmir's Garden", "Savai Triome", "Desert of the Fervent",
+        "Desert of the Glorified", "Desert of the Indomitable", "Celestial Colonnade", "Hissing Quagmire",
+        "Lumbering Falls", "Needle Spires", "Shambling Vent", "Stirring Wildwood", "Restless Anchorage",
+    ];
+
+    // The lands that print a triggered ability; exalted is one (CR 702.83a).
+    private static readonly string[] WithATrigger =
+        ["Blossoming Sands", "Cathedral of War", "Khalni Garden", "Restless Anchorage"];
+
     private static ManaCost Produced(string symbol) => ManaCost.Parse(symbol);
 
     private static async Task<Permanent> PlayTheLand(TestGame game, string name)
@@ -140,6 +154,11 @@ public sealed class ReplacedLandsInAGameTests
         game.Services.Effects.Compute(land).Keywords.Contains("Indestructible")
             .Should().Be(name.EndsWith(" Bridge", StringComparison.Ordinal));
         land.IsTapped.Should().Be(tapped, "with no other land (CR 614.1c)");
+
+        land.Abilities.OfType<ActivatedAbility>().Count(a => a is not IManaAbility)
+            .Should().Be(WithAnActivation.Contains(name) ? 1 : 0, "it has no activation it does not print");
+        land.Abilities.OfType<TriggeredAbility>().Count()
+            .Should().Be(WithATrigger.Contains(name) ? 1 : 0, "it has no trigger it does not print");
 
         var symbols = mana.Split(' ');
         var abilities = land.Abilities.OfType<ManaAbility>().ToList();

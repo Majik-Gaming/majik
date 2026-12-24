@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// <para>
 /// The snow Vivid-style choose-a-colour tapland: the unconditional
-/// enters-tapped half of <see cref="CinderBarrensFactory"/> combined with the
+/// enters-tapped half of Cinder Barrens combined with the
 /// "as this enters, choose a color" up-front-resolution posture of
 /// <see cref="TempleOfTheDragonQueenFactory"/> (CR 614.12 / 614.10). The Snow
 /// supertype + bare Land shell are declared in

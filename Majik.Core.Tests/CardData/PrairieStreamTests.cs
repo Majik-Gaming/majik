@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="PrairieStreamFactory"/> — Battle for Zendikar
+/// Unit tests for Prairie Stream — Battle for Zendikar
 /// W/U "battle land" (a.k.a. tango land).
 ///
 /// Oracle (Scryfall, verified):
