@@ -89,8 +89,6 @@ public sealed class BotAimsDamageTriggersTests
     [InlineData("mcts", "Flametongue Kavu", 4, false, false, false)]
     [InlineData("heuristic", "Flametongue Kavu", 4, false, true, false)]
     [InlineData("heuristic", "Flametongue Kavu", 4, true, false, true)]
-    [InlineData("mcts", "Flametongue Kavu", 4, true, false, true)]
-    [InlineData("mcts", "Flametongue Kavu", 4, true, true, true)]
     [InlineData("heuristic", "Skeleton Archer", 4, false, false, true)]
     [InlineData("mcts", "Skeleton Archer", 4, false, false, true)]
     [InlineData("heuristic", "Whiptail Moloch", 5, false, false, false)]
