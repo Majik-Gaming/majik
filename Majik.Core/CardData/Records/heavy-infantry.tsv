@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heavy Infantry	hash	d0871c8fe95b3a66	
+Heavy Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 3/4
+Heavy Infantry	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls.)	When this creature enters, tap target creature an opponent controls.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Snarecaster	hash	ddf63d104d822545	
+Leonin Snarecaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Soldier 2/1
+Leonin Snarecaster	1	family:triggered(watched-event;When ~ enters^ you may tap target creature.)	When this creature enters, you may tap target creature.

@@ -10,6 +10,9 @@
 # solution. An unchanged project that depends on a changed one is left to CI.
 set -euo pipefail
 
+# Each build takes a build slot; the wrapper beside this script, not the checked tree's.
+slot=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-slot.sh
+
 cd "$(git rev-parse --show-toplevel)"
 base=${1:-origin/main}
 merge_base=$(git merge-base "$base" HEAD) || {
@@ -49,7 +52,7 @@ while IFS= read -r path; do
     esac
 done <<<"$changed"
 
-build=(dotnet build --nologo -v quiet)
+build=("$slot" -- dotnet build --nologo -v quiet)
 
 if [[ -n $whole ]]; then
     solution=(*.sln)

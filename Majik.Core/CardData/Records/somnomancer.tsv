@@ -1,0 +1,4 @@
+card	line	proved by	text
+Somnomancer	hash	075b8c3cb6a146a6	
+Somnomancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/U} Creature — Kithkin Wizard 2/1
+Somnomancer	1	family:triggered(watched-event;When ~ enters^ you may tap target creature.)	When this creature enters, you may tap target creature.

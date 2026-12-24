@@ -6,6 +6,8 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# The full check builds through the slot wrapper: its own slot folder, not the machine's.
+export MAJIK_TEST_SLOT_DIR="$(cygpath -w "$work/slots" 2>/dev/null || echo "$work/slots")"
 
 # Every case starts as a local machine, whatever runs this.
 unset GITHUB_ACTIONS ContinuousIntegrationBuild MajikFullBuild BannedApiReport EntryBaselineReport

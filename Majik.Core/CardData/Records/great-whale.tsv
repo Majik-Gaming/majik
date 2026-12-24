@@ -1,0 +1,4 @@
+card	line	proved by	text
+Great Whale	hash	00fa1108d5ed7e2f	
+Great Whale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Whale 5/5
+Great Whale	1	family:triggered(watched-event;When ~ enters^ untap up to seven lands.)	When this creature enters, untap up to seven lands.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Filigree Sages	hash	b06c43058cfef3ef	
+Filigree Sages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact Creature — Vedalken Wizard 2/3
+Filigree Sages	1	family:simple-activation(untap-target;{2}{U}: Untap target artifact.)	{2}{U}: Untap target artifact.

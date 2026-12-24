@@ -44,7 +44,10 @@ internal static class EmptySpellRule
         TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
-        if (ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional) is not { } definition) return false;
+        var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
+        if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
+        if (announced is not { } definition) return false;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
         // permanents against it; a free cast has its X already.
         if (definition.HasVariableX && definition.Effect?.DescribeXGroup() is { } group)
@@ -134,11 +137,11 @@ internal static class EmptySpellRule
 
     /// <summary>Whether a spell cast by <paramref name="self"/> might trigger something of theirs.
     /// Which spells it wants is code that can't be asked ahead of the cast, so any counts.</summary>
-    private static bool HasCastTrigger(Player self) =>
+    internal static bool HasCastTrigger(Player self) =>
         self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(OnACast))
         || self.Emblems.Any(e => e.Abilities.Any(OnACast));
 
-    private static bool OnACast(IAbility ability) =>
+    internal static bool OnACast(IAbility ability) =>
         ability is ITriggeredAbility { Condition.EventType: var type } && type == typeof(SpellCastEvent);
 
     private readonly record struct SpellImpact(GameContext Ctx, Player Self, ICard Card,

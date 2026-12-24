@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -17,6 +18,10 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Then.Links;
 
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
+
+        // What the top card is can't be known (CR 401.2): the most it can take.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
 
         internal override async ValueTask Resolve(EffectContext context)
         {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galvanic Key	hash	f4ae1f9dd1345878	
+Galvanic Key	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Galvanic Key	1	family:flash(this)	Flash
+Galvanic Key	2	family:simple-activation(untap-target;{3}%2C {T}: Untap target artifact.)	{3}, {T}: Untap target artifact.

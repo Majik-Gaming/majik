@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
@@ -18,6 +19,9 @@ public abstract partial record EffectDef
         }
 
         public Draw Then { get; }
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 

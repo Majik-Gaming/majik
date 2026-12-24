@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merfolk Seastalkers	hash	2569aac9ad5fa41a	
+Merfolk Seastalkers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Scout 2/3
+Merfolk Seastalkers	1	family:landwalk(islandwalk)	Islandwalk
+Merfolk Seastalkers	2	family:simple-activation(tap-target;{2}{U}: Tap target creature without flying.)	{2}{U}: Tap target creature without flying.

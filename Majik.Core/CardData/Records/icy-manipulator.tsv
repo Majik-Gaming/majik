@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icy Manipulator	hash	cda734ac8be2abfb	
+Icy Manipulator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Icy Manipulator	1	family:simple-activation(tap-target;{1}%2C {T}: Tap target artifact%2C creature%2C or land.)	{1}, {T}: Tap target artifact, creature, or land.

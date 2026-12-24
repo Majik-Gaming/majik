@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blossom Dryad	hash	38c9f6b056f49621	
+Blossom Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dryad 2/2
+Blossom Dryad	1	family:simple-activation(untap-target;{T}: Untap target land.)	{T}: Untap target land.

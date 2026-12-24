@@ -71,7 +71,7 @@ fi
 
 cd "$root"
 # The catalog reads the records embedded in Majik.Core: build first.
-dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly >&2
+tools/test-slot.sh -- dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly >&2
 slot=(tools/test-slot.sh --)
 [[ -z ${CI:-} ]] || slot=()
 test_args=(dotnet test Majik.Core.Api.Tests --no-build --blame-hang-timeout 5m --nologo -v q)

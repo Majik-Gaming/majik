@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captivating Unicorn	hash	7a94baa6c3bb7e67	
+Captivating Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Unicorn 4/4
+Captivating Unicorn	1	family:triggered(watched-event;Constellation — Whenever an enchantment you control enters^ tap target creature an opponent controls.)	Constellation — Whenever an enchantment you control enters, tap target creature an opponent controls.

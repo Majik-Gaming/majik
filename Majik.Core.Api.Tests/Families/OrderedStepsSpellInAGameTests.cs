@@ -42,14 +42,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Big Score", "Cruel Truths", "Deadly Dispute", "Deduce",
             "Deliberate", "Demon's Due", "Diresight", "Dreams of Laguna", "Fallaji Excavation", "Faithful Mending", "Faithless Salvaging",
-            "Foresee", "Funeral Rites", "Glimmerburst", "Imperial Oath", "Introduction to Prophecy", "Night's Whisper",
-            "Pirate's Prize", "Pointed Discussion", "Preordain", "Read the Bones", "Rise of Eagles", "Rise of the Ants", "Risky Research",
+            "Foresee", "Frantic Search", "Funeral Rites", "Glimmerburst", "Imperial Oath", "Introduction to Prophecy", "Night's Whisper",
+            "Pirate's Prize", "Pointed Discussion", "Pore Over the Pages", "Preordain", "Read the Bones", "Rise of Eagles", "Rise of the Ants", "Risky Research",
             "Romantic Rendezvous", "Sami's Curiosity", "Scour All Possibilities", "Seize the Spoils", "Serum Visions", "Soul Feast",
             "Sovereign's Bite", "Spectral Reserves", "Stern Lesson", "Succumb to Temptation", "Tamiyo's Epiphany",
             "Tendrils of Agony", "Unexpected Windfall", "Vampire's Kiss", "Voyage Home"]);
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$"
-        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$"
+        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<u>untap) up to (?<un>two|three) lands$"
         + @"|^create (?<q>a|two|three) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
@@ -76,6 +76,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.AddRange(Enumerable.Repeat($"{Group("k")} {caster.Name}", Count(Group("x"))));
             else if (Group("k") is "scry" or "surveil")
                 events.Add($"{Group("k")} {caster.Name} {Count(Group("x"))}");
+            else if (clause.Groups["u"].Success)
+                events.AddRange(Enumerable.Repeat($"untap {caster.Name}", Count(Group("un"))));
             else if (clause.Groups["i"].Success)
                 events.Add($"token {caster.Name} clue");
             else if (clause.Groups["q"].Success)
@@ -124,6 +126,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 using var game = NewGame(seats);
                 var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
+                if (line.Contains("ntap up to", StringComparison.Ordinal)) TappedLands.Put(game, game.Alice, TappedLands.Count(line));
                 KeepSurveilledCards(game, line);
                 if (line.Contains("arget ")) game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
@@ -325,6 +328,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => events.Add($"draw {e.Player.Name}"));
         game.Services.EventBus.Subscribe<LifeChangedEvent>(e => events.Add($"life {e.Player.Name} {e.NewLife - e.PreviousLife:+0;-0}"));
         game.Services.EventBus.Subscribe<DiscardedEvent>(e => events.Add($"discard {e.Player.Name}"));
+        game.Services.EventBus.Subscribe<PermanentUntappedEvent>(e => events.Add($"untap {e.Permanent.Controller!.Name}"));
         game.Services.EventBus.Subscribe<KeywordActionEvent>(e =>
         {
             // Investigating is shown by the Clue it makes.
@@ -347,6 +351,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
         // A card to discard and an artifact to sacrifice, for a printed cost or instruction that needs one.
         game.Place(game.Alice, "Plains", ZoneType.Hand);
         game.Place(game.Alice, "Ornithopter");
+        // CR 701.26b: more tapped lands than the words take, to choose from as the spell resolves.
+        if (Family.LinesOf(name)[0].Text is var text && text.Contains("ntap up to", StringComparison.Ordinal))
+            TappedLands.Put(game, game.Alice, TappedLands.Count(text));
         game.AddMana(game.Alice, Mana);
         KeepSurveilledCards(game, Family.LinesOf(name)[0].Text);
         if (target is not null) game.Script(game.Alice).QueueTargets([target]);

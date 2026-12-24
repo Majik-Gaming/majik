@@ -61,6 +61,9 @@ public abstract partial record EffectDef
 
         internal override bool ContainsModalChoice => Branches.Any(step => step.ContainsModalChoice);
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Branches.Max(step => step.CardsTakenFromLibrary(probe, player));
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             var then = Then.SourceIn(writer);

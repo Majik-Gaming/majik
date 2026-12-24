@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vexing Drone	hash	836000a49ca3a684	
+Vexing Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Borg 2/2
+Vexing Drone	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls.)	When this creature enters, tap target creature an opponent controls.

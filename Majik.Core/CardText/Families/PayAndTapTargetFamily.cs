@@ -23,6 +23,10 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWrite
         Info = Info with { Item = "Majik-Gaming/majik#5908", Form = ProofForm.Scenarios };
     }
 
+    /// <summary>Whether the line is this family's.</summary>
+    internal static bool Claims(string line) =>
+        line.EndsWith(Wording, StringComparison.Ordinal) && IsManaCost(line[..^Wording.Length]);
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (!text.EndsWith(Wording, StringComparison.Ordinal)) return null;

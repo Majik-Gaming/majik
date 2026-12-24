@@ -104,7 +104,7 @@ public sealed class SpellInstructionRowTests
     [InlineData("Tap target creature and put a stun counter on it.")]
     [InlineData("Tap X target creatures.")]
     [InlineData("Tap all creatures.")]
-    [InlineData("Untap target creature.")]
+    [InlineData("Untap target creature. It gains haste until end of turn.")]
     [InlineData("Prevent all combat damage that would be dealt to you this turn.")]
     [InlineData("Prevent all damage that would be dealt this turn.")]
     [InlineData("Regenerate target creature. You gain 3 life.")]

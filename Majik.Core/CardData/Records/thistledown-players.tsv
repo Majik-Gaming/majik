@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thistledown Players	hash	490bfd4f4b71f982	
+Thistledown Players	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Mouse Bard 3/3
+Thistledown Players	1	family:triggered(watched-event;Whenever ~ attacks^ untap target nonland permanent.)	Whenever this creature attacks, untap target nonland permanent.

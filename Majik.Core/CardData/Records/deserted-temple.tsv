@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deserted Temple	hash	1475a24a8a51e95f	
+Deserted Temple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Deserted Temple	1	family:tap-for-mana(C)	{T}: Add {C}.
+Deserted Temple	2	family:simple-activation(untap-target;{1}%2C {T}: Untap target land.)	{1}, {T}: Untap target land.
