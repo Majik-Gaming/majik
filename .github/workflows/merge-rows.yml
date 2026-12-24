@@ -7,7 +7,9 @@ name: Merge generated tables into pull requests
 # (tools/pr-refresh.sh --rows-only). It never force-pushes, never touches a pull
 # request with any other conflict, and never checks one out: the script, the merge
 # driver and the attributes are main's, so no pull-request code runs beside the
-# token. It leaves a draft to the watcher (tools/pr-shepherd.sh, #6178: it merges
+# token. It runs no generator, so it also leaves a pull request where it and main
+# both changed the catalog facts of one family (a count both raised to the same
+# value would merge clean and wrong). It leaves a draft to the watcher (tools/pr-shepherd.sh, #6178: it merges
 # main into a draft that has been quiet, and only onto the head it read) and a
 # pull request with the label hold to its holder:
 # tools/merge-rows-branches.py is the list.
