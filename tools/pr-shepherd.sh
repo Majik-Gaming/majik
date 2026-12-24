@@ -268,7 +268,22 @@
 #                            once the loop has seen that for 2 hours), or needs a
 #                            person; and "cleared" once it succeeds. From its local
 #                            health file
+#   SCHEDULED-RED <workflow> <run url>[ (...)]
+#                            the latest completed scheduled run of a workflow on main
+#                            failed; said once, also across restarts (not again while it
+#                            stays red). "(GitHub could not be read: re-run it, no item)"
+#                            when that is all that failed it, "(log not read)" when the
+#                            run's log could not be read
+#   SCHEDULED-OK <workflow> <run url>
+#                            a newer scheduled run, or one started by hand on main,
+#                            passed; once
 #   STOPPED (exit <n>)       the loop ended
+# The scheduled workflows are those of .github/workflows beside this script whose "on:"
+# holds "schedule". A loop (not --once, not --dry-run) on the default repository reads
+# for all of them with at most one REST call in 15 minutes (tools/pr-shepherd-scheduled.py:
+# the scheduled runs; the runs started by hand, while something is red; the log of a run
+# that just went red), so a red is said up to 45 minutes after it is first read. The
+# record is DIR/scheduled.json.
 # A loop on the default repository, on a machine with the private deck fixtures
 # (MAJIK_COMMANDER_FIXTURES, default ~/.majik/commander-fixtures), also starts
 # status-page/refresh-commander.mjs --after-merge when the head of main it reads has
@@ -328,7 +343,7 @@
 # (the marker of a running refresh), drafting/ (one marker for each draft preparation
 # that runs: job, head, branch, main, start, child pid), jobs/ (their folders, for
 # pr-refresh.sh), pruning (of a running prune), owed/ (writes a refusal left half
-# done) and logs/ (with rate-limit.log).
+# done), scheduled.json (the scheduled workflows) and logs/ (with rate-limit.log).
 #
 # It never merges around the queue, closes or force-pushes a pull request, and never enqueues one
 # that has no recorded approval of its current head (above); only pr-refresh.sh
@@ -352,8 +367,8 @@
 # try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
-# SHEPHERD_SLEEP and SHEPHERD_ROUTES stand in for the clock, the state file,
-# pr-refresh.sh, sleep and the routes).
+# SHEPHERD_SLEEP, SHEPHERD_ROUTES and SHEPHERD_WORKFLOWS stand in for the clock, the
+# state file, pr-refresh.sh, sleep, the routes and the workflows' folder).
 set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -400,6 +415,8 @@ CI_JOBS='script-suites|core-tests|api-tests|bot-server-gate|build-test'
 REFRESH=${SHEPHERD_REFRESH:-$SCRIPT_DIR/pr-refresh.sh}
 ROUTES=${SHEPHERD_ROUTES:-$SCRIPT_DIR/review-routes.txt}
 SLEEP=${SHEPHERD_SLEEP:-sleep}
+WORKFLOWS=${SHEPHERD_WORKFLOWS:-$SCRIPT_DIR/../.github/workflows}
+SCHEDULED=$SCRIPT_DIR/pr-shepherd-scheduled.py
 
 # Hold the operating system lock until the caller closes the pipe or the
 # command exits. Git Bash uses native Windows Python.
@@ -610,6 +627,37 @@ check_commander() {
         emit COMMANDER-REFRESH "$text" || return 0
         state_put "commander:$is"
     fi
+}
+
+# ---- the scheduled workflows of main --------------------------------------------
+
+# check_scheduled — the one read that is due (the helper says which), its events, and
+# the record. Returns 4 when GitHub refused it.
+check_scheduled() {
+    [[ $MODE == loop && $DRY_RUN == 0 && $REPO == "$DEFAULT_REPO" ]] || return 0
+    local record=$DIR/scheduled.json what kind id workflow='' path answer=$JSON failed=0 lines line
+    what=$("$PYTHON" -I "$SCHEDULED" plan "$record" "$(now)" "$WORKFLOWS") || return 0
+    read -r kind id workflow <<<"${what%$'\r'}"
+    case $kind in
+        list) path="actions/runs?branch=main&event=$id&status=completed&per_page=100" kind=$id workflow='' ;;
+        logs) path="actions/runs/$id/logs" ;;
+        *) return 0 ;;
+    esac
+    gh api -X GET -i "repos/$REPO/$path" </dev/null >"$JSON" 2>"$ERR" || failed=1
+    if refused scheduled core "$failed" "$ERR" "$JSON"; then return 4; fi
+    if ((failed)); then
+        say "could not read the scheduled runs: $(clip "$(head -c 300 "$ERR" | tr '\n' ' ')")"
+        answer=-
+    fi
+    lines=$("$PYTHON" -I "$SCHEDULED" apply "$record" "$record.next" "$WORKFLOWS" "$REPO" "$kind" "$answer" ${workflow:+"$workflow"}) || return 0
+    while IFS= read -r line; do
+        line=${line%$'\r'}
+        case $line in
+            SCHEDULED-*) emit "$line" || return 0 ;;   # not recorded: said again
+            UNREAD) event_hourly scheduled ERROR "could not read the scheduled runs of main; still trying" ;;
+        esac
+    done <<<"$lines"
+    mv -f "$record.next" "$record"
 }
 
 # ---- the state file: "<key> <epoch>" per line ---------------------------------
@@ -3387,6 +3435,10 @@ main() {
         ((STOP == 0)) || break
         if ((code == 0)); then
             pass
+            code=$?
+        fi
+        if ((code == 0 && STOP == 0)); then
+            check_scheduled
             code=$?
         fi
         # Reads may work while every attempt to write is refused.

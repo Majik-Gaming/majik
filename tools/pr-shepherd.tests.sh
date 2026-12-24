@@ -36,6 +36,8 @@ cat >"$T/bin/gh" <<'EOF'
 # from $FAKE_GH/lookup.json, or the n-th of $FAKE_GH/lookup-seq/<n>, the same way;
 # with $FAKE_GH/lookup-exit it also fails with that status, as gh does when the
 # answer holds errors beside its data.
+# A listing of main's runs is answered from $FAKE_GH/get/runs-<event>, and a run's log
+# archive from $FAKE_GH/get/<run id>-logs.
 # A graphql answer file may have a sidecar: <file>.err is printed to stderr and
 # <file>.exit is the status, as gh does when a refused response is printed with -i
 # (headers, then the body). A write may be refused $FAKE_GH/limit-times times
@@ -77,7 +79,10 @@ case "$1 $2" in
             [[ $path != --allow-escape-sequences ]] || { path=$1; shift; }
             id=${path%/*} kind=${path##*/}
             echo "$method $path" >>"$FAKE_GH/calls"
-            if [[ -f $FAKE_GH/get/${id##*/}-${kind%%\?*} ]]; then cat "$FAKE_GH/get/${id##*/}-${kind%%\?*}"; exit 0; fi
+            [[ $path != *'/actions/runs?branch=main&event='* ]] || id=runs kind=${path#*event=}
+            kind=${kind%%\?*} kind=${kind%%&*}
+            if [[ -f $FAKE_GH/get/${id##*/}-$kind.err ]]; then cat "$FAKE_GH/get/${id##*/}-$kind.err" >&2; exit 1; fi
+            if [[ -f $FAKE_GH/get/${id##*/}-$kind ]]; then cat "$FAKE_GH/get/${id##*/}-$kind"; exit 0; fi
             echo 'HTTP 502: bad gateway' >&2
             exit 1
         fi
@@ -206,6 +211,7 @@ export SHEPHERD_REFRESH=$T/bin/pr-refresh SHEPHERD_SLEEP=$T/bin/sleepstub SHEPHE
 export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
 export SHEPHERD_DIR=$T/dir
 export MAJIK_COMMANDER_STATE=$T/commander # never this machine's own refresh
+export SHEPHERD_WORKFLOWS=$T/workflows    # empty but in the cases of the scheduled runs
 # No fixtures, so no refresh is started but by the cases that make the folder; and never the real script.
 export MAJIK_COMMANDER_FIXTURES=$T/fixtures SHEPHERD_COMMANDER=$T/bin/commander
 NOW=1800000000
@@ -5278,6 +5284,174 @@ shep --once --dry-run
 check "a dry run says it would enqueue again, and why" has "would run gh pr merge 340 -R Majik-Gaming/majik --squash --auto --match-head-commit $(sha_of 340) and remove the label hold again: run 700"
 check "a dry run merges nothing" no_merge
 check "a dry run records nothing" test ! -e "$T/state"
+NOW=1800000000
+
+# ---- red scheduled runs on main ---------------------------------------------------
+
+# workflow <file> <line of "on:">... — a workflow file
+workflow() {
+    local file=$SHEPHERD_WORKFLOWS/$1
+    shift
+    { echo 'name: w'; echo 'on:'; printf '%s\n' "$@"; echo 'jobs: {}'; } >"$file"
+}
+# runs <event> [<id> <workflow> <conclusion> <minute>]... — the listing of that event
+runs() {
+    local event=$1 list=''
+    shift
+    while (($#)); do
+        list+="${list:+,}{\"id\":$1,\"path\":\".github/workflows/$2\",\"head_branch\":\"main\",\"event\":\"$event\",\"status\":\"completed\",\"conclusion\":\"$3\",\"created_at\":\"$(printf '2026-12-23T10:%02d:00Z' "$4")\",\"html_url\":\"https://github.com/Majik-Gaming/majik/actions/runs/$1\"}"
+        shift 4
+    done
+    mkdir -p "$FAKE_GH/get"
+    echo "{\"workflow_runs\":[$list]}" >"$FAKE_GH/get/runs-$event"
+}
+# run_log <id> <line>... — the log archive of a run: one job
+run_log() {
+    local id=$1
+    shift
+    printf '%s\n' "$@" | "$PY" -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("0_job.txt", sys.stdin.read())
+    z.writestr("job/1_step.txt", "")' "$FAKE_GH/get/$id-logs"
+}
+# due [<passes>] — a loop started again a quarter of an hour later
+due() { NOW=$((NOW + 900)); loop "${1:-1}"; }
+reads() { count_calls "GET repos/Majik-Gaming/majik/actions/"; }
+url() { echo "https://github.com/Majik-Gaming/majik/actions/runs/$1"; }
+scheduled_world() {
+    fresh
+    rm -rf "$SHEPHERD_WORKFLOWS"
+    mkdir -p "$SHEPHERD_WORKFLOWS"
+    workflow nightly.yml '  schedule:' "    - cron: '1 2 * * *'" '  workflow_dispatch:'
+    workflow weekly.yml '  workflow_dispatch:' '  # a comment' '  schedule:' "    - cron: '1 2 * * 0'"
+    workflow push.yml '  push:' '    paths: [schedule.txt]'
+    world '[]'
+    NOW=1800000000
+}
+
+# Every workflow of this repository with a cron line is one the watcher covers.
+all_covered() {
+    "$PY" -I -c 'import importlib.util as u, pathlib, sys
+spec = u.spec_from_file_location("s", sys.argv[1]); m = u.module_from_spec(spec); spec.loader.exec_module(m)
+crons = {p.name for p in pathlib.Path(sys.argv[2]).glob("*.y*ml") if "- cron:" in p.read_text(encoding="utf-8")}
+sys.exit(0 if crons and m.scheduled_workflows(sys.argv[2]) == crons else 1)' "$here/pr-shepherd-scheduled.py" "$repo/.github/workflows"
+}
+check "every workflow of the repository with a cron line is covered" all_covered
+
+# Red once, still red, then recovered by a run started by hand.
+scheduled_world
+runs schedule 11 nightly.yml failure 1 12 push.yml failure 1
+runs workflow_dispatch
+run_log 11 'building' '##[error]Process completed with exit code 1.'
+loop 3
+check "one read in a quarter of an hour, however many passes" test "$(reads)" == 1
+check "and nothing is said before the runs started by hand are read" events_are ''
+due
+check "the runs started by hand are read next" called 'event=workflow_dispatch&status=completed'
+due
+check "then the log of the run, and the red is said" events_are "SCHEDULED-RED nightly.yml $(url 11)"
+check "one read each time" test "$(reads)" == 3
+runs schedule 13 nightly.yml failure 2 11 nightly.yml failure 1
+due
+due
+due
+check "still red, also after restarts and a newer red run: not said again" events_are "SCHEDULED-RED nightly.yml $(url 11)"
+runs workflow_dispatch 14 nightly.yml success 3
+due
+due
+check "a run started by hand that passed is a recovery" events_are "SCHEDULED-RED nightly.yml $(url 11)|SCHEDULED-OK nightly.yml $(url 14)"
+due
+due
+check "said once" test "$(event_count SCHEDULED)" == 2
+runs schedule 15 nightly.yml failure 4
+run_log 15 '##[error]Process completed with exit code 1.'
+due
+due
+due
+check "a newer scheduled failure is a new red" test "$(event_count "SCHEDULED-RED nightly.yml $(url 15)")" == 1
+runs schedule 16 nightly.yml success 5
+due
+due
+check "and a newer scheduled success recovers it" test "$(event_count "SCHEDULED-OK nightly.yml $(url 16)")" == 1
+
+# Already made good by hand before the watcher first saw it: nothing to say.
+scheduled_world
+runs schedule 21 weekly.yml failure 1 20 nightly.yml cancelled 2
+runs workflow_dispatch 22 weekly.yml success 3
+loop 1
+due
+due
+check "an old red run that was run again by hand is not said" events_are ''
+check "and its log is not read" uncalled '/logs'
+
+# A scheduled workflow with no run yet, and a cancelled run, are not red.
+scheduled_world
+runs schedule 31 nightly.yml cancelled 1
+loop 1
+due
+check "no run yet and a cancelled run are not red" test "$(event_count SCHEDULED)$(count_calls 'event=workflow_dispatch')" == 00
+
+# GitHub could not be read: said as such, and said again only if it then fails for real.
+scheduled_world
+runs schedule 41 nightly.yml failure 1
+runs workflow_dispatch
+run_log 41 'gh: HTTP 502: Bad Gateway (https://api.github.com/x)' '##[error]Process completed with exit code 1.'
+loop 1
+due
+due
+check "a failure to read GitHub is named" events_are "SCHEDULED-RED nightly.yml $(url 41) (GitHub could not be read: re-run it, no item)"
+runs schedule 42 nightly.yml failure 2
+run_log 42 "  UNREADABLE signature x (#1): could not read the item's state from GitHub (502); re-run the job" 'STALE (a listed one) means' '##[error]Process completed with exit code 1.'
+due
+due
+due
+check "the gate's unreadable entries alone are the same" test "$(event_count SCHEDULED)" == 1
+runs schedule 43 nightly.yml failure 3
+run_log 43 "UNREADABLE signature x (#1): could not read the item's state from GitHub (502)" 'NEW signature y' '##[error]Process completed with exit code 1.'
+due
+due
+due
+check "then a real failure is said" test "$(event_count "SCHEDULED-RED nightly.yml $(url 43)")" == 1
+check "without the note" lacks "$(url 43) ("
+
+# A log that cannot be read does not hold the red back.
+scheduled_world
+runs schedule 51 nightly.yml failure 1
+runs workflow_dispatch
+loop 1
+due
+due
+check "a red whose log cannot be read is said" events_are "SCHEDULED-RED nightly.yml $(url 51) (log not read)"
+
+# GitHub refuses: the loop pauses, then goes on where it was.
+scheduled_world
+runs schedule 61 nightly.yml failure 1
+echo 'HTTP 429: secondary rate limit' >"$FAKE_GH/get/runs-schedule.err"
+loop 2
+check "a refused read pauses the watcher" test "$(event_count PAUSED) $(event_count SCHEDULED)" == "1 0"
+check "and is not made again within a quarter of an hour" test "$(reads)" == 1
+rm "$FAKE_GH/get/runs-schedule.err"
+runs workflow_dispatch
+run_log 61 '##[error]Process completed with exit code 1.'
+due
+due
+due
+check "after it the red is said" test "$(event_count "SCHEDULED-RED nightly.yml")" == 1
+
+# Reads that keep failing are reported.
+scheduled_world
+loop 1
+due
+due
+check "three reads that fail are an ERROR" test "$(event_count 'ERROR could not read the scheduled runs')" == 1
+
+# --once and a dry loop read nothing.
+scheduled_world
+runs schedule 71 nightly.yml failure 1
+shep --once
+loop 1 --dry-run
+check "--once and a dry run read no scheduled runs" uncalled "/actions/"
+rm -rf "$SHEPHERD_WORKFLOWS"
 NOW=1800000000
 
 if ((failures)); then

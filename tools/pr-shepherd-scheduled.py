@@ -1,0 +1,213 @@
+"""The scheduled workflows of main, for tools/pr-shepherd.sh (which makes the GitHub calls).
+
+plan <state> <now> <workflow dir>
+    Prints the one read that is due, if any: "list schedule", "list workflow_dispatch" or
+    "logs <run id> <workflow>". At most one in DUE seconds.
+apply <state> <new state> <workflow dir> <repo> <what> <answer file or -> [<workflow>]
+    Takes the answer of that read ("-": it failed) and prints one event a line:
+    "SCHEDULED-RED <workflow> <run url>[ (...)]" and "SCHEDULED-OK <workflow> <run url>".
+
+A workflow is red when its latest completed scheduled run on main failed and no newer run
+started by hand on main passed. Before a red is said, a listing of the runs started by hand
+is read (so one already made good is not said), then the run's log (so a failure to read
+GitHub is named as that). Each red is said once, also across restarts.
+"""
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+DUE = 900
+FAILED = ('failure', 'timed_out', 'startup_failure')
+
+# The gate's own words for an allow-list item it could not read (GateAllowListPolicy), and
+# what any entry it could read and failed on starts with.
+UNREADABLE = "could not read the item's state from GitHub"
+OTHER_FAULT = re.compile(r'\b(NEW|STALE) (?!\()')
+# What git, gh and curl print when GitHub does not answer. Looked for only just before the
+# step's error, so that an answer that was retried earlier does not count.
+NO_ANSWER = re.compile(r'HTTP (?:429|50[0-4])|API rate limit exceeded|secondary rate limit|'
+                       r'error connecting to api\.github\.com|'
+                       r'Could not resolve host: (?:api\.)?github\.com|returned error: (?:429|50[0-4])')
+
+
+def read_state(path):
+    state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0,
+             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {}}
+    try:
+        with open(path, encoding='utf-8') as f:
+            state.update(json.load(f))
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, TypeError):
+        print('pr-shepherd: the record of the scheduled runs is unreadable; starting it again', file=sys.stderr)
+    return state
+
+
+def write_state(path, state):
+    temp = Path(str(path) + '.tmp')
+    temp.write_text(json.dumps(state), encoding='utf-8')
+    temp.replace(path)
+
+
+def scheduled_workflows(folder):
+    """The file names of the workflows whose "on:" holds "schedule"."""
+    found = set()
+    for path in Path(folder).glob('*.y*ml'):
+        if not re.fullmatch(r'[A-Za-z0-9._-]+', path.name):
+            continue
+        inside, indent = False, None
+        for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+            if not line.strip() or line.lstrip().startswith('#'):
+                continue
+            depth = len(line) - len(line.lstrip())
+            if depth == 0:
+                inside, indent = bool(re.match(r'["\']?on["\']?:\s*(#.*)?$', line)), None
+            elif inside:
+                indent = indent or depth
+                if depth == indent and re.match(r'\s*schedule:', line):
+                    found.add(path.name)
+    return found
+
+
+def latest(state, workflow):
+    """The newest scheduled run, or a newer passing run made by hand; else None."""
+    run = state['scheduled'].get(workflow)
+    hand = state['green'].get(workflow)
+    if run and hand and hand['created'] > run['created']:
+        return hand
+    return run
+
+
+def is_red(state, workflow):
+    run = latest(state, workflow)
+    return bool(run) and run['conclusion'] in FAILED
+
+
+def candidates(state, workflows):
+    """Red workflows that have not been said (or were said as unreadable and failed again)."""
+    found = []
+    for workflow in sorted(workflows):
+        if not is_red(state, workflow):
+            continue
+        said = state['reported'].get(workflow)
+        if said is None or (said['cause'] == 'unreadable' and said['id'] != latest(state, workflow)['id']):
+            found.append(workflow)
+    return found
+
+
+def plan(state_path, now, folder):
+    state = read_state(state_path)
+    now = int(now)
+    workflows = scheduled_workflows(folder)
+    if not workflows or 0 <= now - state['last_call'] < DUE:
+        return
+    waiting = candidates(state, workflows)
+    confirmed = [w for w in waiting if w in state['new'] and state['dispatch_at'] > state['new'][w]['at']]
+    if confirmed:
+        run = state['scheduled'][confirmed[0]]
+        what = 'logs %d %s' % (run['id'], confirmed[0])
+    elif waiting or (state['last_list'] == 'schedule'
+                     and any(is_red(state, w) for w in workflows if w in state['reported'])):
+        what = 'list workflow_dispatch'
+    else:
+        what = 'list schedule'
+    # Before the read: one that is refused or killed is not made again at once.
+    state['last_call'] = now
+    write_state(state_path, state)
+    print(what)
+
+
+def runs_of(answer, repo, event):
+    """(workflow, run) of the completed runs of main in a listing, checked."""
+    with open(answer, encoding='utf-8') as f:
+        runs = json.load(f)['workflow_runs']
+    url = re.compile(r'https://github\.com/%s/actions/runs/[0-9]+' % re.escape(repo))
+    for run in runs:
+        workflow = str(run.get('path', '')).split('@')[0].rpartition('/')[2]
+        if (run.get('head_branch') != 'main' or run.get('event') != event or run.get('status') != 'completed'
+                or not url.fullmatch(str(run.get('html_url')))):
+            continue
+        yield workflow, {'id': int(run['id']), 'created': str(run['created_at']),
+                         'conclusion': str(run['conclusion']), 'url': run['html_url']}
+
+
+def unreadable(answer):
+    """True when every job that failed did so only because GitHub could not be read.
+    None when the log could not be read."""
+    try:
+        with zipfile.ZipFile(answer) as archive:
+            # The root files are the whole log of each job.
+            jobs = [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
+    except (OSError, zipfile.BadZipFile):
+        return None
+    failed = [j.splitlines() for j in jobs if '##[error]' in j]
+    if not failed:
+        return None
+    for lines in failed:
+        text = '\n'.join(lines)
+        if UNREADABLE in text and not OTHER_FAULT.search(text):
+            continue
+        end = next(i for i, line in enumerate(lines) if '##[error]' in line)
+        if not NO_ANSWER.search('\n'.join(lines[max(0, end - 10):end + 1])):
+            return False
+    return True
+
+
+def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
+    state = read_state(state_path)
+    now = state['last_call']
+    workflows = scheduled_workflows(folder)
+    for table in ('new', 'reported'):
+        state[table] = {w: v for w, v in state[table].items() if w in workflows}
+    listed = False
+    if what in ('schedule', 'workflow_dispatch'):
+        try:
+            runs = list(runs_of(answer, repo, what))
+            listed = True
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            state['fails'] += 1
+    if listed:
+        state['fails'] = 0
+        state['last_list'] = what
+        if what == 'workflow_dispatch':
+            state['dispatch_at'] = now
+        for name, run in runs:
+            if what == 'schedule':
+                # A run that was cancelled or skipped says nothing either way.
+                if run['conclusion'] not in FAILED + ('success',):
+                    continue
+                table = state['scheduled']
+            elif run['conclusion'] == 'success':
+                table = state['green']
+            else:
+                continue
+            kept = table.get(name)
+            if kept is None or run['created'] >= kept['created']:
+                table[name] = run
+    elif what == 'logs' and workflow in candidates(state, workflows):
+        run = state['scheduled'][workflow]
+        only = None if answer == '-' else unreadable(answer)
+        said = state['reported'].get(workflow)
+        cause = 'unreadable' if only else 'failed'
+        if not (only and said):   # still unreadable: nothing new to say
+            note = {True: ' (GitHub could not be read: re-run it, no item)', None: ' (log not read)', False: ''}[only]
+            print('SCHEDULED-RED %s %s%s' % (workflow, run['url'], note))
+        state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
+    for name in sorted(state['reported']):
+        run = latest(state, name)
+        if run and run['conclusion'] == 'success':
+            print('SCHEDULED-OK %s %s' % (name, run['url']))
+            del state['reported'][name]
+    waiting = candidates(state, workflows)
+    state['new'] = {w: state['new'][w] if w in state['new'] and state['new'][w]['id'] == state['scheduled'][w]['id']
+                    else {'id': state['scheduled'][w]['id'], 'at': now} for w in waiting}
+    write_state(new_path, state)
+    if state['fails'] >= 3:
+        print('UNREAD')
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(newline='\n')
+    {'plan': plan, 'apply': apply}[sys.argv[1]](*sys.argv[2:])
