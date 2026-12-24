@@ -85,7 +85,7 @@ public sealed class ArmyTokenAndExertMechanismTests
 
         var army = Armies(game.Alice).Should().ContainSingle().Subject;
         army.IsToken.Should().BeTrue();
-        army.Name.Should().Be("Zombie Army");
+        army.Name.Should().Be("Zombie Army Token");
         CurrentTypes.IsCreature(army).Should().BeTrue();
         CurrentTypes.HasSubtype(army, CardSubtype.Zombie).Should().BeTrue();
         CardColors.GetColors(army).Should().Equal(ManaColor.Black);
@@ -114,7 +114,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         // The other player's Army is not "an Army you control".
         await AmassAction.AmassAsync(game.Bob, CardSubtype.Orc, 2);
         var theirs = Armies(game.Bob).Should().ContainSingle().Subject;
-        theirs.Name.Should().Be("Orc Army");
+        theirs.Name.Should().Be("Orc Army Token");
         Counters(theirs).Should().Be(2);
         Counters(army).Should().Be(4 + F.Get(F.Amass).MaxAmount);
     }

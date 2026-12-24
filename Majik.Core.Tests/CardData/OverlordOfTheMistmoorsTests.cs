@@ -99,7 +99,7 @@ public class OverlordOfTheMistmoorsTests
         tokens.Should().HaveCount(2);
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Insect");
+            token.Name.Should().Be("Insect Token");
             token.HasType(CardType.Creature).Should().BeTrue();
             token.HasSubtype(CardSubtype.Insect).Should().BeTrue();
             token.IsToken.Should().BeTrue();
@@ -130,7 +130,7 @@ public class OverlordOfTheMistmoorsTests
         ResolveFirstTrigger(overlord);
 
         _alice.Zones.Battlefield.GetCards()
-            .Count(c => c.Name == "Insect").Should().Be(2);
+            .Count(c => c.Name == "Insect Token").Should().Be(2);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class OverlordOfTheMistmoorsTests
         ResolveFirstTrigger(overlord);
 
         _alice.Zones.Battlefield.GetCards()
-            .Count(c => c.Name == "Insect").Should().Be(4);
+            .Count(c => c.Name == "Insect Token").Should().Be(4);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

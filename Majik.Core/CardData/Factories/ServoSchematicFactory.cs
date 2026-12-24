@@ -71,7 +71,7 @@ public static class ServoSchematicFactory
     public const string PrintedManaCost = "{2}";
     public const int ServoPower = 1;
     public const int ServoToughness = 1;
-    public const string ServoTokenName = "Servo";
+    public const string ServoTokenName = "Servo Token";
 
     /// <summary>
     /// Construct Servo Schematic with no live trigger-manager wiring. Both
@@ -156,7 +156,6 @@ public static class ServoSchematicFactory
         // CR 109.5, 603.3a — the caller passes the resolving ability's controller.
 
         var spec = new TokenFactory.TokenSpec(
-            Name: ServoTokenName,
             Power: ServoPower,
             Toughness: ServoToughness,
             Subtypes: new[] { CardSubtype.Servo },

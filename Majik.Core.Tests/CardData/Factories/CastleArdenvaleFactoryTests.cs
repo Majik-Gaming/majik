@@ -265,7 +265,7 @@ public class CastleArdenvaleFactoryTests
 
         tokens.Should().HaveCount(1, "one token is created");
         var token = tokens.Single();
-        token.Name.Should().Be("Human");
+        token.Name.Should().Be("Human Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Human).Should().BeTrue("the token is a Human");

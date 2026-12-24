@@ -168,6 +168,10 @@ public sealed class LiveTable
         {
             lock (Problems) Problems.Add(finding);
         });
+        Majik.TestSupport.TokenNames.Observe(facade.Game, finding =>
+        {
+            lock (Problems) Problems.Add(finding);
+        });
         facade.EventBus.Subscribe<Majik.Core.Events.CardMovedEvent>(e =>
         {
             if (e.Card is not Card moved) return;

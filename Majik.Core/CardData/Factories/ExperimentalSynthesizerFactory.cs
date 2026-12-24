@@ -204,7 +204,6 @@ public static class ExperimentalSynthesizerFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Samurai",
             Power: 2,
             Toughness: 2,
             Subtypes: new[] { CardSubtype.Samurai },

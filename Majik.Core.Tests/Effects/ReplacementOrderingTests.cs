@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
@@ -66,11 +67,23 @@ public sealed class ReplacementOrderingTests
         var asked = Ask(bus, answer);
         bus.Register(Rewrite<TokenCreationIntent>(i => i with { Count = i.Count * 2 }));
         bus.Register(Rewrite<TokenCreationIntent>(i => i with { Count = i.Count + 1 }));
-        var spec = new TokenFactory.TokenSpec("Soldier", 1, 1);
+        var spec = new TokenFactory.TokenSpec(1, 1, Named: "Soldier");
 
         bus.Apply(new TokenCreationIntent(_alice, spec, 3))!.Count.Should().Be(expected);
 
         AskedOnce(asked, answer);
+    }
+
+    // CR 111.4, 707.2: "Token" is part of the name of a token nobody named, and of a copy of it.
+    [Fact]
+    public void TokenCreation_IsWordedWithOneToken()
+    {
+        var goblin = new TokenFactory.TokenSpec(1, 1, [CardSubtype.Goblin]);
+        string Outcome(TokenFactory.TokenSpec spec, int count) => ((IReplaceableEvent)new TokenCreationIntent(_alice, spec, count)).Outcome;
+
+        Outcome(goblin, 1).Should().Be("1 Goblin Token is created");
+        Outcome(goblin with { Named = goblin.Name }, 2).Should().Be("2 Goblin Tokens are created");
+        Outcome(goblin with { Named = "Ragavan" }, 1).Should().Be("1 Ragavan token is created");
     }
 
     [Theory]

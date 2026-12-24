@@ -660,7 +660,7 @@ public class ThreeSeatAnOpponentTests
 
         await _game.ResolveAsync();
 
-        Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure", "an opponent controls more lands: Carol");
+        Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure Token", "an opponent controls more lands: Carol");
         Alice.LifeTotal.Should().Be(20, "no opponent has more life");
         Alice.Zones.Battlefield.Count.Should().Be(2, "no opponent controls more creatures");
     }

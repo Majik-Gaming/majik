@@ -19,8 +19,8 @@ namespace Majik.Core.Tests.Simulation;
 public sealed class DelayedCombatExileForkTests
 {
     [Theory]
-    [InlineData("Geist of Saint Traft", "Angel", true)]
-    [InlineData("Geist of Saint Traft", "Angel", false)]
+    [InlineData("Geist of Saint Traft", "Angel Token", true)]
+    [InlineData("Geist of Saint Traft", "Angel Token", false)]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan", true)]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan", false)]
     public async Task AttackingTokenIsExiledIndependentlyAfterForkingAtDeclareBlockers(
@@ -54,10 +54,10 @@ public sealed class DelayedCombatExileForkTests
     }
 
     [Theory]
-    [InlineData("Geist of Saint Traft", "Angel", false, false)]
-    [InlineData("Geist of Saint Traft", "Angel", false, true)]
-    [InlineData("Geist of Saint Traft", "Angel", true, false)]
-    [InlineData("Geist of Saint Traft", "Angel", true, true)]
+    [InlineData("Geist of Saint Traft", "Angel Token", false, false)]
+    [InlineData("Geist of Saint Traft", "Angel Token", false, true)]
+    [InlineData("Geist of Saint Traft", "Angel Token", true, false)]
+    [InlineData("Geist of Saint Traft", "Angel Token", true, true)]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan", false, false)]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan", false, true)]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan", true, false)]
@@ -109,7 +109,7 @@ public sealed class DelayedCombatExileForkTests
         var observed = false;
         live.Script(live.Alice).QueuePriorityAt(StepStateType.EndOfCombat, _ =>
         {
-            var angel = Token(live.Alice, "Angel");
+            var angel = Token(live.Alice, "Angel Token");
             using var fork = new GameCopy(live, step: StepStateType.EndOfCombat);
             var target = Assert.IsType<DelayedTriggeredAbility>(fork.Services.Stack.Top);
             StartingMana.AddManaToPool(fork.Of(live.Bob), Majik.Core.ValueObjects.ManaCost.Parse("1U"));
@@ -132,7 +132,7 @@ public sealed class DelayedCombatExileForkTests
         await live.RunTurnAsync(live.Alice);
 
         observed.Should().BeTrue();
-        live.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Angel");
+        live.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Angel Token");
     }
 
     [Fact]

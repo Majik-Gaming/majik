@@ -57,8 +57,8 @@ public sealed class Zoo(Scene scene, Func<bool, Player> seat, bool exchangeOwner
         else if (traits.Token)
         {
             made = TokenFactory.CreateOnBattlefield(
-                new TokenFactory.TokenSpec(name, power, toughness, subtypes, traits.Keyword is null ? null : [Capitalise(traits.Keyword)],
-                    [.. traits.Colors], ExtraTypes: [.. traits.Extra], Supertypes: supertypes),
+                new TokenFactory.TokenSpec(power, toughness, subtypes, traits.Keyword is null ? null : [Capitalise(traits.Keyword)],
+                    [.. traits.Colors], ExtraTypes: [.. traits.Extra], Supertypes: supertypes, Named: name),
                 controller, game.Services.Zones);
             made.ClearSummoningSickness();
         }

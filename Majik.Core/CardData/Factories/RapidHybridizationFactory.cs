@@ -41,7 +41,7 @@ public static class RapidHybridizationFactory
     public const string PrintedManaCost = "{U}";
 
     private static readonly TokenFactory.TokenSpec FrogLizardTokenSpec =
-        new(Name: "Frog Lizard Token", Power: 3, Toughness: 3,
+        new(Power: 3, Toughness: 3,
             Subtypes: new[] { CardSubtype.Frog, CardSubtype.Lizard },
             // CR 105 / CR 111.4 — printed "3/3 green Frog Lizard creature token".
             Colors: new[] { Majik.Core.ValueObjects.ManaColor.Green });

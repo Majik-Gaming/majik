@@ -177,7 +177,6 @@ public static class FeloniousRageFactory
             // under the spell's controller.
             rc => TokenFactory.CreateOnBattlefield(
                 new TokenFactory.TokenSpec(
-                    Name: "Detective",
                     Power: 2,
                     Toughness: 2,
                     Subtypes: new[] { CardSubtype.Detective },

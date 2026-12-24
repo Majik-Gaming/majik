@@ -206,7 +206,6 @@ public static class SeverancePriestFactory
                 // controller — the printed text gives it to the exiled card's
                 // owner). Minted through the uniform TokenFactory seam.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Spirit",
                     Power: x,
                     Toughness: x,
                     Subtypes: new[] { CardSubtype.Spirit },

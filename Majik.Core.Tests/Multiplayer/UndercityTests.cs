@@ -279,12 +279,12 @@ public sealed class UndercityTests
         Assert.StartsWith("Arena", Assert.Single(asked)[0]);
         Assert.StartsWith("Stash", asked[0][1]);
         var treasure = Assert.Single(alice.Zones.Battlefield.GetCards());
-        Assert.Equal("Treasure", treasure.Name);
+        Assert.Equal("Treasure Token", treasure.Name);
 
         // Catacombs: a 4/1 black Skeleton with menace.
         await TakeAsync(table, alice);
         var skeleton = Assert.Single(alice.Zones.Battlefield.GetCards().OfType<Creature>());
-        Assert.Equal("Skeleton", skeleton.Name);
+        Assert.Equal("Skeleton Token", skeleton.Name);
         Assert.Equal((4, 1), (skeleton.Power, skeleton.Toughness));
         Assert.True(skeleton.HasEffectiveKeyword("Menace"));
         Assert.Equal([ManaColor.Black], CardColors.GetColors(skeleton));

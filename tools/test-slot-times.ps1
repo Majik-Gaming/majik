@@ -80,10 +80,10 @@ function Format-Row([string] $Name, [object[]] $Rows) {
 '{0,-22} {1,5} {2,7} {3,8} {4,6} {5,4} {6,10} {7,8} {8,8} {9,10} {10,8} {11,8}' -f `
     'category', 'runs', 'no-slot', 'filtered', 'failed', '124', 'wait sum', 'wait p50', 'wait p90', 'run sum', 'run p50', 'run p90'
 foreach ($group in $records | Group-Object category | Sort-Object Name) { Format-Row $group.Name @($group.Group) }
-# Light runs wait for slots of their own, so they are not in the totals.
-$tests = @($records | Where-Object { $_.category -ne 'light' })
+# Light runs and builds wait for slots of their own, so they are not in the totals.
+$tests = @($records | Where-Object { $_.category -notin 'light', 'build' })
 if ($tests.Count) {
-    Format-Row 'all but light' $tests
+    Format-Row 'all tests' $tests
     $wait = [double]($tests | Measure-Object waitMs -Sum).Sum
     $total = $wait + [double]($tests | ForEach-Object { [double]$_.runMs } | Measure-Object -Sum).Sum
     if ($total) { [string]::Format($invariant, 'Waiting was {0:0}% of the time these runs spent in the wrapper.', 100 * $wait / $total) }

@@ -74,12 +74,12 @@ public class BonehoardDracosaurTests
     private int TreasureCount() =>
         _alice.Zones.Battlefield.GetCards().Count(c => c.HasSubtype(CardSubtype.Treasure));
 
-    // The token is named "Dinosaur"; filter by name so the Dracosaur itself
+    // The token is named "Dinosaur Token"; filter by name so the Dracosaur itself
     // (also a Dinosaur subtype — it is a Dinosaur Dragon) is not counted.
     private List<Creature> DinoTokens() =>
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Dinosaur").ToList();
+            .Where(c => c.IsToken && c.Name == "Dinosaur Token").ToList();
 
     // -------------------------------------------------------------------
     // Identity

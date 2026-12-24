@@ -77,7 +77,7 @@ public sealed class GrumgullyInAGameTests
 
         table.Problems.Should().BeEmpty();
         var spawn = table.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should()
-            .ContainSingle(c => c.IsToken && c.Name == "Eldrazi Spawn").Subject;
+            .ContainSingle(c => c.IsToken && c.Name == "Eldrazi Spawn Token").Subject;
         entries.Should().Equal((source, 0), (broodscale, 1), (spawn, 1), (human, 0), (changeling, 0), (opposingBear, 0));
     }
 

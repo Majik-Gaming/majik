@@ -87,7 +87,7 @@ public class BeckCallTests
         var birds = _alice.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
         birds.Should().HaveCount(4);
         birds.Should().OnlyContain(b =>
-            b.Name == "Bird" && b.Power == 1 && b.Toughness == 1 && b.IsToken);
+            b.Name == "Bird Token" && b.Power == 1 && b.Toughness == 1 && b.IsToken);
         birds.Should().OnlyContain(b => b.HasSubtype(CardSubtype.Bird));
         birds.Should().OnlyContain(b =>
             b.Abilities.OfType<KeywordAbility>().Any(k => k.Keyword == "Flying"));

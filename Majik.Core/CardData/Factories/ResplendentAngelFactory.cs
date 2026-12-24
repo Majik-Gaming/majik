@@ -271,7 +271,6 @@ public static class ResplendentAngelFactory
     private static void CreateAngelToken(Player controller, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Angel",
             Power: 4,
             Toughness: 4,
             Subtypes: new[] { CardSubtype.Angel },

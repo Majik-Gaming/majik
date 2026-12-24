@@ -42,7 +42,7 @@ public partial class FactorySpellsInAGameTests
         };
         var t = Build(alice, bob);
         var offered = BobsChoices(t);
-        int Soldiers() => t.Bob.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Soldier"));
+        int Soldiers() => t.Bob.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Soldier Token"));
 
         await Play(t, alice, bob, 2, 1,
             new Step(false, "Raise the Alarm", () => true),
@@ -64,7 +64,7 @@ public partial class FactorySpellsInAGameTests
         var alice = new Seat { Hand = ["Sheoldred's Edict"], Lands = Lands(CardSubtype.Swamp, 2) };
         var bob = new Seat { Hand = ["Raise the Alarm"], Battlefield = ["Grizzly Bears"], Lands = Lands(CardSubtype.Plains, 2) };
         var t = Build(alice, bob);
-        int Soldiers() => t.Bob.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Soldier"));
+        int Soldiers() => t.Bob.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Soldier Token"));
 
         await Play(t, alice, bob, 2, 1,
             new Step(false, "Raise the Alarm", () => true),

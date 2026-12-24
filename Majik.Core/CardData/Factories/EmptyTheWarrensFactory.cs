@@ -131,7 +131,6 @@ public static class EmptyTheWarrensFactory
     private static Creature CreateGoblinToken(Player controller, ZoneService? zoneService)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Goblin",
             Power: GoblinPower,
             Toughness: GoblinToughness,
             Subtypes: new[] { CardSubtype.Goblin },

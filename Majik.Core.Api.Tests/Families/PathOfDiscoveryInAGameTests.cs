@@ -161,7 +161,7 @@ public sealed partial class PathOfDiscoveryInAGameTests
         var copy = Assert.Single(TokenFactory.CreateCopies(source, game.Carol, zones: game.Services.Zones));
         var reveals = game.Record<CardRevealedEvent>();
         var explores = game.Record<CreatureExploredEvent>();
-        var entrants = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Saproling Token", 1, 1),
+        var entrants = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, Named: "Saproling Token"),
             game.Carol, count: 2, game.Services.Zones, game.Services.Replacements);
         var firings = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().ToArray();
         Assert.Equal(2, firings.Length);

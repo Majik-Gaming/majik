@@ -188,7 +188,7 @@ public class ElvishWarmasterFactoryTests
         var alice = game.Alice;
         game.Place(alice, "Elvish Warmaster");
         game.SetTurn(alice);
-        int Tokens() => alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Elf Warrior");
+        int Tokens() => alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Elf Warrior Token");
         async Task Enter(string elf)
         {
             await game.EnterAsync(alice, elf);
@@ -222,7 +222,7 @@ public class ElvishWarmasterFactoryTests
         battlefield.Count.Should().Be(before + 1, "one Elf Warrior token created.");
 
         var token = battlefield.OfType<Creature>().Single(c => c.IsToken);
-        token.Name.Should().Be("Elf Warrior");
+        token.Name.Should().Be("Elf Warrior Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Elf).Should().BeTrue();

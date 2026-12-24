@@ -112,7 +112,7 @@ public class SlingGangLieutenantFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Goblin" && c.IsToken)
+            .Where(c => c.Name == "Goblin Token" && c.IsToken)
             .ToList();
 
         tokens.Should().HaveCount(2, "the ETB effect creates two Goblin tokens (CR 111).");

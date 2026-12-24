@@ -106,7 +106,7 @@ public class KozileksCommandTests
         effects[0].Execute();
 
         var spawn = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Eldrazi Spawn").ToList();
+            .Where(c => c.Name == "Eldrazi Spawn Token").ToList();
         spawn.Should().HaveCount(3, because: "mode 0 creates X (=3) Eldrazi Spawn tokens for the target player");
         spawn[0].Power.Should().Be(0);
         spawn[0].Toughness.Should().Be(1);

@@ -111,7 +111,7 @@ public class MagesAttendantFactoryTests
     {
         var token = MagesAttendantFactory.CreateWizardToken(_alice);
 
-        token.Name.Should().Be("Wizard");
+        token.Name.Should().Be("Wizard Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(1);
         token.IsToken.Should().BeTrue();
@@ -149,7 +149,7 @@ public class MagesAttendantFactoryTests
 
         var tokensOnBoard = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Wizard" && c.IsToken)
+            .Where(c => c.Name == "Wizard Token" && c.IsToken)
             .ToList();
 
         tokensOnBoard.Should().HaveCount(1, "the ETB effect creates one Wizard token.");

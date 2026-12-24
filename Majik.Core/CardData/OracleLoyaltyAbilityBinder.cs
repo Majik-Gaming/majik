@@ -235,7 +235,6 @@ public static class OracleLoyaltyAbilityBinder
             return () =>
             {
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Insect",
                     Power: 1,
                     Toughness: 1,
                     Subtypes: new[] { CardSubtype.Insect });

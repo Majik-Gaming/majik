@@ -1,0 +1,14 @@
+using Majik.Core.Cards.Types;
+using Majik.Core.Tokens;
+
+public static class Factory
+{
+    public const string TokenName = "Soldier";
+
+    public static object Named() => new TokenFactory.TokenSpec(
+        Name: TokenName,
+        Power: 1, Toughness: 1,
+        Subtypes: new[] { CardSubtype.Soldier });
+
+    public static TokenFactory.TokenSpec Positional() => new("Human Soldier Token", 1, 1, [CardSubtype.Human, CardSubtype.Soldier]);
+}

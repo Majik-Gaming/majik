@@ -122,7 +122,7 @@ public class OkoThiefOfCrownsTests
             .Where(a => a.HasSubtype(CardSubtype.Food))
             .ToList();
         foods.Should().HaveCount(1, "the +2 spawns exactly one Food token");
-        foods[0].Name.Should().Be("Food");
+        foods[0].Name.Should().Be("Food Token");
         foods[0].IsToken.Should().BeTrue();
         foods[0].Controller.Should().BeSameAs(_alice);
     }

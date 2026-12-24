@@ -151,7 +151,7 @@ public partial class FactorySpellsInAGameTests
         asked.Should().Contain(a => a.StartsWith("A:Memnite,Ornithopter ("), "both artifacts are offered: " + string.Join(" | ", asked));
         t.Find(t.Alice, "Ornithopter", ZoneType.Graveyard).Should().NotBeNull("the chosen artifact paid the cost");
         t.Find(t.Alice, "Memnite", ZoneType.Battlefield).Should().NotBeNull("the other stays");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin").Should().Be(3);
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin Token").Should().Be(3);
     }
 
     // Knight of the Reliquary: "{T}, Sacrifice a Forest or Plains: Search your

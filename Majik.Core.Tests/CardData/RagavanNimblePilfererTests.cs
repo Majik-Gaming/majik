@@ -113,7 +113,7 @@ public class RagavanNimblePilfererTests
         // Treasure token under Alice's control.
         _alice.Zones.Battlefield.GetCards()
             .OfType<Artifact>()
-            .Should().Contain(c => c.Name == "Treasure",
+            .Should().Contain(c => c.Name == "Treasure Token",
                 "Ragavan's controller gets a Treasure token");
 
         // Bob's library top exiled.
@@ -228,7 +228,7 @@ public class RagavanNimblePilfererTests
         // Treasure was still created (CR 603.1 — independent printed clauses).
         _alice.Zones.Battlefield.GetCards()
             .OfType<Artifact>()
-            .Should().Contain(c => c.Name == "Treasure",
+            .Should().Contain(c => c.Name == "Treasure Token",
                 "the Treasure clause runs even when the library is empty");
         _bob.Zones.Exile.GetCards().Should().BeEmpty();
     }

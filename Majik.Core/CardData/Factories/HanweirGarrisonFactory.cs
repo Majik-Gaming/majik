@@ -107,7 +107,6 @@ public static class HanweirGarrisonFactory
     {
         // CR 111.4 — two 1/1 red Human creature tokens.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Human",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Human },

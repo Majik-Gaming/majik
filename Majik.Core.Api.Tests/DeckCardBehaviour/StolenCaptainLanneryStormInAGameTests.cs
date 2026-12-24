@@ -44,7 +44,7 @@ public sealed class StolenCaptainLanneryStormInAGameTests
 
         t.Problems.Should().BeEmpty();
         captain.Controller.Should().BeSameAs(t.Bob);
-        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Treasure").Should().ContainSingle("the thief's attack trigger makes the thief's token");
-        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Treasure").Should().BeEmpty();
+        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Treasure Token").Should().ContainSingle("the thief's attack trigger makes the thief's token");
+        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Treasure Token").Should().BeEmpty();
     }
 }

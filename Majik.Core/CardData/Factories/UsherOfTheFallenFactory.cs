@@ -70,7 +70,6 @@ public static class UsherOfTheFallenFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Human Warrior",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Human, CardSubtype.Warrior },

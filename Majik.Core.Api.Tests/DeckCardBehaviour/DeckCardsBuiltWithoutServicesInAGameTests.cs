@@ -161,7 +161,7 @@ public sealed class DeckCardsBuiltWithoutServicesInAGameTests
 
         t.Problems.Should().BeEmpty();
         t.Bob.LifeTotal.Should().Be(18);
-        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken && c.Name == "Treasure").Should().Be(1);
+        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken && c.Name == "Treasure Token").Should().Be(1);
         t.Bob.Zones.Exile.Count.Should().Be(1, "the top card of Bob's library is exiled");
     }
 
@@ -285,7 +285,7 @@ public sealed class DeckCardsBuiltWithoutServicesInAGameTests
         }, maxTurns: 1);
 
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken && c.Name == "Insect").Should().Be(1);
+        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken && c.Name == "Insect Token").Should().Be(1);
         t.Alice.Zones.Library.Count.Should().Be(libraryBefore - 1, "then mill a card");
     }
 

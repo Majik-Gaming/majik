@@ -87,9 +87,9 @@ public class GetLostFactoryTests
         await CastAndResolveAsync(get, bear);
 
         bear.Zone.Should().Be(ZoneType.Graveyard, "CR 701.7 — destroyed");
-        _bob.Zones.Battlefield.GetCards().Count(c => c.Name == "Map").Should()
+        _bob.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token").Should()
             .Be(2, "CR 111.10 — the destroyed creature's controller makes two Maps");
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Map",
+        _alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Map Token",
             "the Maps go to the TARGET's controller, not the caster");
     }
 
@@ -112,7 +112,7 @@ public class GetLostFactoryTests
 
         await CastAndResolveAsync(get, bear);
 
-        _bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Map",
+        _bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Map Token",
             "CR 608.2b — an illegal target fizzles the whole effect: no Maps");
     }
 

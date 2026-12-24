@@ -78,7 +78,7 @@ public class LingeringSoulsFactoryTests
 
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Spirit");
+            t.Name.Should().Be("Spirit Token");
             t.BasePower.Should().Be(LingeringSoulsFactory.TokenPower);
             t.BaseToughness.Should().Be(LingeringSoulsFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Spirit).Should().BeTrue();

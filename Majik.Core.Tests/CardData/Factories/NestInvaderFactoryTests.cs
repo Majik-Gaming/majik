@@ -97,7 +97,7 @@ public class NestInvaderFactoryTests
         spawns.Should().HaveCount(1, "the ETB effect mints one Eldrazi Spawn");
 
         var spawn = spawns[0];
-        spawn.Name.Should().Be("Eldrazi Spawn");
+        spawn.Name.Should().Be("Eldrazi Spawn Token");
         spawn.HasSubtype(CardSubtype.Eldrazi).Should().BeTrue();
         spawn.BasePower.Should().Be(0);
         spawn.BaseToughness.Should().Be(1);

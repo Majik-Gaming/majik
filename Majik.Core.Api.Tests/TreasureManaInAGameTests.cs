@@ -93,7 +93,7 @@ public sealed class TreasureManaInAGameTests
     {
         using var game = new TestGame();
         Treasure(game, game.Alice);
-        game.Script(game.Alice).QueueFromPile(options => options.Single(c => c.Name == "Treasure"));
+        game.Script(game.Alice).QueueFromPile(options => options.Single(c => c.Name == "Treasure Token"));
         var copy = (Permanent)await game.EnterAsync(game.Alice, "Phyrexian Metamorph");
         CurrentTypes.HasSubtype(copy, CardSubtype.Treasure).Should().BeTrue("it entered as a copy of the Treasure");
         await Tap(game, game.Alice, copy, ManaColor.Red);

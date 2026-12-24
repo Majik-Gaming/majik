@@ -82,8 +82,8 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Strike It Rich", () => true),
             new Step(false, "Reverberate", () => spell.Zone == ZoneType.Stack) { Targets = ["Strike It Rich"] });
 
-        t.Bob.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure").Should().Be(1, "the copy's Treasure is its controller's");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure").Should().Be(1);
+        t.Bob.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure Token").Should().Be(1, "the copy's Treasure is its controller's");
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure Token").Should().Be(1);
     }
 
     // Tokens (CreateTokensSpell): "Create two 1/1 red Goblin creature tokens."
