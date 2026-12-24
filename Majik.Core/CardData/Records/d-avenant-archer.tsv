@@ -1,0 +1,4 @@
+card	line	proved by	text
+D'Avenant Archer	hash	111ff6d127e56668	
+D'Avenant Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier Archer 1/2
+D'Avenant Archer	1	family:targeted-damage-activation(permanent;{T}: This creature deals 1 damage to target attacking or blocking creature.)	{T}: This creature deals 1 damage to target attacking or blocking creature.

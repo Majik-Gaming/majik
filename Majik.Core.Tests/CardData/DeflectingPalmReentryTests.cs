@@ -284,7 +284,10 @@ public class DeflectingPalmReentryTests : IDisposable
             fork ??= GameStateCloner.Clone(_game.Players);
         });
 
-        await BoltAsync(Alice, Alice);
+        // Damage dealt by itself, not by a resolving spell, so the rider's damage is announced inside the
+        // shield's Replace; a definition's damage event is announced after it.
+        var source = _game.Place(Alice, "Grizzly Bears");
+        using (_game.Game.EnterScope()) DamageFunnel.Deal(Alice, 3, source);
 
         Alice.LifeTotal.Should().Be(17);
         fork.Should().NotBeNull("the rider's damage was announced");
@@ -350,16 +353,15 @@ public class DeflectingPalmReentryTests : IDisposable
         _game.SetTurn(Alice);
         Shield(Alice, "Reverse Damage", "gain_life");
         Shields.Should().Be(2);
-        IReadOnlyList<string>? offered = null;
-        Bus.OrderChooser = (_, labels) =>
-        {
-            offered = labels;
-            return labels.ToList().FindIndex(label => label.Contains(chosen));
-        };
+        // The orders are offered in the order the shields were made.
+        var pick = chosen == "Deflecting Palm" ? 0 : 1;
+        _game.Script(Alice).QueueReplacementOrder(pick);
 
         await BoltAsync(Bob, Alice);
 
-        offered.Should().NotBeNull("Alice orders the two shields");
+        var offered = _game.Script(Alice).ReplacementOrdersAsked.Should()
+            .ContainSingle("Alice orders the two shields").Subject;
+        offered[pick].Should().Contain(chosen);
         var left = Bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>().Single();
         if (chosen == "Deflecting Palm")
         {

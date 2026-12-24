@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dive Bomber	hash	e4596c1ea2d03477	
+Dive Bomber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Soldier 2/2
+Dive Bomber	1	family:combat-keyword(flying)	Flying
+Dive Bomber	2	family:targeted-damage-activation(permanent;{T}%2C Sacrifice this creature: It deals 2 damage to target attacking or blocking creature.)	{T}, Sacrifice this creature: It deals 2 damage to target attacking or blocking creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Femeref Archers	hash	1b286c3efd4fa58b	
+Femeref Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Archer 2/2
+Femeref Archers	1	family:targeted-damage-activation(permanent;{T}: This creature deals 4 damage to target attacking creature with flying.)	{T}: This creature deals 4 damage to target attacking creature with flying.

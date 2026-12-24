@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prodigal Sorcerer	hash	2b099796a1be9e05	
+Prodigal Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard Sorcerer 1/1
+Prodigal Sorcerer	1	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kris Mage	hash	7ed9f7ad2e2dac3f	
+Kris Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Spellshaper 1/1
+Kris Mage	1	family:targeted-damage-activation(any-target;{R}%2C {T}%2C Discard a card: This creature deals 1 damage to any target.)	{R}, {T}, Discard a card: This creature deals 1 damage to any target.

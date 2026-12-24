@@ -123,7 +123,7 @@ internal static class CombatSearch
         var worst = double.PositiveInfinity;
         foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit))
         {
-            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers);
+            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers, abilities: weights.Abilities);
             worst = Math.Min(worst, CombatEval.Score(0, through, attackersLost, blockersLost, weights, defender.LifeTotal));
         }
         return worst;
@@ -244,7 +244,7 @@ internal static class CombatSearch
         BlockLegalityMemo memo)
     {
         var (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled)
-            = ProjectCombatGreedy(attackers, oppBlockers, memo);
+            = ProjectCombatGreedy(attackers, oppBlockers, memo, weights.Abilities);
         return CombatEval.Score(botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled, weights, oppLifeBefore);
     }
 
@@ -327,7 +327,7 @@ internal static class CombatSearch
             if (!legal) continue;
 
             var (botLifeLost, oppLifeLost, botKilled, oppKilled) =
-                ProjectCombatWithAssignment(attackers, oppBlockers, assignment);
+                ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities);
             var score = CombatEval.Score(botLifeLost, oppLifeLost, botKilled, oppKilled, weights, oppLifeBefore);
 
             if (!anyEvaluated || score < worstForBot)
@@ -345,14 +345,15 @@ internal static class CombatSearch
     /// unblocked. Pessimistic-ish but single-pass — does not enumerate
     /// alternative block assignments.
     /// </summary>
-    private static (int botLifeLost, int oppLifeLost, int botPowerKilled, int oppPowerKilled)
+    private static (int botLifeLost, int oppLifeLost, double botPowerKilled, double oppPowerKilled)
         ProjectCombatGreedy(IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> oppBlockers,
-            BlockLegalityMemo memo)
+            BlockLegalityMemo memo, double abilities)
     {
         var ordered = attackers.OrderByDescending(c => c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
 
-        int oppLifeLost = 0, botPowerKilled = 0, oppPowerKilled = 0;
+        int oppLifeLost = 0;
+        double botPowerKilled = 0, oppPowerKilled = 0;
         int botLifeLost = 0;
 
         foreach (var att in ordered)
@@ -365,8 +366,8 @@ internal static class CombatSearch
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null) { oppLifeLost += att.CombatDamagePower(); continue; }
             avail.Remove(blocker);
-            if (blocker.CombatDamagePower() >= att.GetEffectiveToughness()) botPowerKilled += att.GetEffectivePower() + att.GetEffectiveToughness();
-            if (att.CombatDamagePower()    >= blocker.GetEffectiveToughness()) oppPowerKilled += blocker.GetEffectivePower() + blocker.GetEffectiveToughness();
+            if (blocker.CombatDamagePower() >= att.GetEffectiveToughness()) botPowerKilled += PermanentWorth.Points(att, abilities);
+            if (att.CombatDamagePower()    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.Points(blocker, abilities);
         }
         return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);
     }
@@ -377,13 +378,15 @@ internal static class CombatSearch
     /// (blocker i blocks attackers[j]). When multiple blockers stack on one
     /// attacker, their combined damage decides whether it dies.
     /// </summary>
-    private static (int botLifeLost, int oppLifeLost, int botPowerKilled, int oppPowerKilled)
+    private static (int botLifeLost, int oppLifeLost, double botPowerKilled, double oppPowerKilled)
         ProjectCombatWithAssignment(
             IReadOnlyList<Permanent> attackers,
             IReadOnlyList<Permanent> oppBlockers,
-            int[] assignment)
+            int[] assignment,
+            double abilities)
     {
-        int oppLifeLost = 0, botPowerKilled = 0, oppPowerKilled = 0;
+        int oppLifeLost = 0;
+        double botPowerKilled = 0, oppPowerKilled = 0;
         int botLifeLost = 0;
 
         // For each attacker: collect its blockers, compute damage swap.
@@ -404,7 +407,7 @@ internal static class CombatSearch
             // Sum blocker damage → does it kill attacker?
             var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
             if (totalBlockerDamage >= att.GetEffectiveToughness())
-                botPowerKilled += att.GetEffectivePower() + att.GetEffectiveToughness();
+                botPowerKilled += PermanentWorth.Points(att, abilities);
 
             // Bot allocates the attacker's damage across blockers; pick blockers in
             // ascending toughness order, killing as many as possible.
@@ -413,7 +416,7 @@ internal static class CombatSearch
             {
                 if (remaining >= blk.GetEffectiveToughness())
                 {
-                    oppPowerKilled += blk.GetEffectivePower() + blk.GetEffectiveToughness();
+                    oppPowerKilled += PermanentWorth.Points(blk, abilities);
                     remaining -= blk.GetEffectiveToughness();
                 }
                 else break;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sorcerer of the Fang	hash	846058b32ac0b742	
+Sorcerer of the Fang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Wizard Sorcerer 1/3
+Sorcerer of the Fang	1	family:targeted-damage-activation(player;{5}{B}%2C {T}: This creature deals 2 damage to target opponent or planeswalker.)	{5}{B}, {T}: This creature deals 2 damage to target opponent or planeswalker.

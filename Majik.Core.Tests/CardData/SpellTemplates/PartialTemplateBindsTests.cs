@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
@@ -15,61 +16,53 @@ namespace Majik.Core.Tests.CardData.SpellTemplates;
 /// #3538 guard: a spell is bound fully, by its own definition or a template
 /// that accounts for its whole text, or it is listed in
 /// <see cref="PartialTemplateBinds"/> (kept castable, reported as partial),
-/// or it is not castable. The list is shrink-only: its counts only go down,
+/// or it is not castable. The list is shrink-only: no spell joins a group of it,
 /// and a listed spell that is now bound fully must leave it.
 /// </summary>
 [Trait("Category", "Guard")]
-public class PartialTemplateBindsTests(ITestOutputHelper output)
+public partial class PartialTemplateBindsTests(ITestOutputHelper output)
 {
     private static readonly EmbeddedCardRepository Repo = new();
 
-    // Shrink-only: lower these as spells leave the list; never raise them.
-    // #4730: 32 pump and keyword-grant spells are bound fully now that the
-    // templates read "you control" and "and gains <keywords>" (-32).
-    // Owner decision, 2026-12-07 (#4839): the spells whose template drops a
-    // run of words the stronger whole-text check finds ("up to N" targets,
-    // "X or Y" counter filters, composer riders) are refused, not kept bound
-    // by an exemption (+45 here, +1 implemented: Life from the Loam). The one
-    // rise the owner decided; from here the counts only go down again.
-    // #4927: six two-sentence spells whose second sentence is "Amass [subtype] N."
-    // are bound fully now that the sentence has its template (-6).
-    // #4863: six spells whose other text is a hand keyword are bound fully (-6).
-    // L5 (#4623): Buccaneer's Bravado is a definition now, bound by its own SpellDef, not by a template (-1).
-    // #5650: the cost clause and the existing wipe template together bind two spells (-2).
-    // #5988: proliferate and basic landcycling are bound alongside spell effects.
-    // #6236: five spells leave after the two partial restriction templates are retired.
-    // #6487: nine template-only spells now carry their printed combat target in a definition.
-    // #6517 step 3: Explosive Vegetation, Migration Path and Seek the Horizon are definitions now (-3).
-    // #6569: Fanatical Offering and Pirate's Pillage bind the whole draw and creation sentence (-2).
-    // #3938: the printed spell protection is bound separately from the resolution template (-8).
-    // #6403: Ram Through carries its trample-excess instruction in a definition (-1).
-    // Arcane Epiphany has a generated definition for its reduction and draw (-1).
-    // Shamanic Revelation has a definition for both ordered paragraphs (-1).
-    // Pounce and Go for Blood declare their two-target fight (-2).
-    // Voyage Home and Lens Flare have a generated definition (-2).
-    // Execute, Slay and True Love's Kiss declare their definition of both ordered paragraphs (-3).
-    // #4625 flashback: Strangling Soot has a generated definition (-1).
-    // The spell rows: Djeru's Renunciation, Downpour, Galestrike, Repel the Darkness and Terashi's Cry have one too (-5).
-    // Plague Wind and Shatterstorm are read whole by the group removal families (-2).
-    // The kicked spell row: nine kicker spells are definitions now (-9).
-    private const int UnimplementedCount = 2197;
-    // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
-    // Scorching Dragonfire and Torch the Tower declare their definition (their
-    // exile rider on the game's bus); their damage takes #3991's funnel (-6).
-    // #4195: Browbeat and Risk Factor move to their adapted builders, which
-    // ask the "may" the template dropped (-2).
-    // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
-    // #6569: the same template completes Big Score and Unexpected Windfall (-2).
-    // #6670: Explore is a complete definition now (-1).
-    // Ancient Stirrings, Anticipate and Peer Through Depths are definitions now (-3).
-    // Bloodchief's Thirst is a definition now (-1).
-    private const int ImplementedCount = 57;
-    // #6518: Damnation and Wrath of God are definitions now (-2).
-    // #3938: Supreme Verdict binds its entire spell text (-1).
-    // Stock Up is a definition now (-1).
-    // Tear Asunder is a definition now (-1).
-    private const int BuiltInDeckCount = 11;
-    private const int KeptForTheBusCount = 36;
+    // Shrink-only, compared with main by name (Ratchet), so that no count is checked in for two changes to edit.
+    private const string ListFile = "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs";
+    private const string KeptFile = "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.cs";
+
+    [GeneratedRegex(@"^\s*\[?@""[^""]+""(,|\] = new\()")]
+    private static partial Regex Entry();
+
+    [GeneratedRegex(@"@""(?<name>[^""]+)""")]
+    private static partial Regex Quoted();
+
+    private static string Between(string text, string from, string to)
+    {
+        var at = text.IndexOf(from, StringComparison.Ordinal);
+        return text[at..text.IndexOf(to, at, StringComparison.Ordinal)];
+    }
+
+    // Each listed name under its group: a name new to a group is a rise.
+    private static IReadOnlyDictionary<string, int> Listed(Ratchet.ITree tree)
+    {
+        var text = tree.Read(ListFile)!;
+        return new[] { "Unimplemented =", "Implemented = new", "BuiltInDeck = new" }.SelectMany(group =>
+                Between(text, group, group.StartsWith('U') ? "];" : "};").Split('\n')
+                    .Where(line => Entry().IsMatch(line)).Select(line => Quoted().Match(line)).Select(match => $"{group.Split(' ')[0]}: {match.Groups["name"].Value}"))
+            .CountBy(name => name).ToDictionary();
+    }
+
+    private static IReadOnlyDictionary<string, int> Kept(Ratchet.ITree tree) =>
+        Quoted().Matches(Between(tree.Read(KeptFile)!, "KeepTemplate = new", "};"))
+            .CountBy(match => match.Groups["name"].Value).ToDictionary();
+
+    // The comparison with main is of the names read from the source, so those must be exactly the compiled ones: an
+    // entry written another way, or one that is only a comment, would otherwise pass unread.
+    private static void ReadFromTheSource(IReadOnlyDictionary<string, int> read, IEnumerable<string> compiled)
+    {
+        var names = compiled.ToHashSet(StringComparer.Ordinal);
+        read.Where(entry => entry.Value != 1).Select(entry => entry.Key).Should().BeEmpty("each name is written once");
+        names.Except(read.Keys).Should().BeEmpty("each entry is a verbatim string on a line of its own");
+        read.Keys.Except(names).Should().BeEmpty("each name read from the source is in the list");
+    }
 
     [Fact]
     public void EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs()
@@ -143,9 +136,10 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     [Fact]
     public void TheListOnlyShrinks_AndEachGroupHoldsWhatItSays()
     {
-        PartialTemplateBinds.UnimplementedNames.Count.Should().Be(UnimplementedCount, "lower the count when a spell leaves");
-        PartialTemplateBinds.ImplementedCards.Count.Should().Be(ImplementedCount, "lower the count when a card leaves");
-        PartialTemplateBinds.BuiltInDeckCards.Count.Should().Be(BuiltInDeckCount, "lower the count when a card leaves");
+        Ratchet.Rises("partial-binds", Listed).Should().BeEmpty("the lists only shrink: a listed spell is one main listed");
+        ReadFromTheSource(Listed(Ratchet.Working), PartialTemplateBinds.UnimplementedNames.Select(n => $"Unimplemented: {n}")
+            .Concat(PartialTemplateBinds.ImplementedCards.Keys.Select(n => $"Implemented: {n}"))
+            .Concat(PartialTemplateBinds.BuiltInDeckCards.Keys.Select(n => $"BuiltInDeck: {n}")));
 
         // "Implemented" here is having a factory: since #4156 a card on this
         // list is not playable, so the pool's IsImplemented is false for all.
@@ -187,7 +181,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
         kept.Should().OnlyContain(n => PartialTemplateBinds.ImplementedCards.ContainsKey(n) || PartialTemplateBinds.BuiltInDeckCards.ContainsKey(n),
             "a spell keeping its template is a listed partial bind");
 
-        kept.Should().HaveCount(KeptForTheBusCount, "lower the count when a spell moves to its builder");
+        Ratchet.Rises("partial-binds-kept", Kept).Should().BeEmpty("a spell only leaves for its builder");
+        ReadFromTheSource(Kept(Ratchet.Working), kept);
         kept.Where(n => !NamedSpellDefinitions.TryGetAdapted(n, out _))
             .Should().BeEmpty("a spell keeps its template only while its own builder bypasses the bus");
         kept.Should().OnlyContain(n => PartialTemplateBinds.KeepsItsTemplate(n));

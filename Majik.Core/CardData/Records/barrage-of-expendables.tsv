@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barrage of Expendables	hash	f475bb00d3e14355	
+Barrage of Expendables	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment
+Barrage of Expendables	1	family:targeted-damage-activation(any-target;{R}%2C Sacrifice a creature: This enchantment deals 1 damage to any target.)	{R}, Sacrifice a creature: This enchantment deals 1 damage to any target.

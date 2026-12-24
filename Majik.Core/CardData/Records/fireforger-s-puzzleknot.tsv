@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fireforger's Puzzleknot	hash	5c4b49de9aeeb8c1	
+Fireforger's Puzzleknot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Fireforger's Puzzleknot	1	family:triggered(watched-event;When ~ enters^ it deals 1 damage to any target.)	When this artifact enters, it deals 1 damage to any target.
+Fireforger's Puzzleknot	2	family:targeted-damage-activation(any-target;{2}{R}%2C Sacrifice this artifact: It deals 1 damage to any target.)	{2}{R}, Sacrifice this artifact: It deals 1 damage to any target.

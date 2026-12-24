@@ -1,7 +1,5 @@
-using System.Globalization;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -17,12 +15,10 @@ internal sealed class DamageRow : TriggerInstructionRow
     private const string You = "you";
     private const string ThatPlayer = "that player";
     private const string DefendingPlayer = "defending player";
-    private const string AnyTarget = "any target";
     private const string Have = "have ";
-    private const string Deals = " deals ";
-    private const string Deal = " deal ";
-    private const string To = " damage to ";
-    private const string X = "X";
+    private const string Deals = SourceDamagePhrase.Deals;
+    private const string Deal = SourceDamagePhrase.Deal;
+    private const string XDamage = SourceDamagePhrase.AnnouncedX + SourceDamagePhrase.To;
 
     internal override string Id => "damage";
 
@@ -42,7 +38,7 @@ internal sealed class DamageRow : TriggerInstructionRow
     {
         Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
     } damage
-        && (damage.Amount == QuantityDef.AnnouncedX || damage.Amount is QuantityDef.Fixed { Value: > 0 })
+        && SourceDamagePhrase.IsRead(damage.Amount)
         && damage is
             { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None }
@@ -50,7 +46,7 @@ internal sealed class DamageRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         ((EffectDef.DealDamage)effect).Recipient is Affected.Target
-            ? targets is [var target] && IsDamageable(target)
+            ? targets is [var target] && SourceDamagePhrase.IsDamageable(target, upToOne: true)
             : targets.Count == 0;
 
     // CR 603.5: the target was chosen as the ability was put on the stack.
@@ -63,22 +59,10 @@ internal sealed class DamageRow : TriggerInstructionRow
         return Have + words[..at] + Deal + words[(at + Deals.Length)..];
     }
 
-    // One target, or "up to one", that damage can be dealt to (CR 120.1, 115.4). A phrase with another rule, more targets
-    // or a filter the words about creatures and planeswalkers do not give has no game.
-    private static bool IsDamageable(TargetSpec target) =>
-        target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent()
-        || target == TargetSpec.PlayerOrPlaneswalker() || target == TargetSpec.OpponentOrPlaneswalker()
-        || target is
-        {
-            Min: 0 or 1, Max: 1, Rules: { DistinctFromRequest: null, ControlledByRequest: null },
-            Filter: ZoneSelector { Zone: ZoneType.Battlefield },
-        } && (target.Description.Contains("creature", StringComparison.Ordinal)
-            || target.Description.Contains("planeswalker", StringComparison.Ordinal));
-
     /// <summary>Whether the words may bind X: the announced one, which no "where X is" defines (CR 107.3m).</summary>
     internal static bool MayBindX(string frame) =>
         !frame.Contains("where X is", StringComparison.Ordinal)
-        && (frame.Contains(Deals + X + To, StringComparison.Ordinal) || frame.Contains(Deal + X + To, StringComparison.Ordinal));
+        && (frame.Contains(Deals + XDamage, StringComparison.Ordinal) || frame.Contains(Deal + XDamage, StringComparison.Ordinal));
 
     internal static bool ReadsAnnouncedX(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.DealDamage { Amount: var amount } && amount == QuantityDef.AnnouncedX
@@ -87,47 +71,32 @@ internal sealed class DamageRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
-        var at = text.IndexOf(To, StringComparison.Ordinal);
-        if (at <= 0) return null;
-        var (head, recipient) = (text[..at], text[(at + To.Length)..]);
         // "have it deal 2" after "you may", "it deals 2" otherwise: the frame prints back which.
-        var have = head.StartsWith(Have, StringComparison.Ordinal);
-        if (have) head = head[Have.Length..];
-        var verb = have ? Deal : Deals;
-        var split = head.LastIndexOf(verb, StringComparison.Ordinal);
-        if (split <= 0) return null;
-        var (source, number) = (head[..split], head[(split + verb.Length)..]);
+        var have = text.StartsWith(Have, StringComparison.Ordinal);
+        if (SourceDamagePhrase.Read(have ? text[Have.Length..] : text, have ? Deal : Deals) is not var (source, amount, recipient))
+            return null;
         // "it" is the source only after the source's own event (CR 603.2).
         var named = source == "it" ? phrase.Referent == Referent.Source : SelfReference.IsWholeReference(source, phrase.Card);
-        if (!named || AmountOf(number) is not { } amount) return null;
+        if (!named) return null;
 
         if (recipient == You) return new EffectDef.DealDamage(DamagedPlayers.You, amount) { PrintedSource = source };
         if (recipient == DefendingPlayer)
             return new EffectDef.DealDamage(DamagedPlayers.DefendingPlayer, amount) { PrintedSource = source };
         if (recipient == ThatPlayer)
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(), amount) { PrintedSource = source };
-        var target = recipient == AnyTarget ? TargetSpec.AnyTarget()
-            : session.Read<TargetSpec>(NodeKind.Filter, new Phrase(recipient, phrase.Card));
-        return target is not null && IsDamageable(target)
+        return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true) is { } target
             ? new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(target)), amount) { PrintedSource = source }
             : null;
     }
 
-    private static QuantityDef? AmountOf(string number) =>
-        number == X ? QuantityDef.AnnouncedX
-        : int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) && amount > 0
-            && number == DefinitionLiterals.Number(amount) ? QuantityDef.Of(amount)
-        : null;
-
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var damage = (EffectDef.DealDamage)effect;
-        var amount = damage.Amount is QuantityDef.Fixed fixedAmount ? DefinitionLiterals.Number(fixedAmount.Value) : X;
         var recipient = damage.Players == DamagedPlayers.You ? You
             : damage.Players == DamagedPlayers.DefendingPlayer ? DefendingPlayer
             : damage.Recipient is Affected.TriggeringPlayer ? ThatPlayer
             : damage.Recipient is Affected.Target chosen ? renderer.Target(chosen.Slot).Description
             : throw new InvalidOperationException("The damage does not have a supported printed form.");
-        return damage.PrintedSource + Deals + amount + To + recipient;
+        return SourceDamagePhrase.Print(damage.PrintedSource!, damage.Amount, recipient);
     }
 }

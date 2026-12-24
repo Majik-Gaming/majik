@@ -1,0 +1,8 @@
+card	line	proved by	text
+Obelisk of Alara	hash	aec2ce4a5eb88729	
+Obelisk of Alara	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Obelisk of Alara	1	family:simple-activation(gain-life;{1}{W}%2C {T}: You gain 5 life.)	{1}{W}, {T}: You gain 5 life.
+Obelisk of Alara	2	family:activated-loot({1}{U};1;1)	{1}{U}, {T}: Draw a card, then discard a card.
+Obelisk of Alara	3	family:pump-activation(target;{1}{B}%2C {T}: Target creature gets -2/-2 until end of turn.)	{1}{B}, {T}: Target creature gets -2/-2 until end of turn.
+Obelisk of Alara	4	family:targeted-damage-activation(player;{1}{R}%2C {T}: This artifact deals 3 damage to target player or planeswalker.)	{1}{R}, {T}: This artifact deals 3 damage to target player or planeswalker.
+Obelisk of Alara	5	family:pump-activation(target;{1}{G}%2C {T}: Target creature gets +4/+4 until end of turn.)	{1}{G}, {T}: Target creature gets +4/+4 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mouth of Ronom	hash	ce35e4f4bfac2448	
+Mouth of Ronom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Snow Land
+Mouth of Ronom	1	family:tap-for-mana(C)	{T}: Add {C}.
+Mouth of Ronom	2	family:targeted-damage-activation(permanent;{4}{S}%2C {T}%2C Sacrifice this land: It deals 4 damage to target creature.)	{4}{S}, {T}, Sacrifice this land: It deals 4 damage to target creature.

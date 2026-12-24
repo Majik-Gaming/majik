@@ -1,0 +1,5 @@
+card	line	proved by	text
+Springjaw Trap	hash	6c621294a2909c2a	
+Springjaw Trap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Springjaw Trap	1	family:flash(this)	Flash
+Springjaw Trap	2	family:targeted-damage-activation(any-target;{4}%2C {T}%2C Sacrifice this artifact: It deals 3 damage to any target.)	{4}, {T}, Sacrifice this artifact: It deals 3 damage to any target.

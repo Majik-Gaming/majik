@@ -134,7 +134,7 @@ Polluted Delta	1	family:fetch-land(Island or Swamp)	{T}, Pay 1 life, Sacrifice t
 Putrefy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Instant
 Putrefy	1	CommanderDeckCardsInAGameTests.Putrefy_DestroysACreatureWithARegenerationShield_WhichMurderDoesNot, CommanderDeckCardsInAGameTests.Putrefy_DestroysATargetArtifactOrCreature_AndTargetsNothingElse, family:targeted-removal-spell(destroy;target artifact or creature;no-regeneration)	Destroy target artifact or creature. It can't be regenerated.
 Rampant Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
-Rampant Growth	1	CommanderDeckCardsInAGameTests.RampantGrowth_FindingNothing_StillShuffles, CommanderDeckCardsInAGameTests.RampantGrowth_PutsABasicLandCardOfTheLibraryOntoTheBattlefieldTapped_AndShuffles	Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Rampant Growth	1	CommanderDeckCardsInAGameTests.RampantGrowth_FindingNothing_StillShuffles, CommanderDeckCardsInAGameTests.RampantGrowth_PutsABasicLandCardOfTheLibraryOntoTheBattlefieldTapped_AndShuffles, family:land-search-spell(tapped;basic land;that card)	Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
 Relic of Progenitus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
 Relic of Progenitus	1	EldraziTronArtifactsInAGameTests.Relic_Tap_TargetPlayerExilesACardFromTheirGraveyard	{T}: Target player exiles a card from their graveyard.
 Relic of Progenitus	2	EldraziTronArtifactsInAGameTests.Relic_OneAndExile_ExilesAllGraveyards_AndDrawsACard_OnlyWhenOneCanBePaid	{1}, Exile this artifact: Exile all graveyards. Draw a card.

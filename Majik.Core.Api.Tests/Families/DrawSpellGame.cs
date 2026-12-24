@@ -284,7 +284,8 @@ internal static class DrawSpellGame
         await game.ResolveAsync();
 
         drawn.Should().HaveCount(n - 1, "only the cards that are there are drawn (CR 121.6a)");
-        game.Alice.Zones.Hand.GetCards().Should().HaveCount(n - 1);
+        // At more than two seats the player who has lost has left, and their cards with them (CR 800.4a).
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(game.Players.Count > 2 ? 0 : n - 1);
         game.CheckStateBasedActions();
         game.Alice.HasLost.Should().BeTrue($"{name}'s controller drew from a library with no cards (CR 704.5b)");
         game.Bob.HasLost.Should().BeFalse();

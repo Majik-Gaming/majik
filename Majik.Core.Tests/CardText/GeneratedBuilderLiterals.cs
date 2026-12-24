@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord,
+        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -41,6 +41,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CostDef.RemoveCounters), nameof(CostDef.RemoveCounters.PrintedReference), Rule.Source),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
         Constructor(typeof(Affected.ThisObject), nameof(Affected.ThisObject.PrintedReference), Rule.ThisObject),
+        Constructor(typeof(CopiedObject.ThisObject), nameof(CopiedObject.ThisObject.PrintedReference), Rule.ThisObject),
+        Constructor(typeof(CopiedObject.TriggeringPermanent), nameof(CopiedObject.TriggeringPermanent.Words), Rule.EventPermanent),
         Constructor(typeof(EffectDef.ReturnSelfToOwnersHand), nameof(EffectDef.ReturnSelfToOwnersHand.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersSelf), nameof(TriggerDef.EntersSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DiesSelf), nameof(TriggerDef.DiesSelf.PrintedReference), Rule.Source),
@@ -121,8 +123,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
-            Rule.MarkedSource => value == SelfReference.Mark || value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value),
+            // "It" names the source after a cost or an event that named it ("Sacrifice this creature: It deals", CR 201.5).
+            Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" || SourceReference(literal, value)
+                || TokenSelfReference(literal, value),
             Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
+            // "It" or "that [permanent type]": the words that name the permanent the event is about.
+            Rule.EventPermanent => value == "it" || value.StartsWith("that ", StringComparison.Ordinal)
+                && PermanentNoun.Parse(value["that ".Length..]) is not null,
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
             Rule.PlainKeyword => IsPlainKeyword(value),

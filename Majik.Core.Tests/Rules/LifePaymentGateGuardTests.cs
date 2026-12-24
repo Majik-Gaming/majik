@@ -63,6 +63,7 @@ public sealed class LifePaymentGateGuardTests
         "Rules/LifePayment.cs",                                    // the rule itself
         "Rules/Sba/Checks/PlayerLifeCheck.cs",                     // CR 704.5a
         "ValueObjects/LifeTotal.cs",                               // the value type
+        "Players/Agents/TargetedDamageActivationPolicy.cs",       // the damage would take an opponent's last life
     };
 
     private static readonly Regex Comparison = new(

@@ -79,6 +79,8 @@ public static class BoardEval
             + weights.CardAdvantage       * cardAdvDiff
             + weights.PlaneswalkerEngine  * planeswalkerEngine
             - weights.HiddenReach         * hiddenReach
+            + weights.Abilities * weights.HandSize
+                * (PermanentWorth.OnBattlefield(self, self) - PermanentWorth.OnBattlefield(opp, self))
             + weights.Strategic           * (deck?.StrategicScore(ctx, self) ?? 0.0);
     }
 

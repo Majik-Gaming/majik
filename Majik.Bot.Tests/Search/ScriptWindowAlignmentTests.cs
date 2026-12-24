@@ -212,6 +212,8 @@ public sealed class ScriptWindowAlignmentTests
         AddToHand(alice, "Lava Spike");
         alice.Game!.Place(alice, alice.Game.CreateCard(alice, "Mogg Fanatic"), ZoneType.Battlefield);
         AddReadyCreature(alice, "Grizzly Bears", "{1}{G}", 2, 2);
+        // Something the Fanatic's one damage fells: the bots do not sacrifice it for less.
+        bob.Game!.Place(bob, bob.Game.CreateCard(bob, "Llanowar Elves"), ZoneType.Battlefield);
         PadLibrary(alice);
         PadLibrary(bob);
         return (SimState.Capture(
