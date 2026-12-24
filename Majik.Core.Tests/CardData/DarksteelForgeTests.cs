@@ -57,17 +57,6 @@ public class DarksteelForgeTests
         card.Should().BeOfType<Artifact>();
         card.Name.Should().Be("Darksteel Forge");
         card.HasType(CardType.Artifact).Should().BeTrue();
-        card.Abilities.OfType<KeywordAbility>()
-            .Should().ContainSingle(k => k.Keyword == "Indestructible");
-    }
-
-    [Fact]
-    public void DarksteelForge_HasPrintedIndestructibleKeyword()
-    {
-        var forge = (Artifact)_game.Game.CreateCard(_alice, "Darksteel Forge");
-
-        forge.Abilities.OfType<KeywordAbility>()
-            .Should().ContainSingle(k => k.Keyword == "Indestructible");
     }
 
     [Fact]

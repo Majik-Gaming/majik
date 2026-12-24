@@ -7,7 +7,6 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
-using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -38,7 +37,7 @@ public class PlumecreedEscortFactoryTests
     [Fact]
     public void PlumecreedEscort_Identity()
     {
-        var c = (Creature)NamedCardFactory.Create("Plumecreed Escort", _alice);
+        var c = PlumecreedEscortFactory.Create(_alice);
 
         c.Name.Should().Be("Plumecreed Escort");
         c.ManaCost.Should().Be("{1}{U}");
@@ -54,7 +53,7 @@ public class PlumecreedEscortFactoryTests
     [Fact]
     public void PlumecreedEscort_HasFlashAndFlying()
     {
-        var c = (Creature)NamedCardFactory.Create("Plumecreed Escort", _alice);
+        var c = PlumecreedEscortFactory.Create(_alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
@@ -65,7 +64,7 @@ public class PlumecreedEscortFactoryTests
     [Fact]
     public void PlumecreedEscort_EtbTrigger_DeclaresTargetCreatureYouControl()
     {
-        var c = (Creature)NamedCardFactory.Create("Plumecreed Escort", _alice);
+        var c = PlumecreedEscortFactory.Create(_alice);
 
         var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1);
@@ -82,4 +81,79 @@ public class PlumecreedEscortFactoryTests
         etb.ActiveZones.Should().Contain(ZoneType.Battlefield);
     }
 
+    [Fact]
+    public void PlumecreedEscort_Etb_GrantsHexproofToTargetCreatureEOT()
+    {
+        var svc = new ContinuousEffectsService();
+        var c = PlumecreedEscortFactory.Create(_alice, triggers: null, continuousEffects: svc);
+
+        var ally = new Creature("Bird Token", "{U}", 1, 1,
+            subtypes: new[] { CardSubtype.Bird });
+        ally.SetOwner(_alice);
+        ally.SetController(_alice);
+        ally.SetZone(ZoneType.Battlefield);
+        _alice.Zones.Battlefield.AddCard(ally);
+        ally.ActiveEffects = svc;
+
+        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
+        etb.SetChosenTargets(new IReadOnlyList<object>[]
+        {
+            new object[] { ally },
+        });
+
+        foreach (var e in etb.Effects) e.Execute();
+
+        svc.Compute(ally).Keywords.Should().Contain("Hexproof");
+    }
+
+    [Fact]
+    public void PlumecreedEscort_Etb_OpponentControlledCreature_NoOp()
+    {
+        var svc = new ContinuousEffectsService();
+        var c = PlumecreedEscortFactory.Create(_alice, triggers: null, continuousEffects: svc);
+
+        var bobCreature = new Creature("Bob's Bear", "{1}{G}", 2, 2);
+        bobCreature.SetOwner(_bob);
+        bobCreature.SetController(_bob);
+        bobCreature.SetZone(ZoneType.Battlefield);
+        _bob.Zones.Battlefield.AddCard(bobCreature);
+        bobCreature.ActiveEffects = svc;
+
+        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
+        etb.SetChosenTargets(new IReadOnlyList<object>[]
+        {
+            new object[] { bobCreature },
+        });
+
+        foreach (var e in etb.Effects) e.Execute();
+
+        // "Target creature you control" — bob's creature fails the controller
+        // legality re-check at resolution (CR 608.2b).
+        svc.Compute(bobCreature).Keywords.Should().NotContain("Hexproof");
+    }
+
+    [Fact]
+    public void PlumecreedEscort_Etb_TargetLeftBattlefield_NoOp()
+    {
+        var svc = new ContinuousEffectsService();
+        var c = PlumecreedEscortFactory.Create(_alice, triggers: null, continuousEffects: svc);
+
+        var ally = new Creature("Departed Bird", "{U}", 1, 1,
+            subtypes: new[] { CardSubtype.Bird });
+        ally.SetOwner(_alice);
+        ally.SetController(_alice);
+        ally.SetZone(ZoneType.Graveyard); // moved off bf before resolve
+        _alice.Zones.Graveyard.AddCard(ally);
+        ally.ActiveEffects = svc;
+
+        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
+        etb.SetChosenTargets(new IReadOnlyList<object>[]
+        {
+            new object[] { ally },
+        });
+
+        foreach (var e in etb.Effects) e.Execute();
+
+        svc.Compute(ally).Keywords.Should().NotContain("Hexproof");
+    }
 }

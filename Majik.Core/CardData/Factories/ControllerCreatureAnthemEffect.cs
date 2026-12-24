@@ -1,4 +1,4 @@
-using Majik.Core.CardData;
+using Majik.Core.Effects;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -6,7 +6,7 @@ using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 
-namespace Majik.Core.Effects;
+namespace Majik.Core.CardData.Factories;
 
 /// <summary>
 /// CR 613.7c — generic "creatures you control get +P/+T" anthem. Differs

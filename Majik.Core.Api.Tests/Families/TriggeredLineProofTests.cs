@@ -479,6 +479,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         ["Myr Battlesphere"] = UnnamedToken,
         ["Pia and Kiran Nalaar"] = UnnamedToken,
+        ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
         ["Puresteel Paladin"] = OwnerAsYou,
         ["Sandstorm Salvager"] = UnnamedToken,
         ["Siege-Gang Commander"] = UnnamedToken,

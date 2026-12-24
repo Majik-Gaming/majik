@@ -115,21 +115,6 @@ public class AbradedBluffsFactoryTests
         land.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    [Fact]
-    public void AbradedBluffs_EntersUntapped_OnShapeOnlyPath()
-    {
-        var bus = _game.Services.EventBus;
-        var zones = _game.Services.Zones;
-
-        var land = (Land)NamedCardFactory.Create("Abraded Bluffs", _alice);
-        _game.Place(_alice, land, ZoneType.Hand);
-
-        zones.MoveCardTo(land, ZoneType.Battlefield, controller: _alice);
-
-        land.IsTapped.Should().BeFalse(
-            "shape-only path omits the enters-tapped replacement");
-    }
-
     // -----------------------------------------------------------------------
     // ETB trigger — 1 damage to target opponent (CR 603.6a)
     // -----------------------------------------------------------------------

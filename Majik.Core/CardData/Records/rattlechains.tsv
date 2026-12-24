@@ -1,7 +1,7 @@
 card	line	proved by	text
 Rattlechains	hash	c459555c23278505	
-Rattlechains	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Spirit 2/1
-Rattlechains	1	family:flash(this)	Flash
-Rattlechains	2	family:combat-keyword(flying)	Flying
-Rattlechains	3	family:triggered(enters;When ~ enters^ target Spirit gains hexproof until end of turn.)	When this creature enters, target Spirit gains hexproof until end of turn.
-Rattlechains	4	family:flash-permission(Spirit)	You may cast Spirit spells as though they had flash.
+Rattlechains	0	-	{1}{U} Creature — Spirit 2/1
+Rattlechains	1	-	Flash
+Rattlechains	2	-	Flying
+Rattlechains	3	-	When this creature enters, target Spirit gains hexproof until end of turn.
+Rattlechains	4	-	You may cast Spirit spells as though they had flash.

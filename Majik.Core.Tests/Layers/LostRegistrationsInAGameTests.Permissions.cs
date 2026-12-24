@@ -46,12 +46,14 @@ public sealed partial class LostRegistrationsInAGameTests
             built = name switch
             {
                 "Sigarda's Aid" => SigardasAidFactory.Create(game.Alice, bus, triggers: null),
+                "Rattlechains" => RattlechainsFactory.Create(game.Alice, bus, triggers: null, continuousEffects: null),
                 "Valley Floodcaller" => ValleyFloodcallerFactory.Create(game.Alice, bus, triggers: null),
                 "Witchbane Orb" => WitchbaneOrbFactory.Create(game.Alice, bus, triggers: null),
                 "Solitary Confinement" => SolitaryConfinementFactory.Create(game.Alice, bus, replacements: null, triggers: null),
                 "Yawgmoth's Bargain" => YawgmothsBargainFactory.Create(game.Alice, registerSkipDraw: true).Card,
                 _ => null,
             };
+        if (name == "Rattlechains") game.Script(game.Alice).QueueTargets([built!]);
         var source = (Permanent)(built is null
             ? await game.EnterAsync(game.Alice, name)
             : await game.EnterAsync(game.Alice, built));

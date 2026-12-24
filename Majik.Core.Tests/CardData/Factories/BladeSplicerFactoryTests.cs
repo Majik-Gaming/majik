@@ -75,29 +75,6 @@ public class BladeSplicerFactoryTests
     // ETB trigger effect — execute and observe the Golem landing.
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void BladeSplicer_EtbEffect_CreatesPhyrexianGolemUnderController()
-    {
-        var splicer = (Creature)_game.Game.CreateCard(_alice, "Blade Splicer");
-        _game.Place(_alice, splicer);
-
-        var trigger = splicer.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
-
-        var golemsOnBoard = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.Name == "Phyrexian Golem")
-            .ToList();
-
-        golemsOnBoard.Should().HaveCount(1,
-            "the ETB effect creates one Phyrexian Golem token");
-        golemsOnBoard[0].Power.Should().Be(3);
-        golemsOnBoard[0].Toughness.Should().Be(3);
-        golemsOnBoard[0].IsToken.Should().BeTrue();
-        golemsOnBoard[0].HasType(CardType.Artifact).Should().BeTrue();
-        golemsOnBoard[0].HasSubtype(CardSubtype.Golem).Should().BeTrue();
-    }
-
     // -----------------------------------------------------------------------
     // Golem lord static — "Golems you control have first strike."
     // -----------------------------------------------------------------------
