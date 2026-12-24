@@ -64,8 +64,8 @@ Run the affected tests and add the corresponding rows before pushing.
 
 ## card-guards.sh
 
-A change that makes cards playable is mostly red in guards that check every card and run only in CI. This runs those
-classes over the changed cards only, before the push. `covering-tests.sh` prints it whenever a card file changed.
+A change that makes cards playable is mostly red in tests that no changed path selects. This runs the per-card
+guards and the family tests over the changed cards only, and the tests that name those cards, before the push. `covering-tests.sh` prints it whenever a card file changed.
 
 ```bash
 dotnet build Majik.sln        # once; the runs use --no-build

@@ -1,8 +1,8 @@
 # path	project	kind	target	seconds	evidence
-@cards	Majik.Core.Api.Tests	namespace	Families	1	Project item 354202753: a first push of #6996-#7000 failed it
-@cards	Majik.Core.Api.Tests	class	DoneRecords.UnbuiltLineGuardTests	1	Project item 354202753: a first push of #6996-#7000 failed it
-@cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.HybridPipsArePaidInAGameTests	1	Project item 354202753: a first push of #6996-#7000 failed it
-@cards	Majik.Core.Api.Tests	class	WholeCards.WholeCardGuardTests	1	Project item 354202753: a first push of #6996-#7000 failed it
-@cards	Majik.Core.Tests	class	Definitions.FactorySourceCaptureGuardTests	1	Project item 354202753: a first push of #6996-#7000 failed it
-@cards	Majik.Core.Tests	class	Effects.GrantedAbilityPlayerCaptureGuardTests	1	Project item 354202753: a first push of #6996-#7000 failed it
+@cards	Majik.Core.Api.Tests	namespace	Families	10	Project item 354202753: a first push of #6996-#7000 failed it
+@cards	Majik.Core.Api.Tests	class	DoneRecords.UnbuiltLineGuardTests	2	Project item 354202753: a first push of #6996-#7000 failed it
+@cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.HybridPipsArePaidInAGameTests	0.5	Project item 354202753: a first push of #6996-#7000 failed it
+@cards	Majik.Core.Api.Tests	class	WholeCards.WholeCardGuardTests	5	Project item 354202753: a first push of #6996-#7000 failed it
+@cards	Majik.Core.Tests	class	Definitions.FactorySourceCaptureGuardTests	1.2	Project item 354202753: a first push of #6996-#7000 failed it
+@cards	Majik.Core.Tests	class	Effects.GrantedAbilityPlayerCaptureGuardTests	0.8	Project item 354202753: a first push of #6996-#7000 failed it
 @cards	Majik.Core.Tests	class	Primitives.CardDrawScanTests	1	Project item 354202753: a first push of #6996-#7000 failed it
