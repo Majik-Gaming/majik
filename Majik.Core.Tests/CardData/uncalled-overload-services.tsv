@@ -694,8 +694,6 @@ Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
 Shrine of Burning Rage	TriggerManager	Factory:effects	-	-
-Siege-Gang Commander	TriggerManager	Factory:owner/name/args	-	-
-Siege-Gang Commander	ZoneService	Factory:owner/name/args	-	-
 Sigarda's Aid	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Silvergill Adept	TriggerManager	Factory:owner/name/args	-	-
 Simulacrum Synthesizer	ContinuousEffectsService	Factory:owner/name/args	-	-

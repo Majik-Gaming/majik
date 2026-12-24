@@ -1,0 +1,4 @@
+card	line	proved by	text
+Duergar Assailant	hash	ae8d356a1889e596	
+Duergar Assailant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W} Creature — Dwarf Soldier 1/1
+Duergar Assailant	1	family:targeted-damage-activation(permanent;Sacrifice this creature: It deals 1 damage to target attacking or blocking creature.)	Sacrifice this creature: It deals 1 damage to target attacking or blocking creature.

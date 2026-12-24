@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -44,6 +45,9 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     internal const string OneDraw = "Erratic Visionary";
     internal const string TwoDraws = "Emmessi Tome";
     internal const string Imp = "Stinkweed Imp";
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new ActivatedLootProofTests(new NoOutput()).EveryClaimPlaysTheActualPrintedActivation(name));
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 

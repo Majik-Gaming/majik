@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeska, Warrior Adept	hash	e44e95331ede59ce	
+Jeska, Warrior Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Human Barbarian Warrior 3/1
+Jeska, Warrior Adept	1	family:combat-keyword(first strike;haste)	First strike, haste
+Jeska, Warrior Adept	2	family:targeted-damage-activation(any-target;{T}: Jeska deals 1 damage to any target.)	{T}: Jeska deals 1 damage to any target.

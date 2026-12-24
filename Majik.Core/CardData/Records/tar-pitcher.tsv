@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tar Pitcher	hash	a4a2e34d8ae88b87	
+Tar Pitcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Shaman 2/2
+Tar Pitcher	1	family:targeted-damage-activation(any-target;{T}%2C Sacrifice a Goblin: This creature deals 2 damage to any target.)	{T}, Sacrifice a Goblin: This creature deals 2 damage to any target.

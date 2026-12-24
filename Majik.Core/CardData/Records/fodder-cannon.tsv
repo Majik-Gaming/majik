@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fodder Cannon	hash	20c4b353a43f6b39	
+Fodder Cannon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Fodder Cannon	1	family:targeted-damage-activation(permanent;{4}%2C {T}%2C Sacrifice a creature: This artifact deals 4 damage to target creature.)	{4}, {T}, Sacrifice a creature: This artifact deals 4 damage to target creature.

@@ -425,26 +425,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public static TheoryData<string> ProductCards() =>
         [.. WholeCards.WholeCards.Cards.Where(card => Family.LinesOf(card).Any(IsOfTheProduct))];
 
-    // A partner's game seats commanders of its own, and a counted size is read after an attack that ends a game of two but
-    // not one of four, where the cleanup discard (CR 514.1) changes the count. Their product lines still have four seats.
-    private static bool WrittenForTwo(string card) =>
-        WholeCards.WholeCards.LinesOf(card).Any(line => line.Family?.Name is "partner" or "counted-size");
-
     // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat. Every game of every
     // line has the four seats, whoever opens it; WholeCardInAGame plays the same cards whole at two.
     [Theory]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]
-    public async Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name)
-    {
-        using var four = Table.SeatAtLeast(4);
-        using var elsewhere = TestGame.AtLeastSeats(WrittenForTwo(name) ? 2 : 4);
-        var games = Table.CountGames();
-
-        await WholeCards.WholeCards.Play(name);
-
-        games.Value.Should().BePositive();
-    }
+    public Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name) =>
+        WholeCards.WholeCards.PlayAtFourSeats(name);
 
     private const string F = "line." + TriggeredLineFamily.FamilyName;
     private const string Enters = TriggeredLineFamily.Enters;
@@ -481,11 +468,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         ["Blade Splicer"] = UnnamedToken,
         ["Myr Battlesphere"] = UnnamedToken,
         ["Pia Nalaar"] = UnnamedToken,
-        ["Pia and Kiran Nalaar"] = UnnamedToken,
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
         ["Puresteel Paladin"] = OwnerAsYou,
         ["Sandstorm Salvager"] = UnnamedToken,
-        ["Siege-Gang Commander"] = UnnamedToken,
         ["Thalia's Lieutenant"] = OwnerAsYou,
         ["Tireless Tracker"] = OwnerAsYou,
         ["Worldspine Wurm"] = UnnamedToken,

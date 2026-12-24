@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gruul Guildmage	hash	737b96b77286ab80	
+Gruul Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/G}{R/G} Creature — Human Shaman 2/2
+Gruul Guildmage	1	family:targeted-damage-activation(player;{3}{R}%2C Sacrifice a land: This creature deals 2 damage to target player or planeswalker.)	{3}{R}, Sacrifice a land: This creature deals 2 damage to target player or planeswalker.
+Gruul Guildmage	2	family:pump-activation(target;{3}{G}: Target creature gets +2/+2 until end of turn.)	{3}{G}: Target creature gets +2/+2 until end of turn.

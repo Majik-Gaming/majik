@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elite Archers	hash	949bab38254cfea0	
+Elite Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Human Soldier Archer 3/3
+Elite Archers	1	family:targeted-damage-activation(permanent;{T}: This creature deals 3 damage to target attacking or blocking creature.)	{T}: This creature deals 3 damage to target attacking or blocking creature.

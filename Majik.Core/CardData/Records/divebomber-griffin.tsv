@@ -1,0 +1,5 @@
+card	line	proved by	text
+Divebomber Griffin	hash	c7ab107715473a6e	
+Divebomber Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Griffin 3/2
+Divebomber Griffin	1	family:combat-keyword(flying)	Flying
+Divebomber Griffin	2	family:targeted-damage-activation(permanent;{T}%2C Sacrifice this creature: It deals 3 damage to target attacking or blocking creature.)	{T}, Sacrifice this creature: It deals 3 damage to target attacking or blocking creature.

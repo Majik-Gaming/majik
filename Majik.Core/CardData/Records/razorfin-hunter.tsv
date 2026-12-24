@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razorfin Hunter	hash	232e3e706fe38ee8	
+Razorfin Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Creature — Merfolk Goblin 1/1
+Razorfin Hunter	1	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scaldkin	hash	be339db82680fb9d	
+Scaldkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental 2/2
+Scaldkin	1	family:combat-keyword(flying)	Flying
+Scaldkin	2	family:targeted-damage-activation(any-target;{2}{R}%2C Sacrifice this creature: It deals 2 damage to any target.)	{2}{R}, Sacrifice this creature: It deals 2 damage to any target.
