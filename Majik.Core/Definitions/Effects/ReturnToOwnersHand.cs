@@ -21,6 +21,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Bounce;
 
+        internal override (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target && targets is [{ Min: > 0, Filter: Targeting.ZoneSelector aimed } spec]
+                ? (aimed.Filter, spec.Min) : null;
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is Affected.Target && targets is [var target]
                 ? $"return {target.Description} to {(target.Max > 1 ? "their owners' hands" : "its owner's hand")}" : null;

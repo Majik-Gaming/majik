@@ -26,15 +26,7 @@ public static class EntryReturnPolicy
         {
             if (ability is not TriggeredAbility { Program: Simulation.TriggerProgram.FrameProgram { Frame: var frame } }
                 || frame.When is not TriggerDef.EntersSelf || frame.Optional || frame.If is not null) continue;
-            var (filter, needed) = frame.Effect switch
-            {
-                EffectDef.ReturnChosenToOwnersHand { UpTo: false, From.Filter: ZoneSelector chosen } effect =>
-                    (chosen.Filter, effect.Count),
-                EffectDef.ReturnToOwnersHand { Who: Affected.Target } when frame.Targets is [{ Min: > 0, Filter: ZoneSelector aimed } spec] =>
-                    (aimed.Filter, spec.Min),
-                _ => ((ObjectFilter?)null, 0),
-            };
-            if (filter is null || !CouldPick(filter, card)) continue;
+            if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed) || !CouldPick(filter, card)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;
             var scope = new LiveScope(null, self, effects);
             var others = 0;
@@ -52,9 +44,9 @@ public static class EntryReturnPolicy
     {
         ObjectFilter.And(var a, var b) => CouldPick(a, card) && CouldPick(b, card),
         ObjectFilter.Or(var a, var b) => CouldPick(a, card) || CouldPick(b, card),
-        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => !card.HasType(type.Type),
+        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => !CurrentTypes.HasType(card, type.Type),
         ObjectFilter.Not { A: ObjectFilter.HasColor color } => !CardColors.GetColors(card).Contains(color.Color),
-        ObjectFilter.HasCardType type => card.HasType(type.Type),
+        ObjectFilter.HasCardType type => CurrentTypes.HasType(card, type.Type),
         ObjectFilter.HasColor color => CardColors.GetColors(card).Contains(color.Color),
         _ => filter != ObjectFilter.Other && filter != ObjectFilter.OpponentControls && filter != ObjectFilter.AnOpponentControls,
     };

@@ -22,6 +22,9 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Bounce;
 
+        internal override (ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<TargetSpec> targets) =>
+            !UpTo && From.Filter is ZoneSelector chosen ? (chosen.Filter, Count) : null;
+
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             ReturnYouControlWords.Write(this);
 
