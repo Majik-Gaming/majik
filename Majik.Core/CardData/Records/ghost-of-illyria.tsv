@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghost of Illyria	hash	29e88d529a242a86	
+Ghost of Illyria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elemental Spirit 3/3
+Ghost of Illyria	1	family:combat-keyword(flying)	Flying
+Ghost of Illyria	2	family:triggered(watched-event;When ~ enters^ exile up to one other target nonland permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.)	When this creature enters, exile up to one other target nonland permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.
