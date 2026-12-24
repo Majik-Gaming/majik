@@ -21,7 +21,9 @@ namespace Majik.Bot.Tests.BotPlay;
 /// the cycle seed, <c>MAJIK_BOTPLAY_GAMES</c> (8) the games each deck plays,
 /// <c>MAJIK_BOTPLAY_MINUTES</c> (75) the time after which no further game starts,
 /// <c>MAJIK_BOTPLAY_OUT</c> the directory of the report and case files, <c>MAJIK_GATE_SHARDS</c> the
-/// games played at once.</para>
+/// games played at once. <c>MAJIK_BOTPLAY_ROUNDS</c> (3): a round after the first deals the cards
+/// not yet cast or played into new decks. The report directory also gets <c>coverage.json</c>
+/// (<see cref="CoverageReport"/>).</para>
 ///
 /// <para><c>MAJIK_BOTPLAY_CASE</c> names a case file to play again.</para>
 /// </summary>
@@ -58,8 +60,30 @@ public sealed class BotPlayTests(ITestOutputHelper output)
         var pool = DeckGenerator.PlayablePool(cards);
         var decks = DeckGenerator.Generate(pool, cards, seed);
         var generated = Elapsed();
-        var games = BotPlayRunner.Schedule(decks, seed, gamesPerDeck);
-        var run = await BotPlayRunner.RunAsync(games, parallel, () => Elapsed() > budget);
+        var rounds = Number("MAJIK_BOTPLAY_ROUNDS", 3);
+
+        var table = new Dictionary<string, CardCoverage>(StringComparer.Ordinal);
+        var played = new List<(BotPlayGame Game, GateGameResult Result)>();
+        var notPlayed = new List<BotPlayGame>();
+        var perRound = new List<string>();
+        var next = decks;
+        for (var round = 1; round <= rounds; round++)
+        {
+            var games = BotPlayRunner.Schedule(next, unchecked(seed + (round - 1) * 104729), gamesPerDeck,
+                firstIndex: played.Count + notPlayed.Count);
+            var of = await BotPlayRunner.RunAsync(games, parallel, () => Elapsed() > budget);
+            foreach (var (_, result) in of.Played) result.Coverage!.AddTo(table);
+            played.AddRange(of.Played);
+            notPlayed.AddRange(of.NotPlayed);
+
+            // Only the dealt cards of the pool: the filler basics are no card under test.
+            var left = decks.Dealt.Where(n => table.GetValueOrDefault(n) is not { Played: > 0 }).ToHashSet(StringComparer.Ordinal);
+            perRound.Add($"round {round}: {of.Played.Count} games, {decks.Dealt.Count - left.Count} cards cast or played so far");
+            if (round == rounds || left.Count == 0 || of.NotPlayed.Count > 0) break;
+            next = DeckGenerator.Generate(pool, cards, unchecked(seed + round * 15485863), wanted: left)
+                .Named($"R{round + 1}-");
+        }
+        var run = new BotPlayRun(played, notPlayed);
 
         var process = Process.GetCurrentProcess();
         var seconds = run.Played.Select(p => p.Result.Elapsed.TotalSeconds).Order().ToList();
@@ -74,15 +98,18 @@ public sealed class BotPlayTests(ITestOutputHelper output)
             $"commit {Commit}, cycle seed {seed}, {gamesPerDeck} games a deck, {parallel} at once",
             $"playable pool: {pool.Count} cards",
             $"four seats: {Times(4)}; two seats: {Times(2)}; all p95 {Percentile(95)} s",
-            $"decks generated in {generated.TotalSeconds:F1} s; wall {Elapsed().TotalSeconds:F0} s, CPU {process.TotalProcessorTime.TotalSeconds:F0} s, peak memory {process.PeakWorkingSet64 / (1024 * 1024)} MB",
+            .. perRound,
+            $"round 1 decks generated in {generated.TotalSeconds:F1} s; wall {Elapsed().TotalSeconds:F0} s, CPU {process.TotalProcessorTime.TotalSeconds:F0} s, peak memory {process.PeakWorkingSet64 / (1024 * 1024)} MB",
         ];
 
         var known = ExceptionList.Texts(BotPlayReport.KnownFile);
         var findings = BotPlayReport.Findings(run, known);
-        var report = BotPlayReport.Markdown(decks, run, findings, known, header);
+        var coverage = CoverageReport.Of(table, cards);
+        var report = BotPlayReport.Markdown(decks, run, findings, known, header) + coverage.Markdown();
 
         Directory.CreateDirectory(out_);
         File.WriteAllText(Path.Combine(out_, $"report.md"), report);
+        File.WriteAllText(Path.Combine(out_, "coverage.json"), coverage.Serialize());
         var byIndex = run.Played.ToDictionary(p => p.Game.Index);
         foreach (var number in findings.SelectMany(f => f.Cases).Distinct())
         {
