@@ -86,6 +86,7 @@ Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisone
 Chandra's Ignition	1	each opponent	ThreeSeatEachOpponentTests.ChandrasIgnition_TheTargetCreatureDamagesBothOpponents	Target creature you control deals damage equal to its power to each other creature and each opponent.
 Chandra, Torch of Defiance	1	each opponent	ThreeSeatEachOpponentTests.Chandra_IfYouDoNotCastTheCard_DealsTwoToEachOpponent	+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
 Chill of Foreboding	1	each player	FlashbackThreeSeatTests.ChillOfForeboding_EachOfTheThreeMillsFive	Each player mills five cards.
+Cinder Hellion	2	target opponent	ThreeSeatDamageTriggerTests.CinderHellion_DamagesTheTargetedOpponent	When this creature enters, it deals 2 damage to target opponent or planeswalker.
 Cindervines	1	an opponent	ThreeSeatAnOpponentTests.Cindervines_DamagesWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, this enchantment deals 1 damage to that player.
 Clamor Shaman	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItAttacks_ItTargetsACreatureOfEitherOpponent	Whenever this creature attacks, target creature an opponent controls can't block this turn.
 Claws of Wirewood	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Claws of Wirewood deals 3 damage to each creature with flying and each player.
@@ -159,6 +160,7 @@ Faebloom Trick	1	an opponent	ThreeSeatAnOpponentControlsTests.FaebloomTrick_Taps
 Faerie Duelist	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -2/-0 until end of turn.
 Faerie Mastermind	3	an opponent	ThreeSeatAnOpponentTests.FaerieMastermind_DrawsWhenEitherOpponentDrawsTheirSecondCard	Whenever an opponent draws their second card each turn, you draw a card.
 Faerie Mastermind	4	each player	ThreeSeatEachPlayerTests.FaerieMastermind_EachPlayerDraws	{3}{U}: Each player draws a card.
+Falkenrath Perforator	1	defending player	ThreeSeatDamageTriggerTests.FalkenrathPerforator_DamagesTheAttackedPlayer	Whenever this creature attacks, it deals 1 damage to defending player.
 Falkenrath Pit Fighter	1	an opponent	-	{1}{R}, Discard a card, Sacrifice a Vampire: Draw two cards. Activate only if an opponent lost life this turn.
 Famine	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Famine deals 3 damage to each creature and each player.
 Fanatic of the Harrowing	1	each player	ThreeSeatEachPlayerTests.FanaticOfTheHarrowing_EachPlayerDiscards_AndYouDraw	When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
@@ -171,6 +173,7 @@ Festering Gulch	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheT
 Field of Ruin	2	each player	ThreeSeatEachPlayerTests.FieldOfRuin_DestroysTheThirdSeatsLand_AndEachPlayerFetchesABasic	{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.
 Field of Ruin	2	an opponent	ThreeSeatEachPlayerTests.FieldOfRuin_DestroysTheThirdSeatsLand_AndEachPlayerFetchesABasic	{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.
 Fire Tempest	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Fire Tempest deals 6 damage to each creature and each player.
+Fire-Omen Crane	2	an opponent	ThreeSeatDamageTriggerTests.FireOmenCrane_DamagesACreatureOfEitherOpponent	Whenever this creature attacks, it deals 1 damage to target creature an opponent controls.
 Firebrand Archer	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
 Firespitter Whelp	2	each opponent	ThreeSeatEachOpponentTests.WhelpDamagesBothOpponentsWhenTheThirdSeatCastsAnArtifact	Whenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent.
 Flame Rift	1	each player	ThreeSeatEachPlayerTests.ASpell_DamagesEachPlayer	Flame Rift deals 4 damage to each player.
@@ -336,6 +339,7 @@ Rain of Embers	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEac
 Rambunctious Mutt	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target artifact or enchantment an opponent controls.
 Ramunap Ruins	3	each opponent	ThreeSeatEachOpponentTests.RamunapRuins_SacrificeADesert_DealsTwoToEachOpponent	{2}{R}{R}, {T}, Sacrifice a Desert: This land deals 2 damage to each opponent.
 Ranger-Captain of Eos	2	an opponent	ThreeSeatAnOpponentControlsTests.RangerCaptain_Sacrificed_NeitherOpponentCastsANoncreatureSpell	Sacrifice this creature: Your opponents can't cast noncreature spells this turn.
+Raphael, Tough Turtle	1	target opponent	ThreeSeatDamageTriggerTests.Raphael_DamagesTheTargetedOpponent	Alliance — Whenever another creature you control enters, Raphael deals 1 damage to target opponent.
 Ravenous Chupacabra	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, destroy target creature an opponent controls.
 Razorkin Needlehead	2	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentDraws_ThatOpponentIsHurt	Whenever an opponent draws a card, this creature deals 1 damage to them.
 Reality Smasher	2	an opponent	ThreeSeatAnOpponentTests.RealitySmasher_CountersTheSpellOfEitherOpponent	Whenever this creature becomes the target of a spell an opponent controls, counter that spell unless its controller discards a card.
@@ -377,7 +381,9 @@ Sheltered by Ghosts	2	an opponent	ThreeSeatAnOpponentControlsTests.ShelteredByGh
 Sheoldred's Edict	1	each opponent	ThreeSeatEachOpponentTests.AModalEdict_EachOpponentSacrifices, ThreeSeatEachOpponentTests.SheoldredsEdict_EachOpponentSacrificesACreatureToken	Choose one — • Each opponent sacrifices a nontoken creature of their choice. • Each opponent sacrifices a creature token of their choice. • Each opponent sacrifices a planeswalker of their choice.
 Sheoldred, Whispering One	3	each opponent	ThreeSeatEachOpponentTests.Sheoldred_AtEachOpponentsUpkeep_ThatPlayerSacrifices	At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.
 Sheoldred, the Apocalypse	3	an opponent	ThreeSeatAnOpponentTests.SheoldredDrainsOnlyTheOpponentWhoDrew	Whenever an opponent draws a card, they lose 2 life.
+Shocking Sharpshooter	2	target opponent	ThreeSeatDamageTriggerTests.ShockingSharpshooter_DamagesTheTargetedOpponent	Whenever another creature you control enters, this creature deals 1 damage to target opponent.
 Show and Tell	1	each player	-	Each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield.
+Shuttle Crew	2	an opponent	ThreeSeatDamageTriggerTests.ShuttleCrew_DamagesATappedCreatureOfEitherOpponent	When this creature enters, it deals 4 damage to target tapped creature an opponent controls.
 Siege Rhino	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 3 life and you gain 3 life.
 Sigarda, Host of Herons	2	an opponent	-	Spells and abilities your opponents control can't cause you to sacrifice permanents.
 Sink into Stupor // Soporific Springs	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target spell or nonland permanent an opponent controls to its owner's hand.
@@ -496,6 +502,7 @@ Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargeted
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
 Warleader's Call	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Wayward Servant	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever another Zombie you control enters, each opponent loses 1 life and you gain 1 life.
+Weaver of Lightning	2	an opponent	ThreeSeatDamageTriggerTests.WeaverOfLightning_DamagesACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to target creature an opponent controls.
 Wheel of Fortune	1	each player	-	Each player discards their hand, then draws seven cards.
 Whetstone	1	each player	LibraryActivationThreeSeatTests.Whetstone_EachOfTheThreeMillsTwo	{3}: Each player mills two cards.
 Whimwader	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a blue permanent.

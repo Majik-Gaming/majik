@@ -1,0 +1,6 @@
+card	line	proved by	text
+Omen of the Forge	hash	5ceda88e7fbeabe9	
+Omen of the Forge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Omen of the Forge	1	family:flash(this)	Flash
+Omen of the Forge	2	family:triggered(watched-event;When ~ enters^ it deals 2 damage to any target.)	When this enchantment enters, it deals 2 damage to any target.
+Omen of the Forge	3	family:simple-activation(scry;{2}{R}%2C Sacrifice this enchantment: Scry 2.)	{2}{R}, Sacrifice this enchantment: Scry 2.

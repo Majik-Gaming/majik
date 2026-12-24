@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raphael, Tough Turtle	hash	a7319289ac758b2a	
+Raphael, Tough Turtle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Mutant Ninja Turtle 1/3
+Raphael, Tough Turtle	1	family:triggered(watched-event;Alliance — Whenever another creature you control enters^ ~ deals 1 damage to target opponent.)	Alliance — Whenever another creature you control enters, Raphael deals 1 damage to target opponent.

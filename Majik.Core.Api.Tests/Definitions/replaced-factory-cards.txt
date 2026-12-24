@@ -94,6 +94,7 @@ Darksteel Ingot
 Dauntless Veteran
 Dead Weight
 Deadly Recluse
+Deadshot Minotaur
 Desert Cerodon
 Desert of the Fervent
 Desert of the Glorified
@@ -413,6 +414,7 @@ Submerged Boneyard
 Sulfurous Mire
 Sulfurous Springs
 Sunken Hollow
+Sunscorched Desert
 Suntail Hawk
 Supreme Phantom
 Swiftwater Cliffs
@@ -462,6 +464,7 @@ Vastwood Gorger
 Vault Skirge
 Vault of the Archangel
 Vector, Imperial Capital
+Viashino Pyromancer
 Vizzerdrix
 Volatile Fjord
 Volcanic Hammer

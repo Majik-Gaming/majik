@@ -33,6 +33,12 @@ internal enum TriggerOffer
 
     /// <summary>A number the event gives ("that much").</summary>
     Amount = 32,
+
+    /// <summary>The player the attack is against ("defending player", CR 508.5).</summary>
+    DefendingPlayer = 64,
+
+    /// <summary>The X announced for the spell that became the source (CR 107.3m).</summary>
+    AnnouncedX = 128,
 }
 
 /// <summary>
@@ -86,6 +92,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
+
+    /// <summary>The words that follow "you may", for an instruction that changes its verb there ("have it deal").</summary>
+    internal virtual string OptionalWords(string words) => words;
 
     internal virtual EffectDef? Read(Phrase phrase, Grammar.Session session) => null;
 
@@ -201,7 +210,9 @@ internal static class TriggerProduct
     }
 
     /// <summary>The words of an effect its row reads for itself, or null.</summary>
-    internal static string? RenderOwnWords(EffectDef effect, IRenderer renderer) => InstructionOf(effect)?.Render(effect, renderer);
+    internal static string? RenderOwnWords(EffectDef effect, IRenderer renderer, bool optional = false) =>
+        InstructionOf(effect) is { } row && row.Render(effect, renderer) is { } words
+            ? optional ? row.OptionalWords(words) : words : null;
 
     /// <summary>The words a row reads for itself, or null for any other words.</summary>
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session)

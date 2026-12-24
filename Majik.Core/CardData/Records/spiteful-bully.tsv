@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiteful Bully	hash	94088f966eb283fc	
+Spiteful Bully	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Zombie Mercenary 3/3
+Spiteful Bully	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 3 damage to target creature you control.)	At the beginning of your upkeep, this creature deals 3 damage to target creature you control.

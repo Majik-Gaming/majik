@@ -28,9 +28,10 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
-    // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7).
+    // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7), and
+    // "that player" and "defending player" need an event that names one (CR 603.2, 508.5).
     [Fact]
-    public void OnlyWhatADeadSourceCannotTakeIsLeftOut()
+    public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {
         string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
         var left = (from at in TriggerEventGame.All
@@ -40,9 +41,13 @@ public sealed class TriggerProductInAGameTests
                     where !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
+        Assert.All(left, pair => Assert.True(
+            pair.On == "self-death" && changesTheSource.Contains(pair.Then)
+            || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
+            || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack",
+            $"{pair.On}: {pair.Words}"));
         Assert.Equal(TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id)).Sum(then => then.Words.Count),
-            left.Count);
-        Assert.All(left, pair => Assert.Equal(("self-death", true), (pair.On, changesTheSource.Contains(pair.Then))));
+            left.Count(pair => changesTheSource.Contains(pair.Then)));
     }
 
     [Fact]

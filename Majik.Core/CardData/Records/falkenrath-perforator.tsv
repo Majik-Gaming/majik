@@ -1,0 +1,4 @@
+card	line	proved by	text
+Falkenrath Perforator	hash	8d2a25aa23168131	
+Falkenrath Perforator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Vampire 2/1
+Falkenrath Perforator	1	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to defending player.)	Whenever this creature attacks, it deals 1 damage to defending player.
