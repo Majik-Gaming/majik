@@ -232,6 +232,19 @@ def api_run_self_test(ci_text, slot_text, classes):
     return errors
 
 
+def skipped_guard_errors(sources):
+    """Files of Api tests with a guard that also holds an [OptimizedBuildFact].
+
+    That fact is skipped where DEBUG is defined, and CI runs the Api guard classes
+    only in Debug, so a guard test with it would run nowhere. `sources` is
+    [(file name, text)].
+    """
+    return [f"{name}: [OptimizedBuildFact] is skipped in the Debug guards legs, the only CI run of an Api "
+            "guard class; move the test to a class with no Guard trait"
+            for name, text in sources
+            if re.search(r'"Category",\s*"Guard"', text) and re.search(r"\[\s*OptimizedBuildFact\b", text)]
+
+
 def matrix_results_errors(ci_text):
     """Every matrix leg must report its own success to build-test."""
     jobs = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M))
@@ -280,15 +293,19 @@ def self_test():
         if len(empty) != 1 or list(cfg)[-1] != empty[0]:
             errors.append(f"{project}: exactly one catch-all shard (empty list), and it must be last")
         classes = set()
+        sources = []
         for f in (ROOT / project).rglob("*.cs"):
             if "obj" in f.parts or "bin" in f.parts:
                 continue
             text = f.read_text(encoding="utf-8", errors="replace")
+            sources.append((f.relative_to(ROOT).as_posix(), text))
             m = re.search(r"^namespace\s+([\w.]+)", text, re.M)
             if m:
                 declared = re.findall(r"^[\w ]*\b(?:class|record)\s+(\w+)", text, re.M)
                 classes.update(f"{m.group(1)}.{name}" for name in declared)
         found[project] = classes
+        if project == API:
+            errors += skipped_guard_errors(sources)
         used = {n: 0 for n in cfg}
         for name in classes:
             used[shard_of(project, name, cfg)] += 1
@@ -320,6 +337,9 @@ def self_test():
     errors += guard_coverage_self_test(ci, test_projects, CONFIG)
     errors += api_run_self_test(ci, (ROOT / "tools" / "test-slot.sh").read_text(encoding="utf-8"), found[API])
     errors += matrix_results_errors(ci)
+    guarded = '[Trait("Category", "Guard")]\nclass C\n{\n    [OptimizedBuildFact]\n    void T() {}\n}\n'
+    if not skipped_guard_errors([("C.cs", guarded)]) or skipped_guard_errors([("C.cs", guarded.replace("Guard", "Other"))]):
+        errors.append("the check for a guard test skipped in Debug does not tell a guard from another class")
     suite = (ROOT / "tools" / "test-slot.tests.ps1").read_text(encoding="utf-8")
     errors += suite_part_errors(ci, suite)
     # Each mutation loses a part or its argument; each must be caught.
