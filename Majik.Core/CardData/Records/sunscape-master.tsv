@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunscape Master	hash	a1e91087da8d20a4	
+Sunscape Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Wizard 2/2
+Sunscape Master	1	family:pump-activation(group;{G}{G}%2C {T}: Creatures you control get +2/+2 until end of turn.)	{G}{G}, {T}: Creatures you control get +2/+2 until end of turn.
+Sunscape Master	2	family:simple-activation(return-target;{U}{U}%2C {T}: Return target creature to its owner's hand.)	{U}{U}, {T}: Return target creature to its owner's hand.

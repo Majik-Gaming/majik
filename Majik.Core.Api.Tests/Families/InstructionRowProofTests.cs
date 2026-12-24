@@ -16,6 +16,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string GainLife = "gain-life";
     private const string DrawDiscard = "draw-discard";
     private const string ReturnToHand = "return-to-hand";
+    private const string ReturnGroup = "return-group";
     private const string Tap = "tap";
     private const string Regenerate = "regenerate";
     private const string Fog = "prevent-combat-damage";
@@ -73,6 +74,19 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task ReturnToHand_Countered() => Countered(ReturnToHand);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ReturnToHand)]
     public Task ReturnToHand_RestInPeace() => RestInPeace(ReturnToHand);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = ReturnGroup)]
+    public Task ReturnGroup_Baseline() => Baseline(ReturnGroup);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = ReturnGroup)]
+    public Task ReturnGroup_ControlChange() => Sweep(ReturnGroup, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = ReturnGroup)]
+    public Task ReturnGroup_ThreeSeats() => Sweep(ReturnGroup, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = ReturnGroup)]
+    public Task ReturnGroup_Copy() => Sweep(ReturnGroup, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = ReturnGroup)]
+    public Task ReturnGroup_Countered() => Countered(ReturnGroup);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ReturnGroup)]
+    public Task ReturnGroup_RestInPeace() => RestInPeace(ReturnGroup);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Tap)]
     public Task Tap_Baseline() => Baseline(Tap);

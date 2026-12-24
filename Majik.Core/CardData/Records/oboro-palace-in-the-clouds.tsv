@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oboro, Palace in the Clouds	hash	64c63fb3585ae2d2	
+Oboro, Palace in the Clouds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Oboro, Palace in the Clouds	1	family:tap-for-mana(U)	{T}: Add {U}.
+Oboro, Palace in the Clouds	2	family:simple-activation(return-self;{1}: Return Oboro to its owner's hand.)	{1}: Return Oboro to its owner's hand.

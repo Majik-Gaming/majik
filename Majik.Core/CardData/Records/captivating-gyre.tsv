@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captivating Gyre	hash	47a4b3089305972f	
+Captivating Gyre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Captivating Gyre	1	family:spell-instruction(return-to-hand;return up to three target creatures to their owners' hands)	Return up to three target creatures to their owners' hands.

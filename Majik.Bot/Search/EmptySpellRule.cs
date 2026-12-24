@@ -142,7 +142,7 @@ internal static class EmptySpellRule
                 return impact;
             }
             // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
-            if (effect is EffectDef.ReturnTargetToOwnersHand) return Impact.CouldHelp;
+            if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>

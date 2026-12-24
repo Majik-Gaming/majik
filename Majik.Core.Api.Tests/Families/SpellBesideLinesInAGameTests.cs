@@ -93,6 +93,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         foreach (var line in Lines(name))
         {
             if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);
+            else if (line.Text.StartsWith("Wizardcycling {2}", StringComparison.Ordinal)) await Wizardcycles(name, seats);
             else if (Convoke().IsMatch(line.Text) && RowLine(row) is { } convoked) await RowConvokes(row, convoked, seats);
             else if (Convoke().IsMatch(line.Text)) await Convokes(row, seats);
             else if (Flashback().Match(line.Text) is { Success: true } back && RowLine(row) is { } again)
@@ -282,6 +283,24 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
 
         game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Forest");
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 702.29e: typecycling searches for a card of its type, so it takes the Wizard and leaves the other card.
+    private static async Task Wizardcycles(string name, int seats)
+    {
+        using var game = PlayersGame(seats, name, "Forest", "Fugitive Wizard");
+        var library = game.Alice.Zones.Library.GetCards().OfType<Card>().ToArray();
+        var card = library.Single(c => c.Name == name);
+        game.Place(game.Alice, card, ZoneType.Hand);
+        var cycling = card.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
+        game.AddMana(game.Alice, SpellLines.Mana("{2}"));
+        game.Script(game.Alice).QueueLibraryPick(offered => offered.Single());
+
+        (await game.ActivateAsync(game.Alice, cycling)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Fugitive Wizard");
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Waterwhirl	hash	2c3f4a1733703861	
+Waterwhirl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Waterwhirl	1	family:spell-instruction(return-to-hand;return up to two target creatures to their owners' hands)	Return up to two target creatures to their owners' hands.

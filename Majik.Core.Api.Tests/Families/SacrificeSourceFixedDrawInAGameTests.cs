@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Bot.Decks;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -86,6 +87,8 @@ public sealed class SacrificeSourceFixedDrawInAGameTests(ITestOutputHelper outpu
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static bool Plays(CardEntity card, PrintedLine line) => Generated.Value.Contains(card.Name);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.ThreeSeats));
 
     public static TheoryData<string> Cards() => Family.Cards();
 

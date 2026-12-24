@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcanis the Omnipotent	hash	67234091f792d615	
+Arcanis the Omnipotent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U}{U} Legendary Creature — Wizard 3/4
+Arcanis the Omnipotent	1	family:simple-activation(draw;{T}: Draw three cards.)	{T}: Draw three cards.
+Arcanis the Omnipotent	2	family:simple-activation(return-self;{2}{U}{U}: Return Arcanis to its owner's hand.)	{2}{U}{U}: Return Arcanis to its owner's hand.

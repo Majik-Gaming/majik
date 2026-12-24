@@ -11,6 +11,6 @@ public static partial class Repulse
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{U}")
         .Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),
-            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.ReturnTargetToOwnersHand(0),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.ReturnToOwnersHand(new Affected.Target(0)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.Paragraph) });
 }

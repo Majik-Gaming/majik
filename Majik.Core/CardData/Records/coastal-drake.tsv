@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coastal Drake	hash	35462204ddc3f753	
+Coastal Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/1
+Coastal Drake	1	family:combat-keyword(flying)	Flying
+Coastal Drake	2	family:simple-activation(return-target;{1}{U}%2C {T}: Return target Kavu to its owner's hand.)	{1}{U}, {T}: Return target Kavu to its owner's hand.

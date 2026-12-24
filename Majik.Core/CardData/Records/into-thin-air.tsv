@@ -1,0 +1,5 @@
+card	line	proved by	text
+Into Thin Air	hash	738f9ba4d1cafb17	
+Into Thin Air	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Instant
+Into Thin Air	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Into Thin Air	2	family:spell-instruction(return-to-hand;return target artifact to its owner's hand)	Return target artifact to its owner's hand.

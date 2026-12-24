@@ -1,5 +1,5 @@
 card	line	proved by	text
 Rebuild	hash	6212e26bcb50070a	
-Rebuild	0	-	{2}{U} Instant
-Rebuild	1	-	Return all artifacts to their owners' hands.
+Rebuild	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Rebuild	1	family:spell-instruction(return-group;return all artifacts to their owners' hands)	Return all artifacts to their owners' hands.
 Rebuild	2	family:cycling({2})	Cycling {2}

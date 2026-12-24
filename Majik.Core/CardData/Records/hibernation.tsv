@@ -1,4 +1,4 @@
 card	line	proved by	text
 Hibernation	hash	1d4e5f01a6d50d41	
-Hibernation	0	-	{2}{U} Instant
-Hibernation	1	-	Return all green permanents to their owners' hands.
+Hibernation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Hibernation	1	family:spell-instruction(return-group;return all green permanents to their owners' hands)	Return all green permanents to their owners' hands.

@@ -14,5 +14,5 @@ public static partial class Rescind
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{U}{U}")
         .WithAbility(new CyclingDef(new CostDef.Mana("{2}")))
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

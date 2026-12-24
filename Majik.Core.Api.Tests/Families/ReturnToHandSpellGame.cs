@@ -13,7 +13,7 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
     internal override string Words => "return target creature to its owner's hand";
     internal override IEnumerable<string> OtherWords =>
     [
-        "return target creature to your hand", "return two target creatures to their owners' hands",
+        "return target creature to your hand", "return two target creatures to their owner's hand",
         "return target creature card to its owner's hand",
     ];
 
@@ -32,7 +32,7 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
             mine, theirs, tapped, enchanted, aura, Put(game, me, "Forest"), Put(game, foe, "Island"),
             Put(game, foe, "Darksteel Relic"), Put(game, foe, "Smuggler's Copter"), Put(game, foe, "Glorious Anthem"),
         };
-        var phrase = words["return ".Length..words.IndexOf(" to its", StringComparison.Ordinal)];
+        var phrase = words["return ".Length..words.LastIndexOf(" to ", StringComparison.Ordinal)];
         bool Named(Card c) => phrase switch
         {
             "target creature" => Is(c, "Creature"),
@@ -42,20 +42,25 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
             "target permanent" => true,
             "target nonland permanent" => !Is(c, "Land"),
             "target permanent you control" => ReferenceEquals(c.Controller, me),
+            "target artifact" => Is(c, "Artifact"),
+            "two target creatures" or "up to two target creatures" or "up to three target creatures" => Is(c, "Creature"),
             "target creature or enchantment an opponent controls" =>
                 (Is(c, "Creature") || Is(c, "Enchantment")) && !ReferenceEquals(c.Controller, me),
             _ => throw new InvalidOperationException($"No board names \"{phrase}\"."),
         };
         var named = all.Where(Named).ToList();
-        var chosen = named.FirstOrDefault(c => ReferenceEquals(c.Controller, foe)) ?? named[0];
-        var owner = chosen.Owner!;
-        // The chosen card is in its owner's hand; every other stays, but for an Aura left with nothing to enchant.
-        var stays = all.Where(c => c != chosen && !(c == aura && chosen == enchanted)).ToList();
+        // As many as the words ask for, another player's first.
+        var count = phrase.StartsWith("two ", StringComparison.Ordinal) || phrase.StartsWith("up to two ", StringComparison.Ordinal) ? 2
+            : phrase.StartsWith("up to three ", StringComparison.Ordinal) ? 3 : 1;
+        var chosen = named.OrderByDescending(c => ReferenceEquals(c.Controller, foe)).Take(count).ToArray();
+        // Each chosen card is in its owner's hand; every other stays, but for an Aura left with nothing to enchant.
+        var stays = all.Where(c => !chosen.Contains(c) && !(c == aura && chosen.Contains(enchanted))).ToList();
         return new(
-            () => $"{chosen.Zone} {owner.Zones.Hand.GetCards().Contains(chosen)} {stays.Count(c => c.Zone == ZoneType.Battlefield)}",
-            $"{ZoneType.Hand} True {stays.Count}")
+            () => $"{chosen.Count(c => c.Zone == ZoneType.Hand && c.Owner!.Zones.Hand.GetCards().Contains(c))} "
+                + $"{stays.Count(c => c.Zone == ZoneType.Battlefield)}",
+            $"{count} {stays.Count}")
         {
-            Chosen = [chosen], Named = [.. named],
+            Chosen = [.. chosen], Named = [.. named],
         };
     }
 }

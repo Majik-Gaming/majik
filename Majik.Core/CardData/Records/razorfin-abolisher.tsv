@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razorfin Abolisher	hash	82c1c361ba351e37	
+Razorfin Abolisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 2/2
+Razorfin Abolisher	1	family:simple-activation(return-target;{1}{U}%2C {T}: Return target creature with a counter on it to its owner's hand.)	{1}{U}, {T}: Return target creature with a counter on it to its owner's hand.

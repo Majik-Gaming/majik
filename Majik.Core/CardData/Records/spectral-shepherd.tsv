@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectral Shepherd	hash	da3c64632ab08925	
+Spectral Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 2/2
+Spectral Shepherd	1	family:combat-keyword(flying)	Flying
+Spectral Shepherd	2	family:simple-activation(return-target;{1}{U}: Return target Spirit you control to its owner's hand.)	{1}{U}: Return target Spirit you control to its owner's hand.

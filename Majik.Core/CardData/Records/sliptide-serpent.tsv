@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sliptide Serpent	hash	28c3192af601e9ed	
+Sliptide Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Serpent 4/4
+Sliptide Serpent	1	family:simple-activation(return-self;{3}{U}: Return this creature to its owner's hand.)	{3}{U}: Return this creature to its owner's hand.

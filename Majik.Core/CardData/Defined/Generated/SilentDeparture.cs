@@ -12,5 +12,5 @@ public static partial class SilentDeparture
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{U}")
         .WithAbility(new FlashbackDef(Seq.Of<CostDef>(new CostDef.Mana("{4}{U}"))))
         .Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

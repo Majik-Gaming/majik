@@ -1,0 +1,4 @@
+card	line	proved by	text
+Neurok Replica	hash	36accaa07fcdb0f2	
+Neurok Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Wizard 1/4
+Neurok Replica	1	family:simple-activation(return-target;{1}{U}%2C Sacrifice this creature: Return target creature to its owner's hand.)	{1}{U}, Sacrifice this creature: Return target creature to its owner's hand.

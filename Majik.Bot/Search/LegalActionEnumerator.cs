@@ -93,6 +93,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
                     when !idle.WouldChangeAnythingNow(ctx) || !TapCostPolicy.WorthActivating(idle, ctx):
                     continue;
+                // Nor a return to hand that could only take back its own permanents for nothing.
+                case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
+                    when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):
+                    continue;
                 // #3895 — nor an equip or other attach it would aim at the
                 // permanent already wearing the Equipment: nothing happens
                 // (CR 701.3b) and the cost is paid.

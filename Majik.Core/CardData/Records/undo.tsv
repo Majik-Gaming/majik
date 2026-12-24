@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undo	hash	d8ebb0c607d3ad3f	
+Undo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Sorcery
+Undo	1	family:spell-instruction(return-to-hand;return two target creatures to their owners' hands)	Return two target creatures to their owners' hands.

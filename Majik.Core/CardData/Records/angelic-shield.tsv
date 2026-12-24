@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Shield	hash	31d0d590ccb7d7a8	
+Angelic Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Enchantment
+Angelic Shield	1	family:static-bonus(creatures-you-control +0/+1)	Creatures you control get +0/+1.
+Angelic Shield	2	family:simple-activation(return-target;Sacrifice this enchantment: Return target creature to its owner's hand.)	Sacrifice this enchantment: Return target creature to its owner's hand.
