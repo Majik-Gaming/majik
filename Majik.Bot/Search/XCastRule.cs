@@ -93,7 +93,7 @@ internal static class XCastRule
             / Math.Max(1, costs.Sum(m => m.Cost.XSymbols));
 
         if (ability.EffectData?.DescribeXGroup() is { } group)
-            return XSweep.Choose(ctx, self, group, largest, _ => true, GivenUp(ability, source)) ?? 0;
+            return XSweep.Choose(ctx, self, group, () => largest, _ => true, GivenUp(ability, source)) ?? 0;
 
         if (ctx.SuggestedActivationX is { } suggested) return suggested;
 
@@ -129,11 +129,12 @@ internal static class XCastRule
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(ctx, self, card)) return 0;
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
-        var largest = WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative));
+        int Largest() => WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative));
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
         // least, when none does (EmptySpellRule keeps such a cast from being proposed).
         if (definition is { HasVariableX: true } && definition.Effect?.DescribeXGroup() is { } group)
-            return XSweep.Choose(ctx, self, group, largest, Allowed) ?? 0;
+            return XSweep.Choose(ctx, self, group, Largest, Allowed) ?? 0;
+        var largest = Largest();
         // CR 121.4, 704.5b — drawing more than the library holds loses the game.
         if (definition is { Effect: { } drawing } && drawing.DrawsAnnouncedX())
             largest = Math.Min(largest, self.Zones.Library.GetCards().Count());
