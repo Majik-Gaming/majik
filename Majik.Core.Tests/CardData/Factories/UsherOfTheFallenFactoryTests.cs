@@ -64,7 +64,7 @@ public class UsherOfTheFallenFactoryTests
     {
         var token = UsherOfTheFallenFactory.CreateHumanWarriorToken(_alice);
 
-        token.Name.Should().Be("Human Warrior");
+        token.Name.Should().Be("Human Warrior Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Human).Should().BeTrue();
@@ -84,6 +84,6 @@ public class UsherOfTheFallenFactoryTests
 
         after.Should().Be(before + 1);
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Should().Contain(c => c.Name == "Human Warrior");
+            .Should().Contain(c => c.Name == "Human Warrior Token");
     }
 }

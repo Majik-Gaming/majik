@@ -238,7 +238,7 @@ public class LastKnownByObjectTests
         Move(game, bear, ZoneType.Battlefield); // a 2/2 again
         await game.ResolveAsync();
 
-        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food").Should().Be(2);
+        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food Token").Should().Be(2);
     }
 
     [Fact]

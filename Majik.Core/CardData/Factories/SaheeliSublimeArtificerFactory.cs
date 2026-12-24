@@ -82,7 +82,7 @@ public static class SaheeliSublimeArtificerFactory
     public const string Slug = "saheeli-sublime-artificer";
     public const int StartingLoyalty = 5;
 
-    public const string ServoTokenName = "Servo";
+    public const string ServoTokenName = "Servo Token";
     public const int ServoPower = 1;
     public const int ServoToughness = 1;
 
@@ -225,7 +225,6 @@ public static class SaheeliSublimeArtificerFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: ServoTokenName,
             Power: ServoPower,
             Toughness: ServoToughness,
             Subtypes: new[] { CardSubtype.Servo },

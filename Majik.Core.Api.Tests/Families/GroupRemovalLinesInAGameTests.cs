@@ -173,7 +173,7 @@ public sealed class GroupRemovalLinesInAGameTests
     private static async Task<Permanent> Arrive(TestGame game, Player seat, Member member)
     {
         var permanent = member.With("token")
-            ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bear", 2, 2,
+            ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2,
                 Subtypes: [CardSubtype.Bear], Colors: [ManaColor.Green]), seat, game.Services.Zones)
             : member.Is("planeswalker")
                 ? (Permanent)await game.EnterAsync(seat, member.Name)

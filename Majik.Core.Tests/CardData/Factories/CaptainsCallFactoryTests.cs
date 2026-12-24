@@ -74,7 +74,7 @@ public class CaptainsCallFactoryTests
 
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Soldier");
+            t.Name.Should().Be("Soldier Token");
             t.BasePower.Should().Be(CaptainsCallFactory.TokenPower);
             t.BaseToughness.Should().Be(CaptainsCallFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Soldier).Should().BeTrue();

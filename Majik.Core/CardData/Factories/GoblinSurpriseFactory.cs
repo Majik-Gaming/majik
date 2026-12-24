@@ -203,7 +203,6 @@ public static class GoblinSurpriseFactory
             rc =>
             {
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Goblin",
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Goblin },

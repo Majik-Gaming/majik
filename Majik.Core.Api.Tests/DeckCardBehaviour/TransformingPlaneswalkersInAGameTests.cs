@@ -430,7 +430,7 @@ public sealed class TransformingPlaneswalkersInAGameTests
         block.AttackerIds.Should().Contain(tamiyo.InstanceId);
         block.BlockOptions.Should().NotContain(option =>
             option.BlockerId == bear.InstanceId && option.AttackerIds.Contains(tamiyo.InstanceId));
-        t.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Clue");
+        t.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Clue Token");
         Shown(t, tamiyo).Keywords.Should().Contain("Flying");
     }
 
@@ -657,7 +657,7 @@ public sealed class TransformingPlaneswalkersInAGameTests
         var bolt = t.In(t.Alice, ZoneType.Hand, Bolt);
         t.TargetAnswer = _ =>
         {
-            var cat = t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Cat Warrior");
+            var cat = t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Cat Warrior Token");
             return bolt.Zone == ZoneType.Stack && cat != null ? new ChooseTargetsCommand([cat.InstanceId]) : null;
         };
         int step = 0;
@@ -678,17 +678,17 @@ public sealed class TransformingPlaneswalkersInAGameTests
         var (t, ajani, script) = AjaniTable();
         var seen = new List<(string Name, int Power, int Toughness, string Colors)>();
         t.Observe = _ => seen.AddRange(t.Alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Cat Warrior")
+            .Where(c => c.Name == "Cat Warrior Token")
             .Select(c => (c.Name, c.Power, c.Toughness, string.Join(",", c.GetEffectiveColors()))));
 
         await t.RunAsync(script(_ => null));
 
         t.Problems.Should().BeEmpty();
-        seen.Should().Contain(("Cat Warrior", 2, 1, "White"));
+        seen.Should().Contain(("Cat Warrior Token", 2, 1, "White"));
         Transformed(ajani).Should().BeTrue();
         Loyalty((Permanent)ajani).Should().Be(3);
         Shown(t, ajani).Name.Should().Be("Ajani, Nacatl Avenger");
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Cat Warrior",
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Cat Warrior Token",
             "returning transformed is not the front face's enters ability");
         ((Permanent)ajani).EffectiveAbilities.OfType<LoyaltyAbility>()
             .Select(a => a.LoyaltyChange).Should().BeEquivalentTo(new[] { 2, 0, -4 });
@@ -704,12 +704,12 @@ public sealed class TransformingPlaneswalkersInAGameTests
         var forked = t.In(t.Alice, ZoneType.Hand, "Forked Bolt");
         t.YesNoAnswer = false;
         t.TargetAnswer = _ => new ChooseTargetsCommand(t.Alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Cat Warrior").Select(c => c.InstanceId).ToList());
+            .Where(c => c.Name == "Cat Warrior Token").Select(c => c.InstanceId).ToList());
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(ajani), () => LiveTable.Cast(forked)));
 
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Cat Warrior");
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Cat Warrior Token");
         t.Prompts.Count(p => p.ExpectedKinds.Contains(nameof(ChooseYesNoCommand))
             || p.ChoiceView?.Kind == "YesNo").Should().Be(1, "CR 603.2c: one or more Cats");
         Transformed(ajani).Should().BeFalse("declined");
@@ -754,7 +754,7 @@ public sealed class TransformingPlaneswalkersInAGameTests
         }));
 
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Cat Warrior");
+        t.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Cat Warrior Token");
         var creatures = red is null ? 0 : 2; // Goblin Guide and the token
         t.Bob.LifeTotal.Should().Be(life - creatures);
         Loyalty((Permanent)ajani).Should().Be(3);

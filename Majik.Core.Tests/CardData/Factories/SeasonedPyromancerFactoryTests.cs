@@ -132,7 +132,7 @@ public class SeasonedPyromancerFactoryTests
         // Two nonlands discarded → 2 Elemental tokens on battlefield.
         var tokens = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elemental" && c.BasePower == 1 && c.BaseToughness == 1)
+            .Where(c => c.Name == "Elemental Token" && c.BasePower == 1 && c.BaseToughness == 1)
             .ToList();
         tokens.Should().HaveCount(2, "each nonland discarded creates a 1/1 Elemental token");
     }
@@ -149,7 +149,7 @@ public class SeasonedPyromancerFactoryTests
 
         // Give Alice 1 land + 1 nonland in hand.
         var landCard = MakeLandCard(alice, "Forest");
-        var nonland  = MakeNonlandCard(alice, "Goblin");
+        var nonland  = MakeNonlandCard(alice, "Goblin Token");
 
         alice.Zones.Hand.AddCard(landCard);
         landCard.SetZone(ZoneType.Hand);
@@ -170,7 +170,7 @@ public class SeasonedPyromancerFactoryTests
         // 1 land + 1 nonland discarded → 1 token.
         var tokens = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elemental" && c.BasePower == 1 && c.BaseToughness == 1)
+            .Where(c => c.Name == "Elemental Token" && c.BasePower == 1 && c.BaseToughness == 1)
             .ToList();
         tokens.Should().HaveCount(1, "only the nonland discard triggers a token; land does not");
     }
@@ -205,7 +205,7 @@ public class SeasonedPyromancerFactoryTests
 
         var tokens = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elemental" && c.BasePower == 1 && c.BaseToughness == 1)
+            .Where(c => c.Name == "Elemental Token" && c.BasePower == 1 && c.BaseToughness == 1)
             .ToList();
         tokens.Should().HaveCount(2, "graveyard ability creates two 1/1 Elemental tokens");
 
@@ -243,7 +243,7 @@ public class SeasonedPyromancerFactoryTests
 
         var tokens = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elemental" && c.BasePower == 1 && c.BaseToughness == 1)
+            .Where(c => c.Name == "Elemental Token" && c.BasePower == 1 && c.BaseToughness == 1)
             .ToList();
         tokens.Should().HaveCount(2);
         sp.Zone.Should().Be(ZoneType.Exile);

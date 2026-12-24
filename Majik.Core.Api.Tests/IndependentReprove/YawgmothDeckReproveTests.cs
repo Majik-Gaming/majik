@@ -466,7 +466,7 @@ public class YawgmothDeckReproveTests
         Assert.Equal(lib - 4, t.Alice.Count(ZoneType.Library));
         Assert.Equal(1, t.Alice.Count(ZoneType.Hand));
         Assert.Equal(4, t.Alice.Count(ZoneType.Graveyard)); // three revealed + the Rumble
-        var spawn = t.Bf(t.Alice, "Eldrazi Spawn");
+        var spawn = t.Bf(t.Alice, "Eldrazi Spawn Token");
         Assert.Equal((0, 1), (Cr(spawn).Power, Cr(spawn).Toughness));
         Assert.True(((Permanent)spawn).IsToken);
     }
@@ -601,7 +601,7 @@ public class YawgmothDeckReproveTests
         var t = LiveTable.Create(
             new Seat(Hand: ["Plague Engineer"], Battlefield: ["Swamp", "Swamp", "Swamp", "Goblin Guide"]),
             new Seat(Battlefield: ["Goblin Guide", "Monastery Swiftspear"]));
-        t.PreferNames.Add("Goblin");
+        t.PreferNames.Add("Goblin Token");
         await t.RunAsync(t.InMain(() => Cast(t.Hand(t.Alice, "Plague Engineer"))));
         NoProblems(t);
         Assert.True(t.Alice.Has(ZoneType.Battlefield, "Plague Engineer"));

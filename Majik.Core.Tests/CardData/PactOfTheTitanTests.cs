@@ -87,7 +87,7 @@ public class PactOfTheTitanTests
             .Where(c => c.IsToken).ToList();
         tokens.Should().HaveCount(1, "Pact of the Titan creates exactly one token");
         var token = tokens[0];
-        token.Name.Should().Be("Giant");
+        token.Name.Should().Be("Giant Token");
         token.Power.Should().Be(PactOfTheTitanFactory.TokenPower);
         token.Toughness.Should().Be(PactOfTheTitanFactory.TokenToughness);
         token.IsToken.Should().BeTrue();
@@ -116,7 +116,7 @@ public class PactOfTheTitanTests
 
         // Token was created.
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Should().ContainSingle(c => c.IsToken && c.Name == "Giant");
+            .Should().ContainSingle(c => c.IsToken && c.Name == "Giant Token");
 
         // Pre-stage Alice's mana pool with {4}{R} so PayMana succeeds.
         _alice.AddManaToPool(ManaCost.Parse("{4}{R}"));

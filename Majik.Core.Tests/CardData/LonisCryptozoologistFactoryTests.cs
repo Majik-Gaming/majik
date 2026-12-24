@@ -115,7 +115,6 @@ public class LonisCryptozoologistFactoryTests
 
         // 1/1 creature token → fails "nontoken" gate.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Soldier",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Soldier },

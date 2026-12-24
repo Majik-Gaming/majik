@@ -102,7 +102,7 @@ public class RazorkinHordecallerFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Gremlin")
+            .Where(c => c.IsToken && c.Name == "Gremlin Token")
             .ToList();
 
         tokens.Should().HaveCount(1, "one 1/1 red Gremlin token is created on attack");

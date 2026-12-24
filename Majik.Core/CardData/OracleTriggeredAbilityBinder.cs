@@ -915,7 +915,6 @@ public static class OracleTriggeredAbilityBinder
                             // CR 111 / 111.4 — the OPPONENT owns + controls the
                             // 1/1 colourless Spirit (empty colour list = colourless).
                             var spec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
-                                Name: "Spirit",
                                 Power: 1,
                                 Toughness: 1,
                                 Subtypes: new[] { CardSubtype.Spirit },

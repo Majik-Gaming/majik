@@ -43,7 +43,7 @@ public static class CoriSteelCutterFactory
     public const string EquipCost = "{1}{R}";
 
     private static readonly TokenFactory.TokenSpec Monk = new(
-        "Monk", 1, 1, Subtypes: [CardSubtype.Monk], Keywords: ["Prowess"], Colors: [ManaColor.White]);
+        1, 1, Subtypes: [CardSubtype.Monk], Keywords: ["Prowess"], Colors: [ManaColor.White]);
 
     /// <summary>Cori-Steel Cutter as a game builds it.</summary>
     public static Artifact Create(CardBuildContext ctx)

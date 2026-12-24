@@ -85,7 +85,7 @@ public sealed class GroupRemovalRulesInAGameTests
         // permanent has its front face's (CR 202.3b), and a face-down one is 0 (CR 708.2a).
         var ballista = Put(game, game.Bob, "Walking Ballista");
         ballista.Counters.Add(CounterType.PlusOnePlusOne, 5);
-        var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Wurm", 6, 6,
+        var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(6, 6,
             Subtypes: [CardSubtype.Wurm], Colors: [ManaColor.Green]), game.Bob, game.Services.Zones);
         var delver = Put(game, game.Bob, "Delver of Secrets");
         ((Card)delver).MdfcState!.Transform();

@@ -240,7 +240,7 @@ public sealed class DrawTriggersInAGameTests
 
         static void AssertFaeries(Player player, int number)
         {
-            var tokens = player.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Faerie").ToArray();
+            var tokens = player.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Faerie Token").ToArray();
             tokens.Should().HaveCount(number);
             foreach (var token in tokens)
             {
@@ -275,7 +275,7 @@ public sealed class DrawTriggersInAGameTests
         else if (name == Mystic)
         {
             foreach (var player in new[] { game.Alice, game.Bob })
-                player.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Faerie");
+                player.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Faerie Token");
         }
         else
             Life(game).Should().Be((24, 24, 20));
@@ -311,13 +311,13 @@ public sealed class DrawTriggersInAGameTests
         await DrawAsync(game, game.Bob, 1);
         Life(game).Should().Be((20, 18, 20));
         game.Alice.CardsDrawnThisTurn.Should().Be(0);
-        game.Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Faerie");
+        game.Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Faerie Token");
 
         // CR 121.6, 614.11: only the next actual draw is Bob's second.
         await DrawAsync(game, game.Bob, 1);
         Life(game).Should().Be((22, 16, 20));
         game.Alice.CardsDrawnThisTurn.Should().Be(1);
-        game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Faerie");
+        game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Faerie Token");
     }
 
     [Theory]

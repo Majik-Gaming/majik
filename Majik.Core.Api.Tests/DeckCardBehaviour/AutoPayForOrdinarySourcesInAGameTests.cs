@@ -38,7 +38,7 @@ public sealed class AutoPayForOrdinarySourcesInAGameTests
         card.Zone.Should().Be(ZoneType.Battlefield, "the cost was paid");
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsTapped).Select(p => p.Name)
             .Should().BeEquivalentTo(tapped, "auto-pay taps exactly these sources");
-        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Eldrazi Spawn", "the Spawn was not needed, so it is not sacrificed");
+        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Eldrazi Spawn Token", "the Spawn was not needed, so it is not sacrificed");
     }
 
     private static (LiveTable, ICard) Table(string spell, string[] board, bool spawn)

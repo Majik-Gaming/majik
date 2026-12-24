@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class DelayedCombatExileReplayTests
 {
     [Theory]
-    [InlineData("Geist of Saint Traft", "Angel")]
+    [InlineData("Geist of Saint Traft", "Angel Token")]
     [InlineData("Kari Zev, Skyship Raider", "Ragavan")]
     public async Task ReplayRestoresTheDelayedRegistrationAndExilesTheSameToken(string card, string token)
     {

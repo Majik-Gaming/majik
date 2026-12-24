@@ -114,7 +114,7 @@ public class ImperiousPerfectFactoryTests
     {
         var token = ImperiousPerfectFactory.CreateElfWarriorToken(_alice);
 
-        token.Name.Should().Be("Elf Warrior");
+        token.Name.Should().Be("Elf Warrior Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(1);
         token.IsToken.Should().BeTrue();
@@ -141,7 +141,7 @@ public class ImperiousPerfectFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Elf Warrior")
+            .Where(c => c.Name == "Elf Warrior Token")
             .ToList();
 
         tokens.Should().HaveCount(1, "the activated ability mints exactly one Elf Warrior token");

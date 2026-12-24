@@ -171,7 +171,7 @@ public sealed class CharacteristicDefiningScenariosInAGameTests
 
         await t.RunAsync(t.InMain(
             () => new ActivateLoyaltyAbilityCommand(wrenn.InstanceId, minusThree.Id),
-            () => { seen = Shown(t, Token(t, "Treefolk")); return null; }));
+            () => { seen = Shown(t, Token(t, "Treefolk Token")); return null; }));
 
         seen.Should().Be((3, 3));
         t.Problems.Should().BeEmpty();
@@ -203,8 +203,8 @@ public sealed class CharacteristicDefiningScenariosInAGameTests
 
         await t.RunAsync(t.InMain(
             () => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt")),
-            () => { seen.Add(Shown(t, Token(t, "Elemental"))); return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Memnite")); },
-            () => { seen.Add(Shown(t, Token(t, "Elemental"))); return null; }));
+            () => { seen.Add(Shown(t, Token(t, "Elemental Token"))); return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Memnite")); },
+            () => { seen.Add(Shown(t, Token(t, "Elemental Token"))); return null; }));
 
         seen.Should().Equal((2, 2), (3, 3));
     }
@@ -237,8 +237,8 @@ public sealed class CharacteristicDefiningScenariosInAGameTests
 
         await t.RunAsync(t.InMain(
             () => new ActivateLoyaltyAbilityCommand(karn.InstanceId, minusTwo.Id),
-            () => { seen.Add(Shown(t, Token(t, "Construct"))); return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Memnite")); },
-            () => { seen.Add(Shown(t, Token(t, "Construct"))); return null; }));
+            () => { seen.Add(Shown(t, Token(t, "Construct Token"))); return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Memnite")); },
+            () => { seen.Add(Shown(t, Token(t, "Construct Token"))); return null; }));
 
         seen.Should().Equal((2, 2), (3, 3));
     }

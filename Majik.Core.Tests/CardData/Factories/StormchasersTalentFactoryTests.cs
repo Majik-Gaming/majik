@@ -159,7 +159,7 @@ public class StormchasersTalentFactoryTests
         newCreatures.Should().HaveCount(1, "ETB spawns exactly one Mercenary token");
 
         var token = newCreatures[0];
-        token.Name.Should().Be("Mercenary");
+        token.Name.Should().Be("Mercenary Token");
         token.IsToken.Should().BeTrue("CR 111 — Mercenary is a token");
         token.HasSubtype(CardSubtype.Mercenary).Should().BeTrue(
             "the spawned token carries the Mercenary creature subtype");
@@ -201,7 +201,7 @@ public class StormchasersTalentFactoryTests
             .OfType<Creature>()
             .Single(c => !ReferenceEquals(c, talent));
 
-        token.Name.Should().Be("Mercenary");
+        token.Name.Should().Be("Mercenary Token");
         token.HasSubtype(CardSubtype.Mercenary).Should().BeTrue();
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);

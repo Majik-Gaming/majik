@@ -75,7 +75,7 @@ public sealed class BindersActForTheResolvingControllerTests : IDisposable
         _alice.LifeTotal.Should().Be(20);
     }
 
-    /// <summary>The effects of a "gain life", "draw", "Treasure" line read "you"
+    /// <summary>The effects of a "gain life", "draw", "Treasure Token" line read "you"
     /// from the resolution, whichever line of the card they are in.</summary>
     [Fact]
     public async Task AnAttackTrigger_BuiltForAlice_ResolvesForBob()
@@ -97,7 +97,7 @@ public sealed class BindersActForTheResolvingControllerTests : IDisposable
         _alice.LifeTotal.Should().Be(20);
         _bob.Zones.Hand.Count.Should().Be(1);
         _alice.Zones.Hand.Count.Should().Be(0);
-        _bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Treasure");
+        _bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Treasure Token");
         _alice.Zones.Battlefield.GetCards().Should().BeEmpty();
     }
 

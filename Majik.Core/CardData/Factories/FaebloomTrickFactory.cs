@@ -144,7 +144,6 @@ public static class FaebloomTrickFactory
         if (caster == null) return false;
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Faerie",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Faerie },

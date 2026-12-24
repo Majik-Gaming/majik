@@ -111,7 +111,7 @@ public class StrixSerenadeTests
         // with flying; the Serenade's caster (Alice) gets nothing.
         var bobBirds = _bob.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Bird")
+            .Where(c => c.Name == "Bird Token")
             .ToList();
         bobBirds.Should().HaveCount(1,
             "the countered spell's controller creates one Bird token");
@@ -158,7 +158,7 @@ public class StrixSerenadeTests
         // CR 608.2b — an instant is an illegal target at resolution.
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             "Strix Serenade does not counter instant spells");
-        _bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird")
+        _bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Token")
             .Should().BeEmpty("no counter means no Bird token (CR 608.2b)");
     }
 }

@@ -49,7 +49,7 @@ public class NikoLightOfHopeFactoryTests
     private static IReadOnlyList<Enchantment> Shards(Player p) =>
         p.Zones.Battlefield.GetCards()
             .OfType<Enchantment>()
-            .Where(e => e.Name == PredefinedToken.Shard.Name)
+            .Where(e => e.Name == PredefinedToken.Shard.TokenName)
             .ToList();
 
     // -----------------------------------------------------------------------

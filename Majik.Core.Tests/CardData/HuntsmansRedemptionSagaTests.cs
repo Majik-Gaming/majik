@@ -76,7 +76,7 @@ public class HuntsmansRedemptionSagaTests
 
         var beast = owner.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Beast");
+            .FirstOrDefault(c => c.Name == "Beast Token");
         beast.Should().NotBeNull("chapter I creates a 3/3 green Beast token");
         beast!.Power.Should().Be(3);
         beast.Toughness.Should().Be(3);

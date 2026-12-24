@@ -129,7 +129,7 @@ public sealed class CombatStateInAGameTests
                 new Effect("Create an attacking Soldier", async ctx =>
                 {
                     var tokens = await EntersAttacking.CreateTokensAsync(ctx, alice,
-                        new TokenFactory.TokenSpec("Soldier", 1, 1), against: carol);
+                        new TokenFactory.TokenSpec(1, 1, Named: "Soldier"), against: carol);
                     unblocked = game.Game.Combat!.IsUnblocked(tokens.Single());
                 }));
             return PriorityAction.Pass;

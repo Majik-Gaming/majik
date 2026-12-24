@@ -200,7 +200,6 @@ public static class OcelotPrideFactory
     private static void CreateCatTokens(Player controller, int count, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Cat",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Cat },

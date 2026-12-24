@@ -379,7 +379,7 @@ public sealed class UtvaraHellkiteInAGameTests
         LiveAttack.Declare(game.Alice, game.Bob, bears);
         var declared = game.Record<CreatureAttacksEvent>();
         var context = ResolutionContext.For(game.Alice, game.Script(game.Alice), game.Context(), chosenTargets: null);
-        var spec = new TokenFactory.TokenSpec("Dragon Token", 1, 1, Subtypes: [CardSubtype.Dragon]);
+        var spec = new TokenFactory.TokenSpec(1, 1, Subtypes: [CardSubtype.Dragon]);
 
         var joined = (await EntersAttacking.CreateTokensAsync(context, game.Alice, spec, against: game.Bob)).Single();
 

@@ -77,7 +77,7 @@ public sealed class TokensBuiltAtResolutionInAGameTests
         await t.RunAsync(t.InMain(() => { if (sent) return null; sent = true; return LiveTable.Cast(urza); }), maxTurns: 1);
 
         t.Problems.Should().BeEmpty();
-        var construct = Tokens(t.Alice, "Construct").Should().ContainSingle().Subject;
+        var construct = Tokens(t.Alice, "Construct Token").Should().ContainSingle().Subject;
         ((Creature)construct).GetEffectivePower().Should().Be(2, "Ornithopter and itself");
     }
 

@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - NamedCardFactory dispatch by name.
 /// - SpellDefinition shape — no modes, no X, no target requests.
 /// - Resolve: controller's battlefield gains exactly two 1/1 red Goblin tokens.
-/// - Each token: IsToken, Name "Goblin", Power 1, Toughness 1, red, Goblin subtype.
+/// - Each token: IsToken, Name "Goblin Token", Power 1, Toughness 1, red, Goblin subtype.
 /// </summary>
 [Trait("Color", "R")]
 public class DragonFodderFactoryTests
@@ -87,7 +87,7 @@ public class DragonFodderFactoryTests
 
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Goblin");
+            token.Name.Should().Be("Goblin Token");
             token.IsToken.Should().BeTrue("CR 111 — Dragon Fodder creates tokens");
             token.BasePower.Should().Be(1);
             token.BaseToughness.Should().Be(1);

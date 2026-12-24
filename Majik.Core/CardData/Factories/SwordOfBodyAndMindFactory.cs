@@ -157,7 +157,6 @@ public static class SwordOfBodyAndMindFactory
                 //    supplied so CardMovedEvent fires.
                 TokenFactory.CreateOnBattlefield(
                     new TokenFactory.TokenSpec(
-                        Name: "Wolf",
                         Power: WolfPower,
                         Toughness: WolfToughness,
                         Subtypes: new[] { CardSubtype.Wolf },

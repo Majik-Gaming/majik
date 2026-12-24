@@ -110,7 +110,7 @@ public sealed class CounterFunnelInAGameTests
         scale.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
         put.Should().Equal(1);
         t.Alice.Zones.Battlefield.GetCards().Select(c => c.Name)
-            .Should().Contain("Eldrazi Spawn", "its trigger saw the counter (CR 603.2)");
+            .Should().Contain("Eldrazi Spawn Token", "its trigger saw the counter (CR 603.2)");
     }
 
     private static List<int> Put(LiveTable t, Permanent on)

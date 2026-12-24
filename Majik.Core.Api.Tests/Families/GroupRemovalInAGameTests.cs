@@ -61,7 +61,7 @@ public sealed class GroupRemovalInAGameTests
     }
 
     private static Creature Token(TestGame game, Player controller) =>
-        TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bear", 2, 2,
+        TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2,
             Subtypes: [CardSubtype.Bear], Colors: [ManaColor.Green]), controller, game.Services.Zones);
 
     private static async Task<Card> Cast(TestGame game, Player caster, string name, int x = -1)

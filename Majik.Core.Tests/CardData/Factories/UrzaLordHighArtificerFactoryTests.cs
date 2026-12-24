@@ -88,7 +88,7 @@ public class UrzaLordHighArtificerFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Construct")
+            .Where(c => c.IsToken && c.Name == "Construct Token")
             .ToList();
         tokens.Should().HaveCount(1);
 
@@ -113,7 +113,7 @@ public class UrzaLordHighArtificerFactoryTests
 
         var construct = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Construct");
+            .Single(c => c.IsToken && c.Name == "Construct Token");
 
         // Urza is NOT an artifact; the only artifact on the battlefield is
         // the Construct token itself → +1/+1.

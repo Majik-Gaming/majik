@@ -120,7 +120,6 @@ public static class GeistOfSaintTraftFactory
 
     /// <summary>CR 105 / 111.4 — "4/4 white Angel creature token with flying".</summary>
     private static TokenFactory.TokenSpec AngelSpec => new(
-        Name: "Angel",
         Power: TokenPower,
         Toughness: TokenToughness,
         Subtypes: new[] { CardSubtype.Angel },

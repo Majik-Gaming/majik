@@ -56,7 +56,7 @@ public sealed class AwaitedDepartureReturnsInAGameTests
         {
             if (ReferenceEquals(move.Card, engineer) && move.ToZone == ZoneType.Battlefield)
                 trace.Add("return");
-            if (move.Card.Name is "Elephant" or "Beast" or "Map" && move.ToZone == ZoneType.Battlefield)
+            if (move.Card.Name is "Elephant Token" or "Beast Token" or "Map Token" && move.ToZone == ZoneType.Battlefield)
                 trace.Add("create token");
         });
 

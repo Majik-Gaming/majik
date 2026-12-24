@@ -105,7 +105,6 @@ public static class CryptcallerChariotFactory
     private static ValueTask CreateTappedZombiesAsync(ResolutionContext rc)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Zombie",
             Power: ZombiePower,
             Toughness: ZombieToughness,
             Subtypes: new[] { CardSubtype.Zombie },

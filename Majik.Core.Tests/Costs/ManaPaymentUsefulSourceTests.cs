@@ -129,7 +129,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
 
     private static readonly string[] RandomSources =
     [
-        "Forest", "Island", "Mountain", "Swamp", "Plains", "Treasure", "Sol Ring", "Gruul Turf", "Karplusan Forest",
+        "Forest", "Island", "Mountain", "Swamp", "Plains", "Treasure Token", "Sol Ring", "Gruul Turf", "Karplusan Forest",
         "Gruul Signet", "Dimir Signet", "Prophetic Prism", "Fire-Lit Thicket", "Cavern of Souls", "Mana Confluence",
         "Bleachbone Verge", "Temple of the False God",
     ];
@@ -140,7 +140,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
         "{R/P}", "{1}{R/P}", "{1}{B/P}{B/P}", "{G/P}{G/P}",
     ];
 
-    private static ICard Put(TestGame game, string name) => name == "Treasure"
+    private static ICard Put(TestGame game, string name) => name == "Treasure Token"
         ? TokenFactory.CreateTreasure(game.Alice, game.Services.Zones)
         : game.Place(game.Alice, name);
 
@@ -254,7 +254,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
             else Grant(game, grant);
             if (verge) Put(game, "Bleachbone Verge");
             if (verge && random.Next(2) == 0) Put(game, "Swamp");
-            game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.Name == "Treasure")
+            game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.Name == "Treasure Token")
                 .Should().OnlyContain(t => Outputs(t, 2) > 0 || grant == "some" || grant == "counted");
             Put(game, new[] { "Gruul Signet", "Dimir Signet", "Fire-Lit Thicket" }[random.Next(3)]);
             var others = random.Next(0, 3);
@@ -279,7 +279,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     public void OnRandomBoardsForASpell_WithRestrictedAndSnowMana_TheListIsExactlyTheExhaustiveOne(int seed)
     {
         string[] sources = ["Pillar of the Paruns", "Ancient Ziggurat", "Cavern of Souls", "Snow-Covered Forest",
-            "Snow-Covered Island", "Treasure", "Mana Confluence", "Island", "Gruul Signet", "Fire-Lit Thicket", "Dimir Signet"];
+            "Snow-Covered Island", "Treasure Token", "Mana Confluence", "Island", "Gruul Signet", "Fire-Lit Thicket", "Dimir Signet"];
         string[] costs = ["{G}{W}", "{1}{G}", "{2}{R}", "{G/W}{G/W}", "{1}{R/P}", "{G/P}{W}", "{U}{U}", "{S}{G}"];
         var random = new System.Random(seed);
         int listed = 0, unlisted = 0;
@@ -327,12 +327,12 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     [InlineData("Forest|Gruul Signet|Dimir Signet|Izzet Signet", "C", "{U}{U}{R}")]
     // Two filters in a chain.
     [InlineData("Island|Dimir Signet|Fire-Lit Thicket", "U", "{R}{G}")]
-    [InlineData("Island|Gruul Signet|Fire-Lit Thicket|Treasure", "U", "{R}{G}")]
+    [InlineData("Island|Gruul Signet|Fire-Lit Thicket|Treasure Token", "U", "{R}{G}")]
     // A filter that takes only its colours.
-    [InlineData("Fire-Lit Thicket|Island|Treasure", "R", "{G}{G}")]
-    [InlineData("Fire-Lit Thicket|Island|Treasure", "U", "{G}{1}")]
+    [InlineData("Fire-Lit Thicket|Island|Treasure Token", "R", "{G}{G}")]
+    [InlineData("Fire-Lit Thicket|Island|Treasure Token", "U", "{G}{1}")]
     // Life for {R/P} and for the Confluence: it cannot pay both (CR 119.4).
-    [InlineData("Mana Confluence|Gruul Signet|Treasure", "", "{R/P}", 2)]
+    [InlineData("Mana Confluence|Gruul Signet|Treasure Token", "", "{R/P}", 2)]
     [InlineData("Mana Confluence|Gruul Signet|Forest", "", "{1}{R/P}", 2)]
     public void AdversarialBoards_MatchTheExhaustiveList(string names, string floating, string cost, int life = 20)
     {
@@ -350,7 +350,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     public void RestrictedManaThatCannotFeedAFilter_MatchesTheExhaustiveList(string cost)
     {
         using var game = new TestGame();
-        foreach (var name in new[] { "Pillar of the Paruns", "Gruul Signet", "Forest", "Treasure" }) Put(game, name);
+        foreach (var name in new[] { "Pillar of the Paruns", "Gruul Signet", "Forest", "Treasure Token" }) Put(game, name);
         game.AddMana(game.Alice, "G");
         var spell = game.Place(game.Alice, "Qasali Pridemage", Majik.Core.Zones.ZoneType.Hand);
 
@@ -397,7 +397,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     public void ABoardThatCanChange_IsStillSearchedForEachSource(string other)
     {
         using var game = new TestGame();
-        foreach (var name in other.Split('|').Concat(["Gruul Signet", "Treasure", "Treasure"])) Put(game, name);
+        foreach (var name in other.Split('|').Concat(["Gruul Signet", "Treasure Token", "Treasure Token"])) Put(game, name);
         game.AddMana(game.Alice, "R");
         var alice = game.Alice;
         var spend = ManaSpendContext.None;
@@ -482,7 +482,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
             [("Dimir Signet", "WUBRGC", "UB"), ("Fire-Lit Thicket", "RG", "RG")];
         List<(string Name, string Makes)> starts =
             [("Island", "U"), ("Fire-Lit Thicket", "C"), ("Bleachbone Verge", swamp ? "BW" : "B")];
-        starts.AddRange(Enumerable.Repeat(("Treasure", "WUBRG"), treasures));
+        starts.AddRange(Enumerable.Repeat(("Treasure Token", "WUBRG"), treasures));
         if (swamp) starts.Add(("Swamp", "B"));
 
         var used = new HashSet<string>();
@@ -686,7 +686,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
             var (options, states) = List(game, cost);
 
             states.Should().BeLessThan(1_000, $"{grant}: {cost} with {treasures} Treasures");
-            options.Sources.Select(s => s.Source.Name).Should().Contain("Fire-Lit Thicket").And.Contain("Treasure");
+            options.Sources.Select(s => s.Source.Name).Should().Contain("Fire-Lit Thicket").And.Contain("Treasure Token");
         }
         foreach (var treasures in new[] { 1, 3, 7 })
         {

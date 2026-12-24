@@ -90,7 +90,7 @@ public class KalitasTraitorOfGhetTests
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
             if (ReferenceEquals(move.Card, bear)) intervals.Add("Bear");
-            if (IsZombie(move.Card)) intervals.Add("Zombie");
+            if (IsZombie(move.Card)) intervals.Add("Zombie Token");
         });
         game.Services.EventBus.Subscribe<PriorityReceivedEvent>(_ => intervals.Add("priority"));
 
@@ -117,8 +117,8 @@ public class KalitasTraitorOfGhetTests
         CardColors.GetColors(zombie).Should().Equal(ManaColor.Black);
         var arrival = moves.Should().ContainSingle(move => ReferenceEquals(move.Card, zombie)).Subject;
         arrival.Simultaneous.Should().BeSameAs(departure.Simultaneous).And.NotBeNull();
-        var firstMove = Math.Min(intervals.IndexOf("Bear"), intervals.IndexOf("Zombie"));
-        var lastMove = Math.Max(intervals.IndexOf("Bear"), intervals.IndexOf("Zombie"));
+        var firstMove = Math.Min(intervals.IndexOf("Bear"), intervals.IndexOf("Zombie Token"));
+        var lastMove = Math.Max(intervals.IndexOf("Bear"), intervals.IndexOf("Zombie Token"));
         intervals.Skip(firstMove).Take(lastMove - firstMove + 1).Should().NotContain("priority");
     }
 
@@ -230,7 +230,7 @@ public class KalitasTraitorOfGhetTests
         await game.ResolveAsync();
     }
 
-    private static bool IsZombie(ICard card) => card is Creature { IsToken: true, Name: "Zombie" };
+    private static bool IsZombie(ICard card) => card is Creature { IsToken: true, Name: "Zombie Token" };
 
     private static IEnumerable<Creature> Zombies(Player player) =>
         player.Zones.Battlefield.GetCards().OfType<Creature>().Where(IsZombie);

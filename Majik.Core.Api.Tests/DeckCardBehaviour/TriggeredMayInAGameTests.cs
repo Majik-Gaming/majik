@@ -39,7 +39,7 @@ public sealed class TriggeredMayInAGameTests
             () => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Shock"))));
 
         t.Problems.Should().BeEmpty();
-        var monk = t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == "Monk");
+        var monk = t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == "Monk Token");
         t.Prompts.Should().Contain(p => p.PlayerId == t.Alice.Id && p.YesNoView != null && p.YesNoView.SourceCardName == "Cori-Steel Cutter",
             "the second spell's Flurry trigger asks Alice");
         if (attach) cutter.AttachedTo.Should().BeSameAs(monk, "she said yes");

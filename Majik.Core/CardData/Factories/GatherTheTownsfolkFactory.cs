@@ -150,7 +150,6 @@ public static class GatherTheTownsfolkFactory
                         : DefaultTokenCount;
 
                     var spec = new TokenFactory.TokenSpec(
-                        Name: "Human",
                         Power: TokenPower,
                         Toughness: TokenToughness,
                         Subtypes: new[] { CardSubtype.Human },

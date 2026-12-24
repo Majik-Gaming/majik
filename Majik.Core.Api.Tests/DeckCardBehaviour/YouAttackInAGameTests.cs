@@ -132,7 +132,7 @@ public sealed class YouAttackInAGameTests
         var garrison = Creature(game, game.Alice, "Hanweir Garrison");
 
         (await DrawnAfterAttacking(game, game.Alice, Split(game, game.Alice, garrison))).Should().Be(draws);
-        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human").Should().Be(2);
+        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human Token").Should().Be(2);
     }
 
     // CR 508.3 — "you attack" asks who attacks, not what is attacked: a planeswalker alone is attacked.
@@ -474,7 +474,7 @@ public sealed class YouAttackInAGameTests
         var buried = graveyard();
         var power = name == "Seasoned Consultant" ? source.GetEffectivePower() : 0;
         var during = 0;
-        var clues = () => alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue");
+        var clues = () => alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue Token");
         var drawn = await DrawnAfterAttacking(game, alice, plan,
             () => during = source.IsEffectivelyCreature() ? source.GetEffectivePower() : 0);
 
@@ -495,14 +495,14 @@ public sealed class YouAttackInAGameTests
         }
         if (name == "Jolene, Plundering Pugilist")
         {
-            Permanent Treasure() => alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == "Treasure");
+            Permanent Treasure() => alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == "Treasure Token");
             Treasure().Should().NotBeNull();
             var life = bob.LifeTotal;
             game.AddMana(alice, "RR");
             (await game.ActivateAsync(alice, source.Abilities.OfType<IActivatedAbility>().Single(), bob)).Should().BeTrue();
             await game.ResolveAsync();
             bob.LifeTotal.Should().Be(life - 1);
-            alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure", "it is the cost");
+            alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure Token", "it is the cost");
         }
     }
 }

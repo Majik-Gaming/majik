@@ -72,7 +72,7 @@ public sealed class CopiedSelfTriggersInAGameTests
         game.Leave(copy, ZoneType.Graveyard);
         await game.ResolveAsync();
 
-        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Thopter").Should().Be(3);
+        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Thopter Token").Should().Be(3);
         game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle().Which.Should().BeSameAs(donor);
     }
 
@@ -224,7 +224,7 @@ public sealed class CopiedSelfTriggersInAGameTests
         await game.ResolveAsync();
         fired.Where(e => ReferenceEquals(e.Ability.Source, copy) && e.TriggeringEvent is CardMovedEvent)
             .Should().ContainSingle();
-        game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Beast");
+        game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Beast Token");
     }
 
     [Fact]

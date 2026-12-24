@@ -1045,7 +1045,7 @@ public sealed class CombatKeywordLinesInAGameTests
                 {
                     // Adeline's separate attack trigger puts a 1/1 Human into combat against each opponent (CR 508.4).
                     var hit = bystanderDamage.Should().ContainSingle().Which;
-                    hit.Source.Name.Should().Be("Human");
+                    hit.Source.Name.Should().Be("Human Token");
                     hit.Source.IsToken.Should().BeTrue();
                     hit.Source.Controller.Should().BeSameAs(attacker);
                     hit.TargetPlayer.Should().BeSameAs(bystander);

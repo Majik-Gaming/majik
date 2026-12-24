@@ -67,7 +67,7 @@ public sealed partial class RainOfRichesInAGameTests
             .OfType<TriggeredAbility>().Where(trigger => trigger.KeywordName == "Cascade")];
 
     internal static Permanent[] Treasures(Player player) =>
-        [.. player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.Name == "Treasure")];
+        [.. player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.Name == "Treasure Token")];
 
     private static async Task TapAsync(TestGame game, Player player, Permanent treasure, ManaColor color)
     {

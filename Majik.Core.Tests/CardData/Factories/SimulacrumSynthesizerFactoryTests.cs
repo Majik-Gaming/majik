@@ -111,7 +111,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Construct")
+            .Where(c => c.IsToken && c.Name == "Construct Token")
             .ToList();
         tokens.Should().HaveCount(1);
 
@@ -138,7 +138,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         var construct = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Construct");
+            .Single(c => c.IsToken && c.Name == "Construct Token");
 
         // Artifacts on the battlefield: Synthesizer + rock + the token = 3.
         effects.Clear();
@@ -161,7 +161,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.IsToken && c.Name == "Construct");
+            .Should().NotContain(c => c.IsToken && c.Name == "Construct Token");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.IsToken && c.Name == "Construct");
+            .Should().NotContain(c => c.IsToken && c.Name == "Construct Token");
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.IsToken && c.Name == "Construct");
+            .Should().NotContain(c => c.IsToken && c.Name == "Construct Token");
     }
 
     // ----------------------------------------------------------------------

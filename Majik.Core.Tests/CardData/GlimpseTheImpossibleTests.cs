@@ -198,7 +198,7 @@ public class GlimpseTheImpossibleTests
         battlefield.Should().HaveCount(3, "one Eldrazi Spawn per card moved to graveyard");
         foreach (var token in battlefield)
         {
-            token.Name.Should().Be("Eldrazi Spawn");
+            token.Name.Should().Be("Eldrazi Spawn Token");
             token.HasSubtype(CardSubtype.Eldrazi).Should().BeTrue();
             token.HasSubtype(CardSubtype.Spawn).Should().BeTrue();
             token.Should().BeOfType<Majik.Core.Cards.Creature>();
@@ -291,7 +291,7 @@ public class GlimpseTheImpossibleTests
         // 2 Eldrazi Spawn tokens (one per unplayed card).
         var battlefield = _alice.Zones.Battlefield.GetCards().ToList();
         battlefield.Should().HaveCount(2, "two unplayed cards moved to graveyard → two Spawn tokens");
-        battlefield.Should().AllSatisfy(t => t.Name.Should().Be("Eldrazi Spawn"));
+        battlefield.Should().AllSatisfy(t => t.Name.Should().Be("Eldrazi Spawn Token"));
     }
 
     // -------------------------------------------------------------------

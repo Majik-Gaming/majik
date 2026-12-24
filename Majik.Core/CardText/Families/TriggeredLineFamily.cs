@@ -475,6 +475,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     /// its name (CR 201.5). What a reading is read back on, whatever card it was read from.</summary>
     internal static CardEntity Host(string? self)
     {
+        if (LineReadingCache.Current is not { } cache) return NewHost(self);
+        if (!cache.Hosts.TryGetValue(self ?? "", out var host)) cache.Hosts[self ?? ""] = host = NewHost(self);
+        return host;
+    }
+
+    private static CardEntity NewHost(string? self)
+    {
         const string This = "this ";
         if (self is null) return new() { Name = "Source", TypeLine = "Creature" };
         if (!self.StartsWith(This, StringComparison.OrdinalIgnoreCase) || self.Length == This.Length)

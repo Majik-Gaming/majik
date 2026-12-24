@@ -57,7 +57,7 @@ public class PromptoArgentumFactoryTests
     }
 
     private static int TreasuresControlled(Player p) =>
-        p.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure");
+        p.Zones.Battlefield.GetCards().Count(c => c.Name == "Treasure Token");
 
     // -----------------------------------------------------------------------
     // Identity
