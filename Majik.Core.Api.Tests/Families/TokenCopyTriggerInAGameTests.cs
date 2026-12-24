@@ -1,0 +1,150 @@
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Tokens that are copies, made by triggered abilities (CR 603.3d, 608.2h, 707.2, 707.9).</summary>
+public sealed class TokenCopyTriggerInAGameTests
+{
+    private static TestGame Seats(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+
+    private static Permanent[] Tokens(Player seat) =>
+        [.. seat.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken)];
+
+    // CR 608.2h: the Zombie is gone as the ability resolves; the token is made from how it last was.
+    [Theory]
+    [InlineData(2, ZoneType.Graveyard)]
+    [InlineData(4, ZoneType.Graveyard)]
+    [InlineData(2, ZoneType.Exile)]
+    [InlineData(2, ZoneType.Hand)]
+    public async Task Necroduality_copies_a_zombie_that_left_in_response(int seats, ZoneType to)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Alice, "Necroduality");
+        var zombie = (Permanent)game.Enter(game.Alice, "Walking Corpse");
+        zombie.Counters.Add(CounterType.PlusOnePlusOne, 2);
+
+        game.Leave(zombie, to);
+        await game.ResolveAsync();
+
+        var token = Assert.Single(Tokens(game.Alice));
+        Assert.Equal("Walking Corpse", token.Name);
+        Assert.Equal(0, token.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    // CR 400.7: the card came back as a new object; the ability still means the one that entered, and the return is one
+    // more entry, so each of the two entries gives one token and no more.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Necroduality_with_a_zombie_that_left_and_returned_makes_one_token_for_each_entry(int seats)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Alice, "Necroduality");
+        var zombie = (Permanent)game.Enter(game.Alice, "Walking Corpse");
+
+        game.Leave(zombie, ZoneType.Exile);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(zombie, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+        await game.ResolveAsync();
+
+        Assert.Equal(2, Tokens(game.Alice).Length);
+    }
+
+    // CR 111.1: two of the enchantment make two tokens for one Zombie, and the tokens trigger neither.
+    [Fact]
+    public async Task Two_Necrodualities_make_two_tokens_and_end()
+    {
+        using var game = Seats(2);
+        game.Place(game.Alice, "Necroduality");
+        game.Place(game.Alice, "Necroduality");
+
+        game.Enter(game.Alice, "Walking Corpse");
+        await game.ResolveAsync();
+
+        Assert.Equal(2, Tokens(game.Alice).Length);
+    }
+
+    // Miirym's trigger line on a source of its own (the card waits for its ward line): CR 707.9b, 704.5j, the token of a
+    // legendary Dragon is not legendary, so both stay; CR 109.5, another player's Dragon is not one "you control".
+    private static Permanent Watcher(TestGame game)
+    {
+        var card = CardDefinition.Creature("Fixture Sentinel", "", 2, 8).WithAbility(TriggerProductGame.Frame(
+            "Whenever another nontoken Dragon you control enters",
+            "create a token that's a copy of it, except the token isn't legendary"));
+        return (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(card.Build(), game.Alice));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task A_copy_of_a_legendary_dragon_is_no_legend(int seats)
+    {
+        using var game = Seats(seats);
+        Watcher(game);
+
+        game.Enter(game.Alice, "Skithiryx, the Blight Dragon");
+        await game.ResolveAsync();
+
+        var token = Assert.Single(Tokens(game.Alice));
+        Assert.Equal("Skithiryx, the Blight Dragon", token.Name);
+        Assert.DoesNotContain(Majik.Core.Cards.Types.CardSupertype.Legendary, token.Supertypes);
+        Assert.Equal(2, game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Skithiryx, the Blight Dragon"));
+    }
+
+    [Fact]
+    public async Task An_opponents_dragon_is_not_copied()
+    {
+        using var game = Seats(4);
+        Watcher(game);
+
+        game.Enter(game.Bob, "Skithiryx, the Blight Dragon");
+        await game.ResolveAsync();
+
+        Assert.All(game.Players, seat => Assert.Empty(Tokens(seat)));
+    }
+
+    // CR 608.2h, 111.12: the source left before the ability resolved; the copy is of it as it last was.
+    [Theory]
+    [InlineData(2, ZoneType.Graveyard)]
+    [InlineData(4, ZoneType.Exile)]
+    [InlineData(4, ZoneType.Hand)]
+    public async Task A_copy_of_itself_is_made_after_the_source_left(int seats, ZoneType to)
+    {
+        using var game = Seats(seats);
+        var source = (Permanent)game.Place(game.Alice, "Troubling Tribbles");
+        game.SetTurn(game.Alice);
+        var looked = false;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            looked = true;
+            game.Leave(source, to);
+            return PriorityAction.Pass;
+        });
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.True(looked);
+        Assert.Equal("Troubling Tribbles", Assert.Single(Tokens(game.Alice)).Name);
+    }
+
+    // CR 800.4a, 800.4b: the controller left the game before the ability resolved.
+    [Fact]
+    public async Task A_player_who_left_the_game_gets_no_token()
+    {
+        using var game = Seats(4);
+        game.Place(game.Alice, "Necroduality");
+        game.Enter(game.Alice, "Walking Corpse");
+
+        _ = game.Game.ConcedeWhenNextChecked(game.Alice);
+        await game.ResolveAsync();
+
+        Assert.All(game.Players, seat => Assert.Empty(Tokens(seat)));
+    }
+}

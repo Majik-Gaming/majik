@@ -89,6 +89,10 @@ internal static class TriggerProductGame
         return frame!;
     }
 
+    /// <summary>Whether the grammar reads the pair as a frame.</summary>
+    internal static bool Reads(string head, string words) => Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(
+        $"{head}, {words}.", TriggeredLineFamily.Host("this creature"), out _) is not null;
+
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>
         TriggerProduct.EventOf(frame.When) is { } on && TriggerProduct.InstructionOf(frame.Effect) is { } then
@@ -104,7 +108,7 @@ internal static class TriggerProductGame
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.SourceStartsIn);
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
         if (words.StartsWith(May, StringComparison.Ordinal))
-            for (var i = 0; i < 4; i++) game.Script(you).QueueYesNo(accepts);
+            for (var i = 0; i < 16; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;
         then.Arrange(game, you, source, head, words);
 

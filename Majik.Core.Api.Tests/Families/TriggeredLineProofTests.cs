@@ -946,6 +946,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         "Unblockable" => "can't be blocked",
         "AttacksEachCombat" => "attacks each combat",
+        "CantBlock" => "can't block",
         _ => keyword,
     };
 

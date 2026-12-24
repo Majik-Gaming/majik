@@ -75,6 +75,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The damage the source deals to each opponent of the controller (CR 120.3a).</summary>
     public int Damage { get; init; }
 
+    /// <summary>The tokens that are copies the controller creates (CR 707.2): how many of one trigger, and of what: the
+    /// source ("~"), the permanent that entered ("it") or the target the subject names.</summary>
+    public (int Count, bool Entrant)? Copies { get; init; }
+
+    [GeneratedRegex(@"^create (?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
+    private static partial Regex Copy();
+
     /// <summary>The predefined tokens the controller creates (CR 111.10).</summary>
     public (string Name, int Count, bool Tapped)? Made { get; init; }
 
@@ -166,6 +173,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepLandToken = landToken };
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
+        if (Copy().Match(effect) is { Success: true } copy)
+        {
+            var of = copy.Groups["of"].Value;
+            var entrant = of is "that creature" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
+                && !trigger.Contains("~ enters", StringComparison.Ordinal);
+            return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
+                { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant) };
+        }
         if (Joined(trigger, effect) is { } joined) return joined;
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (Destroy().Match(effect) is { Success: true } destroy)
@@ -424,7 +439,7 @@ internal static partial class TriggeredLineGames
             || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys)
+        if (words.Destroys || words.Copies is not null)
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
@@ -435,12 +450,12 @@ internal static partial class TriggeredLineGames
         return picked;
     }
 
-    // CR 115.1, 601.2c: a destroy line may target exactly what its words pick. Each side holds one of every kind the words
+    // CR 115.1, 601.2c: a destroy or copy line may target exactly what its words pick. Each side holds one of every kind the words
     // tell apart, and the candidates offered are compared with the words' pick as the choice is made.
     private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source)
     {
         if (targets is null) return;
-        if (!words.Destroys)
+        if (!words.Destroys && words.Copies is null)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -497,7 +512,7 @@ internal static partial class TriggeredLineGames
     }
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
-    private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named)
+    private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, Permanent? Original = null)
     {
         public Dictionary<Permanent, State> States => Snap.States;
     }
@@ -507,6 +522,9 @@ internal static partial class TriggeredLineGames
     {
         var snap = Capture(game, words);
         if (words.Token is not null || words.Made is not null) return new(snap, []);
+        // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
+        if (words.Copies is var (_, ofEntrant))
+            return new(snap, [], targets?[0] ?? (ofEntrant ? entrant : source));
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : []);
@@ -834,6 +852,13 @@ internal static partial class TriggeredLineGames
             var slowed = game.Players.Any(seat => seat != you
                 && seat.Zones.Battlefield.GetCards().Any(card => card.Name == "Thalia, Heretic Cathar"));
             made.Should().OnlyContain(p => p.Controller == you && p.IsTapped == (tapped || slowed && p.IsEffectivelyCreature()));
+        }
+        if (words.Copies is var (copies, _))
+        {
+            var made = after.Keys.Where(p => p.IsToken && !moment.States.ContainsKey(p)).ToList();
+            made.Should().HaveCount(copies * firings * (words.Doubler == you ? 2 : 1), $"tokens after '{words.Trigger}'");
+            made.Should().OnlyContain(p => p.Controller == you && p.Name == moment.Original!.Name,
+                $"copies after '{words.Trigger}'");
         }
         if (words.Token is { } token)
             token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), token.Count * firings * (words.Doubler == you ? 2 : 1));

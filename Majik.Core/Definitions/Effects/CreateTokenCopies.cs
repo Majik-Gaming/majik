@@ -12,6 +12,10 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Token;
 
+        internal override string? SelfWords => Of.SelfWords;
+
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => "create a token copy";
+
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Count.SourceIn(writer) is { } count
@@ -21,11 +25,11 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            if (Of.Resolve(context) is not { } original) return;
+            if (Of.Resolve(context) is not var (original, referred)) return;
             var count = Count.Evaluate(context);
             if (count > 0)
                 await TokenFactory.CreateCopiesAsync(original, context.Controller, context.Resolution, count: count,
-                    except: Except?.ToExceptions()).ConfigureAwait(false);
+                    except: Except?.ToExceptions(), sourceObject: referred).ConfigureAwait(false);
         }
     }
 }

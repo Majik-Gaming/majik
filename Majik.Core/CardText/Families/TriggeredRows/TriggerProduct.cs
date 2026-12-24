@@ -33,6 +33,10 @@ internal enum TriggerOffer
 
     /// <summary>A number the event gives ("that much").</summary>
     Amount = 32,
+
+    /// <summary>A token the instruction makes is no new event of the kind: a copy of the source does not make the ability
+    /// trigger again without end (CR 104.4b, 603.2). An entry event does not hand this.</summary>
+    Once = 64,
 }
 
 /// <summary>
