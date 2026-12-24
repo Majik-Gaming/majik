@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.CardText;
@@ -39,6 +40,9 @@ public sealed class LandfallPumpInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    /// <summary>The line on a whole card: the same game, played by name.</summary>
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     [Theory]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCreature_GetsItsPrintedBonusFromEachLandItsControllerPutsOntoTheBattlefield(string name) =>
@@ -56,12 +60,15 @@ public sealed class LandfallPumpInAGameTests
         // A modal double-faced card asks which face to cast (CR 712.3): the front.
         if (row.Faces.Count > 0) game.Script(game.Alice).QueueChoiceIndex(0);
         var stacked = Triggers(game, card);
+        // Ambrosia Whiteheart asks "you may return" as it enters: declined, so only the line of this family is left.
+        game.Script(game.Alice).QueueYesNo(false);
 
         (await game.CastAsync(game.Alice, card)).Should().BeTrue();
         await game.ResolveAsync();
 
         card.Zone.Should().Be(ZoneType.Battlefield);
-        stacked.Should().BeEmpty("a creature does not watch its own cast, and no land has come in");
+        stacked.Should().HaveCount(name == "Ambrosia Whiteheart" ? 1 : 0,
+            "no land has come in: only Ambrosia's own entry return triggers on the cast");
         Stats(card).Should().Be(printed);
         await Lands(game, Table.Of(game), card, name, printed);
     }

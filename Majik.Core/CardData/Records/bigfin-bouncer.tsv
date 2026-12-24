@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bigfin Bouncer	hash	0b6e811df98215f4	
+Bigfin Bouncer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Shark Pirate 3/2
+Bigfin Bouncer	1	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When this creature enters, return target creature an opponent controls to its owner's hand.

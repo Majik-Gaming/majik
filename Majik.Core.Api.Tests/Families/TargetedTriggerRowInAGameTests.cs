@@ -380,7 +380,7 @@ public sealed class TargetedTriggerRowInAGameTests
     private static Permanent Trinket(TestGame game, Player owner) => DestroyTargetInstructionGame.Trinket(game, owner);
 
     // Alice's source is on the battlefield, a creature of hers enters, and the trigger is put on the stack.
-    private static async Task<Permanent> Trigger(TestGame game, string words, bool sourceIsAnArtifact = false,
+    internal static async Task<Permanent> Trigger(TestGame game, string words, bool sourceIsAnArtifact = false,
         string cost = "")
     {
         var card = CardDefinition.Creature("Fixture Source", cost, 2, 8).WithAbility(TriggerProductGame.Frame(Head, words));

@@ -5,6 +5,7 @@ Adarkar Wastes
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
+Aether Adept
 Aether Spellbomb
 Aetherize
 Air Elemental
@@ -199,9 +200,11 @@ Kessig Flamebreather
 Ketria Crystal
 Ketria Triome
 Khalni Garden
+Khalni Gem
 Kiln Fiend
 Kird Ape
 Knight of Meadowgrain
+Kor Skyfisher
 Lathliss, Dragon Queen
 Leaden Myr
 Leatherback Baloth
@@ -217,6 +220,7 @@ Lonely Sandbar
 Long Road Home
 Lumbering Falls
 Mahamoti Djinn
+Man-o'-War
 Mana Cylix
 Manalith
 Mantis Rider

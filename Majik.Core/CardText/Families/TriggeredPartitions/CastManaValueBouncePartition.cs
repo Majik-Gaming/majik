@@ -15,7 +15,9 @@ internal sealed class CastManaValueBouncePartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target };
+    // Its own target only: a return of any other target is the trigger product's.
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }
+        && frame.Targets is [var target] && target == TargetSpec.OpposingNonlandPermanentWithinCastManaValue;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oni of Wild Places	hash	2854143252ce158e	
+Oni of Wild Places	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Demon Spirit 6/5
+Oni of Wild Places	1	family:combat-keyword(haste)	Haste
+Oni of Wild Places	2	family:triggered(watched-event;At the beginning of your upkeep^ return a red creature you control to its owner's hand.)	At the beginning of your upkeep, return a red creature you control to its owner's hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tidespout Tyrant	hash	32b7e8069c63d11e	
+Tidespout Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U}{U} Creature — Djinn 5/5
+Tidespout Tyrant	1	family:combat-keyword(flying)	Flying
+Tidespout Tyrant	2	family:triggered(watched-event;Whenever you cast a spell^ return target permanent to its owner's hand.)	Whenever you cast a spell, return target permanent to its owner's hand.

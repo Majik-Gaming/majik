@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stern Proctor	hash	d45ebca8c33f4b3f	
+Stern Proctor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Human Wizard 1/2
+Stern Proctor	1	family:triggered(watched-event;When ~ enters^ return target artifact or enchantment to its owner's hand.)	When this creature enters, return target artifact or enchantment to its owner's hand.

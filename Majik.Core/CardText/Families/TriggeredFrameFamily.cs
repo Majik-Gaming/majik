@@ -73,8 +73,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
             // A non-self entry spelled "When" is proved with the Dragon return only. Check
             // the complete frame so optional and ordered effects use the same boundary.
-            if ((read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
-                    || read.Node.Effect is EffectDef.ReturnSelfToOwnersHand)
+            if (read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
                 && !DragonEntryReturnPartition.Matches(read.Node)) continue;
             if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,

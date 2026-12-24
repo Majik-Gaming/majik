@@ -1,0 +1,4 @@
+card	line	proved by	text
+Havengul Skaab	hash	efc732c63d8d085e	
+Havengul Skaab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Zombie Horror 4/5
+Havengul Skaab	1	family:triggered(watched-event;Whenever ~ attacks^ return another creature you control to its owner's hand.)	Whenever this creature attacks, return another creature you control to its owner's hand.

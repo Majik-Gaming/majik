@@ -1,0 +1,5 @@
+card	line	proved by	text
+Emancipation Angel	hash	d6340e10c21d4fbd	
+Emancipation Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Angel 3/3
+Emancipation Angel	1	family:combat-keyword(flying)	Flying
+Emancipation Angel	2	family:triggered(watched-event;When ~ enters^ return a permanent you control to its owner's hand.)	When this creature enters, return a permanent you control to its owner's hand.

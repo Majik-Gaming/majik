@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stickytongue Sentinel	hash	51842b924a19b123	
+Stickytongue Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Frog Warrior 3/3
+Stickytongue Sentinel	1	family:combat-keyword(reach)	Reach
+Stickytongue Sentinel	2	family:triggered(watched-event;When ~ enters^ return up to one other target permanent you control to its owner's hand.)	When this creature enters, return up to one other target permanent you control to its owner's hand.

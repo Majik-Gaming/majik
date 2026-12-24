@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shimmerwing Chimera	hash	f7e945318b3eada9	
+Shimmerwing Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment Creature — Chimera 3/2
+Shimmerwing Chimera	1	family:combat-keyword(flying)	Flying
+Shimmerwing Chimera	2	family:triggered(watched-event;At the beginning of your upkeep^ return up to one other target enchantment you control to its owner's hand.)	At the beginning of your upkeep, return up to one other target enchantment you control to its owner's hand.
