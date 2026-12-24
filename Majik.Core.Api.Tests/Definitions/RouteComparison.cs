@@ -1,5 +1,7 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.RegularExpressions;
+using Majik.Bot;
+using Majik.Core.Game.Offering;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -103,7 +105,20 @@ internal static partial class RouteComparison
                 Used("cast", subject is Land
                     ? await table.Game.ActAsync(table.Game.Alice, new PriorityAction.PlayLand(subject))
                     : await table.Game.CastAsync(table.Game.Alice, subject)));
-            if (!spell)
+            if (spell)
+            {
+                foreach (var (happens, act) in SpellGames)
+                    await Game(happens, ZoneType.Hand, act);
+                // CR 702.34a — the ways the game offers to cast it from the graveyard (flashback).
+                await Game("cast from the graveyard", ZoneType.Graveyard, async (table, subject) =>
+                {
+                    var offer = CastOptions.Candidates(table.Game.Alice, table.Game.Context(table.Game.Alice))
+                        .FirstOrDefault(o => ReferenceEquals(o.Card, subject));
+                    return offer is not null && await table.Game.ActAsync(table.Game.Alice,
+                        new PriorityAction.CastSpell(subject, [], AlternativeCost: offer.Alternative));
+                });
+            }
+            else
             {
                 await Game("enters", ZoneType.Hand, (table, subject) =>
                 {
@@ -185,6 +200,57 @@ internal static partial class RouteComparison
             if (done) used.Add(what);
             return done;
         }
+    }
+
+    // What else happens to an instant or sorcery, one game each.
+    private static readonly (string Name, Func<Table, Card, Task<bool>> Act)[] SpellGames =
+    [
+        // A bot answers every question of the cast: targets, X, modes and mana.
+        ("a bot casts", (table, subject) =>
+        {
+            Bot(table.Game);
+            return table.Game.CastAsync(table.Game.Alice, subject);
+        }),
+        // A bot decides for itself what to cast in its turn.
+        ("a bot's turn", async (table, _) =>
+        {
+            Bot(table.Game);
+            await table.Game.RunTurnAsync(table.Game.Alice);
+            return true;
+        }),
+        // CR 701.6a.
+        ("countered", async (table, subject) =>
+        {
+            var game = table.Game;
+            if (!await game.CastAsync(game.Alice, subject)) return false;
+            await Casts(game, game.Bob, "Counterspell", game.Services.Stack.Top!);
+            return true;
+        }),
+        // CR 707.10.
+        ("copied", async (table, subject) =>
+        {
+            var game = table.Game;
+            if (!await game.CastAsync(game.Alice, subject)) return false;
+            await Casts(game, game.Alice, "Reverberate", game.Services.Stack.Top!);
+            return true;
+        }),
+        // CR 608.2b — every object it targets has gone before it resolves.
+        ("its targets gone", async (table, subject) =>
+        {
+            var game = table.Game;
+            if (!await game.CastAsync(game.Alice, subject)) return false;
+            if (game.Services.Stack.Top is Majik.Core.Spells.Spell onStack)
+                foreach (var target in (onStack.AnnouncedTargets?.SelectMany(slot => slot) ?? onStack.ChosenTargets).OfType<ICard>().ToList())
+                    game.Leave(target, ZoneType.Exile);
+            return true;
+        }),
+    ];
+
+    // Both seats of the first two players are bots, the same ones in both games.
+    private static void Bot(TestGame game)
+    {
+        foreach (var player in new[] { game.Alice, game.Bob })
+            game.SetAgent(player, new BotPlayerAgent(player, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false)));
     }
 
     // What other cards and players do while the card is on the battlefield, one game each.
@@ -356,6 +422,9 @@ internal static partial class RouteComparison
                     IActivatedAbility activated => $"ability {activated.IsSorcerySpeed} {activated.CanActivateNow()}",
                     _ => "",
                 }).Order(StringComparer.Ordinal));
+            if (Subject.Zone is ZoneType.Hand or ZoneType.Graveyard)
+                text.Append("\noffered to cast: ").AppendJoin(", ", CastOptions.Candidates(Game.Alice, Game.Context(Game.Alice))
+                    .Where(o => ReferenceEquals(o.Card, Subject)).Select(o => $"{o.Kind} {o.ManaCost} {o.Label}").Order(StringComparer.Ordinal));
             text.Append("\ncard: ").Append(Subject.Name).Append(' ').Append(Subject.ManaCost).Append(' ')
                 .AppendJoin(' ', CurrentTypes.Types(Subject).Order()).Append(' ').AppendJoin(' ', CardColors.GetColors(Subject).Order());
             return text.ToString();
