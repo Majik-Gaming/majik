@@ -29,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -929,15 +930,40 @@ def card_name_cases():
     check(ct.uncovered_note([factory, "docs/a.md"]) is None, "cards: no note for a diff of card files")
 
 
+def card_filter_of(project, targets):
+    """(command, filter) of one project's card run, the filter read back from its run settings."""
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        folder = pathlib.Path(tmp)
+        command = ct.card_command(project, targets, folder / "a b (1).runsettings", folder / "results")
+        settings = xml.etree.ElementTree.parse(command[command.index("--settings") + 1]).getroot()
+        check(settings.findtext("RunConfiguration/TreatNoTestsAsError") == "true",
+              "card run: a filter that matches no test fails")
+        return command, settings.findtext("RunConfiguration/TestCaseFilter")
+
+
 def card_selection_cases():
-    exact = ct.card_commands("Majik.Core.Tests", {("class", "Zones.ZoneTests")})
-    check([c[5] for c in exact] == ["FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests."], f"card run: the filter ({exact})")
-    api = ct.card_commands("Majik.Core.Api.Tests", {("namespace", "Families")})[0][5]
+    _, exact = card_filter_of("Majik.Core.Tests", {("class", "Zones.ZoneTests")})
+    check(exact == "FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests.", f"card run: the filter ({exact})")
+    _, api = card_filter_of("Majik.Core.Api.Tests", {("namespace", "Families")})
     check(api.startswith("(FullyQualifiedName~Majik.Core.Api.Tests.Families.)&FullyQualifiedName!~") and "FamilyMutationLane" in api,
           f"card run: the reader tests of a family namespace are left out ({api})")
-    many = ct.card_commands("Majik.Core.Tests", {("class", f"Zones.LongClassName{i:05}Tests") for i in range(1500)})
-    check(len(many) > 1 and all(len(c[5]) <= ct.MAX_LINE for c in many)
-          and sum(c[5].count("FullyQualifiedName~") for c in many) == 1500, "card run: a long filter is split, nothing lost")
+    many = {("class", f"Zones.LongClassName{i:05}Tests") for i in range(1500)}
+    for project in ("Majik.Core.Tests", "Majik.Core.Api.Tests"):
+        command, long = card_filter_of(project, many)
+        check(long.count("FullyQualifiedName~") == 1500, f"card run: one filter of every class, {len(long)} characters")
+        # Git Bash, started by Python, cuts an argument with a space, "(", "*" or the like at 8,186 characters.
+        check("--filter" not in command and max(len(a) for a in command) < 1000,
+              f"card run: no part of the command grows with the classes ({max(len(a) for a in command)})")
+
+    targets = {("class", "A.RanTests"), ("class", "A.CutTests"), ("class", "A.Helper"), ("class", "A.NestedOnly"),
+               ("namespace", "Families")}
+    api = "Majik.Core.Api.Tests"
+    listed = [f"{api}.A.RanTests.One", f"{api}.A.CutTests.One", f"{api}.A.NestedOnly+Inner.One",
+              f"{api}.Families.FamilyMutationLane.One", f"{api}.A.RanTestsToo.One"]
+    ran = [f"{api}.A.RanTests.One(x: 1)", f"{api}.A.RanTestsToo.One"]
+    check(ct.unrun(api, targets, listed, ran) == ["A.CutTests", "A.NestedOnly"],
+          f"card run: a class with tests and no result did not run; a helper and a left-out reader did not have to "
+          f"({ct.unrun(api, targets, listed, ran)})")
 
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
         repo = make_repo(tmp)
@@ -1190,7 +1216,8 @@ def card_run_cases():
         repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
         repo.git("checkout", "-q", "-b", "work")
 
-        def card_run(statuses=(0, 0), report=True, env=None, build=True, wsl=False):
+        def card_run(statuses=(0, 0), report=True, env=None, build=True, wsl=False, unlisted=False, cut=(),
+                     none=False):
             if build:
                 fake_build(root)
             calls, out, err = [], io.StringIO(), io.StringIO()
@@ -1198,10 +1225,29 @@ def card_run_cases():
             def runner(_, command, environment):
                 listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
                 cards = listing.read_text(encoding="utf-8").splitlines()
-                calls.append((command, cards))
                 check(pathlib.Path(f"{listing}.card-guards").is_file(), "card run: the list carries the script's mark")
+                if command[1] == "vstest":  # the tests of the built assembly
+                    project = pathlib.Path(command[2]).stem
+                    names = [] if unlisted else [f"{project}.Zones.ZoneTests.One", f"{project}.Cards.BeaTests.One",
+                                                 f"{project}.Families.OneFamilyTests.One"]
+                    if project == "Majik.Core.Api.Tests":
+                        names = [n for n in names if ".Families." in n]
+                    target = next(a for a in command if a.startswith("--ListTestsTargetPath:")).split(":", 1)[1]
+                    pathlib.Path(target).write_text("".join(f"{n}\n" for n in names), encoding="utf-8")
+                    return 0
+                settings = xml.etree.ElementTree.parse(command[command.index("--settings") + 1]).getroot()
+                text = settings.findtext("RunConfiguration/TestCaseFilter")
+                calls.append((command, cards, text))
                 if report and command[2] == "Majik.Core.Api.Tests":
                     pathlib.Path(f"{listing}.seen").write_text(f"listed {len(cards)}\nnot playable: Ada\n", encoding="utf-8")
+                classes = [] if none else [c.rstrip(".") for c in re.findall(r"FullyQualifiedName~([\w.]+)", text)]
+                units = "".join(f'<UnitTest><TestMethod className="{c}" name="One" /></UnitTest>'
+                                for c in classes if not c.endswith(tuple(cut) or ("\0",)))
+                folder = pathlib.Path(command[command.index("--results-directory") + 1])
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "run.trx").write_text(
+                    '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">'
+                    f"<TestDefinitions>{units}</TestDefinitions></TestRun>", encoding="utf-8")
                 return statuses[len(calls) - 1]
 
             status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner,
@@ -1231,9 +1277,8 @@ def card_run_cases():
         status, calls, out, err = card_run()
         check(status == 0 and [c[0][2] for c in calls] == ["Majik.Core.Api.Tests", "Majik.Core.Tests"],
               f"card run: one run a project, Api first ({status}, {err})")
-        check(all(cards == ["Bea", "Fire // Ice"] for _, cards in calls), f"card run: a face is its card, a token is left out ({calls})")
-        check(all(c[0][-2:] == ["--", "RunConfiguration.TreatNoTestsAsError=true"] and "--no-build" in c[0] for c in calls),
-              "card run: a filter that matches no test fails")
+        check(all(c[1] == ["Bea", "Fire // Ice"] for c in calls), f"card run: a face is its card, a token is left out ({calls})")
+        check(all("--no-build" in c[0] for c in calls), "card run: the build is the one that was checked")
         check("NOT COVERED" in out and "Zone.cs" in out, "card run: a shared change is reported as not covered")
         check(f"{ct.REMOTE} -- dotnet test Majik.Core.Tests " in out, f"card run: the covering selection to run remotely ({out})")
         check("not playable: Ada" in out and "Some Token" in err, "card run: the report and the left-out name are printed")
@@ -1242,9 +1287,17 @@ def card_run_cases():
             check(status != 0 and len(calls) == 2, f"card run: exit {statuses} fails, and both projects run")
         status, _, _, err = card_run(report=False)
         check(status != 0 and "did not run with the list" in err, "card run: no report from the test host fails")
+        status, _, out, err = card_run(cut=("BeaTests",))
+        check(status != 0 and "Cards.BeaTests" in err and "ran no test" in err and "passed" not in out,
+              f"card run: a listed class with no result fails a run whose exit codes are 0 ({err})")
+        status, _, _, err = card_run(none=True, statuses=(1, 1), report=False)
+        check(status != 0 and "rejected the filter" in err and "build" not in err,
+              f"card run: a rejected filter is named, and no build is asked for ({err})")
+        status, _, _, err = card_run(unlisted=True)
+        check(status != 0 and "could not list the tests" in err, f"card run: no list of the tests fails ({err})")
         status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})
         check(status != 0 and not calls and "CI runs every card" in err, "card run: refused in CI")
-        check(any("FullyQualifiedName~Majik.Core.Tests.Cards.BeaTests." in c[0][5] for c in card_run()[1]),
+        check(any("FullyQualifiedName~Majik.Core.Tests.Cards.BeaTests." in c[2] for c in card_run()[1]),
               "card run: a test that names a changed card is run")
 
         borrower = "Majik.Core/CardData/Factories/AdaFactory.cs"

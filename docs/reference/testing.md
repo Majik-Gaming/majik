@@ -96,7 +96,7 @@ On Windows, either wrapper runs a `.sh` command with Git Bash and returns the sc
 
 ### Whole runs of the large suites
 
-A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `Majik.Core.Api.Tests` is refused with exit **2** before it joins the slot queue: an accidental full run holds a shared slot for a long time. This covers a project, its directory or assembly, a solution or solution filter that lists one, and the current directory when no input is named. CI is the full run, so a local one is for diagnosis. A deliberate one gives its reason before `--`, and the wrapper prints it on stderr:
+A filter too long for a command line goes in a run settings file (`<RunConfiguration><TestCaseFilter>`, passed with `--settings`), which counts as a filter here; Git Bash started by a Windows program cuts a `--filter` with a space, `(` or `*` in it at 8,186 characters. A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `Majik.Core.Api.Tests` is refused with exit **2** before it joins the slot queue: an accidental full run holds a shared slot for a long time. This covers a project, its directory or assembly, a solution or solution filter that lists one, and the current directory when no input is named. CI is the full run, so a local one is for diagnosis. A deliberate one gives its reason before `--`, and the wrapper prints it on stderr:
 
 ```bash
 tools/test-slot.sh --full "guards-api leg fails only as a whole suite" -- dotnet test Majik.Core.Api.Tests --no-build
