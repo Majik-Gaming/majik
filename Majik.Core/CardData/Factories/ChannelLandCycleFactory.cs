@@ -291,20 +291,8 @@ public static class ChannelLandCycleFactory
                         : eligible[0];
                 }
 
-                foreach (var card in top4)
-                {
-                    controller.Zones.Library.RemoveCard(card);
-                    if (ReferenceEquals(card, pick))
-                    {
-                        controller.Zones.Hand.AddCard(card);
-                        card.SetZone(ZoneType.Hand);
-                    }
-                    else
-                    {
-                        controller.Zones.Graveyard.AddCard(card);
-                        card.SetZone(ZoneType.Graveyard);
-                    }
-                }
+                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards([.. top4.Select(card =>
+                    new Majik.Core.Services.ZoneMove(card, ReferenceEquals(card, pick) ? ZoneType.Hand : ZoneType.Graveyard))]);
             });
 
         return (effect, Array.Empty<TargetRequest>());

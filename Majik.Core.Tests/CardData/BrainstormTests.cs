@@ -105,7 +105,7 @@ public class BrainstormTests
     {
         // Hand: h0..h4 (h4 is last-added).
         var handCards = Enumerable.Range(0, 5)
-            .Select(i => new Card($"h{i}", ""))
+            .Select(i => new Card($"h{i}", "") { Owner = _alice })
             .ToList();
         foreach (var c in handCards)
         {
@@ -114,7 +114,7 @@ public class BrainstormTests
         }
         // Library top → bottom: l0..l9.
         var libCards = Enumerable.Range(0, 10)
-            .Select(i => new Card($"l{i}", ""))
+            .Select(i => new Card($"l{i}", "") { Owner = _alice })
             .ToList();
         foreach (var c in libCards)
         {
@@ -144,8 +144,8 @@ public class BrainstormTests
     public void Resolve_EmptyLibrary_IsGracefulNoDraw()
     {
         // Hand has 2 cards; library is empty.
-        var h0 = new Card("h0", "");
-        var h1 = new Card("h1", "");
+        var h0 = new Card("h0", "") { Owner = _alice };
+        var h1 = new Card("h1", "") { Owner = _alice };
         _alice.Zones.Hand.AddCard(h0); h0.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(h1); h1.SetZone(ZoneType.Hand);
 

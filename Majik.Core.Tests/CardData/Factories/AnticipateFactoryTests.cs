@@ -76,8 +76,8 @@ public class AnticipateFactoryTests : IDisposable
         var third  = SeedLibraryCard("Third");
         var fourth = SeedLibraryCard("Fourth");
 
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { top });
         // fourth stays in place at index 0; second and third are appended to bottom
@@ -103,8 +103,8 @@ public class AnticipateFactoryTests : IDisposable
         SeedLibraryCard("D");
 
         var libBefore = _alice.Zones.Library.GetCards().Count();
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Library.GetCards().Should().HaveCount(libBefore - 1);
         _alice.Zones.Hand.GetCards().Should().HaveCount(1);
@@ -124,8 +124,8 @@ public class AnticipateFactoryTests : IDisposable
 
         AgentRegistry.Set(_alice, new PickByNameAgent("Second"));
 
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { second });
         // fourth unchanged at head of remaining library
@@ -152,8 +152,8 @@ public class AnticipateFactoryTests : IDisposable
 
         AgentRegistry.Set(_alice, new PickByNameAgent("Third"));
 
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { third });
         _alice.Zones.Library.GetCards().Should().HaveCount(3);
@@ -174,8 +174,8 @@ public class AnticipateFactoryTests : IDisposable
         var a = SeedLibraryCard("A");
         var b = SeedLibraryCard("B");
 
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { b });
@@ -189,8 +189,8 @@ public class AnticipateFactoryTests : IDisposable
         // there's no "rest" to bottom. Library ends empty; no empty-draw flag.
         var a = SeedLibraryCard("A");
 
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a });
         _alice.Zones.Library.GetCards().Should().BeEmpty();
@@ -202,8 +202,8 @@ public class AnticipateFactoryTests : IDisposable
     {
         // Empty library: effect short-circuits — Anticipate has no draw clause,
         // so the empty-library SBA does NOT fire.
-        var effect = AnticipateFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        var effect = AnticipateFactory.BuildResolveEffect().Single();
+        Action act = () => Run(effect);
 
         act.Should().NotThrow();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -270,4 +270,8 @@ public class AnticipateFactoryTests : IDisposable
         public Task<SurveilAction.SurveilDecision> ChooseSurveilDecisionAsync(GameContext? ctx, IReadOnlyList<ICard> peeked, CancellationToken ct = default)
             => throw new NotSupportedException();
     }
+
+    // The effect takes "you" from the context it resolves in.
+    private void Run(IEffect effect) =>
+        effect.ExecuteAsync(ResolutionContext.For(_alice, null, null, null)).AsTask().GetAwaiter().GetResult();
 }

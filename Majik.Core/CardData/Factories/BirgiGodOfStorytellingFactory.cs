@@ -270,22 +270,11 @@ public static class BirgiGodOfStorytellingFactory
                     {
                         var controller = rc.You(harnfel);
                         var grants = new List<Action>(CardsExiled);
-                        for (var i = 0; i < CardsExiled; i++)
-                        {
-                            var top = controller.Zones.Library.GetCards().FirstOrDefault();
-                            if (top == null) break; // library underflow — no SBA flag for exile
-                            if (top is not Card concrete) break;
-
-                            controller.Zones.Library.RemoveCard(concrete);
-                            controller.Zones.Exile.AddCard(concrete);
-                            concrete.SetZone(ZoneType.Exile);
-
-                            // CR 118.9 — "you may play those cards" with no
-                            // alternate-cost rider → the printed mana cost.
-                            // Grant WITHOUT scheduling per-card (bus passed null)
-                            // so we can revoke all under ONE shared subscription.
+                        // CR 610, 603.10a — the cards are exiled together.
+                        var top = controller.Zones.Library.GetCards().Take(CardsExiled).OfType<Card>().ToList();
+                        ZoneService.MoveNonbattlefieldCards(top, ZoneType.Exile);
+                        foreach (var concrete in top.Where(c => c.Zone == ZoneType.Exile))
                             grants.Add(ExilePlayPermission.Grant(concrete, controller, PermittedCastPrice.ItsManaCost));
-                        }
 
                         if (grants.Count == 0) return;
 

@@ -23,7 +23,8 @@ public sealed class SelfTokenActionsFamily()
         ManaColor.Green, Seq.Of(CardSubtype.Cat), default);
     private static readonly TargetSpec CopyTarget = TargetPhraseFamily.Describe(new TargetSpec(
         Selector.Permanents(ObjectFilter.Token & ObjectFilter.YouControl), 1, 1, new TargetRules()));
-    private static readonly EffectDef.CreateTokenCopy CopyEffect = new(new Affected.Target(0));
+    private static readonly EffectDef.CreateTokenCopies CopyEffect =
+        new(new CopiedObject.Target(0), new QuantityDef.Fixed(1));
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {

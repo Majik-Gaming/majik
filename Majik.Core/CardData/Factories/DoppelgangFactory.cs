@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why it gets its own factory
 /// Doppelgang is the X-scaled, multi-target generalisation of the
 /// copy-a-permanent token mechanic shared by
-/// <see cref="CacklingCounterpartFactory"/> /
+/// Cackling Counterpart's definition /
 /// Esika's Chariot /
 /// <see cref="Majik.Core.CardData.SpellTemplates.Templates.Tokens.CreateCopyTokenTemplate"/>.
 /// Two primitives combine:

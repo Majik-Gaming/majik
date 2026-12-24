@@ -180,12 +180,12 @@ public static class SettleTheWreckageFactory
     {
         if (count <= 0) return;
 
-        var picked = 0;
+        var picked = new List<ICard>(count);
 
         for (var i = 0; i < count; i++)
         {
             var candidates = player.Zones.Library.GetCards()
-                .Where(c => Majik.Core.Cards.BasicLand.Is(c))
+                .Where(c => Majik.Core.Cards.BasicLand.Is(c) && !picked.Contains(c))
                 .ToList();
             if (candidates.Count == 0) break;
 
@@ -201,9 +201,13 @@ public static class SettleTheWreckageFactory
             // "search for up to N" once they decide to stop).
             if (pick == null) break;
 
-            Majik.Core.Services.ZoneService.PutOntoBattlefieldTapped(pick, player, Majik.Core.Services.ZoneServiceRegistry.Get(player));
-            picked++;
+            picked.Add(pick);
         }
+
+        // CR 603.6a — "put those cards onto the battlefield tapped": they enter together.
+        await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
+            [.. picked.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Battlefield, player, EntersTapped: true))],
+            ctx).ConfigureAwait(false);
 
         // CR 701.20a — shuffle after the search resolves, regardless of
         // how many cards (if any) were found.

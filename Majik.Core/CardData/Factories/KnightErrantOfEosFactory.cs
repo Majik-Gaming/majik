@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -218,13 +219,7 @@ public static class KnightErrantOfEosFactory
 
         // Move picks to hand (preserving peek order so test output is
         // deterministic).
-        foreach (var c in peeked)
-        {
-            if (!picks.Contains(c)) continue;
-            library.RemoveCard(c);
-            controller.Zones.Hand.AddCard(c);
-            c.SetZone(ZoneType.Hand);
-        }
+        ZoneService.MoveNonbattlefieldCards([.. peeked.Where(picks.Contains)], ZoneType.Hand);
 
         // CR 701.20a — remainder of the peeked pool to bottom in a random
         // order. Pulls from the CONTROLLER's registered GameRandom for replay

@@ -25,11 +25,11 @@ namespace Majik.Core.CardData.Factories;
 ///   from the embedded JSON (<c>rite-of-replication.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/> (same data-driven path as
-///   <see cref="CacklingCounterpartFactory"/>).
+///   Cackling Counterpart's definition).
 /// - <b>Copy token (CR 706.2 / CR 707.2).</b> The resolve body spawns a token
 ///   that's a copy of the chosen creature under the CASTER's control — the
 ///   same snapshot mechanism as
-///   <see cref="CacklingCounterpartFactory.BuildSpellDefinition"/> /
+///   Cackling Counterpart's definition /
 ///   <see cref="Majik.Core.CardData.SpellTemplates.Templates.Tokens.CreateCopyTokenTemplate"/>
 ///   (CR 706.2 — the token snapshots the source's printed name, P/T, subtypes,
 ///   keyword abilities, and colour identity; CR 707.2 — the copy token's

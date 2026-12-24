@@ -97,10 +97,15 @@ public sealed class WholeCardGuardTests
 
     // The first argument of each theory row, where it is a string. A theory that takes something else is not asked for
     // its rows: making them can be the slowest part of a test.
-    private static IEnumerable<string> CardRows(Type type) => type.GetMethods()
-        .Where(method => method.IsDefined(typeof(TheoryAttribute))
-            && method.GetParameters() is [{ ParameterType: var first }, ..] && (first == typeof(string) || first == typeof(object)))
-        .SelectMany(method => method.GetCustomAttributes<DataAttribute>().SelectMany(data => data.GetData(method)))
-        .Select(row => row is [string card, ..] ? card : null)
-        .OfType<string>();
+    private static IReadOnlyList<string> CardRows(Type type)
+    {
+        // The tables are counted over every card, also in a filtered card run (tools/card-guards.sh).
+        using var everyCard = CardFilter.EveryCard();
+        return [.. type.GetMethods()
+            .Where(method => method.IsDefined(typeof(TheoryAttribute))
+                && method.GetParameters() is [{ ParameterType: var first }, ..] && (first == typeof(string) || first == typeof(object)))
+            .SelectMany(method => method.GetCustomAttributes<DataAttribute>().SelectMany(data => data.GetData(method)))
+            .Select(row => row is [string card, ..] ? card : null)
+            .OfType<string>()];
+    }
 }
