@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lorehold Pledgemage	hash	4bcf29c2f0922e69	
+Lorehold Pledgemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W}{R/W} Creature — Kor Shaman 2/2
+Lorehold Pledgemage	1	family:combat-keyword(first strike)	First strike
+Lorehold Pledgemage	2	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ ~ gets +1/+0 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, this creature gets +1/+0 until end of turn.

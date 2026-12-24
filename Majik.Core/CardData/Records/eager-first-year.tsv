@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eager First-Year	hash	e726843fbd0c0c63	
+Eager First-Year	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/2
+Eager First-Year	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ ~ gets +1/+0 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, this creature gets +1/+0 until end of turn.
