@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icewind Stalwart	hash	6cbb62b2eee42f8f	
+Icewind Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Tiefling Warrior 3/3
+Icewind Stalwart	1	family:triggered(watched-event;Protection Fighting Style — When ~ enters^ exile up to one target non-Warrior creature you control^ then return it to the battlefield under its owner's control.)	Protection Fighting Style — When this creature enters, exile up to one target non-Warrior creature you control, then return it to the battlefield under its owner's control.

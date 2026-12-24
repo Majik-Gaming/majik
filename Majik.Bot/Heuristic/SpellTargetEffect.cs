@@ -27,11 +27,12 @@ internal enum TargetPolarity
 /// pump spell). <paramref name="Damage"/> is the printed number of damage dealt
 /// to the target (0 when none or variable); <paramref name="Counters"/> is a
 /// "counter target …" effect; <paramref name="UnreadDamage"/> is damage whose
-/// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses.
+/// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses;
+/// <paramref name="Returns"/> is the instruction when it exiles the target and returns it.
 /// </summary>
 internal readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
-    bool Reenters = false)
+    EffectDef.ExileThenReturn? Returns = null)
 {
     public static TargetEffect Unknown => default;
 
@@ -77,7 +78,7 @@ internal readonly record struct TargetEffect(
         }
         if (effect?.DescribeRecipientChange() is { } read)
             return read.Who is Affected.Target { Slot: var index } && index == slot
-                ? Of(read) with { Reenters = effect is EffectDef.ExileThenReturn }
+                ? Of(read) with { Returns = effect as EffectDef.ExileThenReturn }
                 : null;
         return null;
     }
