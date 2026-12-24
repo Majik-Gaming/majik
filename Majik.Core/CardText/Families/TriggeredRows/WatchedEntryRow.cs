@@ -9,9 +9,7 @@ internal sealed class WatchedEntryRow : TriggerEventRow
 {
     internal override string Id => "entry";
 
-    // The entrant is handed over only where "one or more" names none (CR 603.2c) and a token is no event of the head: a
-    // copy of the entrant would else trigger the ability again without end (CR 104.4b). Once is handed there too, though a copy of the source has
-    // the ability and sees the entries after it.
+    // "One or more" names no one entrant (CR 603.2c). A head that says "nontoken" sees no token, so it hands Once.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry && NoToken(entry.What)
             ? TriggerOffer.Object | TriggerOffer.Once : TriggerOffer.None);

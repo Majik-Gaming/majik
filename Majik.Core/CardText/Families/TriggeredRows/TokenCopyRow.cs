@@ -23,8 +23,7 @@ internal sealed class TokenCopyRow : TriggerInstructionRow
     // CR 603.5: "you may" is chosen as the ability resolves.
     internal override bool MayBeOptional(EffectDef effect) => true;
 
-    // Every copy needs an event a new token cannot make again (CR 104.4b): the printed lines that could loop say
-    // "nontoken", or ask an "if" the row does not hold.
+    // A limit of the engine, not of the rules: see TriggerOffer.Once.
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Once
         | ((EffectDef.CreateTokenCopies)effect).Of switch
         {

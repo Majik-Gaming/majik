@@ -34,8 +34,10 @@ internal enum TriggerOffer
     /// <summary>A number the event gives ("that much").</summary>
     Amount = 32,
 
-    /// <summary>A token the instruction makes is no new event of the kind: a copy of the source does not make the ability
-    /// trigger again without end (CR 104.4b, 603.2). An entry event does not hand this.</summary>
+    /// <summary>A token the instruction makes is no new event of the kind (CR 603.2). An entry event does not hand this: a
+    /// copy could trigger the ability again without end. That is a legal loop and a draw (CR 104.4b), but the engine ends one
+    /// only at the cap of <see cref="Game.LoopSafetyNet"/>, which a growing board does not reach in usable time. The need goes
+    /// when the engine ends such a loop (project 355280568).</summary>
     Once = 64,
 }
 

@@ -40,6 +40,83 @@ public sealed class TokenCopyTriggerInAGameTests
         Assert.Equal(0, token.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
+    // CR 608.2h, 707.2: the Zombie had become a copy of another creature when it left. Its card in the graveyard is a Walking
+    // Corpse again, so only the last known values give the right token.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task The_entrant_is_copied_as_it_last_was_and_not_as_its_card_is(int seats)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Alice, "Necroduality");
+        var zombie = (Permanent)game.Enter(game.Alice, "Walking Corpse");
+        BecomeABear(game, zombie);
+
+        game.Leave(zombie, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal("Grizzly Bears", Assert.Single(Tokens(game.Alice)).Name);
+    }
+
+    // CR 400.7: the first entry means the object that left, a Bear by then; the second means the new Walking Corpse.
+    [Fact]
+    public async Task Each_entry_copies_its_own_object_of_one_card()
+    {
+        using var game = Seats(2);
+        game.Place(game.Alice, "Necroduality");
+        var zombie = (Permanent)game.Enter(game.Alice, "Walking Corpse");
+        BecomeABear(game, zombie);
+
+        game.Leave(zombie, ZoneType.Exile);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(zombie, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+        await game.ResolveAsync();
+
+        Assert.Equal(["Grizzly Bears", "Walking Corpse"], Tokens(game.Alice).Select(token => token.Name).Order());
+    }
+
+    // CR 608.2h, 707.2: the same for the source of the ability, gone or still there.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    public async Task A_source_that_became_something_else_is_copied_as_that(int seats, bool leaves)
+    {
+        using var game = Seats(seats);
+        var source = (Permanent)game.Place(game.Alice, "Troubling Tribbles");
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            BecomeABear(game, source);
+            if (leaves) game.Leave(source, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal("Grizzly Bears", Assert.Single(Tokens(game.Alice)).Name);
+    }
+
+    // CR 109.5, 111.2: the copy goes to the player who controls the stolen source, without its counters.
+    [Fact]
+    public async Task A_stolen_source_is_copied_for_its_controller()
+    {
+        using var game = Seats(4);
+        var source = (Permanent)game.Place(game.Alice, "Troubling Tribbles");
+        source.ChangeController(game.Bob);
+        source.Counters.Add(CounterType.PlusOnePlusOne, 3);
+        game.SetTurn(game.Bob);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        var token = Assert.Single(Tokens(game.Bob));
+        Assert.Same(game.Bob, token.Owner);
+        Assert.Equal(0, token.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Empty(Tokens(game.Alice));
+    }
+
+    private static void BecomeABear(TestGame game, Permanent permanent) => Majik.Core.Effects.CopyEffects.RegisterCopy(
+        permanent.ActiveEffects!, permanent, (Permanent)game.Place(game.Bob, "Grizzly Bears"));
+
     // CR 400.7: the card came back as a new object; the ability still means the one that entered, and the return is one
     // more entry, so each of the two entries gives one token and no more.
     [Theory]
@@ -161,7 +238,7 @@ public sealed class TokenCopyTriggerInAGameTests
             game.Place(game.Alice, name);
         game.Place(game.Alice, "Walking Corpse", ZoneType.Hand);
         foreach (var player in game.Players)
-            game.SetAgent(player, new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 352)));
+            game.SetAgent(player, BotSeat.Create(player, "Default", seed: 352));
         game.SetTurn(game.Alice);
 
         await game.RunTurnAsync(game.Alice);
@@ -175,6 +252,36 @@ public sealed class TokenCopyTriggerInAGameTests
         var made = Tokens(game.Alice);
         Assert.Contains(made, token => token.Name == "Troubling Tribbles");
         Assert.InRange(made.Length, 1, 60);
+    }
+
+    // The client's bot with copiers beside creatures that exile and return or bounce a permanent as they enter: every turn
+    // ends without the safety net, and the table grows only by the copies the turns allow (CR 104.4b).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Bots_end_their_turns_with_copiers_and_blinkers(int seats)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 30)]);
+        using var game = seats == 2 ? new TestGame(seat, seat) : new TestGame(seat, seat, seat, dave: seat);
+        var trips = 0;
+        game.Services.EventBus.Subscribe<Majik.Core.Game.LoopSafetyNetTrippedEvent>(_ => trips++);
+        foreach (var name in new[] { "Necroduality", "Extravagant Replication", "Felidar Guardian", "Swamp", "Swamp", "Plains",
+            "Plains", "Island", "Island" })
+            game.Place(game.Alice, name);
+        foreach (var name in new[] { "Flock Impostor", "Restoration Angel", "Flickerwisp", "Walking Corpse" })
+            game.Place(game.Alice, name, ZoneType.Hand);
+        foreach (var player in game.Players) game.SetAgent(player, BotSeat.Create(player, "Default", seed: 101));
+
+        for (var round = 0; round < 3; round++)
+            foreach (var player in game.Players.Where(player => !player.HasLost).ToArray())
+            {
+                if (game.Players.Count(other => !other.HasLost) < 2) break;
+                game.SetTurn(player);
+                await game.RunTurnAsync(player, 2 + round);
+            }
+
+        Assert.Equal(0, trips);
+        Assert.InRange(Tokens(game.Alice).Length, 1, 40);
     }
 
     // The wordings the product does not read: a tapped copy and a copy that gains an ability (slice 4).
