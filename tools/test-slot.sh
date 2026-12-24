@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Git Bash front end for test-slot.ps1; see that file.
+# TEMPORARY proof comment: a listed file changes
 #   tools/test-slot.sh [-Slots N] [-Timeout <n>[s|m|h]] -- dotnet test <args>
 #   tools/test-slot.sh --light [-Timeout ...] -- tools/<name>.tests.sh
 # --light is for a run that starts no testhost: its own class of slots (#6286).
