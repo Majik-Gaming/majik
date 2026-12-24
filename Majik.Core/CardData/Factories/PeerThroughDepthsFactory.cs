@@ -87,15 +87,14 @@ public static class PeerThroughDepthsFactory
 
     public static SpellDefinition Definition(SpellBindContext ctx) => new(
         Modes: Array.Empty<string>(), HasVariableX: false, TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => BuildResolveEffect(ctx.Caster));
+        EffectFactory: static _ => BuildResolveEffect());
 
     /// <summary>CR 401.4, 608.2d, 701.20a: may reveal an instant or sorcery card into hand; the rest on the bottom in any order.</summary>
-    public static IReadOnlyList<IEffect> BuildResolveEffect(Player caster)
+    public static IReadOnlyList<IEffect> BuildResolveEffect()
     {
-        ArgumentNullException.ThrowIfNull(caster);
         return
         [
-            new Effect("Peer Through Depths", async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.YouOf(caster), 5,
+            new Effect("Peer Through Depths", static async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller, 5,
                 static c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery), "instant or sorcery card", "Peer Through Depths", max: 1, anyOrder: true).ConfigureAwait(false)),
         ];
     }

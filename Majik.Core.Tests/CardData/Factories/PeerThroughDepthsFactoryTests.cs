@@ -155,7 +155,7 @@ public class PeerThroughDepthsFactoryTests
     /// <summary>Resolve with no seat: the first eligible card is taken.</summary>
     private void Resolve()
     {
-        foreach (var e in PeerThroughDepthsFactory.BuildResolveEffect(_alice)) e.Execute();
+        foreach (var e in PeerThroughDepthsFactory.BuildResolveEffect()) Run(e);
     }
 
     private static void SeedLibrary(Player p, params ICard[] cards)
@@ -170,4 +170,8 @@ public class PeerThroughDepthsFactoryTests
             p.Zones.Library.AddCard(c);
         }
     }
+
+    // The effect takes "you" from the context it resolves in.
+    private void Run(IEffect effect) =>
+        effect.ExecuteAsync(ResolutionContext.For(_alice, null, null, null)).AsTask().GetAwaiter().GetResult();
 }

@@ -61,15 +61,14 @@ public static class StockUpFactory
 
     public static SpellDefinition Definition(SpellBindContext ctx) => new(
         Modes: Array.Empty<string>(), HasVariableX: false, TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => BuildResolveEffect(ctx.Caster));
+        EffectFactory: static _ => BuildResolveEffect());
 
     /// <summary>CR 401.4, 609.3: two of the five into hand; the rest on the bottom in any order.</summary>
-    public static IReadOnlyList<IEffect> BuildResolveEffect(Player caster)
+    public static IReadOnlyList<IEffect> BuildResolveEffect()
     {
-        ArgumentNullException.ThrowIfNull(caster);
         return
         [
-            new Effect("Stock Up", async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.YouOf(caster), 5,
+            new Effect("Stock Up", static async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller, 5,
                 static _ => true, "card to put into your hand", "Stock Up", max: 2, anyOrder: true, mustTake: true, revealTaken: false).ConfigureAwait(false)),
         ];
     }

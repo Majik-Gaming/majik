@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -62,8 +63,8 @@ public class StockUpTests
         var e = SeedLibraryCard("E");
         var f = SeedLibraryCard("F");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a, b });
         // f kept its position above the bottomed c/d/e.
@@ -75,8 +76,8 @@ public class StockUpTests
     [Fact]
     public void StockUp_Resolve_EmptyLibrary_GracefulNoOp()
     {
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Action act = () => Run(effect);
 
         act.Should().NotThrow();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -92,8 +93,8 @@ public class StockUpTests
         var b = SeedLibraryCard("B");
         var c = SeedLibraryCard("C");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a, b });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { c });
@@ -109,4 +110,8 @@ public class StockUpTests
         card.SetZone(ZoneType.Library);
         return card;
     }
+
+    // The effect takes "you" from the context it resolves in.
+    private void Run(IEffect effect) =>
+        effect.ExecuteAsync(ResolutionContext.For(_alice, null, null, null)).AsTask().GetAwaiter().GetResult();
 }

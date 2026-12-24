@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -60,8 +61,8 @@ public class StockUpFactoryTests
         var l5 = NewLibraryCardAtEnd("L5");
         var l6 = NewLibraryCardAtEnd("L6");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { l1, l2 });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { l6, l3, l4, l5 });
@@ -83,8 +84,8 @@ public class StockUpFactoryTests
         var l3 = NewLibraryCardAtEnd("L3");
         var l4 = NewLibraryCardAtEnd("L4");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { l1, l2 });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { l3, l4 });
@@ -97,8 +98,8 @@ public class StockUpFactoryTests
         // nothing left to bottom.
         var l1 = NewLibraryCardAtEnd("L1");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { l1 });
         _alice.Zones.Library.GetCards().Should().BeEmpty();
@@ -108,8 +109,8 @@ public class StockUpFactoryTests
     [Fact]
     public void StockUp_Resolve_EmptyLibrary_NoMoves()
     {
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Library.GetCards().Should().BeEmpty();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -126,4 +127,8 @@ public class StockUpFactoryTests
         _alice.Zones.Library.AddCard(c);
         return c;
     }
+
+    // The effect takes "you" from the context it resolves in.
+    private void Run(IEffect effect) =>
+        effect.ExecuteAsync(ResolutionContext.For(_alice, null, null, null)).AsTask().GetAwaiter().GetResult();
 }

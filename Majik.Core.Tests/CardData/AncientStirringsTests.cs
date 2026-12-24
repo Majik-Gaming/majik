@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -57,8 +58,8 @@ public class AncientStirringsTests
         };
         var ballista = top5[1];
 
-        var effects = AncientStirringsFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
+        var effects = AncientStirringsFactory.BuildResolveEffect();
+        foreach (var e in effects) Run(e);
 
         _alice.Zones.Hand.GetCards().Should().Contain(ballista);
         _alice.Zones.Hand.GetCards().Count().Should().Be(1);
@@ -82,8 +83,8 @@ public class AncientStirringsTests
             SeedLibrary(_alice, "Wrath of God", "{2}{W}{W}"),
         };
 
-        var effects = AncientStirringsFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
+        var effects = AncientStirringsFactory.BuildResolveEffect();
+        foreach (var e in effects) Run(e);
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
 
@@ -100,8 +101,8 @@ public class AncientStirringsTests
         var elves  = SeedLibrary(_alice, "Llanowar Elves", "{G}");
         var bolt   = SeedLibrary(_alice, "Lightning Bolt", "{R}");
 
-        var effects = AncientStirringsFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
+        var effects = AncientStirringsFactory.BuildResolveEffect();
+        foreach (var e in effects) Run(e);
 
         _alice.Zones.Hand.GetCards().Should().Contain(bauble);
         _alice.Zones.Hand.GetCards().Count().Should().Be(1);
@@ -115,8 +116,8 @@ public class AncientStirringsTests
     public void Resolve_EmptyLibrary_NoOp()
     {
         // No cards: effect must short-circuit without mutating zones.
-        var effects = AncientStirringsFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
+        var effects = AncientStirringsFactory.BuildResolveEffect();
+        foreach (var e in effects) Run(e);
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
         _alice.Zones.Library.GetCards().Should().BeEmpty();
@@ -131,8 +132,8 @@ public class AncientStirringsTests
         var c = SeedLibrary(_alice, "C", "{U}");
         var d = SeedLibrary(_alice, "D", "{B}");
 
-        var effects = AncientStirringsFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
+        var effects = AncientStirringsFactory.BuildResolveEffect();
+        foreach (var e in effects) Run(e);
 
         _alice.Zones.Hand.GetCards().Should().Contain(bauble);
         var lib = _alice.Zones.Library.GetCards().ToList();
@@ -149,4 +150,8 @@ public class AncientStirringsTests
         p.Zones.Library.AddCard(c);
         return c;
     }
+
+    // The effect takes "you" from the context it resolves in.
+    private void Run(IEffect effect) =>
+        effect.ExecuteAsync(ResolutionContext.For(_alice, null, null, null)).AsTask().GetAwaiter().GetResult();
 }

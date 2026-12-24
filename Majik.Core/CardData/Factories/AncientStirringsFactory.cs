@@ -43,15 +43,14 @@ public static class AncientStirringsFactory
 
     public static SpellDefinition Definition(SpellBindContext ctx) => new(
         Modes: Array.Empty<string>(), HasVariableX: false, TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => BuildResolveEffect(ctx.Caster));
+        EffectFactory: static _ => BuildResolveEffect());
 
     /// <summary>CR 401.4, 608.2d, 701.20a: may reveal a colorless card into hand; the rest on the bottom in any order.</summary>
-    public static IReadOnlyList<IEffect> BuildResolveEffect(Player caster)
+    public static IReadOnlyList<IEffect> BuildResolveEffect()
     {
-        ArgumentNullException.ThrowIfNull(caster);
         return
         [
-            new Effect("Ancient Stirrings", async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.YouOf(caster), 5,
+            new Effect("Ancient Stirrings", static async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller, 5,
                 static c => CardColors.GetColors(c).Count == 0, "colorless card", "Ancient Stirrings", max: 1, anyOrder: true).ConfigureAwait(false)),
         ];
     }
