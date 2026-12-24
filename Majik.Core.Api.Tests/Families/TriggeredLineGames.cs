@@ -504,6 +504,16 @@ internal static partial class TriggeredLineGames
         var picked = Picked.GetOrCreateValue(game);
         // More than the words take, so that a choice is asked: exactly as many as they take are returned without one.
         Gallery(game, you);
+        foreach (var cost in new[] { "{W}", "{U}", "{B}", "{R}", "{G}" })
+        {
+            var hue = CardDefinition.Creature("Fixture Hue " + cost[1], cost, 1, 1).Build();
+            game.Place(you, (Card)DefinitionBuild.Build(hue, you));
+            game.Place(you, (Card)DefinitionBuild.Build(hue, you));
+        }
+        // "a red or green enchantment you control": one of each colour.
+        if (words.Subject.Contains("enchantment", StringComparison.Ordinal))
+            foreach (var cost in new[] { "{W}", "{U}", "{B}", "{R}", "{G}" })
+                game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Hex " + cost[1], cost).Build(), you));
         for (var i = 0; i < words.Chooses; i++)
             game.Script(you).QueueFromBattlefield(offered =>
             {
@@ -890,7 +900,8 @@ internal static partial class TriggeredLineGames
         if (words.Destroys || words.Returns)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional, "'you may' is asked and only then");
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings,
-            words.Returns ? [.. moment.Named.Select(p => p.Owner!)] : []);
+            // CR 111.7: a token returned to a hand ceases to exist.
+            words.Returns ? [.. moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!)] : []);
         var seat = game.Players.ToList().IndexOf(you);
         (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1),
             $"damage to each opponent after '{words.Trigger}'");

@@ -1,6 +1,0 @@
-card	line	proved by	text
-Zell Dincht	hash	93294d2d06303043	
-Zell Dincht	0	-	{2}{R} Legendary Creature — Human Monk 0/3
-Zell Dincht	1	-	You may play an additional land on each of your turns.
-Zell Dincht	2	family:self-count-bonus(+1/+0 land you control)	Zell Dincht gets +1/+0 for each land you control.
-Zell Dincht	3	family:triggered(watched-event;At the beginning of your end step^ return a land you control to its owner's hand.)	At the beginning of your end step, return a land you control to its owner's hand.
