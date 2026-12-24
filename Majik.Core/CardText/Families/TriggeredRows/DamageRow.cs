@@ -76,7 +76,8 @@ internal sealed class DamageRow : TriggerInstructionRow
         if (SourceDamagePhrase.Read(have ? text[Have.Length..] : text, have ? Deal : Deals) is not var (source, amount, recipient))
             return null;
         // "it" is the source only after the source's own event (CR 603.2).
-        var named = source == "it" ? phrase.Referent == Referent.Source : SelfReference.IsWholeReference(source, phrase.Card);
+        var named = source == "it" ? phrase.Referent is Referent.Source or Referent.DepartedSource
+            : SelfReference.IsWholeReference(source, phrase.Card);
         if (!named) return null;
 
         if (recipient == You) return new EffectDef.DealDamage(DamagedPlayers.You, amount) { PrintedSource = source };

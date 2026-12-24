@@ -1,0 +1,6 @@
+card	line	proved by	text
+Klingon Strike Force	hash	ca8e5cf6c949bcbd	
+Klingon Strike Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Klingon Warrior 5/5
+Klingon Strike Force	1	family:combat-keyword(trample)	Trample
+Klingon Strike Force	2	family:combat-keyword(haste)	Haste
+Klingon Strike Force	3	family:triggered(watched-event;When ~ dies^ it deals 2 damage to each opponent.)	When this creature dies, it deals 2 damage to each opponent.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skysovereign, Consul Flagship	hash	cf1c6c78fa01a1ca	
+Skysovereign, Consul Flagship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact — Vehicle 6/5
+Skysovereign, Consul Flagship	1	family:combat-keyword(flying)	Flying
+Skysovereign, Consul Flagship	2	family:triggered(watched-event;Whenever ~ enters or attacks^ it deals 3 damage to target creature or planeswalker an opponent controls.)	Whenever Skysovereign enters or attacks, it deals 3 damage to target creature or planeswalker an opponent controls.
+Skysovereign, Consul Flagship	3	family:crew(3)	Crew 3

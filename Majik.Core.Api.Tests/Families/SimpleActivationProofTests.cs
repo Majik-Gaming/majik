@@ -332,6 +332,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     {
         var game = Table.New(variant);
         var table = Table.Of(game);
+        // What the card's other lines do when it is sacrificed is their own games' (CR 603.2).
+        OtherLines.SilenceOwnEvents(game);
         return (game, table, variant == Variant.Copy ? PutCopy(game, table, name) : table.Put(name));
     }
 

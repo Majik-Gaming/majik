@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pitchburn Devils	hash	6fd87c1219921ab2	
+Pitchburn Devils	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Devil 3/3
+Pitchburn Devils	1	family:triggered(watched-event;When ~ dies^ it deals 3 damage to any target.)	When this creature dies, it deals 3 damage to any target.

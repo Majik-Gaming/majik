@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mephitic Draught	hash	20afe8865dbe86c0	
+Mephitic Draught	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact
+Mephitic Draught	1	family:triggered(watched-event;When ~ enters or is put into a graveyard from the battlefield^ you draw a card and you lose 1 life.)	When this artifact enters or is put into a graveyard from the battlefield, you draw a card and you lose 1 life.

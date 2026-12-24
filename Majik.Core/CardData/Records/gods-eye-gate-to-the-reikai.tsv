@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gods' Eye, Gate to the Reikai	hash	d209b3e026a92c74	
+Gods' Eye, Gate to the Reikai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Gods' Eye, Gate to the Reikai	1	family:tap-for-mana(C)	{T}: Add {C}.
+Gods' Eye, Gate to the Reikai	2	family:triggered(self-trigger-creature-token;When ~ is put into a graveyard from the battlefield^ create a 1/1 colorless Spirit creature token.)	When Gods' Eye is put into a graveyard from the battlefield, create a 1/1 colorless Spirit creature token.
