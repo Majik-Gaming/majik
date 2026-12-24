@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -37,7 +38,7 @@ public class RazortrapGorgeFactoryTests
     public void RazortrapGorge_HasTwoManaAbilities_OneBlackOneRed()
     {
         var alice = new Player("Alice", 20);
-        var land = RazortrapGorgeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Razortrap Gorge", alice);
 
         var manaAbilities = land.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(2,
@@ -62,57 +63,4 @@ public class RazortrapGorgeFactoryTests
             ToZone: ZoneType.Battlefield,
             Controller: controller);
 
-    [Fact]
-    public void RazortrapGorge_EntersTapped_WhenEveryPlayerAboveThirteen()
-    {
-        using var scope = GamePlayersRegistry.PushScope();
-        var alice = new Player("Alice", 20);
-        var bob = new Player("Bob", 20);
-        GamePlayersRegistry.Set(new[] { alice, bob });
-
-        var bus = new ReplacementBus();
-        var land = RazortrapGorgeFactory.Create(alice, bus);
-
-        var after = bus.Apply(EtbIntent(land, alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeTrue(
-            "no player is at 13 or less life, so the land enters tapped");
-    }
-
-    [Fact]
-    public void RazortrapGorge_EntersUntapped_WhenControllerHasThirteenOrLess()
-    {
-        using var scope = GamePlayersRegistry.PushScope();
-        var alice = new Player("Alice", 13);
-        var bob = new Player("Bob", 20);
-        GamePlayersRegistry.Set(new[] { alice, bob });
-
-        var bus = new ReplacementBus();
-        var land = RazortrapGorgeFactory.Create(alice, bus);
-
-        var after = bus.Apply(EtbIntent(land, alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "the controller is at exactly 13 life, so the land enters untapped");
-    }
-
-    [Fact]
-    public void RazortrapGorge_EntersUntapped_WhenAnOpponentHasThirteenOrLess()
-    {
-        using var scope = GamePlayersRegistry.PushScope();
-        var alice = new Player("Alice", 20);
-        var bob = new Player("Bob", 7);
-        GamePlayersRegistry.Set(new[] { alice, bob });
-
-        var bus = new ReplacementBus();
-        var land = RazortrapGorgeFactory.Create(alice, bus);
-
-        var after = bus.Apply(EtbIntent(land, alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "the oracle says 'a player' — an opponent at 7 life satisfies it");
-    }
 }

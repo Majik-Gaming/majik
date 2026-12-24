@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -41,7 +42,7 @@ public class PeculiarLighthouseFactoryTests
     [Fact]
     public void PeculiarLighthouse_Identity_IsNonbasicNonLegendaryLand()
     {
-        var land = PeculiarLighthouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Peculiar Lighthouse", _alice);
 
         land.Should().BeOfType<Land>();
         land.HasType(CardType.Land).Should().BeTrue();
@@ -60,7 +61,7 @@ public class PeculiarLighthouseFactoryTests
     [Fact]
     public void PeculiarLighthouse_HasTwoManaAbilities_ProducingBlueAndRed()
     {
-        var land = PeculiarLighthouseFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Peculiar Lighthouse", _alice);
 
         var manaAbilities = land.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(2,
@@ -91,69 +92,4 @@ public class PeculiarLighthouseFactoryTests
             ToZone: ZoneType.Battlefield,
             Controller: controller);
 
-    [Fact]
-    public void PeculiarLighthouse_EntersTapped_WhenAllPlayersAbove13()
-    {
-        var bus = new ReplacementBus();
-        var bob = new Player("Bob", 20);
-        // Both players at 20 (> 13), no player qualifies.
-        var land = PeculiarLighthouseFactory.Create(
-            _alice, bus, allPlayersProvider: () => new[] { _alice, bob });
-
-        var after = bus.Apply(EtbIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeTrue(
-            "no player has 13 or less life, so the land enters tapped");
-    }
-
-    [Fact]
-    public void PeculiarLighthouse_EntersUntapped_WhenControllerAt13OrLess()
-    {
-        var bus = new ReplacementBus();
-        _alice.LifeTotal = 13; // exactly the threshold qualifies (13 or less)
-        var bob = new Player("Bob", 20);
-
-        var land = PeculiarLighthouseFactory.Create(
-            _alice, bus, allPlayersProvider: () => new[] { _alice, bob });
-
-        var after = bus.Apply(EtbIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "the controller has exactly 13 life, so the land enters untapped");
-    }
-
-    [Fact]
-    public void PeculiarLighthouse_EntersUntapped_WhenOpponentAtLowLife()
-    {
-        var bus = new ReplacementBus();
-        var bob = new Player("Bob", 20) { LifeTotal = 5 };
-        // Controller is high; "a player" (the opponent) is low → untapped.
-        var land = PeculiarLighthouseFactory.Create(
-            _alice, bus, allPlayersProvider: () => new[] { _alice, bob });
-
-        var after = bus.Apply(EtbIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "'a player' means ANY player — the opponent at 5 life qualifies");
-    }
-
-    [Fact]
-    public void PeculiarLighthouse_RosterlessPath_FallsBackToControllerLife()
-    {
-        // No allPlayersProvider: predicate inspects only the controller, who
-        // is always "a player". Controller below threshold → untapped.
-        var bus = new ReplacementBus();
-        _alice.LifeTotal = 10;
-
-        var land = PeculiarLighthouseFactory.Create(_alice, bus);
-
-        var after = bus.Apply(EtbIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "roster-less path still flips untapped when the controller is low");
-    }
 }

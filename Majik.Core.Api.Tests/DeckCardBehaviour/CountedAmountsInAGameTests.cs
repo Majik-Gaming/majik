@@ -33,8 +33,6 @@ public sealed class CountedAmountsInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // Proved by their own tests; their factories register the bonus as an effect and no StaticAbility.
-        ["Knight of the Reliquary"] = "#6936: the factory installs no StaticAbility for the line",
-        ["Kor Spiritdancer"] = "#6936: the factory installs no StaticAbility for the line",
         ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
 
@@ -97,6 +95,8 @@ public sealed class CountedAmountsInAGameTests
         ["Horde of Boggarts"] = (2, 2),
         ["Kithkin Rabble"] = (2, 2),
         ["Krang, Master Mind"] = (3, 4),            // two other artifacts
+        ["Knight of the Reliquary"] = (3, 3),       // Alice's graveyard holds one land card, a Forest
+        ["Kor Spiritdancer"] = (0, 2),              // no Aura on the battlefield
         ["Krovikan Mist"] = (2, 2),                 // Phantasmal Bear and itself
         ["Lumra, Bellow of the Woods"] = (3, 3),
         ["Magnivore"] = (0, 0),                     // no sorcery card

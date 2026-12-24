@@ -6,7 +6,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
-using Majik.Core.Tests.Helpers;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -21,37 +20,26 @@ namespace Majik.Core.Tests.CardData;
 /// - Identity (name, type, mana cost, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - Activated ability shape: {X} mana cost + sacrifice cost.
-/// - X=2 sweep destroys mv-≤-2 artifacts / creatures / enchantments;
-///   lands and mv-3 permanents survive.
-/// - X=0 sweep only destroys mv-0 permanents.
-/// - Self-sacrifice on activation (CR 701.16).
+/// - Sacrificed as a cost of the activation (CR 701.21a).
+/// The sweep is proved in a real game (AnnouncedXInAGameTests).
 /// </summary>
 public class PerniciousDeedTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
 
     [Fact]
-    public void SacSelf_OnProdPath_PublishesPermanentSacrificedEvent()
+    public async Task Activating_SacrificesTheDeedAsACost()
     {
-        // class-(b) sac-bus pay-down: the effects-aware
-        // Create(Player, ContinuousEffectsService) overload the source-gen
-        // routes on the prod GameFacade build threads effects.EventBus so the
-        // {X},Sac sweep ability publishes PermanentSacrificedEvent (CR 701.16a).
-        var game = new TestGame();
-        var alice = game.Alice;
+        // CR 602.2b, 701.21a — paid as it is activated, before anything resolves.
+        using var game = new TestGame();
         var captured = game.Record<Majik.Core.Events.PermanentSacrificedEvent>();
+        var deed = (Enchantment)game.Place(game.Alice, "Pernicious Deed");
 
-        var deed = (Enchantment)game.Place(alice, "Pernicious Deed");
+        game.Script(game.Alice).QueueX(0);
+        (await game.ActivateAsync(game.Alice, deed.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
 
-        var sac = deed.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<AdditionalCost>()
-                .Any(c => c.CostType == AdditionalCostType.Sacrifice));
-        sac.Resolve();
-
-        captured.Should().ContainSingle()
-            .Which.SacrificingPlayer.Should().BeSameAs(alice);
-        alice.Zones.Graveyard.GetCards().Should().Contain(deed);
+        captured.Should().ContainSingle().Which.SacrificingPlayer.Should().BeSameAs(game.Alice);
+        game.Alice.Zones.Graveyard.GetCards().Should().Contain(deed);
     }
 
     // -----------------------------------------------------------------------
@@ -99,136 +87,5 @@ public class PerniciousDeedTests
         var sac = ability.Costs.OfType<AdditionalCost>().Single();
         sac.CostType.Should().Be(AdditionalCostType.Sacrifice,
             "the second cost is sacrificing Pernicious Deed itself");
-    }
-
-    // -----------------------------------------------------------------------
-    // Sweep — X = 2: mv-≤-2 artifacts/creatures/enchantments destroyed on
-    // both battlefields; lands + mv-3 survive.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PerniciousDeed_Activate_X2_DestroysMv2OrLessAcrossAllBattlefields()
-    {
-        var deed = PerniciousDeedFactory.Create(
-            _alice);
-        _alice.Zones.Battlefield.AddCard(deed);
-        deed.SetZone(ZoneType.Battlefield);
-
-        // Alice: mv-2 bear (destroy), mv-1 artifact (destroy), mv-3 giant
-        // (survive), Mountain (survive — Land filter).
-        var aliceBear = new Creature("Grizzly Bears", "1G", 2, 2);
-        aliceBear.SetOwner(_alice);
-        _alice.Zones.Battlefield.AddCard(aliceBear);
-        aliceBear.SetZone(ZoneType.Battlefield);
-
-        var aliceArtifact = new Artifact("Mishra's Bauble", "0");
-        aliceArtifact.SetOwner(_alice);
-        _alice.Zones.Battlefield.AddCard(aliceArtifact);
-        aliceArtifact.SetZone(ZoneType.Battlefield);
-
-        var aliceGiant = new Creature("Hill Giant", "3R", 3, 3);
-        aliceGiant.SetOwner(_alice);
-        _alice.Zones.Battlefield.AddCard(aliceGiant);
-        aliceGiant.SetZone(ZoneType.Battlefield);
-
-        var mountain = NamedCardFactory.Create("Mountain", _alice);
-        _alice.Zones.Battlefield.AddCard(mountain);
-        mountain.SetZone(ZoneType.Battlefield);
-
-        // Bob: mv-2 enchantment (destroy), mv-4 enchantment (survive).
-        var bobAura = new Enchantment("Some Aura", "1B");
-        bobAura.SetOwner(_bob);
-        _bob.Zones.Battlefield.AddCard(bobAura);
-        bobAura.SetZone(ZoneType.Battlefield);
-
-        var bobBig = new Enchantment("Big Enchantment", "2BB");
-        bobBig.SetOwner(_bob);
-        _bob.Zones.Battlefield.AddCard(bobBig);
-        bobBig.SetZone(ZoneType.Battlefield);
-
-        // Resolve through a live GameContext so the sweep reads
-        // ctx.Game.AllPlayers (the production path) — both battlefields.
-        var ability = deed.Abilities.OfType<ActivatedAbility>().Single();
-        ContextResolve.Resolve(ability.WithAnnouncedX(2), _alice, _alice, _bob);
-
-        aliceBear.Zone.Should().Be(ZoneType.Graveyard,
-            "Alice's mv-2 creature is destroyed (mv ≤ 2)");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aliceBear);
-
-        aliceArtifact.Zone.Should().Be(ZoneType.Graveyard,
-            "Alice's mv-0 artifact is destroyed (mv ≤ 2)");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aliceArtifact);
-
-        aliceGiant.Zone.Should().Be(ZoneType.Battlefield,
-            "mv-3 creature survives (mv > 2)");
-        _alice.Zones.Battlefield.GetCards().Should().Contain(aliceGiant);
-
-        mountain.Zone.Should().Be(ZoneType.Battlefield,
-            "Lands are excluded from the artifact/creature/enchantment predicate");
-        _alice.Zones.Battlefield.GetCards().Should().Contain(mountain);
-
-        bobAura.Zone.Should().Be(ZoneType.Graveyard,
-            "Bob's mv-2 enchantment is destroyed (sweep crosses both battlefields)");
-        _bob.Zones.Graveyard.GetCards().Should().Contain(bobAura);
-
-        bobBig.Zone.Should().Be(ZoneType.Battlefield,
-            "mv-4 enchantment survives (mv > 2)");
-        _bob.Zones.Battlefield.GetCards().Should().Contain(bobBig);
-    }
-
-    // -----------------------------------------------------------------------
-    // Sweep — X = 0: only mv-0 permanents are destroyed.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PerniciousDeed_Activate_X0_OnlyDestroysMv0Permanents()
-    {
-        var deed = PerniciousDeedFactory.Create(
-            _alice);
-        _alice.Zones.Battlefield.AddCard(deed);
-        deed.SetZone(ZoneType.Battlefield);
-
-        // mv-0 artifact — destroyed.
-        var bauble = new Artifact("Mishra's Bauble", "0");
-        bauble.SetOwner(_alice);
-        _alice.Zones.Battlefield.AddCard(bauble);
-        bauble.SetZone(ZoneType.Battlefield);
-
-        // mv-1 creature — survives.
-        var bird = new Creature("Birds of Paradise", "G", 0, 1);
-        bird.SetOwner(_alice);
-        _alice.Zones.Battlefield.AddCard(bird);
-        bird.SetZone(ZoneType.Battlefield);
-
-        var ability = deed.Abilities.OfType<ActivatedAbility>().Single();
-        ContextResolve.Resolve(ability.WithAnnouncedX(0), _alice, _alice);
-
-        bauble.Zone.Should().Be(ZoneType.Graveyard,
-            "mv-0 artifact destroyed at X = 0");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(bauble);
-
-        bird.Zone.Should().Be(ZoneType.Battlefield,
-            "mv-1 creature survives at X = 0 (mv > 0)");
-        _alice.Zones.Battlefield.GetCards().Should().Contain(bird);
-    }
-
-    // -----------------------------------------------------------------------
-    // Self-sacrifice — CR 701.16.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PerniciousDeed_Activate_SacrificesPerniciousDeedItself()
-    {
-        var deed = PerniciousDeedFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(deed);
-        deed.SetZone(ZoneType.Battlefield);
-
-        var ability = deed.Abilities.OfType<ActivatedAbility>().Single();
-        ContextResolve.Resolve(ability, _alice, _alice);
-
-        deed.Zone.Should().Be(ZoneType.Graveyard,
-            "the sacrifice cost moves Pernicious Deed to its owner's graveyard (CR 701.16)");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(deed);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(deed);
     }
 }

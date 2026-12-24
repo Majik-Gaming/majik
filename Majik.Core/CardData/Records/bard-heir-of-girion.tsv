@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bard, Heir of Girion	hash	9e4764e8b08ae62a	
+Bard, Heir of Girion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Creature — Human Archer 4/4
+Bard, Heir of Girion	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+Bard, Heir of Girion	2	family:static-bonus(of other_creatures_you_control +1/+1)	Other creatures you control get +1/+1.
+Bard, Heir of Girion	3	family:triggered(watched-event;Whenever you attack^ draw a card.)	Whenever you attack, draw a card.

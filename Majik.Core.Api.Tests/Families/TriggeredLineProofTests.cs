@@ -464,10 +464,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Bastion of Remembrance"] = UnnamedToken,
-        ["Blade Splicer"] = UnnamedToken,
         ["Myr Battlesphere"] = UnnamedToken,
-        ["Pia Nalaar"] = UnnamedToken,
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
         ["Puresteel Paladin"] = OwnerAsYou,
         ["Sandstorm Salvager"] = UnnamedToken,

@@ -158,7 +158,6 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
     [InlineData("Treasure", "mcts")]
     [InlineData("Gold", "heuristic")]
     [InlineData("Eldrazi Spawn", "heuristic")]
-    [InlineData("Eldrazi Spawn", "mcts")]
     [InlineData("Eldrazi Scion", "heuristic")]
     [InlineData("Lotus Petal", "heuristic")]
     public async Task ASourceMadeToBeSpent_StillPays(string source, string strategy)
@@ -180,6 +179,26 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
         casts.Should().BeEmpty();
         stone.Zone.Should().Be(ZoneType.Battlefield);
         spent.Zone.Should().NotBe(ZoneType.Battlefield);
+    }
+
+    // The search sees the token go. For Mind Stone that is one mana source for another
+    // and a creature lost, so it holds; a creature is worth the token. Full libraries:
+    // with two cards the search scores the turns ahead as a game about to end.
+    [Fact]
+    public async Task TheSearch_SpendsAnEldraziSpawnOnABetterCreature()
+    {
+        using var game = new TestGame(new(Deck: [.. Enumerable.Repeat("Colossal Dreadmaw", 40)]),
+            new(Deck: [.. Enumerable.Repeat("Island", 40)]));
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, "mcts"));
+        game.Place(game.Alice, "Wastes");
+        var spawn = TokenFactory.CreateEldraziSpawn(game.Alice);
+        var myr = game.Place(game.Alice, "Omega Myr", ZoneType.Hand);
+
+        var (casts, _) = await PlayTurn(game);
+
+        casts.Should().BeEmpty();
+        myr.Zone.Should().Be(ZoneType.Battlefield);
+        spawn.Zone.Should().NotBe(ZoneType.Battlefield);
     }
 
     // CR 601.2g — one seat's policy is its own: at a table with bots a person's

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Metropolis Angel	hash	dac9ec0d07cf3fee	
+Metropolis Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Angel Soldier 3/1
+Metropolis Angel	1	family:combat-keyword(flying)	Flying
+Metropolis Angel	2	family:triggered(watched-event;Whenever you attack with one or more creatures with counters on them^ draw a card.)	Whenever you attack with one or more creatures with counters on them, draw a card.

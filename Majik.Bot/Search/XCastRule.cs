@@ -1,7 +1,10 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -59,6 +62,86 @@ internal static class XCastRule
         catch (InvalidOperationException) { return 0; }
     }
 
+    /// <summary>The largest X of a spell whose X is, or is also, life paid as it is cast (CR 119.4): never the
+    /// last point, which loses the game (CR 704.5a). Where X is paid in life alone the mana bounds nothing.</summary>
+    public static int WithinTheLifeToPay(Player self, SpellDefinition? definition, int largest)
+    {
+        if (definition is null || !PaysXLife(definition)) return largest;
+        var spare = Math.Max(0, self.LifeTotal - 1);
+        return definition.XInManaCost ? Math.Min(largest, spare) : spare;
+    }
+
+    /// <summary>Whether casting the spell pays X life.</summary>
+    public static bool PaysXLife(SpellDefinition definition) =>
+        definition.AdditionalCostsOrEmpty.OfType<IVariableXAdditionalCost>().Any();
+
+    /// <summary>The X for <paramref name="source"/>, a spell being cast or a permanent whose ability is being
+    /// activated: the one call an agent makes for <c>ChooseXAsync</c>.</summary>
+    public static int ChooseXFor(GameContext ctx, Player self, ICard source, Func<int>? otherwise = null) =>
+        source is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield } permanent
+            && ReferenceEquals(permanent.Controller, self)
+            ? ForActivation(ctx, self, permanent, otherwise)
+            : ForSpell(ctx, self, source);
+
+    // Where no rule of the bot's sizes the X, the engine's largest legal one stands: it knows what bounds it beside the
+    // mana ("X target artifacts" with only so many to target).
+    private static int ForSpell(GameContext ctx, Player self, ICard card) =>
+        ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true, Effect: { } effect }
+            && effect.DescribeXGroup() is not null
+            ? ChooseX(ctx, self, card)
+            : ctx.SuggestedActivationX ?? ChooseX(ctx, self, card);
+
+    // Untapped sources less what the cost needs beside {X}; each {X} is paid with X (CR 107.3a). The source
+    // itself taps for no mana when the cost taps or sacrifices it.
+    private static int ForActivation(GameContext ctx, Player self, Permanent source, Func<int>? otherwise = null)
+    {
+        var ability = source.Abilities.OfType<ActivatedAbility>()
+            .FirstOrDefault(a => a.Costs.OfType<ManaCostCost>().Any(m => m.Cost.HasX));
+        if (ability is null) return otherwise?.Invoke() ?? ChooseX(ctx, self, source);
+        if (GroupOf(ability) is { } group) return ChooseSweep(ctx, self, ability, source, group) ?? 0;
+        var costs = ability.Costs.OfType<ManaCostCost>().Where(m => m.Cost.HasX).ToList();
+        var available = LegalActionEnumerator.UntappedManaSources(self);
+        if (!source.IsTapped && source.Abilities.OfType<IManaAbility>().Any()) available--;
+        // The engine's own largest legal X when this is its question.
+        var largest = ctx.SuggestedActivationX ?? Math.Max(0, available - costs.Sum(m => m.Cost.CheapestTotal))
+            / Math.Max(1, costs.Sum(m => m.Cost.XSymbols));
+
+        if (ctx.SuggestedActivationX is { } suggested) return suggested;
+
+        // Tameshi — aim X at the best reanimation target's mana value.
+        if (string.Equals(source.Name, "Tameshi, Reality Architect", StringComparison.Ordinal))
+        {
+            var best = self.Zones.Graveyard.GetCards()
+                .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Enchantment))
+                .Select(c => ManaCost.Parse(c.ManaCost).TotalValue)
+                .DefaultIfEmpty(0)
+                .Max();
+            return Math.Min(largest, best);
+        }
+        return largest;
+    }
+
+    /// <summary>False when <paramref name="ability"/> takes a group sized by X and no X it could pay is worth
+    /// activating it for.</summary>
+    public static bool WorthActivating(GameContext ctx, Player self, ActivatedAbility ability) =>
+        GroupOf(ability) is not { } group || ability.Source is not Permanent source
+        || ChooseSweep(ctx, self, ability, source, group) is not null;
+
+    private static XGroup? GroupOf(ActivatedAbility ability) =>
+        ability.Definition is ActivatedAbilityDef { Effect: var effect } ? effect.DescribeXGroup() : null;
+
+    // The largest X is the engine's own, asked before the activation as it is during it: with mana that can't pay for
+    // it counted, the ability would be activated for an X that is then out of reach.
+    private static int? ChooseSweep(GameContext ctx, Player self, ActivatedAbility ability, Permanent source, XGroup group) =>
+        XSweep.Choose(ctx, self, group,
+            () => ctx.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, ctx, LegalActionEnumerator.LayersOf(ctx)) ?? 0,
+            _ => true, GivenUp(ability, source));
+
+    // A cost that sacrifices the source takes it from its controller whether or not the group does.
+    private static Permanent? GivenUp(ActivatedAbility ability, Permanent source) =>
+        ability.Costs.OfType<AdditionalCost>().Any(c => c.CostType == AdditionalCostType.Sacrifice
+            && ReferenceEquals(c.Permanent, source)) ? source : null;
+
     /// <summary>The X the bot chooses when it casts <paramref name="card"/>.</summary>
     /// <param name="alternative">The way it is cast; null: the cast in progress's, if any.</param>
     public static int ChooseX(GameContext ctx, Player self, ICard card, IAlternativeCost? alternative = null)
@@ -66,9 +149,15 @@ internal static class XCastRule
         alternative = WayWithX(ctx, card, alternative);
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(ctx, self, card)) return 0;
-        var largest = LargestAffordableX(ctx, self, card, alternative);
+        var definition = ctx.SpellDefinitions?.Invoke(card, self);
+        int Largest() => WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative));
+        // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
+        // least, when none does (EmptySpellRule keeps such a cast from being proposed).
+        if (definition is { HasVariableX: true } && definition.Effect?.DescribeXGroup() is { } group)
+            return XSweep.Choose(ctx, self, group, Largest, Allowed, paysLife: PaysXLife(definition)) ?? 0;
+        var largest = Largest();
         // CR 121.4, 704.5b — drawing more than the library holds loses the game.
-        if (ctx.SpellDefinitions?.Invoke(card, self) is { Effect: { } drawing } && drawing.DrawsAnnouncedX())
+        if (definition is { Effect: { } drawing } && drawing.DrawsAnnouncedX())
             largest = Math.Min(largest, self.Zones.Library.GetCards().Count());
         // CR 702.44a. Paying more colorless mana cannot add a sunburst counter.
         if (largest > 0 && card is Permanent permanent && Majik.Core.Combat.CombatAbilities.HasKeyword(permanent, "Sunburst")
@@ -84,7 +173,7 @@ internal static class XCastRule
         // Shoal: the mana value of the spell it counters) takes the largest
         // such X it can pay; with none, the largest, and EmptySpellRule keeps
         // the bot from casting it.
-        if (largest > 0 && ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true, WouldChangeSomething: not null } definition
+        if (largest > 0 && definition is { HasVariableX: true, WouldChangeSomething: not null }
             && !definition.WouldChange(new SpellEmptinessProbe(ctx, self, largest)))
         {
             for (var x = largest - 1; x >= 0; x--)

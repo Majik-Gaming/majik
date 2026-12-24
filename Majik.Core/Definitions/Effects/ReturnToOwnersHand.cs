@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     /// a group is picked as the effect resolves (CR 608.2c, 611.2c). A token ceases to exist (CR 111.7).</summary>
     public sealed record ReturnToOwnersHand(Affected Who) : EffectDef
     {
+        public override XGroup? DescribeXGroup() => Who is Affected.Each { ManaValue: { AtLeast: false } bound } each
+            && bound.Value == QuantityDef.AnnouncedX ? new XGroup(each, XGroupTakes.ReturnByManaValue) : null;
+
         internal override string? SelfWords => Who.SelfWords;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

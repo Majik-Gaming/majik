@@ -200,6 +200,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
+        + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
+        + @"|Whenever one or more [^,]+ you control attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
 
@@ -782,6 +784,9 @@ internal static partial class TriggeredLineGames
                 return;
             case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
                 await OwnCast(game, you, words, bearer, board, sourceLeaves);
+                return;
+            case var declared when Declarations().IsMatch(declared):
+                await Declare(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             default:
                 var step = words.Trigger switch

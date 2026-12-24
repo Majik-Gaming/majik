@@ -47,7 +47,7 @@ public class MemorialToGeniusFactoryTests
 
     private Land PlaceOnBattlefield()
     {
-        var land = MemorialToGeniusFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Memorial to Genius", _alice);
         land.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(land);
         return land;
@@ -60,7 +60,7 @@ public class MemorialToGeniusFactoryTests
     [Fact]
     public void Create_IsLand_NamedMemorialToGenius()
     {
-        var land = MemorialToGeniusFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Memorial to Genius", _alice);
         land.Name.Should().Be("Memorial to Genius");
         land.HasType(CardType.Land).Should().BeTrue();
         land.HasType(CardType.Creature).Should().BeFalse();
@@ -71,7 +71,7 @@ public class MemorialToGeniusFactoryTests
     [Fact]
     public void Create_IsNotBasic_NotLegendary()
     {
-        var land = MemorialToGeniusFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Memorial to Genius", _alice);
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse("Memorial to Genius is nonbasic");
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse("Memorial to Genius is not legendary");
     }
@@ -91,7 +91,7 @@ public class MemorialToGeniusFactoryTests
     [Fact]
     public void Create_HasExactlyTwoAbilities_OneManaOneActivated()
     {
-        var land = MemorialToGeniusFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Memorial to Genius", _alice);
         land.Abilities.Should().HaveCount(2,
             "one {T}: Add {U} mana ability + one {4}{U},{T},Sac activated ability");
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
@@ -136,7 +136,7 @@ public class MemorialToGeniusFactoryTests
     [Fact]
     public void ActivatedAbility_CostStack_Is_4U_Mana_Plus_Tap_Plus_Sacrifice()
     {
-        var land = MemorialToGeniusFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Memorial to Genius", _alice);
         var draw = land.Abilities.OfType<ActivatedAbility>().Single();
 
         // {4}{U} mana + tap-self + sacrifice-self
@@ -156,7 +156,7 @@ public class MemorialToGeniusFactoryTests
     [Fact]
     public void ActivatedAbility_Resolve_DrawsExactlyTwoCards_ForController()
     {
-        var land = MemorialToGeniusFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Memorial to Genius", _alice);
         land.SetZone(ZoneType.Battlefield);
 
         // Seed library with two cards so both draws land cleanly.
@@ -180,17 +180,4 @@ public class MemorialToGeniusFactoryTests
     // Enters-tapped (CR 614.1c)
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void Create_RegistersEntersTappedReplacement_WhenBusSupplied()
-    {
-        // CR 614.1c — unconditional "This land enters tapped." is registered
-        // on the supplied bus; the shape-only (null bus) path skips it.
-        // EntersTappedReplacement exposes no public bus-inspection surface,
-        // so we assert the build succeeds with the bus wired (mirrors
-        // AkoumRefuge / MistvaultBridge factory tests).
-        var replacements = new ReplacementBus();
-        var land = MemorialToGeniusFactory.Create(_alice, replacements);
-        land.Should().NotBeNull();
-        land.Name.Should().Be("Memorial to Genius");
-    }
 }

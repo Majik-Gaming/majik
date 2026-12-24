@@ -70,6 +70,9 @@ public abstract partial record EffectDef
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
 
+        public override XGroup? DescribeXGroup() => Recipient is Affected.Each each && Amount == QuantityDef.AnnouncedX
+            ? new XGroup(each, XGroupTakes.Damage, Players) : null;
+
         internal override Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Dealer is null && Recipient is Affected.Target && targets is [{ Min: > 0 } aimed] ? aimed : null;
 

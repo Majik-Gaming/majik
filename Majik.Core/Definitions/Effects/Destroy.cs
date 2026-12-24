@@ -15,6 +15,9 @@ public abstract partial record EffectDef
     /// <see cref="CantBeRegenerated"/> (CR 701.19c). The targets are rechecked before this reads them (CR 608.2b).</summary>
     public sealed record Destroy(Affected Who) : EffectDef
     {
+        public override XGroup? DescribeXGroup() => Who is Affected.Each { ManaValue: { AtLeast: false } bound } each
+            && bound.Value == QuantityDef.AnnouncedX ? new XGroup(each, XGroupTakes.DestroyByManaValue) : null;
+
         /// <summary>"They can't be regenerated.": a regeneration shield neither saves a permanent nor is used up.</summary>
         public bool CantBeRegenerated { get; init; }
 
