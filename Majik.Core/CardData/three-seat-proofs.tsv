@@ -81,8 +81,8 @@ Burning Fields	1	target opponent	ThreeSeatDamageSpellTests.BurningFields_Damages
 Burning Inquiry	1	each player	-	Each player draws three cards, then discards three cards at random.
 Burrog Befuddler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-0 until end of turn.
 Cabal Paladin	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastAPermanentSpell_EachOpponentLosesLife	Whenever you cast a historic spell, this creature deals 2 damage to each opponent.
-Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Captivating Unicorn	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Constellation — Whenever an enchantment you control enters, tap target creature an opponent controls.
+Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Cauldron Familiar	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses 1 life and you gain 1 life.
 Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisonedThirdSeat_IsTheOnlyOneAttacked	This creature can't attack unless defending player is poisoned.
@@ -291,6 +291,7 @@ Lonely Arroyo	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters
 Lonis, Cryptozoologist	2	target opponent	-	{T}, Sacrifice X Clues: Target opponent reveals the top X cards of their library. You may put a nonland permanent card with mana value X or less from among them onto the battlefield under your control. That player puts the rest on the bottom of their library in a random order.
 Loran of the Third Path	3	target opponent	ThreeSeatTargetOpponentTests.Loran_YouAndTheTargetedOpponentEachDraw	{T}: You and target opponent each draw a card.
 Lord Skitter, Sewer King	1	an opponent	ThreeSeatAnOpponentControlsTests.LordSkitter_ExilesACardFromEitherOpponentsGraveyard	Whenever another Rat you control enters, exile up to one target card from an opponent's graveyard.
+Lossarnach Captain	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature or another Human you control enters, tap target creature an opponent controls.
 Lunar Convocation	1	each opponent	ThreeSeatEachOpponentTests.LunarConvocation_AtYourEndStep_IfYouGainedLife_EachOpponentLosesOne	At the beginning of your end step, if you gained life this turn, each opponent loses 1 life.
 Lurking Green Dragon	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a creature with flying.
 Lush Oasis	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.

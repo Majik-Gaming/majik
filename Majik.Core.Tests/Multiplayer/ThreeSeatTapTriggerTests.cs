@@ -24,6 +24,7 @@ public class ThreeSeatTapTriggerTests
     [ThreeSeatCase("Heavy Infantry", 1, An, Sets.Itself)]
     [ThreeSeatCase("Kapsho Kitefins", 2, An, Sets.Itself)]
     [ThreeSeatCase("Kor Entanglers", 1, An, Sets.Itself)]
+    [ThreeSeatCase("Lossarnach Captain", 2, An, Sets.Itself)]
     [ThreeSeatCase("Makindi Ox", 1, An, Sets.Land)]
     [ThreeSeatCase("Nebelgast Herald", 3, An, Sets.Itself)]
     [ThreeSeatCase("Rhox Veteran", 2, An, Sets.Attack)]
