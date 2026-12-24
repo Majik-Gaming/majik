@@ -534,6 +534,8 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromPileAsync(
         IPlayerAgent agent, Player chooser, IReadOnlyList<ICard> candidates, string pileLabel, bool optional, BotIntent intent, CancellationToken ct = default)
     {
+        candidates = LegendRulePolicy.WorthChoosing(candidates, chooser, optional, intent);
+        if (optional && candidates.Count == 0) return null;
         // PLAN 01 (Slice C) shim — declarative PickOne, first-candidate default.
         var req = new ChoiceRequest(
             ChoiceKind.PickOne, pileLabel, Min: 1, Max: 1,

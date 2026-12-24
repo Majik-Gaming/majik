@@ -93,7 +93,15 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         if (to == ZoneType.Library)
             Assert.Equal(moved.ToHashSet(), you.Zones.Library.GetCards().Cast<Card>().Take(moved.Length).ToHashSet());
         if (to == ZoneType.Battlefield)
-            Assert.All(moved.Cast<Permanent>(), card => Assert.Equal((you, tapped), (card.Controller, card.IsTapped)));
+        {
+            // CR 614.12: an opponent's Thalia, Heretic Cathar has your creatures and nonbasic lands enter tapped.
+            var slowed = game.Players.Any(seat => !ReferenceEquals(seat, you)
+                && seat.Zones.Battlefield.GetCards().Any(card => card.Name == "Thalia, Heretic Cathar"));
+            Assert.All(moved.Cast<Permanent>(), card => Assert.Equal(
+                (you, tapped || slowed && (card.HasType(CardType.Creature)
+                    || card.HasType(CardType.Land) && !card.HasSupertype(CardSupertype.Basic))),
+                (card.Controller, card.IsTapped)));
+        }
         Assert.Empty(Stocked.GetOrCreateValue(game).Except(chosen).Where(card => card.Zone != ZoneType.Graveyard));
         Assert.All(chosen.SkipLast(moved.Length), card => Assert.Equal(to, card.Zone));
 

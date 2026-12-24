@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -11,6 +12,7 @@ namespace Majik.Core.Api.Tests.Families.TriggeredEffects;
 /// <summary>What the rules make of a graveyard return at the edges: owners, zones that changed, replaced moves, Auras, the
 /// mana value of {X}, cards with a second face (CR 108.3, 202.3e, 303.4f, 400.7, 608.2b, 614.6, 712.8a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("which cards the return offers and what the rules make of the one that moves, not the card's lines")]
 public sealed class GraveyardReturnAdversarialTests
 {
     private static TestGame NewGame(bool fourSeats)
@@ -83,6 +85,27 @@ public sealed class GraveyardReturnAdversarialTests
 
         Assert.Equal(["Forest", "Jace Beleren", "Mind Stone", "Pacifism", "Walking Ballista"], Offered(game, you));
         Assert.Contains(you.Zones.Battlefield.GetCards(), card => card.Name == "Forest");
+    }
+
+    // CR 508.3a: "enters or attacks" also triggers in a declaration.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SunTitanReturnsACardWhenItAttacks(bool fourSeats)
+    {
+        using var game = NewGame(fourSeats);
+        var you = game.Alice;
+        var titan = (Permanent)game.Place(you, "Sun Titan");
+        var bears = Dead(game, you, "Grizzly Bears");
+        var angel = Dead(game, you, "Serra Angel");
+        game.Script(you).QueueAttackers(new CombatPlan([new(titan, game.Bob)]));
+        game.Script(you).QueueTargets([bears]);
+        game.Script(you).QueueYesNo(true);
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal((ZoneType.Battlefield, ZoneType.Graveyard), (bears.Zone, angel.Zone));
+        Assert.Equal(["Grizzly Bears"], Offered(game, you));
     }
 
     // CR 603.5: the target is chosen, then the player says no.

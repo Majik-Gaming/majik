@@ -77,14 +77,18 @@ public sealed class GraveyardReturnTriggersAreJudgedTests
     }
 
     // CR 704.5j, 732.2: of two Sharuums the legend rule keeps one, and the other's entry can return the one that died.
+    // Cursed Mirror enters as a copy of the Sharuum that returned it.
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(4, false)]
-    [InlineData(2, true)]
-    public async Task TwoSharuumsDoNotReturnEachOtherForEver(int seats, bool engineBot)
+    [InlineData(2, false, "Sharuum the Hegemon")]
+    [InlineData(4, false, "Sharuum the Hegemon")]
+    [InlineData(2, true, "Sharuum the Hegemon")]
+    [InlineData(2, false, "Cursed Mirror")]
+    [InlineData(4, false, "Cursed Mirror")]
+    [InlineData(2, true, "Cursed Mirror")]
+    public async Task TwoSharuumsDoNotReturnEachOtherForEver(int seats, bool engineBot, string other)
     {
         using var game = Table(seats, engineBot);
-        Dead(game, "Sharuum the Hegemon");
+        Dead(game, other);
         var entries = 0;
         game.Services.EventBus.Subscribe<CardMovedEvent>(moved =>
         {
