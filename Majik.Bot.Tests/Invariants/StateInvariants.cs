@@ -1,4 +1,6 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -226,7 +228,7 @@ public sealed class PendingStateBasedActionInvariant : IInvariant
 
             var aura = p.HasType(CardType.Enchantment) && p.HasSubtype(CardSubtype.Aura);
             var equipment = p.HasSubtype(CardSubtype.Equipment);
-            if (aura && !p.HasSubtype(CardSubtype.Curse)
+            if (aura && !p.HasSubtype(CardSubtype.Curse) && !EnchantsOffTheBattlefield(p)
                 && (p.AttachedTo is null || p.AttachedTo.Zone != ZoneType.Battlefield || Protection.IsProtectedFrom(p.AttachedTo, p)))
                 Add("m", id, p.Name, $"Aura {p.Name} is attached to {p.AttachedTo?.Name ?? "nothing"}");
             if (equipment && p.AttachedTo is { } bearer
@@ -247,6 +249,23 @@ public sealed class PendingStateBasedActionInvariant : IInvariant
             Add("j", $"{legends.Key.Controller?.Name}:{legends.Key.Name}", legends.Key.Name,
                 $"{legends.Key.Controller?.Name} controls {legends.Count()} legendary {legends.Key.Name}");
         return findings;
+    }
+
+    /// <summary>CR 303.4, 704.5m — an Aura whose printed enchant ability names a player, or a card in a
+    /// graveyard (Animate Dead), and is on such an object. Once Animate Dead has returned its card it
+    /// enchants only that creature (CR 303.4c), so a card that stayed in the graveyard is illegal.</summary>
+    private static bool EnchantsOffTheBattlefield(Permanent aura)
+    {
+        var clause = AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(aura.Name)?.OracleText);
+        return aura.Enchanted switch
+        {
+            Player player => !player.HasLost
+                && (clause == "player" || (clause == "opponent" && !ReferenceEquals(player, aura.Controller))),
+            Card { Zone: ZoneType.Graveyard } card => aura.LiveState.EnchantOnly is null
+                && ((clause == "creature card in a graveyard" && card.HasType(CardType.Creature))
+                    || (clause == "instant card in a graveyard" && card.HasType(CardType.Instant))),
+            _ => false,
+        };
     }
 }
 

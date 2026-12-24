@@ -68,6 +68,33 @@ public class InvariantDetectionTests
         Kinds(new PendingStateBasedActionInvariant(), Game()).Should().Contain("704.5f|Husk").And.Contain("704.5a|player");
     }
 
+    private static InvariantContext Game(TestGame game) => new()
+    {
+        Services = game.Services,
+        Players = game.Players,
+        StartingCards = new Dictionary<Guid, (string Name, Player Owner)>(),
+        Step = StepStateType.PreCombatMain,
+        Turn = 1,
+    };
+
+    /// <summary>CR 303.4a, 704.5m — Animate Dead is on a card in a graveyard while its trigger waits, and
+    /// Paradox Haze is on a player: both legal. A creature Aura left on a card in a graveyard is not.</summary>
+    [Fact]
+    public void StateBasedActions_AnAuraOnWhatItEnchants_IsNotPending_AndAStrandedOneIs()
+    {
+        using var game = new TestGame();
+        var dead = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var animate = (Permanent)game.Enter(game.Alice, "Animate Dead");
+        animate.Enchanted.Should().BeSameAs(dead);
+        var haze = (Permanent)game.Place(game.Alice, "Paradox Haze", ZoneType.Battlefield);
+        haze.AttachAura(game.Bob);
+        Kinds(new PendingStateBasedActionInvariant(), Game(game)).Should().BeEmpty();
+
+        var stranded = (Permanent)game.Place(game.Alice, "Pacifism", ZoneType.Battlefield);
+        stranded.AttachAura(dead);
+        Kinds(new PendingStateBasedActionInvariant(), Game(game)).Should().Equal("704.5m|Pacifism");
+    }
+
     [Fact]
     public void PendingTriggers_AWaitingTrigger_IsFound()
     {
