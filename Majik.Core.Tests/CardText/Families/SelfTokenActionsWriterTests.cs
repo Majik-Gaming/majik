@@ -23,9 +23,8 @@ public sealed class SelfTokenActionsWriterTests
         var read = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(card).Card);
         Assert.Equal(new[] { SelfTokenActionsFamily.FamilyName, TriggeredLineFamily.FamilyName, "crew" },
             read.Lines.Select(line => line.Reading.Family));
-        for (var i = 0; i < 1; i++)
+        foreach (var line in read.Lines.Take(1))
         {
-            var line = read.Lines[i];
             var printed = PrintedLines.Of(card).Single(printed => printed.Number == line.Line).RecordText;
             Assert.Equal(printed, Family.TryRender(line.Reading));
             Assert.Equal(line.Reading, Family.Uncite(line.Citation, card));

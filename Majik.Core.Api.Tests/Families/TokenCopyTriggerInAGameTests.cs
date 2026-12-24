@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -147,4 +148,39 @@ public sealed class TokenCopyTriggerInAGameTests
 
         Assert.All(game.Players, seat => Assert.Empty(Tokens(seat)));
     }
+
+    // CR 111.4, 707.2: bots at both seats with every card this shape completes. The turns end, nothing faults, and each
+    // entry is copied once by each Necroduality: no token is an event of the ability again (CR 104.4b).
+    [Fact]
+    public async Task Bots_play_with_the_copiers_and_do_not_loop()
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 30)]);
+        using var game = new TestGame(seat, seat);
+        foreach (var name in new[] { "Necroduality", "Necroduality", "Extravagant Replication", "Giant Adephage",
+            "Spawnwrithe", "Troubling Tribbles", "Swamp", "Swamp", "Swamp" })
+            game.Place(game.Alice, name);
+        game.Place(game.Alice, "Walking Corpse", ZoneType.Hand);
+        foreach (var player in game.Players)
+            game.SetAgent(player, new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 352)));
+        game.SetTurn(game.Alice);
+
+        await game.RunTurnAsync(game.Alice);
+        // The bot's Zombie entered once and each Necroduality, a copy of one among them, copied it once.
+        var copiers = game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Necroduality");
+        Assert.Equal(copiers, Tokens(game.Alice).Count(token => token.Name == "Walking Corpse"));
+
+        await game.RunTurnAsync(game.Bob);
+        await game.RunTurnAsync(game.Alice);
+
+        var made = Tokens(game.Alice);
+        Assert.Contains(made, token => token.Name == "Troubling Tribbles");
+        Assert.InRange(made.Length, 1, 60);
+    }
+
+    // The wordings the product does not read: a tapped copy and a copy that gains an ability (slice 4).
+    [Theory]
+    [InlineData("create a tapped token that's a copy of target token you control")]
+    [InlineData("create a token that's a copy of target token you control. It gains haste")]
+    public void Wordings_outside_the_shape_are_not_read(string words) =>
+        Assert.False(TriggerProductGame.Reads("Whenever this creature attacks", words));
 }
