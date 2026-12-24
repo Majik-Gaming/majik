@@ -1,0 +1,6 @@
+card	line	proved by	text
+Meteor Sword	hash	19d7cf77231c45a9	
+Meteor Sword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact — Equipment
+Meteor Sword	1	family:triggered(watched-event;When ~ enters^ destroy target permanent.)	When this Equipment enters, destroy target permanent.
+Meteor Sword	2	family:equipped-creature-gets(+3/+3)	Equipped creature gets +3/+3.
+Meteor Sword	3	family:equip({3})	Equip {3}

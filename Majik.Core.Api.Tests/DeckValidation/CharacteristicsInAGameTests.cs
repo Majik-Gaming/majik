@@ -535,6 +535,8 @@ public sealed class CharacteristicsInAGameTests
         string[] counted = printed.Name is "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         var t = LiveTable.Create(new Seat(Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
+        // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
+        t.TargetAnswer = p => p.TargetsView?.MinTargets == 0 ? new ChooseTargetsCommand(Array.Empty<Guid>()) : null;
 
         await t.RunAsync(_ => null, maxTurns: 1);
 

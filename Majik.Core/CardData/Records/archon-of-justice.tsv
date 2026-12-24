@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archon of Justice	hash	84cbd1c7e503c4b3	
+Archon of Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Archon 4/4
+Archon of Justice	1	family:combat-keyword(flying)	Flying
+Archon of Justice	2	family:triggered(watched-event;When ~ dies^ exile target permanent.)	When this creature dies, exile target permanent.

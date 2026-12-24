@@ -1,4 +1,5 @@
 Abbey Griffin
+Acidic Slime
 Acrobatic Maneuver
 Adventurer's Inn
 Adventuring Gear
@@ -294,6 +295,7 @@ Tangled Islet
 Tarfire
 Teetering Peaks
 Temporal Adept
+Terror
 Thornwood Falls
 Timber Gorge
 Tinker's Tote
