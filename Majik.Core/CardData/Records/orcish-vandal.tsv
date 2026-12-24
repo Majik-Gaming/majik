@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orcish Vandal	hash	46ba7fa3c6efb974	
+Orcish Vandal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Orc Warrior 1/1
+Orcish Vandal	1	family:targeted-damage-activation(any-target;{T}%2C Sacrifice an artifact: This creature deals 2 damage to any target.)	{T}, Sacrifice an artifact: This creature deals 2 damage to any target.

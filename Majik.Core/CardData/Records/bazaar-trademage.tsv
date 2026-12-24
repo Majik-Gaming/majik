@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bazaar Trademage	hash	730db6d3ae302546	
+Bazaar Trademage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 3/4
+Bazaar Trademage	1	family:combat-keyword(flying)	Flying
+Bazaar Trademage	2	family:triggered(watched-event;When ~ enters^ draw two cards^ then discard three cards.)	When this creature enters, draw two cards, then discard three cards.

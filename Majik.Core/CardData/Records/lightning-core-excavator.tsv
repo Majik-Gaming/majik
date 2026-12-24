@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightning-Core Excavator	hash	ac84140d9cfda3d0	
+Lightning-Core Excavator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Golem 0/3
+Lightning-Core Excavator	1	family:targeted-damage-activation(any-target;{5}%2C {T}%2C Sacrifice this creature: It deals 3 damage to any target.)	{5}, {T}, Sacrifice this creature: It deals 3 damage to any target.

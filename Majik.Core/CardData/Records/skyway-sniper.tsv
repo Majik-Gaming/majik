@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyway Sniper	hash	8a0924771c583842	
+Skyway Sniper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Archer 1/2
+Skyway Sniper	1	family:combat-keyword(reach)	Reach
+Skyway Sniper	2	family:targeted-damage-activation(permanent;{2}{G}: This creature deals 1 damage to target creature with flying.)	{2}{G}: This creature deals 1 damage to target creature with flying.

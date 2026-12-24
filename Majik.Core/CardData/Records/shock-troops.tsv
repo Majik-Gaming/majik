@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shock Troops	hash	5633ffb7a0689ddd	
+Shock Troops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Soldier 2/2
+Shock Troops	1	family:targeted-damage-activation(any-target;Sacrifice this creature: It deals 2 damage to any target.)	Sacrifice this creature: It deals 2 damage to any target.

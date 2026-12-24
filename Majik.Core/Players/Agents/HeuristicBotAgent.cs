@@ -130,7 +130,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             _station.Proposed(fired, ctx.Self);
             _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. CreatureSacrificeActivationPolicy.NoTargetFor(fired, ctx)];
             var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
-            _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx);
+            _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx)
+                ?? TargetedDamageActivationPolicy.AimOf(activation, ctx);
             return Task.FromResult<PriorityAction>(activation);
         }
 
@@ -543,6 +544,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => GroupRemovalPolicy.WorthActivating(a, ctx))
             // Nor a removal that could only take the bot's own.
             .Where(a => TargetedRemovalActivationPolicy.WorthActivating(a, ctx))
+            // Nor damage that could only hit the bot's own, or a source sacrificed for nothing.
+            .Where(a => TargetedDamageActivationPolicy.WorthActivating(a, ctx))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first

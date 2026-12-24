@@ -51,6 +51,15 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     /// otherwise.</summary>
     private protected virtual bool AcceptsCost(CostDef cost) => ActivationCostRows.Accepts(cost);
 
+    /// <summary>Whether <paramref name="words"/>, by which a cost or the instruction names a card, are this source: one
+    /// of its own names (CR 201.4, 201.5), never another card's, and never "it", which is what a cost used.</summary>
+    private protected virtual bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>
+        words != OwnName && SelfReference.IsWholeReference(words, card);
+
+    /// <summary>The words of an instruction no effect family prints in an activation: the family that reads them prints
+    /// them, or null for the grammar's own words.</summary>
+    private protected virtual string? PrintInstruction(EffectDef effect, IRenderer renderer) => null;
+
     private protected virtual string Parameters(string partition, string line) => $"{partition};{line}";
 
     private protected virtual (string Partition, string Line)? Split(string parameters) =>
@@ -66,9 +75,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         var line = printed.Text;
         if (Leaves(card, line)) return null;
         if (Parse(card, line) is not { } frame || !Reads(frame) || Render(frame) != line) return null;
-        // A cost or the instruction names the source by one of its own names (CR 201.4, 201.5), never another card's, and
-        // never "it", which is what a cost used.
-        if (SelfWords(frame).Any(words => words == OwnName || !SelfReference.IsWholeReference(words, card))) return null;
+        if (SelfWords(frame).Any(words => !NamesTheSource(words, frame, card))) return null;
         var reading = new LineReading(Name, Parameters(PartitionOfFrame(frame), line), NameIn(frame));
         // A line that cannot be rebuilt from its reading, or written into a definition, is not claimed.
         return From(reading) is not null && Write(frame, card.Name) is not null ? reading : null;
@@ -90,12 +97,13 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card), ReadInstruction);
 
     // A target or cost with no printed wording is no line: a writer asked about any ability answers so.
-    private static string? Render(ActivatedAbilityDef frame)
+    private string? Render(ActivatedAbilityDef frame)
     {
         try
         {
-            return ActivatedFrameFamily.Render(frame, Grammar.Engine.Start(), static (effect, session) =>
-                effect is EffectDef.Instructions steps ? OrderedSteps.Render(steps, session) : session.Render(NodeKind.Effect, effect));
+            return ActivatedFrameFamily.Render(frame, Grammar.Engine.Start(), (effect, session) =>
+                PrintInstruction(effect, session)
+                ?? (effect is EffectDef.Instructions steps ? OrderedSteps.Render(steps, session) : session.Render(NodeKind.Effect, effect)));
         }
         catch (InvalidOperationException) { return null; }
     }
@@ -120,7 +128,8 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     // The spelling of the card's own name in the line, when it uses one: a fixture card needs it to read the line back.
     private static string? NameIn(ActivatedAbilityDef frame) =>
-        SelfWords(frame).FirstOrDefault(words => !words.StartsWith("this ", StringComparison.OrdinalIgnoreCase));
+        SelfWords(frame).FirstOrDefault(words => !words.StartsWith("this ", StringComparison.OrdinalIgnoreCase)
+            && !words.Equals("it", StringComparison.OrdinalIgnoreCase));
 
     protected override string? PrintLine(LineReading reading) => From(reading) is { } frame ? Render(frame) : null;
 

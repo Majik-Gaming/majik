@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tor Wauki	hash	e11419926f6eccbc	
+Tor Wauki	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B}{R} Legendary Creature — Human Archer 3/3
+Tor Wauki	1	family:targeted-damage-activation(permanent;{T}: Tor Wauki deals 2 damage to target attacking or blocking creature.)	{T}: Tor Wauki deals 2 damage to target attacking or blocking creature.

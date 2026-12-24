@@ -1,0 +1,5 @@
+card	line	proved by	text
+Locke Cole	hash	191cab2464a404d4	
+Locke Cole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Legendary Creature — Human Rogue 2/3
+Locke Cole	1	family:combat-keyword(deathtouch;lifelink)	Deathtouch, lifelink
+Locke Cole	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card^ then discard a card.)	Whenever Locke Cole deals combat damage to a player, draw a card, then discard a card.

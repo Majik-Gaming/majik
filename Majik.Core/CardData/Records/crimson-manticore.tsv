@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crimson Manticore	hash	2ddeda3b6dc2ae3e	
+Crimson Manticore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Manticore 2/2
+Crimson Manticore	1	family:combat-keyword(flying)	Flying
+Crimson Manticore	2	family:targeted-damage-activation(permanent;{R}%2C {T}: This creature deals 1 damage to target attacking or blocking creature.)	{R}, {T}: This creature deals 1 damage to target attacking or blocking creature.

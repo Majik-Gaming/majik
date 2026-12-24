@@ -1,0 +1,4 @@
+card	line	proved by	text
+Doom's Servo-Guards	hash	789ef226e17e5c0b	
+Doom's Servo-Guards	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Robot Villain 2/2
+Doom's Servo-Guards	1	family:triggered(watched-event;When ~ enters^ you gain 2 life and mill two cards.)	When this creature enters, you gain 2 life and mill two cards.

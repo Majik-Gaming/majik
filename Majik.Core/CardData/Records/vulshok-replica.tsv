@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vulshok Replica	hash	0f8e0797ccb0518d	
+Vulshok Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Berserker 3/1
+Vulshok Replica	1	family:targeted-damage-activation(player;{1}{R}%2C Sacrifice this creature: It deals 3 damage to target player or planeswalker.)	{1}{R}, Sacrifice this creature: It deals 3 damage to target player or planeswalker.

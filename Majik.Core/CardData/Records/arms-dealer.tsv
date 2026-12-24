@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arms Dealer	hash	e20a59f409a808bd	
+Arms Dealer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Rogue 1/1
+Arms Dealer	1	family:targeted-damage-activation(permanent;{1}{R}%2C Sacrifice a Goblin: This creature deals 4 damage to target creature.)	{1}{R}, Sacrifice a Goblin: This creature deals 4 damage to target creature.

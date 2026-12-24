@@ -1,0 +1,4 @@
+card	line	proved by	text
+Romantic Rendezvous	hash	2de95d9b6f9ffeed	
+Romantic Rendezvous	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Romantic Rendezvous	1	family:ordered-steps-spell(discard a card; then draw two cards)	Discard a card, then draw two cards.

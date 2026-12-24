@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rath's Edge	hash	65b1e8fbc7607818	
+Rath's Edge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Rath's Edge	1	family:tap-for-mana(C)	{T}: Add {C}.
+Rath's Edge	2	family:targeted-damage-activation(any-target;{4}%2C {T}%2C Sacrifice a land: Rath's Edge deals 1 damage to any target.)	{4}, {T}, Sacrifice a land: Rath's Edge deals 1 damage to any target.

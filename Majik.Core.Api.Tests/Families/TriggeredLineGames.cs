@@ -58,7 +58,21 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public TriggeredCreatureToken? Token { get; init; }
 
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
-    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0 || Dealt is not null;
+    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0 || Dealt is not null
+        || Discards > 0 || Mills > 0 || Looks.Count > 0;
+
+    /// <summary>The cards the controller discards, or all they hold when fewer (CR 701.9, 609.3).</summary>
+    public int Discards { get; init; }
+
+    /// <summary>The discard is printed before the draw, so an empty hand discards nothing (CR 608.2c, 609.3).</summary>
+    public bool DiscardsFirst { get; init; }
+
+    /// <summary>The cards the controller mills (CR 701.17).</summary>
+    public int Mills { get; init; }
+
+    /// <summary>The scries and surveils of the controller, in order, as "scry 2" (CR 701.22, 701.25). The scripted seats keep
+    /// nothing on top: a surveil puts what it looked at into the graveyard.</summary>
+    public IReadOnlyList<string> Looks { get; init; } = [];
 
     /// <summary>Whether the named permanents are destroyed (CR 701.8a), or exiled (<see cref="Exiles"/>).</summary>
     public bool Destroys { get; init; }
@@ -112,29 +126,46 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
-    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Blood|Powerstone|Map|Clue|Shard|Walker|Junk) tokens?$")]
+    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
     private static partial Regex Makes();
 
-    // CR 608.2c: the parts of a joined sentence, each a draw or life gained or lost.
-    [GeneratedRegex(@", and |, then |, |\. Then |\. | and ")]
+    // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
+    // tokens.
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate))")]
     private static partial Regex Joins();
 
-    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?) (?<n>a|two|three) cards?|(?<life>gains?|loses?) (?<n>\d+) life)$",
-        RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
+        + @"|(?<life>gains?|loses?) (?<n>\d+) life|(?<look>scry|surveil) (?<n>\d+))$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
 
     // Null for words that are not two or more of those parts. A bare verb has the subject before it, which is you.
     private static TriggeredWords? Joined(string trigger, string effect)
     {
-        var parts = Joins().Split(effect).Select(part => Part().Match(part)).ToArray();
-        if (parts.Length < 2 || parts.Any(part => !part.Success)) return null;
+        var parts = Joins().Split(effect);
+        if (parts.Length < 2) return null;
         var words = new TriggeredWords(trigger, "", 0, 0, [], null, 0, []);
         foreach (var part in parts)
         {
-            var theirs = part.Groups["who"].Value == "each opponent ";
-            var n = part.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
-            if (part.Groups["draw"].Success) words = words with { Draws = words.Draws + n };
-            else if (part.Groups["life"].Value.StartsWith("gain", StringComparison.OrdinalIgnoreCase)) words = words with { Gains = words.Gains + n };
+            var lower = SliceInfo.Lower(part);
+            if (lower == "investigate") { words = words with { Made = ("Clue", 1, false) }; continue; }
+            if (Makes().Match(lower) is { Success: true } made)
+            {
+                words = words with { Made = (made.Groups["name"].Value, made.Groups["n"].Value == "a" ? 1 : 2,
+                    made.Groups["tapped"].Success) };
+                continue;
+            }
+
+            if (TriggeredCreatureToken.ReadStep(lower) is { } token) { words = words with { Token = token }; continue; }
+            if (Part().Match(part) is not { Success: true } m) return null;
+            var theirs = m.Groups["who"].Value == "each opponent ";
+            var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
+            var verb = m.Groups["draw"].Value.ToLowerInvariant();
+            if (verb.StartsWith("draw", StringComparison.Ordinal)) words = words with { Draws = words.Draws + n };
+            else if (verb == "discard") words = words with { Discards = words.Discards + n, DiscardsFirst = words.Draws == 0 };
+            else if (verb == "mill") words = words with { Mills = words.Mills + n };
+            else if (m.Groups["look"].Success)
+                words = words with { Looks = [.. words.Looks, $"{m.Groups["look"].Value.ToLowerInvariant()} {n}"] };
+            else if (m.Groups["life"].Value.StartsWith("gain", StringComparison.OrdinalIgnoreCase)) words = words with { Gains = words.Gains + n };
             else if (theirs) words = words with { Loses = words.Loses + n };
             else words = words with { YouLose = words.YouLose + n };
         }
@@ -356,13 +387,27 @@ internal static partial class TriggeredLineGames
         game.Services.Effects.CanIgnoreDefender(p), p.MarkedDamage, p.Ref);
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
-    private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage);
+    private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage, int Looked);
+
+    // The scries and surveils of a game, from the first time the game is looked at.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<string>> LooksOf = [];
+
+    private static List<string> Looked(TestGame game) => LooksOf.GetValue(game, static watched =>
+    {
+        var looks = new List<string>();
+        watched.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
+        {
+            var action = e.Action.ToLowerInvariant();
+            if (action is "scry" or "surveil") looks.Add($"{action} {e.Amount}");
+        });
+        return looks;
+    });
 
     private static Snap Capture(TestGame game, TriggeredWords words) =>
         new(game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .ToDictionary(p => p, p => Read(game, p, words)), Snapshot.Of(game),
             // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
-            [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))]);
+            [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count);
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
     /// do not know fails them and is never passed over.</summary>
@@ -938,9 +983,16 @@ internal static partial class TriggeredLineGames
         {
             var yours = ReferenceEquals(seats[i], you);
             var label = $"{seats[i].Name}{(yours ? " (you)" : "")}, after '{words.Trigger}'";
-            now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws * firings : 0)
+            // Every line draws before it discards, or holds a card to discard already (CR 609.3).
+            var hand = was[i].Hand.Count;
+            for (var time = 0; yours && time < firings; time++)
+                hand = words.DiscardsFirst ? Math.Max(0, hand - words.Discards) + words.Draws
+                    : Math.Max(0, hand + words.Draws - words.Discards);
+            now[i].Hand.Count.Should().Be(hand
                 + returnedTo.Count(owner => ReferenceEquals(owner, seats[i])), $"{label}: cards in hand");
-            now[i].Library.Should().Be(was[i].Library - (yours ? words.Draws * firings : 0), $"{label}: cards in library");
+            var taken = words.Draws + words.Mills + words.Looks.Where(look => look.StartsWith("surveil", StringComparison.Ordinal))
+                .Sum(look => int.Parse(look.AsSpan(look.IndexOf(' ') + 1), System.Globalization.CultureInfo.InvariantCulture));
+            now[i].Library.Should().Be(was[i].Library - (yours ? taken * firings : 0), $"{label}: cards in library");
             var change = yours ? words.Gains - words.YouLose : -(words.Loses + words.Damage);
             var dealt = ReferenceEquals(seats[i], struck) ? words.Dealt!.Value.Amount * firings : 0;
             now[i].Life.Should().Be(was[i].Life + change * firings - dealt + (yours ? linked : 0), $"{label}: life");
@@ -971,6 +1023,8 @@ internal static partial class TriggeredLineGames
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings, struck, linked,
             // CR 111.7: a token returned to a hand ceases to exist.
             words.Returns ? [.. moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!)] : []);
+        Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks),
+            $"scries and surveils after '{words.Trigger}'");
         var seat = game.Players.ToList().IndexOf(you);
         var toAnOpponent = struck is Player hit && !ReferenceEquals(hit, you) ? words.Dealt!.Value.Amount * firings : 0;
         (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1) + toAnOpponent,
@@ -993,7 +1047,7 @@ internal static partial class TriggeredLineGames
                 $"copies after '{words.Trigger}'");
         }
         if (words.Token is { } token)
-            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), token.Count * firings * (words.Doubler == you ? 2 : 1));
+            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p) && p.Name != words.Made?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)

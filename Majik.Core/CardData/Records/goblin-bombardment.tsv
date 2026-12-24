@@ -1,4 +1,4 @@
 card	line	proved by	text
 Goblin Bombardment	hash	12841c7580ee9b46	
-Goblin Bombardment	0	-	{1}{R} Enchantment
-Goblin Bombardment	1	-	Sacrifice a creature: This enchantment deals 1 damage to any target.
+Goblin Bombardment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Goblin Bombardment	1	family:targeted-damage-activation(any-target;Sacrifice a creature: This enchantment deals 1 damage to any target.)	Sacrifice a creature: This enchantment deals 1 damage to any target.

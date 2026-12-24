@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heavy Ballista	hash	c3dbc69de3a6bafc	
+Heavy Ballista	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/3
+Heavy Ballista	1	family:targeted-damage-activation(permanent;{T}: This creature deals 2 damage to target attacking or blocking creature.)	{T}: This creature deals 2 damage to target attacking or blocking creature.

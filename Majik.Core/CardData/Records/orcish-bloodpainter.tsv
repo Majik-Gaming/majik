@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orcish Bloodpainter	hash	b65a8c94af571b23	
+Orcish Bloodpainter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc Shaman 2/1
+Orcish Bloodpainter	1	family:targeted-damage-activation(any-target;{T}%2C Sacrifice a creature: This creature deals 1 damage to any target.)	{T}, Sacrifice a creature: This creature deals 1 damage to any target.

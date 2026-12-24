@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rod of Ruin	hash	b2a4c07e4fb38845	
+Rod of Ruin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Rod of Ruin	1	family:targeted-damage-activation(any-target;{3}%2C {T}: This artifact deals 1 damage to any target.)	{3}, {T}: This artifact deals 1 damage to any target.

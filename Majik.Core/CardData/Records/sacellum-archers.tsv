@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sacellum Archers	hash	89ec10ee6d340a78	
+Sacellum Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Archer 2/3
+Sacellum Archers	1	family:targeted-damage-activation(permanent;{R}{W}%2C {T}: This creature deals 2 damage to target attacking or blocking creature.)	{R}{W}, {T}: This creature deals 2 damage to target attacking or blocking creature.

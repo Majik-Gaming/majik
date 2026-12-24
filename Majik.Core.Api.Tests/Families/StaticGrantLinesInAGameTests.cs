@@ -214,8 +214,10 @@ public sealed class StaticGrantLinesInAGameTests
         var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
             : Says("Saproling creature token") ? "Saproling" : "";
-        return new(Says("draw a card") && token != "Clue" ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
-            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
+        // "Draw a card, then discard a card": the hand ends as it was, and one card left the library for good.
+        var loots = Says("draw a card, then discard a card");
+        return new(Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
+            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") || loots ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0);
     }
 

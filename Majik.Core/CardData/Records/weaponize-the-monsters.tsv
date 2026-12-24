@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weaponize the Monsters	hash	2ab3a3e773c9c642	
+Weaponize the Monsters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment
+Weaponize the Monsters	1	family:targeted-damage-activation(any-target;{2}%2C Sacrifice a creature: This enchantment deals 2 damage to any target.)	{2}, Sacrifice a creature: This enchantment deals 2 damage to any target.

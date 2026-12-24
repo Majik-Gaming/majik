@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stinging Barrier	hash	6b655a08f0d12b49	
+Stinging Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Wall 0/4
+Stinging Barrier	1	family:combat-keyword(defender)	Defender
+Stinging Barrier	2	family:targeted-damage-activation(any-target;{U}%2C {T}: This creature deals 1 damage to any target.)	{U}, {T}: This creature deals 1 damage to any target.

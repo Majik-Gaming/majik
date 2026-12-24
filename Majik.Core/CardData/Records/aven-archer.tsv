@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Archer	hash	149ca80a033ea3c6	
+Aven Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Bird Soldier Archer 2/2
+Aven Archer	1	family:combat-keyword(flying)	Flying
+Aven Archer	2	family:targeted-damage-activation(permanent;{2}{W}%2C {T}: This creature deals 2 damage to target attacking or blocking creature.)	{2}{W}, {T}: This creature deals 2 damage to target attacking or blocking creature.

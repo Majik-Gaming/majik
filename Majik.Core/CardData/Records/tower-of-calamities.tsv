@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tower of Calamities	hash	7b9b071e797e6509	
+Tower of Calamities	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Tower of Calamities	1	family:targeted-damage-activation(permanent;{8}%2C {T}: This artifact deals 12 damage to target creature.)	{8}, {T}: This artifact deals 12 damage to target creature.

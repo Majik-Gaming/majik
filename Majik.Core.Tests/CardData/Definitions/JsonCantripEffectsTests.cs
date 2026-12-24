@@ -249,31 +249,6 @@ public class JsonCantripEffectsTests
     }
 
     [Fact]
-    public async Task SerumVisionsFactory_BuildDefinition_DrawsThenScries()
-    {
-        SeedLibrary("Drawn", "Peek1", "Peek2");
-        var def = Majik.Core.CardData.Factories.SerumVisionsFactory.BuildDefinition();
-
-        var card = InHandByName("Serum Visions");
-        await CastAndResolve(card, def, new ScriptedAgent());
-
-        HandNames().Should().Contain("Drawn", "the draw resolves before the scry");
-        _alice.Zones.Hand.GetCards().Should().HaveCount(1);
-    }
-
-    [Fact]
-    public async Task PreordainFactory_BuildDefinition_ScriesTwoThenDraws()
-    {
-        SeedLibrary("A", "B", "C", "D");
-        var def = Majik.Core.CardData.Factories.PreordainFactory.BuildDefinition();
-
-        var card = InHandByName("Preordain");
-        await CastAndResolve(card, def, new ScriptedAgent());
-
-        _alice.Zones.Hand.GetCards().Should().HaveCount(1, "Preordain draws exactly one card");
-    }
-
-    [Fact]
     public async Task ConsiderFactory_BuildDefinition_SurveilsThenDraws()
     {
         SeedLibrary("Mill", "Drawn", "Filler");

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skirsdag Cultist	hash	0ed040d2059c2354	
+Skirsdag Cultist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Shaman 2/2
+Skirsdag Cultist	1	family:targeted-damage-activation(any-target;{R}%2C {T}%2C Sacrifice a creature: This creature deals 2 damage to any target.)	{R}, {T}, Sacrifice a creature: This creature deals 2 damage to any target.
