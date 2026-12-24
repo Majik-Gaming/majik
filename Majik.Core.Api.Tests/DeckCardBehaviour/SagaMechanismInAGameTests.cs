@@ -290,7 +290,7 @@ public sealed class SagaMechanismInAGameTests
         before.Should().Be(0);
         tapped.Should().BeTrue();
         activated.Should().BeTrue();
-        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken && p.Name == "Construct");
+        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken && p.Name == "Construct Token");
         ring.Zone.Should().Be(ZoneType.Battlefield);
         saga.Zone.Should().Be(ZoneType.Graveyard);
         saga.EffectiveAbilities.OfType<ManaAbility>().Should().BeEmpty();

@@ -526,7 +526,7 @@ public sealed class AlchemistsTalentInAGameTests
         talent.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == bar);
 
     private static List<Permanent> Treasures(Player player) =>
-        [.. player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.Name == "Treasure")];
+        [.. player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.Name == "Treasure Token")];
 
     private static Permanent NewTreasure(TestGame game, Player player) =>
         (Permanent)Majik.Core.Tokens.TokenFactory.CreateTreasure(player, game.Services.Zones);

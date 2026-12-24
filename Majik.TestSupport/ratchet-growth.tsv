@@ -78,3 +78,21 @@ awaited-entry	B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1
 awaited-entry	23024C2F1B670027705FFCF878C9647CB1109C889013B976B21F52BC0B73EE32.1	0	1	#6956: not a new site; FountainportFactory.cs re-keyed from C23E674BD91C448A when "you" came from the resolution
 awaited-entry	8E96766FABBDBDFE03AB3F7B36C8981C9D77B4C4F8744D33A5BEA3D69F74E413.1	0	1	#6956: not a new site; OriginSpellbombFactory.cs re-keyed from E126009A34D84EA9 when CreateMyrToken took the player
 process-wide-state	Majik.Core.Definitions.DefinitionBuild.Altered	0	1	AsyncLocal test seam: a test builds a card without one line's abilities to show the whole-card games fail (Project 352971796)
+awaited-entry	05082210DC9AF4B68658EB2D16C5A789D30788F4EAA8B189B6356F9104C64B42.1	0	1	#7031: not a new site; LovestruckBeastFactory.cs re-keyed from 677D09F2609D4638 when the token name argument went
+awaited-entry	11CF7A8902F9B7859D30C000B2AF10952ED5102B4AC0F8B604F529F9772B99E5.1	0	1	#7031: not a new site; FeloniousRageFactory.cs re-keyed from B0CBA3E7AEC35A58 when the token name argument went
+awaited-entry	31C8D905118D3046D4839AC916C32A595916A252AEE9DDA03BEA23AC9E3B7E69.1	0	1	#7031: not a new site; WeddingAnnouncementFactory.cs re-keyed from D2DD2530414A5255 when the token name argument went
+awaited-entry	3BE53275C08173B50D9A7B71E5200DE4F8E5AED6DA02A4461D073FC7309FC496.1	0	1	#7031: not a new site; ArchitectOfRestorationFactory.cs re-keyed from 63266E02A78820FA when the token name argument went
+awaited-entry	42154518893177AABFA5E0B540380C27CD898B21883EB5891BA9E1337B725A9B.1	0	1	#7031: not a new site; TokenFactory.cs re-keyed from 02E9E02D6A3D7242 when the token name argument went
+awaited-entry	716828A7C98BE438F763C01D1357B85797D1893B4127EC4B64D91C75AC160609.1	0	1	#7031: not a new site; SagaBinder.cs re-keyed from 4F7187D309342620 when the token name argument went
+awaited-entry	7598847A261FCCC5B5BCDA630F578FDD88644892D79A484034C3D2D9A29A798B.1	0	1	#7031: not a new site; AvatarRokuFactory.cs re-keyed from F1B418E8894C5B46 when the token name argument went
+awaited-entry	7D7D5422E4430F7BAF304ABB705BFE7D38F99335CAD4F34BD688371B7F023F29.1	0	1	#7031: not a new site; OldGrowthTrollFactory.cs re-keyed from 4D0695160091AAAA when the token name argument went
+awaited-entry	89CD443DF8A4C94EEBF812C52862D9C0266080548AFCB811625237A8222D16D8.1	0	1	#7031: not a new site; PreacherOfTheSchismFactory.cs re-keyed from 29CFFC29647F1C8F when the token name argument went
+awaited-entry	AFC10BE67A88C839D0E4D2F807F8FB30778926866216CE67DEC550A4237C483B.1	0	1	#7031: not a new site; SagaBinder.cs re-keyed from 90A71A5D768654CD when the token name argument went
+awaited-entry	C629D2A372CDBD8FA41A6C35F217D3FB25A7B73BDC0346387CB13223B3BAF231.1	0	1	#7031: not a new site; LandActivatedAbilityBinder.cs re-keyed from 8A376A51CD11275F when the token name argument went
+awaited-entry	C6891FBCFA87A83E17FB147DBB7FA69C7C867382A4AACE4D6643B41E3F2B3AF4.1	0	1	#7031: not a new site; IntoTheFloodMawFactory.cs re-keyed from F59B703005DD8B9E when the token name argument went
+awaited-entry	CB3A520BA9238AE8E4AF0418125583FC0FCCC0C178B94069B95DD190A4C7EF71.1	0	1	#7031: not a new site; CarrotCakeFactory.cs re-keyed from DF704BDF97969782 when the token name argument went
+awaited-entry	D4789655BE888F9317EB592FB96AD11CF5FED271CE6B28FB7A87C9C604095CE7.1	0	1	#7031: not a new site; ChannelLandCycleFactory.cs re-keyed from 7F2D16899D573553 when the token name argument went
+awaited-entry	D6D02DEFD31EB7F249906E834EB1A4DDE65E5B743B1BC6B1EED0A0683782C469.1	0	1	#7031: not a new site; SwordOfBodyAndMindFactory.cs re-keyed from 61714C3C28724CA3 when the token name argument went
+awaited-entry	E3619410123E50F4D299E9D689D69B15BD0038C27A153F4FB34E80E31773F7BD.1	0	1	#7031: not a new site; AetherChannelerFactory.cs re-keyed from 0B66FC67D9798A3C when the token name argument went
+awaited-entry	E42CDE47B6FFA9C03942CEC36019112711962E1B4EB98CAAAA637B22773CBC76.1	0	1	#7031: not a new site; PrintedFlipFaces.cs re-keyed from 8520832D3FD5F3B4 when the token name argument went
+awaited-entry	FD713CC0A94BBF2FED126D40F115B68604016BDFFE089DB0DFFC4ADF09CE8CE5.1	0	1	#7031: not a new site; AjaniNacatlPariahFactory.cs re-keyed from CB226ADA48A97E58 when the token name argument went

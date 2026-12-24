@@ -161,7 +161,7 @@ public class BaskingBroodscaleFactoryTests
 
         var spawn = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .SingleOrDefault(c => c.Name == "Eldrazi Spawn");
+            .SingleOrDefault(c => c.Name == "Eldrazi Spawn Token");
         spawn.Should().NotBeNull("the counter-added trigger creates a 0/1 colourless Eldrazi Spawn");
         spawn!.BasePower.Should().Be(0);
         spawn.BaseToughness.Should().Be(1);
@@ -188,7 +188,7 @@ public class BaskingBroodscaleFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Count(c => c.Name == "Eldrazi Spawn")
+            .Count(c => c.Name == "Eldrazi Spawn Token")
             .Should().Be(1, "Adapt 1 placed a counter → trigger created one Eldrazi Spawn");
     }
 
@@ -208,7 +208,7 @@ public class BaskingBroodscaleFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.Name == "Eldrazi Spawn",
+            .Should().NotContain(c => c.Name == "Eldrazi Spawn Token",
                 because: "the trigger is scoped to counters on Basking Broodscale itself");
     }
 }

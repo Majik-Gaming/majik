@@ -87,7 +87,7 @@ public static class VoiceOfResurgenceFactory
     public const string PrintedManaCost = "{G}{W}";
     public const int Power = 2;
     public const int Toughness = 2;
-    public const string TokenName = "Elemental";
+    public const string TokenName = "Elemental Token";
 
     /// <summary>
     /// Construct Voice of Resurgence with no live wiring (shape /
@@ -247,7 +247,6 @@ public static class VoiceOfResurgenceFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: 0,
             Toughness: 0,
             Subtypes: new[] { CardSubtype.Elemental },

@@ -139,7 +139,6 @@ public static class StrixSerenadeFactory
                         // caster).
                         var controller = spell.Controller;
                         var spec = new TokenFactory.TokenSpec(
-                            Name: "Bird",
                             Power: 2,
                             Toughness: 2,
                             Subtypes: new[] { CardSubtype.Bird },

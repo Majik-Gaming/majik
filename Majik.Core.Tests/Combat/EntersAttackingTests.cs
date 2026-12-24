@@ -24,7 +24,7 @@ public sealed class EntersAttackingTests
     private Player _bob => _game.Bob;
     private Player _carol => _game.Carol;
 
-    private static readonly TokenFactory.TokenSpec Soldier = new(Name: "Soldier", Power: 1, Toughness: 1);
+    private static readonly TokenFactory.TokenSpec Soldier = new(Power: 1, Toughness: 1, Named: "Soldier");
 
     private sealed class Chooses(Func<IReadOnlyList<object>, object> pick) : DelegatingAgent
     {

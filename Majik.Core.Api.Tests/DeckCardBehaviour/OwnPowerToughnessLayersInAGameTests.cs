@@ -240,7 +240,7 @@ public sealed class OwnPowerToughnessLayersInAGameTests
             () => LiveTable.Cast(urza),
             () =>
             {
-                construct = Token(t, "Construct")!;
+                construct = Token(t, "Construct Token")!;
                 made = Size(t, construct);
                 t.PreferTargets.Add(construct.InstanceId);
                 return Register(t, PtEffects.BecomesPt(construct, 1, 4));
@@ -266,7 +266,7 @@ public sealed class OwnPowerToughnessLayersInAGameTests
             () => LiveTable.Cast(urza),
             () =>
             {
-                construct = Token(t, "Construct")!;
+                construct = Token(t, "Construct Token")!;
                 return Register(t, ControlEffects.GainUntilEndOfTurn(construct, t.Bob));
             },
             () => { stolen = Live(t, construct); return null; }));
@@ -288,7 +288,7 @@ public sealed class OwnPowerToughnessLayersInAGameTests
                 () => null),
             p =>
             {
-                construct ??= Token(t, "Construct");
+                construct ??= Token(t, "Construct Token");
                 if (cast || construct is null || t.StackCount > 0
                     || !p.ExpectedKinds.Contains(nameof(PassPriorityCommand))) return null;
                 cast = true;
@@ -310,10 +310,10 @@ public sealed class OwnPowerToughnessLayersInAGameTests
         List<(int?, int?)> sizes = [];
         await t.RunAsync(Steps(t,
             () => LiveTable.Cast(urza),
-            () => { t.PreferTargets.Add(Token(t, "Construct")!.InstanceId); return LiveTable.Cast(counterpart); },
+            () => { t.PreferTargets.Add(Token(t, "Construct Token")!.InstanceId); return LiveTable.Cast(counterpart); },
             () =>
             {
-                sizes = t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Construct").Select(c => Size(t, c)).ToList();
+                sizes = t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Construct Token").Select(c => Size(t, c)).ToList();
                 return null;
             }));
 

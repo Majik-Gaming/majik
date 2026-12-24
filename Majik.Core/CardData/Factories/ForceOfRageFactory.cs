@@ -69,7 +69,7 @@ public static class ForceOfRageFactory
     public const int TokenCount = 3;
     public const int TokenPower = 3;
     public const int TokenToughness = 1;
-    public const string TokenName = "Elemental";
+    public const string TokenName = "Elemental Token";
 
     public static CardDef Define() => CardDef.Instant(CardName, PrintedManaCost);
 
@@ -124,7 +124,6 @@ public static class ForceOfRageFactory
         // we pass [Red] explicitly so CardColors.GetColors reports the
         // correct set for protection / lord interactions.
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Elemental },

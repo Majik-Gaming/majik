@@ -566,7 +566,7 @@ public sealed class ChangelingInAGameTests
         var alice = game.Alice;
         using var scope = game.Game.EnterScope();
         var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(
-            "Shapeshifter", 1, 1, [CardSubtype.Shapeshifter], [Majik.Core.Cards.Changeling.Keyword], []), alice, game.Services.Zones);
+            1, 1, [CardSubtype.Shapeshifter], [Majik.Core.Cards.Changeling.Keyword], []), alice, game.Services.Zones);
         var copy = TokenFactory.CreateCopies(token, alice, 1, game.Services.Zones).Single();
 
         IsEveryCreatureType(token, "the token");

@@ -116,7 +116,7 @@ public class AetherChannelerFactoryTests
 
         var bird = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .SingleOrDefault(c => c.Name == "Bird");
+            .SingleOrDefault(c => c.Name == "Bird Token");
 
         bird.Should().NotBeNull("mode 0 creates a Bird token");
         bird!.BasePower.Should().Be(1);

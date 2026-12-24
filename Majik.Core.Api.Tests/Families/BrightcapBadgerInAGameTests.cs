@@ -214,7 +214,7 @@ public sealed class BrightcapBadgerInAGameTests
     }
 
     internal static Permanent Saproling(TestGame game, Player owner) => TokenFactory.CreateOnBattlefield(
-        new TokenFactory.TokenSpec("Saproling", 1, 1, [CardSubtype.Saproling], Colors: [ManaColor.Green]), owner,
+        new TokenFactory.TokenSpec(1, 1, [CardSubtype.Saproling], Colors: [ManaColor.Green]), owner,
         game.Services.Zones);
 
     private static IEnumerable<Permanent> Saprolings(Player player) => player.Zones.Battlefield.CardsView.OfType<Permanent>()

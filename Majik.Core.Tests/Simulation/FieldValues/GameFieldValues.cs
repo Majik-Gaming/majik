@@ -91,7 +91,7 @@ internal sealed class ManaPoolValue : FieldValue<ManaPool>
 
 internal sealed class TokenValue : FieldValue<TokenFactory.TokenSpec>
 {
-    protected override TokenFactory.TokenSpec Make(FieldPosition p) => new("Copy guard token", 3, 5);
+    protected override TokenFactory.TokenSpec Make(FieldPosition p) => new(3, 5, Named: "Copy guard token");
 }
 
 internal sealed class PrintedBuildValue : FieldValue<IPrintedCardBuild>

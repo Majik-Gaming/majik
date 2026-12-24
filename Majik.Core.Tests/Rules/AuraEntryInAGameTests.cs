@@ -450,7 +450,7 @@ public sealed class AuraEntryInAGameTests
     {
         using var game = new TestGame();
         game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
-            (_, _) => true, (intent, _) => intent with { Spec = new("Illusion", 3, 3, [CardSubtype.Illusion], ExtraTypes: [CardType.Artifact]) }));
+            (_, _) => true, (intent, _) => intent with { Spec = new(3, 3, [CardSubtype.Illusion], ExtraTypes: [CardType.Artifact], Named: "Illusion") }));
         var token = TokenFactory.CreatePredefined(PredefinedToken.RoyalRole, game.Alice, attachedTo: null).Should().ContainSingle().Subject;
         token.Name.Should().Be("Illusion");
         token.Enchanted.Should().BeNull();

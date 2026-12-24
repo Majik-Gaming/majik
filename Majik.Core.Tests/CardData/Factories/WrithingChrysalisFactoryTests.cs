@@ -103,7 +103,7 @@ public class WrithingChrysalisFactoryTests
 
         var spawns = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Eldrazi Spawn")
+            .Where(c => c.Name == "Eldrazi Spawn Token")
             .ToList();
 
         spawns.Should().HaveCount(2, "the cast trigger creates two Eldrazi Spawn tokens");
@@ -127,7 +127,7 @@ public class WrithingChrysalisFactoryTests
             .Single(t => t.ActiveZones.Contains(ZoneType.Battlefield));
 
         var anotherEldrazi = new Creature(
-            name: "Eldrazi Spawn",
+            name: "Eldrazi Spawn Token",
             manaCost: "",
             power: 0,
             toughness: 1,
@@ -168,7 +168,7 @@ public class WrithingChrysalisFactoryTests
             .Single(t => t.ActiveZones.Contains(ZoneType.Battlefield));
 
         var goblin = new Creature(
-            name: "Goblin",
+            name: "Goblin Token",
             manaCost: "{R}",
             power: 1,
             toughness: 1,

@@ -133,7 +133,7 @@ public class DoomedDissenterFactoryTests
             "exactly one Zombie token is created when Doomed Dissenter dies");
 
         var token = tokens.Single();
-        token.Name.Should().Be("Zombie");
+        token.Name.Should().Be("Zombie Token");
         token.BasePower.Should().Be(2);
         token.BaseToughness.Should().Be(2);
         token.HasSubtype(CardSubtype.Zombie).Should().BeTrue();

@@ -69,7 +69,7 @@ public static class RazorkinHordecallerFactory
     public const string Slug = "razorkin-hordecaller";
 
     /// <summary>Gremlin token — 1/1 red.</summary>
-    public const string TokenName = "Gremlin";
+    public const string TokenName = "Gremlin Token";
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
@@ -118,7 +118,6 @@ public static class RazorkinHordecallerFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Gremlin },

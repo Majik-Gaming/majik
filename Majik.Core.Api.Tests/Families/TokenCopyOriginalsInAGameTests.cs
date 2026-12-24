@@ -291,7 +291,7 @@ public sealed class TokenCopyOriginalsInAGameTests
         Permanent soldier, small;
         using (game.Game.EnterScope())
         {
-            soldier = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Soldier", 1, 1, [CardSubtype.Soldier],
+            soldier = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Soldier],
                 ["Vigilance"], [ValueObjects.ManaColor.White]), game.Alice, game.Services.Zones);
             small = TokenFactory.CreateCopies(Put(game, game.Alice, "Serra Angel"), game.Alice,
                 except: new CopyExceptions(PowerToughness: (1, 1))).Single();
@@ -300,7 +300,7 @@ public sealed class TokenCopyOriginalsInAGameTests
         var first = await Copy(game, Flying, soldier);
         var second = await Copy(game, Plain, small);
 
-        first.GetEffectiveName().Should().Be("Soldier");
+        first.GetEffectiveName().Should().Be("Soldier Token");
         Size(first).Should().Be((1, 1));
         CardColors.GetColors(first).Should().Equal(ValueObjects.ManaColor.White);
         (first.HasEffectiveKeyword("Vigilance"), first.HasEffectiveKeyword("Flying")).Should().Be((true, true));

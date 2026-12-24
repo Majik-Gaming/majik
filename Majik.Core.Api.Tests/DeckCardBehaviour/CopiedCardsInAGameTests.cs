@@ -32,7 +32,7 @@ public sealed class CopiedCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Thraben Inspector").Should().Be(2, "the original and its token copy");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue").Should().Be(1, "the copy's enters trigger investigated once");
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue Token").Should().Be(1, "the copy's enters trigger investigated once");
     }
 
     /// <summary>CR 707.2, 614.12, 607.2d — a token that is a copy of Dauntless Bodyguard chooses another creature as

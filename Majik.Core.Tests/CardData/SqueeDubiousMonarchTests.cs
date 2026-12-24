@@ -125,18 +125,18 @@ public class SqueeDubiousMonarchTests
             .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
 
         var beforeCount = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>().Count(x => x.Name == "Goblin");
+            .OfType<Creature>().Count(x => x.Name == "Goblin Token");
 
         foreach (var e in trigger.Effects) e.Execute();
 
         var afterCount = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>().Count(x => x.Name == "Goblin");
+            .OfType<Creature>().Count(x => x.Name == "Goblin Token");
 
         afterCount.Should().Be(beforeCount + 1,
             "Squee's attack trigger creates a 1/1 red Goblin token under his controller's control");
 
         var token = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>().First(x => x.Name == "Goblin" && x.IsToken);
+            .OfType<Creature>().First(x => x.Name == "Goblin Token" && x.IsToken);
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Goblin).Should().BeTrue();

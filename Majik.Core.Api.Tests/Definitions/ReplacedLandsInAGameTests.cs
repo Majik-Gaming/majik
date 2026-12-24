@@ -413,6 +413,6 @@ public sealed class ReplacedLandsInAGameTests
         await game.PlayOnAsync(game.Alice, 1, 1);
 
         game.Bob.LifeTotal.Should().Be(18);
-        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map").Should().Be(1);
+        game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token").Should().Be(1);
     }
 }

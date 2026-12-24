@@ -91,7 +91,7 @@ public static class LovestruckBeastFactory
     public const string AdventureName = "Heart's Desire";
     public const string AdventureManaCost = "{G}";
 
-    public const string TokenName = "Human";
+    public const string TokenName = "Human Token";
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
@@ -190,7 +190,6 @@ public static class LovestruckBeastFactory
     {
         TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(
-                Name: TokenName,
                 Power: TokenPower,
                 Toughness: TokenToughness,
                 Subtypes: new[] { CardSubtype.Human },

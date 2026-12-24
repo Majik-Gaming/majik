@@ -80,7 +80,7 @@ public static class InsidiousRootsFactory
     public const string Slug = "insidious-roots";
 
     /// <summary>The token created by the leaves-graveyard trigger.</summary>
-    public const string TokenName = "Plant";
+    public const string TokenName = "Plant Token";
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
@@ -211,7 +211,7 @@ public static class InsidiousRootsFactory
     }
 
     private static readonly TokenFactory.TokenSpec PlantSpec =
-        new(TokenName, 0, 1, [CardSubtype.Plant], Colors: [ManaColor.Green]);
+        new(0, 1, [CardSubtype.Plant], Colors: [ManaColor.Green]);
 
     private static void CounterPlants(Player controller)
     {

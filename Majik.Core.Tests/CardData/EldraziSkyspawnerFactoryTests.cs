@@ -94,7 +94,7 @@ public class EldraziSkyspawnerFactoryTests
     {
         var scion = EldraziSkyspawnerFactory.CreateEldraziScionToken(_alice);
 
-        scion.Name.Should().Be("Eldrazi Scion");
+        scion.Name.Should().Be("Eldrazi Scion Token");
         scion.Power.Should().Be(1);
         scion.Toughness.Should().Be(1);
         scion.IsToken.Should().BeTrue();
@@ -170,7 +170,7 @@ public class EldraziSkyspawnerFactoryTests
 
         var scionsOnBoard = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Eldrazi Scion")
+            .Where(c => c.Name == "Eldrazi Scion Token")
             .ToList();
 
         scionsOnBoard.Should().HaveCount(1,

@@ -241,7 +241,7 @@ public class ForbiddenOrchardFactoryTests
 
         var bobTokens = bob.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Spirit")
+            .Where(c => c.IsToken && c.Name == "Spirit Token")
             .ToList();
 
         bobTokens.Should().HaveCount(1, "the targeted opponent creates the token");
@@ -269,7 +269,7 @@ public class ForbiddenOrchardFactoryTests
         foreach (var effect in trigger.Effects) effect.Execute();
 
         var token = bob.Zones.Battlefield.GetCards()
-            .OfType<Creature>().Single(c => c.IsToken && c.Name == "Spirit");
+            .OfType<Creature>().Single(c => c.IsToken && c.Name == "Spirit Token");
 
         // CR 111.4 — printed "1/1 colorless Spirit creature token".
         CardColors.GetColors(token).Should().BeEmpty("the Spirit token is colourless");

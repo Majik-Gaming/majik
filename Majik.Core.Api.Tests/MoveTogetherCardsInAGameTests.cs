@@ -285,7 +285,7 @@ public sealed class MoveTogetherCardsInAGameTests
 
         ShouldBeOneEvent([.. exiled.Where(move => move.FromZone == ZoneType.Library)], 2);
         if (card == "Bonehoard Dracosaur")
-            Names(alice.Zones.Battlefield.GetCards()).Should().Contain(["Dinosaur", "Treasure"]);
+            Names(alice.Zones.Battlefield.GetCards()).Should().Contain(["Dinosaur Token", "Treasure Token"]);
         var shock = alice.Zones.Exile.GetCards().Single(c => c.Name == "Shock");
         var forest = alice.Zones.Exile.GetCards().Single(c => c.Name == "Forest");
         game.AddMana(alice, "{R}");

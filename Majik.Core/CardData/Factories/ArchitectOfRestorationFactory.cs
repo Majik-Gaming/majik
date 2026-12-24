@@ -122,7 +122,6 @@ public static class ArchitectOfRestorationFactory
                 var controller = rc.You(card);
                 TokenFactory.CreateOnBattlefield(
                     new TokenFactory.TokenSpec(
-                        Name: "Spirit",
                         Power: 1,
                         Toughness: 1,
                         Subtypes: new[] { CardSubtype.Spirit },

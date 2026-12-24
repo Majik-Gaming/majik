@@ -307,7 +307,7 @@ public sealed class PrintedClassTreasureGameTests
         EmbeddedCardRepository.Shared.GetByName(Talent)!.Print, game.Alice);
 
     private static Permanent[] Treasures(Player player) => player.Zones.Battlefield.GetCards().OfType<Permanent>()
-        .Where(card => card.IsToken && card.Name == "Treasure").ToArray();
+        .Where(card => card.IsToken && card.Name == "Treasure Token").ToArray();
 
     private static void CheckTappedTreasures(Player player, int count) =>
         Treasures(player).Should().HaveCount(count).And.AllSatisfy(treasure =>

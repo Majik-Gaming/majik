@@ -80,7 +80,7 @@ public class PinnacleEmissaryTests
     {
         var drone = PinnacleEmissaryFactory.CreateDroneToken(_alice);
 
-        drone.Name.Should().Be("Drone");
+        drone.Name.Should().Be("Drone Token");
         drone.Power.Should().Be(1);
         drone.Toughness.Should().Be(1);
         drone.IsToken.Should().BeTrue();
@@ -134,7 +134,7 @@ public class PinnacleEmissaryTests
 
         var dronesOnBoard = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Drone")
+            .Where(c => c.Name == "Drone Token")
             .ToList();
 
         dronesOnBoard.Should().HaveCount(1,

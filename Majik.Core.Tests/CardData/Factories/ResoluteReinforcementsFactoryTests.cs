@@ -142,7 +142,7 @@ public class ResoluteReinforcementsFactoryTests
             "CR 111 — the ETB trigger creates exactly one 1/1 white Soldier token.");
 
         var token = tokens.Last();
-        token.Name.Should().Be("Soldier");
+        token.Name.Should().Be("Soldier Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Soldier).Should().BeTrue();

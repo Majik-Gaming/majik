@@ -81,7 +81,7 @@ public sealed class SilentZoneMovesInAGameTests
         var invader = t.In(t.Alice, ZoneType.Hand, "Nest Invader");
         var ring = t.In(t.Alice, ZoneType.Hand, "Expedition Map");
         t.ManaAnswer = _ =>
-            t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Eldrazi Spawn") is { } spawn
+            t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Eldrazi Spawn Token") is { } spawn
                 ? new ChooseManaCommand(new[] { spawn.InstanceId })
                 : null;
 
@@ -89,7 +89,7 @@ public sealed class SilentZoneMovesInAGameTests
 
         t.Problems.Should().BeEmpty();
         ring.Zone.Should().Be(ZoneType.Battlefield, "the Spawn paid for it");
-        moves.Should().Contain(m => m.Name == "Eldrazi Spawn" && m.From == ZoneType.Battlefield && m.To == ZoneType.Graveyard);
+        moves.Should().Contain(m => m.Name == "Eldrazi Spawn Token" && m.From == ZoneType.Battlefield && m.To == ZoneType.Graveyard);
         t.Bob.LifeTotal.Should().Be(19, "Blood Artist saw the Spawn die");
         t.Alice.LifeTotal.Should().Be(21);
     }
@@ -105,7 +105,7 @@ public sealed class SilentZoneMovesInAGameTests
         var strike = t.In(t.Alice, ZoneType.Hand, "Strike It Rich");
         var shock = t.In(t.Alice, ZoneType.Hand, "Shock");
         t.ManaAnswer = _ =>
-            t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Treasure") is { } treasure
+            t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Treasure Token") is { } treasure
                 ? new ChooseManaCommand(new[] { treasure.InstanceId })
                 : null;
 
@@ -113,7 +113,7 @@ public sealed class SilentZoneMovesInAGameTests
 
         t.Problems.Should().BeEmpty();
         t.Bob.LifeTotal.Should().Be(18, "the Treasure paid for Shock");
-        moves.Should().Contain(m => m.Name == "Treasure" && m.From == ZoneType.Battlefield && m.To == ZoneType.Graveyard);
+        moves.Should().Contain(m => m.Name == "Treasure Token" && m.From == ZoneType.Battlefield && m.To == ZoneType.Graveyard);
     }
 
     /// <summary>Library to exile (cascade, CR 702.85): Bloodbraid Elf exiles

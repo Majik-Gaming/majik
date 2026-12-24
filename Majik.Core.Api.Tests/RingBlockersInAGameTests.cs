@@ -272,7 +272,7 @@ public sealed partial class RingBlockersInAGameTests
 
         await game.RunTurnAsync(game.Alice);
 
-        var expected = brimaz ? new[] { blocker.Name, "Cat Soldier" } : [blocker.Name];
+        var expected = brimaz ? new[] { blocker.Name, "Cat Soldier Token" } : [blocker.Name];
         names.Should().Equal(expected);
         sacrifices.Select(e => e.SacrificedCard.Name).Should().BeEquivalentTo(expected);
     }

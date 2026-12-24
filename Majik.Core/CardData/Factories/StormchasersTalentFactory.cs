@@ -280,7 +280,6 @@ public static class StormchasersTalentFactory
     private static Creature CreateMercenaryToken(Player controller, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Mercenary",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Mercenary },

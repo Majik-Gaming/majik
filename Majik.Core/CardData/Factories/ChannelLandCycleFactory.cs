@@ -320,7 +320,6 @@ public static class ChannelLandCycleFactory
                 {
                     Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
                         new Majik.Core.Tokens.TokenFactory.TokenSpec(
-                            Name: "Spirit",
                             Power: 1,
                             Toughness: 1,
                             Subtypes: new[] { CardSubtype.Spirit },

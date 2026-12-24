@@ -86,7 +86,7 @@ public static class ThopterFoundryFactory
     public const string PrintedManaCost = "{W/B}{U}";
     public const string ActivationManaCost = "{1}";
 
-    public const string ThopterTokenName = "Thopter";
+    public const string ThopterTokenName = "Thopter Token";
     public const int ThopterPower = 1;
     public const int ThopterToughness = 1;
     public const int LifeGain = 1;
@@ -136,7 +136,6 @@ public static class ThopterFoundryFactory
                 // the artifact-creature multi-type (same pattern as Pia
                 // Nalaar's / Whirler Virtuoso's Thopters).
                 var spec = new TokenFactory.TokenSpec(
-                    Name: ThopterTokenName,
                     Power: ThopterPower,
                     Toughness: ThopterToughness,
                     Subtypes: new[] { CardSubtype.Thopter },

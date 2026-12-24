@@ -147,7 +147,7 @@ public class FountainportTests
 
         var fish = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Fish");
+            .Single(c => c.IsToken && c.Name == "Fish Token");
 
         fish.BasePower.Should().Be(1);
         fish.BaseToughness.Should().Be(1);
