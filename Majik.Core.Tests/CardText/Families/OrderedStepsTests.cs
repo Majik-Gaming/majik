@@ -31,6 +31,18 @@ public sealed class OrderedStepsTests
     [InlineData("target opponent loses 2 life. You gain 2 life")]
     [InlineData("target player loses 1 life and target opponent loses 2 life")]
     [InlineData("you gain 2 life and draw a card, then lose 1 life")]
+    // Discard, mill, scry, surveil and token creation are steps too (CR 701.9, 701.17, 701.22, 701.25, 701.7).
+    [InlineData("scry 2, then draw a card")]
+    [InlineData("discard a card, then draw a card")]
+    [InlineData("draw three cards, then discard two cards")]
+    [InlineData("surveil 2, then draw two cards. You lose 2 life")]
+    [InlineData("you draw two cards, lose 2 life, then mill two cards")]
+    [InlineData("you gain 2 life, draw two cards, then discard two cards")]
+    [InlineData("draw two cards and create two Treasure tokens")]
+    [InlineData("draw a card. Investigate")]
+    [InlineData("create two 2/2 black Romulan creature tokens. Draw two cards, then discard a card")]
+    [InlineData("surveil 1, then you draw a card and lose 1 life")]
+    [InlineData("mill two cards, draw two cards, then discard two cards")]
     public void ALine_ReadsAndRendersBackExactly(string words)
     {
         var (read, session) = Read(words);
@@ -73,12 +85,17 @@ public sealed class OrderedStepsTests
     [InlineData("each opponent loses 1 life and gain 1 life")]
     [InlineData("target player loses 1 life and lose 1 life")]
     // Not a step this reader has a game for.
-    [InlineData("scry 2, then draw a card")]
-    [InlineData("you gain 1 life and scry 2")]
-    [InlineData("you draw a card and investigate")]
     [InlineData("you draw cards equal to the number of creatures you control and lose 2 life")]
-    [InlineData("you draw a card and discard a card")]
     [InlineData("you gain 2 life and proliferate")]
+    // A discard this reader has no record for.
+    [InlineData("draw three cards, then discard two cards unless you discard an artifact card")]
+    [InlineData("discard your hand, then draw seven cards")]
+    [InlineData("each opponent discards a card and you draw a card")]
+    [InlineData("you draw two cards, then discard a card at random")]
+    [InlineData("discard a creature card, then draw a card")]
+    // A step that asks what an earlier one did.
+    [InlineData("discard a card. If you do, draw a card")]
+    [InlineData("mill two cards, then you may draw a card")]
     [InlineData("you draw X cards and you lose X life")]
     // Each instruction is read by one family: these are no instructions of two.
     [InlineData("you draw a card")]
