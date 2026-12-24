@@ -2824,6 +2824,14 @@ check "carried: no held-head wake" test "$(event_count 'WAKE ')" == 0
 check "the poll reads who GitHub says made the head" grep -qF 'author { user { login } } committer { user { login } }' "$FAKE_GH/queries"
 check "and every event that cancels, with the removal reason" grep -qF 'on RemovedFromMergeQueueEvent { createdAt reason }' "$FAKE_GH/queries"
 
+# As it goes live: the approved head was enqueued, and its hold removed, before the drop.
+fresh
+echo "enqueued:401:$APPROVED $((NOW - 96000))" >"$T/state"
+world "$(crr "$GOOD" "$APPROVED" '"labels":[]')"
+loop 1
+check "carried without a hold: enqueued and said once" test "$(merged_calls) $(count_calls issues/401/comments) $(event_count 'ENQUEUED ')" == "1 1 1"
+check "carried without a hold: no label is touched" uncalled "labels"
+
 fresh
 world "$(crr "$GOOD" "$APPROVED")"
 shep --once --dry-run
