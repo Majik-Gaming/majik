@@ -78,6 +78,25 @@ public class FullGameGateRunnerTests
     }
 
     [Fact]
+    public async Task AQuestionTheBotHasNoPolicyFor_IsASignature_AndTheGamePlaysOn()
+    {
+        var asked = false;
+        var result = await FullGameGateRunner.RunAsync(AnyGame(), maxTurns: 2, HangGuard.Bound,
+            configure: f => f.EventBus.Subscribe<TurnStartedEvent>(_ =>
+            {
+                if (asked) return;
+                asked = true;
+                System.Diagnostics.Trace.TraceWarning(
+                    "[bot-no-policy] CardName (String): \"Name a card.\" answered with the default.");
+            }));
+
+        result.Turns.Should().Be(2);
+        var signature = result.Signatures.Should().ContainSingle().Which;
+        signature.Key.Should().Be("BotNoPolicy|CardName (String)", "the prompt's words are detail, not identity");
+        signature.Value.Should().Contain("Name a card.");
+    }
+
+    [Fact]
     public void AListedSignatureThatNoLongerOccurs_IsVanished_AndTurnsTheGateRed()
     {
         var clean = new GateGameResult(AnyGame(), new Dictionary<string, string>(), TimeSpan.Zero, Turns: 1);

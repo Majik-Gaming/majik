@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Collections.Concurrent;
 using FluentAssertions;
 using Majik.Core.CardData;
@@ -102,7 +103,7 @@ public sealed class BotCastsUnderCostModifiersTests(ITestOutputHelper output)
 
         public static Majik.Core.Players.Agents.IPlayerAgent Wrap(Majik.Core.Players.Agents.IPlayerAgent inner, ConcurrentBag<string> bag)
         {
-            var proxy = Create<Majik.Core.Players.Agents.IPlayerAgent, Reasons>();
+            var proxy = SeatProxies.Over<Reasons>(inner);
             var r = (Reasons)(object)proxy;
             r._inner = inner;
             r._bag = bag;

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Majik.Bot.Heuristic;
 using Majik.Bot.Probes;
 using Majik.Bot.Tests.Invariants;
 using Majik.Core.Api;
@@ -79,6 +80,21 @@ public static class FullGameGateRunner
     // The handler-exception hook is process-wide; each game marks its own
     // async flow so an exception is attributed to the game it came from.
     private static readonly AsyncLocal<ConcurrentDictionary<string, string>?> CurrentGame = new();
+
+    /// <summary>
+    /// (f) A gate game whose bot had no policy for a question (it answered with the default and a
+    /// <c>[bot-no-policy]</c> warning) gets a <c>BotNoPolicy|reason (kind)</c> signature. False
+    /// outside a gate game.
+    /// </summary>
+    internal static bool TryRecordPolicyGap(string warning)
+    {
+        if (CurrentGame.Value is not { } sigs) return false;
+        var about = warning[(warning.IndexOf(EntryDecisionPolicy.NoPolicyMarker, StringComparison.Ordinal)
+            + EntryDecisionPolicy.NoPolicyMarker.Length)..];
+        var end = about.IndexOf(": \"", StringComparison.Ordinal);
+        sigs.TryAdd($"BotNoPolicy|{(end < 0 ? about : about[..end]).Trim()}", warning);
+        return true;
+    }
 
     private static readonly object HookLock = new();
     private static int _hookDepth;

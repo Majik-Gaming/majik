@@ -80,9 +80,10 @@ public sealed class ActivationRefusalTests : IDisposable
     /// <summary>The player backs out at <paramref name="prompt"/>.</summary>
     private void BackOutAt(string prompt)
     {
-        var agent = DispatchProxy.Create<IPlayerAgent, BackingOutAgent>();
+        var script = _game.Script(Alice);
+        var agent = SeatProxies.Over<BackingOutAgent>(script);
         var proxy = (BackingOutAgent)(object)agent;
-        (proxy.Inner, proxy.Prompt) = (_game.Script(Alice), prompt);
+        (proxy.Inner, proxy.Prompt) = (script, prompt);
         _game.SetAgent(Alice, agent);
     }
 

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -110,9 +111,10 @@ public partial class FactorySpellsInAGameTests
 
         public static Majik.Core.Players.Agents.IPlayerAgent Create(Player me, List<string> sent)
         {
-            var proxy = Create<Majik.Core.Players.Agents.IPlayerAgent, ArenaFirstBot>();
+            var bot = new Majik.Core.Players.Agents.HeuristicBotAgent();
+            var proxy = SeatProxies.Over<ArenaFirstBot>(bot);
             var o = (ArenaFirstBot)(object)proxy;
-            o.Inner = new Majik.Core.Players.Agents.HeuristicBotAgent();
+            o.Inner = bot;
             o.Me = me;
             o.Sent = sent;
             return proxy;

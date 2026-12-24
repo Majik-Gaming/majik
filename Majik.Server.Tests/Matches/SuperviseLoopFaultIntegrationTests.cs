@@ -62,7 +62,7 @@ public sealed class SuperviseLoopFaultIntegrationTests
 
         public static IPlayerAgent Of(Exception boom)
         {
-            var agent = Create<IPlayerAgent, ThrowingAgent>();
+            var agent = SeatProxies.Over<ThrowingAgent>(null);
             ((ThrowingAgent)(object)agent)._boom = boom;
             return agent;
         }

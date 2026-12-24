@@ -43,9 +43,10 @@ public sealed class ActivationRulesInAGameTests : IDisposable
 
     private List<string> LogPrompts()
     {
-        var agent = DispatchProxy.Create<IPlayerAgent, PromptLog>();
+        var script = _game.Script(Alice);
+        var agent = SeatProxies.Over<PromptLog>(script);
         var log = (PromptLog)(object)agent;
-        log.Inner = _game.Script(Alice);
+        log.Inner = script;
         _game.SetAgent(Alice, agent);
         return log.Asked;
     }
