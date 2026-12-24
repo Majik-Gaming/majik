@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>additionalCostPayer</c> then reduces the controller's life by 1
 ///   (CR 120.3 — damage to a player causes loss of life equal to that
 ///   damage). Mirrors the pain-land coloured-mode shape in
-///   <see cref="PainLandCycleFactory"/>.
+///   the pain lands.
 ///
 /// CR 119.4 does NOT gate this damage — like the pain lands, Elves of Deep
 /// Shadow can deal lethal damage to you (you simply lose the game from SBAs

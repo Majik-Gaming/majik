@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "{T}: Add {C}.
 ///    {T}: Add {R} or {G}. Each opponent gains 1 life."
 ///
-/// Structurally identical to <see cref="PainLandCycleFactory"/> — a
+/// Structurally identical to the pain lands — a
 /// colourless mode plus two coloured modes that carry an
 /// activation-time rider — except the rider is "each opponent gains 1
 /// life" (CR 119.3 lifegain) routed through the Zulaport-style

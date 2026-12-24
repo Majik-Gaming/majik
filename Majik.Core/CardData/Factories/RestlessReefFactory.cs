@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB tapped (CR 614.1c)</b> — unconditional
 ///   <see cref="EntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/> (same posture as
-///   <see cref="HissingQuagmireFactory"/>; the restless lands have no
+///   Hissing Quagmire; the restless lands have no
 ///   conditional clause).
 /// - <b>{2}{U}{B}: animate until EOT</b> — wired as an
 ///   <see cref="ActivatedAbility"/> with a <see cref="ManaCostCost"/> of

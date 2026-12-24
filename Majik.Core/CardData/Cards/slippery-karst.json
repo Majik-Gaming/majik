@@ -1,7 +1,0 @@
-{
-  "name": "Slippery Karst",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "G" }
-  ]
-}

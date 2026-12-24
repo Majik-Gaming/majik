@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    {T}: Add {C}. ({C} represents colorless mana.)"
 ///
 /// Mirrors the analogue factories: <see cref="WastelandFactory"/> for the
-/// {T}: Add {C} mana ability, <see cref="SavaiTriomeFactory"/> for the
+/// {T}: Add {C} mana ability, Savai Triome for the
 /// EntersTappedReplacement (CR 614.1c), and <see cref="LotusCobraFactory"/>
 /// for the one-shot "add one mana of any color" trigger (CR 106).
 /// </summary>

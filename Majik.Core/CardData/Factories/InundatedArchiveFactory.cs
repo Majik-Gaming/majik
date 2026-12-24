@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// tracker reads as authoritative. Mirrors <see cref="JwariRuinsFactory"/>
 /// exactly (the structurally identical instant // tapland MDFC back face),
 /// differing only in producing two colours ({U}/{B}) like the dual tapland
-/// <see cref="SubmergedBoneyardFactory"/>.
+/// Submerged Boneyard.
 ///
 /// ## Card identity comes from JSON
 ///
@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <see cref="JwariRuinsFactory"/> — the structurally identical instant //
 ///   tapland MDFC back face this directly mirrors.
-/// - <see cref="SubmergedBoneyardFactory"/> — the {U}/{B} tapped dual whose
+/// - Submerged Boneyard — the {U}/{B} tapped dual whose
 ///   two-mana-ability JSON shape this matches.
 /// </summary>
 [CardName("Inundated Archive")]

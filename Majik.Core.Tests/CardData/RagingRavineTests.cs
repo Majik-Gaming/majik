@@ -25,8 +25,8 @@ namespace Majik.Core.Tests.CardData;
 ///    +1/+1 counter on it.\" It's still a land."
 ///   (Oracle verified against Scryfall 2026-05-29.)
 ///
-/// Same Worldwake-manland shape as <see cref="StirringWildwoodFactory"/> /
-/// <see cref="NeedleSpiresFactory"/> (unconditional ETB-tapped, a two-colour
+/// Same Worldwake-manland shape as Stirring Wildwood /
+/// Needle Spires (unconditional ETB-tapped, a two-colour
 /// mana ability modelled as two <see cref="ManaAbility"/> instances, and a
 /// {cost}: animate-until-EOT activated ability registering
 /// <see cref="TypeEffects.Animation"/> (Layer 4) +

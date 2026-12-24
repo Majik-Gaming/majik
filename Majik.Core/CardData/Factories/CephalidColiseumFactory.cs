@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Land identity</b> — non-basic, no subtype, owner / controller wired.
 /// - <b>{T}: Add {U}. This land deals 1 damage to you.</b> — built via the
 ///   additional-cost overload of <see cref="ManaAbility"/> (the painland
-///   shape, cf. <see cref="PainLandCycleFactory"/>): tapping pays {T}; the
+///   shape, cf. the pain lands): tapping pays {T}; the
 ///   <c>additionalCostPayer</c> then reduces the controller's life by 1
 ///   (CR 120.3 — "deals 1 damage to you" reduces life by the damage amount).
 ///   No life-floor gate — Cephalid Coliseum can deal lethal damage to you

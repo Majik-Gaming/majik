@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -40,7 +40,7 @@ public class PermanentCombatBodyTests
     {
         // Celestial Colonnade — "{3}{W}{U}: … becomes a 4/4 white and blue
         // Elemental creature with flying and vigilance until end of turn …".
-        var land = CelestialColonnadeFactory.Create(_alice, effects, replacements: null);
+        var land = (Land)NamedCardFactory.Create("Celestial Colonnade", _alice);
         _game.Place(_alice, land);
         land.ActiveEffects = effects;
         var animate = land.Abilities
@@ -70,7 +70,7 @@ public class PermanentCombatBodyTests
     public void NonAnimatedLand_HasZeroEffectivePT_AndIsNotCreature()
     {
         var effects = _game.Services.Effects;
-        var land = CelestialColonnadeFactory.Create(_alice, effects, replacements: null);
+        var land = (Land)NamedCardFactory.Create("Celestial Colonnade", _alice);
         _game.Place(_alice, land);
         land.ActiveEffects = effects;
 
@@ -187,7 +187,7 @@ public class PermanentCombatBodyTests
         var sba = _game.Services.StateBasedActions;
 
         var effects = _game.Services.Effects;
-        var land = CelestialColonnadeFactory.Create(_alice, effects, replacements: null);
+        var land = (Land)NamedCardFactory.Create("Celestial Colonnade", _alice);
         _game.Place(_alice, land);
         land.ActiveEffects = effects;
 
