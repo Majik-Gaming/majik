@@ -1052,6 +1052,9 @@ public sealed class CombatKeywordLinesInAGameTests
                 // which these games leave there: 2 damage to each opponent at that turn's end step (CR 603.7).
                 if (attacks.Any(a => a.Attacker.Name == "Dragonhawk, Fate's Tempest"))
                     expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 2 };
+                // Shroudstomper's separate attack trigger: each opponent loses 2 life (CR 603.2).
+                var stompers = attacks.Count(x => x.Attacker.Name == "Shroudstomper");
+                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 2 * stompers };
                 // Poison-Tip Archer's separate trigger: each opponent loses 1 life for each other creature that dies (CR 603.2).
                 if (g.Players.Any(p => p.Zones.Battlefield.GetCards().Concat(p.Zones.Graveyard.GetCards()).Any(c => c.Name == "Poison-Tip Archer")))
                 {
