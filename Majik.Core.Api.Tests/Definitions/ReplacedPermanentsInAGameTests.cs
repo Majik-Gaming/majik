@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Combat;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -191,6 +193,12 @@ public sealed class ReplacedPermanentsInAGameTests
             Now(game, theirs).Contains(keyword).Should().Be(opponents);
         }
 
+        var second = game.Place(game.Alice, lord);
+        Size(mine).Should().Be((power + 2 * morePower, toughness + 2 * moreToughness), "each of the two adds its own");
+        if (keyword.Length > 0) Now(game, mine).Should().Contain(keyword);
+        game.Leave(second, ZoneType.Graveyard);
+        Size(mine).Should().Be(boosted);
+
         game.Leave(source, ZoneType.Graveyard);
 
         Size(mine).Should().Be((power, toughness));
@@ -270,6 +278,8 @@ public sealed class ReplacedPermanentsInAGameTests
         var printed = Size(creature);
         for (var i = 0; i < 3; i++) game.Place(game.Bob, needed);
         Size(creature).Should().Be(printed, "an opponent's permanents do not count");
+        game.Place(game.Alice, "Forest");
+        Size(creature).Should().Be(printed, "a Forest is no artifact and no Mountain");
         var placed = new List<Card>();
         for (var i = 0; i < count - 1; i++) placed.Add(game.Place(game.Alice, needed));
         if (count > 1) Size(creature).Should().Be(printed, "the count is not met");
@@ -551,6 +561,7 @@ public sealed class ReplacedPermanentsInAGameTests
     [InlineData("Goblin Warchief", true, "Grizzly Bears", "{G}", false)]
     [InlineData("Goblin Warchief", false, "Goblin Piker", "{R}", false)]
     [InlineData("Stormcatch Mentor", true, "Divination", "{U}{C}", true)]
+    [InlineData("Stormcatch Mentor", true, "Think Twice", "{U}", true)]
     [InlineData("Stormcatch Mentor", true, "Grizzly Bears", "{G}", false)]
     [InlineData("Stormcatch Mentor", false, "Divination", "{U}{C}", false)]
     public async Task ACostReducer_TakesGenericManaOffItsControllersNamedSpellsOnly(
@@ -563,6 +574,36 @@ public sealed class ReplacedPermanentsInAGameTests
         game.AddMana(game.Alice, floating);
 
         (await game.CastAsync(game.Alice, game.Place(game.Alice, spell, ZoneType.Hand))).Should().Be(cast);
+    }
+
+    [Fact]
+    public async Task GoblinWarchiefOffTheBattlefield_ReducesNothing()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Goblin Warchief", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{R}");
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Goblin Piker", ZoneType.Hand)))
+            .Should().BeFalse("its ability works from the battlefield only (CR 113.6)");
+    }
+
+    [Fact]
+    public async Task SteelLeafChampion_ABlockerPumpedPastPowerTwoMayBlockIt()
+    {
+        using var game = new TestGame();
+        var champion = (Permanent)game.Place(game.Alice, "Steel Leaf Champion");
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var block = new BlockPlan([new BlockerDeclaration(bears, champion)]);
+        BlockingRestrictionInAGameTests.Request(game, game.Bob, champion).Check(block).Should().NotBeNull();
+
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Bob, "{G}");
+        (await game.CastAsync(game.Bob, game.Place(game.Bob, "Giant Growth", ZoneType.Hand), bears)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        BlockingRestrictionInAGameTests.Request(game, game.Bob, champion).Check(block)
+            .Should().BeNull("power is read as blockers are declared (CR 509.1b)");
     }
 
     [Fact]
@@ -680,7 +721,7 @@ public sealed class ReplacedPermanentsInAGameTests
     {
         using var game = new TestGame();
         var idol = (Permanent)game.Place(game.Alice, "Guardian Idol");
-        game.SetTurn(game.Alice);
+        game.SetTurn(game.Bob);
         game.AddMana(game.Alice, "2");
         (await game.ActivateAsync(game.Alice,
             idol.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility))).Should().BeTrue();
@@ -691,7 +732,7 @@ public sealed class ReplacedPermanentsInAGameTests
         now.Subtypes.Should().Contain(CardSubtype.Golem);
         (idol.GetEffectivePower(), idol.GetEffectiveToughness()).Should().Be((2, 2));
 
-        await game.PlayOnAsync(game.Alice, 1, 1);
+        await game.PlayOnAsync(game.Bob, 1, 1);
 
         game.Services.Effects.Compute(idol).Types.Should().NotContain(CardType.Creature, "CR 514.2");
     }
