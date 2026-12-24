@@ -815,7 +815,8 @@ internal static partial class TriggeredLineGames
     private static async Task OwnCast(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
     {
         // CR 601.2i: one spell of the kind the words name, from the fixtures of the product's cast games.
-        var (spell, _) = CastSpells.Of(words.Trigger);
+        // CR 707.10: a card's line is played by its cast; the product's games play the copy of "cast or copy".
+        var (spell, _) = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal));
         const StepStateType step = StepStateType.PreCombatMain;
         game.SetTurn(you, step);
         var card = CastSpells.Hold(game, you, spell!);
@@ -1113,7 +1114,10 @@ internal static partial class TriggeredLineGames
                 var grown = permanent.Name == "Sturmgeist" && permanent.Controller == you ? words.Draws * firings
                     : permanent.Name != "Geist-Honored Monk" ? 0 : after.Keys.Count(p =>
                     !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && p.IsEffectivelyCreature());
-                after[permanent].Should().Be(was with { Power = was.Power + grown, Toughness = was.Toughness + grown }, label);
+                // CR 613.4c. Storm-Kiln Artist gets +1/+0 for each artifact you control, the Treasures it makes among them.
+                var artifacts = permanent.Name != "Storm-Kiln Artist" ? 0 : after.Keys.Count(p =>
+                    !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && CurrentTypes.HasType(p, CardType.Artifact));
+                after[permanent].Should().Be(was with { Power = was.Power + grown + artifacts, Toughness = was.Toughness + grown }, label);
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;

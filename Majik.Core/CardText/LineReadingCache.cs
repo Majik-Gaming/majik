@@ -21,6 +21,13 @@ internal static class LineReadingCache
         internal Dictionary<CardEntity, PrintedLines.Source> Lines { get; } = [];
         internal Dictionary<(CardEntity Card, string Line), string> Marked { get; } = [];
 
+        /// <summary>What a reader read of a phrase in a session with no target yet (<see cref="Grammar.Session.Once"/>).</summary>
+        internal Dictionary<(Grammar, object Reader, NodeKind, Phrase), (object? Node, Targeting.TargetSpec[] Declared)> Read { get; } = [];
+
+        /// <summary>The one card a citation's words stand for, so a line read back on it is read once
+        /// (<see cref="Families.TriggeredLineFamily.Host"/>).</summary>
+        internal Dictionary<string, CardEntity> Hosts { get; } = new(StringComparer.Ordinal);
+
         public void Dispose() => _current = outer;
     }
 }
