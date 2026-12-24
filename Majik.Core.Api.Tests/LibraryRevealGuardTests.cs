@@ -26,7 +26,7 @@ public sealed partial class LibraryRevealGuardTests
         ["Plains", "Goblin Piker", "Bonesplitter", "Pacifism", "Sol Ring", "Elvish Mystic", "Craw Wurm", "Ulamog's Crusher",
          "Isamaru, Hound of Konda", "Lightning Bolt", "Divination", "Forest", "Island", "Swamp", "Mountain", "Grizzly Bears",
          "Ornithopter", "Shivan Dragon", "The Underworld Cookbook", "Mind Stone", "Suntail Hawk", "Forest", "Plains",
-         "Island", "Swamp", "Mountain", "Raging Goblin", "Llanowar Elves", "Nimble Hobbit", "Seat of the Synod"];
+         "Island", "Swamp", "Mountain", "Raging Goblin", "Llanowar Elves", "Nimble Hobbit", "Seat of the Synod", "Bog Initiate"];
 
     // Playable cards no scripted game makes reveal, each proved by a game of its own.
     private static readonly Dictionary<string, string> ProvedElsewhere = new(StringComparer.Ordinal)
