@@ -30,6 +30,9 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
 
     private static readonly ConditionalWeakTable<TestGame, Words> Asked = [];
 
+    // Every card put into a graveyard here: what is not chosen stays there.
+    private static readonly ConditionalWeakTable<TestGame, List<Card>> Stocked = [];
+
     [GeneratedRegex(@"^(?<may>you may )?(?:return|put) (?<subject>(?:another |up to (?:one|two) )?target .*?cards?(?: with mana value \d+ or less)?) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on top of your library)$")]
     private static partial Regex Returns();
 
@@ -46,16 +49,18 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         // Yours several times over: a line watching many departures takes a card for each.
+        var stocked = Stocked.GetOrCreateValue(game);
         foreach (var player in game.Players)
             for (var copy = player == you ? 0 : 23; copy < 24; copy++)
                 foreach (var name in Stock)
-                    game.Place(player, name, ZoneType.Graveyard);
+                    stocked.Add((Card)game.Place(player, name, ZoneType.Graveyard));
         var match = Returns().Match(words.OwnWords!);
         var subject = match.Groups["subject"].Value;
         var picks = subject.StartsWith("up to two ", StringComparison.Ordinal) ? 2 : 1;
         var to = match.Groups["to"].Value;
         Asked.GetOrCreateValue(game).Value = (to == "to your hand" ? ZoneType.Hand
-            : to == "on top of your library" ? ZoneType.Library : ZoneType.Battlefield, picks);
+            : to == "on top of your library" ? ZoneType.Library : ZoneType.Battlefield, picks,
+            to.EndsWith(" tapped", StringComparison.Ordinal));
         var chosen = Choices.GetOrCreateValue(game);
         game.Script(you).OtherTargets = request =>
         {
@@ -75,30 +80,39 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         };
     }
 
-    // What moved is read from the seats, so a firing is judged alone; which cards they were is read from the choices.
+    // The cards these firings chose, and no other, went where the words say. The cards are named, not counted: an Aura whose
+    // creature died joins the graveyard while the ability resolves (CR 704.5m) and a token that died leaves it (CR 704.5d).
     internal override void Check(TestGame game, Player you, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings)
     {
-        var (to, picks) = Asked.GetOrCreateValue(game).Value;
+        var (to, picks, tapped) = Asked.GetOrCreateValue(game).Value;
         var chosen = Choices.GetOrCreateValue(game);
-        var moved = firings * picks;
-        Assert.True(chosen.Count(card => card.Zone != ZoneType.Graveyard) >= moved, $"{firings} firings chose {chosen.Count} cards");
+        var moved = chosen.TakeLast(firings * picks).ToArray();
+        Assert.Equal(firings * picks, moved.Length);
+        Assert.All(moved, card => Assert.Equal((to, you), (card.Zone, card.Owner)));
+        if (to == ZoneType.Library)
+            Assert.Equal(moved.ToHashSet(), you.Zones.Library.GetCards().Cast<Card>().Take(moved.Length).ToHashSet());
+        if (to == ZoneType.Battlefield)
+            Assert.All(moved.Cast<Permanent>(), card => Assert.Equal((you, tapped), (card.Controller, card.IsTapped)));
+        Assert.Empty(Stocked.GetOrCreateValue(game).Except(chosen).Where(card => card.Zone != ZoneType.Graveyard));
+        Assert.All(chosen.SkipLast(moved.Length), card => Assert.Equal(to, card.Zone));
+
         var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < was.Seats.Count; seat++)
         {
-            var here = seat == mine ? moved : 0;
-            // No count of the graveyard: an Aura can join it while the ability resolves (CR 704.5m), and a token that
-            // died leaves it by itself (CR 704.5d). The chosen cards are read above.
-            Assert.Equal(was[seat].Hand.Count + (to == ZoneType.Hand ? here : 0), now[seat].Hand.Count);
-            Assert.Equal(was[seat].Library + (to == ZoneType.Library ? here : 0), now[seat].Library);
-            // An Aura whose creature died leaves as the ability resolves, so only a return to it is counted there.
-            if (to == ZoneType.Battlefield) Assert.Equal(was[seat].Battlefield.Count + here, now[seat].Battlefield.Count);
-            Assert.Equal(was[seat].Life, now[seat].Life);
+            string[] Here(ZoneType zone) => seat == mine && to == zone ? [.. moved.Select(card => card.Name)] : [];
+            Assert.Equal(was[seat].Hand.Concat(Here(ZoneType.Hand)).Order(), now[seat].Hand.Order());
+            Assert.Equal(was[seat].Library + Here(ZoneType.Library).Length, now[seat].Library);
+            // Nothing else enters. What was there is compared permanent by permanent by the games.
+            var entered = now[seat].Battlefield.ToList();
+            foreach (var name in was[seat].Battlefield) entered.Remove(name);
+            Assert.Equal(Here(ZoneType.Battlefield).Order(), entered.Order());
+            Assert.Equal((was[seat].Life, was[seat].Exile), (now[seat].Life, now[seat].Exile));
         }
     }
 
     private sealed class Words
     {
-        public (ZoneType To, int Picks) Value { get; set; }
+        public (ZoneType To, int Picks, bool Tapped) Value { get; set; }
     }
 }
