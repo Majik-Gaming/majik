@@ -17,17 +17,22 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// <summary>
 /// Every printed line of every card whose hand-written factory <c>replace-factories</c> replaced, played on the card
 /// itself at two and at four seats (CR 806). The games are those of the family that reads the line, so what each must
-/// show comes from the printed line. The cards are the rows of <c>replaced-factory-cards.txt</c>, which the command
-/// writes: nothing here names one.
+/// show comes from the printed line. The cards are the rows of <c>replaced-factory-cards.txt</c> and of every file in
+/// <c>replaced-factory-cards/</c>, which the command writes: nothing here names one.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
 {
     private const string List = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt";
+    private const string Folder = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards";
 
-    private static readonly Lazy<IReadOnlyList<string>> Cards = new(() =>
-        [.. Ratchet.Rows(Ratchet.Working.Read(List) ?? throw new FileNotFoundException(List)).Select(row => row[0])]);
+    private static readonly Lazy<IReadOnlyList<string>> Cards = new(() => Listed(Ratchet.Working));
+
+    private static IReadOnlyList<string> Listed(Ratchet.ITree tree) =>
+        [.. tree.Files(Folder).Prepend(List)
+            .SelectMany(path => Ratchet.Rows(tree.Read(path) ?? throw new FileNotFoundException(path)))
+            .Select(row => row[0])];
 
     public static TheoryData<string, int> FamiliesAndSeats()
     {
@@ -108,6 +113,18 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
                 .Where(line => line.Line > 0 && !FamilyRegistry.LineFamilies.Any(f => f.LinesOf(card).Any(found => found.Line == line.Line)))
                 .Select(line => $"{card}, line {line.Line}"))
             .Should().BeEmpty("each printed line is played by the family that reads it");
+    }
+
+    /// <summary>Nothing else records which cards were replaced, so a row lost from a list would end that card's games
+    /// unseen. A card main lists leaves only with its definition.</summary>
+    [Fact]
+    public void NoCardMainLists_LeavesWhileItIsBuiltFromADefinition()
+    {
+        Ratchet.Working.Files(Folder).Where(path => !Ratchet.Rows(Ratchet.Working.Read(path)).Any())
+            .Should().BeEmpty("a file of the folder names the cards of a run");
+        if (Ratchet.Base is not { } main) return;
+        Listed(main).Except(Cards.Value).Where(card => NamedCardFactory.DeclaredDefinitionOf(card) is not null)
+            .Should().BeEmpty("a replaced card stays listed, so that it stays played");
     }
 
     [Theory]

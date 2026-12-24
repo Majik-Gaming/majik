@@ -1,0 +1,4 @@
+card	line	proved by	text
+Necroduality	hash	17d8995d0c5d691e	
+Necroduality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Necroduality	1	family:triggered(watched-event;Whenever a nontoken Zombie you control enters^ create a token that's a copy of that creature.)	Whenever a nontoken Zombie you control enters, create a token that's a copy of that creature.

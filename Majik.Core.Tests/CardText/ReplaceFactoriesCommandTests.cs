@@ -142,14 +142,20 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
     }
 
     [Fact]
-    public void Apply_AddsTheCardsToTheListOfReplacedCards_InNameOrder()
+    public void Apply_AddsTheCardsInAListOfTheirOwn_InNameOrder_AndLeavesTheSharedListAlone()
     {
-        var card = FactoryWithData("Balduvian Bears", "BalduvianBearsFactory");
-        var list = Source(ReplaceFactoriesCommand.Replaced, "Ainok Tracker\nZodiac Monkey\n");
+        var cards = new[]
+        {
+            Fixture("Grizzled Outrider", "GrizzledOutriderFactory"),
+            FactoryWithData("Balduvian Bears", "BalduvianBearsFactory"),
+        };
+        var shared = Source(ReplaceFactoriesCommand.Replaced, "Ainok Tracker\nZodiac Monkey\n");
 
-        ReplaceFactoriesCommand.Apply(_root, Assess([card], claims: []));
+        ReplaceFactoriesCommand.Apply(_root, Assess(cards, claims: []));
 
-        File.ReadAllText(list).Should().Be("Ainok Tracker\nBalduvian Bears\nZodiac Monkey\n");
+        File.ReadAllText(shared).Should().Be("Ainok Tracker\nZodiac Monkey\n");
+        File.ReadAllText(Path.Combine(_root, ReplaceFactoriesCommand.ReplacedFolder, "balduvian-bears.txt"))
+            .Should().Be("Balduvian Bears\nGrizzled Outrider\n");
     }
 
     [Fact]

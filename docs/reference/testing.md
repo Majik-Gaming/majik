@@ -186,6 +186,21 @@ The build sweep compares the full ability list in order, with intrinsic land man
 
 A `DepartureCase.LineRule` contributes the firings of each matching printed line. Match the line independently of the engine family reader and runtime. The resolver adds contributions in printed order. Duplicate names, two rules on one line, and mixing a named case and a rule on one face fail with the origins. The factory inventory is independent of the cases. A firing or printed self-departure with no declaration fails the sweep. `Cases/EarlierDepartures.cs` holds the migrated names.
 
+## A file for each slice
+
+Slices that append to one shared list or edit one shared reader put each other in conflict on every merge. Add yours in
+a file of its own (project item 355260242):
+
+| You add | Your file | Found by |
+| --- | --- | --- |
+| A new effect's words in the whole-card games of a triggered line | `Majik.Core.Api.Tests/Families/TriggeredEffects/<Name>EffectGame.cs`, a `TriggeredEffectGame` that reads the words and checks what they did (copy `SampleEffectGame`, and give `Example` a printed line: a test fails when the games read it some other way). Do not add a property, a regex and a clause to `TriggeredWords`; widening a wording it already reads is still an edit there | reflection; two that read the same words are refused |
+| An instruction or an event of the triggered product | `Majik.Core.Api.Tests/Families/TriggeredRows/<Name>Game.cs` | reflection |
+| Replaced hand-written cards | `Majik.Core.Api.Tests/Definitions/replaced-factory-cards/<first card>.txt`, written by `replace-factories --apply`. Do not append to `replaced-factory-cards.txt` | every file of the folder |
+| A record example, a frame case | [your own file](#test-rules) | reflection |
+| A covering-tests row | `tools/covering-tests/<your branch>.tsv` | every file of the folder |
+
+The lists of `PartialTemplateBinds` have no checked-in counts: remove a spell's line and nothing else. An entry is a verbatim string (`@"Name"`) on its own line.
+
 ## Bot games over the card pool
 
 `Majik.Bot.Tests/BotPlay/` generates legal singleton decks from the playable cards only (the engine's admission check) from a cycle seed, so that every playable card is in at least one deck: Commander decks played at four seats, and 60-card decks played at two, which also hold the cards Commander bans. Each deck plays 8 games with the client's bot (`BotSeat.Create`). No shared deck list is used.
