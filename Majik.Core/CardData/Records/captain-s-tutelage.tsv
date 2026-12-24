@@ -1,7 +1,0 @@
-card	line	proved by	text
-Captain's Tutelage	hash	217d4927d00fdf44	
-Captain's Tutelage	0	-	{1}{R} Enchantment — Aura
-Captain's Tutelage	1	family:flash(this)	Flash
-Captain's Tutelage	2	-	Enchant creature
-Captain's Tutelage	3	family:triggered(enters;When ~ enters^ enchanted creature gains first strike until end of turn.)	When this Aura enters, enchanted creature gains first strike until end of turn.
-Captain's Tutelage	4	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.

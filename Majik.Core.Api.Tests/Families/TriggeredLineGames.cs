@@ -494,7 +494,7 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bartifact\b(?! creature)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\benchantment\b(?! creature)")) ok &= p.HasType(CardType.Enchantment);
         if (Take(@"\benchanted creature or enchantment creature\b")) ok &= p.HasType(CardType.Creature) && p.HasType(CardType.Enchantment);
-        if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature);
+        if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature) || p.GetEffectiveSubtypes().Contains(CardSubtype.Vehicle);
         if (Regex.Match(rest, @"\bthat's an? (\w+) or an? (\w+)\b") is { Success: true } either)
         {
             ok &= p.GetEffectiveSubtypes().Contains(Subtype(either.Groups[1].Value))
@@ -696,7 +696,7 @@ internal static partial class TriggeredLineGames
             return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : source));
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
-        if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
+        if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
         // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
         IReadOnlyCollection<Permanent> named =
             words.ChangesAPlayer && !words.Destroys ? []
