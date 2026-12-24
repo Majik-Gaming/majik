@@ -77,14 +77,14 @@ public class SpuriousCastPromptTests
     public void RealTargetedInstant_StillBindsWithTargets_NoRegression()
     {
         // Guard: the permanent skip must NOT break a legitimately-targeted
-        // instant. Lightning Bolt's printed text IS its resolution effect.
+        // instant. Abrupt Decay's printed text IS its resolution effect.
         var alice = new Player("Alice", 20);
 
-        var def = ProdResolve("Lightning Bolt", alice);
+        var def = ProdResolve("Abrupt Decay", alice);
 
         def.Should().NotBeNull("an instant's oracle text is its resolution effect");
         def!.TargetRequests.Should().ContainSingle(
-            "Lightning Bolt deals 3 damage to any target");
+            "Abrupt Decay destroys one target");
     }
 
     // -----------------------------------------------------------------------

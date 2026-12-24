@@ -47,7 +47,8 @@ public abstract partial record EffectDef
 
         /// <summary>Whether having the keyword is good for the permanent that gets it.</summary>
         internal static bool IsGood(string name) =>
-            IsCombatKeyword(name) || name is "Fear" or "Intimidate" or "Indestructible" or "Hexproof" or "Melee";
+            IsCombatKeyword(name) || name is "Fear" or "Intimidate" or "Indestructible" or "Hexproof" or "Melee"
+                or "Infect" or "Wither";
 
         // Helps only when every keyword of the list does.
         public override RecipientChange? DescribeRecipientChange() =>

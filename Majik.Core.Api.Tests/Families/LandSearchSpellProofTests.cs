@@ -12,6 +12,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -43,6 +44,9 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     private static LandSearchSpellFamily Family => FamilyRegistry.Reader<LandSearchSpellFamily>();
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new LandSearchSpellProofTests(new NoOutput())
+        .EveryClaimSearchesAsItResolves(name));
 
     [Theory]
     [MemberData(nameof(Cards))]

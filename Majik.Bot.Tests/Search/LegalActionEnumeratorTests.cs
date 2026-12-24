@@ -121,8 +121,7 @@ public class LegalActionEnumeratorTests
             stack: s.Stack, landPlayAvailable: false);
 
         s.AddLandToBattlefield(s.Self, "Mountain1");
-        var bolt = new Instant("Lightning Bolt", manaCost: "{R}");
-        s.AddCardToHand(s.Self, bolt);
+        var bolt = (Instant)s.Game.Place(s.Self, "Lightning Bolt", Majik.Core.Zones.ZoneType.Hand);
 
         var actions = LegalActionEnumerator.ForPriority(oppCtx, s.Self);
 

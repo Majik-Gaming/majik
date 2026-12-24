@@ -27,9 +27,7 @@ public class LegalActionEnumeratorExileCastTests
         var s = new BotTestScenario();
 
         // Exiled, with a cast grant at {R}.
-        var temper = new Instant("Lightning Bolt", "R");
-        temper.ChangeOwner(s.Self);
-        s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
+        var temper = (Instant)s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Exile);
         temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         // One land pays {R}.
@@ -50,9 +48,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Lightning Bolt", "R");
-        temper.ChangeOwner(s.Self);
-        s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
+        var temper = (Instant)s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Exile);
         // Deliberately NO grant.
 
         s.AddLandToBattlefield(s.Self, "Mountain");
@@ -70,9 +66,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Lightning Bolt", "R");
-        temper.ChangeOwner(s.Self);
-        s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
+        var temper = (Instant)s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Exile);
         // Grant is for the opponent, not self.
         temper.GrantRuntimeExileCast(s.Opponent, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
@@ -91,9 +85,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Lightning Bolt", "R");
-        temper.ChangeOwner(s.Self);
-        s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
+        var temper = (Instant)s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Exile);
         temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         // No land, so {R} cannot be paid.
