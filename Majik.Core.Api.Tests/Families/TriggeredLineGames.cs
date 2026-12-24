@@ -1114,9 +1114,9 @@ internal static partial class TriggeredLineGames
                 var grown = permanent.Name == "Sturmgeist" && permanent.Controller == you ? words.Draws * firings
                     : permanent.Name != "Geist-Honored Monk" ? 0 : after.Keys.Count(p =>
                     !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && p.IsEffectivelyCreature());
-                // CR 613.4c. Storm-Kiln Artist gets +1/+0 for each artifact you control, the Treasure it makes among them.
+                // CR 613.4c. Storm-Kiln Artist gets +1/+0 for each artifact you control, the Treasures it makes among them.
                 var artifacts = permanent.Name != "Storm-Kiln Artist" ? 0 : after.Keys.Count(p =>
-                    !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && p.IsToken && p.Name == "Treasure");
+                    !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && CurrentTypes.HasType(p, CardType.Artifact));
                 after[permanent].Should().Be(was with { Power = was.Power + grown + artifacts, Toughness = was.Toughness + grown }, label);
                 continue;
             }

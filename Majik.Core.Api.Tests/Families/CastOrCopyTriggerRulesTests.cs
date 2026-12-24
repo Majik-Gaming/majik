@@ -1,6 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -90,7 +91,7 @@ public sealed class CastOrCopyTriggerRulesTests
         await CastThenTwincast(game);
 
         var now = game.Services.Effects.Compute(source);
-        var treasures = game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure");
+        var treasures = game.Alice.Zones.Battlefield.GetCards().Count(card => card.HasSubtype(CardSubtype.Treasure));
         switch (name)
         {
             case "Archmage Emeritus":
