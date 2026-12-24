@@ -427,8 +427,8 @@ public sealed class PredefinedTokenCardsInAGameTests
         (crab!.Power, crab.Toughness).Should().Be((0, 3));
         crab.Colors.Should().Equal("Blue");
         crab.Types.Should().Equal("Creature");
-        crab.Subtypes.Should().Equal("Crab Token");
-        Tokens(t.Alice, "Crab").Should().Be(1);
+        crab.Subtypes.Should().Equal("Crab");
+        Tokens(t.Alice, "Crab Token").Should().Be(1);
         Tokens(t.Alice, "Clue Token").Should().Be(1);
     }
 

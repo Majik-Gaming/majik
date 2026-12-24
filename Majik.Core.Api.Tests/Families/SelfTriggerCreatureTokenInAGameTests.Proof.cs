@@ -46,17 +46,12 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     public Task EveryCitedCardMakesItsTokens() =>
         new TriggeredLineProof().Sweep(Partition, Variant.Plain, TriggeredLineProofTests.Plays, output);
 
-    // A card listed as not holding yet leaves the list when its game passes.
+    // A card of this partition listed as not holding would need its own stale-row check here again.
     [Fact]
-    public async Task EveryCardListedAsNotHoldingStillFails()
-    {
-        var family = new TriggeredLineFamily();
-        var held = family.All().Where(line => line.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal)
-            && TriggeredLineProofTests.NotYet.ContainsKey(line.Card)).Select(line => line.Card).ToArray();
-        Assert.Equal(3, held.Length);
-        foreach (var card in held)
-            await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => TriggeredLineProofTests.Plays(card, Variant.Plain));
-    }
+    public void NoCardOfThisPartitionIsListedAsNotHolding() =>
+        Assert.DoesNotContain(new TriggeredLineFamily().All(), line =>
+            line.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal)
+            && TriggeredLineProofTests.NotYet.ContainsKey(line.Card));
 
     private static LineReading Line(string card) =>
         Assert.Single(new TriggeredLineFamily().LinesOf(card),
@@ -217,7 +212,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             var color = Regex.Match(text, " (white|blue|black|red|green|colorless) ").Groups[1].Value;
             yield return Once(" " + color + " ", color == "red" ? " white " : " red ");
             var subtype = SubtypeNames.Printed(expected.Subtypes[^1]);
-            yield return Once(subtype + " ", (subtype == "Goblin Token" ? "Bird Token" : "Goblin Token") + " ");
+            yield return Once(subtype + " ", (subtype == "Goblin" ? "Bird" : "Goblin") + " ");
             yield return expected.Keywords.Length > 0
                 ? Once(" with " + Regex.Match(text, " with ([a-z, ]+)\\.").Groups[1].Value, "")
                 : Once("creature token" + (expected.Count > 1 ? "s" : ""),

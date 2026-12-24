@@ -109,7 +109,7 @@ public class GoldveinHydraFactoryTests
         card.SetZone(ZoneType.Graveyard);
 
         var dies = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure Token")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure")));
         foreach (var e in dies.Effects) e.Execute();
 
         var treasures = _alice.Zones.Battlefield.GetCards()
@@ -137,7 +137,7 @@ public class GoldveinHydraFactoryTests
         card.SetZone(ZoneType.Graveyard);
 
         var dies = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure Token")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure")));
         foreach (var e in dies.Effects) e.Execute();
 
         _alice.Zones.Battlefield.GetCards()

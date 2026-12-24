@@ -174,7 +174,7 @@ public class HangarbackWalkerFactoryTests
 
         // Resolve the dies trigger.
         var dies = h.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter Token")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter")));
         foreach (var e in dies.Effects) e.Execute();
 
         var thopters = _alice.Zones.Battlefield.GetCards()
@@ -206,7 +206,7 @@ public class HangarbackWalkerFactoryTests
         h.SetZone(ZoneType.Graveyard);
 
         var dies = h.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter Token")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter")));
         foreach (var e in dies.Effects) e.Execute();
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()

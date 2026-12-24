@@ -126,6 +126,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
+    // CR 111.4, 111.10: of the predefined tokens these lines make, only the Walker states a name.
+    private static string Named(string token) => token == "Walker" ? token : token + " Token";
+
     [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
     private static partial Regex Makes();
 
@@ -150,7 +153,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             if (lower == "investigate") { words = words with { Made = ("Clue Token", 1, false) }; continue; }
             if (Makes().Match(lower) is { Success: true } made)
             {
-                words = words with { Made = (made.Groups["name"].Value + " Token", made.Groups["n"].Value == "a" ? 1 : 2,
+                words = words with { Made = (Named(made.Groups["name"].Value), made.Groups["n"].Value == "a" ? 1 : 2,
                     made.Groups["tapped"].Success) };
                 continue;
             }
@@ -320,7 +323,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (effect == "investigate")
             return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false) };
         if (Makes().Match(effect) is { Success: true } made)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (made.Groups["name"].Value + " Token",
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (Named(made.Groups["name"].Value),
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
