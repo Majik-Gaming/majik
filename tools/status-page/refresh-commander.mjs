@@ -248,7 +248,7 @@ export function refresh({ args, env = process.env, run = runner, now: fixedNow, 
       if (!options.noPr) fs.rmSync(wanted, { force: true });
       // What arrived during a recorded result's run is an ordinary refresh.
       const turn = first ? options : { ...options, force: false, acceptance: undefined };
-      measureAndPublish({ options: turn, fixtures, stateDir, log, run, now, repoRoot, report });
+      measureAndPublish({ options: turn, fixtures, env, stateDir, log, run, now, repoRoot, report });
     } catch (error) {
       code = failed(error);
       if (!options.noPr) health(stateDir, now, { failed: true, create: options.afterMerge });
@@ -259,7 +259,7 @@ export function refresh({ args, env = process.env, run = runner, now: fixedNow, 
   }
 }
 
-function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoot, report }) {
+function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, repoRoot, report }) {
   const must = (what, command, args, { ok = [0], ...more } = {}) => {
     const result = run(command, args, more);
     if (!ok.includes(result.status)) {

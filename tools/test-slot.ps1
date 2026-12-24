@@ -83,7 +83,7 @@ $env:MAJIK_TEST_SLOT_LOG_DIR overrides the folder; without it, a private
 MAJIK_TEST_SLOT_DIR keeps the record in a folder beside it ("<dir>-times").
 
 "dotnet build" (and publish, pack, msbuild) takes a build slot by itself, a
-third class (default 2; -Slots, else $env:MAJIK_TEST_SLOTS_BUILD), so
+third class (default 3; -Slots, else $env:MAJIK_TEST_SLOTS_BUILD), so
 builds queue behind each other and never behind tests:
 
   tools/test-slot.sh -- dotnet build Majik.Core.Tests
@@ -1025,7 +1025,7 @@ if ($build) { $light = $false }
 
 if ($build) {
     if (-not $slots) { $slots = $env:MAJIK_TEST_SLOTS_BUILD }
-    if (-not $slots) { $slots = '2' }
+    if (-not $slots) { $slots = '3' }
     if ($slots -notmatch '^[1-9][0-9]{0,2}$') { Stop-Usage "the build slot count must be a number from 1 to 999, not '$slots'" 2 }
 } elseif ($light) {
     if (-not $slots) { $slots = $env:MAJIK_TEST_SLOTS_LIGHT }
