@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Sdk;
 
@@ -42,4 +43,41 @@ public sealed class ExceptionInventoryTests : IDisposable
     [Fact]
     public void AGuardThatLostItsClass_Fails() =>
         FluentActions.Invoking(() => Check(["A\tkept"], atLeast: 2)).Should().Throw<XunitException>();
+
+    private void CheckListed(string[] measured, params string[] listed) =>
+        ExceptionInventory.ShouldList(_path, "# card\tverdict", "kept", measured, atLeast: 100, update: false,
+            "the file is current", new CardFilter(listed));
+
+    [Fact]
+    public void Filtered_OnlyTheListedCardsRowsAreCompared_AndTheFloorIsNotApplied()
+    {
+        File.WriteAllLines(_path, ["# card\tverdict", "B\tdiffers", "Z\tlost"]);
+        CheckListed(["A\tkept", "B\tdiffers"], "A", "B");
+    }
+
+    [Theory]
+    [InlineData("A\tdiffers", "B\tdiffers")] // a listed card became unusual and has no row
+    [InlineData("A\tkept", "B\tkept")] // a listed card with a row became usual
+    public void Filtered_AListedCardsWrongRow_Fails(string a, string b)
+    {
+        File.WriteAllLines(_path, ["# card\tverdict", "B\tdiffers"]);
+        FluentActions.Invoking(() => CheckListed([a, b], "A", "B")).Should().Throw<XunitException>();
+    }
+
+    [Fact]
+    public void Filtered_ARowOfAListedCardThatIsNoLongerMeasured_Fails()
+    {
+        File.WriteAllLines(_path, ["# card\tverdict", "B\tdiffers"]);
+        FluentActions.Invoking(() => CheckListed([], "B")).Should().Throw<XunitException>();
+    }
+
+    [Fact]
+    public void Filtered_AnUpdateIsRefused_AndTheFileIsNotWritten()
+    {
+        File.WriteAllLines(_path, ["# card\tverdict", "Z\tlost"]);
+        FluentActions.Invoking(() => ExceptionInventory.ShouldList(_path, "# card\tverdict", "kept", ["A\tkept"],
+                atLeast: 1, update: true, "the file is current", new CardFilter(["A"])))
+            .Should().Throw<InvalidOperationException>();
+        File.ReadAllLines(_path).Should().Equal("# card\tverdict", "Z\tlost");
+    }
 }

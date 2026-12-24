@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.TestSupport;
 using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.NodePilot;
@@ -12,6 +13,9 @@ internal static class ScenarioSweep
         Func<string, Variant, Task>? playWithoutLine = null)
     {
         cards.Should().NotBeEmpty($"{label} has a card to play: a sweep of none proves nothing");
+        var every = cards;
+        cards = CardFilter.Current.OfOrFirst(every, card => card);
+        if (CardFilter.Current.IsActive) output.WriteLine($"{label} {variant}: filtered to {cards.Count} of {every.Count} cards");
         var games = Table.CountGames();
         var failed = new List<string>();
         foreach (var card in cards)
@@ -29,7 +33,7 @@ internal static class ScenarioSweep
         failed.Should().BeEmpty();
         if (playWithoutLine is not null)
         {
-            var exemplar = cards[0];
+            var exemplar = every[0];
             var failedWithoutLine = await Families.FamilyAudit.AssertionFails(() => playWithoutLine(exemplar, variant));
             Xunit.Assert.True(failedWithoutLine,
                 $"{label} {variant}: the game assertion for {exemplar} still passes without the printed line.");

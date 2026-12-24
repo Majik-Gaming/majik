@@ -7,6 +7,9 @@
   covering-tests.py --move-rows [<commit>] [--name <name>]
                                move the rows a branch added to tools/covering-tests.tsv
                                into tools/covering-tests/<name>.tsv (name: the branch)
+  covering-tests.py --card-guards [<base>]
+                               run the per-card guards over only the cards the diff
+                               against <base> changes (tools/card-guards.sh)
   covering-tests.py --self-test
 
 Run it through tools/covering-tests.sh. The routing is data: rows that map changed
@@ -21,11 +24,14 @@ quotes around characters from [A-Za-z0-9_.~|].
 A green selection never certifies a head: CI runs the full suite.
 """
 import collections
+import gzip
+import json
 import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = "tools/covering-tests.tsv"
@@ -47,7 +53,22 @@ DIFF_LIMIT = 240.0
 COLUMNS = ("path", "project", "kind", "target", "seconds", "evidence")
 KINDS = ("class", "namespace", "touched")
 ALWAYS = "@always"
+# A row of the card run (tools/card-guards.sh): a per-card guard, its seconds measured filtered.
+CARDS = "@cards"
+CARDS_TOTAL_LIMIT = 180.0
+# What a card is made of: a changed file here changes the cards it names.
+RECORDS_PATH = re.compile(r"Majik\.Core/CardData/Records/[^/]+\.tsv")
+DEFINED_PATH = re.compile(r"Majik\.Core/CardData/Defined/(?:[^/]+/)*[^/]+\.cs")
+JSON_PATH = re.compile(r"Majik\.Core/CardData/Cards/[^/]+\.json")
+FACTORY_PATH = re.compile(r"Majik\.Core/CardData/Factories/(?:[^/]+/)*[^/]+\.cs")
+CARD_NAME_RE = re.compile(r'(?:\bconst\s+string\s+CardName\s*=\s*|\[CardName\(\s*)"((?:[^"\\\n]|\\.)*)"')
+POOL = "Majik.Core/CardData/Embedded/modern-cards.json.gz"
+CARDS_VARIABLE = "MAJIK_GUARD_CARDS"
+CARDS_COMMAND = "tools/card-guards.sh"
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
+# [CardName(Ident)] names the card of a const of the same file.
+NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
+CONST_RE = re.compile(rf'\bconst\s+string\s+({IDENT})\s*=\s*"((?:[^"\\\n]|\\.)*)"')
 TARGET_RE = re.compile(rf"^{IDENT}(?:\.{IDENT})*$")
 PROJECT_RE = re.compile(r"^Majik\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$")
 PATH_RE = re.compile(r"^[A-Za-z0-9._@+*?/-]+$")
@@ -127,7 +148,7 @@ def parse_table(text, projects, source=TABLE):
             continue
         path, project, kind, target, seconds, evidence = cells
         bad = []
-        if path != ALWAYS:
+        if path not in (ALWAYS, CARDS):
             if not PATH_RE.fullmatch(path) or path.startswith(("/", "@")) or "//" in path or path.endswith("/") \
                     or any(seg in (".", "..") for seg in path.split("/")):
                 bad.append(f"path '{show(path)}' is not @always or a safe repo-relative glob")
@@ -149,6 +170,8 @@ def parse_table(text, projects, source=TABLE):
             bad.append(f"seconds '{show(seconds)}' is not a number or '-'")
         if path == ALWAYS and (kind != "class" or seconds == "-"):
             bad.append("an @always row is a class with its recorded seconds")
+        if path == CARDS and (kind not in ("class", "namespace") or seconds == "-"):
+            bad.append("an @cards row is a class or namespace with its recorded filtered seconds")
         if not evidence.strip():
             bad.append("empty evidence (a pull request and why, or 'source/inventory')")
         key = (path, project, kind, target)
@@ -232,6 +255,14 @@ def always_budget_errors(rows):
     if total >= ALWAYS_TOTAL_LIMIT:
         errors.append(f"the @always rows of {TABLE} and {ROWS_DIR}/ record {total:.1f} s; the budget is under {ALWAYS_TOTAL_LIMIT:.0f} s (#6171)")
     return errors
+
+
+def card_budget_errors(rows):
+    """Why the @cards rows break the bound of the card run."""
+    total = sum(r.seconds or 0.0 for r in rows if r.path == CARDS)
+    if total > CARDS_TOTAL_LIMIT:
+        return [f"the @cards rows record {total:.1f} s of filtered test time; the card run stays within {CARDS_TOTAL_LIMIT:.0f} s"]
+    return []
 
 
 def test_projects(root):
@@ -366,7 +397,7 @@ def select(paths, rows):
     """
     picks = collections.defaultdict(lambda: collections.defaultdict(list))
     touched, unmatched = [], []
-    compiled = [(row, glob_regex(row.path)) for row in rows if row.path != ALWAYS]
+    compiled = [(row, glob_regex(row.path)) for row in rows if row.path not in (ALWAYS, CARDS)]
     if paths:
         for row in rows:
             if row.path == ALWAYS:
@@ -451,7 +482,7 @@ def estimate(selection, rows):
     selected targets have none."""
     recorded = {}
     for row in rows:
-        if row.seconds is not None:
+        if row.seconds is not None and row.path != CARDS:
             recorded[(row.project, row.kind, row.target)] = row.seconds
     total, unknown = 0.0, 0
     for project, targets in selection.items():
@@ -555,6 +586,26 @@ def text_at(root, commit, path):
     """The text of a file at a commit, or None when the commit has no such file."""
     shown = git(root, "show", f"{commit}:{path}", check=False)
     return shown.stdout.decode("utf-8", "replace") if shown.returncode == 0 else None
+
+
+def texts_at(root, commit, paths):
+    """{path: its text at a commit, or None}, from one git process: a diff may change hundreds of card files."""
+    request = "".join(f"{commit}:{path}\n" for path in paths).encode("utf-8", "surrogateescape")
+    process = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=request, capture_output=True,
+                             env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
+    if process.returncode != 0:
+        raise Problem("git cat-file failed", 2)
+    out, at, texts = process.stdout, 0, {}
+    for path in paths:
+        end = out.index(b"\n", at)
+        header, at = out[at:end].split(), end + 1
+        if header[-1] == b"missing":
+            texts[path] = None
+            continue
+        size = int(header[2])
+        texts[path] = out[at:at + size].decode("utf-8-sig", errors="replace")
+        at += size + 1
+    return texts
 
 
 def added_rows(root, commit):
@@ -709,10 +760,206 @@ def run(root, base, out, err):
               + (f", {unknown} selector(s) unmeasured" if unknown else ""), file=out)
         for line in lines:
             print(line, file=out)
+        if prints_card_command(root, mb, paths):
+            print(CARDS_COMMAND if base == DEFAULT_BASE else f"{CARDS_COMMAND} {mb[:12]}", file=out)
         print(f"# {LAST_LINE}", file=out)
         return 0
     except Problem as problem:
         print(f"covering-tests: {problem}", file=err)
+        return problem.code
+
+
+# ---- the card run --------------------------------------------------------------------
+
+
+def is_card_file(path):
+    return any(r.fullmatch(path) for r in (RECORDS_PATH, DEFINED_PATH, FACTORY_PATH, JSON_PATH))
+
+
+def card_files(paths):
+    return [p for p in paths if is_card_file(p)]
+
+
+def code_names(text):
+    """The card names a definition or factory file states: a literal, or a const of the file that a
+    [CardName(...)] points at."""
+    consts = dict(CONST_RE.findall(text))
+    names = CARD_NAME_RE.findall(text) + [consts[i] for i in NAMED_BY_RE.findall(text) if i in consts]
+    return {re.sub(r"\\(.)", r"\1", name) for name in names}
+
+
+def record_rows(path, text):
+    """The data rows of a record file, without its header. A row that does not name a card is an error."""
+    rows = [line for line in data_lines(text) if not line.startswith("card\tline\t")]
+    for line in rows:
+        cells = line.split("\t")
+        if len(cells) < 2 or not cells[0].strip():
+            raise Problem(f"{show(path)}: a row that names no card: '{show(line)[:80]}'")
+    return rows
+
+
+def names_of(path, old, new):
+    """The card names a changed card file is about; old or new is None when the file is not there."""
+    if RECORDS_PATH.fullmatch(path):
+        before, after = (collections.Counter(record_rows(path, text or "")) for text in (old, new))
+        return {line.split("\t")[0] for line in (before - after) + (after - before)}
+    names = set()
+    for text in (old, new):
+        if text is None:
+            continue
+        if DEFINED_PATH.fullmatch(path) or FACTORY_PATH.fullmatch(path):
+            names.update(code_names(text))
+        else:
+            try:
+                names.add(str(json.loads(text)["name"]))
+            except (ValueError, KeyError, TypeError):
+                raise Problem(f"{show(path)}: not a card JSON with a name") from None
+    return names
+
+
+def pool_names(root):
+    """The names of the embedded pool, or None where there is no pool file (a test repository)."""
+    try:
+        with gzip.open(pathlib.Path(root) / POOL, "rt", encoding="utf-8-sig") as stream:
+            data = json.load(stream)
+    except FileNotFoundError:
+        return None
+    rows = data if isinstance(data, list) else next(v for v in data.values() if isinstance(v, list))
+    return {row.get("name", row.get("Name")) for row in rows}
+
+
+def changed_cards(root, mb, paths, notes):
+    """The cards the card files of a diff change, by their pool names, sorted. A card JSON or definition
+    may name one face of a card (CR 712, 709): it is that card. A card JSON whose name is no card at all
+    (a token, a fixture) is left out with a note. Any other unknown name is kept: the filter refuses it."""
+    found, from_json = set(), set()
+    files = card_files(paths)
+    before = texts_at(root, mb, files)
+    for path in files:
+        old = before[path]
+        new = read_text(pathlib.Path(root) / path)
+        names = names_of(path, old, new)
+        if FACTORY_PATH.fullmatch(path) and not names:
+            notes.append(f"{show(path)} states no card name: the cards it builds are not run")
+        # A factory or a JSON file may be of a token or a fixture, which is no card of the pool.
+        if JSON_PATH.fullmatch(path) or FACTORY_PATH.fullmatch(path):
+            from_json.update(names)
+        else:
+            found.update(names)
+    pool = pool_names(root)
+    cards = set()
+    for name in found | from_json:
+        if pool is None or name in pool:
+            cards.add(name)
+            continue
+        whole = [full for full in pool if " // " in full and name in full.split(" // ")]
+        if whole:
+            cards.update(whole)
+        elif name in found:
+            cards.add(name)
+        else:
+            notes.append(f"'{show(name)}' is not a card of the pool; left out")
+    return sorted(cards)
+
+
+def prints_card_command(root, mb, paths):
+    """Whether the card run has something to do. A card file it cannot read counts: the run says why."""
+    if not card_files(paths):
+        return False
+    try:
+        return bool(changed_cards(root, mb, paths, []))
+    except Problem:
+        return True
+
+
+def uncovered_note(paths):
+    """What a card run does not see: a change that is not one card's may break any card."""
+    other = [p for p in paths if p.startswith("Majik.") and not is_card_file(p)]
+    if not other:
+        return None
+    return (f"# NOT COVERED: {len(other)} changed file(s) under Majik.* are not one card's (first: {show(other[0])}); "
+            "cards they affect that are not listed above are not run")
+
+
+def card_command(project, targets):
+    """The dotnet test arguments of one project's card run."""
+    clauses = []
+    for _, target in collapse(targets):
+        if not PROJECT_RE.fullmatch(project) or not TARGET_RE.fullmatch(target):
+            raise Problem(f"refusing to run '{show(project)}' '{show(target)}'")
+        clauses.append(f"FullyQualifiedName~{project}.{target}.")
+    return ["dotnet", "test", project, "--no-build", "--filter", "|".join(clauses),
+            "--", "RunConfiguration.TreatNoTestsAsError=true"]
+
+
+def execute(root, command, env):
+    """Run one test command of the card run: through the slot wrapper on Windows. The wrapper is
+    Windows only, so elsewhere the command runs as it is."""
+    if not sys.platform.startswith(("linux", "darwin")):
+        shell = env.get("MAJIK_BASH")
+        if not shell:
+            raise Problem(f"run this through {CARDS_COMMAND}", 2)
+        command = [shell, SLOT, "--", *command]
+    return subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL).returncode
+
+
+def run_card_guards(root, base, out, err, env=None, runner=execute):
+    """Run the @cards rows over the cards of the diff against base. Exit status."""
+    env = dict(os.environ if env is None else env)
+    try:
+        if env.get("GITHUB_ACTIONS", "").lower() == "true":
+            raise Problem("CI runs every card: the card run is a local check", 2)
+        rows, projects = load_table(root)
+        paths, mb = changed_paths(root, base)
+        if not card_files(paths):
+            raise Problem(f"no card file changed since {mb[:12]}: there is no card to run")
+        notes = []
+        cards = changed_cards(root, mb, paths, notes)
+        for note in notes:
+            print(f"card-guards: {note}", file=err)
+        if not cards:
+            raise Problem(f"card files changed since {mb[:12]}, but no card name was found in the change")
+        card_rows = [r for r in rows if r.path == CARDS]
+        if not card_rows:
+            raise Problem(f"the tables have no {CARDS} row")
+        selection = collections.defaultdict(set)
+        for row in card_rows:
+            selection[row.project].add((row.kind, row.target))
+        errors = table_source_errors(card_rows, selected_index(root, selection)) + card_budget_errors(rows)
+        if errors:
+            raise Problem("\n".join(errors))
+
+        print(f"# {len(cards)} card(s) changed since {mb[:12]}:", file=out)
+        for card in cards:
+            print(f"#   {card}", file=out)
+        with tempfile.TemporaryDirectory(prefix="majik-card-guards-") as folder:
+            listing = pathlib.Path(folder) / "cards.txt"
+            listing.write_text("".join(f"{card}\n" for card in cards), encoding="utf-8", newline="\n")
+            seen = pathlib.Path(f"{listing}.seen")
+            env[CARDS_VARIABLE] = str(listing)
+            # The filter refuses a list without this mark, so a variable set by hand narrows no run.
+            pathlib.Path(f"{listing}.card-guards").touch()
+            failed = []
+            for project in sorted(selection):
+                print(f"# {project}", file=out, flush=True)
+                status = runner(root, card_command(project, selection[project]), env)
+                if status != 0:
+                    failed.append(f"{project} (exit {status})")
+            report = seen.read_text(encoding="utf-8-sig").splitlines() if seen.is_file() else []
+            if report[:1] != [f"listed {len(cards)}"]:
+                failed.append("the card filter's report is missing: CardFilterCoverageTests did not run with the "
+                              "list (build first: dotnet build Majik.sln)")
+            for line in report[1:]:
+                print(f"# {line}", file=out)
+        uncovered = uncovered_note(paths)
+        if uncovered:
+            print(uncovered, file=out)
+        if failed:
+            raise Problem("failed: " + "; ".join(failed))
+        print(f"# the card run passed. {LAST_LINE}", file=out)
+        return 0
+    except Problem as problem:
+        print(f"card-guards: {problem}", file=err)
         return problem.code
 
 
@@ -724,6 +971,13 @@ def main(argv):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module.self_test()
+    if argv[:1] == ["--card-guards"]:
+        if len(argv) > 2 or (len(argv) == 2 and argv[1].startswith("-")):
+            print(__doc__, file=sys.stderr)
+            return 2
+        for stream in (sys.stdout, sys.stderr):
+            stream.reconfigure(errors="replace")
+        return run_card_guards(ROOT, argv[1] if len(argv) == 2 else DEFAULT_BASE, sys.stdout, sys.stderr)
     if argv[:1] == ["--move-rows"]:
         rest, name = argv[1:], None
         if "--name" in rest:

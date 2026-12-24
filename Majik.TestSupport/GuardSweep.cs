@@ -14,6 +14,12 @@ public static class GuardSweep
     /// other guard classes run beside it.</summary>
     public static readonly int Degree = Math.Clamp(Environment.ProcessorCount / 2, 2, 8);
 
+    /// <summary><see cref="SelectAsync{T,TResult}(IEnumerable{T},Func{T,Task{TResult}})"/> over a job for
+    /// each card: a filtered run (<see cref="CardFilter"/>) does the listed cards' jobs only.</summary>
+    public static Task<IReadOnlyList<TResult>> SelectAsync<T, TResult>(
+        IEnumerable<T> items, Func<T, string> cardOf, Func<T, Task<TResult>> job) =>
+        SelectAsync(CardFilter.Current.Of(items, cardOf), job);
+
     /// <summary>The results of <paramref name="job"/> over <paramref name="items"/>,
     /// in the order of <paramref name="items"/>.</summary>
     public static async Task<IReadOnlyList<TResult>> SelectAsync<T, TResult>(
