@@ -988,6 +988,9 @@ def card_run_cases():
         pool.parent.mkdir(parents=True)
         pool.write_bytes(gzip.compress(json.dumps([{"name": n} for n in ("Ada", "Bea", "Fire // Ice")]).encode()))
         write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea"))
+        write(root, "Majik.Core.Tests/Cards/BeaTests.cs",
+              csfile("Majik.Core.Tests.Cards", "BeaTests") + '// plays "Bea"\n')
+        write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
         repo.commit("cards")
         repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
         repo.git("checkout", "-q", "-b", "work")
@@ -1043,6 +1046,14 @@ def card_run_cases():
         check(status != 0 and "did not run with the list" in err, "card run: no report from the test host fails")
         status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})
         check(status != 0 and not calls and "CI runs every card" in err, "card run: refused in CI")
+        check(any("FullyQualifiedName~Majik.Core.Tests.Cards.BeaTests." in c[0][5] for c in card_run()[1]),
+              "card run: a test that names a changed card is run")
+
+        borrower = "Majik.Core/CardData/Factories/AdaFactory.cs"
+        write(root, borrower, "class AdaFactory { public const string CardName = AdaCard.CardName; }\n")
+        _, calls, _, err = card_run()
+        check(calls and "Ada" in calls[0][1], f"card run: a factory that borrows its name runs its card ({calls}, {err})")
+        (root / borrower).unlink()
 
         write(root, "Majik.Core.Api.Tests/Families/OneFamilyTests.cs", csfile("Majik.Core.Api.Tests.Families", "Renamed"))
         status, calls, _, err = card_run()
