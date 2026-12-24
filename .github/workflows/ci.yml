@@ -570,6 +570,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # #6111: here, and not in the bot leg, which they took past 70% of its
+      # limit. Not on a push that does not repeat the suite.
+      - name: Build (server tests)
+        if: needs.plan.outputs.suite == 'run'
+        run: dotnet build Majik.Server.Tests/Majik.Server.Tests.csproj --configuration Release
+
+      - name: Test Majik.Server.Tests
+        id: server
+        if: needs.plan.outputs.suite == 'run'
+        run: |
+          dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
+            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx-server"
+
+      - name: Summarize unfinished server tests
+        if: failure() && steps.server.outcome == 'failure'
+        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx-server" '' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Job time
         if: always()
         run: python3 scripts/ci-job-summary.py duration "full-game-gate" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
@@ -652,9 +670,9 @@ jobs:
 
   # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
   # banned-API check), "bot" (Bot.Tests but the full-game gate, split off "tests"
-  # by #6111: it was 73% of its limit; and Server.Tests, moved from "tests" when
-  # that leg passed 70% again) and the guards-* legs
-  # (tools/test-slot.sh --guards). The full-game gate is the job above.
+  # by #6111: it was 73% of its limit) and the guards-* legs
+  # (tools/test-slot.sh --guards). The full-game gate is the job above, which also
+  # runs Server.Tests.
   # Majik-Gaming/majik.project#203 (owner, 2026-12-14): CI is the pre-push guard
   # run, so the guards legs together run exactly what a local --guards runs:
   # every *.Tests* project, Category=Guard, in the Debug configuration. The other
@@ -755,10 +773,6 @@ jobs:
         if: matrix.leg == 'bot'
         run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
 
-      - name: Build (server tests)
-        if: matrix.leg == 'bot'
-        run: dotnet build Majik.Server.Tests/Majik.Server.Tests.csproj --configuration Release
-
       - name: Build
         if: matrix.leg == 'tests'
         # The whole solution, so a project no other job builds still fails CI
@@ -771,13 +785,6 @@ jobs:
         if: matrix.leg == 'tests'
         # #4512 — as in core-tests, over the bot and all the test projects.
         run: python3 scripts/banned-api-baseline.py --check
-
-      - name: Test Majik.Server.Tests
-        if: matrix.leg == 'bot'
-        run: |
-          dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
-            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'

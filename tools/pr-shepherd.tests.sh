@@ -4526,11 +4526,13 @@ preload 354
 world "$(dr 354)"
 # It runs until the last wait, not for a fixed time: the stop waits for it.
 rm -f "$FAKE_GH/release"
+# shellcheck disable=SC2016  # the child expands it
 bash -c 'until [[ -e $FAKE_GH/release ]]; do sleep 0.1; done' pr-refresh &
 live_child=$!
 mkjob 354 job-live "$live_child"
 : >"$FAKE_GH/no-child-wait"
 mkdir -p "$FAKE_GH/on-sleep"
+# shellcheck disable=SC2016  # the stand-in sleep expands it
 echo ': >"$FAKE_GH/release"' >"$FAKE_GH/on-sleep/3"
 loop 3
 check "a job whose child still runs is waited for: no second preparation, no publish" test "$(prepares) $(publishes) $(discards)" == "0 0 0"

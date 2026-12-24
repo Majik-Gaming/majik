@@ -420,11 +420,14 @@ public sealed class BannedApiBaselineTests
 
     /// <summary>
     /// The one switch-off allowed (majik#6929): local builds skip the analyzers,
-    /// while CI, the report builds and <c>tools/full-check.sh</c> keep them. It is
-    /// matched whole, so another condition or another property in it is refused.
+    /// and so do the CI legs that only run tests (<c>MajikSkipAnalyzers</c>; the
+    /// legs that build the solution keep them, which <c>scripts/ci-shard.py
+    /// --self-test</c> checks), while the report builds and
+    /// <c>tools/full-check.sh</c> keep them. It is matched whole, so another
+    /// condition or another property in it is refused.
     /// </summary>
     private const string LocalBuildsSkipAnalyzers = """
-          <PropertyGroup Condition="'$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(MajikFullBuild)' != 'true' And '$(BannedApiReport)' != 'true' And '$(EntryBaselineReport)' != 'true'">
+          <PropertyGroup Condition="('$(MajikSkipAnalyzers)' == 'true' Or ('$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(MajikFullBuild)' != 'true')) And '$(BannedApiReport)' != 'true' And '$(EntryBaselineReport)' != 'true'">
             <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
             <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
           </PropertyGroup>
@@ -451,6 +454,8 @@ public sealed class BannedApiBaselineTests
         SwitchesAnalysisOff("Majik.Core/Majik.Core.csproj", LocalBuildsSkipAnalyzers).Should().BeTrue();
         SwitchesAnalysisOff("Directory.Build.props", LocalBuildsSkipAnalyzers.Replace("GITHUB_ACTIONS", "OTHER"))
             .Should().BeTrue("CI must keep the analyzers");
+        SwitchesAnalysisOff("Directory.Build.props", LocalBuildsSkipAnalyzers.Replace("MajikSkipAnalyzers)' == 'true'", "MajikSkipAnalyzers)' != 'false'"))
+            .Should().BeTrue("a CI leg skips them only by asking");
         SwitchesAnalysisOff(
             "Directory.Build.props",
             LocalBuildsSkipAnalyzers + "<RunAnalyzersDuringBuild Condition=\"true\">false</RunAnalyzersDuringBuild>")

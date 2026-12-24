@@ -249,6 +249,40 @@ def skipped_guard_errors(sources):
             if re.search(r'"Category",\s*"Guard"', text) and re.search(r"\[\s*OptimizedBuildFact\b", text)]
 
 
+ANALYZED_LEGS = "MajikSkipAnalyzers: ${{ matrix.leg != 'tests' && matrix.leg != 'guards-other' }}"
+TEST_ONLY_JOBS = ("core-tests", "api-tests", "full-game-gate")
+
+
+def analyzer_errors(ci_text):
+    """Why CI might no longer analyze the whole solution (Directory.Build.props).
+
+    Only jobs that just run tests skip the analyzers; bot-server-gate's `tests`
+    and `guards-other` legs, which build the solution, never do.
+    """
+    errors = []
+    for job, body in re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M):
+        for line in re.findall(r"^ *(MajikSkipAnalyzers: .*?)(?: #.*)?$", body, re.M):
+            if not (job == "bot-server-gate" and line == ANALYZED_LEGS
+                    or job in TEST_ONLY_JOBS and line == "MajikSkipAnalyzers: 'true'"):
+                errors.append(f"ci.yml: job {job} may not set `{line}`")
+    if re.search(r"^  MajikSkipAnalyzers:|MajikSkipAnalyzers=", ci_text, re.M):
+        errors.append("ci.yml: MajikSkipAnalyzers is set for a job, never for the workflow or a command")
+    if ci_text.count("dotnet build Majik.sln --configuration Release") != 1 or ANALYZED_LEGS not in ci_text:
+        errors.append("ci.yml: the bot-server-gate `tests` leg must build the solution with the analyzers")
+    return errors
+
+
+def analyzer_self_test(ci_text):
+    errors = analyzer_errors(ci_text)
+    if errors:
+        return errors
+    for why, old, new in (("the solution legs skipping them", ANALYZED_LEGS, "MajikSkipAnalyzers: 'true'"),
+                          ("another job skipping them", "  build-test:\n", "  build-test:\n      MajikSkipAnalyzers: 'true'\n")):
+        if not analyzer_errors(ci_text.replace(old, new)):
+            errors.append(f"analyzer check missed {why}")
+    return errors
+
+
 def windows_parts(text):
     """The `part: [..]` matrix of the windows-slots job."""
     matrix = re.search(r"^        part: \[([^\]]+)\]$", text, re.M)
@@ -352,6 +386,7 @@ def self_test():
     for project in RUNS:
         errors += run_self_test(project, ci, slot, found[project])
     errors += matrix_results_errors(ci)
+    errors += analyzer_self_test(ci)
     guarded = '[Trait("Category", "Guard")]\nclass C\n{\n    [OptimizedBuildFact]\n    void T() {}\n}\n'
     if not skipped_guard_errors([("C.cs", guarded)]) or skipped_guard_errors([("C.cs", guarded.replace("Guard", "Other"))]):
         errors.append("the check for a guard test skipped in Debug does not tell a guard from another class")
