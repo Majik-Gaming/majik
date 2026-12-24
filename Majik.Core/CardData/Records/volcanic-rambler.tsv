@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volcanic Rambler	hash	e83ece92579d3fee	
+Volcanic Rambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental 6/4
+Volcanic Rambler	1	family:targeted-damage-activation(player;{2}{R}: This creature deals 1 damage to target player or planeswalker.)	{2}{R}: This creature deals 1 damage to target player or planeswalker.

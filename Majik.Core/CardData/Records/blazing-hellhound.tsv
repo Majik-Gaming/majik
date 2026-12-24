@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blazing Hellhound	hash	c75111d5961c376d	
+Blazing Hellhound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Elemental Dog 4/3
+Blazing Hellhound	1	family:targeted-damage-activation(any-target;{1}%2C Sacrifice another creature: This creature deals 1 damage to any target.)	{1}, Sacrifice another creature: This creature deals 1 damage to any target.

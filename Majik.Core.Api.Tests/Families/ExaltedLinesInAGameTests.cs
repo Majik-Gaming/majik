@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -28,6 +29,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("exalted")]
 public sealed class ExaltedLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     private const string Attacker = "Memnite";
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by

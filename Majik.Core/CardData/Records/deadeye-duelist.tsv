@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deadeye Duelist	hash	be8632ee58f405bd	
+Deadeye Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Assassin 1/3
+Deadeye Duelist	1	family:combat-keyword(reach)	Reach
+Deadeye Duelist	2	family:targeted-damage-activation(player;{1}%2C {T}: This creature deals 1 damage to target opponent.)	{1}, {T}: This creature deals 1 damage to target opponent.

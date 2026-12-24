@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crossbow Infantry	hash	6dd981bdb35a74d3	
+Crossbow Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier Archer 1/1
+Crossbow Infantry	1	family:targeted-damage-activation(permanent;{T}: This creature deals 1 damage to target attacking or blocking creature.)	{T}: This creature deals 1 damage to target attacking or blocking creature.

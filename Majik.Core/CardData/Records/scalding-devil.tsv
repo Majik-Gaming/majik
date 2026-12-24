@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scalding Devil	hash	ba8caae2a779b26f	
+Scalding Devil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil 1/1
+Scalding Devil	1	family:targeted-damage-activation(player;{2}{R}: This creature deals 1 damage to target player or planeswalker.)	{2}{R}: This creature deals 1 damage to target player or planeswalker.

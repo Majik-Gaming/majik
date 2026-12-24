@@ -31,7 +31,6 @@ public sealed class StackProducerTests
         { typeof(BurrentonForgeTenderAbility), "Burrenton Forge-Tender", "" },
         { typeof(CarrionFeederAbility), "Carrion Feeder", "" },
         { typeof(ClawsOfGixAbility), "Claws of Gix", "1" },
-        { typeof(GoblinBombardmentAbility), "Goblin Bombardment", "" },
         { typeof(PersistentPetitionersMillTwelveAbility), "Persistent Petitioners", "" },
         { typeof(PrimeSpeakerVannifarAbility), "Prime Speaker Vannifar", "" },
         { typeof(ShacklegeistTapAbility), "Shacklegeist", "" },

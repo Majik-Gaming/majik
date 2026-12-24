@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valakut Invoker	hash	4afca2361c20fc0f	
+Valakut Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Shaman 2/3
+Valakut Invoker	1	family:targeted-damage-activation(any-target;{8}: This creature deals 3 damage to any target.)	{8}: This creature deals 3 damage to any target.

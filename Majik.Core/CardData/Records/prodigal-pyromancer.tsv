@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prodigal Pyromancer	hash	d09a854c6f3c4584	
+Prodigal Pyromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 1/1
+Prodigal Pyromancer	1	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

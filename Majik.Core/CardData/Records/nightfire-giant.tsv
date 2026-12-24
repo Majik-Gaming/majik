@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightfire Giant	hash	96a0a25a7708e2ce	
+Nightfire Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Giant 4/3
+Nightfire Giant	1	family:conditional-self-static(last;+1/+1;;you control a Mountain;)	This creature gets +1/+1 as long as you control a Mountain.
+Nightfire Giant	2	family:targeted-damage-activation(any-target;{4}{R}: This creature deals 2 damage to any target.)	{4}{R}: This creature deals 2 damage to any target.

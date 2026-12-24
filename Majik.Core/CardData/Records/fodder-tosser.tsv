@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fodder Tosser	hash	a9056ea4b1f7966d	
+Fodder Tosser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Fodder Tosser	1	family:targeted-damage-activation(player;{T}%2C Discard a card: This artifact deals 2 damage to target player or planeswalker.)	{T}, Discard a card: This artifact deals 2 damage to target player or planeswalker.

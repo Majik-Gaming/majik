@@ -1,0 +1,4 @@
+card	line	proved by	text
+Expendable Troops	hash	4c9a63181debb3c2	
+Expendable Troops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Expendable Troops	1	family:targeted-damage-activation(permanent;{T}%2C Sacrifice this creature: It deals 2 damage to target attacking or blocking creature.)	{T}, Sacrifice this creature: It deals 2 damage to target attacking or blocking creature.

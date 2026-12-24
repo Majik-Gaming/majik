@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rootwater Hunter	hash	f29f24d448ea9ad6	
+Rootwater Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk 1/1
+Rootwater Hunter	1	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

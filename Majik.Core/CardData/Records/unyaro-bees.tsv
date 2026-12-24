@@ -1,0 +1,6 @@
+card	line	proved by	text
+Unyaro Bees	hash	981c26b4924c39d1	
+Unyaro Bees	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G} Creature — Insect 0/1
+Unyaro Bees	1	family:combat-keyword(flying)	Flying
+Unyaro Bees	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{G})	{G}: This creature gets +1/+1 until end of turn.
+Unyaro Bees	3	family:targeted-damage-activation(any-target;{3}{G}%2C Sacrifice this creature: It deals 2 damage to any target.)	{3}{G}, Sacrifice this creature: It deals 2 damage to any target.
