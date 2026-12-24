@@ -229,6 +229,9 @@ NOW=1800000000
 # (now, when absent), then "seconds ago it started". ci_runs are
 # [run number, suite conclusion, seconds ago it began, contexts], then the workflow's name.
 # drafted (seconds since the last conversion to draft; absent when it never happened).
+# by (the account GitHub reports for the head's author, and committer unless committed_by);
+# since ([type, seconds ago, reason] of the events that cancel an approval; a removal of
+# event by default, null for none answered).
 cat >"$T/world.py" <<'EOF'
 import json, sys
 from datetime import datetime, timezone
@@ -275,7 +278,14 @@ for p in json.load(sys.stdin):
         events = [{'__typename': 'RemovedFromMergeQueueEvent', 'reason': event[1], 'createdAt': iso(event[2])}]
     elif event:
         events = [{'__typename': 'AddedToMergeQueueEvent'}]
+    if 'since' in p:
+        since = p['since'] and [{'__typename': t, 'createdAt': iso(ago), **({'reason': r[0]} if r else {})} for t, ago, *r in p['since']]
+    else:
+        since = events if event and event[0] == 'REMOVED' else []
+    def user(login):
+        return {'user': {'login': login} if login else None}
     nodes.append({
+        **({'since': {'nodes': since}} if since is not None else {}),
         'number': p['n'], 'title': 't', 'headRefOid': p.get('sha', '%040d' % p['n']),
         'headRefName': p.get('branch', 'branch-%d' % p['n']), 'baseRefOid': p.get('base_oid', 'b' * 40),
         'baseRefName': p.get('base', 'main'), 'isMergeQueueEnabled': p.get('enabled', True),
@@ -293,7 +303,7 @@ for p in json.load(sys.stdin):
         'timelineItems': {'nodes': events},
         'removals': {'nodes': (removals + [{'createdAt': iso(event[2])}] if event and event[0] == 'REMOVED' else removals)[-2:]},
         'drafted': {'nodes': [{'createdAt': iso(p['drafted'])}] if 'drafted' in p else []},
-        'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
+        'commits': {'nodes': [{'commit': {'author': user(p.get('by')), 'committer': user(p.get('committed_by', p.get('by'))), 'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
             'statusCheckRollup': {'contexts': {'nodes': contexts, 'pageInfo': {'hasNextPage': p.get('more_checks', False)}}} if contexts else None}}]},
     })
 main = sys.argv[2]
@@ -2681,6 +2691,188 @@ state_lacks() { [[ ! -e $T/state ]] || ! grep -q "$1" "$T/state"; }
 only_merge_calls() { ! grep -qv '^pr merge' "$FAKE_GH/calls" 2>/dev/null; }
 no_hold_delete() { ! grep -q 'DELETE .*labels/hold' "$FAKE_GH/calls" 2>/dev/null; }
 MERGE_CALL=" -R Majik-Gaming/majik --squash --auto --match-head-commit"
+
+# ---- a carried approval: the merge workflow's table merge of main (355385579) ----------------
+
+# A repository of its own stands in for GitHub: a row table both sides changed (a text
+# conflict the row driver resolves), a source file, and the files a merged main may not change.
+CR=$T/carry-origin
+TABLE=Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt
+FACTS=Majik.Core/CardData/Catalog/Facts
+cg() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid \
+    GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
+    GIT_AUTHOR_DATE="$((NOW - 150000)) +0000" GIT_COMMITTER_DATE="$((NOW - 150000)) +0000" git -C "$CR" "$@"; }
+# put <path> <lines...> — writes a file of the fixture and stages it
+put() { local path=$1; shift; mkdir -p "$CR/$(dirname "$path")"; printf '%s\n' "$@" >"$CR/$path"; cg add -- "$path"; }
+# on <parent> <path> <lines...> — a commit on parent that writes the file; prints it
+on() {
+    local parent=$1
+    shift
+    cg checkout -q --detach "$parent"
+    put "$@"
+    cg commit -q -m c
+    cg rev-parse HEAD
+}
+# rows <a> <b> — the tree the merge workflow makes of the two (with markers where it could not)
+rows() {
+    MAJIK_PYTHON=$PY MAJIK_ROWS=$repo/scripts/merge-rows.py cg -c merge.majik-rows.driver='"$MAJIK_PYTHON" -I "$MAJIK_ROWS" %O %A %B %P' \
+        merge-tree --write-tree --no-messages "$1" "$2" | head -1
+}
+# merge_of <tree> <first parent> <second parent> [<more>] — a merge commit; prints it
+merge_of() { cg commit-tree "$1" -p "$2" -p "$3" -m "Merge branch 'main'${4-}"; }
+keep() { cg update-ref "refs/heads/keep-$1" "$1"; }
+
+git init -q -b main "$CR"
+git -C "$CR" config core.autocrlf false
+git -C "$CR" config uploadpack.allowAnySHA1InWant true
+put .gitattributes '* text=auto eol=lf' "$TABLE merge=majik-rows" "$FACTS/*.tsv text eol=lf"
+put "$TABLE" alpha mike zulu
+put src/Code.cs one
+put "$FACTS/family-draw.tsv" x
+cg commit -q -m base
+BASE=$(cg rev-parse HEAD)
+APPROVED=$(on "$BASE" "$TABLE" alpha bravo mike zulu)
+MAIN=$(on "$BASE" "$TABLE" alpha charlie mike zulu)
+GOOD_TREE=$(rows "$APPROVED" "$MAIN")
+GOOD=$(merge_of "$GOOD_TREE" "$APPROVED" "$MAIN")
+
+# The ways a head is not that merge.
+PERSON=$(on "$GOOD" src/Code.cs two)                                   # a commit on top of it
+TWICE_MAIN=$(on "$MAIN" "$TABLE" alpha charlie delta mike zulu)
+TWICE=$(merge_of "$(rows "$GOOD" "$TWICE_MAIN")" "$GOOD" "$TWICE_MAIN")  # the workflow twice
+SWAPPED=$(merge_of "$GOOD_TREE" "$MAIN" "$APPROVED")
+OFF_MAIN=$(on "$BASE" "$TABLE" alpha echo mike zulu)                   # no commit of main
+FOREIGN=$(merge_of "$(rows "$APPROVED" "$OFF_MAIN")" "$APPROVED" "$OFF_MAIN")
+cg checkout -q --detach "$GOOD"
+put src/Code.cs slipped-in
+AMENDED=$(merge_of "$(cg write-tree)" "$APPROVED" "$MAIN")
+APPROVED_SRC=$(on "$APPROVED" src/Code.cs ours)
+MAIN_SRC=$(on "$MAIN" src/Code.cs theirs)
+SOURCE=$(merge_of "$(rows "$APPROVED_SRC" "$MAIN_SRC")" "$APPROVED_SRC" "$MAIN_SRC")
+CLEAN_MAIN=$(on "$BASE" src/Code.cs theirs)
+CLEAN=$(merge_of "$(rows "$APPROVED" "$CLEAN_MAIN")" "$APPROVED" "$CLEAN_MAIN")
+APPROVED_FACT=$(on "$APPROVED" "$FACTS/family-draw.tsv" ours)
+MAIN_FACT=$(on "$MAIN" "$FACTS/partition-draw--0a.tsv" theirs)
+FACTS_HEAD=$(merge_of "$(rows "$APPROVED_FACT" "$MAIN_FACT")" "$APPROVED_FACT" "$MAIN_FACT")
+GUARDED_FILES=(scripts/merge-rows.py scripts/generated-tables.tsv .github/workflows/merge-rows.yml
+    tools/merge-rows-branches.py tools/pr-refresh.sh tools/pr-shepherd.sh tools/pr-shepherd-carry.py src/.gitattributes)
+GUARDED_HEADS=() GUARDED_MAINS=()
+for path in "${GUARDED_FILES[@]}"; do
+    m=$(on "$MAIN" "$path" changed)
+    GUARDED_MAINS+=("$m")
+    GUARDED_HEADS+=("$(merge_of "$(rows "$APPROVED" "$m")" "$APPROVED" "$m")")
+done
+# main is one commit over every main the merges took (but not the foreign one).
+parents=(-p "$MAIN")
+for m in "$TWICE_MAIN" "$MAIN_SRC" "$CLEAN_MAIN" "$MAIN_FACT" "${GUARDED_MAINS[@]}"; do parents+=(-p "$m"); done
+cg update-ref refs/heads/main "$(cg commit-tree "$MAIN^{tree}" "${parents[@]}" -m tip)"
+for c in "$GOOD" "$PERSON" "$TWICE" "$SWAPPED" "$FOREIGN" "$AMENDED" "$SOURCE" "$CLEAN" "$FACTS_HEAD" "${GUARDED_HEADS[@]}"; do keep "$c"; done
+export SHEPHERD_CARRY_URL=$CR
+
+BOT_LOGIN='github-actions[bot]'
+# crr <head> <approved> [more fields; a later one wins] — out of draft, held, green, approved
+# at <approved>, dropped from the queue on a conflict, and then pushed by the workflow.
+crr() {
+    echo '[{"n":401,"labels":["hold"],"started":true,"sha":"'"$1"'","committed":90000,"updated":600,"by":"'"$BOT_LOGIN"'","event":["REMOVED","merge_conflict",95000],"contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$2")"'"]'"${3:+,$3}"'}]'
+}
+# refused_carry <what> <reason> <head> [approved] [more fields]
+refused_carry() {
+    fresh
+    world "$(crr "$3" "${4:-$APPROVED}" "${5-}")"
+    loop 1
+    check "$1: not enqueued" no_merge
+    check "$1: and no comment" uncalled "issues/401/comments"
+    [[ -z $2 ]] || check "$1: NOT-ENQUEUED says why" grep -qF -- "$2" "$T/dir/events"
+}
+
+fresh
+# The second pass finds it queued.
+world "$(crr "$GOOD" "$APPROVED" '"event":["ADDED"],"queue":true')"
+cp "$FAKE_GH/graphql.json" "$T/queued.json"
+echo "cp '$T/queued.json' '$FAKE_GH/graphql.json'" >"$FAKE_GH/on-sleep/1"
+world "$(crr "$GOOD" "$APPROVED")"
+loop 2
+check "carried: the workflow's table merge is ENQUEUED, pinned to the new head" called "pr merge 401$MERGE_CALL $GOOD"
+check "carried: once over two passes" test "$(merged_calls) $(count_calls issues/401/comments)" == "1 1"
+check "carried: the comment names both heads and main's commit" grep -qE "issues/401/comments .*$APPROVED.*$GOOD.*$MAIN" "$FAKE_GH/calls"
+check "carried: the comment is no approval record and no review start" test "$(grep -cE 'review:(approved|start)' "$FAKE_GH/calls")" == 0
+check "carried: written before the merge call" test "$(grep -nE '^(pr merge|POST .*issues/401/comments)' "$FAKE_GH/calls" | head -1 | grep -c comments)" == 1
+check "carried: the ENQUEUED event says so" events_are "ENQUEUED 401 approved head ${APPROVED:0:7} carried to ${GOOD:0:7} (table merge of main ${MAIN:0:7}) is green: enqueued, hold removed"
+check "carried: no held-head wake" test "$(event_count 'WAKE ')" == 0
+check "the poll reads who GitHub says made the head" grep -qF 'author { user { login } } committer { user { login } }' "$FAKE_GH/queries"
+check "and every event that cancels, with the removal reason" grep -qF 'on RemovedFromMergeQueueEvent { createdAt reason }' "$FAKE_GH/queries"
+
+fresh
+world "$(crr "$GOOD" "$APPROVED")"
+shep --once --dry-run
+check "dry run: says it would enqueue the carried head" has "401 ENQUEUED approved head ${APPROVED:0:7} carried to ${GOOD:0:7}"
+check "dry run: no merge call" no_merge
+check "dry run: no comment and no label" uncalled "issues/401"
+
+fresh
+world "$(crr "$GOOD" "$APPROVED" '"comments":["'"$(approved_body "$APPROVED")"'",["<!-- pr-shepherd:carried:'"$GOOD"' -->",80000]]')"
+loop 1
+check "the comment is there already: enqueued, not written again" test "$(merged_calls) $(count_calls issues/401/comments)" == "1 0"
+
+fresh
+world "$(crr "$GOOD" "$APPROVED")"
+echo "repos/Majik-Gaming/majik/issues/401/comments" >"$FAKE_GH/fail-path"
+echo 'HTTP 502' >"$FAKE_GH/fail-message"
+loop 1
+check "the comment cannot be written: nothing is enqueued" no_merge
+
+# The account: an extra condition. The content here is right.
+refused_carry "forged author: the bot's name, a person's account" "a push followed it" "$GOOD" "$APPROVED" '"by":"someone"'
+refused_carry "a person as committer" "a push followed it" "$GOOD" "$APPROVED" '"committed_by":"someone"'
+refused_carry "no account at all" "a push followed it" "$GOOD" "$APPROVED" '"by":null'
+# The content: the account here is the bot's.
+refused_carry "a commit on top of the merge" "not a merge of two commits" "$PERSON"
+refused_carry "a second merge in a row" "not the first parent" "$TWICE"
+refused_carry "parents swapped" "not the first parent" "$SWAPPED"
+refused_carry "second parent not on main" "is not a commit of main" "$FOREIGN"
+refused_carry "an amended tree" "another tree than the head has" "$AMENDED"
+refused_carry "a conflict outside the tables" "conflicts outside the generated tables: src/Code.cs" "$SOURCE" "$APPROVED_SRC"
+refused_carry "a merge without a conflict" "merge without a conflict" "$CLEAN"
+refused_carry "catalog facts of one family on both sides" "catalog facts of draw" "$FACTS_HEAD" "$APPROVED_FACT"
+for i in "${!GUARDED_FILES[@]}"; do
+    refused_carry "main changed ${GUARDED_FILES[i]}" "the main it merged changes ${GUARDED_FILES[i]}" "${GUARDED_HEADS[i]}"
+done
+export SHEPHERD_CARRY_URL=$T/no-such-repository
+refused_carry "the fetch fails" "git fetch failed" "$GOOD"
+export SHEPHERD_CARRY_URL=$CR
+refused_carry "a head that cannot be fetched" "git fetch failed" "$(other_sha 9 | tr -c '0-9a-f' 0 | head -c 40)"
+
+# Everything an enqueue needs today.
+refused_carry "an edited approval" "" "$GOOD" "$APPROVED" '"comments":[["'"$(approved_body "$APPROVED")"'",100000,99000]]'
+refused_carry "an approval older than the approved commit" "predates the commit it names" "$GOOD" "$APPROVED" '"started":false,"labelled":[["hold",170000]],"comments":[["<!-- review:start -->",170000],["'"$(approved_body "$APPROVED")"'",160000]]'
+refused_carry "a hold put on after the approval" "hold was put on after the approval" "$GOOD" "$APPROVED" '"labelled":[["hold",93000]]'
+refused_carry "a new review start" "" "$GOOD" "$APPROVED" '"comments":["'"$(approved_body "$APPROVED")"'",["<!-- review:start -->",91000]]'
+refused_carry "a new review start, edited since" "a review started after the approval" "$GOOD" "$APPROVED" '"comments":["'"$(approved_body "$APPROVED")"'",["<!-- review:start -->",91000,90500]]'
+refused_carry "a force push since the approval" "queue conflict removal" "$GOOD" "$APPROVED" '"since":[["HeadRefForcePushedEvent",96000],["RemovedFromMergeQueueEvent",95000,"merge_conflict"]]'
+refused_carry "a ready event alone since the approval" "queue conflict removal" "$GOOD" "$APPROVED" '"since":[["ReadyForReviewEvent",96000]]'
+refused_carry "a removal for failed checks" "queue conflict removal" "$GOOD" "$APPROVED" '"event":["REMOVED","failed_checks",95000]'
+refused_carry "two conflict removals" "queue conflict removal" "$GOOD" "$APPROVED" '"since":[["RemovedFromMergeQueueEvent",97000,"merge_conflict"],["RemovedFromMergeQueueEvent",95000,"merge_conflict"]]'
+refused_carry "a removal after the merge" "queue conflict removal" "$GOOD" "$APPROVED" '"event":["REMOVED","merge_conflict",80000]'
+refused_carry "events cut off" "not all read" "$GOOD" "$APPROVED" '"since":[["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000],["ReopenedEvent",99000]]'
+refused_carry "events not answered" "not all read" "$GOOD" "$APPROVED" '"since":null'
+refused_carry "red checks on the new head" "checks failed on the approved head: core-tests (engine)" "$GOOD" "$APPROVED" \
+    '"contexts":[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","COMPLETED","FAILURE"],["build-test","COMPLETED","SUCCESS"],["client-contract","COMPLETED","SUCCESS"]]'
+refused_carry "conflicting again" "a push followed it" "$GOOD" "$APPROVED" '"mergeable":"CONFLICTING"'
+refused_carry "needs-agent" "a push followed it" "$GOOD" "$APPROVED" '"labels":["hold","needs-agent"]'
+
+# Waits, not decisions: nothing is said of a proved head while its checks run.
+# The first pass sees the approved head held and queued, the second the workflow's head.
+for wait in 'checks running|"contexts":'"$CI_RUNNING" 'mergeability unknown|"mergeable":"UNKNOWN"'; do
+    what=${wait%%|*} wait=${wait#*|}
+    fresh
+    world "$(crr "$APPROVED" "$APPROVED" '"by":"someone","event":["ADDED"],"queue":true,"contexts":'"$CI_RUNNING")"
+    printf '%s' "$(crr "$GOOD" "$APPROVED" "$wait")" | "$PY" "$T/world.py" "$NOW" "$(printf 'b%.0s' {1..40})" >"$T/next.json"
+    echo "cp '$T/next.json' '$FAKE_GH/graphql.json'" >"$FAKE_GH/on-sleep/1"
+    loop 2
+    check "$what: not enqueued" no_merge
+    check "$what: no NOT-ENQUEUED and no held-head wake" test "$(event_count 'NOT-ENQUEUED ') $(event_count 'WAKE 401 held head')" == "0 0"
+done
+unset SHEPHERD_CARRY_URL
 
 # Approval, then green: enqueued once, with the head named, and the hold removed.
 fresh
