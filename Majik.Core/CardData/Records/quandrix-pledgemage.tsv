@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quandrix Pledgemage	hash	336f40f0f823863f	
+Quandrix Pledgemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U}{G/U} Creature — Merfolk Druid 2/2
+Quandrix Pledgemage	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ put a +1/+1 counter on ~.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, put a +1/+1 counter on this creature.

@@ -58,7 +58,6 @@ public sealed class GraveyardReturnSpellReaderTests
     [InlineData("return target instant card from your graveyard to the battlefield")]
     [InlineData("return target card from your graveyard to the battlefield")]
     [InlineData("return target Goblin card from your graveyard to the battlefield")]
-    [InlineData("return another target creature card from your graveyard to your hand")]
     [InlineData("return target creature card with mana value X or less from your graveyard to the battlefield")]
     [InlineData("return target creature card with mana value 3 or greater from your graveyard to the battlefield")]
     [InlineData("return up to X target creature cards from your graveyard to your hand")]
@@ -69,6 +68,11 @@ public sealed class GraveyardReturnSpellReaderTests
     [InlineData("return target creature card with cycling from your graveyard to your hand")]
     [InlineData("return target creature card from your graveyard to your hand. You gain 2 life")]
     public void WordingTheRecordDoesNotCarry_StaysUnread(string text) => Read(text).Effect.Should().BeNull();
+
+    [Fact] // CR 603.10a: "another" is carried by the target's rules.
+    public void AnotherTargetLeavesOutTheSource() =>
+        Read("return another target creature card from your graveyard to your hand").Targets
+            .Should().ContainSingle().Which.Rules.NotItsSource.Should().BeTrue();
 
     [Theory]
     [InlineData("battlefield-tapped;target creature card", "new ReturnTo.Battlefield(Tapped: true)")]

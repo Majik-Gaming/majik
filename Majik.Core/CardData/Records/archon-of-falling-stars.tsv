@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archon of Falling Stars	hash	2d24befd508b4235	
+Archon of Falling Stars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Archon 4/4
+Archon of Falling Stars	1	family:combat-keyword(flying)	Flying
+Archon of Falling Stars	2	family:triggered(watched-event;When ~ dies^ you may return target enchantment card from your graveyard to the battlefield.)	When this creature dies, you may return target enchantment card from your graveyard to the battlefield.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Izzet Chronarch	hash	6985f7af2a21a7af	
+Izzet Chronarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Human Wizard 2/2
+Izzet Chronarch	1	family:triggered(watched-event;When ~ enters^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, return target instant or sorcery card from your graveyard to your hand.

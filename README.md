@@ -74,7 +74,7 @@ CI (`.github/workflows/ci.yml`) runs the suites in Release as parallel sharded j
 
 The pool is every card that at least one of Commander, Modern, Vintage, Standard, Pioneer, Pauper or Legacy lets into a deck. It is a gzipped JSON resource, `Majik.Core/CardData/Embedded/modern-cards.json.gz` (the file name is older than the pool), loaded in memory by `EmbeddedCardRepository`. There is no database, no cards service and no persistent disk for cards. `tools/catalog.sh` prints how many cards are playable.
 
-`IsImplemented` is computed at load time, so a card pull request does not regenerate the resource. Regenerate it only on a Scryfall data refresh:
+`IsImplemented` is computed, not stored, so a card pull request does not regenerate the resource. Regenerate it only on a Scryfall data refresh:
 
 ```bash
 dotnet run --project Majik.Console -- export-modern-cards <path-to-scryfall-bulk-file>

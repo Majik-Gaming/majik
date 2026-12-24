@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morcant's Loyalist	hash	8c1ca263a745ae91	
+Morcant's Loyalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Elf Warrior 3/2
+Morcant's Loyalist	1	family:static-bonus(group-pt-other Elf +1/+1)	Other Elves you control get +1/+1.
+Morcant's Loyalist	2	family:triggered(watched-event;When ~ dies^ return another target Elf card from your graveyard to your hand.)	When this creature dies, return another target Elf card from your graveyard to your hand.

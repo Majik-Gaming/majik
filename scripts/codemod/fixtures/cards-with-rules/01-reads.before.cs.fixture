@@ -1,0 +1,14 @@
+using System.Linq;
+using Majik.Core.CardData;
+
+public class Sweep
+{
+    public void Run(ICardRepository repo, CardEntity row)
+    {
+        var a = repo.Search(null, implementedOnly: true, limit: int.MaxValue).Where(c => c.IsImplemented);
+        var b = repo.Search("Bolt", true, 5);
+        var c = row is { IsImplemented: true } && repo.IsImplemented("Bolt");
+        var d = new[] { "Bolt" }.Where(repo.IsImplemented);
+        var e = repo.Search(null, implementedOnly: false, limit: 5);
+    }
+}

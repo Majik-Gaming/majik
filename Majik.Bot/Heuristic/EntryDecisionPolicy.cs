@@ -72,7 +72,8 @@ internal static class EntryDecisionPolicy
 
     private static ICard? ChooseCard(ChooseOne<ICard> choice)
     {
-        var best = choice.Options.OrderByDescending(SpellManaValue.Of).FirstOrDefault();
+        var best = LegendRulePolicy.WorthChoosing(choice.Options, choice.For, choice.Optional, choice.Context.Intent)
+            .OrderByDescending(SpellManaValue.Of).FirstOrDefault();
         // A mandatory Aura still attaches to a legal host. For a copy, prefer a
         // useful permanent to a zero-value body unless every offered card is free.
         return choice.Optional && best is Permanent { IsToken: true } && SpellManaValue.Of(best) == 0 ? null : best;

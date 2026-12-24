@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monk Idealist	hash	8f6e4ae90f4c7c3d	
+Monk Idealist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk Cleric 2/2
+Monk Idealist	1	family:triggered(watched-event;When ~ enters^ return target enchantment card from your graveyard to your hand.)	When this creature enters, return target enchantment card from your graveyard to your hand.

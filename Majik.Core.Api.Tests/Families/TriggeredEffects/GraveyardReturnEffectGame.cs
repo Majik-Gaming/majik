@@ -1,0 +1,126 @@
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// "return target ... card from your graveyard to your hand" or "to the battlefield", and "put target ... on top of your
+/// library", as a card prints them (CR 400.7, 603.3d, 608.2b). Every seat has a graveyard of unlike cards; what each
+/// choice offers is exactly the cards of your graveyard the words name, read here apart from the engine's reader, and
+/// never the source after "another".
+/// </summary>
+internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
+{
+    // The cards the words are read on. The first of a kind is what is chosen: it changes nothing but the zone it is in.
+    private static readonly string[] Stock =
+    [
+        "Grizzly Bears", "Hill Giant", "Ornithopter", "Mind Stone", "Phyrexian Arena", "Glorious Anthem", "Forest", "Island",
+        "Lava Spike", "Divination", "Opt", "Lightning Bolt", "Kodama's Reach", "Walking Corpse", "Llanowar Elves", "Serra Angel",
+        "White Knight", "Goblin Guide", "Vampire Nighthawk", "Selfless Spirit", "Cateran Brute", "Tombstone, Career Criminal",
+    ];
+
+    private static readonly ConditionalWeakTable<TestGame, List<Card>> Choices = [];
+
+    private static readonly ConditionalWeakTable<TestGame, Words> Asked = [];
+
+    // Every card put into a graveyard here: what is not chosen stays there.
+    private static readonly ConditionalWeakTable<TestGame, List<Card>> Stocked = [];
+
+    [GeneratedRegex(@"^(?<may>you may )?(?:return|put) (?<subject>(?:another |up to (?:one|two) )?target .*?cards?(?: with mana value \d+ or less)?) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on top of your library)$")]
+    private static partial Regex Returns();
+
+    internal override string Id => "graveyard-return";
+
+    internal override (string Trigger, string Effect) Example =>
+        ("When ~ enters", "return target artifact card from your graveyard to your hand");
+
+    internal override TriggeredWords? Read(string trigger, string effect) =>
+        Returns().Match(effect) is { Success: true } words
+            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, Optional = words.Groups["may"].Success, OwnWords = effect }
+            : null;
+
+    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    {
+        // Yours several times over: a line watching many departures takes a card for each.
+        var stocked = Stocked.GetOrCreateValue(game);
+        foreach (var player in game.Players)
+            for (var copy = player == you ? 0 : 23; copy < 24; copy++)
+                foreach (var name in Stock)
+                    stocked.Add((Card)game.Place(player, name, ZoneType.Graveyard));
+        var match = Returns().Match(words.OwnWords!);
+        var subject = match.Groups["subject"].Value;
+        var picks = subject.StartsWith("up to two ", StringComparison.Ordinal) ? 2 : 1;
+        var to = match.Groups["to"].Value;
+        Asked.GetOrCreateValue(game).Value = (to == "to your hand" ? ZoneType.Hand
+            : to == "on top of your library" ? ZoneType.Library : ZoneType.Battlefield, picks,
+            to.EndsWith(" tapped", StringComparison.Ordinal));
+        var chosen = Choices.GetOrCreateValue(game);
+        game.Script(you).OtherTargets = request =>
+        {
+            var expected = GraveyardReturnSpellGame.Named(you, subject)
+                .Where(card => !subject.StartsWith("another ", StringComparison.Ordinal) || !ReferenceEquals(card, source()))
+                .Where(card => !chosen.Contains(card)).ToList();
+            // "target creature card" may be the source's own card (CR 400.7e). The reading above knows no fixture's mana value.
+            if (!subject.StartsWith("another ", StringComparison.Ordinal) && source() is Card { Zone: ZoneType.Graveyard } own
+                && ReferenceEquals(own.Owner, you) && !expected.Contains(own) && subject.Contains("creature card", StringComparison.Ordinal)
+                && EmbeddedCardRepository.Shared.GetByName(own.Name) is null)
+                expected.Add(own);
+            Assert.NotEmpty(expected);
+            Assert.True(expected.ToHashSet().SetEquals(request.LegalCandidates.Cast<Card>()), $"offered [{string.Join(", ", request.LegalCandidates.Cast<Card>().Select(c => c.Name + (ReferenceEquals(c, source()) ? "*" : "")))}] for [{string.Join(", ", expected.Select(c => c.Name + (ReferenceEquals(c, source()) ? "*" : "")))}]");
+            var taken = expected.Take(picks).ToArray();
+            chosen.AddRange(taken);
+            return [.. taken];
+        };
+    }
+
+    // The cards these firings chose, and no other, went where the words say. The cards are named, not counted: an Aura whose
+    // creature died joins the graveyard while the ability resolves (CR 704.5m) and a token that died leaves it (CR 704.5d).
+    internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
+        Snapshot now, int firings)
+    {
+        var (to, picks, tapped) = Asked.GetOrCreateValue(game).Value;
+        var chosen = Choices.GetOrCreateValue(game);
+        var moved = chosen.TakeLast(firings * picks).ToArray();
+        Assert.Equal(firings * picks, moved.Length);
+        Assert.All(moved, card => Assert.Equal((to, you), (card.Zone, card.Owner)));
+        if (to == ZoneType.Library)
+            Assert.Equal(moved.ToHashSet(), you.Zones.Library.GetCards().Cast<Card>().Take(moved.Length).ToHashSet());
+        if (to == ZoneType.Battlefield)
+        {
+            // CR 614.12: an opponent's Thalia, Heretic Cathar has your creatures and nonbasic lands enter tapped.
+            var slowed = game.Players.Any(seat => !ReferenceEquals(seat, you)
+                && seat.Zones.Battlefield.GetCards().Any(card => card.Name == "Thalia, Heretic Cathar"));
+            Assert.All(moved.Cast<Permanent>(), card => Assert.Equal(
+                (you, tapped || slowed && (card.HasType(CardType.Creature)
+                    || card.HasType(CardType.Land) && !card.HasSupertype(CardSupertype.Basic))),
+                (card.Controller, card.IsTapped)));
+        }
+        Assert.All(Stocked.GetOrCreateValue(game).Except(chosen), card => Assert.Equal(ZoneType.Graveyard, card.Zone));
+        Assert.All(chosen.SkipLast(moved.Length), card => Assert.Equal(to, card.Zone));
+
+        var mine = game.Players.ToList().IndexOf(you);
+        for (var seat = 0; seat < was.Seats.Count; seat++)
+        {
+            string[] Here(ZoneType zone) => seat == mine && to == zone ? [.. moved.Select(card => card.Name)] : [];
+            Assert.Equal(was[seat].Hand.Concat(Here(ZoneType.Hand)).Order(), now[seat].Hand.Order());
+            Assert.Equal(was[seat].Library + Here(ZoneType.Library).Length, now[seat].Library);
+            // Nothing else enters. What was there is compared permanent by permanent by the games.
+            var entered = now[seat].Battlefield.ToList();
+            foreach (var name in was[seat].Battlefield) entered.Remove(name);
+            Assert.Equal(Here(ZoneType.Battlefield).Order(), entered.Order());
+            Assert.Equal((was[seat].Life, was[seat].Exile), (now[seat].Life, now[seat].Exile));
+        }
+    }
+
+    private sealed class Words
+    {
+        public (ZoneType To, int Picks, bool Tapped) Value { get; set; }
+    }
+}

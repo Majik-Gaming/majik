@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shipwreck Dowser	hash	0f67b8497f075bcc	
+Shipwreck Dowser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Merfolk Wizard 3/3
+Shipwreck Dowser	1	family:prowess(prowess)	Prowess
+Shipwreck Dowser	2	family:triggered(watched-event;When ~ enters^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, return target instant or sorcery card from your graveyard to your hand.

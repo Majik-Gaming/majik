@@ -41,7 +41,7 @@ const acceptanceFor = (rows, revision = head) => ({
 
 /** A world: what main publishes, what the engine now measures, and what the commands were asked. */
 function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n', fail = {}, audit = 1, state,
-  main = current, data = [], during = () => {} } = {}) {
+  main = current, data = [], during = () => {}, raced = 0 } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'refresh-commander-'));
   const stateDir = path.join(root, 'state');
   const fixtures = path.join(root, 'fixtures');
@@ -68,6 +68,8 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     const ok = (stdout = '', status = 0) => ({ status, stdout, stderr: '' });
     const failed = Object.entries(fail).find(([part]) => line.includes(part));
     if (failed) return { status: failed[1], stdout: '', stderr: 'stub failure' };
+    if (raced && line.includes('fetch --quiet') && line.endsWith(':refs/remotes/origin/main') && raced--)
+      return { status: 1, stdout: '', stderr: "error: cannot lock ref 'refs/remotes/origin/main': is at 1a but expected 2b\n" };
     const value = flag => args[args.indexOf(flag) + 1];
     if (command === 'git') {
       if (args.includes('rev-parse')) return ok(args.at(-1).endsWith('status-data') ? commitId(branch.length - 1) : tip);
@@ -112,7 +114,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     merge: sha => { tip = sha; },
     published: () => branch.length ? JSON.parse(branch.at(-1)) : undefined,
     run: (args = [], at = now, env = { MAJIK_COMMANDER_STATE: stateDir, MAJIK_COMMANDER_FIXTURES: fixtures }) =>
-      refresh({ args, env, run, now: at, repoRoot: path.join(root, 'repo'), say: m => said.push(m) }),
+      refresh({ args, env, run, now: at, repoRoot: path.join(root, 'repo'), say: m => said.push(m), pause: () => {} }),
     ran: part => calls.filter(c => c.includes(part)).length,
     committed: () => committed,
     body: () => body,
@@ -146,6 +148,12 @@ test('an unchanged result publishes nothing, removes the worktree and is not mea
   assert.equal(w.run([], now + 30 * 60 * 1000), 0);
   assert.match(w.said.at(-1), /Nothing that can change a count/);
   assert.equal(w.ran('dotnet build'), 1);
+});
+
+test('a fetch of main that another fetch crossed is made again', () => {
+  const w = world({ data: onBranch(), raced: 1 });
+  assert.equal(w.run(), 0, w.text());
+  assert.equal(w.ran(':refs/remotes/origin/main'), 2);
 });
 
 test('a merge that cannot change a count is not measured', () => {

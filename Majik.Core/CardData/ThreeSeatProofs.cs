@@ -60,7 +60,9 @@ public static class ThreeSeatProofs
         if (string.IsNullOrEmpty(name)) return null;
         return Refusals.GetOrAdd(name, static asked =>
         {
-            if (EmbeddedCardRepository.Shared.GetByName(asked) is not { } row) return null;
+            if (EmbeddedCardRepository.Shared.GetByName(asked) is not { } found) return null;
+            // A reversible printing is judged as its card, which a game builds.
+            var row = found.CanonicalRow ?? found;
             var open = UnprovedLines(row);
             if (open.Count == 0) return null;
             var first = open[0];

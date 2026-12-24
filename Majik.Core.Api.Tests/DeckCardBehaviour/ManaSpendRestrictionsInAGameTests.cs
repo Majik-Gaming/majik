@@ -82,7 +82,7 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
     public static IReadOnlyList<string> Inventory() =>
         Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
             .Where(e => e.OracleText is { } t && RestrictedLine.IsMatch(t))
-            .Where(e => e.IsImplemented)
+            .Where(e => e.HasRules)
             .Select(e => e.Name)
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
@@ -144,7 +144,7 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
     /// uncounterable (CR 701.5b): Boseiju, Cavern of Souls, Delighted Halfling.</summary>
     public static IReadOnlyList<string> RiderNames() =>
         Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .Where(e => e.IsImplemented && e.OracleText is { } t && ManaRiderLine.IsMatch(t))
+            .Where(e => e.HasRules && e.OracleText is { } t && ManaRiderLine.IsMatch(t))
             .Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
 
     public static TheoryData<string> RiderSources()

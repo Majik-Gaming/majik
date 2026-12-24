@@ -1,0 +1,5 @@
+card	line	proved by	text
+Biblioplex Assistant	hash	2fb9ba54a4ae747b	
+Biblioplex Assistant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Gargoyle 2/1
+Biblioplex Assistant	1	family:combat-keyword(flying)	Flying
+Biblioplex Assistant	2	family:triggered(watched-event;When ~ enters^ put up to one target instant or sorcery card from your graveyard on top of your library.)	When this creature enters, put up to one target instant or sorcery card from your graveyard on top of your library.

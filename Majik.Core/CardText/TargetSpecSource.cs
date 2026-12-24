@@ -39,7 +39,7 @@ internal static class TargetSpecSource
         {
             if (selector.IsOwnedGraveyard)
                 return GraveyardTargetPhrase.Print(spec) is { } printed && printed == spec.Description
-                    ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, new TargetRules()))"
+                    ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {(spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()")}))"
                     : null;
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }

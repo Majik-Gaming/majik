@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zealous Lorecaster	hash	936d42a70008c1ec	
+Zealous Lorecaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Giant Sorcerer 4/4
+Zealous Lorecaster	1	family:triggered(watched-event;When ~ enters^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, return target instant or sorcery card from your graveyard to your hand.

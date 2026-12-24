@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sanctum Gargoyle	hash	a4fca53b9ffbb4d6	
+Sanctum Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact Creature — Gargoyle 2/3
+Sanctum Gargoyle	1	family:combat-keyword(flying)	Flying
+Sanctum Gargoyle	2	family:triggered(watched-event;When ~ enters^ you may return target artifact card from your graveyard to your hand.)	When this creature enters, you may return target artifact card from your graveyard to your hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disciple of the Sun	hash	ca144414aa31fec5	
+Disciple of the Sun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Cleric 3/3
+Disciple of the Sun	1	family:combat-keyword(lifelink)	Lifelink
+Disciple of the Sun	2	family:triggered(watched-event;When ~ enters^ return target permanent card with mana value 3 or less from your graveyard to your hand.)	When this creature enters, return target permanent card with mana value 3 or less from your graveyard to your hand.

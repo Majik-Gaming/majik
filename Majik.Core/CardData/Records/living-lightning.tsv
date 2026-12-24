@@ -1,0 +1,4 @@
+card	line	proved by	text
+Living Lightning	hash	21454227c000bfd4	
+Living Lightning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental Shaman 3/2
+Living Lightning	1	family:triggered(watched-event;When ~ dies^ return target instant or sorcery card from your graveyard to your hand.)	When this creature dies, return target instant or sorcery card from your graveyard to your hand.

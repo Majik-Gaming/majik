@@ -300,6 +300,10 @@
 #   SCHEDULED-OK <workflow> <run url>
 #                            a newer scheduled run, or one started by hand on main,
 #                            passed; once
+#   SCHEDULED-RED <repository> <workflow> <run url>[ (...)]
+#   SCHEDULED-OK <repository> <workflow> <run url>
+#                            the same for a scheduled workflow of the client
+#                            (Majik-Gaming/majik.client); one that stays red is said once
 #   STOPPED (exit <n>)       the loop ended
 # The scheduled workflows are those of .github/workflows beside this script whose "on:"
 # holds "schedule". A loop (not --once, not --dry-run) on the default repository reads
@@ -307,6 +311,10 @@
 # the scheduled runs; the runs started by hand, while something is red; the log of a run
 # that just went red), so a red is said up to 45 minutes after the run ends. The
 # record is DIR/scheduled.json.
+# The same loop reads the client's scheduled runs (it has no checkout of the client, so
+# every workflow with a completed scheduled run there counts), with at most one REST
+# call in 30 minutes; a red is said up to 90 minutes after the run ends, later when
+# several are red at once. The record is DIR/scheduled-client.json.
 # A loop on the default repository, on a machine with the private deck fixtures
 # (MAJIK_COMMANDER_FIXTURES, default ~/.majik/commander-fixtures), also starts
 # status-page/refresh-commander.mjs --after-merge when the head of main it reads has
@@ -366,7 +374,7 @@
 # (the marker of a running refresh), drafting/ (one marker for each draft preparation
 # that runs: job, head, branch, main, start, child pid), jobs/ (their folders, for
 # pr-refresh.sh), pruning (of a running prune), owed/ (writes a refusal left half
-# done), scheduled.json (the scheduled workflows) and logs/ (with rate-limit.log).
+# done), scheduled.json and scheduled-client.json (the scheduled runs) and logs/ (with rate-limit.log).
 #
 # It never merges around the queue, closes or force-pushes a pull request, and never enqueues one
 # that has no recorded approval of its current head (above); only pr-refresh.sh
@@ -391,13 +399,16 @@
 # try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
-# SHEPHERD_SLEEP, SHEPHERD_ROUTES and SHEPHERD_WORKFLOWS stand in for the clock, the
-# state file, pr-refresh.sh, sleep, the routes and the workflows' folder).
+# SHEPHERD_SLEEP, SHEPHERD_ROUTES, SHEPHERD_WORKFLOWS and SHEPHERD_CLIENT_REPO stand in
+# for the clock, the state file, pr-refresh.sh, sleep, the routes, the workflows'
+# folder and the client's repository; empty: the client is not read).
 set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 DEFAULT_REPO=Majik-Gaming/majik
+# Its scheduled runs are read too. Set empty (a test) they are not.
+CLIENT_REPO=${SHEPHERD_CLIENT_REPO-Majik-Gaming/majik.client}
 MIN_INTERVAL=90      # seconds between two passes, and so between two queries
 GRACE=90             # after a push: auto-merge may not be registered, CI not started
 NOCI_AFTER=600       # no CI run this long after the head commit: it never started
@@ -656,36 +667,44 @@ check_commander() {
 
 # ---- the scheduled workflows of main --------------------------------------------
 
-# check_scheduled — the one read that is due (the helper says which), its events, and
-# the record. Returns 4 (pause the loop) when GitHub refused it for a short while. A
-# used-up hourly quota of the REST API returns 0: merges use GraphQL and go on, and the
-# next of these reads is a quarter of an hour away.
+# check_scheduled — of this repository and of the client. Returns 4 (pause the loop)
+# when GitHub refused a read for a short while.
 check_scheduled() {
     [[ $MODE == loop && $DRY_RUN == 0 && $REPO == "$DEFAULT_REPO" ]] || return 0
-    local record=$DIR/scheduled.json what kind id workflow='' path answer=$JSON failed=0 lines line
-    what=$("$PYTHON" -I "$SCHEDULED" plan "$record" "$(now)" "$WORKFLOWS") || return 0
+    scheduled_of "$REPO" "$DIR/scheduled.json" "$WORKFLOWS" scheduled "of main" || return
+    [[ -z $CLIENT_REPO ]] || scheduled_of "$CLIENT_REPO" "$DIR/scheduled-client.json" - scheduled-client "of $CLIENT_REPO"
+}
+
+# scheduled_of <repo> <record> <workflow dir or -> <state key> <words for an error> — the
+# one read that is due (the helper says which), its events, and the record. Returns 4 (pause the loop) when GitHub refused it for a short while. A
+# used-up hourly quota of the REST API returns 0: merges use GraphQL and go on, and the
+# next of these reads is a quarter of an hour away.
+scheduled_of() {
+    local repo=$1 record=$2 folder=$3 key=$4 of=$5
+    local what kind id workflow='' path answer=$JSON failed=0 lines line
+    what=$("$PYTHON" -I "$SCHEDULED" plan "$record" "$(now)" "$folder") || return 0
     read -r kind id workflow <<<"${what%$'\r'}"
     case $kind in
         list) path="actions/runs?branch=main&event=$id&status=completed&per_page=100" kind=$id workflow='' ;;
         logs) path="actions/runs/$id/logs" ;;
         *) return 0 ;;
     esac
-    gh api -X GET -i "repos/$REPO/$path" </dev/null >"$JSON" 2>"$ERR" || failed=1
+    gh api -X GET -i "repos/$repo/$path" </dev/null >"$JSON" 2>"$ERR" || failed=1
     if refused scheduled core "$failed" "$ERR" "$JSON"; then
         [[ $REFUSAL_KIND == quota ]] || return 4
         say "the REST quota is used up: the scheduled runs are read later"
         return 0
     fi
     if ((failed)); then
-        say "could not read the scheduled runs: $(clip "$(head -c 300 "$ERR" | tr '\n' ' ')")"
+        say "could not read the scheduled runs $of: $(clip "$(head -c 300 "$ERR" | tr '\n' ' ')")"
         answer=-
     fi
-    lines=$("$PYTHON" -I "$SCHEDULED" apply "$record" "$record.next" "$WORKFLOWS" "$REPO" "$kind" "$answer" ${workflow:+"$workflow"}) || return 0
+    lines=$("$PYTHON" -I "$SCHEDULED" apply "$record" "$record.next" "$folder" "$repo" "$kind" "$answer" ${workflow:+"$workflow"}) || return 0
     while IFS= read -r line; do
         line=${line%$'\r'}
         case $line in
             SCHEDULED-*) emit "$line" || return 0 ;;   # not recorded: said again
-            UNREAD) event_hourly scheduled ERROR "could not read the scheduled runs of main; still trying" ;;
+            UNREAD) event_hourly "$key" ERROR "could not read the scheduled runs $of; still trying" ;;
         esac
     done <<<"$lines"
     mv -f "$record.next" "$record" || say "could not keep the record of the scheduled runs"

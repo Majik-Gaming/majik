@@ -111,8 +111,9 @@ internal static class OntoTheStack
         return copy;
     }
 
+    // CR 707.10 — each copy is announced once as a copied spell, and never as a cast one.
     internal static void PutSpellCopy(Stack stack, Spell copy, IEventBus? events) =>
-        Put(stack, copy, events, copy.CurrentHeldTargets());
+        Put(stack, copy, events, copy.CurrentHeldTargets(), events is null ? null : new SpellCopiedEvent(copy));
 
     private static StackActivation PutActivationCopy(Stack stack, StackActivation copy, IEventBus? events)
     {
@@ -134,11 +135,12 @@ internal static class OntoTheStack
         Put(stack, stackObject, events, targetsForAnnouncement: null);
 
     private static void Put(Stack stack, IStackObject stackObject, IEventBus? events,
-        IReadOnlyList<object>? targetsForAnnouncement)
+        IReadOnlyList<object>? targetsForAnnouncement, SpellCopiedEvent? asCopied = null)
     {
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(stackObject);
         var entryId = stack.Push(stackObject, default);
+        if (asCopied is not null) events?.Publish(asCopied);
         Announce(events, stackObject, targetsForAnnouncement ?? TargetsOf(stackObject), entryId);
     }
 

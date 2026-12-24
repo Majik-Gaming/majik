@@ -52,7 +52,7 @@ public class XCostClassTests(ITestOutputHelper output)
             .Select(c => $"{c.Name}: {c.Printed} -> {c.Parsed.ToBraceString()}").ToList();
         wrong.Should().BeEmpty("each {X} symbol is counted and shown (CR 107.3)");
 
-        var implemented = cards.Where(c => c.IsImplemented).ToList();
+        var implemented = cards.Where(c => c.HasRules).ToList();
         var permanents = implemented.Count(c => !IsInstantOrSorcery(c));
         output.WriteLine($"X COST CLASS: {cards.Count} cards in the pool with {{X}} in their mana cost " +
             $"({cards.Count(c => XSymbolsIn(c.ManaCost!) > 1)} with two or more), {implemented.Count} implemented " +
@@ -119,7 +119,7 @@ public class XCostClassTests(ITestOutputHelper output)
         {
             var entity = Repo.GetByName(name);
             entity.Should().NotBeNull();
-            entity!.IsImplemented.Should().BeTrue();
+            entity!.HasRules.Should().BeTrue();
             entity.ManaCost.Should().Contain("{X}");
         }
     }
@@ -130,7 +130,7 @@ public class XCostClassTests(ITestOutputHelper output)
         var factory = new ScryfallCardFactory(Repo);
         var caster = _game.Alice;
         var ignoresX = new List<string>();
-        foreach (var entity in XCards().Where(c => c.IsImplemented && IsInstantOrSorcery(c)))
+        foreach (var entity in XCards().Where(c => c.HasRules && IsInstantOrSorcery(c)))
         {
             var def = BoundSpell(factory, entity.Name, factory.Create(entity.Name, caster));
             if (def is { HasVariableX: false }) ignoresX.Add(entity.Name);
@@ -138,7 +138,7 @@ public class XCostClassTests(ITestOutputHelper output)
 
         var noXCost = new List<string>();
         foreach (var entity in Repo.Search(null, false, int.MaxValue)
-                     .Where(c => c.IsImplemented && IsInstantOrSorcery(c) && c.ManaCost is { } m
+                     .Where(c => c.HasRules && IsInstantOrSorcery(c) && c.ManaCost is { } m
                          && !m.Contains("{X}", StringComparison.Ordinal) && !m.Contains("//", StringComparison.Ordinal))
                      .OrderBy(c => c.Name, StringComparer.Ordinal))
         {

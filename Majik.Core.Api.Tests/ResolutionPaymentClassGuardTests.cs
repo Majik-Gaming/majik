@@ -98,7 +98,7 @@ public sealed class ResolutionPaymentClassGuardTests
     public static SortedDictionary<string, List<string>> Inventory()
     {
         var inClass = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var card in new EmbeddedCardRepository().Search(null, implementedOnly: true, int.MaxValue))
+        foreach (var card in new EmbeddedCardRepository().SearchWithRules())
         {
             var kinds = KindsOf(card.OracleText ?? "");
             if (kinds.Count > 0) inClass[card.Name] = kinds;
