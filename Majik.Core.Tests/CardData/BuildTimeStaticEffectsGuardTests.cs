@@ -99,7 +99,9 @@ public sealed class BuildTimeStaticEffectsGuardTests(ITestOutputHelper output)
         output.WriteLine($"CLASS implemented cards with static wording: {implementedWithWording}; registering effects at build time: {withBuildTimeEffects} (all static-ability effects: {staticEffects}); registering more as they enter: {withEnterEffects}; not buildable in isolation: {unbuildable}; dropped: {dropped.Count}");
         foreach (var n in dropped) output.WriteLine($"DROPPED {n}");
 
-        withBuildTimeEffects.Should().BeGreaterThan(50, "the class is large; the scan must reach it");
+        // A replaced factory's card registers as it enters, not as it is built, so the floor is over both groups.
+        withBuildTimeEffects.Should().BeGreaterThan(0, "the scan must see what a build registers");
+        (withBuildTimeEffects + withEnterEffects).Should().BeGreaterThan(300, "the class is large; the scan must reach it");
         dropped.Except(KnownDropped).Should().BeEmpty(
             "a card's build-time effects must survive another permanent leaving the battlefield (CR 611.3a)");
         KnownDropped.Except(dropped).Should().BeEmpty("a fixed card must leave the known list");
