@@ -56,7 +56,10 @@ internal static partial class DrawRule
     {
         var action = OfCard(self, card, definition);
         if (action is null) return false;
-        var nothingElse = definition is not null && PureDraw(definition.Effect)
+        // At a table a draw that waits for a bigger X costs games: the other bots count each card in a hand as a threat
+        // (OpponentThreat) and attack whoever holds it. There it is cast as any other spell, even for X = 0.
+        var waitsForX = definition is { HasVariableX: true } && OpponentThreat.IsTable(ctx);
+        var nothingElse = !waitsForX && definition is not null && PureDraw(definition.Effect)
             && !EmptySpellRule.HasCastTrigger(self) && !card.Abilities.Any(EmptySpellRule.OnACast);
         // Most spells draw nothing: no target or X is read for them.
         if (!nothingElse && !CanTake(ctx, action)) return false;

@@ -170,7 +170,7 @@ public sealed class BotKeepsItsLibraryInAGameTests
     [Theory]
     [InlineData("Braingeyser", 2)]
     [InlineData("Prosperity", 1)]
-    public async Task ADrawForXZero_IsNeverCast(string name, int lands)
+    public async Task ADrawForXZero_IsNotCast_WithOneOpponent(string name, int lands)
     {
         using var game = new TestGame(alice: new(Deck: Cards(20)));
         var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
