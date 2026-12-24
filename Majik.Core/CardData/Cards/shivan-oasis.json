@@ -1,8 +1,0 @@
-{
-  "name": "Shivan Oasis",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "R" },
-    { "kind": "mana", "produces": "G" }
-  ]
-}

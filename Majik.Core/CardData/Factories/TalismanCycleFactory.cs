@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// </code>
 ///
 /// Only the colour pair (A, B) differs, so one factory handles the whole
-/// 10-card cycle. Mirrors <see cref="PainLandCycleFactory"/> — the talisman
+/// 10-card cycle. Mirrors the pain lands — the talisman
 /// cycle is the artifact analogue of the Ice Age / Apocalypse painland
 /// family.
 ///
@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaAbility"/> instances (one per coloured option),
 ///   each using the (source, controller, manaGenerated, canActivateCheck,
 ///   additionalCostPayer) overload — the same painland shape
-///   <see cref="PainLandCycleFactory"/> uses.
+///   the pain lands use.
 ///     - <c>canActivateCheck</c> = <c>!IsTapped</c> (the {T} half of the
 ///       cost; the engine taps in <see cref="ManaAbility.Activate"/>).
 ///     - <c>additionalCostPayer</c> = <c>controller.LoseLife(1)</c> — the
@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 /// (CR 605.1b — mana abilities can have triggered side effects). v1
 /// collapses this into an additional activation cost (the painland
 /// pattern) for two reasons:
-/// 1. The engine's painland infrastructure (<see cref="PainLandCycleFactory"/>)
+/// 1. The engine's painland infrastructure (the pain lands)
 ///    already gives a clean, bot-friendly surface for "pay X to add coloured
 ///    mana"; reusing it keeps the talisman cycle in lockstep with the rest
 ///    of the pain-for-fixing family.
@@ -86,7 +86,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Player.LoseLife"/> rather than a full
 ///   <see cref="Majik.Core.Events.DamageDealtEvent"/>. Damage-prevention
 ///   subscribers won't see the talisman's ping. Same scope decision as
-///   <see cref="PainLandCycleFactory"/>.
+///   the pain lands.
 /// </summary>
 [CardName("Talisman of Progress",   "W", "U")]
 [CardName("Talisman of Dominance",  "U", "B")]

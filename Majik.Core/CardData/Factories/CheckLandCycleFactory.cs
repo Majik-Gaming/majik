@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   subtype matching, same as the binder).
 /// - <b>{T}: Add {A} or {B}</b> — split into two <see cref="ManaAbility"/>
 ///   instances (one per produced colour), same fan-out shape used by
-///   <see cref="PainLandCycleFactory"/>'s coloured modes and the bot's
+///   the pain lands' coloured modes and the bot's
 ///   source-picker iterates by produced colour to pick the matching
 ///   ability per spell.
 ///

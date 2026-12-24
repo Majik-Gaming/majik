@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///    +1/+1 counter on it.\" It's still a land."
 ///
 /// Shares the Worldwake / BFZ / OGW manland shape used by
-/// <see cref="StirringWildwoodFactory"/> / <see cref="NeedleSpiresFactory"/>:
+/// Stirring Wildwood / Needle Spires:
 /// unconditional ETB-tapped (CR 614.1c), two mana abilities (one per
 /// colour, CR 605.1), and a {cost}: animate-until-EOT
 /// <see cref="ActivatedAbility"/> whose resolution registers a

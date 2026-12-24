@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   shocklands tapping for {R} or {W} etc.). No supertype.
 /// - <b>{T}: Add {A} or {B}</b> — split into two <see cref="ManaAbility"/>
 ///   instances (one per produced colour), same fan-out shape as
-///   <see cref="CheckLandCycleFactory"/> and <see cref="PainLandCycleFactory"/>.
+///   <see cref="CheckLandCycleFactory"/> and the pain lands.
 ///   The bot's source-picker iterates produced colours and picks the matching
 ///   ability per spell. The basic-land subtypes don't auto-attach intrinsic
 ///   mana abilities in this engine (see

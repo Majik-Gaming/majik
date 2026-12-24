@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"Whenever this land becomes tapped, it deals 1 damage to you."</b>
 ///   — folded into each coloured mana ability as an
 ///   <c>additionalCostPayer = controller.LoseLife(1)</c> rider, identical
-///   in shape to <see cref="PainLandCycleFactory"/>'s pain rider (CR 120.3
+///   in shape to the pain lands' pain rider (CR 120.3
 ///   — damage to a player reduces life by that amount), running after the
 ///   {T} tap pays the activation. NO life-floor gate (unlike Mana
 ///   Confluence's "Pay 1 life", CR 119.4): pain can drop you to 0 or below

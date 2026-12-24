@@ -63,6 +63,20 @@ public sealed record ZonePlayPermission
     /// <summary>Life paid in addition to the other costs (Festival of Embers).
     /// Casts from a graveyard only.</summary>
     public int AdditionalLife { get; init; }
+
+    /// <summary>CR 118.8 — a cost paid in addition to the other costs (retrace's
+    /// land card). Casts from a graveyard only.</summary>
+    public Func<IAdditionalCost>? AdditionalCost { get; init; }
+
+    /// <summary>CR 702.81a — the cards in the player's graveyard that <paramref name="cards"/>
+    /// picks have retrace: each may be cast from there by discarding a land card in
+    /// addition to paying its other costs. Two such grants cost one land.</summary>
+    public static ZonePlayPermission Retrace(Func<ICard, bool> cards) => new()
+    {
+        From = ZoneType.Graveyard,
+        Spells = cards,
+        AdditionalCost = static () => DiscardFilteredCost.LandCard(),
+    };
 }
 
 /// <summary>
@@ -302,6 +316,8 @@ public static class ZonePlayPermissions
             throw new NotSupportedException("A once-each-turn permission is honoured for casts from a graveyard only.");
         if (permission.AdditionalLife != 0 && !graveyard)
             throw new NotSupportedException("Additional life is honoured for casts from a graveyard only.");
+        if (permission.AdditionalCost is not null && !graveyard)
+            throw new NotSupportedException("An additional cost is honoured for casts from a graveyard only.");
         if (permission.MaximumSpellManaValue is not null && !graveyard)
             throw new NotSupportedException("A mana-value ceiling is judged with the announced X for casts from a graveyard only.");
         if (permission.InsteadOfManaCost is not null && graveyard)
