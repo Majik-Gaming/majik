@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Majik.Core.Abilities;
@@ -102,7 +103,7 @@ public sealed class InvariantMonitor : IGameObserver
     /// exactly as before, with the monitor looking on.</summary>
     public IPlayerAgent Watch(IPlayerAgent agent, Player seat)
     {
-        var proxy = DispatchProxy.Create<IPlayerAgent, SeatProxy>();
+        var proxy = SeatProxies.Over<SeatProxy>(agent);
         var seatProxy = (SeatProxy)(object)proxy;
         seatProxy.Monitor = this;
         seatProxy.Inner = agent;
