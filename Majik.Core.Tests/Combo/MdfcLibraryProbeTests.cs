@@ -73,7 +73,7 @@ public sealed class MdfcLibraryProbeTests
         SeedLibraryWithLiveCards(alice, MdfcFronts);
         GameRandomRegistry.Set(alice, new GameRandom(seed: 99));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(alice, bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, alice, bob).Sync();
 
         result.NonlandCount.Should().Be(MdfcFronts.Length,
             "every MDFC front is a nonland by its front face and there is no land to stop on");
@@ -98,7 +98,7 @@ public sealed class MdfcLibraryProbeTests
         SeedLibraryWithLiveCards(alice, names);
         GameRandomRegistry.Set(alice, new GameRandom(seed: 7));
 
-        var result = GoblinCharbelcherFactory.ResolveBelch(alice, bob);
+        var result = GoblinCharbelcherFactory.ResolveBelchAsync(Majik.Core.Abilities.ResolutionContext.Legacy, alice, bob).Sync();
 
         result.NonlandCount.Should().Be(names.Length);
         result.Damage.Should().Be(names.Length, "30 nonland cards revealed → 30 damage");

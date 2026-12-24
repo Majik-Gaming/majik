@@ -122,7 +122,6 @@ public static class SummonersPactFactory
                 {
                     await TutorGreenCreatureToHandAsync(caster, ctx).ConfigureAwait(false);
                     // CR 701.20a — shuffle after the search effect.
-                    LibraryShuffle.ShuffleLibrary(caster, "summoners-pact");
                     RegisterDelayedUpkeepPact(caster, triggers);
                 }),
             });
@@ -131,31 +130,9 @@ public static class SummonersPactFactory
     // --- Tutor: pick a green creature to hand (CR 701.19a) ---------------
     private static async ValueTask TutorGreenCreatureToHandAsync(Player caster, ResolutionContext ctx)
     {
-        // CR 105.2a — colour derived from cost pips via CardColors.GetColors.
-        var candidates = caster.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Creature) &&
-                        CardColors.GetColors(c).Contains(ManaColor.Green))
-            .ToList();
-        if (candidates.Count == 0) return;
-
-        var pick = await PickGreenCreatureAsync(caster, candidates, ctx).ConfigureAwait(false);
-        if (pick == null) return;
-
-        // Reveal + move to hand. Direct zone mutation (no public
-        // hand-arrival surface yet) — same posture as other hand-tutors.
-        caster.Zones.Library.RemoveCard(pick);
-        caster.Zones.Hand.AddCard(pick);
-        pick.SetZone(ZoneType.Hand);
-        pick.SetController(caster);
-    }
-
-    private static async ValueTask<ICard?> PickGreenCreatureAsync(Player caster, List<ICard> candidates, ResolutionContext ctx)
-    {
-        if (!ctx.Decisions.IsSeated(caster)) return candidates[0];
-        return await ctx.Decisions.SearchLibraryAsync(
-            caster, ctx.Game, candidates,
-            "green creature card", ctx.Ct)
-            .ConfigureAwait(false);
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, caster,
+            card => card.HasType(CardType.Creature) && CardColors.GetColors(card).Contains(ManaColor.Green),
+            "green creature card", CardName, "summoners-pact").ConfigureAwait(false);
     }
 
     // --- Delayed upkeep pact (CR 603.7 / 104.3 / 118.3) ------------------

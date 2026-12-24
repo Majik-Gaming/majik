@@ -1,3 +1,5 @@
+using Majik.Core.Services;
+using Majik.Core.Decisions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -94,46 +96,49 @@ public static class WrennAndSevenFactory
         // revealed land → hand, every non-land → graveyard. Reveals as many
         // as the library holds when fewer than four remain.
         // -----------------------------------------------------------------
-        wrenn.AddAbility(new LoyaltyAbility(wrenn, +1, resolution =>
+        wrenn.AddAbility(new LoyaltyAbility(wrenn, +1, async resolution =>
         {
             var controller = resolution.You(source);
             var top = controller.Zones.Library.GetCards().Take(4).ToList();
-            foreach (var card in top)
-            {
-                controller.Zones.Library.RemoveCard(card);
-                if (card.HasType(CardType.Land))
-                {
-                    controller.Zones.Hand.AddCard(card);
-                    card.SetZone(ZoneType.Hand);
-                }
-                else
-                {
-                    controller.Zones.Graveyard.AddCard(card);
-                    card.SetZone(ZoneType.Graveyard);
-                }
-            }
+            // Rule 701.20a: all four are revealed before any of them moves.
+            using var showing = RevealAndChoose.ShowLibraryCards(controller, top, CardName, reveals: true);
+            await ZoneService.MoveCardsOfAsync(controller,
+                [.. top.Where(showing.Shows).Select(card => new ZoneMove(card,
+                    CurrentTypes.HasType(card, CardType.Land) ? ZoneType.Hand : ZoneType.Graveyard))],
+                resolution).ConfigureAwait(false);
         }));
 
         // -----------------------------------------------------------------
         // 0: Put any number of land cards from your hand onto the
         //    battlefield tapped.
         // CR 305.9 — putting a land onto the battlefield this way is NOT a
-        // land play (doesn't consume the land drop). "Any number" — v1
-        // auto-picks every land in hand (the maximal legal choice). The
-        // lands enter tapped (CR 110.5 — a permanent enters tapped only if
-        // an effect says so).
+        // land play (doesn't consume the land drop). The controller chooses
+        // how many as it resolves (CR 608.2d), and those enter together, tapped.
         // -----------------------------------------------------------------
-        wrenn.AddAbility(new LoyaltyAbility(wrenn, 0, resolution =>
+        wrenn.AddAbility(new LoyaltyAbility(wrenn, 0, async resolution =>
         {
             var controller = resolution.You(source);
             var lands = controller.Zones.Hand.GetCards()
-                .Where(c => c.HasType(CardType.Land))
+                .Where(static c => CurrentTypes.HasType(c, CardType.Land))
                 .ToList();
-            foreach (var land in lands)
+            if (lands.Count == 0) return;
+            var held = HeldChoiceCards.Capture(lands);
+            IReadOnlyList<ICard> chosen = lands;
+            if (resolution.Decisions.IsSeated(controller))
             {
-                // CR 110.5b — they enter tapped.
-                Majik.Core.Services.ZoneService.PutOntoBattlefieldTapped(land, controller, Majik.Core.Services.ZoneServiceRegistry.Get(controller));
+                chosen = await resolution.Decisions.Ask(new ChooseSome<ICard>(controller,
+                    new DecisionContext(DecisionReason.FromHand, "Choose any number of land cards to put onto the battlefield tapped")
+                    {
+                        View = resolution.Game,
+                        Intent = BotIntent.Ramp,
+                        Chooser = controller,
+                    },
+                    lands, 0, lands.Count), resolution.Ct).ConfigureAwait(false);
             }
+            var here = held.StillHere();
+            await ZoneService.PutOntoBattlefieldAsync(
+                [.. chosen.Where(here.Contains).Select(land => new ZoneMove(land, ZoneType.Battlefield, controller, EntersTapped: true))],
+                resolution).ConfigureAwait(false);
         }));
 
         // -----------------------------------------------------------------

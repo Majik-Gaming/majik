@@ -139,37 +139,8 @@ public static class FaunaShamanFactory
     /// </summary>
     private static async ValueTask TutorOneCreatureToHandAsync(Player player, ResolutionContext ctx)
     {
-        bool IsCreatureCard(ICard c) => c.HasType(CardType.Creature);
-
-        var candidates = player.Zones.Library.GetCards().Where(IsCreatureCard).ToList();
-        ICard? pick = null;
-        if (candidates.Count > 0)
-        {
-            pick = ctx.Decisions.IsSeated(player)
-                ? await ctx.Decisions.SearchLibraryAsync(
-                    player, ctx.Game, candidates,
-                    "creature card to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false)
-                : candidates[0];
-        }
-
-        if (pick != null)
-        {
-            var zones = ZoneServiceRegistry.Get(player);
-            if (zones != null)
-            {
-                zones.MoveCard(pick, ZoneType.Library, ZoneType.Hand, player);
-            }
-            else
-            {
-                player.Zones.Library.RemoveCard(pick);
-                player.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-            }
-        }
-
-        // CR 701.20a — shuffle once after the search, even when zero cards
-        // were found (the search still happened).
-        LibraryShuffle.ShuffleLibrary(player, "fauna-shaman");
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
+            card => card.HasType(CardType.Creature),
+            "creature card", CardName, "fauna-shaman").ConfigureAwait(false);
     }
 }

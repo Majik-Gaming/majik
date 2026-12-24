@@ -129,17 +129,13 @@ public static class BushwhackFactory
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targetResolver);
 
-        // CR 601.2c — one target slot per mode so the chosen mode index lines
-        // up with its slot. The tutor mode is targetless; the fight mode needs
-        // both a creature you control and a creature you don't (CR 701.13).
+        // CR 601.2c, 700.2c — only the fight mode has targets: a creature you
+        // control and a creature you don't (CR 701.14). They follow the tutor
+        // mode's empty slot (ModalTargetLayout).
         var targetRequests = new[]
         {
-            // Mode 0 — tutor a basic land to hand (no target).
-            TargetRequest.For(TargetSpec.Target("no target", min: 0, max: 0), BotIntent.Ramp),
-            // Mode 1 — your creature.
-            TargetRequest.For(TargetSpec.Target("target creature you control", min: 0, max: 1), BotIntent.Burn),
-            // Mode 1 — their creature.
-            TargetRequest.For(TargetSpec.Target("target creature you don't control", min: 0, max: 1), BotIntent.Burn),
+            TargetRequest.For(TargetSpec.CreatureYouControl(), BotIntent.Burn, modeIndex: ModeFight),
+            TargetRequest.For(TargetSpec.CreatureYouDontControl(), BotIntent.Burn, modeIndex: ModeFight),
         };
 
         return new SpellDefinition(
@@ -194,41 +190,9 @@ public static class BushwhackFactory
 
     private static async ValueTask TutorOneBasicToHandAsync(Player player, ResolutionContext ctx)
     {
-        bool IsBasicLand(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic);
-
-        var candidates = player.Zones.Library.GetCards().Where(IsBasicLand).ToList();
-        ICard? pick = null;
-        if (candidates.Count > 0)
-        {
-            // CR 701.19c — a search may legally find nothing if no basic land is
-            // present; here at least one candidate exists, so consult the agent.
-            pick = ctx.Decisions.IsSeated(player)
-                ? await ctx.Decisions.SearchLibraryAsync(
-                    player, ctx.Game, candidates,
-                    "basic land card to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false)
-                : candidates[0];
-        }
-
-        if (pick != null)
-        {
-            var zones = ZoneServiceRegistry.Get(player);
-            if (zones != null)
-            {
-                zones.MoveCard(pick, ZoneType.Library, ZoneType.Hand, player);
-            }
-            else
-            {
-                player.Zones.Library.RemoveCard(pick);
-                player.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-            }
-        }
-
-        // CR 701.20a — shuffle once after the search, even when zero cards were
-        // found (the search still happened).
-        LibraryShuffle.ShuffleLibrary(player, "bushwhack");
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
+            card => card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic),
+            "basic land card", CardName, "bushwhack").ConfigureAwait(false);
     }
 
     /// <summary>
@@ -257,8 +221,8 @@ public static class BushwhackFactory
 
             // CR 608.2b — both targets must still be creatures on the
             // battlefield; otherwise the fight does nothing.
-            if (a is not Creature ca || ca.Zone != ZoneType.Battlefield) return;
-            if (b is not Creature cb || cb.Zone != ZoneType.Battlefield) return;
+            if (a is not Permanent { Zone: ZoneType.Battlefield } ca || !ca.IsEffectivelyCreature()) return;
+            if (b is not Permanent { Zone: ZoneType.Battlefield } cb || !cb.IsEffectivelyCreature()) return;
 
             Majik.Core.Primitives.Fx.Fight(ca, cb);
         });

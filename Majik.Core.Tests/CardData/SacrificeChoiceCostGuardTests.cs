@@ -87,7 +87,6 @@ public sealed class SacrificeChoiceCostGuardTests
     {
         ["Ifnir Deadlands"] = "#4021: the printed Desert-sacrifice ability is not built",
         ["Shefet Dunes"] = "#4021: the printed Desert-sacrifice ability is not built",
-        ["Lonis, Cryptozoologist"] = "#4021: the printed Clue-sacrifice ability is not built",
         // World Breaker left with #4156: its graveyard ability is not run
         // (#4021), so it is not playable and not implemented.
     };

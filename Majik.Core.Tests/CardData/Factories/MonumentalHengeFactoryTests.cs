@@ -199,7 +199,7 @@ public class MonumentalHengeFactoryTests
             c.SetZone(ZoneType.Library);
         }
 
-        MonumentalHengeFactory.ResolveLook(_alice, MonumentalHengeFactory.DefaultHistoricSelector);
+        foreach (var e in MonumentalHengeFactory.BuildLookEffect(_alice)) e.Execute();
 
         // The historic artifact went to hand.
         _alice.Zones.Hand.GetCards().Should().Contain(solRing,
@@ -229,7 +229,7 @@ public class MonumentalHengeFactoryTests
             c.SetZone(ZoneType.Library);
         }
 
-        MonumentalHengeFactory.ResolveLook(_alice, MonumentalHengeFactory.DefaultHistoricSelector);
+        foreach (var e in MonumentalHengeFactory.BuildLookEffect(_alice)) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty(
             "no historic card among the peeked cards → nothing revealed to hand");
@@ -240,8 +240,7 @@ public class MonumentalHengeFactoryTests
     [Fact]
     public void ResolveLook_EmptyLibrary_IsNoOp()
     {
-        var act = () => MonumentalHengeFactory.ResolveLook(
-            _alice, MonumentalHengeFactory.DefaultHistoricSelector);
+        var act = () => { foreach (var e in MonumentalHengeFactory.BuildLookEffect(_alice)) e.Execute(); };
 
         act.Should().NotThrow("an empty library is a clean no-op");
         _alice.Zones.Hand.GetCards().Should().BeEmpty();

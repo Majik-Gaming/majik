@@ -175,6 +175,13 @@ public partial class ZoneService
         zones.MoveCardsTo(moves);
     }
 
+    /// <summary>One instruction moves cards of <paramref name="player"/> to several places at once ("put the lands into
+    /// your hand and the rest into your graveyard"). Outside a game the cards move between the lists.</summary>
+    internal static ValueTask MoveCardsOfAsync(Player player, IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
+        moves.Count == 0 ? ValueTask.CompletedTask
+            : (player.Game?.Services.Zones ?? ZoneServiceRegistry.Get(player) ?? Game.GameBuilder.BuildDetached().Services.Zones)
+                .MoveCardsToAsync(moves, ctx);
+
     /// <summary>
     /// Awaited form of <see cref="MoveCardsTo(IReadOnlyList{ZoneMove})"/>. Moving the objects, announcing the event
     /// and making the immediate returns it causes (CR 610.3) are one operation: when it

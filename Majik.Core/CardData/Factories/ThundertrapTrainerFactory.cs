@@ -113,42 +113,9 @@ public static class ThundertrapTrainerFactory
             async ctx =>
             {
                 var controller = ctx.You(otter);
-                var lib = controller.Zones.Library;
-                var peeked = lib.GetCards().Take(4).ToList();
-                if (peeked.Count == 0) return;
-
-                // "You may reveal a noncreature, nonland card" (CR 105 type
-                // test): #4370 — the controller picks one or declines as the
-                // ability resolves (CR 603.5, 608.2d), through the resolving
-                // seat. No seat to ask (a shape-only build): the first.
-                var eligible = peeked.Where(c => !c.HasType(CardType.Creature) && !c.HasType(CardType.Land)).ToList();
-                ICard? toHand = eligible.FirstOrDefault();
-                if (eligible.Count > 0 && ctx.Decisions.IsSeated(controller))
-                {
-                    toHand = await ctx.Decisions.FromLookedAtAsync(
-                        controller, ctx.Game, peeked, eligible,
-                        "noncreature, nonland card", ctx.Ct)
-                        .ConfigureAwait(false);
-                }
-
-                if (toHand != null)
-                {
-                    lib.RemoveCard(toHand);
-                    controller.Zones.Hand.AddCard(toHand);
-                    toHand.SetZone(ZoneType.Hand);
-                }
-
-                // "Put the rest on the bottom of your library in a random
-                // order." (CR 701.20a). Remove the remaining peeked cards then
-                // re-append them (Zone.AddCard appends to the bottom) in a
-                // shuffled order.
-                var rest = peeked.Where(c => !ReferenceEquals(c, toHand)).ToList();
-                Shuffle(rest);
-                foreach (var c in rest) lib.RemoveCard(c);
-                foreach (var c in rest)
-                {
-                    lib.AddCard(c);
-                }
+                await RevealAndChoose.LookRevealAndTakeAsync(ctx, controller, 4,
+                    card => !card.HasType(CardType.Creature) && !card.HasType(CardType.Land),
+                    "noncreature, nonland card", CardName).ConfigureAwait(false);
             });
 
         var trigger = new TriggeredAbility(
@@ -160,12 +127,5 @@ public static class ThundertrapTrainerFactory
 
         otter.AddAbility(trigger);
         triggers?.RegisterTriggeredAbility(trigger);
-    }
-
-    /// <summary>A random order from the game's seeded RNG for the cards'
-    /// owner (issue 3546), so same-seed games replay.</summary>
-    private static void Shuffle(IList<ICard> list)
-    {
-        if (list.Count > 1) Majik.Core.Random.GameRandomRegistry.ForOrder(list[0].Owner).Shuffle(list);
     }
 }

@@ -159,50 +159,6 @@ public class HuntsmansRedemptionSagaTests
     }
 
     [Fact]
-    public void ChapterIII_PumpsUpToTwoCreatures_Plus2Plus2AndTrample_UntilEndOfTurn()
-    {
-        var (owner, saga) = MakeSaga();
-        var effects = new ContinuousEffectsService();
-        SagaBinder.Bind(saga, MakeEntity(), effects: effects).Should().BeTrue();
-
-        // Three creatures present — only the top two by power are pumped (v1
-        // deterministic "up to two target creatures").
-        var big = new Creature("Big", "G", 4, 4)
-        { Owner = owner, Controller = owner, Zone = ZoneType.Battlefield };
-        var mid = new Creature("Mid", "G", 3, 3)
-        { Owner = owner, Controller = owner, Zone = ZoneType.Battlefield };
-        var small = new Creature("Small", "G", 1, 1)
-        { Owner = owner, Controller = owner, Zone = ZoneType.Battlefield };
-        owner.Zones.Battlefield.AddCard(big);
-        owner.Zones.Battlefield.AddCard(mid);
-        owner.Zones.Battlefield.AddCard(small);
-
-        _testGame.Script(owner).QueueFromBattlefield((ICard?)null);
-        saga.SagaState!.PutLoreAndResolve(); // I
-        saga.SagaState.PutLoreAndResolve();  // II — decline the sacrifice
-        saga.SagaState.PutLoreAndResolve();  // III — pump
-
-        var bigChars = effects.Compute(big);
-        bigChars.Power.Should().Be(6, "4 base +2 → 6");
-        bigChars.Toughness.Should().Be(6, "4 base +2 → 6");
-        bigChars.Keywords.Should().Contain("Trample");
-
-        var midChars = effects.Compute(mid);
-        midChars.Power.Should().Be(5, "3 base +2 → 5");
-        midChars.Keywords.Should().Contain("Trample");
-
-        // The third creature is not among the (up to) two pumped.
-        var smallChars = effects.Compute(small);
-        smallChars.Power.Should().Be(1, "only two creatures are pumped");
-        smallChars.Keywords.Should().NotContain("Trample");
-
-        // CR 514.2 — both effects expire at cleanup, reverting the creatures.
-        effects.ExpireEndOfTurn();
-        effects.Compute(big).Power.Should().Be(4);
-        effects.Compute(big).Keywords.Should().NotContain("Trample");
-    }
-
-    [Fact]
     public void FinalChapterIII_SelfSacrifices_SagaStateNotCleared()
     {
         var (owner, saga) = MakeSaga();

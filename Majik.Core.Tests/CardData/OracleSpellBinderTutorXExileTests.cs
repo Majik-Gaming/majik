@@ -19,7 +19,7 @@ public class OracleSpellBinderTutorXExileTests
     [Fact]
     public void SearchYourLibraryForLand_MovesFirstMatchToHand()
     {
-        var mtn = new Land("Mountain") { Owner = _alice, Zone = ZoneType.Library };
+        var mtn = new Land("Mountain", new[] { Majik.Core.Cards.Types.CardSupertype.Basic }) { Owner = _alice, Zone = ZoneType.Library };
         var forest = new Land("Forest", new[] { Majik.Core.Cards.Types.CardSupertype.Basic }, new[] { Majik.Core.Cards.Types.CardSubtype.Forest }) { Owner = _alice, Zone = ZoneType.Library };
         var bear = new Creature("Bear", "1G", 2, 2) { Owner = _alice, Zone = ZoneType.Library };
         _alice.Zones.Library.AddCard(mtn);

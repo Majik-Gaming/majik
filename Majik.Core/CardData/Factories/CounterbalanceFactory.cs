@@ -130,9 +130,6 @@ public static class CounterbalanceFactory
                 var liveStack = OracleSpellBinder.LiveStack(ResolvingGame.Stack(ctx, stack), ctx, CardName);
                 if (liveStack == null || ResolvingGame.TriggeringSpell(ctx, liveStack) is not { } spell) return;
 
-                // CR 116.2b — "you may reveal": v1 auto-reveals (see class
-                // xmldoc). CR 701.16 — revealing only looks at the top card;
-                // it stays on top of the library.
                 var controller = ctx.You(abilitySource);
                 var revealed = controller.Zones.Library.GetCards().FirstOrDefault();
                 if (revealed is not Card revealedCard)
@@ -140,6 +137,8 @@ public static class CounterbalanceFactory
                     // Empty library → nothing revealed → nothing countered.
                     return;
                 }
+                // Rule 701.20a: the trigger already asked "you may" as it began to resolve (Rule 603.5).
+                using var showing = RevealAndChoose.ShowLibraryCards(controller, [revealedCard], CardName, reveals: true);
 
                 // CR 202.3 — mana value comparison.
                 int revealedMv = revealedCard.ManaCostValue.TotalValue;

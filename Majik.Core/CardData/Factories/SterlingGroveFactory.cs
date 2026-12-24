@@ -201,38 +201,8 @@ public static class SterlingGroveFactory
     /// </summary>
     private static async ValueTask TutorEnchantmentToTopOfLibraryAsync(Player player, ResolutionContext ctx)
     {
-        var candidates = player.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Enchantment))
-            .ToList();
-
-        if (candidates.Count == 0)
-        {
-            // CR 701.20a — still shuffle even when search finds nothing.
-            Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(player, "sterling-grove");
-            return;
-        }
-
-        ICard? pick = ctx.Decisions.IsSeated(player)
-            ? await ctx.Decisions.SearchLibraryAsync(
-                player, ctx.Game, candidates,
-                "enchantment card", ctx.Ct)
-                .ConfigureAwait(false)
-            : candidates[0];
-
-        if (pick == null)
-        {
-            Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(player, "sterling-grove");
-            return;
-        }
-
-        player.Zones.Library.RemoveCard(pick);
-        // CR 701.20a — shuffle, then place picked card on top, matching
-        // the engine-wide tutor-to-top sequencing (Mystical / Vampiric /
-        // Worldly Tutor). The printed oracle "and put it on top of your
-        // library. Then shuffle." is implemented as shuffle-the-rest +
-        // place-on-top per the canonical convention.
-        Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(player, "sterling-grove");
-        player.Zones.Library.InsertCardAt(0, pick);
+        await LibrarySearch.RevealShuffleAndPutOnTopAsync(ctx, player, card => card.HasType(CardType.Enchantment),
+            "enchantment card", "sterling-grove").ConfigureAwait(false);
     }
 }
 

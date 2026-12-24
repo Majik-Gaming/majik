@@ -149,48 +149,41 @@ public static class GlimpseOfTomorrowFactory
         // library. Cast through Permanent so non-Permanent cards
         // (shouldn't exist on the battlefield, but defensively) are
         // ignored.
-        var snapshot = caster.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
+        // "All permanents you own", whoever controls them.
+        var snapshot = (caster.Game?.Players ?? [caster])
+            .SelectMany(player => player.Zones.Battlefield.GetCards().OfType<Permanent>())
+            .Where(permanent => ReferenceEquals(permanent.Owner, caster)).ToList();
         var n = snapshot.Count;
 
         await Fx.MoveToLibraryAsync(snapshot, rc).ConfigureAwait(false);
 
-        // CR 701.20a — "shuffle ... into your library" includes the
-        // shuffle. Run it before the reveal so the reveal sees a
-        // randomised library.
+        // CR 701.20a — "shuffle ... into your library" includes the shuffle.
         LibraryShuffle.ShuffleLibrary(caster, "glimpse-of-tomorrow-shuffle-in");
 
-        // Step 2 + 3 — peel until N nonland permanent cards have been
-        // revealed (or the library runs dry). The hits enter the
-        // battlefield under the controller's control; the non-hit
-        // peeled cards return to the library.
-        var hits = new List<ICard>();
-        var nonHits = new List<ICard>();
-        foreach (var top in caster.Zones.Library.GetCards().ToList())
-        {
-            if (hits.Count >= n) break;
-
-            if (IndomitableCreativityFactory.IsNonlandPermanentCard(top))
-            {
-                hits.Add(top);
-            }
-            else
-            {
-                nonHits.Add(top);
-            }
-        }
-
-        // The rest were never moved: they are still in the library.
-        await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
-            hits.Select(c => new Majik.Core.Services.ZoneMove(c, ZoneType.Battlefield, caster)).ToList(), rc).ConfigureAwait(false);
-
-        // Step 4 — "then shuffle" (CR 701.20a).
-        LibraryShuffle.ShuffleLibrary(caster, "glimpse-of-tomorrow-shuffle-out");
+        // "Reveal that many cards": exactly n. The non-Aura permanent cards among them enter, then the Auras; the rest
+        // go to the bottom in a random order (Rule 608.2c).
+        // A token shuffled in is not a card (Rule 108.2b); it ceases to exist at the next check (Rule 704.5d).
+        var revealed = caster.Zones.Library.GetCards().Where(static card => card is not Permanent { IsToken: true }).Take(n).ToList();
+        using var showing = RevealAndChoose.ShowLibraryCards(caster, revealed, CardName, reveals: true);
+        var hits = revealed.Where(IndomitableCreativityFactory.IsNonlandPermanentCard).ToList();
+        hits.AddRange(revealed.Where(static card => Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Land)));
+        var nonHits = revealed.Where(card => !hits.Contains(card)).ToList();
+        var (auras, others) = (
+            hits.Where(static card => Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura)).ToList(),
+            hits.Where(static card => !Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura)).ToList());
+        await EnterTogetherAsync(others, caster, rc).ConfigureAwait(false);
+        await EnterTogetherAsync(auras, caster, rc).ConfigureAwait(false);
+        LibraryBottom.PutInRandomOrder(caster, nonHits, showing);
 
         return new GlimpseOfTomorrowResolution(
             ShuffledIn: snapshot,
             RevealedHits: hits,
             RevealedNonHits: nonHits);
     }
+
+    private static ValueTask EnterTogetherAsync(IReadOnlyList<ICard> cards, Player caster, ResolutionContext rc) =>
+        Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
+            cards.Select(c => new Majik.Core.Services.ZoneMove(c, ZoneType.Battlefield, caster)).ToList(), rc);
 
     /// <summary>
     /// Observation record describing one Glimpse of Tomorrow

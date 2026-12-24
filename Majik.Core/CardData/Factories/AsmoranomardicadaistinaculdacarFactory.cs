@@ -191,7 +191,7 @@ public static class AsmoranomardicadaistinaculdacarFactory
                 {
                     // CR 119.3 — the target creature is the SOURCE of the
                     // damage and the recipient: it deals 6 to itself.
-                    Fx.DealDamage(target, SelfDamage);
+                    Fx.DealDamageFrom(target, target, SelfDamage);
                 }
             });
 
@@ -261,38 +261,8 @@ public static class AsmoranomardicadaistinaculdacarFactory
     /// </summary>
     private static async ValueTask TutorCookbookToHandAsync(Player player, ResolutionContext ctx)
     {
-        bool IsTarget(ICard c) =>
-            CardNames.Has(c, TutorTargetName);
-
-        var candidates = player.Zones.Library.GetCards().Where(IsTarget).ToList();
-        ICard? pick = null;
-        if (candidates.Count > 0)
-        {
-            pick = ctx.Decisions.IsSeated(player)
-                ? await ctx.Decisions.SearchLibraryAsync(
-                    player, ctx.Game, candidates,
-                    $"{TutorTargetName} to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false)
-                : candidates[0];
-        }
-
-        if (pick != null)
-        {
-            var zones = ZoneServiceRegistry.Get(player);
-            if (zones != null)
-            {
-                zones.MoveCard(pick, ZoneType.Library, ZoneType.Hand, player);
-            }
-            else
-            {
-                player.Zones.Library.RemoveCard(pick);
-                player.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-            }
-        }
-
-        // CR 701.20a — shuffle once after the search, even when zero cards
-        // were found (the search still happened).
-        LibraryShuffle.ShuffleLibrary(player, "asmoran-tutor");
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
+            card => CardNames.Has(card, TutorTargetName),
+            "The Underworld Cookbook", CardName, "asmoran-tutor").ConfigureAwait(false);
     }
 }

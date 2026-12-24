@@ -33,10 +33,8 @@ namespace Majik.Core.CardData.Factories;
 ///   terminating land is not. Damage = nonland-count × (terminating land is
 ///   a Mountain ? 2 : 1) routed through <see cref="Fx.DealDamageAny"/> so
 ///   Player / Creature / Planeswalker targets all funnel through the right
-///   damage shape (CR 119.3 / CR 306.7). Then the revealed pile is randomised
-///   via <see cref="GameRandom.Shuffle"/> and bottomed onto the controller's
-///   library via raw <c>Zone.AddCard</c> appends (CR 701.20 — distinct from a
-///   full library shuffle).
+///   damage shape (CR 119.3 / CR 306.7). Then the revealed pile goes on the
+///   bottom in the order the controller chooses (CR 401.4).
 /// - The terminating land itself is part of the revealed pile (oracle text:
 ///   "Put the revealed cards on the bottom" — every card seen, including the
 ///   land trigger, gets bottomed). Mirrors how
@@ -50,15 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///   oracle: reveal-until-LAND, damage = NONLAND count. See
 ///   <c>Majik.Core.Tests/Combo/CharbelcherKillLineTests.cs</c> for the
 ///   regression.
-/// - <b>Random library reorder</b> uses
-///   <see cref="GameRandomRegistry.ForOrder"/> for seed-stable replay so tests
-///   pinning a seed see the same bottom order; tests that don't pin a seed
-///   get a fresh RNG per run.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Reveal-event emission</b>: cards aren't published on a reveal bus
-///   (same gap as every other reveal-until factory — Tibalt's Trickery /
-///   Ancient Stirrings / Dark Confidant).
 /// - <b>Damage-doubling layered shape</b>: the "doubled if all Mountains"
 ///   clause is a one-shot at resolution (CR 700.2), not a continuous
 ///   damage-double replacement (CR 614 — Furnace of Rath shape). The
@@ -96,9 +87,9 @@ public static class GoblinCharbelcherFactory
         // cards on the bottom of your library in any order.
         // ----------------------------------------------------------------
         ActivatedAbility? belchAbility = null;
-        var belchEffect = Effect.WithContext(
-            "Goblin Charbelcher: reveal-until-land + nonland-damage + random-bottom",
-            rc =>
+        var belchEffect = new Effect(
+            "Goblin Charbelcher: reveal-until-land + nonland-damage + bottom in any order",
+            async rc =>
             {
                 object? target = null;
                 if (belchAbility != null
@@ -109,7 +100,7 @@ public static class GoblinCharbelcherFactory
                 }
 
                 var controller = rc.You(abilitySource);
-                ResolveBelch(controller, target);
+                await ResolveBelchAsync(rc, controller, target).ConfigureAwait(false);
             });
 
         belchAbility = new ActivatedAbility(
@@ -135,47 +126,19 @@ public static class GoblinCharbelcherFactory
     /// Resolve Goblin Charbelcher's activated ability against the supplied
     /// <paramref name="target"/> (Player / Creature / Planeswalker; null
     /// or illegal at resolution = damage step is skipped per CR 608.2b).
-    /// The reveal + random-bottom always runs because the cost was paid.
+    /// The reveal and the bottoming always run because the cost was paid.
     /// Exposed for direct invocation by tests / bots without driving the
     /// full activator pipeline.
     /// </summary>
-    public static BelcherResolution ResolveBelch(Player controller, object? target)
+    public static async ValueTask<BelcherResolution> ResolveBelchAsync(ResolutionContext rc, Player controller, object? target)
     {
         ArgumentNullException.ThrowIfNull(controller);
 
-        var library = controller.Zones.Library;
-        var revealed = new List<ICard>();
-        var nonlandCount = 0;
-        var terminatingLandIsMountain = false;
+        var (showing, revealed, hits) = RevealAndChoose.RevealUntil(controller, static card => CurrentTypes.HasType(card, CardType.Land), CardName);
+        using var shown = showing;
+        var nonlandCount = revealed.Count - hits.Count;
+        var terminatingLandIsMountain = hits.Count > 0 && hits[0].HasSubtype(CardSubtype.Mountain);
 
-        while (true)
-        {
-            var top = library.GetCards().FirstOrDefault();
-            if (top == null) break; // CR 608.2b — library empty halts the reveal cleanly.
-
-            if (!library.RemoveCard(top)) break;
-            revealed.Add(top);
-
-            if (top.HasType(CardType.Land))
-            {
-                // Oracle terminator: "Reveal cards ... until you reveal a LAND
-                // card." The land itself is revealed (joins the bottom pile) but
-                // is NOT counted toward damage (damage = NONLAND cards). The
-                // "double if the revealed land was a Mountain" clause keys off
-                // THIS terminating land (CR 701.20 / the Mirrodin oracle text).
-                terminatingLandIsMountain = top.HasSubtype(CardSubtype.Mountain);
-                break;
-            }
-
-            // Nonland reveal — keeps the reveal going and contributes to the
-            // damage count.
-            nonlandCount++;
-        }
-
-        // Damage equals the number of NONLAND cards revealed this way, doubled
-        // when the revealed (terminating) land card was a Mountain. If the
-        // library ran dry with no land revealed, every card was a nonland and
-        // there is no Mountain to double — damage = nonlandCount.
         var damage = nonlandCount * (terminatingLandIsMountain ? 2 : 1);
 
         if (target != null && damage > 0)
@@ -183,14 +146,8 @@ public static class GoblinCharbelcherFactory
             Fx.DealDamageAny(target, damage);
         }
 
-        // CR 701.20 — bottom the revealed cards in a random order.
-        var random = GameRandomRegistry.ForOrder(controller);
-        var toBottom = revealed.ToList();
-        random.Shuffle(toBottom);
-        foreach (var card in toBottom)
-        {
-            library.AddCard(card); // Append == bottom.
-        }
+        // CR 401.4 — "in any order": the controller's choice.
+        await LibraryBottom.PutInChosenOrderAsync(rc, controller, revealed, shown).ConfigureAwait(false);
 
         return new BelcherResolution(
             Revealed: revealed,
@@ -203,7 +160,7 @@ public static class GoblinCharbelcherFactory
     /// Observation record describing one Goblin Charbelcher activation —
     /// the revealed pile, the nonland tally (= the damage base before the
     /// Mountain doubling), whether the terminating land was a Mountain, and
-    /// the final damage figure. Returned by <see cref="ResolveBelch"/> for
+    /// the final damage figure. Returned by <see cref="ResolveBelchAsync"/> for
     /// tests / bots that want to inspect the resolution without observing it
     /// through the target.
     /// </summary>

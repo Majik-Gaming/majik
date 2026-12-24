@@ -149,6 +149,68 @@ public static class RevealAndChoose
         return picked;
     }
 
+    /// <summary>Rules 701.20a, 608.2c: "look at the top <paramref name="count"/> cards. You may reveal up to
+    /// <paramref name="max"/> [eligible] cards from among them and put them into your hand. Put the rest on the bottom in
+    /// a random order", or in any order when <paramref name="anyOrder"/>. A card taken is revealed before it moves; a seat may decline.</summary>
+    internal static async ValueTask<IReadOnlyList<ICard>> LookRevealAndTakeAsync(
+        ResolutionContext ctx, Player player, int count, Func<ICard, bool> eligible, string label, string reason, int max = 1,
+        Func<IReadOnlyList<ICard>, ICard?>? choose = null, bool anyOrder = false)
+    {
+        var looked = player.Zones.Library.GetCards().Take(count).ToList();
+        if (looked.Count == 0) return [];
+        using var looking = ShowLibraryCards(player, looked, reason, reveals: false);
+        var candidates = looked.Where(eligible).ToList();
+        var taken = choose is null
+            ? await ChooseUpToAsync(ctx, player, looked, candidates, max, label, revealed: false).ConfigureAwait(false)
+            : candidates.Count > 0 && choose(candidates) is { } chosen && candidates.Contains(chosen) ? [chosen] : [];
+        foreach (var card in taken) LibrarySearch.PublishRevealIfRequested(player, card, reason);
+        await LibrarySearch.MoveToHandAsync(ctx, player, taken).ConfigureAwait(false);
+        var rest = looked.Where(card => !taken.Contains(card));
+        if (anyOrder) await LibraryBottom.PutInChosenOrderAsync(ctx, player, rest, looking).ConfigureAwait(false);
+        else LibraryBottom.PutInRandomOrder(player, rest, looking);
+        return taken;
+    }
+
+    /// <summary>A seat picks up to <paramref name="max"/> of <paramref name="candidates"/>, one at a time, and may stop.
+    /// With nobody to ask, the first ones.</summary>
+    internal static async ValueTask<List<ICard>> ChooseUpToAsync(
+        ResolutionContext ctx, Player player, IReadOnlyList<ICard> shown, IReadOnlyList<ICard> candidates, int max,
+        string label, bool revealed)
+    {
+        var left = candidates.ToList();
+        var taken = new List<ICard>();
+        var decisions = ctx.DecisionsOf(player);
+        while (taken.Count < max && left.Count > 0)
+        {
+            var pick = decisions is null || !decisions.IsSeated(player) ? left[0]
+                : revealed
+                    ? await Majik.Core.Decisions.EffectQuestions.FromRevealedAsync(
+                        decisions, player, ctx.Game, shown, left, optional: true, label, ctx.Ct).ConfigureAwait(false)
+                    : await Majik.Core.Decisions.EffectQuestions.FromLookedAtAsync(
+                        decisions, player, ctx.Game, shown, left, label, ctx.Ct).ConfigureAwait(false);
+            if (pick is null || !left.Remove(pick)) break;
+            taken.Add(pick);
+        }
+        return taken;
+    }
+
+    /// <summary>Rule 701.20a: "reveal cards from the top of your library until ...". Every card up to and including the
+    /// <paramref name="count"/>th that <paramref name="stops"/> describes is revealed, or the whole library. The cards
+    /// stay in the library; the caller moves them while the scope is open.</summary>
+    internal static (HiddenZoneReveals.Scope Showing, List<ICard> Revealed, List<ICard> Hits) RevealUntil(
+        Player player, Func<ICard, bool> stops, string reason, int count = 1)
+    {
+        var revealed = new List<ICard>();
+        var hits = new List<ICard>();
+        foreach (var card in player.Zones.Library.GetCards())
+        {
+            if (hits.Count >= count) break;
+            revealed.Add(card);
+            if (stops(card)) hits.Add(card);
+        }
+        return (ShowLibraryCards(player, revealed, reason, reveals: true), revealed, hits);
+    }
+
     /// <summary>CR 701.20a. Publish public reveals while every seat can see the shown cards.</summary>
     internal static HiddenZoneReveals.Scope ShowLibraryCards(Player player, IReadOnlyList<ICard> cards, string reason, bool reveals,
         IEventBus? eventBus = null)

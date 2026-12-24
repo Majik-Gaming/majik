@@ -96,27 +96,9 @@ public static class RecruiterOfTheGuardFactory
             $"{CardName}: tutor a creature (toughness ≤ 2) to hand",
             async ctx =>
             {
-                var controller = ctx.You(abilitySource);
-
-                var candidates = controller.Zones.Library.GetCards()
-                    .OfType<Creature>()
-                    .Where(c => c.Toughness <= 2)
-                    .Cast<ICard>()
-                    .ToList();
-                if (candidates.Count == 0) return; // CR 701.19a — empty = no-op.
-
-                ICard? pick = ctx.Decisions.IsSeated(controller)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        controller, ctx.Game, candidates,
-                        "creature card with toughness 2 or less", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-                if (pick == null) return; // CR 701.19a — caster declined.
-
-                controller.Zones.Library.RemoveCard(pick);
-                controller.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                // CR 701.20a — shuffle after the search resolves.
-                LibraryShuffle.ShuffleLibrary(controller, "recruiter-of-the-guard");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    card => card is Creature { Toughness: <= 2 },
+                    "creature card with toughness 2 or less", CardName, "recruiter-of-the-guard").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

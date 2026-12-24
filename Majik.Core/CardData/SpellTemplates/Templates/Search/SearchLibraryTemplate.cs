@@ -33,5 +33,5 @@ public sealed class SearchLibraryTemplate : ISpellTemplate
     }
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        SearchSpellFactory.SearchLibrarySpell(ctx.Caster, @params["kind"]);
+        SearchSpellFactory.SearchLibrarySpell(ctx.Caster, @params["kind"], SearchSpellFactory.RevealReason(ctx));
 }
