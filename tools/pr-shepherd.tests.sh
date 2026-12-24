@@ -2715,6 +2715,7 @@ on() {
 }
 # rows <a> <b> — the tree the merge workflow makes of the two (with markers where it could not)
 rows() {
+    # shellcheck disable=SC2016  # git's shell expands these, not this one
     MAJIK_PYTHON=$PY MAJIK_ROWS=$repo/scripts/merge-rows.py cg -c merge.majik-rows.driver='"$MAJIK_PYTHON" -I "$MAJIK_ROWS" %O %A %B %P' \
         merge-tree --write-tree --no-messages "$1" "$2" | head -1
 }
