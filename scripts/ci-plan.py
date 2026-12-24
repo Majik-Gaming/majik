@@ -55,10 +55,12 @@ NAMED_ONLY = ("tools/pr-refresh.tests.sh", "tools/pr-shepherd.tests.sh")
 # passes, seconds before GitHub marks the run itself completed.
 WAITS = 9
 WAIT_SECONDS = 20
+READ_SECONDS = 20     # one read of GitHub; a slower one counts as unreadable
 
 
 def gh_api(path):
-    done = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", check=True)
+    done = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", check=True,
+                          timeout=READ_SECONDS)
     return json.loads(done.stdout)
 
 
@@ -74,7 +76,7 @@ def queue_run(repo, sha, read=gh_api, sleep=time.sleep):
                 if run["status"] == "completed" and run["conclusion"] == "success":
                     return run["html_url"], "the merge queue passed this commit"
             unfinished = any(run["status"] != "completed" for run in runs)
-        except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError, AttributeError) as error:
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError) as error:
             return None, f"the merge queue's runs could not be read ({type(error).__name__})"
         if not unfinished or attempt == WAITS:
             break
@@ -258,6 +260,7 @@ def self_test():
             ("another branch's queue", [[run(head_branch="gh-readonly-queue/other/pr-1-x")]], "run"),
             ("a pull request run", [[run(event="pull_request")]], "run"),
             ("an API failure", [failed], "run"),
+            ("a read that takes too long", [subprocess.TimeoutExpired("gh", READ_SECONDS)], "run"),
             ("an answer without runs", [None], "run")):
         outputs, _ = plan(push, answers(*pages), lambda s: None)
         if outputs["suite"] != suite or (suite == "run") != (outputs["windows"] == "true"):

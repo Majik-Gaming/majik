@@ -36,7 +36,9 @@ jobs:
   # read runs everything.
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Above the waits and the per-read timeout of ci-plan.py, so that a slow GitHub
+    # ends in "run everything", not in a cancelled job.
+    timeout-minutes: 10
     outputs:
       suite: ${{ steps.plan.outputs.suite }}
       windows: ${{ steps.plan.outputs.windows }}
@@ -597,7 +599,7 @@ jobs:
   # run is visible to that run's ref only). One entry per job that saves a cache;
   # `ci-plan.py --self-test` fails when they differ.
   main-caches:
-    name: main-caches (${{ matrix.cache }})
+    # No `name:`: a skipped matrix job would show the expression unexpanded.
     needs: plan
     if: needs.plan.outputs.suite == 'covered'
     runs-on: ubuntu-latest
@@ -788,10 +790,8 @@ jobs:
         run: |
           # #6058: share the remaining budget between the Debug build and tests.
           # Leave two minutes for the summary, blame files and runner cleanup.
-          # #6414: an Api theory is one test case to --blame-hang, its rows together.
-          # 600 s of inactivity, not the api-tests legs' 420: the guard over every
-          # card's printed characteristics ran 436 s on a slow runner and was
-          # killed unfinished with nothing failed (run 51338789077).
+          # #6414: 420 s of inactivity, as the api-tests legs: an Api theory is one
+          # test case to --blame-hang, its rows together.
           # #5370 and the catalog: written by guard classes, published below.
           export MAJIK_RULES_MAP_EVIDENCE="$RUNNER_TEMP/rules-map"
           if [[ ${{ matrix.leg }} == guards-api-catalog ]]; then
@@ -806,7 +806,7 @@ jobs:
               env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug -p:Optimize=true --nologo -v quiet || exit 1
               shift
               tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
-                --blame-hang --blame-hang-timeout 600s --blame-hang-dump-type none \
+                --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
                 --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
             ' bash "${{ matrix.build }}" ${{ matrix.guards }} || status=$?
           fi
