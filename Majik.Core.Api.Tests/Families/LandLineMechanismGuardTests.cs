@@ -126,7 +126,7 @@ public sealed class LandLineMechanismGuardTests(ITestOutputHelper output)
             .ToList();
         output.WriteLine($"{files.Count} files register a conditional enters-tapped replacement");
 
-        files.Select(f => f.File).Should().Contain(["ConditionalEntersTappedBinder.cs", "SubtypeEntersTappedBinder.cs", "CanopyVistaFactory.cs"]);
+        files.Select(f => f.File).Should().Contain(["ConditionalEntersTappedBinder.cs", "SubtypeEntersTappedBinder.cs", "BlackcleaveCliffsFactory.cs"]);
         files.SelectMany(f => f.Lines.Where(l => l.Contains(".Zones.Battlefield", StringComparison.Ordinal))
                 .Select(l => $"{f.File}: {l.Trim()}"))
             .Except(notACondition).Should().BeEmpty(

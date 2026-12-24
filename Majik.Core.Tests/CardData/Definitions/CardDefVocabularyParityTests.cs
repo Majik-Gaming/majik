@@ -88,7 +88,7 @@ public class CardDefVocabularyParityTests
     // connive / amass) all materialize to a single Effect closure.
     [InlineData("commercial-district")]   // surveil_self
     [InlineData("crystal-grotto")]        // scry_self
-    [InlineData("blossoming-sands")]      // gain_life_self
+    [InlineData("skyclave-cleric")]       // gain_life_self
     [InlineData("dredgers-insight")]      // mill_then_pick + card_leaves_your_graveyard
     [InlineData("test-conniver")]         // connive_self
     [InlineData("lazotep-recruit")]       // amass_self

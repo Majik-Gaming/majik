@@ -1,5 +1,6 @@
 Abbey Griffin
 Acrobatic Maneuver
+Adarkar Wastes
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
@@ -31,11 +32,14 @@ Azorius Guildgate
 Azure Drake
 Bant Panorama
 Baron, Airship Kingdom
+Barren Moor
 Batterskull
+Battlefield Forge
 Bear Cub
 Birds of Paradise
 Bloodfell Caves
 Bloodrage Vampire
+Blossoming Sands
 Bog Imp
 Boggart Brute
 Boggart Ram-Gang
@@ -49,25 +53,39 @@ Boros Swiftblade
 Bountiful Landscape
 Breaker of Armies
 Brightblade Stoat
+Brushland
 Canopy Spider
+Canopy Vista
 Canyon Minotaur
+Canyon Slough
+Cathedral of War
 Cave of Temptation
+Caves of Koilos
+Celestial Colonnade
 Centaur Courser
 Charging Monstrosaur
 Charity Extractor
 Child of Night
+Cinder Barrens
+Cinder Glade
 Cloudkin Seer
 Cloudshift
+Coastal Tower
 Copper Myr
 Coral Merfolk
 Craw Wurm
+Crumbling Necropolis
 Danitha Capashen, Paragon
+Darkmoss Bridge
 Darksteel Axe
 Darksteel Citadel
 Darksteel Ingot
 Dauntless Veteran
 Deadly Recluse
 Desert Cerodon
+Desert of the Fervent
+Desert of the Glorified
+Desert of the Indomitable
 Desert of the Mindful
 Desert of the True
 Dimension X
@@ -76,6 +94,8 @@ Dimir Signet
 Dismal Backwater
 Dragon Blood
 Dragonlord's Servant
+Drifting Meadow
+Drossforge Bridge
 Druid of the Cowl
 Dryad Arbor
 Dusk Imp
@@ -96,6 +116,7 @@ Etherium Sculptor
 Expedition Map
 Fangren Hunter
 Festival Crasher
+Fetid Pools
 Fiery Hellhound
 Fire Elemental
 Firebrand Archer
@@ -103,6 +124,9 @@ Flame Javelin
 Flame Lash
 Foot Headquarters
 Foot Soldiers
+Forgotten Cave
+Forsaken Sanctuary
+Foul Orchard
 Foundry Inspector
 Frontier Bivouac
 Fugitive Wizard
@@ -122,6 +146,7 @@ Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
 Goldmeadow Harrier
+Goldmire Bridge
 Golgari Guildgate
 Gongaga, Reactor Town
 Gorehorn Minotaurs
@@ -133,7 +158,10 @@ Guttersnipe
 Healer's Flock
 Hedron Archive
 Hibernation
+Highland Forest
+Highland Lake
 Highland Weald
+Hissing Quagmire
 Hitchclaw Recluse
 Honored Crop-Captain
 Horned Turtle
@@ -148,8 +176,10 @@ Invisible Stalker
 Iron Myr
 Irrigated Farmland
 Isamaru, Hound of Konda
+Izzet Guildgate
 Izzet Signet
 Jet Medallion
+Jetmir's Garden
 Journeyer's Kite
 Juggernaut
 Jund Panorama
@@ -159,10 +189,12 @@ Jwar Isle Refuge
 Kabira Crossroads
 Kalonian Tusker
 Karakas
+Karplusan Forest
 Kazandu Refuge
 Kessig Flamebreather
 Ketria Crystal
 Ketria Triome
+Khalni Garden
 Kiln Fiend
 Kird Ape
 Knight of Meadowgrain
@@ -175,38 +207,48 @@ Lightning Elemental
 Lightning Strike
 Llanowar Elves
 Llanowar Tribe
+Llanowar Wastes
 Loam Lion
+Lonely Sandbar
 Long Road Home
+Lumbering Falls
 Mahamoti Djinn
 Mana Cylix
 Manalith
 Mantis Rider
 Maritime Guard
 Master Decoy
+Meandering River
 Memnite
 Merchant of Secrets
 Meteor Golem
 Mind Stone
 Mistral Charger
+Mistvault Bridge
 Mogg Flunkies
 Monstrous Carabid
 Moss Viper
 Mutant Town
+Mystic Monastery
 Naya Panorama
+Needle Spires
 Nessian Courser
 Nest Robber
 Nishoba Brawler
 Noble Hierarch
+Nomad Outpost
 Obelisk of Bant
 Obelisk of Esper
 Obelisk of Grixis
 Oliphaunt
 Onakke Ogre
 Open Fire
+Opulent Palace
 Ornithopter
 Ornithopter of Paradise
 Orzhov Guildgate
 Otherworldly Journey
+Painted Bluffs
 Palladium Myr
 Pearl Medallion
 Phantom Warrior
@@ -217,6 +259,7 @@ Phyrexian Walker
 Pillarfield Ox
 Pitiless Gorgon
 Porcelain Legionnaire
+Prairie Stream
 Prey Upon
 Primordial Wurm
 Prophetic Prism
@@ -229,42 +272,58 @@ Raugrin Crystal
 Raugrin Triome
 Ravenous Chupacabra
 Razorfoot Griffin
+Razortide Bridge
 Razortooth Rats
 Reclamation Sage
 Remote Isle
 Renegade Map
+Restless Anchorage
 Riptide Laboratory
 River Boa
 Ruby Medallion
 Rugged Highlands
 Rumbling Baloth
+Rustvale Bridge
+Salt Marsh
 Sanctuary Cat
 Sandsteppe Citadel
 Sanguine Syphoner
 Savage Lands
+Savai Triome
 Savannah Lions
 Scathe Zombies
+Scattered Groves
 Scoured Barrens
 Searing Spear
+Seaside Citadel
+Secluded Steppe
 Sejiri Refuge
 Selesnya Guildgate
 Selfless Spirit
 Sentinel Spider
 Seraph of Dawn
 Severed Legion
+Shambling Vent
 Sharlayan, Nation of Scholars
 Sheltered Thicket
 Shimmering Grotto
+Shivan Oasis
+Shivan Reef
 Shock
 Signal Pest
 Silver Myr
+Silverbluff Bridge
 Silvercoat Lion
 Simic Guildgate
 Sky Terror
 Skyhunter Patrol
 Skyknight Legionnaire
 Skyscanner
+Slagwoods Bridge
 Slippery Bogle
+Slippery Karst
+Smoldering Crater
+Smoldering Marsh
 Snapping Drake
 Snow-Covered Forest
 Snow-Covered Island
@@ -281,19 +340,26 @@ Spyglass Siren
 Sram, Senior Edificer
 Standing Troops
 Steel Overseer
+Stirring Wildwood
+Stone Quarry
 Storm Crow
 Stormfront Pegasus
 Street Wraith
 Striped Riverwinder
+Submerged Boneyard
 Sulfurous Mire
+Sulfurous Springs
+Sunken Hollow
 Suntail Hawk
 Swiftwater Cliffs
 Sythis, Harvest's Hand
 TCRI Building
 Tangled Islet
+Tanglepool Bridge
 Tarfire
 Teetering Peaks
 Temporal Adept
+Thornglint Bridge
 Thornwood Falls
 Timber Gorge
 Tinker's Tote
@@ -302,13 +368,16 @@ Trained Armodon
 Trained Caracal
 Tranquil Cove
 Tranquil Expanse
+Tranquil Thicket
 Traveler's Amulet
 Treno, Dark City
 Twisted Abomination
 Twisted Landscape
 Typhoid Rats
+Underground River
 Unknown Shores
 Ur-Golem's Eye
+Urborg Volcano
 Vampire Interloper
 Vampire Nighthawk
 Vastwood Gorger
@@ -335,11 +404,14 @@ Wild Griffin
 Wind Drake
 Wind-Scarred Crag
 Windurst, Federation Center
+Wooded Ridgeline
 Woodland Chasm
+Woodland Stream
 Woolly Thoctar
 Worn Powerstone
 Xander's Lounge
 Yargle, Glutton of Urborg
+Yavimaya Coast
 Yavimaya Wurm
 Yoked Ox
 Young Wolf
