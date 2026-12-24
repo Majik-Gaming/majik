@@ -92,8 +92,8 @@ internal static class XCastRule
         var largest = ctx.SuggestedActivationX ?? Math.Max(0, available - costs.Sum(m => m.Cost.CheapestTotal))
             / Math.Max(1, costs.Sum(m => m.Cost.XSymbols));
 
-        if (XSweep.SizedByX(ability.EffectData))
-            return XSweep.Choose(ctx, self, ability.EffectData!, largest, _ => true, GivenUp(ability, source)) ?? 0;
+        if (ability.EffectData?.DescribeXGroup() is { } group)
+            return XSweep.Choose(ctx, self, group, largest, _ => true, GivenUp(ability, source)) ?? 0;
 
         if (ctx.SuggestedActivationX is { } suggested) return suggested;
 
@@ -113,8 +113,8 @@ internal static class XCastRule
     /// <summary>False when <paramref name="ability"/> takes a group sized by X and no X it could pay is worth
     /// activating it for.</summary>
     public static bool WorthActivating(GameContext ctx, Player self, ActivatedAbility ability) =>
-        !XSweep.SizedByX(ability.EffectData) || ability.Source is not Permanent source
-        || XSweep.Worth(ctx, self, ability.EffectData!, ForActivation(ctx, self, source), GivenUp(ability, source)) > 0;
+        ability.EffectData?.DescribeXGroup() is not { } group || ability.Source is not Permanent source
+        || XSweep.Worth(ctx, self, group, ForActivation(ctx, self, source), GivenUp(ability, source)) > 0;
 
     // A cost that sacrifices the source takes it from its controller whether or not the group does.
     private static Permanent? GivenUp(ActivatedAbility ability, Permanent source) =>
@@ -132,8 +132,8 @@ internal static class XCastRule
         var largest = WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative));
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
         // least, when none does (EmptySpellRule keeps such a cast from being proposed).
-        if (definition is { HasVariableX: true } && XSweep.SizedByX(definition.Effect))
-            return XSweep.Choose(ctx, self, definition.Effect!, largest, Allowed) ?? 0;
+        if (definition is { HasVariableX: true } && definition.Effect?.DescribeXGroup() is { } group)
+            return XSweep.Choose(ctx, self, group, largest, Allowed) ?? 0;
         // CR 121.4, 704.5b — drawing more than the library holds loses the game.
         if (definition is { Effect: { } drawing } && drawing.DrawsAnnouncedX())
             largest = Math.Min(largest, self.Zones.Library.GetCards().Count());

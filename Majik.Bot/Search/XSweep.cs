@@ -23,20 +23,9 @@ internal static class XSweep
     /// <summary>What a player dying to the damage is worth, above any board.</summary>
     private const int Kill = 10_000;
 
-    /// <summary>Whether <paramref name="effect"/> takes a group that X sizes.</summary>
-    public static bool SizedByX(EffectDef? effect) => effect switch
-    {
-        EffectDef.Destroy { Who: Affected.Each each } => BoundedByX(each),
-        EffectDef.ReturnToOwnersHand { Who: Affected.Each each } => BoundedByX(each),
-        EffectDef.DealDamage { Recipient: Affected.Each } damage => damage.Amount == QuantityDef.AnnouncedX,
-        EffectDef.ModifyPt { Who: Affected.Each, Toughness: QuantityDef.Negated { Inner: var inner } } =>
-            inner == QuantityDef.AnnouncedX,
-        _ => false,
-    };
-
     /// <summary>The X to announce among 0 to <paramref name="largest"/>; null when no X is worth the card.</summary>
     /// <param name="source">A permanent the activation gives up as a cost, or null.</param>
-    public static int? Choose(GameContext ctx, Player self, EffectDef effect, int largest,
+    public static int? Choose(GameContext ctx, Player self, XGroup group, int largest,
         Func<int, bool> allowed, Permanent? source = null)
     {
         int? best = null;
@@ -44,13 +33,13 @@ internal static class XSweep
         for (var x = 0; x <= largest; x++)
         {
             if (!allowed(x)) continue;
-            if (Worth(ctx, self, effect, x, source) is { } worth && worth > bestWorth) (best, bestWorth) = (x, worth);
+            if (Worth(ctx, self, group, x, source) is { } worth && worth > bestWorth) (best, bestWorth) = (x, worth);
         }
         return best;
     }
 
     /// <summary>What announcing <paramref name="x"/> gains; null when it loses the bot the game.</summary>
-    public static int? Worth(GameContext ctx, Player self, EffectDef effect, int x, Permanent? source = null)
+    public static int? Worth(GameContext ctx, Player self, XGroup group, int x, Permanent? source = null)
     {
         var theirs = 0;
         var mine = 0;
@@ -59,7 +48,7 @@ internal static class XSweep
         {
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
-                if (card is not Permanent permanent || !Takes(effect, self, permanent, x)) continue;
+                if (card is not Permanent permanent || !Takes(group, self, permanent, x)) continue;
                 if (ReferenceEquals(permanent.Controller, self)) mine += SacrificeTradePolicy.GiveUpValue(permanent);
                 else theirs += SacrificeTradePolicy.Value(permanent);
                 sourceTaken |= ReferenceEquals(permanent, source);
@@ -67,7 +56,8 @@ internal static class XSweep
         }
         if (source is not null && !sourceTaken) mine += SacrificeTradePolicy.GiveUpValue(source);
 
-        if (effect is EffectDef.DealDamage { Players: var players } && players != DamagedPlayers.None)
+        var players = group.Players;
+        if (players != DamagedPlayers.None)
         {
             var opponents = ctx.AllPlayers.Where(p => !ReferenceEquals(p, self) && !p.HasLost).ToList();
             var killed = opponents.Count(p => x >= p.LifeTotal);
@@ -77,27 +67,20 @@ internal static class XSweep
         return theirs - mine;
     }
 
-    private static bool BoundedByX(Affected.Each each) =>
-        each.ManaValue is { AtLeast: false } bound && bound.Value == QuantityDef.AnnouncedX;
-
-    private static bool Takes(EffectDef effect, Player self, Permanent permanent, int x)
+    private static bool Takes(XGroup group, Player self, Permanent permanent, int x)
     {
-        switch (effect)
+        if (!group.Each.Includes(permanent, self)) return false;
+        return group.Takes switch
         {
-            case EffectDef.Destroy { Who: Affected.Each each }:
-                return each.Includes(permanent, self) && permanent.GetEffectiveManaValue() <= x
-                    && !CombatAbilities.HasIndestructible(permanent);
-            case EffectDef.ReturnToOwnersHand { Who: Affected.Each each }:
-                return each.Includes(permanent, self) && permanent.GetEffectiveManaValue() <= x;
-            case EffectDef.DealDamage { Recipient: Affected.Each each }:
-                if (x <= 0 || !each.Includes(permanent, self)) return false;
-                if (permanent is Creature damaged)
-                    return x >= damaged.Toughness - damaged.Damage && !CombatAbilities.HasIndestructible(permanent);
-                return permanent.GetEffectiveLoyalty() is { } loyalty && x >= loyalty;
-            case EffectDef.ModifyPt { Who: Affected.Each each }:
-                return permanent is Creature shrunk && each.Includes(permanent, self) && x >= shrunk.Toughness;
-            default:
-                return false;
-        }
+            XGroupTakes.DestroyByManaValue =>
+                permanent.GetEffectiveManaValue() <= x && !CombatAbilities.HasIndestructible(permanent),
+            XGroupTakes.ReturnByManaValue => permanent.GetEffectiveManaValue() <= x,
+            XGroupTakes.Damage when x <= 0 => false,
+            XGroupTakes.Damage when permanent is Creature damaged =>
+                x >= damaged.Toughness - damaged.Damage && !CombatAbilities.HasIndestructible(permanent),
+            XGroupTakes.Damage => permanent.GetEffectiveLoyalty() is { } loyalty && x >= loyalty,
+            XGroupTakes.Shrink => permanent is Creature shrunk && x >= shrunk.Toughness,
+            _ => false,
+        };
     }
 }
