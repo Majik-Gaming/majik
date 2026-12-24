@@ -64,11 +64,11 @@ Run the affected tests and add the corresponding rows before pushing.
 
 ## card-guards.sh
 
-A change that makes cards playable is mostly red in guards that check every card and run only in CI. This runs those
-classes over the changed cards only, before the push. `covering-tests.sh` prints it whenever a card file changed.
+A change that makes cards playable is mostly red in tests that no changed path selects. This runs the per-card
+guards and the family tests over the changed cards only, and the tests that name those cards, before the push. `covering-tests.sh` prints it whenever a card file changed.
 
 ```bash
-dotnet build Majik.sln        # once; the runs use --no-build
+dotnet build Majik.sln        # after the last change; the runs use --no-build
 tools/card-guards.sh          # the cards changed since the merge base of origin/main and HEAD
 tools/card-guards.sh <base>   # or against another base
 ```
@@ -77,12 +77,20 @@ tools/card-guards.sh <base>   # or against another base
   of changed files under `CardData/Defined/` and `CardData/Factories/`, and the `name` of changed
   `CardData/Cards/*.json`. A face names its whole card; a factory or JSON card that is not in the pool is left out, and a
   factory that states no card name is reported, each with a note.
-- **Classes:** the rows whose path is `@cards` in the `covering-tests` tables. Their seconds are each class's share of
-  the measured time of a filtered run, and together stay within 180. Only the line families are not in it yet.
+- **Classes:** the rows whose path is `@cards` in the `covering-tests` tables (their seconds together stay within 180):
+  the per-card guards, the line families (`Families`, without the lanes that judge the readers) and a few source scans.
+  Also every test class of `Majik.Core.Tests` and `Majik.Core.Api.Tests` whose source names a changed card
+  (`"Name"`) or a changed factory or definition class, unless it is a guard (a guard judges the whole pool).
 - **How:** the script writes the cards to a temporary file, names it in `MAJIK_GUARD_CARDS`, and runs the classes of
-  one test project at a time (through `test-slot.sh` on Windows; directly elsewhere, where there is no slot wrapper).
-  `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep` and
-  `ExceptionInventory` then look at those cards alone. A family none of them uses plays its first card.
+  one test project at a time (through `test-slot.sh` on Windows; directly on other systems, where there is no slot wrapper).
+  In WSL it refuses: the test limit is the machine's and the wrapper does not run there, so use Git Bash.
+  `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep`,
+  `ExceptionInventory` and `FamilyLines.Cards()` then look at those cards alone. A family none of them uses plays its first card.
+- **It refuses an out-of-date build**, since `--no-build` would pass on the old assemblies. `Directory.Build.targets`
+  writes `<project>.build-inputs` beside each assembly after every successful build. A listed file that is newer than
+  that list or gone, a new C# or globbed data file that is not listed, and a project with no list or assembly, in the
+  test projects or in any project they reference, each stop the run before a test starts. A file that was only
+  rewritten is current again after a build. A new worktree, or one built before this check, needs one build.
 - **It fails** when no card file changed or names a card, when a name is not in the pool, when a `@cards` class is gone
   or a filter matches no test, when the list did not reach the test host, and when either project fails.
 - **CI never sets the variable** and runs every card; the filter and the script refuse to run there, and the filter
@@ -90,9 +98,10 @@ tools/card-guards.sh <base>   # or against another base
   list the script did not mark (`<list>.card-guards`), so a variable set by hand narrows no run.
 
 A green card run does not certify a head: it does not see a change that breaks a card it does not touch. When the diff
-changes other files under `Majik.*`, the run prints `NOT COVERED` with their number.
+changes other files under `Majik.*`, the run prints `NOT COVERED` with their number and the covering selection as
+`tools/test-remote.sh` lines, to run on GitHub's runners after a commit and push.
 
-**A new per-card guard** takes its cards from one of the four points above and adds its `@cards` row.
+**A new per-card guard** takes its cards from one of the points above and adds its `@cards` row.
 
 ## The ability status page
 
@@ -244,9 +253,19 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
 | `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
 | `QUOTA <n> GraphQL points left until <UTC time> ...` | Under 1,000 of the account's hourly points are left: find what is spending them. Once for each quota window |
+| `SCHEDULED-RED <workflow> <run url>[ (...)]` | The latest scheduled run of that workflow on `main` failed: [what to do](../docs/reference/ci-and-merging.md#red-scheduled-runs). Once, also across restarts |
+| `SCHEDULED-OK <workflow> <run url>` | A newer scheduled run, or one started by hand on `main`, passed. Nothing to do |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
+
+**Scheduled workflows of `main`.** A loop on the default repository (not `--once` or `--dry-run`) covers the workflows in
+`.github/workflows/` beside the script (read each time, so it is as current as that checkout) whose `on:` holds `schedule`.
+It makes at most one REST call in 15 minutes for all of them (`pr-shepherd-scheduled.py`): the scheduled runs of `main`; the runs
+started by hand, before a red is said and while one stands; and the log archive of a run that just went red. A red is
+therefore said up to 45 minutes after the run ends (15 more for each other workflow that went red with it). A short
+refusal pauses the loop like any other; a used-up REST quota only puts these reads off, because merges use GraphQL. The
+record is `scheduled.json` in the watcher's folder.
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
 conflict with `main` (above).

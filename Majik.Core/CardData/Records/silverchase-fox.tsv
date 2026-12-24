@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverchase Fox	hash	b8ffd678e4d804d1	
+Silverchase Fox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Fox 2/2
+Silverchase Fox	1	family:targeted-removal-activation(exile;{1}{W}%2C Sacrifice this creature: Exile target enchantment.)	{1}{W}, Sacrifice this creature: Exile target enchantment.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pit Trap	hash	41fc41ebba53dd37	
+Pit Trap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Pit Trap	1	family:targeted-removal-activation(destroy;{2}%2C {T}%2C Sacrifice this artifact: Destroy target attacking creature without flying. It can't be regenerated.)	{2}, {T}, Sacrifice this artifact: Destroy target attacking creature without flying. It can't be regenerated.

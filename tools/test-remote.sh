@@ -3,6 +3,7 @@
 # argument shape of test-slot.sh (workflow .github/workflows/remote-tests.yml).
 #   tools/test-remote.sh -- dotnet test <project> [--no-build] --filter "..." [--configuration Debug]   (default Release, as CI)
 #   tools/covering-tests.sh | tools/test-remote.sh --lines -      every covering line, in parallel
+#   A line that runs no dotnet (tools/card-guards.sh) is named "NOT RUN": run it on this machine.
 #   tools/test-remote.sh --shard card-data --shard engine -- dotnet test Majik.Core.Tests
 #   -Timeout <n>[s|m|h]  how long to wait for the run, queue included (default 90m)
 #   --full "<reason>"    a Core or Api run without --filter
@@ -50,7 +51,11 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/test-remote.XXXXXX") || exit 2
 run_id=
 dispatched=
 finished=
-cleanup() { rm -rf "$tmp"; }
+# What was not run is said again after the results, so that a pass is not read as all of it.
+cleanup() {
+    if [[ $finished && -s $tmp/local ]]; then cat "$tmp/local" >&2; fi
+    rm -rf "$tmp"
+}
 trap cleanup EXIT
 
 # --lines - reads standard input, which the parse below and the payload both need.
@@ -64,7 +69,11 @@ done
 if [[ $cat_stdin == yes ]]; then cat >"$tmp/stdin"; else : >"$tmp/stdin"; fi
 
 # A wrong call is told before anything is asked of git or GitHub.
-helper check "$@" <"$tmp/stdin" || exit 2
+if ! helper check "$@" <"$tmp/stdin" 2>"$tmp/local"; then
+    cat "$tmp/local" >&2
+    exit 2
+fi
+cat "$tmp/local" >&2
 
 # ---- the commit -------------------------------------------------------------------
 

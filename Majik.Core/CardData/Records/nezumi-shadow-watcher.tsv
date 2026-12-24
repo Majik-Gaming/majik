@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nezumi Shadow-Watcher	hash	1ecadb763fd4fed2	
+Nezumi Shadow-Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Rat Warrior 1/1
+Nezumi Shadow-Watcher	1	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target Ninja.)	Sacrifice this creature: Destroy target Ninja.

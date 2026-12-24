@@ -1,0 +1,4 @@
+card	line	proved by	text
+Torch Fiend	hash	dee5f96b18bb4c50	
+Torch Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil 2/1
+Torch Fiend	1	family:targeted-removal-activation(destroy;{R}%2C Sacrifice this creature: Destroy target artifact.)	{R}, Sacrifice this creature: Destroy target artifact.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Visara the Dreadful	hash	12b217f341aeccec	
+Visara the Dreadful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{B} Legendary Creature — Gorgon 5/5
+Visara the Dreadful	1	family:combat-keyword(flying)	Flying
+Visara the Dreadful	2	family:targeted-removal-activation(destroy;{T}: Destroy target creature. It can't be regenerated.)	{T}: Destroy target creature. It can't be regenerated.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Druid Lyrist	hash	75bb243210f15c7a	
+Druid Lyrist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Druid 1/1
+Druid Lyrist	1	family:targeted-removal-activation(destroy;{G}%2C {T}%2C Sacrifice this creature: Destroy target enchantment.)	{G}, {T}, Sacrifice this creature: Destroy target enchantment.

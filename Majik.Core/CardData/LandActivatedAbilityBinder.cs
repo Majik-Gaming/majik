@@ -1892,7 +1892,7 @@ public static class LandActivatedAbilityBinder
                         "target land",
                         (nonbasicOnly, opponentOnly),
                         static (view, rider) => GatherLands(
-                            view.AsViewer, view.SourceCard, rider.nonbasicOnly, rider.opponentOnly)),
+                            view.AsViewer, rider.nonbasicOnly, rider.opponentOnly)),
                     BotIntent.Removal),
             });
 
@@ -2103,8 +2103,9 @@ public static class LandActivatedAbilityBinder
             .Cast<object>().ToList();
     }
 
+    // The source is among them: its sacrifice is paid after targets are chosen (CR 601.2c, 601.2h).
     private static IReadOnlyList<object> GatherLands(
-        GameContext ctx, ICard? land, bool nonbasicOnly, bool opponentOnly)
+        GameContext ctx, bool nonbasicOnly, bool opponentOnly)
     {
         var you = ctx.Self;
         var result = new List<object>();
@@ -2114,7 +2115,6 @@ public static class LandActivatedAbilityBinder
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
                 if (!CurrentTypes.HasType(c, CardType.Land)) continue;
-                if (ReferenceEquals(c, land)) continue;
                 if (nonbasicOnly && c.HasSupertype(CardSupertype.Basic)) continue;
                 result.Add(c);
             }

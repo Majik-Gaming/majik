@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Replica	hash	c73aa7cf64af1656	
+Goblin Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Goblin 2/2
+Goblin Replica	1	family:targeted-removal-activation(destroy;{3}{R}%2C Sacrifice this creature: Destroy target artifact.)	{3}{R}, Sacrifice this creature: Destroy target artifact.

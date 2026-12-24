@@ -105,8 +105,9 @@ def dotnet_test(words):
     return {"project": project, "filter": filters[0] if filters else "", "configuration": configuration}
 
 
-def covering_lines(text):
-    """The selections of the lines tools/covering-tests.sh prints."""
+def covering_lines(text, local):
+    """The selections of the lines tools/covering-tests.sh prints. A line that runs no dotnet at all
+    (tools/card-guards.sh) is added to local: it is named, to be run on this machine."""
     selections = []
     for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
@@ -115,6 +116,9 @@ def covering_lines(text):
             words = shlex.split(line)
         except ValueError as error:
             raise Problem(f"cannot read the line `{line[:80]}`: {error}")
+        if not any("dotnet" in word for word in words):
+            local.append(line.strip())
+            continue
         if "--" not in words:
             raise Problem(f"not a `... -- dotnet test` line: {line[:80]}")
         selections.append(dotnet_test(words[words.index("--") + 1:]))
@@ -129,8 +133,10 @@ def shard_filter(project, shard):
     return process.stdout.strip()
 
 
-def parse(arguments, stdin=sys.stdin):
-    """(selections, client timeout in seconds) of tools/test-remote.sh's arguments."""
+def parse(arguments, stdin=sys.stdin, local=None):
+    """(selections, client timeout in seconds) of tools/test-remote.sh's arguments. The --lines lines
+    that do not run remotely are added to local."""
+    local = [] if local is None else local
     selections, shards, full, lines, command = [], [], None, [], None
     timeout = 90 * 60
     rest = list(arguments)
@@ -155,7 +161,7 @@ def parse(arguments, stdin=sys.stdin):
                 shards.append(value)
             else:
                 text = stdin.read() if value == "-" else pathlib.Path(value).read_text(encoding="utf-8")
-                lines += covering_lines(text)
+                lines += covering_lines(text, local)
         else:
             raise Problem(f"unknown option {word} (is `--` missing before dotnet?)")
     if command is not None:
@@ -407,6 +413,15 @@ def self_test():
             return text in str(problem)
         return False
 
+    def refused_lines(lines, text):
+        try:
+            parse(["--lines", "-"], io.StringIO(lines))
+        except Problem as problem:
+            return text in str(problem)
+        return False
+
+    check("lines with nothing to run remotely are refused", refused_lines("tools/card-guards.sh\n", "nothing to run"))
+
     special = "(Category=Guard)&FullyQualifiedName!~A.B|DisplayName~\"it's a $(x) `y` %z% ; > <\""
     command = ["--", "dotnet", "test", "Majik.Core.Tests/Majik.Core.Tests.csproj", "--no-build", "--filter", special]
     selections, timeout = parse(command)
@@ -430,6 +445,13 @@ def self_test():
           parse(["--lines", "-"], io.StringIO(line + "\n" + line.replace("Core.Api", "Core") + "\n"))[0]
           == [{"project": p, "filter": "A.B.|A.C.", "configuration": "Release"}
               for p in ("Majik.Core.Api.Tests", "Majik.Core.Tests")])
+    local = []
+    printed = "tools/card-guards.sh\n" + line + "\ntools/card-guards.sh 0123456789ab\n"
+    check("a line that runs no dotnet is named, and the rest run",
+          [s["project"] for s in parse(["--lines", "-"], io.StringIO(printed), local)[0]] == ["Majik.Core.Api.Tests"]
+          and local == ["tools/card-guards.sh", "tools/card-guards.sh 0123456789ab"])
+    check("a dotnet line without `--` is still refused",
+          refused_lines("tools/test-slot.sh dotnet test Majik.Bot.Tests", "dotnet test"))
     check("shards become selections",
           [s["filter"] for s in parse(["--shard", "costs", "--shard", "engine", "--", "dotnet", "test",
                                        "Majik.Core.Tests"])[0]]
@@ -490,7 +512,12 @@ def main(argv):
     if argv == ["--self-test"]:
         return self_test()
     if argv[:1] == ["check"]:
-        parse(argv[1:], sys.stdin)
+        local = []
+        try:
+            parse(argv[1:], sys.stdin, local)
+        finally:
+            for line in local:
+                print(f"test-remote: NOT RUN here, run it on this machine: {line[:200]}", file=sys.stderr)
         return 0
     if argv[:1] == ["payload"] and len(argv) >= 5:
         out, request_id, commit, base = argv[1:5]

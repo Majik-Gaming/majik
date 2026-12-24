@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boggart Loggers	hash	4dd9a883aa14fe93	
+Boggart Loggers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Goblin Rogue 2/1
+Boggart Loggers	1	family:landwalk(forestwalk)	Forestwalk
+Boggart Loggers	2	family:targeted-removal-activation(destroy;{2}{B}%2C Sacrifice this creature: Destroy target Treefolk or Forest.)	{2}{B}, Sacrifice this creature: Destroy target Treefolk or Forest.

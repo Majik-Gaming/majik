@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dispeller's Capsule	hash	e167da48532a4e2f	
+Dispeller's Capsule	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact
+Dispeller's Capsule	1	family:targeted-removal-activation(destroy;{2}{W}%2C {T}%2C Sacrifice this artifact: Destroy target artifact or enchantment.)	{2}{W}, {T}, Sacrifice this artifact: Destroy target artifact or enchantment.

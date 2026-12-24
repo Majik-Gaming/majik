@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kami of Ancient Law	hash	02bc83caada45952	
+Kami of Ancient Law	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Spirit 2/2
+Kami of Ancient Law	1	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target enchantment.)	Sacrifice this creature: Destroy target enchantment.

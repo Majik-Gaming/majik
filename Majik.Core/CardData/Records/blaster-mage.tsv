@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blaster Mage	hash	a490cf14027bc670	
+Blaster Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Spellshaper 2/2
+Blaster Mage	1	family:targeted-removal-activation(destroy;{R}%2C {T}%2C Discard a card: Destroy target Wall.)	{R}, {T}, Discard a card: Destroy target Wall.

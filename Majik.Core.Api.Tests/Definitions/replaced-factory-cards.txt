@@ -62,6 +62,7 @@ Canopy Vista
 Canyon Minotaur
 Canyon Slough
 Cathedral of War
+Caustic Caterpillar
 Cave of Temptation
 Caves of Koilos
 Celestial Colonnade
@@ -145,6 +146,7 @@ Goblin Anarchomancer
 Goblin Electromancer
 Goblin Piker
 Goblin Roughrider
+Goblin Trashmaster
 Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
@@ -297,6 +299,7 @@ Savannah Lions
 Scathe Zombies
 Scattered Groves
 Scoured Barrens
+Seal of Cleansing
 Searing Spear
 Seaside Citadel
 Secluded Steppe
@@ -348,6 +351,7 @@ Stone Quarry
 Storm Crow
 Stormfront Pegasus
 Street Wraith
+Strip Mine
 Striped Riverwinder
 Submerged Boneyard
 Sulfurous Mire

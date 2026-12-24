@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lunatic Pandora	hash	203e81bda52dc053	
+Lunatic Pandora	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Legendary Artifact
+Lunatic Pandora	1	family:simple-activation(surveil;{2}%2C {T}: Surveil 1.)	{2}, {T}: Surveil 1.
+Lunatic Pandora	2	family:targeted-removal-activation(destroy;{6}%2C {T}%2C Sacrifice Lunatic Pandora: Destroy target nonland permanent.)	{6}, {T}, Sacrifice Lunatic Pandora: Destroy target nonland permanent.
