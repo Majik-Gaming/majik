@@ -216,5 +216,5 @@ public static class KothOfTheHammerFactory
     private const string PingText = "{T}: This land deals 1 damage to any target.";
 
     private static readonly GrantedAbility MountainPing = GrantedAbility.Activated(PingText, static bearer =>
-        OracleActivatedAbilityBinder.TapToDealDamage(bearer, bearer.Controller ?? bearer.Owner!, 1, PingText));
+        OracleActivatedAbilityBinder.TapToDealDamage(bearer, 1, PingText));
 }

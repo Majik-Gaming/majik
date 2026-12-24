@@ -85,9 +85,10 @@ public static class WrennAndSixFactory
 
         // -- -7: emblem with "Instant and sorcery cards in your graveyard have
         //        retrace." (CR 114, 702.81). The activating player gets it.
+        Permanent source = wrenn;
         wrenn.AddAbility(new LoyaltyAbility(wrenn, -7, rc =>
         {
-            var you = rc.You(wrenn);
+            var you = rc.You(source);
             var emblem = new Emblem(
                 controller: you,
                 sourceName: "Wrenn and Six — retrace emblem",
