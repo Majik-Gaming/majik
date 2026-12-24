@@ -536,6 +536,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Nor a return to hand that could only take back its own permanents for nothing.
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility returning
                 || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx))
+            // Nor one whose other costs take what the bot would rather keep.
+            .Where(a => ObjectCostActivationPolicy.WorthActivating(a, self, ctx))
             // CR 701.21a — not a sacrifice that buys less than it gives up.
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.

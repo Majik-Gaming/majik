@@ -19,16 +19,19 @@ public sealed class ReturnPermanentYouControlCost : ICost, IChooseCardsCost, IRe
 
     /// <param name="noun">What is returned, as printed ("a land", "an Elf").</param>
     /// <param name="eligible">Whether a permanent is one; asked as it is now.</param>
-    public ReturnPermanentYouControlCost(string noun, Func<Permanent, bool> eligible)
+    /// <param name="count">How many are returned, each a different one (CR 118.3).</param>
+    public ReturnPermanentYouControlCost(string noun, Func<Permanent, bool> eligible, int count = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        CardCount = count;
         ArgumentException.ThrowIfNullOrEmpty(noun);
         _eligible = eligible ?? throw new ArgumentNullException(nameof(eligible));
-        Description = $"Return {noun} you control to its owner's hand";
+        Description = $"Return {noun} you control to {(count == 1 ? "its" : "their")} owner's hand";
     }
 
     public string Description { get; }
 
-    public int CardCount => 1;
+    public int CardCount { get; }
 
     public BotIntent ChoiceIntent => BotIntent.None;
 
@@ -46,16 +49,17 @@ public sealed class ReturnPermanentYouControlCost : ICost, IChooseCardsCost, IRe
                 .OrderByDescending(p => p.IsTapped)
                 .ToList<ICard>();
 
-    public bool CanPay(Player player) => EligibleCards(player).Count > 0;
+    public bool CanPay(Player player) => EligibleCards(player).Count >= CardCount;
 
     public void Pay(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (!CanPay(player)) throw new InvalidPlayerActionException($"Cannot pay cost: {Description}.");
         // CR 602.2b — the one the player chose; the cost never chooses between two.
-        var returned = (Permanent)Majik.Core.Costs.ChosenCards.Resolve(this, player)[0];
+        var returned = Majik.Core.Costs.ChosenCards.Resolve(this, player);
         ChosenCards = null;
         // CR 108.3, 400.3 — to its owner's hand, whoever controls it.
-        Majik.Core.Primitives.Fx.BounceToHand(returned, Majik.Core.Services.ZoneServiceRegistry.Get(player));
+        foreach (var permanent in returned.Cast<Permanent>().ToArray())
+            Majik.Core.Primitives.Fx.BounceToHand(permanent, Majik.Core.Services.ZoneServiceRegistry.Get(player));
     }
 }

@@ -31,6 +31,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line);
 
+    private protected override bool AcceptsCost(CostDef cost) =>
+        base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
+            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost);
+
     // The frame hands over the sentence with its capital; the effect readers read it as inside a sentence. Scry, surveil and
     // mill are read only as a step, so no other frame's claims change with their readers.
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>

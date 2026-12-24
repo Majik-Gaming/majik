@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
-using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -16,9 +15,6 @@ internal static partial class FlashbackCostRows
 {
     [GeneratedRegex(@"^Pay (?<amount>[1-9]\d?) life$")]
     private static partial Regex Life();
-
-    [GeneratedRegex(@"^Sacrifice (?<count>two|three|four|five|six|seven|eight|nine|ten) (?<noun>[A-Za-z]+)$")]
-    private static partial Regex SacrificeSeveral();
 
     internal static readonly IReadOnlyList<FlashbackCostRow> All =
     [
@@ -59,20 +55,11 @@ internal static partial class FlashbackCostRows
         return null;
     }
 
-    // One permanent is read by the shared cost family; "three creatures" by its count and noun.
-    private static CostDef.Sacrifice? ReadSacrifice(string part, CardEntity card)
-    {
-        if (!part.StartsWith("Sacrifice ", StringComparison.Ordinal)) return null;
-        if (SacrificeSeveral().Match(part) is { Success: true } m)
-        {
-            var count = Array.IndexOf(CostDef.TapPermanents.CountWords, m.Groups["count"].Value) + 1;
-            return PermanentNoun.Parse(m.Groups["noun"].Value) is { } noun && noun.AgreesWith(count)
-                ? new CostDef.Sacrifice(noun.ToFilter(), count, part["Sacrifice ".Length..])
-                : null;
-        }
-
-        return Grammar.Engine.Start(card).Read<CostDef.Sacrifice>(NodeKind.Cost, new Phrase(part, card));
-    }
+    // The shared cost family reads one permanent and several.
+    private static CostDef.Sacrifice? ReadSacrifice(string part, CardEntity card) =>
+        part.StartsWith("Sacrifice ", StringComparison.Ordinal)
+            ? Grammar.Engine.Start(card).Read<CostDef.Sacrifice>(NodeKind.Cost, new Phrase(part, card))
+            : null;
 }
 
 /// <summary>One part of a flashback cost: its name, its words read and printed.</summary>

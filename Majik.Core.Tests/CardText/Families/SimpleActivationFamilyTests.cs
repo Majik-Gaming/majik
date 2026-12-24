@@ -97,20 +97,15 @@ public sealed class SimpleActivationFamilyTests
     }
 
     [Theory]
-    // Costs with no row (slices 3 and 4) and costs no row will hold.
+    // Costs with no row and costs no row will hold.
     [InlineData("{X}, Sacrifice a creature: Draw a card.")]
-    [InlineData("Sacrifice two creatures: Draw a card.")]
     [InlineData("Sacrifice X creatures: Draw a card.")]
     [InlineData("{1}, Pay 1 life: Draw a card.")]
-    [InlineData("{1}, Discard a card: Draw a card.")]
     [InlineData("{T}, Sacrifice a creature: Draw six cards.")]
     [InlineData("Discard a land card: Draw a card.")]
     [InlineData("Discard your hand: Draw a card.")]
-    [InlineData("Tap two untapped creatures you control: Draw a card.")]
-    [InlineData("Remove a charge counter from this artifact: Draw a card.")]
     [InlineData("Remove a +1/+1 counter from a creature you control: Draw a card.")]
     [InlineData("{2}, Exile this artifact: Draw a card.")]
-    [InlineData("{T}, Return a land you control to its owner's hand: You gain 1 life.")]
     [InlineData("{T}, Pay {E}{E}: Draw a card.")]
     // Instructions with no row, targets, counted numbers and two instructions.
     [InlineData("{T}, Sacrifice a creature: Target player draws a card.")]
