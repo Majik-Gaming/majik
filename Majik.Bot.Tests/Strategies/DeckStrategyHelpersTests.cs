@@ -75,7 +75,7 @@ public sealed class DeckStrategyHelpersTests
     {
         var s = new BotTestScenario();
         // Card in hand but no mana available.
-        s.AddCardToHand(s.Self, new Instant("Lightning Bolt", manaCost: "{R}"));
+        s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Hand);
         DeckStrategyHelpers.BuildCast(s.Context, s.Self, "Lightning Bolt").Should().BeNull();
     }
 
@@ -85,8 +85,7 @@ public sealed class DeckStrategyHelpersTests
         var s = new BotTestScenario();
         // One Mountain → 1 mana available. {R} CMC=1.
         s.AddLandToBattlefield(s.Self, "Mountain");
-        var bolt = new Instant("Lightning Bolt", manaCost: "{R}");
-        s.AddCardToHand(s.Self, bolt);
+        var bolt = s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Hand);
 
         var action = DeckStrategyHelpers.BuildCast(s.Context, s.Self, "Lightning Bolt");
 
@@ -99,8 +98,7 @@ public sealed class DeckStrategyHelpersTests
     {
         var s = new BotTestScenario();
         s.AddLandToBattlefield(s.Self, "Mountain");
-        var bolt = new Instant("Lightning Bolt", manaCost: "{R}");
-        s.AddCardToHand(s.Self, bolt);
+        var bolt = s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Hand);
 
         var action = DeckStrategyHelpers.BuildCast(s.Context, s.Self, "Lightning Bolt", target: s.Opponent);
 

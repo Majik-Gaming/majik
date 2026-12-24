@@ -117,7 +117,7 @@ public sealed class RulesMapTests
     {
         RulesMap.KindOf("Majik.Core/Combat/CombatState.cs").Should().Be(RulesMap.Kind.Engine);
         RulesMap.KindOf("Majik.Core.Api/GameFacade.cs").Should().Be(RulesMap.Kind.Engine);
-        RulesMap.KindOf("Majik.Core/CardData/Factories/LightningBoltFactory.cs").Should().Be(RulesMap.Kind.Card);
+        RulesMap.KindOf("Majik.Core/CardData/Factories/AbruptDecayFactory.cs").Should().Be(RulesMap.Kind.Card);
         RulesMap.KindOf("Majik.Core/CardData/OracleSpellBinder.cs").Should().Be(RulesMap.Kind.Engine);
         RulesMap.KindOf("Majik.Bot/Search.cs").Should().Be(RulesMap.Kind.Bot);
         RulesMap.KindOf("Majik.Core.Tests/Rules/X.cs").Should().Be(RulesMap.Kind.Test);

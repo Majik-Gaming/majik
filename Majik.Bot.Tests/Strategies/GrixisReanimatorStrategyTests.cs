@@ -155,7 +155,7 @@ public sealed class GrixisReanimatorStrategyTests
         // StrategicScore will steer the search toward casting the enabler.
         var s = new BotTestScenario();
 
-        s.AddCardToHand(s.Self, new Sorcery("Faithless Looting", manaCost: "{R}"));
+        s.Game.Place(s.Self, "Faithless Looting", ZoneType.Hand);
         s.AddLandToBattlefield(s.Self, "Mountain");
 
         var action = Strategy().TryGetNextWinningAction(s.Context, s.Self);

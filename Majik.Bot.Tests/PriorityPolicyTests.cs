@@ -118,9 +118,7 @@ public class PriorityPolicyTests
         s.AddLandToBattlefield(s.Self, "Mountain");
         s.AddLandToBattlefield(s.Self, "Swamp");
 
-        var temper = new Instant("Lightning Bolt", "R");
-        temper.ChangeOwner(s.Self);
-        s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
+        var temper = (Card)s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Exile);
         temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         var pol = new PriorityPolicy(ArchetypeWeights.Burn);
@@ -169,8 +167,7 @@ public class PriorityPolicyTests
     {
         var s = new BotTestScenario();
         s.AddLandToBattlefield(s.Self, "Mountain1");
-        var bolt = new Instant("Lightning Bolt", manaCost: "{R}");
-        s.AddCardToHand(s.Self, bolt);
+        var bolt = (Instant)s.Game.Place(s.Self, "Lightning Bolt", ZoneType.Hand);
 
         // Opponent's turn, in their main, stack empty — instant cast still legal.
         // landPlayAvailable=false: opponent's turn.

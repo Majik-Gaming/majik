@@ -81,6 +81,7 @@ public sealed class GroupRemovalLinesInAGameTests
         ["Destroy all creatures. They can't be regenerated."] = (m, _) => m.Creature,
         ["Exile all creatures."] = (m, _) => m.Creature,
         ["Destroy all artifacts."] = (m, _) => m.Is("artifact"),
+        ["Destroy each artifact with mana value X or less."] = (m, _) => m.Is("artifact") && m.Mv <= X,
         ["Destroy all artifacts. They can't be regenerated."] = (m, _) => m.Is("artifact"),
         ["Destroy each nonland artifact with mana value 4 or less."] = (m, _) => m.Is("artifact") && !m.Land && m.Mv <= 4,
         ["Destroy all enchantments."] = (m, _) => m.Is("enchantment"),
