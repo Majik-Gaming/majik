@@ -72,4 +72,20 @@ public sealed class SearchBotChoosesInItsSearchInAGameTests
 
         card.Zone.Should().NotBe(ZoneType.Hand);
     }
+
+    // CR 107.3a — one rule for X (XCastRule): what the search simulates is what will be cast.
+    [Fact]
+    public async Task InItsSearch_XIsTheRealSeatsX()
+    {
+        using var game = new TestGame(new(Deck: Library), new(Deck: Library));
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Mountain");
+        var blaze = game.Place(game.Alice, "Blaze", ZoneType.Hand);
+        var context = game.Context(game.Alice);
+
+        var real = await BotSeat.Create(game.Alice, "Burn", 1).ChooseXAsync(context, blaze);
+        var simulated = await new Majik.Bot.Search.SearchAgent(game.Alice).ChooseXAsync(context, blaze);
+
+        real.Should().Be(4);
+        simulated.Should().Be(real);
+    }
 }
