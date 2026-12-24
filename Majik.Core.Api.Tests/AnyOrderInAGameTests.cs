@@ -148,6 +148,22 @@ public sealed class AnyOrderInAGameTests
         game.Alice.Zones.Library.GetCards().Should().Equal(offered!.AsEnumerable().Reverse());
     }
 
+    /// <summary>The bot answers every question the card asks, and the resolution finishes.</summary>
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task TheBotAnswers(string card, int seats)
+    {
+        var row = Rows[card];
+        using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
+        game.SetAgent(game.Alice, new HeuristicBotAgent());
+        var before = game.Alice.Zones.Library.GetCards().Count();
+
+        await UseAsync(game, card, row.How);
+
+        game.Alice.Zones.Library.GetCards().Count().Should().BeLessThanOrEqualTo(before);
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
     private static TestGame Table(string[] library, int seats)
     {
         var game = new TestGame(alice: new(Deck: library), bob: new(), carol: seats > 2 ? new() : null,

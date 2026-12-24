@@ -167,4 +167,47 @@ public sealed class MoveTogetherInAGameTests
         var library = game.Alice.Zones.Library.GetCards().ToList();
         (bottom ? library[^1] : library[0]).Should().BeSameAs(top);
     }
+
+    [Theory]
+    [InlineData("Buried Alive")]
+    [InlineData("Stargaze")]
+    public async Task RestInPeace_ExilesEachCardOfTheBatch(string card)
+    {
+        using var game = Table(Library("Grizzly Bears", "Elvish Mystic", "Goblin Piker", "Raging Goblin"));
+        await game.EnterAsync(game.Alice, "Rest in Peace");
+        await game.ResolveAsync();
+        var script = game.Script(game.Alice);
+        string[] names;
+        if (card == "Buried Alive")
+        {
+            names = ["Grizzly Bears", "Elvish Mystic", "Goblin Piker"];
+            foreach (var name in names) script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        }
+        else
+        {
+            names = ["Grizzly Bears", "Elvish Mystic"];
+            script.QueueX(2);
+            script.QueueLibraryPick(found => found.Single(c => c.Name == "Goblin Piker"));
+            script.QueueLibraryPick(found => found.Single(c => c.Name == "Raging Goblin"));
+        }
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, card, ZoneType.Hand))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Graveyard.GetCards().Should().BeEmpty("rule 614.1: each card is replaced on its own");
+        game.Alice.Zones.Exile.GetCards().Select(c => c.Name).Should().Contain(names);
+    }
+
+    [Fact]
+    public async Task SilundiVision_TheMayCanBeDeclined()
+    {
+        using var game = Table(Library("Shock", "Forest"));
+        game.Script(game.Alice).QueueLibraryPick(_ => null);
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Silundi Vision", ZoneType.Hand))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.GetCards().Should().NotContain(c => c.Name == "Shock");
+        game.Alice.Zones.Library.GetCards().Count().Should().Be(22);
+    }
 }
