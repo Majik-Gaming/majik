@@ -443,8 +443,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // The scan averages about 28 KB per card. Every family reads every line, so what a family allocates to turn a line
         // down is paid for every card: cheap tests first, and what is read of a card belongs in LineReadingCache.
         const long averageBudget = 64L * 1024;
-        // A card with several triggers read whole costs about 80 KB for each line the generator then tries to write: Olag and
-        // Miau, New Friends (two enters triggers, #6546) re-reads at about 260 KB here and 286 KB on the CI runner.
+        // A phrase is read once a card (LineReadingCache), so an added event or row costs a refused line little. Locally
+        // Ant-Man, Reformed Rogue (three triggers) re-reads at about 210 KB and Olag and Miau, New Friends at about 170 KB;
+        // the CI runner reads about a tenth higher.
         const long singleCardBudget = 384L * 1024;
         // A first read can also initialize shared readers. The largest first read was about 8 MiB.
         const long firstReadBudget = 16L * 1024 * 1024;

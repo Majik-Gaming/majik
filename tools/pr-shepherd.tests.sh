@@ -80,6 +80,7 @@ case "$1 $2" in
             id=${path%/*} kind=${path##*/}
             echo "$method $path" >>"$FAKE_GH/calls"
             [[ $path != *'/actions/runs?branch=main&event='* ]] || id=runs kind=${path#*event=}
+            [[ $path != *'/majik.client/actions/runs?'* ]] || id=client-runs
             kind=${kind%%\?*} kind=${kind%%&*}
             if [[ -f $FAKE_GH/get/${id##*/}-$kind.err ]]; then
                 cat "$FAKE_GH/get/${id##*/}-$kind" 2>/dev/null
@@ -216,6 +217,7 @@ export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
 export SHEPHERD_DIR=$T/dir
 export MAJIK_COMMANDER_STATE=$T/commander # never this machine's own refresh
 export SHEPHERD_WORKFLOWS=$T/workflows    # empty but in the cases of the scheduled runs
+export SHEPHERD_CLIENT_REPO=              # none but in the cases of the client's scheduled runs
 # No fixtures, so no refresh is started but by the cases that make the folder; and never the real script.
 export MAJIK_COMMANDER_FIXTURES=$T/fixtures SHEPHERD_COMMANDER=$T/bin/commander
 NOW=1800000000
@@ -5776,6 +5778,56 @@ runs schedule 71 nightly.yml failure 1
 shep --once
 loop 1 --dry-run
 check "--once and a dry run read no scheduled runs" uncalled "/actions/"
+
+# ---- red scheduled runs of the client (355441787) ---------------------------------
+
+# client_runs <event> [<id> <workflow> <conclusion> <minute>]... — runs, of the client
+client_runs() {
+    runs "$@"
+    sed 's|Majik-Gaming/majik/|Majik-Gaming/majik.client/|g' "$FAKE_GH/get/runs-$1" >"$FAKE_GH/get/client-runs-$1"
+    rm "$FAKE_GH/get/runs-$1"
+}
+client_url() { echo "https://github.com/Majik-Gaming/majik.client/actions/runs/$1"; }
+client_red() { echo "SCHEDULED-RED Majik-Gaming/majik.client $1 $(client_url "$2")"; }
+client_reads() { count_calls "GET repos/Majik-Gaming/majik.client/actions/"; }
+# client_due [<reads>] — so many times half an hour later, one read each
+client_due() { local n; for ((n = 0; n < ${1:-1}; n++)); do NOW=$((NOW + 1800)); loop 1; done; }
+export SHEPHERD_CLIENT_REPO=Majik-Gaming/majik.client
+scheduled_world
+rm "$SHEPHERD_WORKFLOWS"/* # the engine has none here
+client_runs schedule 81 ui-scenarios.yml failure 1 82 preview-sweep.yml success 1
+client_runs workflow_dispatch
+run_log 81 '##[error]Process completed with exit code 1.'
+loop 2
+due
+check "the client is read once in half an hour" test "$(client_reads)" == 1
+NOW=$((NOW + 900))
+loop 1
+client_due
+check "a red run of the client is said, with its repository" events_are "$(client_red ui-scenarios.yml 81)"
+client_due 2
+check "once" events_are "$(client_red ui-scenarios.yml 81)"
+client_runs schedule 83 ui-scenarios.yml failure 2 81 ui-scenarios.yml failure 1
+run_log 83 '##[error]Process completed with exit code 1.'
+client_due 4
+check "a newer red run of one that stays red is not" events_are "$(client_red ui-scenarios.yml 81)"
+client_runs schedule 84 ui-scenarios.yml cancelled 3 83 ui-scenarios.yml failure 2
+client_due 2
+check "a cancelled run says nothing either way" events_are "$(client_red ui-scenarios.yml 81)"
+client_runs schedule 85 ui-scenarios.yml success 4
+client_due 2
+check "its recovery once" test "$(event_count "SCHEDULED-OK Majik-Gaming/majik.client ui-scenarios.yml $(client_url 85)") $(event_count SCHEDULED)" == "1 2"
+client_runs schedule 86 ui-scenarios.yml failure 5
+run_log 86 '##[error]Process completed with exit code 1.'
+client_due 4
+check "and a red after it is said again" test "$(event_count "$(client_red ui-scenarios.yml 86)") $(event_count SCHEDULED)" == "1 3"
+rm "$FAKE_GH"/get/client-runs-*
+client_due
+client_due
+client_due
+check "reads that fail are an ERROR that names the client, and nothing new about the runs" \
+    test "$(event_count 'ERROR could not read the scheduled runs of Majik-Gaming/majik.client') $(event_count SCHEDULED)" == "1 3"
+export SHEPHERD_CLIENT_REPO=
 rm -rf "$SHEPHERD_WORKFLOWS"
 NOW=1800000000
 
