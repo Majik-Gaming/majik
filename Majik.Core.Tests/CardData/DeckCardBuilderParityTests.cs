@@ -123,9 +123,9 @@ public class DeckCardBuilderParityTests
     [Fact]
     public void Build_Instant_CarriesTheCastabilitySurface()
     {
-        var facadeCard = BuildViaFacadeDeckPath("Lightning Bolt");
+        var facadeCard = BuildViaFacadeDeckPath("Abrupt Decay");
         var owner = _game.Alice;
-        var built = BuildViaBuilder("Lightning Bolt", owner, withOptionalServices: true);
+        var built = BuildViaBuilder("Abrupt Decay", owner, withOptionalServices: true);
 
         built.Should().BeOfType<Instant>();
         facadeCard.Should().BeOfType<Instant>();

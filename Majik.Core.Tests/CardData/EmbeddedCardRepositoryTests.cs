@@ -163,7 +163,7 @@ public class EmbeddedCardRepositoryTests
     public void IsImplemented_ReadsBakedFlag()
     {
         var repo = SyntheticRepo();
-        repo.IsImplemented("Abrupt Decay").Should().BeTrue();
+        repo.IsImplemented("Lightning Bolt").Should().BeTrue();
         repo.IsImplemented("Grizzly Bears").Should().BeFalse();
         repo.IsImplemented("Does Not Exist").Should().BeFalse();
     }
