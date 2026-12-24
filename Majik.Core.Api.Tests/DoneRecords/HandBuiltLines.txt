@@ -122,7 +122,6 @@ Heliod, Sun-Crowned: line 3
 Heliod, Sun-Crowned: line 4
 Heritage Druid: line 1
 Heritage Reclamation: line 1
-Hired Claw: line 1
 Hired Claw: line 2
 Holdout Settlement: line 2
 Hollow One: line 1

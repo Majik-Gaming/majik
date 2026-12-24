@@ -1,0 +1,61 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>"Whenever you attack", "Whenever you attack with [N] or more [creatures]" and "Whenever one or more [creatures]
+/// you control attack" (CR 508.3, 603.2). Who is attacked ("a player", "an opponent") is another event.</summary>
+public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAttacks>
+{
+    private const string YouAttack = "Whenever you attack";
+    private const string With = "Whenever you attack with ";
+    private const string OneOrMore = "Whenever one or more ";
+    private const string OrMore = " or more ";
+    private const string YouControlAttack = " you control attack";
+    private const string All = "all ";
+
+    public string Id => "trigger.player-attacks";
+    public NodeKind Kind => NodeKind.Trigger;
+    public Type NodeType => typeof(TriggerDef.PlayerAttacks);
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 508.1", "CR 508.3", "CR 508.4", "CR 603.2", "CR 603.3a");
+
+    public TriggerDef.PlayerAttacks? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (text == YouAttack) return new();
+        if (text.StartsWith(With, StringComparison.Ordinal))
+        {
+            var rest = text[With.Length..];
+            var cut = rest.IndexOf(OrMore, StringComparison.Ordinal);
+            if (cut <= 0 || LineText.NumberOf(rest[..cut]) is not (> 0 and var atLeast)) return null;
+            return Attackers(rest[(cut + OrMore.Length)..]) is { } counted ? new(counted, atLeast) : null;
+        }
+        return text.StartsWith(OneOrMore, StringComparison.Ordinal) && text.EndsWith(YouControlAttack, StringComparison.Ordinal)
+            && text.Length > OneOrMore.Length + YouControlAttack.Length
+            && Attackers(text[OneOrMore.Length..^YouControlAttack.Length]) is { } subject
+            ? new(subject, ByCreatures: true) : null;
+    }
+
+    public string Render(TriggerDef.PlayerAttacks node, IRenderer renderer)
+    {
+        if (node is { With: null, AtLeast: 1, ByCreatures: false }) return YouAttack;
+        if (node.With is { } filter && Noun(filter) is { } noun)
+        {
+            if (node is { ByCreatures: true, AtLeast: 1 }) return OneOrMore + noun + YouControlAttack;
+            if (!node.ByCreatures && node.AtLeast > 0 && LineText.NumberWord(node.AtLeast) is { } number)
+                return With + number + OrMore + noun;
+        }
+        throw new InvalidOperationException($"{Id} does not write {node}.");
+    }
+
+    // The plural noun of the attackers, read as the group of a sweep is. Whose they are is said by the event, so a noun that
+    // names a controller is not one.
+    private static ObjectFilter? Attackers(string noun) =>
+        AffectedGroupFamily.ReadSweepGroup(All + noun) is { ManaValue: null, Filter: ZoneSelector { Filter: var filter } }
+            && Noun(filter) == noun
+            && !noun.Contains(" control", StringComparison.Ordinal) ? filter : null;
+
+    private static string? Noun(ObjectFilter filter) =>
+        AffectedGroupFamily.PrintSweepGroup(new Affected.Each(Selector.Permanents(filter))) is { } printed
+            && printed.StartsWith(All, StringComparison.Ordinal) ? printed[All.Length..] : null;
+}

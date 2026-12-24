@@ -143,6 +143,10 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? t is { Whose: TriggerPlayer.You, Goaded: false } ? $"new TriggerDef.ObjectAttacks({attacker})"
                 : $"new TriggerDef.ObjectAttacks({attacker}, TriggerPlayer.{t.Whose}, Goaded: {(t.Goaded ? "true" : "false")})"
             : null,
+        TriggerDef.PlayerAttacks { With: null } => "new TriggerDef.PlayerAttacks()",
+        TriggerDef.PlayerAttacks t => writer.Filter(t.With!) is { } counted
+            ? $"new TriggerDef.PlayerAttacks({counted}" + (t.AtLeast == 1 ? "" : $", {t.AtLeast}")
+                + (t.ByCreatures ? ", ByCreatures: true)" : ")") : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",

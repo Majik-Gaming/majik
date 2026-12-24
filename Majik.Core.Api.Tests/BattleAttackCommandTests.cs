@@ -66,6 +66,30 @@ public sealed class BattleAttackCommandTests
         table.Bob.LifeTotal.Should().Be(20);
     }
 
+    [Fact]
+    public async Task AttackingOnlyABattleTriggersWheneverYouAttackOnce()
+    {
+        // CR 508.3. The words ask who attacks; a battle is attacked, and no player.
+        var table = LiveTable.Create(new Seat(Battlefield: ["Bard, Heir of Girion", "Juggernaut", Invasion]), new Seat());
+        await using var game = new CombatPrompts(table.Facade);
+        var attacker = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Juggernaut");
+        var battle = table.In(table.Alice, ZoneType.Battlefield, BattleName);
+
+        var prompt = await game.Attackers();
+        var hand = table.Alice.Zones.Hand.CardsView.Count;
+        await game.Submit(prompt, Attack(attacker, battle.InstanceId));
+        var priority = await game.Next(p => p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
+
+        game.Declared.Should().ContainSingle().Which.DefendingPlayerOrPlaneswalker.Should().BeSameAs(battle);
+        table.Facade.LiveStack.Count.Should().Be(1);
+        while (!table.Facade.LiveStack.IsEmpty)
+        {
+            await game.Submit(priority, new PassPriorityCommand());
+            priority = await game.Next(p => p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
+        }
+        table.Alice.Zones.Hand.CardsView.Count.Should().Be(hand + 1);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tide Skimmer	hash	153d6c02a0c5b0e2	
+Tide Skimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Drake 2/3
+Tide Skimmer	1	family:combat-keyword(flying)	Flying
+Tide Skimmer	2	family:triggered(watched-event;Whenever you attack with two or more creatures with flying^ draw a card.)	Whenever you attack with two or more creatures with flying, draw a card.
