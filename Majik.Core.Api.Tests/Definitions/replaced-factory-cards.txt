@@ -38,6 +38,7 @@ Barren Moor
 Batterskull
 Battlefield Forge
 Bear Cub
+Bellowing Crier
 Birds of Paradise
 Bloodchief's Thirst
 Bloodfell Caves
@@ -87,6 +88,8 @@ Darksteel Citadel
 Darksteel Ingot
 Dauntless Veteran
 Deadly Recluse
+Deduce
+Deliberate
 Desert Cerodon
 Desert of the Fervent
 Desert of the Glorified
@@ -119,6 +122,8 @@ Enormous Baloth
 Esper Panorama
 Etherium Sculptor
 Expedition Map
+Faithful Mending
+Faithless Looting
 Fangren Hunter
 Festival Crasher
 Fetid Pools
@@ -177,6 +182,7 @@ Illegitimate Business
 Indatha Crystal
 Indatha Triome
 Insomnia, Crown City
+Introduction to Prophecy
 Inventor's Apprentice
 Invisible Stalker
 Iron Myr
@@ -269,6 +275,7 @@ Pillarfield Ox
 Pitiless Gorgon
 Porcelain Legionnaire
 Prairie Stream
+Preordain
 Prey Upon
 Primordial Wurm
 Prophetic Prism
@@ -283,6 +290,7 @@ Ravenous Chupacabra
 Razorfoot Griffin
 Razortide Bridge
 Razortooth Rats
+Read the Bones
 Reclamation Sage
 Remote Isle
 Renegade Map
@@ -312,6 +320,7 @@ Selesnya Guildgate
 Selfless Spirit
 Sentinel Spider
 Seraph of Dawn
+Serum Visions
 Severed Legion
 Shambling Vent
 Sharlayan, Nation of Scholars

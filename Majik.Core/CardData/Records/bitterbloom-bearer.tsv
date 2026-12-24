@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bitterbloom Bearer	hash	b70a08de4e308dc2	
+Bitterbloom Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Faerie Rogue 1/1
+Bitterbloom Bearer	1	family:flash(this)	Flash
+Bitterbloom Bearer	2	family:combat-keyword(flying)	Flying
+Bitterbloom Bearer	3	family:triggered(watched-event;At the beginning of your upkeep^ you lose 1 life and create a 1/1 blue and black Faerie creature token with flying.)	At the beginning of your upkeep, you lose 1 life and create a 1/1 blue and black Faerie creature token with flying.

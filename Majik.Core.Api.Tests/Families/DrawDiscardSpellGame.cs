@@ -18,7 +18,7 @@ internal sealed class DrawDiscardSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var parts = words.Split(' ');
-        var drawn = Array.IndexOf(Numbers, parts[1]);
+        var drawn = parts[1] == "X" ? X : Array.IndexOf(Numbers, parts[1]);
         var discarded = Array.IndexOf(Numbers, parts[^2]);
         foreach (var caster in casters) game.Place(caster, "Grizzly Bears", ZoneType.Hand);
         string Seen(Func<Player, (int Hand, int Library)> of) => string.Join(" ", game.Players.Select(p => of(p).ToString()));

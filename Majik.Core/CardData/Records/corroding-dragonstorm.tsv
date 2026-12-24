@@ -1,0 +1,5 @@
+card	line	proved by	text
+Corroding Dragonstorm	hash	2f57353de3591ff3	
+Corroding Dragonstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Corroding Dragonstorm	1	family:triggered(watched-event;When ~ enters^ each opponent loses 2 life and you gain 2 life. Surveil 2.)	When this enchantment enters, each opponent loses 2 life and you gain 2 life. Surveil 2.
+Corroding Dragonstorm	2	family:triggered(dragon-entry-return;When a Dragon you control enters^ return ~ to its owner's hand.)	When a Dragon you control enters, return this enchantment to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Imperial Oath	hash	8a6d945de0481693	
+Imperial Oath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Sorcery
+Imperial Oath	1	family:ordered-steps-spell(create three 2/2 white Samurai creature tokens with vigilance. Scry 3)	Create three 2/2 white Samurai creature tokens with vigilance. Scry 3.

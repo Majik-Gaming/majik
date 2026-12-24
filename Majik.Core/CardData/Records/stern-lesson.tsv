@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stern Lesson	hash	f25507a0884d6ea2	
+Stern Lesson	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Stern Lesson	1	family:ordered-steps-spell(draw two cards; then discard a card. Create a tapped Powerstone token)	Draw two cards, then discard a card. Create a tapped Powerstone token.

@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   a single-target <see cref="CombatRestrictionEffect"/> with
 ///   <see cref="CombatRestriction.CannotBeBlocked"/>, EOT-scoped
 ///   (mirrors <see cref="RoguesPassageFactory"/> / <see cref="DemonicDreadFactory"/>).
-/// - Cantrip "Draw a card" (CR 121.1) — mirrors <see cref="SerumVisionsFactory"/>.
+/// - Cantrip "Draw a card" (CR 121.1) — mirrors Serum Visions.
 /// </summary>
 [Trait("Color", "C")]
 public class SlipThroughSpaceFactoryTests

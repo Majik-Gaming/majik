@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mire Triton	hash	a7cecb37c1dcccac	
+Mire Triton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Merfolk 2/1
+Mire Triton	1	family:combat-keyword(deathtouch)	Deathtouch
+Mire Triton	2	family:triggered(watched-event;When ~ enters^ mill two cards and you gain 2 life.)	When this creature enters, mill two cards and you gain 2 life.

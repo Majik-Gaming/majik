@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foresee	hash	58aff2e0e0511f18	
+Foresee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Foresee	1	family:ordered-steps-spell(scry 4; then draw two cards)	Scry 4, then draw two cards.

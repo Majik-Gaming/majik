@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Each is a thin shape over the ordered <see cref="Majik.Core.CardData.Definitions.DrawCardEffectDef"/>
 /// verb array — identical posture to <see cref="OptFactory"/> /
-/// <see cref="SerumVisionsFactory"/>. Covers card identity,
+/// Serum Visions. Covers card identity,
 /// <see cref="NamedCardFactory"/> dispatch, SpellDefinition shape, the exact
 /// draw count, and the empty-library CR 704.5b loss flag.
 /// </summary>
