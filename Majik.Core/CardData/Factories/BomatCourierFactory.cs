@@ -215,22 +215,9 @@ public static class BomatCourierFactory
     /// </summary>
     private static void ResolveReturnExiled(Card courier, ResolutionContext ctx, ZoneService? zones)
     {
-        foreach (var exiled in ctx.ExiledWith(courier))
-        {
-            var cardOwner = exiled.Owner;
-            if (cardOwner == null) continue;
-
-            if (zones != null)
-            {
-                zones.MoveCard(exiled, ZoneType.Exile, ZoneType.Hand, cardOwner);
-            }
-            else
-            {
-                cardOwner.Zones.Exile.RemoveCard(exiled);
-                cardOwner.Zones.Hand.AddCard(exiled);
-                exiled.SetZone(ZoneType.Hand);
-            }
-        }
+        // CR 610.3 — "put all cards exiled with this creature into their owners' hands": one event.
+        ZoneService.MoveNonbattlefieldCards([.. ctx.ExiledWith(courier).Where(exiled => exiled.Owner != null)],
+            ZoneType.Hand, zones);
     }
 }
 

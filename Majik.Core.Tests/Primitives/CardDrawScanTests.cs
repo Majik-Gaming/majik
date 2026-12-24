@@ -43,8 +43,6 @@ public class CardDrawScanTests
     {
         // A searched card put into hand, on the path with no zone service (#4616).
         ["CardData/Definitions/CardDefRuntime.cs"] = 1,
-        ["CardData/Factories/AnticipateFactory.cs"] = 1,
-        ["CardData/Factories/ChannelLandCycleFactory.cs"] = 1,
         ["CardData/Factories/DarkConfidantFactory.cs"] = 1,
         ["CardData/Factories/ExpressiveIterationFactory.cs"] = 1,
         ["CardData/Factories/FierceEmpathFactory.cs"] = 1,
@@ -58,17 +56,12 @@ public class CardDrawScanTests
         ["CardData/Factories/SeaGateOracleFactory.cs"] = 2,
         ["CardData/Factories/SleightOfHandFactory.cs"] = 1,
         ["CardData/Factories/SpellseekerFactory.cs"] = 1,
-        ["CardData/Factories/WakerOfWavesFactory.cs"] = 1,
         ["CardData/Factories/WaterloggedTeachingsFactory.cs"] = 1,
         ["CardData/Factories/WishclawTalismanFactory.cs"] = 1,
         ["CardData/OracleActivatedAbilityBinder.cs"] = 1,
         ["CardData/OracleTriggeredAbilityBinder.cs"] = 1,
         ["CardData/SagaBinder.cs"] = 1,
         ["CardData/SpellTemplates/Templates/Bespoke/ExpressiveIterationTemplate.cs"] = 1,
-        // "Put the rest into your hand" of a reveal: not a draw. The move was
-        // there before #4710; it now stands next to its removal.
-        ["CardData/SpellTemplates/Templates/Bespoke/RevealNPutAnyNumberOntoBattlefieldTemplate.cs"] = 1,
-        ["CardData/SpellTemplates/Templates/Library/LibrarySpellFactory.cs"] = 1,
         ["CardData/SpellTemplates/Templates/Search/SearchSpellFactory.cs"] = 1,
         // Opening hands (CR 103.5) are dealt before the game starts; no
         // draw trigger, miracle or turn tally applies to them.

@@ -196,17 +196,10 @@ public static class MishrasResearchDeskFactory
         // if the library is shorter). Snapshot the exiled cards in reveal
         // order so the choice is over a stable pile.
         var exiled = new List<Card>(CardsExiled);
-        for (var i = 0; i < CardsExiled; i++)
-        {
-            var top = controller.Zones.Library.GetCards().FirstOrDefault();
-            if (top == null) break; // library underflow — exile finds nothing
-
-            controller.Zones.Library.RemoveCard(top);
-            controller.Zones.Exile.AddCard(top);
-            top.SetZone(ZoneType.Exile);
-
-            if (top is Card concrete) exiled.Add(concrete);
-        }
+        // CR 603.10a — exiled together.
+        var top = controller.Zones.Library.GetCards().Take(CardsExiled).ToList();
+        Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(top, ZoneType.Exile);
+        exiled.AddRange(top.OfType<Card>().Where(card => card.Zone == ZoneType.Exile));
 
         if (exiled.Count == 0) return; // empty library — nothing to choose
 

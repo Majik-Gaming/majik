@@ -128,49 +128,12 @@ public static class GoblinRingleaderFactory
         // { Battlefield } (CR 603.6a). Controller closure re-resolves at
         // execute time so blink / control-change reveals for the right player.
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
-            $"{CardName}: reveal top {RevealCount}, Goblins to hand, rest to bottom",
-            rc =>
-            {
-                var controller = rc.You(abilitySource);
-                var library = controller.Zones.Library;
-
-                // Snapshot the top four (or fewer) — these are the revealed
-                // cards. Take is order-preserving (index 0 = top).
-                var revealed = library.GetCards().Take(RevealCount).ToList();
-                if (revealed.Count == 0)
-                    return; // empty library — no-op (CR 701.16, nothing to reveal)
-
-                using var showing = HiddenZoneReveals.Show(revealed, ZoneType.Library);
-                foreach (var seen in revealed)
-                {
-                    // CR 701.16 — public reveal. Publish in a game so
-                    // portal / log subscribers can flash each revealed card.
-                    ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
-                        seen, controller, ZoneType.Library, CardName));
-                }
-
-                // Partition: Goblins → hand; the rest → bottom of library.
-                // Iterate the snapshot (revealed order) so the bottomed cards
-                // keep a deterministic, rules-legal order ("in any order").
-                foreach (var seen in revealed)
-                {
-                    library.RemoveCard(seen);
-
-                    if (seen.HasSubtype(CardSubtype.Goblin))
-                    {
-                        // CR 205.3m — Goblin card → controller's hand.
-                        controller.Zones.Hand.AddCard(seen);
-                        seen.SetZone(ZoneType.Hand);
-                    }
-                    else
-                    {
-                        // Non-Goblin → bottom of library. AddCard appends =
-                        // bottom in the index-0-is-top contract.
-                        library.AddCard(seen);
-                    }
-                }
-            });
+        var etbEffect = new Effect(
+            $"{CardName}: reveal top {RevealCount}, Goblins to hand, rest on the bottom in any order",
+            // CR 701.20a, 401.4 — every card is revealed, all the Goblins move together, the player orders the rest.
+            async rc => await RevealAndChoose.LookRevealAndTakeAsync(rc, rc.You(abilitySource), RevealCount,
+                static seen => CurrentTypes.HasSubtype(seen, CardSubtype.Goblin), "Goblin card", CardName,
+                max: int.MaxValue, anyOrder: true, mustTake: true, revealAll: true).ConfigureAwait(false));
 
         var etbTrigger = new TriggeredAbility(
             source: card,

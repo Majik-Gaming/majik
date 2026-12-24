@@ -343,20 +343,12 @@ public static partial class SagaBinder
     private static List<Action> ExileTopAndGrantPlay(Player controller, int n)
     {
         var stamped = new List<Action>(n);
-        for (var i = 0; i < n; i++)
+        var top = controller.Zones.Library.GetCards().Take(n).ToList();
+        Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(top, ZoneType.Exile);
+        foreach (var concrete in top.OfType<Card>().Where(card => card.Zone == ZoneType.Exile))
         {
-            var top = controller.Zones.Library.GetCards().FirstOrDefault();
-            if (top == null) break; // library underflow — fewer grants
-
-            controller.Zones.Library.RemoveCard(top);
-            controller.Zones.Exile.AddCard(top);
-            top.SetZone(ZoneType.Exile);
-
-            if (top is Card concrete)
-            {
-                stamped.Add(Majik.Core.Keywords.ExilePlayPermission.Grant(
-                    concrete, controller, PermittedCastPrice.ItsManaCost));
-            }
+            stamped.Add(Majik.Core.Keywords.ExilePlayPermission.Grant(
+                concrete, controller, PermittedCastPrice.ItsManaCost));
         }
         return stamped;
     }
