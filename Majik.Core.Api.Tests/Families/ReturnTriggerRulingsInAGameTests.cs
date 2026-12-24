@@ -169,6 +169,33 @@ public sealed class ReturnTriggerRulingsInAGameTests
         }
     }
 
+    // CR 115.1: a mandatory target is taken from the bot's own side when no opponent has one, so the cast waits.
+    [Theory]
+    [InlineData("Man-o'-War", null, null, false)]
+    [InlineData("Man-o'-War", "Grizzly Bears", null, false)]
+    [InlineData("Man-o'-War", "Grizzly Bears", "Slippery Bogle", false)]
+    [InlineData("Man-o'-War", "Grizzly Bears", "Hill Giant", true)]
+    [InlineData("Man-o'-War", null, "Hill Giant", true)]
+    [InlineData("Stern Proctor", null, null, true)]
+    [InlineData("Stern Proctor", "Sol Ring", null, false)]
+    [InlineData("Stern Proctor", "Sol Ring", "Sol Ring", true)]
+    [InlineData("Exclusion Mage", "Grizzly Bears", null, true)]
+    [InlineData("Vedalken Aethermage", "Grizzly Bears", null, true)]
+    [InlineData("Whitemane Lion", null, "Hill Giant", false)]
+    [InlineData("Whitemane Lion", "Grizzly Bears", null, true)]
+    [InlineData("Invasive Species", null, null, true)]
+    [InlineData("Rescuer Chwinga", null, null, true)]
+    public void ABotCastsWhatWouldNotTakeOnlyItsOwn(string name, string? mine, string? theirs, bool casts)
+    {
+        using var game = new TestGame();
+        if (mine is not null) game.Place(game.Alice, mine);
+        if (theirs is not null) game.Place(game.Bob, theirs);
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+
+        using (game.Game.EnterScope())
+            EntryReturnPolicy.WorthCasting(card, game.Alice, game.Context(game.Alice)).Should().Be(casts);
+    }
+
     // A bot's whole turn ends: no free spell comes back to be cast again for ever.
     [Theory]
     [InlineData(true, "Tidespout Tyrant", "Memnite", "Ornithopter", "Memnite")]
