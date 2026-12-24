@@ -8,6 +8,7 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -132,6 +133,75 @@ public sealed class YouAttackInAGameTests
 
         (await DrawnAfterAttacking(game, game.Alice, Split(game, game.Alice, garrison))).Should().Be(draws);
         game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human").Should().Be(2);
+    }
+
+    // CR 508.3 — "you attack" asks who attacks, not what is attacked: a planeswalker alone is attacked.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AttackingOnlyAPlaneswalkerIsAttacking(int seats)
+    {
+        using var game = Seats(seats);
+        Listener(game, game.Alice, "Whenever you attack");
+        Listener(game, game.Alice, "Whenever one or more creatures you control attack");
+        var walker = (Permanent)game.Place(game.Players[^1], "Jace Beleren");
+        using (game.Game.EnterScope()) walker.Counters.Add(CounterType.Loyalty, 5);
+        var plan = new CombatPlan([new AttackerDeclaration(Creature(game, game.Alice), walker)]);
+
+        (await DrawnAfterAttacking(game, game.Alice, plan)).Should().Be(2, "two abilities, each once");
+    }
+
+    // CR 508.3, 603.2 — the source is one of "your creatures": it counts when it attacks, alone or among the others.
+    [Fact]
+    public async Task ASourceThatAttacksIsCounted()
+    {
+        using var game = Seats(3);
+        var bard = Creature(game, game.Alice, "Bard, Heir of Girion");
+        (await DrawnAfterAttacking(game, game.Alice, Split(game, game.Alice, bard))).Should().Be(1);
+
+        using var other = Seats(3);
+        var consultant = Creature(other, other.Alice, "Seasoned Consultant");
+        var power = 0;
+        await DrawnAfterAttacking(other, other.Alice,
+            Split(other, other.Alice, consultant, Creature(other, other.Alice), Creature(other, other.Alice)),
+            () => power = consultant.GetEffectivePower());
+        power.Should().Be(3, "it is the third attacker, and gets +2/+0");
+    }
+
+    // CR 603.2 — two abilities of one player watch one declaration, each with its own count.
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    [InlineData(3, 2)]
+    public async Task TwoWatchersEachCountForThemselves(int attackers, int draws)
+    {
+        using var game = Seats(4);
+        game.Place(game.Alice, "Military Intelligence");
+        game.Place(game.Alice, "Overwhelming Instinct");
+        var creatures = Enumerable.Range(0, attackers).Select(_ => Creature(game, game.Alice)).ToArray();
+
+        (await DrawnAfterAttacking(game, game.Alice, Split(game, game.Alice, creatures))).Should().Be(draws);
+    }
+
+    // CR 613.1d — what the attackers are is read through the layers: a creature made a Lizard is one, one that lost the type is
+    // not.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task HiredClawCountsTheTypesTheAttackersHaveNow(bool madeALizard, int damage)
+    {
+        using var game = Seats(2);
+        var claw = Creature(game, game.Alice, "Hired Claw");
+        var attacker = madeALizard ? Creature(game, game.Alice) : claw;
+        game.Services.Effects.Register(madeALizard ? TypeEffects.AddSubtype(attacker, CardSubtype.Lizard)
+            : TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(attacker));
+        var life = 0;
+        if (madeALizard) game.Script(game.Alice).QueueTargets([game.Bob]);
+        game.Services.EventBus.Subscribe<AttackersDeclaredEvent>(_ => life = game.Bob.LifeTotal);
+        await DrawnAfterAttacking(game, game.Alice, Split(game, game.Alice, attacker));
+
+        life.Should().Be(20);
+        game.Bob.LifeTotal.Should().Be(20 - attacker.GetEffectivePower() - damage);
     }
 
     // CR 508.8 — no attackers, no declaration to watch; CR 109.5 — another player's attack is not yours.

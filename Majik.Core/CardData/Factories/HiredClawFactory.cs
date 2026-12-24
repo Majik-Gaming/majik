@@ -38,17 +38,10 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - 1/1 Creature — Lizard Mercenary at printed cost {R}, owner/controller
 ///   wired.
-/// - <b>Attack-with-Lizards trigger (CR 603.1 / CR 508.1f)</b>: an
-///   <see cref="EventTriggerCondition{TEvent}"/> over
-///   <see cref="AttackersDeclaredEvent"/> that fires once per declare-attackers
-///   step when the controller is the attacking player AND at least one declared
-///   attacker is a Lizard (CR 700.2 — "one or more" satisfies on a count of
-///   one or more; Hired Claw itself is a Lizard, so attacking with it alone
-///   counts). On resolution it deals 1 damage to a target opponent
-///   (CR 119.3) via <see cref="Fx.DealDamage"/>. Same attack-trigger + 1..1
-///   "target opponent" shape as <see cref="SoaringThoughtThiefFactory"/>;
-///   same damage-to-opponent primitive as
-///   <see cref="ElectrostaticFieldFactory"/>.
+/// - <b>Attack-with-Lizards trigger (CR 508.3)</b>: the shared
+///   <see cref="TriggerDef.PlayerAttacks"/> frame, once per declaration of its
+///   controller that has a creature that is a Lizard now (CR 613.1d); Hired
+///   Claw itself counts. It targets an opponent as it goes on the stack.
 /// - <b>{1}{R}: Put a +1/+1 counter on this creature (CR 602.1 / 121.1)</b>:
 ///   a standard <see cref="ActivatedAbility"/> with a single
 ///   <see cref="ManaCostCost"/> and a resolve body that routes through
@@ -65,14 +58,6 @@ namespace Majik.Core.CardData.Factories;
 ///     which was null on prod and made the ability permanently un-activatable.
 ///   * <b>"only once each turn" (CR 602.5b)</b> —
 ///     <see cref="ActivatedAbility.OnceEachTurn"/>.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Trigger-on-stack targeting</b>: the attack trigger's target opponent
-///   is honoured from <see cref="TriggeredAbility.ChosenTargets"/> when the
-///   trigger was dispatched with one (the prod async trigger-drain prompts the
-///   controller's agent), else the first opponent off the live
-///   <see cref="ContextOpponents.Of"/> at resolution (CR 102.1) — no captured
-///   resolver, so it is never inert on prod.
 /// </summary>
 [CardName("Hired Claw")]
 public static class HiredClawFactory
