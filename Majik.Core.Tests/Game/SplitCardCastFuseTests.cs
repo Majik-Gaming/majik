@@ -225,7 +225,7 @@ public class SplitCardCastFuseTests
 
         // Call's four 1/1 Birds entered under the caster.
         _alice.Zones.Battlefield.GetCards()
-            .Count(c => c.Name == "Bird").Should().Be(4,
+            .Count(c => c.Name == "Bird Token").Should().Be(4,
             because: "the fused cast does what Call does (CR 702.102e)");
     }
 }

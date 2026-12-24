@@ -115,7 +115,7 @@ public class GeistOfSaintTraftTests
 
         var token = battlefieldAfter.OfType<Creature>()
             .Single(c => c.IsToken && c.HasSubtype(CardSubtype.Angel));
-        token.Name.Should().Be("Angel");
+        token.Name.Should().Be("Angel Token");
         token.BasePower.Should().Be(4);
         token.BaseToughness.Should().Be(4);
         token.HasSubtype(CardSubtype.Angel).Should().BeTrue();

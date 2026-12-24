@@ -68,7 +68,7 @@ public class GoldveinHydraFactoryTests
             "only the dies-Treasures trigger is factory-attached; the ETB-X " +
             "counters are owned by the EntersWithCountersBinder");
         card.Abilities.OfType<TriggeredAbility>().Single()
-            .Effects.Should().Contain(e => e.Description.Contains("Treasure"),
+            .Effects.Should().Contain(e => e.Description.Contains("Treasure Token"),
                 "the lone factory trigger is the dies-Treasures trigger");
     }
 
@@ -109,11 +109,11 @@ public class GoldveinHydraFactoryTests
         card.SetZone(ZoneType.Graveyard);
 
         var dies = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure Token")));
         foreach (var e in dies.Effects) e.Execute();
 
         var treasures = _alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Treasure")
+            .Where(c => c.Name == "Treasure Token")
             .ToList();
         treasures.Should().HaveCount(3,
             "one tapped Treasure per point of power (LKI power = 3 → 3 Treasures)");
@@ -137,11 +137,11 @@ public class GoldveinHydraFactoryTests
         card.SetZone(ZoneType.Graveyard);
 
         var dies = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Treasure Token")));
         foreach (var e in dies.Effects) e.Execute();
 
         _alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Treasure").Should().BeEmpty(
+            .Where(c => c.Name == "Treasure Token").Should().BeEmpty(
                 "power 0 → zero Treasure tokens");
     }
 }

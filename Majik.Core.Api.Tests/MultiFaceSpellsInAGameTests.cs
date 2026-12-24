@@ -437,7 +437,7 @@ public partial class FactorySpellsInAGameTests
                 bobBears.Zone.Should().Be(ZoneType.Graveyard);
                 t.Alice.Zones.Battlefield.GetCards().Should().NotContain(aliceBears); break;
             case "Emeria's Call":
-                t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Angel")).Should().Be(2); break;
+                t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Angel Token")).Should().Be(2); break;
             case "Turntimber Symbiosis":
                 t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Grizzly Bears").Should().Be(2); break;
         }

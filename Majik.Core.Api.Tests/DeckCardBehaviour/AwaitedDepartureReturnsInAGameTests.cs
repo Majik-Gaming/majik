@@ -35,18 +35,18 @@ public sealed class AwaitedDepartureReturnsInAGameTests
         var recipients = new List<(Guid Seat, ZoneType Zone)>();
 
         table.PreferTargets.Add(engineer.InstanceId);
-        table.PreferNames.Add("Elephant");
+        table.PreferNames.Add("Elephant Token");
         Task? concession = null;
         table.CancelPrompt = prompt =>
         {
             if (!concedeDuringChoice || concession is not null || prompt.PlayerId != table.Carol.Id
-                || prompt.ChoiceOptions?.Any(option => option.Label == "Elephant") != true) return false;
+                || prompt.ChoiceOptions?.Any(option => option.Label == "Elephant Token") != true) return false;
             concession = table.Facade.ConcedeAsync(table.Facade.Seats[3].Id);
             return true;
         };
         table.ChoiceAnswer = prompt =>
         {
-            if (prompt.ChoiceOptions?.FirstOrDefault(o => o.Label == "Elephant") is not { } option)
+            if (prompt.ChoiceOptions?.FirstOrDefault(o => o.Label == "Elephant Token") is not { } option)
                 return null;
             recipients.Add((prompt.PlayerId, engineer.Zone));
             trace.Add("choose");
@@ -56,7 +56,7 @@ public sealed class AwaitedDepartureReturnsInAGameTests
         {
             if (ReferenceEquals(move.Card, engineer) && move.ToZone == ZoneType.Battlefield)
                 trace.Add("return");
-            if (move.Card.Name is "Elephant" or "Beast" or "Map" && move.ToZone == ZoneType.Battlefield)
+            if (move.Card.Name is "Elephant Token" or "Beast Token" or "Map Token" && move.ToZone == ZoneType.Battlefield)
                 trace.Add("create token");
         });
 

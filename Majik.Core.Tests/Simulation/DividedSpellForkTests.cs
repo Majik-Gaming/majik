@@ -224,7 +224,7 @@ public class DividedSpellForkTests
         using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
 
         copy.State.CardMap[bear.InstanceId].Zone.Should().Be(ZoneType.Hand);
-        recipient.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Fish");
+        recipient.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Fish Token");
         bear.Zone.Should().Be(ZoneType.Battlefield);
     }
 

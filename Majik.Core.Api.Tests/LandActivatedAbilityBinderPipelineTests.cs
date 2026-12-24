@@ -785,7 +785,7 @@ public class LandActivatedAbilityBinderPipelineTests
         foreach (var e in ability.Effects) e.Execute();
 
         var mite = alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Single(c => c.Name == "Phyrexian Mite");
+            .Single(c => c.Name == "Phyrexian Mite Token");
         mite.IsToken.Should().BeTrue();
         mite.Power.Should().Be(1);
         mite.Toughness.Should().Be(1);
@@ -844,7 +844,7 @@ public class LandActivatedAbilityBinderPipelineTests
         foreach (var e in ability.Effects) e.Execute();
 
         var warriorsBefore = alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Count(c => c.Name == "Warrior");
+            .Count(c => c.Name == "Warrior Token");
 
         // A creature you control is declared as an attacker (CR 508.1f) ⇒ the
         // installed "whenever you attack this turn" trigger fires.
@@ -865,7 +865,7 @@ public class LandActivatedAbilityBinderPipelineTests
             await obj.ResolveAsync(null, Ctx(facade));
 
         var warriors = alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Warrior").ToList();
+            .Where(c => c.Name == "Warrior Token").ToList();
         warriors.Count.Should().Be(warriorsBefore + 2, "two 1/1 red Warriors per attack");
         warriors.Should().OnlyContain(w => w.IsToken && w.Power == 1 && w.Toughness == 1);
         warriors.Should().OnlyContain(w =>
@@ -902,7 +902,7 @@ public class LandActivatedAbilityBinderPipelineTests
             await obj.ResolveAsync(null, Ctx(facade));
 
         var warriors = alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Warrior").ToList();
+            .Where(c => c.Name == "Warrior Token").ToList();
         warriors.Should().HaveCount(2, "two Warriors minted before the end step");
 
         // CR 603.7 — "Sacrifice them at the beginning of the next end step."
@@ -922,10 +922,10 @@ public class LandActivatedAbilityBinderPipelineTests
             alice.Zones.Battlefield.GetCards());
 
         alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Warrior").Should().BeEmpty(
+            .Where(c => c.Name == "Warrior Token").Should().BeEmpty(
                 "the two Warrior tokens are sacrificed at the next end step");
         alice.Zones.Graveyard.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Warrior").Should().BeEmpty(
+            .Where(c => c.Name == "Warrior Token").Should().BeEmpty(
                 "tokens cease to exist in the graveyard via SBA 704.5d");
     }
 

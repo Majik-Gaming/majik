@@ -26,11 +26,11 @@ public sealed class GenerousEntInAGameTests
         await t.RunAsync(t.InMain(() => ent.Zone == ZoneType.Hand ? LiveTable.Cast(ent) : null), maxTurns: 1);
 
         ent.Zone.Should().Be(ZoneType.Battlefield);
-        var food = t.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Food").Subject;
+        var food = t.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Food Token").Subject;
         food.HasSubtype(CardSubtype.Food).Should().BeTrue();
         food.HasType(CardType.Artifact).Should().BeTrue();
         ((Permanent)food).IsToken.Should().BeTrue();
-        t.Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Food");
+        t.Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Food Token");
         t.Alice.LifeTotal.Should().Be(aliceLife);
         t.Bob.LifeTotal.Should().Be(bobLife);
         t.Problems.Should().BeEmpty();

@@ -45,12 +45,12 @@ public sealed class PredefinedTokenFamilyInAGameTests
     /// many it makes; null where the token is made by the family's creator.</summary>
     private static (string Card, string[] Lands, int Count)? Maker(string token) => token switch
     {
-        "Treasure" => ("Strike It Rich", ["Mountain"], 1),
-        "Food" => ("Gilded Goose", ["Forest"], 1),
-        "Clue" => ("Thraben Inspector", ["Plains"], 1),
-        "Blood" => ("Voldaren Epicure", ["Mountain"], 1),
-        "Map" => ("Spyglass Siren", ["Island"], 1),
-        "Shard" => ("Niko, Light of Hope", ["Plains", "Island", "Wastes", "Wastes"], 2),
+        "Treasure Token" => ("Strike It Rich", ["Mountain"], 1),
+        "Food Token" => ("Gilded Goose", ["Forest"], 1),
+        "Clue Token" => ("Thraben Inspector", ["Plains"], 1),
+        "Blood Token" => ("Voldaren Epicure", ["Mountain"], 1),
+        "Map Token" => ("Spyglass Siren", ["Island"], 1),
+        "Shard Token" => ("Niko, Light of Hope", ["Plains", "Island", "Wastes", "Wastes"], 2),
         _ => null,
     };
 
@@ -933,7 +933,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
             }));
 
         t.Problems.Should().BeEmpty();
-        copiedName.Should().Be("Incubator");
+        copiedName.Should().Be("Incubator Token");
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.Name == "Wastes" && p.IsTapped)
             .Should().Be(2, "the copy's ability was activated and paid for");
         copy!.Zone.Should().Be(ZoneType.Battlefield);

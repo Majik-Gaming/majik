@@ -207,7 +207,7 @@ public class WarpingWailTests
 
         var scion = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .SingleOrDefault(c => c.Name == "Eldrazi Scion");
+            .SingleOrDefault(c => c.Name == "Eldrazi Scion Token");
 
         scion.Should().NotBeNull(because: "mode 2 creates a 1/1 Eldrazi Scion under the caster");
         scion!.Power.Should().Be(1);

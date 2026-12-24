@@ -900,7 +900,7 @@ public class ThreeSeatEachOpponentTests
         {
             using var scope = _game.Game.EnterScope();
             return Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(
-                new Majik.Core.Tokens.TokenFactory.TokenSpec(1, 1, Named: "Spirit"), p, _game.Services.Zones);
+                new Majik.Core.Tokens.TokenFactory.TokenSpec(1, 1, Named: "Spirit Token"), p, _game.Services.Zones);
         }
         var mine = Token(Alice);
         var bobs = Token(Bob);
@@ -1066,7 +1066,7 @@ public class ThreeSeatEachOpponentTests
 
         await _game.RunTurnAsync(Alice);
 
-        Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human").Should().Be(2, "one for each opponent");
+        Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human Token").Should().Be(2, "one for each opponent");
         Carol.LifeTotal.Should().Be(19, "the second Human attacks Carol");
     }
 

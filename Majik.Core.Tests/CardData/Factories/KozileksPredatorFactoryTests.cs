@@ -92,7 +92,7 @@ public class KozileksPredatorFactoryTests
 
         foreach (var spawn in spawns)
         {
-            spawn.Name.Should().Be("Eldrazi Spawn");
+            spawn.Name.Should().Be("Eldrazi Spawn Token");
             spawn.HasSubtype(CardSubtype.Eldrazi).Should().BeTrue();
             spawn.BasePower.Should().Be(0);
             spawn.BaseToughness.Should().Be(1);

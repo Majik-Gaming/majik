@@ -132,7 +132,7 @@ public class GoblinSurpriseFactoryTests
 
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Goblin");
+            token.Name.Should().Be("Goblin Token");
             token.IsToken.Should().BeTrue("CR 111 — these are tokens");
             token.BasePower.Should().Be(1);
             token.BaseToughness.Should().Be(1);

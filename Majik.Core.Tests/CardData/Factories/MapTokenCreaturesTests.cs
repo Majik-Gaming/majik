@@ -112,7 +112,7 @@ public class MapTokenCreaturesTests : IDisposable
         await game.ResolveAsync();
 
         var maps = game.Alice.Zones.Battlefield.GetCards()
-            .Where(c => c.Name == "Map").ToList();
+            .Where(c => c.Name == "Map Token").ToList();
         maps.Should().ContainSingle("CR 111.10 — one Map token is created on ETB");
         maps[0].HasType(CardType.Artifact).Should().BeTrue();
         maps[0].HasSubtype(CardSubtype.Map).Should().BeTrue();
@@ -142,7 +142,7 @@ public class MapTokenCreaturesTests : IDisposable
         var sentinel = SentinelOfTheNamelessCityFactory.Create(_alice);
         ExecuteEtb(sentinel);
 
-        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map").Should()
+        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token").Should()
             .Be(1, "CR 111.10 — the enters trigger makes one Map");
     }
 
@@ -155,7 +155,7 @@ public class MapTokenCreaturesTests : IDisposable
             ExecuteTrigger(t);
         }
 
-        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map").Should()
+        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token").Should()
             .Be(2, "enters + attacks each make a Map");
     }
 }

@@ -47,7 +47,7 @@ public sealed class OwnEventRulesTests : IDisposable
 
     private int[] Lives() => [.. _game.Players.Select(seat => seat.LifeTotal)];
     private static int Hand(Player player) => player.Zones.Hand.GetCards().Count();
-    private static int Treasures(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure");
+    private static int Treasures(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure Token");
 
     // CR 510.2, 603.2c: each creature sees its own damage, whichever player it hit. One card is the turn's draw.
     [Theory]
@@ -375,6 +375,6 @@ public sealed class OwnEventRulesTests : IDisposable
         _game.Leave(warship, ZoneType.Graveyard);
         await _game.ResolveAsync();
 
-        Alice.Zones.Battlefield.GetCards().Should().ContainSingle().Which.Name.Should().Be("Clue");
+        Alice.Zones.Battlefield.GetCards().Should().ContainSingle().Which.Name.Should().Be("Clue Token");
     }
 }

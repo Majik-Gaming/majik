@@ -46,7 +46,7 @@ public class SimulacrumSynthesizerFactoryTests
     // condition). Select the token trigger by its effect description.
     private static TriggeredAbility ArtifactEtbTrigger(Artifact synth) =>
         synth.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Construct")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Construct Token")));
 
     private static void FireArtifactEtb(Artifact synth, CardMovedEvent e)
     {
@@ -111,7 +111,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Construct")
+            .Where(c => c.IsToken && c.Name == "Construct Token")
             .ToList();
         tokens.Should().HaveCount(1);
 
@@ -138,7 +138,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         var construct = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Construct");
+            .Single(c => c.IsToken && c.Name == "Construct Token");
 
         // Artifacts on the battlefield: Synthesizer + rock + the token = 3.
         effects.Clear();
@@ -161,7 +161,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.IsToken && c.Name == "Construct");
+            .Should().NotContain(c => c.IsToken && c.Name == "Construct Token");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.IsToken && c.Name == "Construct");
+            .Should().NotContain(c => c.IsToken && c.Name == "Construct Token");
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class SimulacrumSynthesizerFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Should().NotContain(c => c.IsToken && c.Name == "Construct");
+            .Should().NotContain(c => c.IsToken && c.Name == "Construct Token");
     }
 
     // ----------------------------------------------------------------------

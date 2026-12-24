@@ -431,7 +431,7 @@ public sealed class CommanderDeckCardsInAGameTests
 
         target.Zone.Should().Be(ZoneType.Graveyard, "the target is destroyed (CR 701.8a)");
         var token = controller.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(c => c.IsToken).Subject;
-        token.Name.Should().Be("Beast");
+        token.Name.Should().Be("Beast Token");
         (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((3, 3));
         token.Controller.Should().Be(controller, "its controller creates the token, not the spell's");
         other.Zones.Battlefield.GetCards().OfType<Permanent>().Should().NotContain(c => c.IsToken);
@@ -451,7 +451,7 @@ public sealed class CommanderDeckCardsInAGameTests
         (await game.CastAsync(game.Alice, beast, citadel)).Should().BeTrue();
         await game.ResolveAsync();
         citadel.Zone.Should().Be(ZoneType.Battlefield, "indestructible (CR 702.12b)");
-        game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(c => c.IsToken).Which.Name.Should().Be("Beast");
+        game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(c => c.IsToken).Which.Name.Should().Be("Beast Token");
     }
 
     /// <summary>The token is a green Beast creature: its colour and types, as a player sees them.</summary>
@@ -467,7 +467,7 @@ public sealed class CommanderDeckCardsInAGameTests
         var token = game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.IsToken);
         token.Should().BeAssignableTo<Creature>();
         Majik.Core.Cards.CardColors.GetColors(token).Should().BeEquivalentTo([ManaColor.Green]);
-        token.Subtypes.Select(s => s.ToString()).Should().BeEquivalentTo(["Beast"]);
+        token.Subtypes.Select(s => s.ToString()).Should().BeEquivalentTo(["Beast Token"]);
     }
 
     // ── Putrefy ─────────────────────────────────────────────────────────

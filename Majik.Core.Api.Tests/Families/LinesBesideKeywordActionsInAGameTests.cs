@@ -96,6 +96,6 @@ public sealed class LinesBesideKeywordActionsInAGameTests
         (crab.GetPower(), crab.GetToughness()).Should().Be((0, 3));
         crab.Subtypes.Should().Equal(CardSubtype.Crab);
         Majik.Core.Cards.CardColors.GetColors(crab).Should().Equal(Majik.Core.ValueObjects.ManaColor.Blue);
-        game.Alice.Zones.Battlefield.GetCards().OfType<Artifact>().Should().ContainSingle(a => a.Name == "Clue");
+        game.Alice.Zones.Battlefield.GetCards().OfType<Artifact>().Should().ContainSingle(a => a.Name == "Clue Token");
     }
 }

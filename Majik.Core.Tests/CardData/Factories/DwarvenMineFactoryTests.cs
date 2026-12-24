@@ -220,7 +220,7 @@ public class DwarvenMineFactoryTests
 
         tokens.Should().HaveCount(1, "the trigger creates exactly one Dwarf token");
         var dwarf = tokens[0];
-        dwarf.Name.Should().Be("Dwarf");
+        dwarf.Name.Should().Be("Dwarf Token");
         dwarf.Power.Should().Be(1);
         dwarf.Toughness.Should().Be(1);
         dwarf.HasSubtype(CardSubtype.Dwarf).Should().BeTrue();

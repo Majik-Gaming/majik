@@ -67,7 +67,7 @@ public sealed class OverlappingCopiesGuardTests
         var offspring = TokenFactory.CreateCopies(token, game.Alice).Single();
         game.Services.Effects.ExpireEndOfTurn();
         token.GetEffectiveName().Should().Be("Goblin King");
-        offspring.GetEffectiveName().Should().Be(faceDown ? "" : "Bird");
+        offspring.GetEffectiveName().Should().Be(faceDown ? "" : "Bird Token");
         game.Services.Effects.EffectiveKeywords(offspring).Contains("Flying").Should().Be(!faceDown);
         offspring.Abilities.OfType<KeywordAbility>().Where(k => k.Keyword == "Ward").Select(k => k.Arg)
             .Should().Equal(faceDown ? Array.Empty<int?>() : [2]);
@@ -87,7 +87,7 @@ public sealed class OverlappingCopiesGuardTests
         CopyEffects.RegisterCopy(game.Services.Effects, token, treasure, expiresAtEndOfTurn: true);
         var offspring = TokenFactory.CreateCopies(token, game.Alice).Single();
         game.Services.Effects.ExpireEndOfTurn();
-        offspring.GetEffectiveName().Should().Be("Treasure");
+        offspring.GetEffectiveName().Should().Be("Treasure Token");
         var mana = offspring.Abilities.OfType<ManaAbility>().ToList();
         mana.Should().HaveCount(5).And.OnlyContain(a => ReferenceEquals(a.Source, offspring));
         token.Abilities.OfType<ManaAbility>().Should().BeEmpty();
@@ -104,7 +104,7 @@ public sealed class OverlappingCopiesGuardTests
             (intent, _) => intent.Spec.Name == "Goblin King", (intent, _) => intent with { Spec = bird }));
 
         var token = TokenFactory.CreateCopies(king, game.Alice).Single();
-        token.GetEffectiveName().Should().Be("Bird");
+        token.GetEffectiveName().Should().Be("Bird Token");
         guide.Power.Should().Be(2);
         CopyEffects.RegisterCopy(game.Services.Effects, token, king, expiresAtEndOfTurn: true);
         guide.Power.Should().Be(3);
@@ -186,11 +186,11 @@ public sealed class OverlappingCopiesGuardTests
     [InlineData("Dauntless Bodyguard")]
     [InlineData("Shivan Dragon")]
     [InlineData("Mishra's Self-Replicator")]
-    [InlineData("Bird")]
+    [InlineData("Bird Token")]
     public void CoveringATokenWithdrawsItsBuiltAbilitiesAndRestoresTheirIdentities(string name)
     {
         using var game = new TestGame();
-        var donor = name == "Bird"
+        var donor = name == "Bird Token"
             ? TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bird], ["Flying"]),
                 game.Alice, game.Services.Zones)
             : (Permanent)game.Game.CreateCard(game.Alice, name);

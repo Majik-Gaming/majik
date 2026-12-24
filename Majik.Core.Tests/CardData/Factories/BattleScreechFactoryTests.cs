@@ -35,7 +35,7 @@ public class BattleScreechFactoryTests
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
 
-    private Creature WhiteCreature(string name = "Soldier")
+    private Creature WhiteCreature(string name = "Soldier Token")
     {
         var c = new Creature(name, "W", 1, 1);
         c.SetOwner(_alice);
@@ -92,7 +92,7 @@ public class BattleScreechFactoryTests
 
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Bird");
+            t.Name.Should().Be("Bird Token");
             t.BasePower.Should().Be(BattleScreechFactory.TokenPower);
             t.BaseToughness.Should().Be(BattleScreechFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Bird).Should().BeTrue();
@@ -133,9 +133,9 @@ public class BattleScreechFactoryTests
         var bs = (Sorcery)_game.Game.CreateCard(_alice, "Battle Screech");
         _game.Place(_alice, bs, ZoneType.Graveyard);
 
-        var w1 = WhiteCreature("Bird");
-        var w2 = WhiteCreature("Bird");
-        var w3 = WhiteCreature("Soldier");
+        var w1 = WhiteCreature("Bird Token");
+        var w2 = WhiteCreature("Bird Token");
+        var w3 = WhiteCreature("Soldier Token");
 
         var additional = BattleScreechFactory.BuildFlashbackAdditionalCosts();
         additional.Should().HaveCount(1);

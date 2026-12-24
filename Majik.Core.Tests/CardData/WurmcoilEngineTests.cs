@@ -107,7 +107,7 @@ public class WurmcoilEngineTests
 
         var tokens = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Phyrexian Wurm")
+            .Where(c => c.IsToken && c.Name == "Phyrexian Wurm Token")
             .ToList();
 
         tokens.Should().HaveCount(2,
@@ -141,7 +141,7 @@ public class WurmcoilEngineTests
 
         var tokens = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Phyrexian Wurm")
+            .Where(c => c.IsToken && c.Name == "Phyrexian Wurm Token")
             .ToList();
 
         tokens.Should().HaveCount(2);

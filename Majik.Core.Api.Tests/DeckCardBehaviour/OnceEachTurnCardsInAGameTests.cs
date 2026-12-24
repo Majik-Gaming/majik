@@ -97,7 +97,7 @@ public sealed class OnceEachTurnCardsInAGameTests
         LiveAttack.Declare(alice, bob, usher);
         (await Boast(game, usher)).Should().BeTrue();
         await game.ResolveAsync();
-        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human Warrior").Should().Be(1);
+        alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Human Warrior Token").Should().Be(1);
 
         game.SetTurn(alice, StepStateType.DeclareAttackers, turn: 3);
         game.AddMana(alice, "1W");

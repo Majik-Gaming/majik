@@ -183,7 +183,7 @@ public class TheGooseMotherFactoryTests
         c.SetZone(ZoneType.Battlefield);
 
         var foodEtb = c.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.Effects.Any(e => e.Description.Contains("Food")));
+            .First(t => t.Effects.Any(e => e.Description.Contains("Food Token")));
         foodEtb.WithCastX(x).Resolve();
 
         FoodTokens().Should().HaveCount(expectedFood,
@@ -276,6 +276,6 @@ public class TheGooseMotherFactoryTests
     private List<Artifact> FoodTokens() =>
         _alice.Zones.Battlefield.GetCards()
             .OfType<Artifact>()
-            .Where(a => a.Name == "Food" && a.IsToken)
+            .Where(a => a.Name == "Food Token" && a.IsToken)
             .ToList();
 }

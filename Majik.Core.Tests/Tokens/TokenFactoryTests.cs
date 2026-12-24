@@ -32,7 +32,7 @@ public class TokenFactoryTests
     public void Create_PutsTokenOnBattlefield_FlaggedAsToken()
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec(1, 1, Keywords: new[] { "Flying" }, Named: "Spirit"),
+            new TokenFactory.TokenSpec(1, 1, Keywords: new[] { "Flying" }, Named: "Spirit Token"),
             _alice, _zones);
 
         token.Zone.Should().Be(ZoneType.Battlefield);
@@ -45,7 +45,7 @@ public class TokenFactoryTests
     public void Token_MovedToGraveyard_CeasesToExistViaSBA()
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec(1, 1, Named: "Soldier"), _alice, _zones);
+            new TokenFactory.TokenSpec(1, 1, Named: "Soldier Token"), _alice, _zones);
 
         // Move to graveyard (simulating death).
         _zones.MoveCardTo(token, ZoneType.Graveyard);
@@ -294,7 +294,7 @@ public class TokenFactoryTests
     {
         var spawn = TokenFactory.CreateEldraziSpawn(_alice, _zones);
 
-        spawn.Name.Should().Be("Eldrazi Spawn");
+        spawn.Name.Should().Be("Eldrazi Spawn Token");
         spawn.Power.Should().Be(0);
         spawn.Toughness.Should().Be(1);
         spawn.Zone.Should().Be(ZoneType.Battlefield);

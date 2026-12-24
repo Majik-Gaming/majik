@@ -89,7 +89,7 @@ public class GisasBiddingFactoryTests
 
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Zombie");
+            token.Name.Should().Be("Zombie Token");
             token.IsToken.Should().BeTrue("CR 111 — Gisa's Bidding creates tokens");
             token.BasePower.Should().Be(2);
             token.BaseToughness.Should().Be(2);

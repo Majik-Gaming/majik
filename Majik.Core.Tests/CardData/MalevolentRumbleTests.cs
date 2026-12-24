@@ -177,7 +177,7 @@ public class MalevolentRumbleTests : IDisposable
 
         var spawn = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Eldrazi Spawn");
+            .FirstOrDefault(c => c.Name == "Eldrazi Spawn Token");
 
         spawn.Should().NotBeNull("Malevolent Rumble always creates an Eldrazi Spawn token");
         spawn!.Power.Should().Be(0);
@@ -197,7 +197,7 @@ public class MalevolentRumbleTests : IDisposable
 
         var spawn = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Eldrazi Spawn");
+            .FirstOrDefault(c => c.Name == "Eldrazi Spawn Token");
 
         spawn.Should().NotBeNull();
         spawn!.Abilities.OfType<ManaAbility>()
@@ -279,7 +279,7 @@ public class MalevolentRumbleTests : IDisposable
         alice.Zones.Graveyard.GetCards().Should().Contain(bear);
         // Token still created — unconditional.
         alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Should().Contain(c => c.Name == "Eldrazi Spawn");
+            .Should().Contain(c => c.Name == "Eldrazi Spawn Token");
     }
 
     [Fact]
@@ -329,6 +329,6 @@ public class MalevolentRumbleTests : IDisposable
         alice.Zones.Library.GetCards().Should().BeEmpty();
         // Token still created.
         alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Should().Contain(c => c.Name == "Eldrazi Spawn");
+            .Should().Contain(c => c.Name == "Eldrazi Spawn Token");
     }
 }

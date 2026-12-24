@@ -159,7 +159,7 @@ public class ServoSchematicTests
     {
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Servo")
+            .Where(c => c.IsToken && c.Name == "Servo Token")
             .ToList();
 
         tokens.Should().ContainSingle("the trigger creates exactly one Servo token");

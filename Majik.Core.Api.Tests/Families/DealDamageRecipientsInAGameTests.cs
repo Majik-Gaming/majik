@@ -168,7 +168,7 @@ public sealed class DealDamageRecipientsInAGameTests
         var bolt = table.In(table.Alice, ZoneType.Hand, "Lightning Bolt");
         var shock = table.In(table.Alice, ZoneType.Hand, "Shock");
         table.TargetAnswer = _ => new ChooseTargetsCommand([shock.Zone == ZoneType.Stack
-            ? walker.InstanceId : table.In(table.Alice, ZoneType.Battlefield, "Cat Warrior").InstanceId]);
+            ? walker.InstanceId : table.In(table.Alice, ZoneType.Battlefield, "Cat Warrior Token").InstanceId]);
         var hits = new List<DamageDealtEvent>();
         facade.EventBus.Subscribe<DamageDealtEvent>(e => { if (e.TargetCard == walker) hits.Add(e); });
         (int? Loyalty, int Marked)? after = null;

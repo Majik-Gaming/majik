@@ -313,7 +313,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         await game.ResolveAsync();
         Stats(target).Should().Be((4, 2));
         CombatAbilities.HasKeyword(target, "First strike").Should().BeTrue();
-        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(card => card.IsToken && card.Name == "Treasure");
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(card => card.IsToken && card.Name == "Treasure Token");
     }
 
     [Theory]

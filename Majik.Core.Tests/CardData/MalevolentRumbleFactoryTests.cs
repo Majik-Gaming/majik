@@ -226,5 +226,5 @@ public class MalevolentRumbleFactoryTests
     private static Creature? FindSpawn(Player p) =>
         p.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Eldrazi Spawn");
+            .FirstOrDefault(c => c.Name == "Eldrazi Spawn Token");
 }

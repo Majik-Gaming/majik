@@ -160,7 +160,7 @@ public sealed partial class GadrakInAGameTests
     [InlineData("your end step", "each end step")]
     [InlineData("nontoken creature", "creature")]
     [InlineData("nontoken creature", "nontoken permanent")]
-    [InlineData("Treasure", "Gold")]
+    [InlineData("Treasure Token", "Gold Token")]
     [InlineData("died this turn", "died this combat")]
     public void TheReaderRejectsDifferentInstructions(string from, string to)
     {
@@ -175,5 +175,5 @@ public sealed partial class GadrakInAGameTests
         game.Services.Zones.MoveCard(card, card.Zone, to);
 
     private static int Treasures(Player player) =>
-        player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken && card.Name == "Treasure");
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken && card.Name == "Treasure Token");
 }

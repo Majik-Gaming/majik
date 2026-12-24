@@ -160,7 +160,7 @@ public class DesolationTwinFactoryTests
             "the cast trigger creates exactly one Eldrazi token (CR 111.10)");
 
         var token = tokens[0];
-        token.Name.Should().Be("Eldrazi");
+        token.Name.Should().Be("Eldrazi Token");
         token.HasSubtype(CardSubtype.Eldrazi).Should().BeTrue();
         token.BasePower.Should().Be(10);
         token.BaseToughness.Should().Be(10);

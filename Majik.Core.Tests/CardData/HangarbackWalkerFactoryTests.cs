@@ -87,7 +87,7 @@ public class HangarbackWalkerFactoryTests
             "only the dies-tokens trigger is factory-attached; the ETB-X counters " +
             "are owned by the EntersWithCountersBinder");
         h.Abilities.OfType<TriggeredAbility>().Single()
-            .Effects.Should().Contain(e => e.Description.Contains("Thopter"),
+            .Effects.Should().Contain(e => e.Description.Contains("Thopter Token"),
                 "the lone factory trigger is the dies-tokens trigger");
         h.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "{1}, {T}: +1/+1 counter on self");
@@ -174,12 +174,12 @@ public class HangarbackWalkerFactoryTests
 
         // Resolve the dies trigger.
         var dies = h.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter Token")));
         foreach (var e in dies.Effects) e.Execute();
 
         var thopters = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Thopter")
+            .Where(c => c.Name == "Thopter Token")
             .ToList();
         thopters.Should().HaveCount(2,
             "one Thopter token per +1/+1 counter (2 counters → 2 Thopters)");
@@ -206,11 +206,11 @@ public class HangarbackWalkerFactoryTests
         h.SetZone(ZoneType.Graveyard);
 
         var dies = h.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Thopter Token")));
         foreach (var e in dies.Effects) e.Execute();
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Thopter").Should().BeEmpty(
+            .Where(c => c.Name == "Thopter Token").Should().BeEmpty(
                 "0 counters → 0 Thopter tokens");
     }
 

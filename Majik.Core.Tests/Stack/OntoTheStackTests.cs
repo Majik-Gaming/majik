@@ -112,7 +112,7 @@ public sealed class OntoTheStackTests
         casts.Should().HaveCount(2);
 
         await _game.ResolveAsync();
-        _game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(card => card.Name == "Soldier");
+        _game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(card => card.Name == "Soldier Token");
     }
 
     [Fact]

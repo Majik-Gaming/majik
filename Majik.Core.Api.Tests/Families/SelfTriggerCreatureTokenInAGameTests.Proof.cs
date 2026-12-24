@@ -217,7 +217,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             var color = Regex.Match(text, " (white|blue|black|red|green|colorless) ").Groups[1].Value;
             yield return Once(" " + color + " ", color == "red" ? " white " : " red ");
             var subtype = SubtypeNames.Printed(expected.Subtypes[^1]);
-            yield return Once(subtype + " ", (subtype == "Goblin" ? "Bird" : "Goblin") + " ");
+            yield return Once(subtype + " ", (subtype == "Goblin Token" ? "Bird Token" : "Goblin Token") + " ");
             yield return expected.Keywords.Length > 0
                 ? Once(" with " + Regex.Match(text, " with ([a-z, ]+)\\.").Groups[1].Value, "")
                 : Once("creature token" + (expected.Count > 1 ? "s" : ""),
