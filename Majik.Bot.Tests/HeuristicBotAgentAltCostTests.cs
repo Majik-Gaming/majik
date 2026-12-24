@@ -120,9 +120,7 @@ public class HeuristicBotAgentAltCostTests
     [Fact]
     public async Task ElectsFlashback_WhenRuntimeFlashbackCostGranted_FromGraveyard()
     {
-        var bolt = new Instant("Lightning Bolt", "R");
-        bolt.ChangeOwner(_alice);
-        _game.Place(_alice, bolt, ZoneType.Graveyard);
+        var bolt = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Graveyard);
 
         // Snapcaster Mage's ETB normally stamps this — short-circuit the
         // trigger and grant directly so the probe is the only thing under
@@ -153,9 +151,7 @@ public class HeuristicBotAgentAltCostTests
     [Fact]
     public async Task DoesNotElectFlashback_WhenNoRuntimeGrant_OnGraveyardCard()
     {
-        var bolt = new Instant("Lightning Bolt", "R");
-        bolt.ChangeOwner(_alice);
-        _game.Place(_alice, bolt, ZoneType.Graveyard);
+        var bolt = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Graveyard);
         // Deliberately NO RuntimeFlashbackCost grant.
 
         _game.Place(_alice, "Mountain");
@@ -180,9 +176,7 @@ public class HeuristicBotAgentAltCostTests
     [Fact]
     public async Task RuntimeFlashbackProbe_KeysOnInstance_NotName()
     {
-        var boltInYard = new Instant("Lightning Bolt", "R");
-        boltInYard.ChangeOwner(_alice);
-        _game.Place(_alice, boltInYard, ZoneType.Graveyard);
+        var boltInYard = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Graveyard);
         boltInYard.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
 
         var probe = new RuntimeFlashbackAltCostProbe();
@@ -195,9 +189,7 @@ public class HeuristicBotAgentAltCostTests
 
         // Another Bolt instance with NO grant — probe yields nothing for it
         // even though it shares the same name.
-        var ungrantedBolt = new Instant("Lightning Bolt", "R");
-        ungrantedBolt.ChangeOwner(_alice);
-        _game.Place(_alice, ungrantedBolt, ZoneType.Graveyard);
+        var ungrantedBolt = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Graveyard);
 
         probe.CandidatesFor(ungrantedBolt, _alice, ctx).Should().BeEmpty();
     }
@@ -210,9 +202,7 @@ public class HeuristicBotAgentAltCostTests
     public void RuntimeFlashbackProbe_ProposesBothFlashbacks_WhenGivenBoth(
         PermittedCastPrice first, PermittedCastPrice second)
     {
-        var bolt = new Instant("Lightning Bolt", "R");
-        bolt.ChangeOwner(_alice);
-        _game.Place(_alice, bolt, ZoneType.Graveyard);
+        var bolt = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Graveyard);
         bolt.GrantRuntimeFlashback(first);
         bolt.GrantRuntimeFlashback(second);
 
@@ -234,9 +224,7 @@ public class HeuristicBotAgentAltCostTests
     [Fact]
     public async Task ElectsExileCast_WhenMadnessGrantInExile_AndManaAvailable()
     {
-        var temper = new Instant("Lightning Bolt", "R");
-        temper.ChangeOwner(_alice);
-        _game.Place(_alice, temper, ZoneType.Exile);
+        var temper = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Exile);
 
         // Grant directly so the probe is the only thing under test.
         temper.GrantRuntimeExileCast(_alice, PermittedCastPrice.ItsManaCost);
@@ -268,9 +256,7 @@ public class HeuristicBotAgentAltCostTests
         var probe = new RuntimeExileCastAltCostProbe();
         var ctx = _game.Context(_alice);
 
-        var granted = new Instant("Lightning Bolt", "R");
-        granted.ChangeOwner(_alice);
-        _game.Place(_alice, granted, ZoneType.Exile);
+        var granted = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Exile);
         granted.GrantRuntimeExileCast(_alice, PermittedCastPrice.ItsManaCost);
 
         probe.CandidatesFor(granted, _alice, ctx).Should().ContainSingle().Which
@@ -278,15 +264,11 @@ public class HeuristicBotAgentAltCostTests
             .Which.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
 
         // No grant — nothing.
-        var ungranted = new Instant("Lightning Bolt", "R");
-        ungranted.ChangeOwner(_alice);
-        _game.Place(_alice, ungranted, ZoneType.Exile);
+        var ungranted = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Exile);
         probe.CandidatesFor(ungranted, _alice, ctx).Should().BeEmpty();
 
         // Grant nominates the OTHER player — nothing for self.
-        var grantedToBob = new Instant("Lightning Bolt", "R");
-        grantedToBob.ChangeOwner(_alice);
-        _game.Place(_alice, grantedToBob, ZoneType.Exile);
+        var grantedToBob = (Instant)_game.Place(_alice, "Lightning Bolt", ZoneType.Exile);
         grantedToBob.GrantRuntimeExileCast(_bob, PermittedCastPrice.ItsManaCost);
         probe.CandidatesFor(grantedToBob, _alice, ctx).Should().BeEmpty();
     }

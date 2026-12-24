@@ -235,6 +235,7 @@ internal static partial class TriggeredLineGames
                 {
                     Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [],
                     Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null, Dealt = null,
+                    Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null,
                 }, before with { Named = [] }, after);
         }
 

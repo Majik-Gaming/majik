@@ -31,17 +31,17 @@ public class SpellDefinitionResolverFactoryTests
         var repo = new InMemoryCardRepo();
         repo.Add(new CardEntity
         {
-            Name = "Lightning Bolt",
+            Name = "Test Bolt",
             ScryfallId = Guid.NewGuid().ToString(),
             ManaCost = "{R}",
             TypeLine = "Instant",
-            OracleText = "Lightning Bolt deals 3 damage to any target.",
+            OracleText = "Test Bolt deals 3 damage to any target.",
             IsImplemented = true,
         });
 
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
-        var bolt = new Instant("Lightning Bolt", "{R}");
+        var bolt = new Instant("Test Bolt", "{R}");
         bolt.SetOwner(alice);
 
         var resolver = SpellDefinitionResolverFactory.Create(repo);
@@ -49,7 +49,7 @@ public class SpellDefinitionResolverFactoryTests
 
         var def = resolver!(bolt, alice, null);
         def.Should().NotBeNull(
-            "Lightning Bolt's oracle text matches the damage-any-target template");
+            "Test Bolt's oracle text matches the damage-any-target template");
 
         var chosen = new ChosenSpellParams(
             null, null,

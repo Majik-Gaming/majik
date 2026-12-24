@@ -9,7 +9,7 @@ internal sealed class SelfAttackRow : TriggerEventRow
     internal override string Id => "self-attack";
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
-        | TriggerOffer.DefendingPlayer;
+        | TriggerOffer.DefendingPlayer | TriggerOffer.Once;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.AttacksSelf { While: null };
 }

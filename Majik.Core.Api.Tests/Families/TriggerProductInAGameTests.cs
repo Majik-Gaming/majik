@@ -24,7 +24,9 @@ public sealed class TriggerProductInAGameTests
         foreach (var head in on.Heads)
         foreach (var then in TriggerInstructionGame.All)
         foreach (var words in then.Words)
-            if (TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
+            // A copy the product refuses may have no frame at all: a departure, and "you may" after an entry, have no other reader.
+            if (!(then.Id == "token-copy" && TriggerProductGame.TryFrame(head, words) is null)
+                && TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
         return data;
     }
 
@@ -38,7 +40,7 @@ public sealed class TriggerProductInAGameTests
                     from head in at.Heads
                     from then in TriggerInstructionGame.All
                     from words in then.Words
-                    where !TriggerProductGame.Allowed(head, words)
+                    where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
         Assert.All(left, pair => Assert.True(
@@ -49,6 +51,16 @@ public sealed class TriggerProductInAGameTests
         Assert.Equal(TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id)).Sum(then => then.Words.Count),
             left.Count(pair => changesTheSource.Contains(pair.Then)));
     }
+
+    // CR 104.4b: no copy where the new token would be an event of the head again; a self event names no "that creature".
+    [Theory]
+    [InlineData("When this creature enters", "create a token that's a copy of this creature", false)]
+    [InlineData("Whenever another creature you control enters", "create a token that's a copy of that creature", false)]
+    [InlineData("Whenever another nontoken creature you control enters", "create a token that's a copy of that creature", true)]
+    [InlineData("Whenever this creature attacks", "create a token that's a copy of this creature", true)]
+    [InlineData("Whenever this creature attacks", "create a token that's a copy of that creature", false)]
+    public void ACopyNeedsAnEventItsTokenCannotMakeAgain(string head, string words, bool allowed) =>
+        Assert.Equal(allowed, TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words)));
 
     [Fact]
     public void EveryRowHasAGameOfItsSide()

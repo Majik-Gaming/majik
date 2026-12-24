@@ -25,14 +25,22 @@ public class CastPromptDeadEndTests
     private static (GameFacade Facade, Dictionary<string, Land> Lands) Game(params (string Name, CardSubtype Sub)[] lands)
         => Game(Array.Empty<string>(), lands);
 
+    /// <summary><paramref name="bobCards"/> are built the same way and left in Bob's library.</summary>
+    private static (GameFacade Facade, Dictionary<string, Land> Lands) Game(string[] realCards, string[] bobCards)
+        => Game(realCards, bobCards, []);
+
+    private static (GameFacade Facade, Dictionary<string, Land> Lands) Game(string[] realCards, params (string Name, CardSubtype Sub)[] lands)
+        => Game(realCards, [], lands);
+
     /// <summary><paramref name="realCards"/> are built the production way
     /// (shells in Alice's deck, bound by the facade) and moved to her hand.</summary>
-    private static (GameFacade Facade, Dictionary<string, Land> Lands) Game(string[] realCards, params (string Name, CardSubtype Sub)[] lands)
+    private static (GameFacade Facade, Dictionary<string, Land> Lands) Game(string[] realCards, string[] bobCards, (string Name, CardSubtype Sub)[] lands)
     {
         var deck = Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Wastes"))
             .Concat(realCards.Select(n => DeckCardShellBuilder.Build(Repo.GetByName(n)!)))
             .ToList();
-        var facade = GameFacade.Create("Alice", "Bob", deck, deck.Select(_ => (ICard)new Land("Wastes")).ToList(), cardRepo: Repo);
+        var facade = GameFacade.Create("Alice", "Bob", deck, Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Wastes"))
+                .Concat(bobCards.Select(n => DeckCardShellBuilder.Build(Repo.GetByName(n)!))).ToList(), cardRepo: Repo);
         var map = new Dictionary<string, Land>();
         var n = 0;
         foreach (var (name, sub) in lands)
@@ -152,8 +160,8 @@ public class CastPromptDeadEndTests
     [Fact]
     public async Task TheTargetsPrompt_OfACast_AcceptsCancel_AndTheCardGoesBackToHand()
     {
-        var (facade, _) = Game(("Mountain", CardSubtype.Mountain));
-        var bolt = InHand(facade, new Instant("Lightning Bolt", "{R}"));
+        var (facade, _) = Game(["Lightning Bolt"], ("Mountain", CardSubtype.Mountain));
+        var bolt = (Card)facade.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Lightning Bolt");
         PromptDto? targets = null;
 
         await Drive(facade, bolt, p =>
@@ -179,13 +187,12 @@ public class CastPromptDeadEndTests
         // CR 117.3c / 732.1 — Bob, not the active player, starts Lightning
         // Bolt in Alice's turn and backs out at the targets prompt. Nothing
         // happened: Bob is asked again, not Alice.
-        var (facade, _) = Game();
+        var (facade, _) = Game(Array.Empty<string>(), ["Lightning Bolt"]);
         var mountain = new Land("Mountain", supertypes: new[] { CardSupertype.Basic }, subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(facade.Bob); mountain.ChangeController(facade.Bob);
         OracleManaBinder.BindBasicLandMana(mountain, facade.Bob);
         facade.Place(facade.Bob, mountain, ZoneType.Battlefield);
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(facade.Bob); bolt.SetController(facade.Bob);
+        var bolt = facade.Bob.Zones.Library.GetCards().Single(c => c.Name == "Lightning Bolt");
         facade.Place(facade.Bob, bolt, ZoneType.Hand);
 
         var order = new List<(bool Bob, IReadOnlyList<string> Kinds)>();

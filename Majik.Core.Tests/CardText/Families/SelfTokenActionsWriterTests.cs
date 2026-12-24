@@ -12,7 +12,6 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class SelfTokenActionsWriterTests
 {
     private const string Entry = "When this Vehicle enters, create two 2/2 green Cat creature tokens.";
-    private const string Attack = "Whenever this Vehicle attacks, create a token that's a copy of target token you control.";
     private static readonly SelfTokenActionsFamily Family = new();
     private static readonly IAbilitySourceWriter Writer = Family;
 
@@ -22,11 +21,10 @@ public sealed class SelfTokenActionsWriterTests
         const string name = "Esika's Chariot";
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var read = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(card).Card);
-        Assert.Equal(new[] { SelfTokenActionsFamily.FamilyName, SelfTokenActionsFamily.FamilyName, "crew" },
+        Assert.Equal(new[] { SelfTokenActionsFamily.FamilyName, TriggeredLineFamily.FamilyName, "crew" },
             read.Lines.Select(line => line.Reading.Family));
-        for (var i = 0; i < 2; i++)
+        foreach (var line in read.Lines.Take(1))
         {
-            var line = read.Lines[i];
             var printed = PrintedLines.Of(card).Single(printed => printed.Number == line.Line).RecordText;
             Assert.Equal(printed, Family.TryRender(line.Reading));
             Assert.Equal(line.Reading, Family.Uncite(line.Citation, card));
@@ -40,6 +38,7 @@ public sealed class SelfTokenActionsWriterTests
         Assert.Empty(entry.Targets);
         Assert.Equal(new EffectDef.CreateCreatureTokens(QuantityDef.Of(2), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Cat), default),
             entry.Effect);
+        // The attack line is the shared triggered row's (project 352984886).
         var attack = Assert.IsType<TriggeredAbilityDef>(Assert.Single(read.Lines[1].Abilities));
         Assert.IsType<TriggerDef.AttacksSelf>(attack.When);
         Assert.Equal(new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1)), attack.Effect);
@@ -48,7 +47,6 @@ public sealed class SelfTokenActionsWriterTests
 
     [Theory]
     [InlineData(Entry)]
-    [InlineData(Attack)]
     public void ASourceReferenceCanUseItsVehicleSubtype(string text)
     {
         var card = Vehicle(text);
@@ -65,17 +63,12 @@ public sealed class SelfTokenActionsWriterTests
     [InlineData("When this Vehicle enters, create two 1/1 white Mouse creature tokens.")]
     [InlineData("When this Vehicle enters, create two 2/2 green Wolf creature tokens.")]
     [InlineData("When another artifact enters, create two 2/2 green Cat creature tokens.")]
-    [InlineData("Whenever this Vehicle attacks, you may create a token that's a copy of target token you control.")]
-    [InlineData("Whenever this Vehicle attacks, create a token that's a copy of target creature token you control.")]
-    [InlineData("Whenever this Vehicle attacks, create a token that's a copy of target token an opponent controls.")]
-    [InlineData("Whenever this Vehicle attacks, create a tapped token that's a copy of target token you control.")]
-    [InlineData("Whenever this Vehicle attacks, create a token that's a copy of target token you control. It gains haste.")]
     public void AdjacentWordingDoesNotClaimEitherLine(string text) => Assert.Null(Family.Read(Vehicle(text), text));
 
     [Theory]
     [InlineData("Station\n4+ | ", Entry)]
-    [InlineData("Choose one —\n• ", Attack)]
-    [InlineData("This Vehicle has \"\n", Attack)]
+    [InlineData("Choose one —\n• ", Entry)]
+    [InlineData("This Vehicle has \"\n", Entry)]
     public void AScopedParagraphCannotSupplyAnOrdinaryAbility(string prefix, string text) =>
         Assert.Null(Family.Read(Vehicle(prefix + text), text));
 

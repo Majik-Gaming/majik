@@ -27,21 +27,21 @@ public class SpellDefinitionResolverWiringTests
     [Fact]
     public void Resolver_ReturnsNonNull_ForKnownBurnSpell()
     {
-        // Minimal in-memory repo that knows about Lightning Bolt. The oracle
+        // Minimal in-memory repo that knows about Test Bolt. The oracle
         // text matches DamageAnyTargetTemplate's regex; OracleSpellBinder.Bind
         // should produce a runnable SpellDefinition without any DB present.
         var repo = new InMemoryCardRepo();
         repo.Add(new CardEntity
         {
-            Name = "Lightning Bolt",
+            Name = "Test Bolt",
             ScryfallId = Guid.NewGuid().ToString(),
             ManaCost = "{R}",
             TypeLine = "Instant",
-            OracleText = "Lightning Bolt deals 3 damage to any target.",
+            OracleText = "Test Bolt deals 3 damage to any target.",
             IsImplemented = true,
         });
 
-        var bolt = new Instant("Lightning Bolt", "{R}");
+        var bolt = new Instant("Test Bolt", "{R}");
         var game = new TestGame();
         var alice = game.Alice;
         var bob = game.Bob;
@@ -57,7 +57,7 @@ public class SpellDefinitionResolverWiringTests
         resolver.Should().NotBeNull("a card repo was supplied, so the facade should build a resolver");
 
         var def = resolver!(bolt, facade.Alice, null);
-        def.Should().NotBeNull("Lightning Bolt's oracle text matches the damage-any-target template");
+        def.Should().NotBeNull("Test Bolt's oracle text matches the damage-any-target template");
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class SpellDefinitionResolverWiringTests
         // No repo → preserve legacy skip-rotate behaviour. The resolver is null,
         // so TurnDriver.DispatchCast falls through to its non-permanent skip
         // branch exactly as it did before this change.
-        var bolt = new Instant("Lightning Bolt", "{R}");
+        var bolt = new Instant("Test Bolt", "{R}");
         var game = new TestGame();
         var alice = game.Alice;
         bolt.SetOwner(alice);
@@ -90,17 +90,17 @@ public class SpellDefinitionResolverWiringTests
         var repo = new InMemoryCardRepo();
         repo.Add(new CardEntity
         {
-            Name = "Lightning Bolt",
+            Name = "Test Bolt",
             ScryfallId = Guid.NewGuid().ToString(),
             ManaCost = "{R}",
             TypeLine = "Instant",
-            OracleText = "Lightning Bolt deals 3 damage to any target.",
+            OracleText = "Test Bolt deals 3 damage to any target.",
             IsImplemented = true,
         });
 
         // Decks: Alice gets a Bolt + a Mountain to pay for it; Bob is a
         // vanilla blob so the loop reaches Alice's main phase quickly.
-        var bolt = new Instant("Lightning Bolt", "{R}");
+        var bolt = new Instant("Test Bolt", "{R}");
         var mountain = new Land(
             "Mountain",
             supertypes: new[] { CardSupertype.Basic },
@@ -127,7 +127,7 @@ public class SpellDefinitionResolverWiringTests
         resolver.Should().NotBeNull();
         bolt.SetOwner(facade.Alice);
         var def = resolver!(bolt, facade.Alice, null);
-        def.Should().NotBeNull("OracleSpellBinder should bind Lightning Bolt via the damage-any-target template");
+        def.Should().NotBeNull("OracleSpellBinder should bind Test Bolt via the damage-any-target template");
 
         var chosen = new Majik.Core.Game.ChosenSpellParams(
             null, null,

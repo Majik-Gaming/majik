@@ -14,6 +14,7 @@ public sealed class EventTriggerCondition<TEvent> : ITriggerCondition
     private readonly Func<TEvent, ZoneTriggerTiming>? _timingFor;
 
     public Type EventType => typeof(TEvent);
+    public bool FiresOnlyOnOwnEntry { get; init; }
     ZoneTriggerTiming ITriggerCondition.ZoneTiming => _timing;
     ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent e) =>
         _timingFor is not null && e is TEvent typed ? _timingFor(typed) : _timing;

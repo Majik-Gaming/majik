@@ -2,5 +2,5 @@ card	line	proved by	text
 Esika's Chariot	hash	36dd2bd285fed695	
 Esika's Chariot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Artifact — Vehicle 4/4
 Esika's Chariot	1	family:self-token-actions(enters;create two 2/2 green Cat creature tokens)	When Esika's Chariot enters, create two 2/2 green Cat creature tokens.
-Esika's Chariot	2	family:self-token-actions(attacks-copy-controlled-token)	Whenever Esika's Chariot attacks, create a token that's a copy of target token you control.
+Esika's Chariot	2	family:triggered(watched-event;Whenever ~ attacks^ create a token that's a copy of target token you control.)	Whenever Esika's Chariot attacks, create a token that's a copy of target token you control.
 Esika's Chariot	3	family:crew(4)	Crew 4

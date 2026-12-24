@@ -11,6 +11,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
 
     internal override IReadOnlyList<string> Heads => [
         "Whenever another creature you control enters", "Whenever a creature an opponent controls enters",
+        "Whenever another nontoken creature you control enters",
     ];
 
     // Two creatures of the side the words name enter, and one of the other side (CR 603.6a).
