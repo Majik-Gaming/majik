@@ -1,4 +1,3 @@
-using Majik.Core.CardData.Factories;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.SpellTemplates;
@@ -7,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
@@ -16,11 +16,8 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 /// reveal a land card. Put that card onto the battlefield and the rest on the
 /// bottom of your library in any order. Clash with an opponent…"
 ///
-/// v1 simplifications:
-/// - Deterministic walk (top-first); "any order" for the bottomed pile is
-///   lossy — we append in reveal order.
-/// - Clash rider is dropped at v1 (per spec). Bind still succeeds when the
-///   trailing "Clash with an opponent" clause is present.
+/// The clash is not built here: a game takes the card's own spell from
+/// <c>RecrossThePathsFactory</c>, which shares <see cref="PutOntoBattlefieldAsync"/>.
 /// </summary>
 public sealed class RevealUntilLandToBattlefieldTemplate : ISpellTemplate
 {
@@ -45,5 +42,26 @@ public sealed class RevealUntilLandToBattlefieldTemplate : ISpellTemplate
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
         EffectFactory: _ => new IEffect[] { new Effect("Recross the Paths", rc =>
-            RecrossThePathsFactory.RevealUntilLandToBattlefieldAsync(rc.YouOf(caster), rc)) });
+            PutOntoBattlefieldAsync(rc.YouOf(caster), rc, "Recross the Paths")) });
+
+    /// <summary>
+    /// Rule 701.20a: reveal cards off the top of
+    /// <paramref name="caster"/>'s library in order until a land card is
+    /// revealed; put that land onto the battlefield and every other revealed
+    /// card on the bottom of the library in the order they choose. If the library is exhausted without a land,
+    /// every revealed card is on the bottom and nothing enters.
+    /// </summary>
+    internal static async ValueTask PutOntoBattlefieldAsync(Player caster, ResolutionContext ctx, string cardName)
+    {
+        var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentTypes.HasType(card, CardType.Land), cardName);
+        using var shown = showing;
+        var land = hits.FirstOrDefault();
+        var bottomed = revealedCards.Where(card => !ReferenceEquals(card, land)).ToList();
+
+        // CR 614.1c, 614.12: a choice made as the land enters is asked.
+        if (land is not null)
+            await ZoneService.PutOntoBattlefieldAsync([new ZoneMove(land, ZoneType.Battlefield, caster)], ctx).ConfigureAwait(false);
+
+        await LibraryBottom.PutInChosenOrderAsync(ctx, caster, bottomed, shown).ConfigureAwait(false);
+    }
 }

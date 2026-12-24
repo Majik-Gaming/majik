@@ -87,7 +87,7 @@ public static class GoblinCharbelcherFactory
         // cards on the bottom of your library in any order.
         // ----------------------------------------------------------------
         ActivatedAbility? belchAbility = null;
-        var belchEffect = Effect.WithContext(
+        var belchEffect = new Effect(
             "Goblin Charbelcher: reveal-until-land + nonland-damage + bottom in any order",
             async rc =>
             {

@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
+using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
@@ -104,7 +105,7 @@ public static class RecrossThePathsFactory
                 {
                     // CLAUSE 1 — reveal until a land, put it onto the
                     // battlefield, the rest on the bottom of the library.
-                    await RevealUntilLandToBattlefieldAsync(caster, ctx).ConfigureAwait(false);
+                    await RevealUntilLandToBattlefieldTemplate.PutOntoBattlefieldAsync(caster, ctx, CardName).ConfigureAwait(false);
 
                     // CLAUSE 2 — clash with an opponent the caster chooses.
                     var result = await ClashAction.ClashWithAnOpponentAsync(
@@ -120,46 +121,5 @@ public static class RecrossThePathsFactory
                     }
                 }),
         };
-    }
-
-    /// <summary>
-    /// CR (reveal-until-land) — reveal cards off the top of
-    /// <paramref name="caster"/>'s library in order until a land card is
-    /// revealed; put that land onto the battlefield and every other revealed
-    /// card on the bottom of the library in the order they choose. If the library is exhausted without a land,
-    /// every revealed card is on the bottom and nothing enters.
-    /// </summary>
-    internal static async ValueTask RevealUntilLandToBattlefieldAsync(Player caster, ResolutionContext ctx)
-    {
-        var library = caster.Zones.Library;
-        var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentTypes.HasType(card, CardType.Land), CardName);
-        using var shown = showing;
-        var land = hits.FirstOrDefault();
-        var bottomed = revealedCards.Where(card => !ReferenceEquals(card, land)).ToList();
-
-        // Put the land onto the battlefield (CR 614 — through ZoneService so
-        // ETB triggers / enters-tapped replacements fire; raw-zone fallback on
-        // the shape-test path). Same posture as Wood Elves' tutored Forest.
-        if (land is not null)
-        {
-            var zones = ZoneServiceRegistry.Get(caster);
-            if (zones != null)
-            {
-                // #4710 — the awaited move: a choice made as it enters (CR 614.1c "you
-                // may pay life / reveal a card, or it enters tapped", CR 614.12 "as this
-                // enters, choose") is asked.
-                await zones.MoveCardAsync(land, ZoneType.Library, ZoneType.Battlefield, ctx, caster)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                library.RemoveCard(land);
-                caster.Zones.Battlefield.AddCard(land);
-                land.SetZone(ZoneType.Battlefield);
-                land.SetController(caster);
-            }
-        }
-
-        await LibraryBottom.PutInChosenOrderAsync(ctx, caster, bottomed, shown).ConfigureAwait(false);
     }
 }

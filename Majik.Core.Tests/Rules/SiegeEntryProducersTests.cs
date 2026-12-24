@@ -317,7 +317,7 @@ public sealed class SiegeEntryProducersTests
         var reveal = IndomitableCreativityFactory.RevealUntilPermanent(game.Alice);
 
         reveal.Hit.Should().BeSameAs(bears);
-        bears.Zone.Should().Be(ZoneType.Battlefield);
+        bears.Zone.Should().Be(ZoneType.Exile, "the card is exiled first; the exiled cards enter together afterwards");
         siege.Zone.Should().Be(ZoneType.Library);
     }
 
