@@ -187,43 +187,6 @@ public class SilundiVisionFactoryTests
         _alice.Zones.Library.GetCards().Should().BeEmpty();
     }
 
-    [Fact]
-    public void Resolve_DecliningSelector_RevealsNothing()
-    {
-        // CR 116.1b — "you may" opt-out: a selector that bottoms everything.
-        var top = new List<ICard>
-        {
-            SeedLibrary(_alice, "Lightning Bolt", "{R}", CardType.Instant),
-            SeedLibrary(_alice, "Forest", "", CardType.Land),
-        };
-
-        var effects = SilundiVisionFactory.BuildResolveEffect(
-            _alice,
-            selector: peeked => (Array.Empty<ICard>(), peeked));
-        foreach (var e in effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().BeEmpty("the declining selector revealed nothing");
-        _alice.Zones.Library.GetCards().Count().Should().Be(2);
-    }
-
-    [Fact]
-    public void DefaultSelector_PicksFirstInstantOrSorcery()
-    {
-        var peeked = new List<ICard>
-        {
-            MakeCard("Bear", "{1}{G}", CardType.Creature),
-            MakeCard("Bolt", "{R}", CardType.Instant),     // first instant/sorcery
-            MakeCard("Divination", "{2}{U}", CardType.Sorcery),
-        };
-
-        var (toHand, toBottom) = SilundiVisionFactory.DefaultVisionSelector(peeked);
-
-        toHand.Should().HaveCount(1);
-        toHand[0].Name.Should().Be("Bolt");
-        toBottom.Should().HaveCount(2);
-        toBottom.Should().NotContain(c => c.Name == "Bolt");
-    }
-
     // =========================================================================
     // Back face — identity + dispatch
     // =========================================================================

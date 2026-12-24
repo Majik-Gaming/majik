@@ -48,7 +48,7 @@ public sealed class CopyExceptionsInAGameTests : IDisposable
         var maker = (Creature)DefinitionBuild.Build(
             CardDefinition.Creature("Fixture Copier", "{U}", 1, 1)
                 .Activated(static c => c.Mana("{0}"), static t => t.Target("target permanent"),
-                    new EffectDef.CreateTokenCopy(new Affected.Target(0), except))
+                    new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1), except))
                 .Build(), Alice);
         _game.Place(Alice, maker);
         _game.SetTurn(Alice);

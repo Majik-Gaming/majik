@@ -1,0 +1,5 @@
+card	line	proved by	text
+Multiversal Recruitment	hash	989f694f98ba215b	
+Multiversal Recruitment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Multiversal Recruitment	1	family:spell-instruction(token-copy;create a token that's a copy of target creature you control%2C except it isn't legendary)	Create a token that's a copy of target creature you control, except it isn't legendary.
+Multiversal Recruitment	2	family:flashback-keyword({5}{U}{U})	Flashback {5}{U}{U}

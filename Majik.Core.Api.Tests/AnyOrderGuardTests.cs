@@ -1,0 +1,35 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.CardData;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+/// <summary>
+/// Rule 401.4: every playable card that prints "in any order" asks its player for that order. Each has a game in
+/// <see cref="AnyOrderInAGameTests"/> or in <see cref="FromHand"/>, so a new playable card of this kind fails here
+/// until a game shows that it asks. Reminder text is not read: scry and surveil are one path each (Rules 701.22,
+/// 701.25). "In a random order" is not this wording.
+/// </summary>
+[Trait("Category", "Guard")]
+public sealed partial class AnyOrderGuardTests
+{
+    // The cards from a hand onto the top of the library: MoveTogetherInAGameTests.
+    private static readonly string[] FromHand = ["Brainstorm", "Jace, the Mind Sculptor"];
+
+    [GeneratedRegex(@"\([^)]*\)")]
+    private static partial Regex Reminder();
+
+    [Fact]
+    public void EveryPlayableCardThatSaysInAnyOrder_HasAGameThatIsAsked()
+    {
+        var unproved = EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
+            .Where(card => card.OracleText is { } text
+                && Reminder().Replace(text, "").Contains("in any order", StringComparison.OrdinalIgnoreCase))
+            .Select(card => card.Name)
+            .Where(name => !AnyOrderInAGameTests.Rows.ContainsKey(name) && !FromHand.Contains(name))
+            .OrderBy(name => name, StringComparer.Ordinal);
+
+        unproved.Should().BeEmpty("a card that says \"in any order\" asks its player: add its game to AnyOrderInAGameTests");
+    }
+}

@@ -101,6 +101,9 @@ public sealed class FlashbackCardsInAGameTests
                 third.Power.Should().Be(6, "it was not a target");
             };
         }),
+        ["Cackling Counterpart"] = new("{1}{U}{U}", "{5}{U}{U}", CopyOwnBears),
+        ["Self-Reflection"] = new("{4}{U}{U}", "{3}{U}", CopyOwnBears),
+        ["Multiversal Recruitment"] = new("{3}{U}", "{5}{U}{U}", CopyOwnBears),
         ["Dread Return"] = new("{2}{B}{B}", "", (g, you, foe) => Reanimate(g, you, "Craw Wurm")),
         ["Unburial Rites"] = new("{4}{B}", "{3}{W}", (g, you, foe) => Reanimate(g, you, "Craw Wurm")),
         ["Dryad's Revival"] = new("{2}{G}", "{4}{G}", (g, you, foe) => ReturnToHand(g, you, "Forest")),
@@ -287,6 +290,15 @@ public sealed class FlashbackCardsInAGameTests
         g.Script(you).QueueTargets([foe]);
         var life = foe.LifeTotal;
         return () => foe.LifeTotal.Should().Be(life - amount);
+    }
+
+    // "Create a token that's a copy of target creature you control.": one token of the Bears beside the Bears.
+    private static Action CopyOwnBears(TestGame g, Player you, Player foe)
+    {
+        var bears = g.Place(you, "Grizzly Bears");
+        g.Script(you).QueueTargets([bears]);
+        return () => you.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Should().ContainSingle(p => p.IsToken && p.Name == "Grizzly Bears");
     }
 
     private static Action Reanimate(TestGame g, Player you, string name)

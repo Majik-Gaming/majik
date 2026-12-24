@@ -115,7 +115,7 @@ public static class BuriedAliveFactory
         // re-select the same physical card (the library state mutates
         // between picks once the move lands, but in the raw-zone fallback
         // we filter pre-move too for safety).
-        var alreadyPicked = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        var alreadyPicked = new List<ICard>(MaxCreatureCount);
 
         for (var i = 0; i < MaxCreatureCount; i++)
         {
@@ -140,18 +140,10 @@ public static class BuriedAliveFactory
             if (pick == null) break;
 
             alreadyPicked.Add(pick);
-
-            if (effectiveZones != null)
-            {
-                effectiveZones.MoveCard(pick, ZoneType.Library, ZoneType.Graveyard, caster);
-            }
-            else
-            {
-                caster.Zones.Library.RemoveCard(pick);
-                caster.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
-            }
         }
+
+        // CR 603.10a — the cards found are put into the graveyard together.
+        ZoneService.MoveNonbattlefieldCards([.. alreadyPicked], ZoneType.Graveyard, effectiveZones);
 
         // CR 701.20a — shuffle the library after any search effect, even
         // if zero cards were found.

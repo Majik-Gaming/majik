@@ -1,5 +1,5 @@
 card	line	proved by	text
 Cackling Counterpart	hash	0db4e9fd8575c18e	
-Cackling Counterpart	0	-	{1}{U}{U} Instant
-Cackling Counterpart	1	-	Create a token that's a copy of target creature you control.
+Cackling Counterpart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Cackling Counterpart	1	family:spell-instruction(token-copy;create a token that's a copy of target creature you control)	Create a token that's a copy of target creature you control.
 Cackling Counterpart	2	family:flashback-keyword({5}{U}{U})	Flashback {5}{U}{U}

@@ -79,7 +79,7 @@ AzoriusControl	main	Plains	2	works
 AzoriusControl	main	Prismatic Ending	4	works	
 AzoriusControl	main	Solitude	4	works	
 AzoriusControl	main	Steam Vents	1	works	
-AzoriusControl	main	Stock Up	2	cannot be cast	not playable: Stock Up is not implemented in full: bound by a template that drops "in any order." (#3941).
+AzoriusControl	main	Stock Up	2	works	
 AzoriusControl	main	Subtlety	1	cannot be cast	not playable: Subtlety is not implemented in full: "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library." is not run (#4913).
 AzoriusControl	main	Supreme Verdict	2	works	
 AzoriusControl	main	Teferi, Hero of Dominaria	2	works	

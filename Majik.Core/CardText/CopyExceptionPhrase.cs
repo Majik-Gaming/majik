@@ -10,15 +10,25 @@ namespace Majik.Core.CardText;
 
 /// <summary>
 /// CR 707.9 — the one reader and writer of the words after "except" in a copy instruction, without the final period.
-/// It knows three clauses, joined as a printed list: "its name is [the card's own name]", "it's legendary in addition to
-/// its other types", and "it's a N/N [subtypes] [card types] (with [keyword]) in addition to its other types". Anything
-/// else (a quoted ability, "this ability", a colour, a counter) refuses the whole phrase: it is never dropped.
+/// It knows these clauses, joined as a printed list: "its name is [the card's own name]", "it's legendary in addition to
+/// its other types", "it's a N/N [subtypes] [card types] (with [keyword]) in addition to its other types", "it's a[n]
+/// [card type] in addition to its other types", "it has [keyword]" and "it isn't legendary" (CR 707.9a, 707.9b). "The
+/// token" is read as "it" where it is the subject of the last two. Anything else (a quoted ability, "this ability", a
+/// colour, a counter) refuses the whole phrase: it is never dropped.
 /// </summary>
 internal static partial class CopyExceptionPhrase
 {
     private const string NameIs = "its name is ";
     private const string Legendary = "it's legendary in addition to its other types";
     private const string Addition = " in addition to its other types";
+    private const string NotLegendary = "it isn't legendary";
+    private const string Has = "it has ";
+
+    [GeneratedRegex(@"\Ait's an? (?<type>artifact|creature|enchantment|land)" + Addition, RegexOptions.CultureInvariant)]
+    private static partial Regex OneType();
+
+    [GeneratedRegex(@"\Ait has (?<keyword>[a-z]+(?: strike)?)(?=\z| and |, )", RegexOptions.CultureInvariant)]
+    private static partial Regex HasKeyword();
 
     [GeneratedRegex(@"\Ait's an? (?<power>0|[1-9][0-9]?)/(?<toughness>0|[1-9][0-9]?) (?<subtypes>(?:[A-Z][a-z]+ )+)"
         + "(?<types>(?:(?:artifact|creature|enchantment|land) )*(?:artifact|creature|enchantment|land))"
@@ -28,7 +38,7 @@ internal static partial class CopyExceptionPhrase
     /// <summary>The exceptions <paramref name="words"/> state on the card <paramref name="ownName"/>, or null.</summary>
     internal static CopyExceptionsDef? Read(string words, string ownName)
     {
-        var rest = words;
+        var rest = Canonical(words);
         var name = Take(ref rest, NameIs + ownName) ? ownName : null;
         var legendary = Take(ref rest, Legendary);
         (int, int)? size = null;
@@ -52,32 +62,72 @@ internal static partial class CopyExceptionPhrase
             if (body.Groups["keyword"] is { Success: true } keyword) keywords = Seq.Of(SliceInfo.Sentence(keyword.Value));
         }
 
-        if (name is null && !legendary && size is null) return null;
+        if (size is null && OneType().Match(rest) is { Success: true } one)
+        {
+            types = Seq.Of(Enum.Parse<CardType>(one.Groups["type"].Value, ignoreCase: true));
+            Take(ref rest, one.Value);
+        }
+
+        if (size is null && HasKeyword().Match(rest) is { Success: true } has)
+        {
+            keywords = Seq.Of(SliceInfo.Sentence(has.Groups["keyword"].Value));
+            Take(ref rest, has.Value);
+        }
+
+        var ordinary = Take(ref rest, NotLegendary);
+        if (name is null && !legendary && !ordinary && size is null && types.Count == 0 && keywords.Count == 0) return null;
         var read = new CopyExceptionsDef(name, size, types, subtypes,
-            legendary ? Seq.Of(CardSupertype.Legendary) : default, AddKeywords: keywords);
+            legendary ? Seq.Of(CardSupertype.Legendary) : default,
+            ordinary ? Seq.Of(CardSupertype.Legendary) : default, keywords);
         // Every word is consumed exactly when writing what was read gives the words back.
-        return Write(read, ownName) == words ? read : null;
+        return Write(read, ownName) == Canonical(words) ? read : null;
     }
+
+    /// <summary>"The token has", "the token isn't" say what "it has", "it isn't" say.</summary>
+    internal static string Canonical(string words) => words.Replace("the token has ", Has, StringComparison.Ordinal)
+        .Replace("the token isn't ", "it isn't ", StringComparison.Ordinal);
 
     /// <summary>The words that state <paramref name="except"/> on the card <paramref name="ownName"/>, or null when it has
     /// none here.</summary>
     internal static string? Write(CopyExceptionsDef except, string ownName)
     {
-        if (except.RemoveSupertypes.Count > 0 || except.Name is not null && except.Name != ownName) return null;
+        if (except.Name is not null && except.Name != ownName) return null;
+        if (except.RemoveSupertypes.Count > 0 && (except.RemoveSupertypes != Seq.Of(CardSupertype.Legendary)
+            || except.AddSupertypes.Count > 0)) return null;
         if (except.AddSupertypes.Count > 0 && except.AddSupertypes != Seq.Of(CardSupertype.Legendary)) return null;
 
         var clauses = new List<string>(3);
+        var sized = except.PowerToughness is not null || except.AddSubtypes.Count > 0;
         if (except.Name is not null) clauses.Add(NameIs + except.Name);
         if (except.AddSupertypes.Count > 0) clauses.Add(Legendary);
-        if (except.PowerToughness is not null || except.AddTypes.Count > 0 || except.AddSubtypes.Count > 0
-            || except.AddKeywords.Count > 0)
+        if (sized)
         {
             if (BodyWords(except) is not { } body) return null;
             clauses.Add(body);
         }
+        else
+        {
+            if (except.AddTypes.Count > 0)
+            {
+                if (except.AddTypes is not [var type]) return null;
+                var words = $"it's {(type is CardType.Artifact or CardType.Enchantment ? "an" : "a")} "
+                    + $"{type.ToString().ToLowerInvariant()}{Addition}";
+                if (!OneType().IsMatch(words)) return null;
+                clauses.Add(words);
+            }
+
+            if (except.AddKeywords.Count > 0)
+            {
+                if (except.AddKeywords is not [var added] || KeywordWords(added) is not { } keyword) return null;
+                clauses.Add(Has + keyword);
+            }
+        }
+
+        if (except.RemoveSupertypes.Count > 0) clauses.Add(NotLegendary);
 
         return clauses.Count switch
         {
+            0 => null,
             1 => clauses[0],
             2 => $"{clauses[0]} and {clauses[1]}",
             _ => $"{clauses[0]}, {clauses[1]}, and {clauses[2]}",
@@ -91,10 +141,7 @@ internal static partial class CopyExceptionPhrase
         var with = "";
         if (except.AddKeywords.Count == 1)
         {
-            var keyword = SliceInfo.Lower(except.AddKeywords[0]);
-            // The copy gets the keyword marker alone, so only a keyword that works from its marker is one it can be given.
-            if (!GrantedKeywordFamily.IsPlain(keyword) || SliceInfo.Sentence(keyword) != except.AddKeywords[0]
-                || !GrantedAbility.WorksFromItsMarker(except.AddKeywords[0])) return null;
+            if (KeywordWords(except.AddKeywords[0]) is not { } keyword) return null;
             with = $" with {keyword}";
         }
 
@@ -107,6 +154,14 @@ internal static partial class CopyExceptionPhrase
         // more than one plain word ("Time Lord", "Assembly-Worker") has none here.
         return except.AddSubtypes.All(type => SubtypeNames.Printed(type) == type.ToString()) && Body().IsMatch(words)
             ? words : null;
+    }
+
+    // The copy gets the keyword marker alone, so only a keyword that works from its marker is one it can be given.
+    private static string? KeywordWords(string printed)
+    {
+        var keyword = SliceInfo.Lower(printed);
+        return GrantedKeywordFamily.IsPlain(keyword) && SliceInfo.Sentence(keyword) == printed
+            && GrantedAbility.WorksFromItsMarker(printed) ? keyword : null;
     }
 
     // The clause at the start of what is left, with the list punctuation after it.

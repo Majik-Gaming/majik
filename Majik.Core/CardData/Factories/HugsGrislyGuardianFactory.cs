@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -161,21 +162,10 @@ public static class HugsGrislyGuardianFactory
 
         // "exile the top X cards of your library" — CR 701.20.
         var grants = new List<Action>(x);
-        for (var i = 0; i < x; i++)
-        {
-            var top = controller.Zones.Library.GetCards().FirstOrDefault();
-            if (top is not Card concrete) break; // library underflow — fewer grants
-
-            controller.Zones.Library.RemoveCard(concrete);
-            controller.Zones.Exile.AddCard(concrete);
-            concrete.SetZone(ZoneType.Exile);
-
-            // "Until the end of your next turn, you may play those cards."
-            // CR 118.9 / 305.2 / 601.1 — the reusable permission authorises both
-            // the spell-cast half and the exiled-land land-play half. Stamp only
-            // (bus null) so one shared subscription expires the whole batch.
+        var top = controller.Zones.Library.GetCards().Take(x).OfType<Card>().ToList();
+        ZoneService.MoveNonbattlefieldCards(top, ZoneType.Exile);
+        foreach (var concrete in top.Where(c => c.Zone == ZoneType.Exile))
             grants.Add(ExilePlayPermission.Grant(concrete, controller, PermittedCastPrice.ItsManaCost));
-        }
 
         if (grants.Count == 0) return;
 

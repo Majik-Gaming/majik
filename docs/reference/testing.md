@@ -59,7 +59,7 @@ caller (#5533). The null-stack behavior still carries inherent rules firings and
 
 **Which tests to run** is printed by `tools/covering-tests.sh` from the rows of `tools/covering-tests.tsv` and `tools/covering-tests/*.tsv`. A new row goes in a new file of that folder, `<your branch>.tsv`; the old file takes none, and `tools/covering-tests.sh --move-rows` moves rows added there ([how](../../tools/README.md#covering-testssh)).
 
-**When a card file changed**, it also prints `tools/card-guards.sh`: the per-card guards over only those cards, run after a build ([how](../../tools/README.md#card-guardssh)). CI still runs every card.
+**When a card file changed**, it also prints `tools/card-guards.sh`: the per-card guards, the family tests and the tests that name a changed card, over only those cards, run after a build ([how](../../tools/README.md#card-guardssh)). CI still runs every card.
 
 **Local builds skip analyzers and code-style rules** (`Directory.Build.props`), which costs 43-47% less compiler CPU. Source generators run and compiler warnings stay errors. CI builds with everything on (`GITHUB_ACTIONS` or `ContinuousIntegrationBuild`). Before a push run `tools/full-check.sh [<base>]`: it builds each project whose code differs from `origin/main` (or `<base>`) with the analyzers on, and the whole solution when the analyzers, a props file or the solution changed. It does not analyze an unchanged project that depends on a changed one; CI does. `-p:MajikFullBuild=true` turns everything on for one build. The first build with analyzers after a build without them recompiles what it builds, once. Type a checkout's path in the case its folders have on disk: on Windows, building it as `c:\projects` and then as `C:\Projects` recompiles everything.
 

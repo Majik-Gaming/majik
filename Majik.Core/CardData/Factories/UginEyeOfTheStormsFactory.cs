@@ -7,9 +7,11 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -50,12 +52,8 @@ namespace Majik.Core.CardData.Factories;
 ///   or more colors." Wired as a <see cref="TriggeredAbility"/> over
 ///   <see cref="SpellCastEvent"/> gated to this card, <c>activeZones =
 ///   Stack</c> (a cast trigger functions on the stack as the spell that
-///   cast it — CR 603.3). The "up to one target" coloured-permanent exile
-///   uses the deterministic-resolver posture from
-///   <see cref="UginTheSpiritDragonFactory"/> (LoyaltyAbility / cast-trigger
-///   targets aren't agent-prompted yet — same gap Karn / Liliana / Ugin
-///   Spirit Dragon share). With no resolver wired the clause is a silent
-///   no-op ("up to one" → zero).
+///   cast it — CR 603.3). The target is
+///   chosen as the trigger goes on the stack (CR 603.3d).
 /// - <b>Whenever-you-cast-a-colorless-spell trigger (CR 603.2 + CR 105.2c +
 ///   CR 701.21)</b>: "Whenever you cast a colorless spell, exile up to one
 ///   target permanent that's one or more colors." Wired as a
@@ -76,27 +74,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>−11: Search library for any number of colorless nonland cards,
 ///   exile them, then shuffle; until end of turn you may cast those cards
 ///   without paying their mana costs (CR 606 + CR 400.7 + CR 701.21 +
-///   CR 118.9)</b>: deterministic v1 — exiles EVERY colourless nonland card
-///   from the controller's library ("any number" auto-accepted as "all";
-///   the opt-down awaits the agent prompt), shuffles when a
-///   <see cref="GameRandom"/> is supplied, then stamps a runtime exile-cast
-///   grant (<see cref="Card.GrantRuntimeExileCast"/>) at a free
-///   (<see cref="ManaCost.Zero"/>) cost — "without paying their mana costs"
-///   (CR 118.9) — for each exiled card, with the same end-of-turn
-///   bus-cleanup posture as <see cref="RagavanNimblePilfererFactory"/>.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Loyalty / cast-trigger target prompts</b>: neither
-///   <see cref="LoyaltyAbility"/> nor the cast triggers declare
-///   <see cref="Majik.Core.Targeting.TargetRequest"/>s; the coloured-permanent
-///   exile picks deterministically via the supplied resolver (first
-///   candidate). Same gap as Karn / Liliana / Ugin Spirit Dragon.
-/// - <b>−11 "any number" opt-down</b>: auto-takes all colourless nonland
-///   cards rather than prompting for a subset. Rules-correct as a maximal
-///   choice; the partial choice awaits the agent prompt system.
-/// - <b>ZoneService routing</b>: the exile paths use raw zone manipulation,
-///   so <see cref="CardMovedEvent"/> isn't published via this path (same
-///   posture as Ugin Spirit Dragon / Karn / Ragavan's no-bus overload).
+///   CR 118.9)</b>: the player finds as many as they want, one at a time; they
+///   are exiled together and may be cast for free until the cleanup step.
 /// </summary>
 [CardName("Ugin, Eye of the Storms")]
 public static class UginEyeOfTheStormsFactory
@@ -156,8 +135,9 @@ public static class UginEyeOfTheStormsFactory
             controller: owner,
             condition: new EventTriggerCondition<SpellCastEvent>((e, _) =>
                 ReferenceEquals(e.Spell.Card, abilitySource)),
-            effects: new[] { BuildExileColouredPermanentEffect(ugin, colouredPermanentResolver) },
-            activeZones: new[] { ZoneType.Stack }));
+            effects: new[] { BuildExileColouredPermanentEffect(colouredPermanentResolver) },
+            activeZones: new[] { ZoneType.Stack },
+            targetRequests: [ColouredPermanent]));
 
         // -- Whenever you cast a colorless spell, exile up to one target
         //    permanent that's one or more colors. -------------------------
@@ -185,8 +165,9 @@ public static class UginEyeOfTheStormsFactory
                 // "a colorless spell" — CR 105.2c.
                 return CardColors.GetColors(e.Spell.Card).Count == 0;
             }),
-            effects: new[] { BuildExileColouredPermanentEffect(ugin, colouredPermanentResolver) },
-            activeZones: new[] { ZoneType.Battlefield }));
+            effects: new[] { BuildExileColouredPermanentEffect(colouredPermanentResolver) },
+            activeZones: new[] { ZoneType.Battlefield },
+            targetRequests: [ColouredPermanent]));
 
         // -- +2: You gain 3 life and draw a card. --------------------------
         // CR 606 (loyalty) + CR 119.3 (life) + CR 121 (draw). Ordered
@@ -215,37 +196,29 @@ public static class UginEyeOfTheStormsFactory
         //    cast those cards without paying their mana costs. ------------
         // CR 606 + CR 400.7 (shuffle) + CR 701.21 (exile) + CR 118.9
         // ("without paying its mana cost" = a {0} alternative cost).
-        ugin.AddAbility(new LoyaltyAbility(ugin, UltimateLoyaltyCost, rc =>
+        ugin.AddAbility(new LoyaltyAbility(ugin, UltimateLoyaltyCost, async rc =>
         {
             var controller = rc.You(abilitySource);
 
-            // "any number of colorless nonland cards" — v1 takes ALL of
-            // them (maximal choice; the opt-down awaits agent prompts).
-            // CR 105.2c — colourless = no colors. CR 110.4a — nonland =
-            // not a Land card.
-            var picks = controller.Zones.Library.GetCards()
-                .Where(c => c is Card card
-                            && !card.HasType(CardType.Land)
-                            && CardColors.GetColors(card).Count == 0)
-                .Cast<Card>()
+            // CR 701.23d — the player finds as many as they want. CR 105.2c — colorless is no color.
+            var left = controller.Zones.Library.GetCards()
+                .Where(c => c is Card && !CurrentTypes.HasType(c, CardType.Land) && CardColors.GetColors(c).Count == 0)
                 .ToList();
-
-            foreach (var card in picks)
+            var picks = new List<Card>();
+            do
             {
-                controller.Zones.Library.RemoveCard(card);
-                controller.Zones.Exile.AddCard(card);
-                card.SetZone(ZoneType.Exile);
+                var pick = await LibrarySearch.PromptOnlyAsync(rc, controller, [.. left], "colorless nonland card to exile")
+                    .ConfigureAwait(false);
+                if (pick is not Card found) break;
+                picks.Add(found);
+                left.Remove(found);
+            } while (left.Count > 0);
 
-                // CR 118.9 — "you may cast those cards without paying their
-                // mana costs": grant a runtime exile-cast at a free cost.
-                // Same surface as Ragavan's "you may cast that card".
+            // CR 603.10a — exiled together.
+            Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(picks, ZoneType.Exile);
+            foreach (var card in picks.Where(card => card.Zone == ZoneType.Exile))
                 card.GrantRuntimeExileCast(controller, PermittedCastPrice.WithoutPayingItsManaCost);
-            }
 
-            // "then shuffle" — CR 400.7. Only when a random source is
-            // supplied; a no-op shuffle is rules-immaterial for the
-            // observable contract (the exiled cards have already left the
-            // library).
             LibraryShuffle.ShuffleWithoutEvent(controller, random);
 
             // EOT cleanup — CR 514.2: one revocation clears each grant at
@@ -263,27 +236,22 @@ public static class UginEyeOfTheStormsFactory
         return ugin;
     }
 
-    /// <summary>
-    /// Shared body for both cast triggers' "exile up to one target permanent
-    /// that's one or more colors" clause (CR 701.21 + CR 105.2c). v1
-    /// deterministic pick: the first candidate from
-    /// <paramref name="resolver"/> that is still on the battlefield and still
-    /// coloured. With no resolver the "up to one" resolves to zero (silent
-    /// no-op). Raw-zone, owner-scoped exile — same posture as Ugin Spirit
-    /// Dragon's −X.
-    /// </summary>
-    private static IEffect BuildExileColouredPermanentEffect(
-        Permanent ugin, Func<IReadOnlyList<Card>>? resolver)
-    {
-        return Fx.Inline(
-            $"{CardName}: exile up to one target coloured permanent (CR 701.21)",
-            rc =>
-            {
-                var candidates = resolver?.Invoke();
-                if (candidates == null) return default;
-                // "up to one target": a single permanent.
-                var chosen = candidates.FirstOrDefault(c => c is { Zone: ZoneType.Battlefield } && CardColors.GetColors(c).Count > 0);
-                return chosen is null ? default : Fx.MoveToExileAsync(chosen, rc);
-            });
-    }
+    /// <summary>"Up to one target permanent that's one or more colors" (CR 105.2, 115.6).</summary>
+    private static TargetRequest ColouredPermanent => TargetRequest.For(
+        new TargetSpec(Selector.Permanents(ObjectFilter.Monocolored | ObjectFilter.Multicolored), 0, 1, TargetRules.None)
+        {
+            Description = "up to one target permanent that's one or more colors",
+        },
+        BotIntent.Removal);
+
+    /// <summary>Both cast triggers exile the chosen target if it is still a legal one (CR 608.2b). A direct call with no
+    /// chosen target takes the first candidate of <paramref name="resolver"/>.</summary>
+    private static IEffect BuildExileColouredPermanentEffect(Func<IReadOnlyList<Card>>? resolver) => Fx.Inline(
+        $"{CardName}: exile up to one target permanent that's one or more colors",
+        rc =>
+        {
+            var candidates = rc.ChosenTargets.Count > 0 ? rc.ChosenTargets[0].OfType<Card>() : resolver?.Invoke() ?? [];
+            var chosen = candidates.FirstOrDefault(c => c.Zone == ZoneType.Battlefield && CardColors.GetColors(c).Count > 0);
+            return chosen is null ? default : Fx.MoveToExileAsync(chosen, rc);
+        });
 }
