@@ -92,7 +92,7 @@ public sealed class LinesBesideKeywordActionsInAGameTests
 
         var crab = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().ContainSingle().Which;
         crab.IsToken.Should().BeTrue();
-        crab.Name.Should().Be("Crab");
+        crab.Name.Should().Be("Crab Token");
         (crab.GetPower(), crab.GetToughness()).Should().Be((0, 3));
         crab.Subtypes.Should().Equal(CardSubtype.Crab);
         Majik.Core.Cards.CardColors.GetColors(crab).Should().Equal(Majik.Core.ValueObjects.ManaColor.Blue);

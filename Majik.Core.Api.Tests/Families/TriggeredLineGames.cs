@@ -147,10 +147,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         foreach (var part in parts)
         {
             var lower = SliceInfo.Lower(part);
-            if (lower == "investigate") { words = words with { Made = ("Clue", 1, false) }; continue; }
+            if (lower == "investigate") { words = words with { Made = ("Clue Token", 1, false) }; continue; }
             if (Makes().Match(lower) is { Success: true } made)
             {
-                words = words with { Made = (made.Groups["name"].Value, made.Groups["n"].Value == "a" ? 1 : 2,
+                words = words with { Made = (made.Groups["name"].Value + " Token", made.Groups["n"].Value == "a" ? 1 : 2,
                     made.Groups["tapped"].Success) };
                 continue;
             }
@@ -316,9 +316,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (Deals().Match(effect) is { Success: true } deals)
             return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
         if (effect == "investigate")
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue", 1, false) };
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false) };
         if (Makes().Match(effect) is { Success: true } made)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (made.Groups["name"].Value,
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (made.Groups["name"].Value + " Token",
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };

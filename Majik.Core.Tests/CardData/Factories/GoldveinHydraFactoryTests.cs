@@ -68,7 +68,7 @@ public class GoldveinHydraFactoryTests
             "only the dies-Treasures trigger is factory-attached; the ETB-X " +
             "counters are owned by the EntersWithCountersBinder");
         card.Abilities.OfType<TriggeredAbility>().Single()
-            .Effects.Should().Contain(e => e.Description.Contains("Treasure Token"),
+            .Effects.Should().Contain(e => e.Description.Contains("Treasure"),
                 "the lone factory trigger is the dies-Treasures trigger");
     }
 

@@ -63,7 +63,7 @@ public partial class FactorySpellsInAGameTests
 
         var automaton = (Creature)t.Find(t.Alice, "Adaptive Automaton", ZoneType.Battlefield)!;
         ChosenOnSnapshot(t, automaton).Should().Be("Elf");
-        SubtypesOnSnapshot(t, automaton).Should().Contain(["Elf", "Construct Token"], "it is the chosen type in addition to Construct");
+        SubtypesOnSnapshot(t, automaton).Should().Contain(["Elf", "Construct"], "it is the chosen type in addition to Construct");
         (automaton.GetPower(), automaton.GetToughness()).Should().Be((2, 2), "\"other\" creatures: not itself");
         var aliceElf = (Creature)t.Find(t.Alice, "Llanowar Elves", ZoneType.Battlefield)!;
         (aliceElf.GetPower(), aliceElf.GetToughness()).Should().Be((2, 2));

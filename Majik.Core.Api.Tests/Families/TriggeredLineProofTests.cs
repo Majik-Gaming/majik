@@ -323,7 +323,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             $"{m.Groups[1].Value} {(m.Groups[2].Value == "red" ? "blue" : "red")} {m.Groups[3].Value} creature token");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"(\bcreate (?:a|two) \d+/\d+ \w+) (\w+) creature token", m =>
-            $"{m.Groups[1].Value} {(m.Groups[2].Value == "Dragon Token" ? "Bird Token" : "Dragon Token")} creature token");
+            $"{m.Groups[1].Value} {(m.Groups[2].Value == "Dragon" ? "Bird" : "Dragon")} creature token");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"\b(creature tokens?)( with flying)?\.", m =>
             m.Groups[2].Success ? $"{m.Groups[1].Value}." : $"{m.Groups[1].Value} with flying.");
@@ -365,7 +365,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (partition == TriggeredLineFamily.SubtypeCombatHitDraw + ";")
         {
-            var subtype = CuriousAltisaurInAGameTests.SubtypeOf(line) == CardSubtype.Dragon ? "Dinosaur Token" : "Dragon Token";
+            var subtype = CuriousAltisaurInAGameTests.SubtypeOf(line) == CardSubtype.Dragon ? "Dinosaur" : "Dragon";
             yield return With($"Whenever a {subtype}" + line[line.IndexOf(" you control", StringComparison.Ordinal)..]);
             yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
             yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));

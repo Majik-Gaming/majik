@@ -39,7 +39,7 @@ public partial class FactorySpellsInAGameTests
 
         await Play(t, alice, bob, 1, 0, new Step(true, "Plague Engineer", () => true));
 
-        offered.Should().Contain(["Elf", "Human Token", "Bear"], "every creature type is offered (CR 205.3m)");
+        offered.Should().Contain(["Elf", "Human", "Bear"], "every creature type is offered (CR 205.3m)");
         offered.Should().Contain("Mole", "a type printed only on Badgermole Cub (#4128) is offered and carried by a card");
         var engineer = t.Find(t.Alice, "Plague Engineer", ZoneType.Battlefield)!;
         engineer.Should().NotBeNull();

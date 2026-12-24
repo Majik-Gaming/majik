@@ -160,7 +160,7 @@ public sealed partial class GadrakInAGameTests
     [InlineData("your end step", "each end step")]
     [InlineData("nontoken creature", "creature")]
     [InlineData("nontoken creature", "nontoken permanent")]
-    [InlineData("Treasure Token", "Gold Token")]
+    [InlineData("Treasure", "Gold")]
     [InlineData("died this turn", "died this combat")]
     public void TheReaderRejectsDifferentInstructions(string from, string to)
     {

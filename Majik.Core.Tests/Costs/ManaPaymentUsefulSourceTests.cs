@@ -327,12 +327,12 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     [InlineData("Forest|Gruul Signet|Dimir Signet|Izzet Signet", "C", "{U}{U}{R}")]
     // Two filters in a chain.
     [InlineData("Island|Dimir Signet|Fire-Lit Thicket", "U", "{R}{G}")]
-    [InlineData("Island|Gruul Signet|Fire-Lit Thicket|Treasure", "U", "{R}{G}")]
+    [InlineData("Island|Gruul Signet|Fire-Lit Thicket|Treasure Token", "U", "{R}{G}")]
     // A filter that takes only its colours.
-    [InlineData("Fire-Lit Thicket|Island|Treasure", "R", "{G}{G}")]
-    [InlineData("Fire-Lit Thicket|Island|Treasure", "U", "{G}{1}")]
+    [InlineData("Fire-Lit Thicket|Island|Treasure Token", "R", "{G}{G}")]
+    [InlineData("Fire-Lit Thicket|Island|Treasure Token", "U", "{G}{1}")]
     // Life for {R/P} and for the Confluence: it cannot pay both (CR 119.4).
-    [InlineData("Mana Confluence|Gruul Signet|Treasure", "", "{R/P}", 2)]
+    [InlineData("Mana Confluence|Gruul Signet|Treasure Token", "", "{R/P}", 2)]
     [InlineData("Mana Confluence|Gruul Signet|Forest", "", "{1}{R/P}", 2)]
     public void AdversarialBoards_MatchTheExhaustiveList(string names, string floating, string cost, int life = 20)
     {

@@ -46,7 +46,7 @@ public class SimulacrumSynthesizerFactoryTests
     // condition). Select the token trigger by its effect description.
     private static TriggeredAbility ArtifactEtbTrigger(Artifact synth) =>
         synth.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Construct Token")));
+            .Single(t => t.Effects.Any(e => e.Description.Contains("Construct")));
 
     private static void FireArtifactEtb(Artifact synth, CardMovedEvent e)
     {

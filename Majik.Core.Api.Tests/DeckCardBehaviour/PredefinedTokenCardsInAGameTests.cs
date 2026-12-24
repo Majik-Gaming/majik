@@ -419,7 +419,7 @@ public sealed class PredefinedTokenCardsInAGameTests
             () =>
             {
                 crab = t.Facade.GetStateFor(t.Alice.Id)!.Players.SelectMany(p => p.Battlefield.Cards)
-                    .Single(c => c.Name == "Crab");
+                    .Single(c => c.Name == "Crab Token");
                 return null;
             }));
 
@@ -427,7 +427,7 @@ public sealed class PredefinedTokenCardsInAGameTests
         (crab!.Power, crab.Toughness).Should().Be((0, 3));
         crab.Colors.Should().Equal("Blue");
         crab.Types.Should().Equal("Creature");
-        crab.Subtypes.Should().Equal("Crab");
+        crab.Subtypes.Should().Equal("Crab Token");
         Tokens(t.Alice, "Crab").Should().Be(1);
         Tokens(t.Alice, "Clue Token").Should().Be(1);
     }

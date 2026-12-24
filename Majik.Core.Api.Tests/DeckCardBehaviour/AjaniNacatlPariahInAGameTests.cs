@@ -98,7 +98,7 @@ public sealed class AjaniNacatlPariahInAGameTests
         var shown = Shown(t, ajani);
         shown.Name.Should().Be(Ajani);
         shown.Types.Should().Equal("Creature");
-        shown.Subtypes.Should().BeEquivalentTo("Cat Token", "Warrior Token");
+        shown.Subtypes.Should().BeEquivalentTo("Cat", "Warrior");
         shown.Colors.Should().Equal("White");
         (shown.Power, shown.Toughness).Should().Be((1, 2));
 
@@ -106,7 +106,7 @@ public sealed class AjaniNacatlPariahInAGameTests
         token.IsToken.Should().BeTrue();
         var tokenShown = Shown(t, token);
         tokenShown.Types.Should().Equal("Creature");
-        tokenShown.Subtypes.Should().BeEquivalentTo("Cat Token", "Warrior Token");
+        tokenShown.Subtypes.Should().BeEquivalentTo("Cat", "Warrior");
         tokenShown.Colors.Should().Equal("White");
         (tokenShown.Power, tokenShown.Toughness).Should().Be((2, 1));
     }

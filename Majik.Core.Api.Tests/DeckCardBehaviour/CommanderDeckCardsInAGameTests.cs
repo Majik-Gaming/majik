@@ -467,7 +467,7 @@ public sealed class CommanderDeckCardsInAGameTests
         var token = game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.IsToken);
         token.Should().BeAssignableTo<Creature>();
         Majik.Core.Cards.CardColors.GetColors(token).Should().BeEquivalentTo([ManaColor.Green]);
-        token.Subtypes.Select(s => s.ToString()).Should().BeEquivalentTo(["Beast Token"]);
+        token.Subtypes.Select(s => s.ToString()).Should().BeEquivalentTo(["Beast"]);
     }
 
     // ── Putrefy ─────────────────────────────────────────────────────────

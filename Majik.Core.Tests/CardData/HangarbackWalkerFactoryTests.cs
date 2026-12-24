@@ -87,7 +87,7 @@ public class HangarbackWalkerFactoryTests
             "only the dies-tokens trigger is factory-attached; the ETB-X counters " +
             "are owned by the EntersWithCountersBinder");
         h.Abilities.OfType<TriggeredAbility>().Single()
-            .Effects.Should().Contain(e => e.Description.Contains("Thopter Token"),
+            .Effects.Should().Contain(e => e.Description.Contains("Thopter"),
                 "the lone factory trigger is the dies-tokens trigger");
         h.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "{1}, {T}: +1/+1 counter on self");

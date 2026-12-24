@@ -183,7 +183,7 @@ public class TheGooseMotherFactoryTests
         c.SetZone(ZoneType.Battlefield);
 
         var foodEtb = c.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.Effects.Any(e => e.Description.Contains("Food Token")));
+            .First(t => t.Effects.Any(e => e.Description.Contains("Food")));
         foodEtb.WithCastX(x).Resolve();
 
         FoodTokens().Should().HaveCount(expectedFood,

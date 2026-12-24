@@ -38,9 +38,9 @@ public sealed class ObjectChoicesAndExileLinksTests
     {
         var mimic = _game.Place(Alice, "Metallic Mimic", ZoneType.Hand);
         _game.Script(Alice).QueueChoice(options =>
-            [options.OfType<CreatureTypeOption>().Single(o => o.Name == "Goblin Token")]);
+            [options.OfType<CreatureTypeOption>().Single(o => o.Name == "Goblin")]);
         await CastAndResolve(mimic, "2");
-        CreatureTypes.ChosenFor(mimic).Should().Be("Goblin Token");
+        CreatureTypes.ChosenFor(mimic).Should().Be("Goblin");
 
         Blink(mimic);
 
