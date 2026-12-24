@@ -7,7 +7,8 @@ half an hour after the last one.
 
 plan <state> <now> <workflow dir>
     Prints the one read that is due, if any: "list schedule", "list workflow_dispatch" or
-    "logs <run id> <workflow>". At most one in DUE (ELSEWHERE_DUE) seconds.
+    "logs <run id> <workflow>", at most one in DUE (ELSEWHERE_DUE) seconds; or, beside those,
+    "list after <workflow>", at most one in AFTER_DUE seconds for each such workflow.
 apply <state> <new state> <workflow dir> <repo> <what> <answer file or -> [<workflow>]
     Takes the answer of that read ("-": it failed) and prints one event a line:
     "SCHEDULED-RED <workflow> <run url>[ (...)]" and "SCHEDULED-OK <workflow> <run url>".
@@ -18,7 +19,9 @@ is read (so one already made good is not said), then the run's log (so a failure
 GitHub is named as that). Each red is said once, also across restarts. A workflow with the
 line "# pr-shepherd: say every red run" is said again for each newer red scheduled run: its
 reds are findings that differ from run to run (the nightly bot games), so one that is still
-red may hold something new.
+red may hold something new. A workflow with the line "# pr-shepherd: say its runs after CI"
+(the slow-leg report, which GitHub starts after each CI run on main) has those runs
+(event workflow_run) read too: they count as its scheduled ones.
 """
 import json
 import re
@@ -29,6 +32,7 @@ from pathlib import Path
 DUE = 900
 ELSEWHERE = '-'
 ELSEWHERE_DUE = 1800
+AFTER_DUE = 1800
 FAILED = ('failure', 'timed_out', 'startup_failure')
 
 # The gate's own words for an allow-list item it could not read (GateAllowListPolicy), and
@@ -43,7 +47,7 @@ NO_ANSWER = re.compile(r'HTTP (?:429|50[0-4])|API rate limit exceeded|secondary 
 
 
 def read_state(path):
-    state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0,
+    state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0, 'after': {},
              'scheduled': {}, 'green': {}, 'new': {}, 'reported': {}}
     try:
         with open(path, encoding='utf-8') as f:
@@ -81,18 +85,23 @@ def scheduled_workflows(folder):
     return found
 
 
-def watched(state, folder):
-    """The scheduled workflows: those of the folder, or those seen to have run elsewhere."""
-    return set(state['scheduled']) if folder == ELSEWHERE else scheduled_workflows(folder)
-
-
-def every_run(folder):
-    """The workflows that ask for each red run to be said; none elsewhere, with no file to ask in."""
+def marked(folder, mark):
+    """The workflows with the line "# pr-shepherd: <mark>"; none elsewhere, with no file to ask in."""
     if folder == ELSEWHERE:
         return set()
     return {path.name for path in Path(folder).glob('*.y*ml')
-            if re.search(r'^# pr-shepherd: say every red run\s*$',
-                         path.read_text(encoding='utf-8', errors='replace'), re.M)}
+            if re.fullmatch(r'[A-Za-z0-9._-]+', path.name)
+            and re.search(r'^# pr-shepherd: %s\s*$' % mark, path.read_text(encoding='utf-8', errors='replace'), re.M)}
+
+
+def after_ci(folder):
+    """The workflows whose runs after a CI run of main are read too."""
+    return marked(folder, 'say its runs after CI') & scheduled_workflows(folder) if folder != ELSEWHERE else set()
+
+
+def watched(state, folder):
+    """The scheduled workflows: those of the folder, or those seen to have run elsewhere."""
+    return set(state['scheduled']) if folder == ELSEWHERE else scheduled_workflows(folder)
 
 
 def latest(state, workflow):
@@ -112,7 +121,7 @@ def is_red(state, workflow):
 def candidates(state, workflows, folder):
     """Red workflows that have not been said, or have a newer red run that is to be said: one
     said as unreadable, or of a workflow that asks for each."""
-    repeat = every_run(folder)
+    repeat = marked(folder, 'say every red run')
     found = []
     for workflow in sorted(workflows):
         if not is_red(state, workflow):
@@ -127,6 +136,12 @@ def plan(state_path, now, folder):
     state = read_state(state_path)
     now = int(now)
     workflows = watched(state, folder)
+    for workflow in sorted(after_ci(folder), key=lambda w: state['after'].get(w, 0)):
+        if not 0 <= now - state['after'].get(workflow, 0) < AFTER_DUE:
+            state['after'][workflow] = now
+            write_state(state_path, state)
+            print('list after %s' % workflow)
+            return
     due = ELSEWHERE_DUE if folder == ELSEWHERE else DUE
     if not (workflows or folder == ELSEWHERE) or 0 <= now - state['last_call'] < due:
         return
@@ -186,19 +201,22 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
     state = read_state(state_path)
     now = state['last_call']
     listed = False
-    if what in ('schedule', 'workflow_dispatch'):
+    if what == 'after':
+        now = state['after'][workflow]
+    if what in ('schedule', 'workflow_dispatch', 'after'):
         try:
-            runs = list(runs_of(answer, repo, what))
+            runs = list(runs_of(answer, repo, 'workflow_run' if what == 'after' else what))
             listed = True
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             state['fails'] += 1
     if listed:
         state['fails'] = 0
-        state['last_list'] = what
+        if what != 'after':   # does not take a turn between the other two listings
+            state['last_list'] = what
         if what == 'workflow_dispatch':
             state['dispatch_at'] = now
         for name, run in runs:
-            if what == 'schedule':
+            if what != 'workflow_dispatch':
                 # A run that was cancelled or skipped says nothing either way.
                 if run['conclusion'] not in FAILED + ('success',):
                     continue

@@ -5779,6 +5779,72 @@ shep --once
 loop 1 --dry-run
 check "--once and a dry run read no scheduled runs" uncalled "/actions/"
 
+# ---- a report that runs after CI (355796449) --------------------------------------
+
+# after_runs <workflow> [<id> <conclusion> <minute>]... — its runs, started after CI
+after_runs() {
+    local name=$1 args=()
+    shift
+    while (($#)); do
+        args+=("$1" "$name" "$2" "$3")
+        shift 3
+    done
+    runs workflow_run "${args[@]}"
+    mv "$FAKE_GH/get/runs-workflow_run" "$FAKE_GH/get/$name-runs"
+}
+after_reads() { count_calls 'actions/workflows/slow.yml/runs?branch=main'; }
+slow_red() { echo "SCHEDULED-RED slow.yml $(url "$1")"; }
+slow_world() {
+    scheduled_world
+    rm "$SHEPHERD_WORKFLOWS"/*
+    workflow slow.yml '  workflow_run:' '  schedule:' "    - cron: '41 8 * * *'"
+    sed -i '1i # pr-shepherd: say its runs after CI' "$SHEPHERD_WORKFLOWS/slow.yml"
+    runs schedule
+    runs workflow_dispatch
+}
+
+check "the slow-leg report asks for its runs after CI" grep -qx '# pr-shepherd: say its runs after CI' "$repo/.github/workflows/ci-slow-legs.yml"
+
+slow_world
+after_runs slow.yml 91 success 1 92 failure 2
+run_log 92 'Legs over 70% of their limit: core-tests (engine).' '##[error]Process completed with exit code 1.'
+loop 1
+check "the runs after CI are read" test "$(after_reads)" == 1
+loop 3
+due
+check "not again within half an hour" test "$(after_reads)" == 1
+due 1
+due
+due
+check "a red one is said" events_are "$(slow_red 92)"
+after_runs slow.yml 93 failure 3 92 failure 2
+run_log 93 '##[error]Process completed with exit code 1.'
+due
+due
+due
+check "once, while it stays red" events_are "$(slow_red 92)"
+after_runs slow.yml 94 success 4 93 failure 3
+due
+due
+due
+check "and its recovery once" events_are "$(slow_red 92)|SCHEDULED-OK slow.yml $(url 94)"
+
+# Cancelled and skipped runs say nothing, and a newer green run hides an older scheduled red.
+slow_world
+runs schedule 95 slow.yml failure 1
+after_runs slow.yml 96 success 2 97 skipped 3 98 cancelled 4
+loop 1
+due
+due
+due
+check "a red scheduled run that a later run made good is not said" events_are ''
+
+# A workflow without the line is read by its schedule alone.
+scheduled_world
+loop 1
+due
+check "other workflows cost no extra read" uncalled "actions/workflows/"
+
 # ---- red scheduled runs of the client (355441787) ---------------------------------
 
 # client_runs <event> [<id> <workflow> <conclusion> <minute>]... — runs, of the client
