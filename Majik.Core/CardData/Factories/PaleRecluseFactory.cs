@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///   gold body whose draw is the dual land tutor, not the stats.
 /// - <b>Reach</b> (CR 702.17) — <see cref="KeywordAbility"/> marker
 ///   consumed by <see cref="Majik.Core.Combat.CombatAbilities.HasReach"/>
-///   (same wiring shape as <see cref="GenerousEntFactory"/>).
+///   (same wiring shape as Generous Ent).
 /// - <b>Forestcycling {2}</b> + <b>Plainscycling {2}</b> (CR 702.32d) —
 ///   the printed combined line "Forestcycling {2}, plainscycling {2}" is
 ///   two distinct typecycling abilities sharing one reminder ("a Forest
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   first matching card from the controller's library to hand (agent
 ///   prompt with deterministic first-match fallback — CR 701.19a) +
 ///   shuffles (CR 701.20a) + publishes <see cref="CardCycledEvent"/>
-///   (CR 702.32d). Exact analogue of <see cref="GenerousEntFactory"/>
+///   (CR 702.32d). Exact analogue of Generous Ent
 ///   (single Forestcycling) and <see cref="TrollOfKhazadDumFactory"/>
 ///   (single Swampcycling), composed twice for the dual-type line.
 ///

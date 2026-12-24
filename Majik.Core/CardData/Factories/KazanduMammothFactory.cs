@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   shared <see cref="Triggers.OnLandEntersUnderControl"/> predicate. No
 ///   <see cref="Targeting.TargetRequest"/>: the pump always affects the
 ///   Mammoth itself (CR 603.6a — the effect names "this creature"). Same
-///   shape as <see cref="PlatedGeopedeFactory"/> (minus First strike).
+///   shape as Plated Geopede (minus First strike).
 /// - <b>Resolve — +2/+2 until end of turn</b>: the typed self-pump of
 ///   <see cref="TriggeredAbilityDef"/> (#5964): layer 7c (CR 613.4c), ends in cleanup
 ///   (CR 514.2), and only the object that triggered it gets it (CR 400.7).
@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## References
 ///
-/// - <see cref="PlatedGeopedeFactory"/> — the landfall self-pump body this
+/// - Plated Geopede — the landfall self-pump body this
 ///   directly cribs (+2/+2 until end of turn on a land you control entering).
 /// - <see cref="TurntimberSymbiosisFactory"/> — companion ZNR MDFC front face
 ///   with the same castable-land-back MdfcState shape.

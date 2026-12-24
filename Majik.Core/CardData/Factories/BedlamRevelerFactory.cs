@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Raptor, Hogaak, Primeval Titan, …).
 /// - <b>Prowess</b> (CR 702.108) wired via <see cref="ProwessFactory.Build"/>
 ///   when a <see cref="ContinuousEffectsService"/> is supplied — mirrors
-///   <see cref="MonasterySwiftspearFactory"/>'s prowess wire-up. A
+///   Monastery Swiftspear's prowess wire-up. A
 ///   <see cref="KeywordAbility"/>("Prowess") marker is also attached for
 ///   shape-only keyword discovery (dispatcher tests, bot keyword scans).
 ///   Shape-only paths omit the trigger but keep the keyword marker, same

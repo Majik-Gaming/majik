@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   control get +2/+2." A <see cref="Majik.Core.Effects.PtEffects.Lord"/> with
 ///   <c>matchingSubtype: null</c> + <c>tokensOnly: true</c> (CR 111 — only
 ///   token creatures), scoped to the source's controller — the same shape as
-///   <see cref="IntangibleVirtueFactory"/>, only +2/+2 instead of +1/+1 and
+///   Intangible Virtue, only +2/+2 instead of +1/+1 and
 ///   no granted keyword. Because <see cref="Majik.Core.Effects.PtEffects.Lord"/> is sealed and
 ///   exposes no level predicate, the anthem is REGISTERED on the
 ///   <see cref="ContinuousEffectsService"/> the moment the Class reaches level

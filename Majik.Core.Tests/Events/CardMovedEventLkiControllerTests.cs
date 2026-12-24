@@ -94,8 +94,7 @@ public class CardMovedEventLkiControllerTests
         // (Act of Treason) dies. "A creature you control dies" must fire for
         // ALICE because she controlled it at the instant of death (CR 603.10),
         // even though its live controller has reset to Bob.
-        var celebrant = CruelCelebrantFactory.Create(_alice, triggers: null);
-        _game.Place(_alice, celebrant);
+        var celebrant = (Creature)_game.Place(_alice, "Cruel Celebrant");
 
         var stolen = new Creature("Goblin", "{R}", 2, 2);
         stolen.SetOwner(_bob);
@@ -121,8 +120,7 @@ public class CardMovedEventLkiControllerTests
         // dies. Alice's Cruel Celebrant must NOT fire — Alice did not control
         // it at the instant of death, even though its live controller resets
         // back to Alice (the owner).
-        var celebrant = CruelCelebrantFactory.Create(_alice, triggers: null);
-        _game.Place(_alice, celebrant);
+        var celebrant = (Creature)_game.Place(_alice, "Cruel Celebrant");
 
         var aliceOwned = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         aliceOwned.SetOwner(_alice);

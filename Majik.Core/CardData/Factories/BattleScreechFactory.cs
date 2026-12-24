@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// embedded JSON definition (<c>battle-screech.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="IntangibleVirtueFactory"/>. The token-creation resolve body and
+/// Intangible Virtue. The token-creation resolve body and
 /// the non-mana flashback rider are layered on here because the JSON schema
 /// doesn't express token creation or alternative costs.
 ///

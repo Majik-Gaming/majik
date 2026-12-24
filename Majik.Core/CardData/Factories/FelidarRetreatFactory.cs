@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   fires on a <see cref="Majik.Core.Events.CardMovedEvent"/> filtered to
 ///   "a land entering the battlefield under the controller's control" via the
 ///   shared <see cref="Triggers.OnLandEntersUnderControl"/> predicate (same
-///   predicate as <see cref="SteppeLynxFactory"/> /
+///   predicate as Steppe Lynx /
 ///   <see cref="TirelessProvisionerFactory"/>).
 /// - <b>Modal resolve</b> (CR 700.2 — "choose one"): on resolution the
 ///   controller's agent picks between mode 0 = "Create a 2/2 white Cat Beast

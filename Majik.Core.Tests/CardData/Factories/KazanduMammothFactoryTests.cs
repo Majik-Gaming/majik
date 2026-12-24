@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     "{T}: Add {G}."
 ///
 /// The front face is the landfall-pump Creature analogue of
-/// <see cref="PlatedGeopedeFactory"/> (no First strike). The back face is an
+/// Plated Geopede (no First strike). The back face is an
 /// unconditional enters-tapped mana land — the simpler sibling of
 /// <see cref="SoporificSpringsFactory"/> (plain "enters tapped" rather than
 /// "pay 3 life or enters tapped"). MDFC cast-either-face wiring mirrors

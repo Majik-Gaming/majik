@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. Offspring and the landfall trigger
 /// are layered on here — the JSON <c>AbilityDefinition</c> schema expresses
 /// neither the Offspring keyword/ETB nor a landfall trigger (same posture as
-/// <see cref="HiredClawFactory"/> / <see cref="PlatedGeopedeFactory"/>).
+/// <see cref="HiredClawFactory"/> / Plated Geopede).
 ///
 /// ## Offspring {2} (CR 702.175)
 ///
@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="Majik.Core.Events.CardMovedEvent"/> filtered to "a land entering
 /// the battlefield under the controller's control" via the shared
 /// <see cref="Triggers.OnLandEntersUnderControl"/> predicate (same predicate as
-/// <see cref="SteppeLynxFactory"/> / Plated Geopede / Hedron Crab). Unlike the
+/// Steppe Lynx / Plated Geopede / Hedron Crab). Unlike the
 /// self-pump landfall creatures, this one carries a 1..1 "target opponent"
 /// <see cref="TargetRequest"/> (CR 115.1) and on resolution deals 1 damage to a
 /// target opponent (CR 119.3) via <see cref="Fx.DealDamage"/> — the same

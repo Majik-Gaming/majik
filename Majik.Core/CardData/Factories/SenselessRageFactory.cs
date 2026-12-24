@@ -29,8 +29,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Permanent.AttachedTo"/>, so the boost evaporates the moment
 ///   the aura leaves play or is unattached.
 ///
-///   This is the same shape as <see cref="DeadWeightFactory"/> /
-///   <see cref="MadcapSkillsFactory"/>, but a +2/+2 buff with no granted
+///   This is the same shape as Dead Weight /
+///   Madcap Skills, but a +2/+2 buff with no granted
 ///   keyword.
 ///
 /// ## Madness — intrinsic, NOT wired here (CR 702.35)
