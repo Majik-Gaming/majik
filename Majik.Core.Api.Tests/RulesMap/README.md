@@ -76,7 +76,7 @@ Set `MAJIK_RULES_MAP_EVIDENCE` to write both TSVs to a chosen directory. The com
 with `origin/main` locally and `HEAD^1` in CI. Each side uses its own rule list and owners. Set
 `MAJIK_RATCHET_BASE=none` to build from a source archive and skip the comparison.
 
-The API test job publishes changed rows in its summary and in one **Rules map** annotation. A status
+An API guard leg of CI publishes changed rows in its summary and in one **Rules map** annotation. A status
 drop or a rule removed from the list appears first as `LOST` and makes the annotation a warning.
 Reviewers account for each loss in the verdict. The warning leaves the test result unchanged.
 

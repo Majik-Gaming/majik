@@ -3,7 +3,9 @@
 
   ci-shard.py filter <project> <shard>   print the `dotnet test --filter` expression for a shard
   ci-shard.py --self-test                check scripts/ci-shards.json against the test sources
-                                         and the guards legs of ci.yml against both (#6058)
+                                         and the guards legs of ci.yml against both (#6058), and
+                                         that each Api test class runs in one job: its guard tests
+                                         in a guards leg only, the rest in an api-tests leg only
 
 A test belongs to the first shard (in file order) with a matching prefix, of a
 namespace or of one class;
@@ -141,6 +143,95 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
     return errors
 
 
+API = "Majik.Core.Api.Tests"
+GUARDS_FILTER = 'filter="Category=Guard&($shard_filter)"'
+
+
+def matches(expression, name, categories):
+    """Whether a `dotnet test --filter` expression selects a test: the operators ci.yml uses."""
+    tokens = re.findall(r"[()&|]|[^()&|]+", expression)
+
+    def either():
+        value = both()
+        while tokens and tokens[0] == "|":
+            tokens.pop(0)
+            value = both() or value
+        return value
+
+    def both():
+        value = term()
+        while tokens and tokens[0] == "&":
+            tokens.pop(0)
+            value = term() and value
+        return value
+
+    def term():
+        token = tokens.pop(0)
+        if token == "(":
+            value = either()
+            tokens.pop(0)
+            return value
+        field, op, wanted = re.fullmatch(r"(\w+)(!=|!~|=|~)(.*)", token).groups()
+        if field == "Category":
+            found = wanted in categories
+        elif field == "FullyQualifiedName":
+            found = wanted in name + ".Test"
+        else:
+            raise ValueError(f"ci-shard: cannot read the filter term {token}")
+        return found != op.startswith("!")
+
+    return either()
+
+
+def api_run_errors(ci_text, slot_text, classes):
+    """Why some Api test would run in no job, in two, or in the wrong configuration.
+
+    A guard test (Category=Guard) runs in one guards-api leg and nowhere else;
+    every other test runs in one api-tests shard and nowhere else. Checked for
+    every class, as a guard and as not one, with and without another category.
+    """
+    body = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M)).get("api-tests", "")
+    release = re.findall(r'--filter "([^"]+)"', body)
+    legs = [(leg, shard) for leg, projects, shard in guard_legs(ci_text) if API in projects]
+    if not release:
+        return ["ci.yml: the api-tests job has no test step with a filter"]
+    if GUARDS_FILTER not in slot_text:
+        return [f"tools/test-slot.sh: the guards of a shard are no longer selected by `{GUARDS_FILTER}`"]
+    selections = []  # (job, the shard it takes, its filter)
+    for text in release:
+        selections += [(f"api-tests ({n})", text.replace("$SHARD_FILTER", shard_filter(API, n))) for n in shards(API)]
+    for leg, shard in legs:
+        selections.append((leg, f"Category=Guard&({shard_filter(API, shard)})" if shard else "Category=Guard"))
+    errors = []
+    for guard in (True, False):
+        for other in ((), ("DeckCoverage",)):
+            categories = set(other) | ({"Guard"} if guard else set())
+            wrong = []
+            for name in sorted(classes):
+                ran = [job for job, text in selections if matches(text, name, categories)]
+                if len(ran) != 1 or ran[0].startswith("guards-") != guard:
+                    wrong.append(f"{name} runs in {ran or 'no job'}")
+            if wrong:
+                kind = " and ".join(sorted(categories)) or "no category"
+                errors.append(f"ci.yml: {len(wrong)} {API} classes with {kind} run in the wrong jobs, e.g. {wrong[0]}")
+    return errors
+
+
+def api_run_self_test(ci_text, slot_text, classes):
+    errors = api_run_errors(ci_text, slot_text, classes)
+    if errors:
+        return errors
+    # Each mutation loses a test or runs it twice; each must be caught.
+    release = '--filter "(Category!=Guard)&($SHARD_FILTER)"'
+    for why, new in (("the api-tests legs running the guards too", '--filter "$SHARD_FILTER"'),
+                     ("the api-tests legs leaving out a category no leg runs",
+                      '--filter "(Category!=Guard)&(Category!=DeckCoverage)&($SHARD_FILTER)"'),
+                     ("a second test step", release + "\n            " + release)):
+        if ci_text.count(release) != 1 or not api_run_errors(ci_text.replace(release, new), slot_text, classes):
+            errors.append(f"run check missed {why}")
+    return errors
+
+
 def matrix_results_errors(ci_text):
     """Every matrix leg must report its own success to build-test."""
     jobs = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M))
@@ -182,6 +273,7 @@ def suite_part_errors(ci_text, suite_text):
 
 def self_test():
     errors = []
+    found = {}  # project -> the full names of its classes
     for project in [k for k in CONFIG if not k.startswith("_")]:
         cfg = shards(project)
         empty = [n for n, p in cfg.items() if not p]
@@ -196,6 +288,7 @@ def self_test():
             if m:
                 declared = re.findall(r"^[\w ]*\b(?:class|record)\s+(\w+)", text, re.M)
                 classes.update(f"{m.group(1)}.{name}" for name in declared)
+        found[project] = classes
         used = {n: 0 for n in cfg}
         for name in classes:
             used[shard_of(project, name, cfg)] += 1
@@ -225,6 +318,7 @@ def self_test():
         and not path.parent.name.startswith(".") and not path.name.startswith(".")
     }
     errors += guard_coverage_self_test(ci, test_projects, CONFIG)
+    errors += api_run_self_test(ci, (ROOT / "tools" / "test-slot.sh").read_text(encoding="utf-8"), found[API])
     errors += matrix_results_errors(ci)
     suite = (ROOT / "tools" / "test-slot.tests.ps1").read_text(encoding="utf-8")
     errors += suite_part_errors(ci, suite)
