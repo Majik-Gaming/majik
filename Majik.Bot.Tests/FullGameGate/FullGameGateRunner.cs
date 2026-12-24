@@ -52,6 +52,13 @@ public sealed record GateGameResult(GateGame Game, IReadOnlyDictionary<string, s
     /// game's fingerprint for replay checks.</summary>
     public long Events { get; init; }
 
+    /// <summary>Per signature, the turn it first appeared on and the last spell cast before it.</summary>
+    public IReadOnlyDictionary<string, (int Turn, string? LastSpell)> FirstSeen { get; init; } =
+        new Dictionary<string, (int, string?)>();
+
+    /// <summary>The names of the cards cast as spells or put onto the battlefield from a hand.</summary>
+    public IReadOnlySet<string> Played { get; init; } = new HashSet<string>();
+
     /// <summary>The broken invariants (#4465), report-only.</summary>
     public IReadOnlyList<InvariantViolation> Violations { get; init; } = Array.Empty<InvariantViolation>();
 
@@ -215,16 +222,22 @@ public static class FullGameGateRunner
     }
 
     internal static Task<GateGameResult> RunCommanderAsync(IReadOnlyList<CommanderGateDeck> decks,
-        int seed, int maxTurns, TimeSpan timeout)
+        int seed, int maxTurns, TimeSpan timeout) =>
+        RunDecksAsync(decks, GameFormat.Commander, seed, maxTurns, timeout);
+
+    /// <summary>A game of deck lists in <paramref name="format"/>, the client's bot on every seat.
+    /// Every deck must pass the admission check at that seat count.</summary>
+    internal static Task<GateGameResult> RunDecksAsync(IReadOnlyList<CommanderGateDeck> decks,
+        GameFormat format, int seed, int maxTurns, TimeSpan timeout)
     {
         if (decks.Count is < GameFacade.MinSeats or > GameFacade.MaxSeats)
             throw new ArgumentOutOfRangeException(nameof(decks), decks.Count, "Unsupported seat count.");
 
         var problems = decks.Distinct().SelectMany(deck =>
-            CommanderAdmission.Problems(deck, Repo, decks.Count)
+            DeckCheck.Problems(deck.List, [], format, Repo, decks.Count)
                 .Select(problem => $"{deck.Name}: {problem.Message}")).ToArray();
         if (problems.Length > 0)
-            throw new InvalidOperationException($"Commander deck admission failed at {decks.Count} seats."
+            throw new InvalidOperationException($"{format} deck admission failed at {decks.Count} seats."
                 + Environment.NewLine + string.Join(Environment.NewLine, problems));
 
         var game = new GateGame(decks[0].Name, decks[1].Name, seed)
@@ -233,11 +246,11 @@ public static class FullGameGateRunner
         };
         return RunAsync(game, maxTurns, timeout, Setup,
             (_, player, i) => CreateAgent(player, decks[i].Name, seed),
-            recordCommanderStanding: true);
+            recordCommanderStanding: format == GameFormat.Commander);
 
         GameFacade Setup(GameOptions options) => GameFacade.Create(new GameSetup(
             decks.Select((deck, i) => SeatSetup.FromDeckList($"{deck.Name}-{SeatLetter(i)}", deck.List, Repo)).ToArray(),
-            Repo, options with { Format = GameFormat.Commander, UnprovedCardsArePlayable = false }));
+            Repo, options with { Format = format, UnprovedCardsArePlayable = false }));
     }
 
     private static async Task<GateGameResult> RunAsync(GateGame game, int maxTurns, TimeSpan timeout,
@@ -255,6 +268,15 @@ public static class FullGameGateRunner
         IReadOnlyList<CommanderStandingRow> standing = Array.Empty<CommanderStandingRow>();
         long eventCount = 0;
         NoChangeDetector? noChange = null;
+        var played = new HashSet<string>(StringComparer.Ordinal);
+        var firstSeen = new Dictionary<string, (int Turn, string? LastSpell)>(StringComparer.Ordinal);
+        string? lastSpell = null;
+        int reachedTurn = 0;
+        void Stamp()
+        {
+            if (sigs.Count == firstSeen.Count) return;
+            foreach (var key in sigs.Keys) firstSeen.TryAdd(key, (reachedTurn, lastSpell));
+        }
         InvariantMonitor? invariants = null;
         var layerShadow = shadow?.Invoke();
         try
@@ -287,7 +309,19 @@ public static class FullGameGateRunner
                 eventCount++;
                 lastEvent = e.GetType().Name; // a hang's signature (no stack of the stuck flow is available)
                 if (e is Majik.Core.Domain.DomainEvents.StateBasedActionExecutedEvent sba) lastDetail = sba.ActionDescription;
-                if (e is TurnStartedEvent ts) lastTurn = ts.TurnNumber;
+                // Stamped before this event is read: what led to a new signature.
+                Stamp();
+                if (e is TurnStartedEvent ts) lastTurn = reachedTurn = ts.TurnNumber;
+                if (e is Majik.Core.Domain.DomainEvents.SpellCastEvent cast)
+                {
+                    lastSpell = cast.Spell.Card.Name;
+                    played.Add(lastSpell);
+                }
+                if (e is CardMovedEvent
+                    {
+                        FromZone: Majik.Core.Zones.ZoneType.Hand, ToZone: Majik.Core.Zones.ZoneType.Battlefield,
+                    } moved)
+                    played.Add(moved.Card.Name);
                 if (e is not StepStartedEvent) return;
                 foreach (var d in ZoneIntegrity.FindDuplicates(players))
                     sigs.TryAdd(d.Signature, $"{d.FirstZone} and {d.SecondZone}");
@@ -347,6 +381,7 @@ public static class FullGameGateRunner
             if (fault.Exception is LoopSafetyNetException) continue;
             sigs.TryAdd(Signature("ContainedFault", fault.Exception), $"{fault.Context}: {fault.Exception.Message}");
         }
+        Stamp();
         sw.Stop();
         return new GateGameResult(game, new Dictionary<string, string>(sigs), sw.Elapsed, turns)
         {
@@ -357,6 +392,8 @@ public static class FullGameGateRunner
             CommanderStanding = standing,
             LastPrompt = invariants?.LastPrompt,
             Events = eventCount,
+            Played = played,
+            FirstSeen = firstSeen,
             Violations = invariants?.Violations ?? Array.Empty<InvariantViolation>(),
             Shadow = layerShadow,
         };

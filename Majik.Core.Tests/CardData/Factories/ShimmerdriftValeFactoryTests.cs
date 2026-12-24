@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    As this land enters, choose a color.
 ///    {T}: Add one mana of the chosen color."
 ///
-/// Modelled after <see cref="CinderBarrensFactory"/> (unconditional
+/// Modelled after Cinder Barrens (unconditional
 /// <see cref="EntersTappedReplacement"/> registered when a
 /// <see cref="ReplacementBus"/> is supplied) combined with the
 /// "choose a color as this enters" up-front-resolution posture of

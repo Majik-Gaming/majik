@@ -48,11 +48,19 @@ public interface IInvariant
 /// <param name="Subject">The instance that broke it (a card id, a turn and
 /// step): the same subject is counted once per game.</param>
 /// <param name="Detail">What happened, for a person.</param>
-public sealed record Finding(string Kind, string Subject, string Detail);
+public sealed record Finding(string Kind, string Subject, string Detail)
+{
+    /// <summary>A circumstance of the game that a tracked fault needs, or null. It is not part of the
+    /// allow-list key; the bot games over the card pool group by it, so a known row hides only that case.</summary>
+    public string? Circumstance { get; init; }
+}
 
 /// <summary>A finding in a game: where it first happened.</summary>
 public sealed record InvariantViolation(string Rule, string Kind, int Turn, string Step, string Detail)
 {
+    /// <inheritdoc cref="Finding.Circumstance"/>
+    public string? Circumstance { get; init; }
+
     public string Key => $"{Rule}|{Kind}";
 
     public override string ToString() => $"turn {Turn} {Step}: {Key} ({Detail})";

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// materialised from the embedded JSON definition (<c>ramunap-ruins.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — the same JSON-backed posture as
-/// <see cref="DesertOfTheFerventFactory"/>. The "Pay 1 life: Add {R}" mana
+/// Desert of the Fervent. The "Pay 1 life: Add {R}" mana
 /// ability and the sacrifice/damage activated ability are layered on here
 /// because the JSON <c>AbilityDefinition</c> schema expresses neither.
 ///
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///       printed "Pay 1 life" cost (CR 119.3).</item>
 ///     <item><c>canActivateCheck</c> gates on untapped AND life &gt; 1 (CR
 ///       119.4 — "a player can't pay more life than they have"). This differs
-///       from the painland damage rider (<see cref="PainLandCycleFactory"/>),
+///       from the painland damage rider (the pain lands),
 ///       which has NO life floor because dealing damage to yourself is not a
 ///       "Pay life" cost.</item>
 ///   </list>

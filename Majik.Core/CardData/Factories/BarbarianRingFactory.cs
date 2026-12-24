@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{T}: Add {R}. This land deals 1 damage to you.</b> — wired as a
 ///   <see cref="ManaAbility"/> with the additional-cost overload:
 ///   <c>additionalCostPayer = controller.LoseLife(1)</c>, matching the
-///   painland shape from <see cref="PainLandCycleFactory"/>. The
+///   painland shape from the pain lands. The
 ///   <c>canActivateCheck</c> gates on !IsTapped only (CR 119.4 does NOT
 ///   apply — pain damage is not a "Pay life" cost, so no life-floor gate).
 ///

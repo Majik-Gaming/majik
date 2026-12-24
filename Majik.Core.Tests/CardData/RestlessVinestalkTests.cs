@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData;
 ///    power and toughness 3/3 until end of turn."
 ///
 /// Mirrors <see cref="DenOfTheBugbearTests"/> (the suggested analogue) and
-/// the <see cref="LumberingFallsFactory"/> manland-cycle shape:
+/// the Lumbering Falls manland-cycle shape:
 /// - Identity (Land, no supertype, name, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - Mana abilities ({T}: Add {G} or {U}) + {3}{G}{U} animate ability +

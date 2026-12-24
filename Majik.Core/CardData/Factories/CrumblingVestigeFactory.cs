@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   {C} (colourless, CR 107.4c) is the colorless mana TYPE: <c>ManaCost.Parse("C")</c>
 ///   tags it colorless (a subset of Generic per CR 106.1b) so it pays generic
 ///   pips yet is the only mana that can pay a {C} cost pip.</item>
-/// <item><see cref="SavaiTriomeFactory"/> — the unconditional
+/// <item>Savai Triome — the unconditional
 ///   <b>enters-tapped</b> replacement (CR 614.1c) via
 ///   <see cref="EntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/>. The shape-only path (null bus) skips the

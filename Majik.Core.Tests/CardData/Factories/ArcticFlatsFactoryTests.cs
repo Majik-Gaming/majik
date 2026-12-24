@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    {T}: Add {G} or {W}."
 /// Type line: "Snow Land".
 ///
-/// Same oracle shape as <see cref="CinderBarrensFactory"/> but carries the
+/// Same oracle shape as Cinder Barrens but carries the
 /// Snow supertype and has NO basic land subtypes: identity (Snow Land,
 /// nonbasic), two mana abilities (one per produced colour {G}/{W}), no extra
 /// activated/triggered ability, and the enters-tapped replacement

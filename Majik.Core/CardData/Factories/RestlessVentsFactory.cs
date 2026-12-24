@@ -12,7 +12,7 @@ namespace Majik.Core.CardData.Factories;
 /// <summary>
 /// Named-card factory for Restless Vents (March of the Machine manland
 /// cycle, B/R member — sibling of <see cref="DenOfTheBugbearFactory"/> and
-/// <see cref="HissingQuagmireFactory"/>). Land.
+/// Hissing Quagmire). Land.
 ///
 /// Oracle text (verified against Scryfall, MOM printing):
 ///   "This land enters tapped.
@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Unconditional ETB-tapped (CR 614.1c)</b> — registered as an
 ///   <see cref="EntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/> (same shape as
-///   <see cref="HissingQuagmireFactory"/>).
+///   Hissing Quagmire).
 /// - <b>{T}: Add {B} or {R}</b> — two vanilla <see cref="ManaAbility"/>
 ///   instances (CR 605.1, no stack), one per producible colour, matching
 ///   the dual-colour manland convention.

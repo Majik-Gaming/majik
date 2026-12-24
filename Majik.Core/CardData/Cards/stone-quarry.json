@@ -1,8 +1,0 @@
-{
-  "name": "Stone Quarry",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "R" },
-    { "kind": "mana", "produces": "W" }
-  ]
-}
