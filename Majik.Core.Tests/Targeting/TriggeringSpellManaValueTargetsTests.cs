@@ -34,7 +34,7 @@ public sealed class TriggeringSpellManaValueTargetsTests
         using var game = new TestGame(carol: new());
         var payer = game.Alice;
         game.SetTurn(payer);
-        PlaceBearer(game, payer, new EffectDef.ReturnTargetToOwnersHand(0));
+        PlaceBearer(game, payer, new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
         var target = (Permanent)game.Place(game.Carol, "Hill Giant");
         target.ChangeController(game.Bob);
         var higher = (Permanent)game.Place(game.Bob, "Air Elemental");

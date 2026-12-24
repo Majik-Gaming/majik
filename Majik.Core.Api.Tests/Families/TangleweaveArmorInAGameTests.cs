@@ -32,7 +32,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
-[PlaysFamily("living-weapon", EquippedCommanderManaValueFamily.FamilyName)]
+[PlaysFamily(EquippedCommanderManaValueFamily.FamilyName)]
 public sealed class TangleweaveArmorInAGameTests
 {
     internal const string Armor = "Tangleweave Armor";
@@ -44,7 +44,7 @@ public sealed class TangleweaveArmorInAGameTests
     private const string Bonus = "Equipped creature gets +X/+X, where X is the greatest mana value among your commanders.";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Plays(CardEntity card, PrintedLine line) => card.Name == Armor && line.Number is 1 or 2;
+    public static bool Plays(CardEntity card, PrintedLine line) => card.Name == Armor && line.Number == 2;
 
     [Fact]
     public Task ThePrintedCastCreatesAZeroZeroBeforeAttachingAndEquipMovesTheBonus() => CastAndReequip();

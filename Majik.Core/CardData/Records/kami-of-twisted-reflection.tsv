@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kami of Twisted Reflection	hash	7252a145309245fc	
+Kami of Twisted Reflection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Spirit 2/2
+Kami of Twisted Reflection	1	family:simple-activation(return-target;Sacrifice this creature: Return target creature you control to its owner's hand.)	Sacrifice this creature: Return target creature you control to its owner's hand.

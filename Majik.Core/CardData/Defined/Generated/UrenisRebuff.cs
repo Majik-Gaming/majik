@@ -12,5 +12,5 @@ public static partial class UrenisRebuff
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{U}")
         .WithAbility(new HarmonizeDef("{5}{U}"))
         .Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

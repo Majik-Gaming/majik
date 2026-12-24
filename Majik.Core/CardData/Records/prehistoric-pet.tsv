@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prehistoric Pet	hash	79baf738bf4c48e6	
+Prehistoric Pet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Dinosaur Ninja 1/2
+Prehistoric Pet	1	family:blocking-pair(by;creatures with greater power)	This creature can't be blocked by creatures with greater power.
+Prehistoric Pet	2	family:simple-activation(return-target;{1}{W}%2C {T}: Return another target creature you control to its owner's hand. Activate only during your turn.)	{1}{W}, {T}: Return another target creature you control to its owner's hand. Activate only during your turn.

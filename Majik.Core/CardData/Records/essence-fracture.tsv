@@ -1,0 +1,5 @@
+card	line	proved by	text
+Essence Fracture	hash	81227984cdd6d76c	
+Essence Fracture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Essence Fracture	1	family:spell-instruction(return-to-hand;return two target creatures to their owners' hands)	Return two target creatures to their owners' hands.
+Essence Fracture	2	family:cycling({2}{U})	Cycling {2}{U}

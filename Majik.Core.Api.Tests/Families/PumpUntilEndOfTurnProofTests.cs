@@ -140,7 +140,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         claims[Team].Should().BeEquivalentTo(ExpectedTeam.Concat(
             new[] { "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" }));
         claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
-            new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Spitting Drake",
+            new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Savage Knuckleblade", "Spitting Drake",
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));
         claims[ActivatedOtherTrample].Should().Equal(RhonasInAGameTests.Rhonas);
         claims[FixedSelfPower].Should().Contain(Hellkite);

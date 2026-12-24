@@ -35,6 +35,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
+        if (ReturnSourceInAGameTests.Selects(row))
+            return new ReturnSourceInAGameTests().TheAura_ChangesItsCreature_UntilItReturns(name, 2);
         if (AttachedLayerTransformationInAGameTests.Selects(row))
             return new AttachedLayerTransformationInAGameTests().TheAuraDrawsOnceAndChangesTheCurrentHost(2);
         if (PutCountersActivationTimingTests.SelectsEnchant(row))
@@ -50,6 +52,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || OrdinaryCreatureAuraInAGameTests.Selects(card)
         || AttachedLayerTransformationInAGameTests.Selects(card)
         || PutCountersActivationTimingTests.SelectsEnchant(card)
+        || ReturnSourceInAGameTests.Selects(card)
         || StaticGrantLinesInAGameTests.SelectsAura(card);
 
     internal static bool IsProvedHere(string name) => name is "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darting Merfolk	hash	13a62b8e822e1720	
+Darting Merfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk 1/1
+Darting Merfolk	1	family:simple-activation(return-self;{U}: Return this creature to its owner's hand.)	{U}: Return this creature to its owner's hand.

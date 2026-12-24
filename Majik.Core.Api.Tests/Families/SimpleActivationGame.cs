@@ -35,14 +35,20 @@ internal sealed record PrintedGroup(bool Exiles, bool Other, bool Black, IReadOn
 
 /// <summary>
 /// What one printed line "[costs]: Draw a card.", "You gain 1 life.", "Scry 1.", "Surveil 1.", "Mill a card.", "Each
-/// player mills a card.", "Destroy all [group]." or "Exile all [group]." asks, read here from its words and never
+/// player mills a card.", "Destroy all [group].", "Exile all [group].", "Return this creature to its owner's hand." or
+/// "Return target creature to its owner's hand." asks, read here from its words and never
 /// from the engine's reading of it. A new cost adds its arrangement to <see cref="SimpleActivationGame"/>; a new
 /// instruction adds its words and what it changes.
 /// </summary>
 internal sealed partial record PrintedActivation(
     string Mana, bool TapsSource, bool SacrificesSource, string? Noun, bool Another, int Draws, int Life, bool SorcerySpeed, bool OnceEachTurn,
-    int Scry, int Surveil, int Mill, bool EachPlayerMills)
+    int Scry, int Surveil, int Mill, bool EachPlayerMills, bool ReturnsSelf, ReturnedTarget? Returns, bool OnlyYourTurn)
 {
+    [GeneratedRegex(@"^Return (?<what>.+) to its owner's hand$")]
+    private static partial Regex Returning();
+
+    [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls)?(?<counter> with a counter on it)?$")]
+    private static partial Regex Target();
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
     private static partial Regex Removing();
 
@@ -79,9 +85,11 @@ internal sealed partial record PrintedActivation(
         var (life, scry, surveil) = (Digits(Gain(), instruction), Digits(Scrying(), instruction), Digits(Surveilling(), instruction));
         var milling = Milling().Match(instruction);
         var mill = milling.Success ? Word(milling.Groups["n"].Value) : 0;
+        var returning = Returning().Match(instruction);
+        var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        if (draws + life + scry + surveil + mill == 0 && removal is null)
+        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -98,9 +106,19 @@ internal sealed partial record PrintedActivation(
         return new PrintedActivation(mana, tap, self, noun, another, draws, life,
             effect.Contains("only as a sorcery", StringComparison.Ordinal),
             effect.Contains("only once each turn", StringComparison.Ordinal),
-            scry, surveil, mill, milling.Success && milling.Groups["who"].Value == "Each player mills") { Removal = removal };
+            scry, surveil, mill, milling.Success && milling.Groups["who"].Value == "Each player mills",
+            returning.Success && !target!.Success,
+            target is { Success: true }
+                ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
+                    target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
+                : null,
+            effect.Contains("only during your turn", StringComparison.Ordinal)) { Removal = removal };
     }
 }
+
+/// <summary>The target of "Return [another] target [noun] [you control|an opponent controls] [with a counter on it] to its
+/// owner's hand."</summary>
+internal sealed record ReturnedTarget(string Noun, bool Another, string Who, bool WithCounter);
 
 /// <summary>One activation of one printed line: the objects its costs ask for, the payment, and every seat before and after.</summary>
 internal sealed class SimpleActivationGame
@@ -130,6 +148,10 @@ internal sealed class SimpleActivationGame
     private bool _activated;
     private bool _usedUp;
     private Permanent[] _tapped = [];
+    private Permanent? _chosen;
+    private Permanent? _decoy;
+    private ZoneType? _sourceZone;
+    private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
@@ -154,8 +176,29 @@ internal sealed class SimpleActivationGame
         if (_printed.Removal is { } removal) ArrangeGroup(removal);
         if (withMana && _printed.Mana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(_printed.Mana, 0, 0).Units);
         _source.ClearSummoningSickness();
+        // An Aura attached to nothing is put into the graveyard (CR 704.5m).
+        if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
+            _source.AttachTo((Permanent)_game.Place(_you, "Grizzly Bears"));
+        if (_printed.Returns is { } returned) ArrangeTarget(returned);
+        if (_printed.OnlyYourTurn) _game.SetTurn(_you);
         // A sorcery-speed activation is made on your own turn (CR 307.5, 602.5d).
         if (_printed.SorcerySpeed) _game.SetTurn(_you);
+    }
+
+    // The permanent the words name, on the side they name, and one they do not name: the other side's for a controller, and
+    // otherwise a permanent of a kind the noun does not hold.
+    private void ArrangeTarget(ReturnedTarget returned)
+    {
+        var foe = _game.Players.First(p => !ReferenceEquals(p, _you));
+        var side = returned.Who == "you control" ? _you : foe;
+        _chosen = TapNouns.Fodder(_game, side, returned.Noun, 3);
+        if (returned.WithCounter) Majik.Core.Services.CountersService.Add(_chosen, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+        _decoy = returned.WithCounter ? TapNouns.Fodder(_game, foe, returned.Noun, 4)
+            : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, returned.Noun, 4)
+            : returned.Noun == "permanent" ? null
+            // A subtype's decoy is a creature without it, so a reading of any creature shows.
+            : returned.Noun is not ("creature" or "artifact" or "enchantment" or "land") ? TapNouns.Fodder(_game, foe, "creature", 4)
+            : (Permanent)_game.Place(foe, returned.Noun == "land" ? "Ornithopter" : "Island");
     }
 
     private void ArrangeGroup(PrintedGroup removal)
@@ -199,7 +242,7 @@ internal sealed class SimpleActivationGame
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.Destroy or EffectDef.Exile } frame
+                or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -217,11 +260,32 @@ internal sealed class SimpleActivationGame
                 _offered = [.. candidates];
                 return [_fodder[0]];
             });
+        _sourceWasToken = _source.IsToken;
+        if (_printed.OnlyYourTurn)
+        {
+            _game.SetTurn(_game.Players.First(p => !ReferenceEquals(p, _you)));
+            // The target is there to choose, so only the restriction can refuse it.
+            if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
+            (await _game.ActivateAsync(_you, ability)).Should().BeFalse($"{_line}: not on another player's turn (CR 602.5b)");
+            _game.Script(_you).DiscardQueuedAnswers();
+            _game.SetTurn(_you);
+        }
+
+        if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         var tapped = _game.Record<PermanentTappedEvent>();
         _activated = await _game.ActivateAsync(_you, ability);
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
+        _sourceZone = _source.Zone;
+        if (_chosen is not null && _activated)
+        {
+            var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
+            offered.Should().Contain(_chosen, _line);
+            if (_decoy is not null) offered.Should().NotContain(_decoy, _line);
+            if (_printed.Returns!.Another) offered.Should().NotContain(_source, _line);
+        }
+
         return _activated;
     }
 
@@ -252,7 +316,8 @@ internal sealed class SimpleActivationGame
     }
 
     /// <summary>What the printed words say the activation did, to every seat.</summary>
-    internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false)
+    internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false,
+        ZoneType returnedTo = ZoneType.Hand)
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
@@ -277,10 +342,30 @@ internal sealed class SimpleActivationGame
             var yours = ReferenceEquals(seat, _you);
             var drawn = yours ? draws ?? _printed.Draws : 0;
             after.Life.Should().Be(before.Life + (yours ? life ?? _printed.Life : 0), $"the life of {seat.Name}");
-            after.Hand.Should().Be(before.Hand + drawn, $"the hand of {seat.Name}");
+            after.Hand.Should().Be(before.Hand + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0),
+                $"the hand of {seat.Name}");
         }
 
         CheckLibraries(draws ?? _printed.Draws, seen, exiled);
+        CheckReturned(returnedTo, sourceLeft: false);
+    }
+
+    // The cards this seat's hand gains: the chosen permanent or the source, when the seat owns it. A token in a hand ceases
+    // to exist (CR 111.7, 704.5d).
+    private int Returned(Player seat) =>
+        (_chosen is { IsToken: false } && ReferenceEquals(_chosen.Owner, seat) ? 1 : 0)
+        + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0);
+
+    private void CheckReturned(ZoneType to, bool sourceLeft)
+    {
+        if (_chosen is { } chosen)
+        {
+            if (!chosen.IsToken) chosen.Zone.Should().Be(to, $"{_line}: the chosen permanent (CR 400.3)");
+            else chosen.Zone.Should().NotBe(ZoneType.Battlefield, _line);
+            _decoy?.Zone.Should().Be(ZoneType.Battlefield, "only the chosen one");
+        }
+
+        if (_printed.ReturnsSelf && !_sourceWasToken && !sourceLeft) _source.Zone.Should().Be(to, _line);
     }
 
     /// <summary>Each seat's library and where its top cards went: a draw to the hand, a scried card to the bottom, a surveilled
@@ -304,8 +389,13 @@ internal sealed class SimpleActivationGame
     }
 
     /// <summary>The instruction happened for the players the words name, and for no one else.</summary>
-    internal void CheckResolved()
+    internal void CheckResolved(bool sourceLeft = false)
     {
+        // A source that has left is not the object the words name (CR 400.7), and its chosen target is returned anyway
+        // (CR 113.7a).
+        CheckReturned(ZoneType.Hand, sourceLeft);
+        if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
+            _source.Zone.Should().Be(ZoneType.Graveyard, _line);
         foreach (var seat in _game.Players)
             seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? _printed.Life : 0), $"the life of {seat.Name}");
         CheckLibraries(_printed.Draws);

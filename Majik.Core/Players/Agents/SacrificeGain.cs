@@ -108,6 +108,9 @@ public static class SacrificeGain
                 return CreatureSacrificeActivationPolicy.PointsPerCard * (draws - discards);
             }
 
+            // CR 400.3, 400.7: the source in its owner's hand is kept; the bots' return rule says when that is wanted.
+            if (definition.Effect is EffectDef.ReturnSelfToOwnersHand) return SacrificeTradePolicy.Value(source);
+
             // One fixed draw or life gain. A draw from an empty library loses the game (CR 704.5b).
             if (definition.Effect is EffectDef.Draw { Count: QuantityDef.Fixed cards })
                 return cards.Value > self.Zones.Library.Count

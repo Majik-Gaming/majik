@@ -59,7 +59,6 @@ public static class LandsBuiltByDefinition
         "Holdout Settlement",
         "Idyllic Grange",
         "Ifnir Deadlands",
-        "Karakas",
         "Karn's Bastion",
         "Karplusan Forest",
         "Kessig Wolf Run",

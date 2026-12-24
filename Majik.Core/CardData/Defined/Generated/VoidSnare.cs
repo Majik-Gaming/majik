@@ -13,5 +13,5 @@ public static partial class VoidSnare
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{U}")
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((!ObjectFilter.Is(CardType.Land) & ObjectFilter.Any)), 1, 1, new TargetRules()))),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

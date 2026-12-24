@@ -157,6 +157,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Kavu Glider", "Skyship Stalker", "Truefire Paladin",
         // its sacrifice line is pump-activation's
         "Spectacular Spider-Man",
+        // Its other line returns it to its owner's hand, read and proved by simple-activation (Majik-Gaming/majik#6978).
+        "Savage Knuckleblade",
     ];
 
     // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:

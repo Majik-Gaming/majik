@@ -1,0 +1,48 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// "return target creature to its owner's hand", "return up to two target creatures to their owners' hands" (CR 400.3): the
+/// chosen targets go to their owners' hands together. A group without targets is not read here, and neither is a card in
+/// another zone.
+/// </summary>
+public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.ReturnToOwnersHand>
+{
+    private const string Verb = "return ";
+    private const string One = " to its owner's hand";
+    private const string Many = " to their owners' hands";
+
+    public string Id => "effect.return-to-owners-hand";
+
+    public NodeKind Kind => NodeKind.Effect;
+
+    public Type NodeType => typeof(EffectDef.ReturnToOwnersHand);
+
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 115.1", "CR 400.3", "CR 608.2b", "CR 608.2c"],
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352984824",
+        // The enclosing whole-line family's games prove it.
+        Form = ProofForm.PerCardGames,
+    };
+
+    public EffectDef.ReturnToOwnersHand? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = SliceInfo.Lower(phrase.Text);
+        if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
+        var several = text.EndsWith(Many, StringComparison.Ordinal);
+        var suffix = several ? Many : One;
+        if (!text.EndsWith(suffix, StringComparison.Ordinal) || text.Length <= Verb.Length + suffix.Length) return null;
+        var mark = grammar.Targets.Count;
+        if (RemovalPhrase.Read(phrase, text[Verb.Length..^suffix.Length], grammar) is not { } who
+            || grammar.Targets[mark].Max > 1 != several) return null;
+        return new EffectDef.ReturnToOwnersHand(who);
+    }
+
+    public string Render(EffectDef.ReturnToOwnersHand node, IRenderer renderer)
+    {
+        var (targets, several) = RemovalPhrase.Write(node.Who, renderer);
+        return Verb + targets + (several ? Many : One);
+    }
+}

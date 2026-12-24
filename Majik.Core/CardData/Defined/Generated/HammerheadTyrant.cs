@@ -15,6 +15,6 @@ public static partial class HammerheadTyrant
         .WithSubtypes(CardSubtype.Dragon)
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
-            new EffectDef.ReturnTargetToOwnersHand(0),
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)),
             Seq.Of(TargetSpec.OpposingNonlandPermanentWithinCastManaValue)));
 }

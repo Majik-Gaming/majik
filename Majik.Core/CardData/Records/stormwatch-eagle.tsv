@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormwatch Eagle	hash	fedbc1b64c23c4e5	
+Stormwatch Eagle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird 2/1
+Stormwatch Eagle	1	family:combat-keyword(flying)	Flying
+Stormwatch Eagle	2	family:simple-activation(return-self;Sacrifice a land: Return this creature to its owner's hand.)	Sacrifice a land: Return this creature to its owner's hand.

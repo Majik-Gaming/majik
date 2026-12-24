@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coastal Breach	hash	303229c5d7a77308	
+Coastal Breach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Sorcery
+Coastal Breach	1	family:self-cost-reduction(undaunted)	Undaunted
+Coastal Breach	2	family:spell-instruction(return-group;return all nonland permanents to their owners' hands)	Return all nonland permanents to their owners' hands.
