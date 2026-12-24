@@ -26,7 +26,6 @@ concurrency:
 # commit, and the base would have to be github.event.merge_group.base_sha.
 env:
   MAJIK_RATCHET_BASE: HEAD^1
-  CI_PLAN_BASE: 6bf71588ff2d3f769d8ba952186c5fa6289cffd7 # TEMPORARY proof commit
 
 jobs:
   # What this run needs (scripts/ci-plan.py). A push to main whose exact commit
