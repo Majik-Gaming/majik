@@ -18,7 +18,8 @@ public sealed class SeatWrapperGuardTests
     private const string Factory = "Majik.TestSupport/SeatProxies.cs";
 
     // Types a member can be declared as and hold a bot.
-    private static readonly string[] CanHoldABot = ["IPlayerAgent", "BotPlayerAgent", "SearchAgent"];
+    private static readonly string[] CanHoldABot =
+        ["IPlayerAgent", "IEntryDecisionAgent", "BotPlayerAgent", "SearchAgent", "RecordingPlayerAgent", "ScriptedPlayerAgent"];
 
     // Classes that hold an agent and drop no role of it.
     private static readonly Dictionary<string, string> Exempt = new(StringComparer.Ordinal)
@@ -48,6 +49,11 @@ public sealed class SeatWrapperGuardTests
     [InlineData("class W : IPlayerAgent { private IPlayerAgent _inner; }")]
     [InlineData("class W : StubAgent, IPlayerAgent { public BotPlayerAgent? Inner { get; set; } }")]
     [InlineData("sealed class W(IPlayerAgent inner) : StubAgent, IPlayerAgent;")]
+    [InlineData("class W : IPlayerAgent { private RecordingPlayerAgent _inner; }")]
+    [InlineData("class W : IPlayerAgent { private ScriptedPlayerAgent _inner; }")]
+    [InlineData("class W : StubAgent { private BotPlayerAgent _inner; }")]
+    [InlineData("class W : DelegatingAgent { private IPlayerAgent _inner; }")]
+    [InlineData("class W : IPlayerAgent { private Dictionary<Player, IPlayerAgent> _seats; }")]
     public void TheGuard_SeesAWrapperThatDropsARole(string source) =>
         Dropping("a.cs", source).Should().ContainSingle();
 
@@ -72,11 +78,13 @@ public sealed class SeatWrapperGuardTests
         foreach (var type in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
             var bases = type.BaseList?.Types.Select(b => Simple(b.Type)).ToList() ?? [];
-            if (!bases.Contains("IPlayerAgent") || bases.Contains("IEntryDecisionAgent")) continue;
+            // A seat: the interface, or an agent class it derives from (StubAgent, DelegatingAgent).
+            if (!bases.Any(b => b.EndsWith("Agent", StringComparison.Ordinal)) || bases.Contains("IEntryDecisionAgent")) continue;
             var members = type.Members.OfType<FieldDeclarationSyntax>().Select(f => f.Declaration.Type)
                 .Concat(type.Members.OfType<PropertyDeclarationSyntax>().Select(p => p.Type))
                 .Concat(type.ParameterList?.Parameters.Select(p => p.Type!) ?? []);
-            if (members.Any(member => CanHoldABot.Contains(Simple(member))))
+            if (members.Any(member => member.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
+                    .Any(name => CanHoldABot.Contains(name.Identifier.ValueText))))
                 yield return $"{path}:{type.Identifier.ValueText}";
         }
     }
