@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Normal cast (X null) → create 3 tapped 2/2 black Zombie tokens + gain 3 life.
 /// - Madness cast (X set) → create X tapped tokens + gain X life.
 /// - X = 0 creates zero tokens and gains zero life (CR 107.3).
-/// - Each token: IsToken, Name "Zombie", 2/2, black, Zombie subtype, TAPPED.
+/// - Each token: IsToken, Name "Zombie Token", 2/2, black, Zombie subtype, TAPPED.
 /// </summary>
 [Trait("Color", "B")]
 public class FromUnderTheFloorboardsFactoryTests
@@ -139,7 +139,7 @@ public class FromUnderTheFloorboardsFactoryTests
 
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Zombie");
+            token.Name.Should().Be("Zombie Token");
             token.IsToken.Should().BeTrue("CR 111 — the spell creates tokens");
             token.BasePower.Should().Be(2);
             token.BaseToughness.Should().Be(2);

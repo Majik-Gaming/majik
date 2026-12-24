@@ -252,7 +252,7 @@ public sealed class ObjectCostManaAfterControlChangeInAGameTests
         Assert.NotEqual(ZoneType.Battlefield, foodForSpell.Zone);
         Assert.Equal(ZoneType.Battlefield, carolFood.Zone);
         await game.ResolveAsync();
-        Assert.Equal(3, game.Bob.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin"));
+        Assert.Equal(3, game.Bob.Zones.Battlefield.GetCards().Count(c => c.Name == "Goblin Token"));
     }
 
     [Fact]

@@ -80,7 +80,7 @@ public sealed class ResolutionPaymentReachGuardTests
         s["Mage's Attendant"] = async () =>
         {
             var (t, _) = await MagesAttendant();
-            return (t, p => p.YesNoView!.Question.StartsWith("Wizard: pay {1}", StringComparison.Ordinal));
+            return (t, p => p.YesNoView!.Question.StartsWith("Wizard Token: pay {1}", StringComparison.Ordinal));
         };
         s["Unsettled Mariner"] = () => AliceShocks(bob: new Seat(Battlefield: ["Unsettled Mariner"]), target: t => t.Bob.Id);
 

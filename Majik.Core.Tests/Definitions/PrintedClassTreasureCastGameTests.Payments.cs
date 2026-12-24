@@ -87,7 +87,7 @@ public sealed partial class PrintedClassTreasureCastGameTests
     // CR 601.2g-h: a Treasure sacrificed as an additional cost makes no mana, so only one that paid counts.
     [Theory]
     [InlineData("Swamp", 20)]
-    [InlineData("Treasure", 18)]
+    [InlineData("Treasure Token", 18)]
     public async Task ATreasureSacrificedToTheCostIsNotManaSpent(string payer, int life)
     {
         using var game = new TestGame(alice: new(Deck: ["Island", "Island", "Island"]), carol: new());
@@ -95,7 +95,7 @@ public sealed partial class PrintedClassTreasureCastGameTests
         ClearTreasures(game);
         var kept = Treasure(game, game.Alice);
         await Tap(game, game.Alice, (Permanent)game.Place(game.Alice, "Swamp"), ManaColor.Black);
-        await Tap(game, game.Alice, payer == "Treasure" ? Treasure(game, game.Alice)
+        await Tap(game, game.Alice, payer == "Treasure Token" ? Treasure(game, game.Alice)
             : (Permanent)game.Place(game.Alice, "Swamp"), ManaColor.Black);
 
         (await CastDispute(game, kept)).Should().BeTrue();
@@ -251,7 +251,7 @@ public sealed partial class PrintedClassTreasureCastGameTests
     /// <summary>Remove the two tapped Treasures the Class made as it entered.</summary>
     private static void ClearTreasures(TestGame game)
     {
-        foreach (var made in game.Alice.Zones.Battlefield.GetCards().Where(card => card.Name == "Treasure").ToArray())
+        foreach (var made in game.Alice.Zones.Battlefield.GetCards().Where(card => card.Name == "Treasure Token").ToArray())
             game.Leave(made, ZoneType.Graveyard);
     }
 }

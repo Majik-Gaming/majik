@@ -151,10 +151,10 @@ public sealed class ManaPromptListsTheSourcesThatCanPayInAGameTests
         var why = view.Prompt.AutoPayUnavailableReason!;
         why.Kind.Should().Be("WouldSacrifice");
         why.PermanentIds.Should().Equal(spawn.InstanceId);
-        why.Text.Should().Be("Auto-pay will not sacrifice Eldrazi Spawn; name it to pay with it.");
+        why.Text.Should().Be("Auto-pay will not sacrifice Eldrazi Spawn Token; name it to pay with it.");
         var listedSpawn = view.Prompt.PayableSources!.Single(s => s.PermanentId == spawn.InstanceId);
         listedSpawn.SpendsPermanent.Should().BeTrue();
-        listedSpawn.CostNote.Should().Be("Sacrifices Eldrazi Spawn");
+        listedSpawn.CostNote.Should().Be("Sacrifices Eldrazi Spawn Token");
         view.Prompt.PayableSources!.Where(s => s.PermanentId != spawn.InstanceId).Should().OnlyContain(s => !s.SpendsPermanent && s.CostNote == null);
         view.EmptyAnswerRefusal.Should().BeEquivalentTo(why, "an empty (auto-pay) answer is refused with the same reason");
         card.Zone.Should().Be(ZoneType.Battlefield, "the listed sources, Spawn included, paid: " + string.Join("; ", t.Problems));

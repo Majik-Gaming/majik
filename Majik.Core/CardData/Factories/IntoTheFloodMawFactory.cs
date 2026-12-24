@@ -250,7 +250,6 @@ public static class IntoTheFloodMawFactory
         ArgumentNullException.ThrowIfNull(recipient);
         var fish = TokenFactory.CreateOnBattlefield(
             new TokenFactory.TokenSpec(
-                Name: "Fish",
                 Power: 1,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Fish },

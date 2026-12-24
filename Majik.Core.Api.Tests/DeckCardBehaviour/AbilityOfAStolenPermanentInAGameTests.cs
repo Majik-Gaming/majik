@@ -47,7 +47,7 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         t.AddMana(t.Bob, "2R");
         (await t.ActivateAsync(t.Bob, Ability(lackey))).Should().BeTrue();
         await t.ResolveAsync();
-        (Hand(t.Bob), On(t.Bob, "Treasure"), Hand(t.Alice), On(t.Alice, "Treasure")).Should().Be((1, 1, 0, 0));
+        (Hand(t.Bob), On(t.Bob, "Treasure Token"), Hand(t.Alice), On(t.Alice, "Treasure Token")).Should().Be((1, 1, 0, 0));
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         (await t.ActivateAsync(t.Bob, Ability(goose))).Should().BeTrue();
         t.Leave(goose, to);
         await t.ResolveAsync();
-        (On(t.Bob, "Food"), On(t.Alice, "Food")).Should().Be((1, 0));
+        (On(t.Bob, "Food Token"), On(t.Alice, "Food Token")).Should().Be((1, 0));
     }
 
     /// <summary>The last loyalty counter is the cost, so Grist is in Alice's graveyard as the ability resolves.</summary>
@@ -115,7 +115,7 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         t.MoveOntoBattlefield(t.Bob, sentinel);
         t.Leave(sentinel, ZoneType.Graveyard);
         await t.ResolveAsync();
-        (On(t.Bob, "Map"), On(t.Alice, "Map")).Should().Be((1, 0));
+        (On(t.Bob, "Map Token"), On(t.Alice, "Map Token")).Should().Be((1, 0));
     }
 
     /// <summary>A dies trigger of a creature Bob took: "your library" is Bob's.</summary>
@@ -143,7 +143,7 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         t.MoveOntoBattlefield(t.Bob, sentinel);
         sentinel.ChangeController(t.Alice);
         await t.ResolveAsync();
-        (On(t.Bob, "Map"), On(t.Alice, "Map")).Should().Be((1, 0));
+        (On(t.Bob, "Map Token"), On(t.Alice, "Map Token")).Should().Be((1, 0));
     }
 
     /// <summary>CR 603.4 - "if you control another colorless creature" asks Bob, at both checks.</summary>
@@ -171,7 +171,7 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         OntoTheStack.CopyActivation(t.Services.Stack, (StackActivation)t.Services.Stack.Top!, t.Bob, t.Services.EventBus);
         t.Leave(goose, ZoneType.Graveyard);
         await t.ResolveAsync();
-        (On(t.Bob, "Food"), On(t.Alice, "Food")).Should().Be((2, 0));
+        (On(t.Bob, "Food Token"), On(t.Alice, "Food Token")).Should().Be((2, 0));
     }
 
     /// <summary>A land the binder builds, its sacrificed Desert the source.</summary>

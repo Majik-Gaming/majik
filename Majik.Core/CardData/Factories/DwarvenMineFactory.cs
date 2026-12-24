@@ -97,7 +97,7 @@ public static class DwarvenMineFactory
     /// <summary>Toughness of the minted Dwarf token.</summary>
     public const int TokenToughness = 1;
     /// <summary>Name of the minted Dwarf token.</summary>
-    public const string TokenName = "Dwarf";
+    public const string TokenName = "Dwarf Token";
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
@@ -205,7 +205,6 @@ public static class DwarvenMineFactory
 
                 // CR 111 — 1/1 red Dwarf creature token (no keywords).
                 var spec = new TokenFactory.TokenSpec(
-                    Name: TokenName,
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Dwarf },

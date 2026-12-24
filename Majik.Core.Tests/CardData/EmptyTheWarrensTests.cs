@@ -113,7 +113,7 @@ public class EmptyTheWarrensTests
 
         foreach (var tok in bf)
         {
-            tok.Name.Should().Be("Goblin");
+            tok.Name.Should().Be("Goblin Token");
             tok.BasePower.Should().Be(1);
             tok.BaseToughness.Should().Be(1);
             tok.IsToken.Should().BeTrue();

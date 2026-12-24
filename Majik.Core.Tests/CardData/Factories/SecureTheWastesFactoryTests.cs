@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - SpellDefinition shape — no modes, HasVariableX, no target requests.
 /// - Resolve: controller's battlefield gains exactly X 1/1 white Warrior tokens.
 /// - X = 0 creates zero tokens (CR 107.3).
-/// - Each token: IsToken, Name "Warrior", Power 1, Toughness 1, white, Warrior subtype.
+/// - Each token: IsToken, Name "Warrior Token", Power 1, Toughness 1, white, Warrior subtype.
 /// </summary>
 [Trait("Color", "W")]
 public class SecureTheWastesFactoryTests
@@ -109,7 +109,7 @@ public class SecureTheWastesFactoryTests
 
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Warrior");
+            token.Name.Should().Be("Warrior Token");
             token.IsToken.Should().BeTrue("CR 111 — Secure the Wastes creates tokens");
             token.BasePower.Should().Be(1);
             token.BaseToughness.Should().Be(1);

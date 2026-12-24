@@ -43,9 +43,9 @@ internal static class WouldDieBinder
                 || !Enum.TryParse<ManaColor>(line.Groups["color"].Value, ignoreCase: true, out var color)
                 || !Enum.TryParse<CardSubtype>(line.Groups["subtype"].Value, out var subtype)) continue;
 
-            var token = new TokenFactory.TokenSpec(subtype.ToString(), power, toughness,
+            var token = new TokenFactory.TokenSpec(power, toughness,
                 ImmutableArray.Create(subtype), Colors: ImmutableArray.Create(color));
-            var rider = new DeathTokenRider(token, $"a {power}/{toughness} {line.Groups["color"].Value} {token.Name} token");
+            var rider = new DeathTokenRider(token, $"a {power}/{toughness} {line.Groups["color"].Value} {subtype} token");
             return new WouldDieClause(subject, ZoneType.Battlefield, ZoneType.Exile, rider);
         }
         return null;

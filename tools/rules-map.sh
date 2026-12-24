@@ -20,7 +20,7 @@ while (($#)); do
 done
 
 cd "$root"
-dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly
+tools/test-slot.sh -- dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly
 # On a developer PC the run takes a test slot; a CI runner has a machine of its own.
 slot=(tools/test-slot.sh --)
 [[ -z ${CI:-} ]] || slot=()

@@ -93,7 +93,7 @@ public sealed class GrantedLeavesTheBattlefieldTriggersInAGameTests
         t.Problems.Should().BeEmpty();
         bears.Zone.Should().Be(ZoneType.Battlefield, "the granted dies ability returned it (CR 603.10a)");
         bears.IsTapped.Should().BeTrue();
-        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure", "'you create a Treasure token' (CR 111.10)");
+        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure Token", "'you create a Treasure token' (CR 111.10)");
     }
 
     /// <summary>The bearer changes controller after it gets the ability: the
@@ -143,8 +143,8 @@ public sealed class GrantedLeavesTheBattlefieldTriggersInAGameTests
 
         t.Problems.Should().BeEmpty();
         firings.Should().Equal("Bob");
-        t.Bob.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure", "'you' is Bob, who controlled it as it died");
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure");
+        t.Bob.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure Token", "'you' is Bob, who controlled it as it died");
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure Token");
         bears.Zone.Should().Be(ZoneType.Battlefield);
         bears.Controller.Should().BeSameAs(t.Alice, "it returns under its owner's control");
         bears.IsTapped.Should().BeTrue();

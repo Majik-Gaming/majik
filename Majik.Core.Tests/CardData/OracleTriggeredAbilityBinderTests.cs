@@ -492,7 +492,7 @@ public class OracleTriggeredAbilityBinderTests
         // Treasure token under Alice's control.
         _alice.Zones.Battlefield.GetCards()
             .OfType<Majik.Core.Cards.Artifact>()
-            .Should().Contain(c => c.Name == "Treasure",
+            .Should().Contain(c => c.Name == "Treasure Token",
                 "controller gets a Treasure token");
 
         // Bob's library top exiled.
@@ -1465,7 +1465,7 @@ public class OracleTriggeredAbilityBinderLandTapTests : IDisposable
 
         var spirits = _bob.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Spirit")
+            .Where(c => c.Name == "Spirit Token")
             .ToList();
         spirits.Should().HaveCount(1, because: "the opponent creates one Spirit token");
         var spirit = spirits[0];

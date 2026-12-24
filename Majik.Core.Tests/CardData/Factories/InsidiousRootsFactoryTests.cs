@@ -108,7 +108,7 @@ public class InsidiousRootsFactoryTests
     public void GroupGrant_CreatureTokenYouControl_TapsForAnyColor()
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Soldier", 1, 1, Colors: new[] { ManaColor.White }),
+            new TokenFactory.TokenSpec(1, 1, Colors: new[] { ManaColor.White }, Named: "Soldier"),
             _alice, _zones);
 
         var roots = InsidiousRootsFactory.Create(_alice, _effects);
@@ -141,7 +141,7 @@ public class InsidiousRootsFactoryTests
     public void GroupGrant_DoesNotApplyToOpponentsTokens()
     {
         var bobToken = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Goblin", 1, 1, Colors: new[] { ManaColor.Red }),
+            new TokenFactory.TokenSpec(1, 1, Colors: new[] { ManaColor.Red }, Named: "Goblin"),
             _bob, _zones);
 
         var roots = InsidiousRootsFactory.Create(_alice, _effects);
@@ -156,7 +156,7 @@ public class InsidiousRootsFactoryTests
     public void GroupGrant_RevokedWhenRootsLeavesPlay()
     {
         var token = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Soldier", 1, 1, Colors: new[] { ManaColor.White }),
+            new TokenFactory.TokenSpec(1, 1, Colors: new[] { ManaColor.White }, Named: "Soldier"),
             _alice, _zones);
 
         var roots = InsidiousRootsFactory.Create(_alice, _effects);

@@ -174,7 +174,6 @@ public static class FountainportFactory
     private static Creature CreateFishToken(Player controller, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: "Fish",
             Power: 1,
             Toughness: 1,
             Subtypes: new[] { CardSubtype.Fish },

@@ -280,7 +280,7 @@ test_run() {
     local wt=$1 project=$2 filter=$3 out=$LOG.test status=0 failed
     shift 3
     (cd "$wt" &&
-        dotnet build "$project" -m:1 -nodeReuse:false &&
+        tools/test-slot.sh -- dotnet build "$project" -m:1 -nodeReuse:false &&
         env "$@" tools/test-slot.sh -- dotnet test "$project" --no-build --filter "$filter") </dev/null >"$out" 2>&1 || status=1
     # A filter that matches nothing exits 0 and would keep the file as it was.
     grep -qE 'Passed: +[1-9]' "$out" || status=1
@@ -484,7 +484,9 @@ define_cards() {
     cards=$(paste -sd';' - <<<"$2")
     while IFS= read -r card; do args+=(--card "$card"); done <<<"$2"
     say "the merge completes $cards: generating"
-    (cd "$wt" && dotnet run --project Majik.Console -- generate-definitions "${args[@]}") </dev/null >"$out" 2>&1 || status=1
+    (cd "$wt" &&
+        tools/test-slot.sh -- dotnet build Majik.Console -m:1 -nodeReuse:false &&
+        dotnet run --project Majik.Console --no-build -- generate-definitions "${args[@]}") </dev/null >"$out" 2>&1 || status=1
     cat "$out" >>"$LOG"
     REFUSED=$(sed -nE 's/^refused\t([^\t]*)\t([^\r]*)\r?$/\1: \2/p' "$out" | head -4 | paste -sd'|' -)
     REFUSED=${REFUSED//|/ | }

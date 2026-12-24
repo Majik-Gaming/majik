@@ -143,7 +143,6 @@ public static class ForbiddenOrchardFactory
                 // it enters under that opponent's control (CR 111.2). An
                 // empty colour list stamps the token colourless.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Spirit",
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Spirit },

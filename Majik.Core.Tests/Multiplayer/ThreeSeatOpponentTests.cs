@@ -133,7 +133,7 @@ public class ThreeSeatOpponentTests
             orchard, orchard.Abilities.OfType<ManaAbility>().First()));
         await _game.ResolveAsync();
 
-        Carol.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Spirit");
+        Carol.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Spirit Token");
         Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
     }
 

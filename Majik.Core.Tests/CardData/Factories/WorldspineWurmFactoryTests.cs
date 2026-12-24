@@ -113,7 +113,7 @@ public class WorldspineWurmFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Wurm")
+            .Where(c => c.IsToken && c.Name == "Wurm Token")
             .ToList();
 
         tokens.Should().HaveCount(3, "the dies trigger creates three Wurm tokens.");

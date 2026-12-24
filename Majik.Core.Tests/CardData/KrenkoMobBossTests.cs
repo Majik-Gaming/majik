@@ -146,7 +146,7 @@ public class KrenkoMobBossTests
         foreach (var effect in ability.Effects) effect.Execute();
 
         // Krenko + 2 friends = 3 Goblins → 3 tokens spawned, all token
-        // creatures with name "Goblin".
+        // creatures with name "Goblin Token".
         var spawnedGoblinTokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
             .Where(c => !ReferenceEquals(c, krenko)
@@ -157,7 +157,7 @@ public class KrenkoMobBossTests
             "X = 3 Goblins you control (Krenko + friend1 + friend2)");
         spawnedGoblinTokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Goblin");
+            t.Name.Should().Be("Goblin Token");
             t.BasePower.Should().Be(KrenkoMobBossFactory.TokenPower);
             t.BaseToughness.Should().Be(KrenkoMobBossFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Goblin).Should().BeTrue();

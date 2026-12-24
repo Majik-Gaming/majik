@@ -82,7 +82,7 @@ public static class OverlordOfTheMistmoorsFactory
     public const int TokenCount = 2;
 
     /// <summary>Name of the creature token the trigger creates.</summary>
-    public const string TokenName = "Insect";
+    public const string TokenName = "Insect Token";
 
     /// <summary>Power of each Insect token.</summary>
     public const int TokenPower = 2;
@@ -96,7 +96,6 @@ public static class OverlordOfTheMistmoorsFactory
     /// list.
     /// </summary>
     public static readonly TokenFactory.TokenSpec InsectSpec = new(
-        Name: TokenName,
         Power: TokenPower,
         Toughness: TokenToughness,
         Subtypes: new[] { CardSubtype.Insect },

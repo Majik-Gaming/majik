@@ -282,7 +282,7 @@ public class AnimationModuleFactoryTests
         // Alice's battlefield should now contain the Servo token.
         var servos = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Servo")
+            .Where(c => c.Name == "Servo Token")
             .ToList();
         servos.Should().HaveCount(1, "trigger auto-paid {1} → Servo created");
         var servo = servos[0];
@@ -306,12 +306,12 @@ public class AnimationModuleFactoryTests
 
         var trigger = mod.Abilities.OfType<TriggeredAbility>().Single();
         var preCount = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Count(c => c.Name == "Servo");
+            .Count(c => c.Name == "Servo Token");
 
         foreach (var e in trigger.Effects) e.Execute();
 
         var postCount = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Count(c => c.Name == "Servo");
+            .Count(c => c.Name == "Servo Token");
         postCount.Should().Be(preCount,
             "no mana → PayMana({1}) returns false → no Servo token");
     }

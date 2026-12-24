@@ -179,7 +179,7 @@ public class HangarbackWalkerFactoryTests
 
         var thopters = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Thopter")
+            .Where(c => c.Name == "Thopter Token")
             .ToList();
         thopters.Should().HaveCount(2,
             "one Thopter token per +1/+1 counter (2 counters → 2 Thopters)");
@@ -210,7 +210,7 @@ public class HangarbackWalkerFactoryTests
         foreach (var e in dies.Effects) e.Execute();
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.Name == "Thopter").Should().BeEmpty(
+            .Where(c => c.Name == "Thopter Token").Should().BeEmpty(
                 "0 counters → 0 Thopter tokens");
     }
 

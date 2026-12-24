@@ -297,7 +297,7 @@ public class PashalikMonsTests
         spawned.Should().HaveCount(2, "the ability creates two 1/1 red Goblin tokens");
         spawned.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Goblin");
+            t.Name.Should().Be("Goblin Token");
             t.BasePower.Should().Be(PashalikMonsFactory.TokenPower);
             t.BaseToughness.Should().Be(PashalikMonsFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Goblin).Should().BeTrue();

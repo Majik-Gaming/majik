@@ -167,5 +167,5 @@ public class CacheGrabFactoryTests
     private static Artifact? FindFood(Player p) =>
         p.Zones.Battlefield.GetCards()
             .OfType<Artifact>()
-            .FirstOrDefault(c => c.Name == "Food");
+            .FirstOrDefault(c => c.Name == "Food Token");
 }

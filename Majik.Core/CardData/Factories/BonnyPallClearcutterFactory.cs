@@ -197,14 +197,13 @@ public static class BonnyPallClearcutterFactory
 
         // CR 111.4 / 604.3 — blue Ox token whose own ability sets its size.
         var spec = new TokenFactory.TokenSpec(
-            Name: BeauName,
             Power: 0,
             Toughness: 0,
             Subtypes: new[] { CardSubtype.Ox },
             Keywords: null,
             Colors: new[] { ManaColor.Blue },
             DefinedPowerToughness: CharacteristicPowerToughness.Each(
-                ctx => ctx.PermanentsYouControl(CardType.Land).Count()));
+                ctx => ctx.PermanentsYouControl(CardType.Land).Count()), Named: BeauName);
 
         var token = TokenFactory.CreateOnBattlefield(spec, controller, zoneService);
 

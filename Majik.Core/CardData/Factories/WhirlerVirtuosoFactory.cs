@@ -80,7 +80,7 @@ public static class WhirlerVirtuosoFactory
     public const int ThopterEnergyCost = 2;
     public const int ThopterPower = 1;
     public const int ThopterToughness = 1;
-    public const string ThopterTokenName = "Thopter";
+    public const string ThopterTokenName = "Thopter Token";
 
     /// <summary>
     /// Construct Whirler Virtuoso — a 2/3 Vedalken Artificer with an ETB
@@ -164,7 +164,6 @@ public static class WhirlerVirtuosoFactory
                 var controller = ctx.You(abilitySource);
 
                 var spec = new TokenFactory.TokenSpec(
-                    Name: ThopterTokenName,
                     Power: ThopterPower,
                     Toughness: ThopterToughness,
                     Subtypes: new[] { CardSubtype.Thopter },

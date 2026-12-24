@@ -240,7 +240,7 @@ public sealed class FilteredObjectCostProbeTests
         using var game = new TestGame();
         var payer = game.Alice;
         var source = game.Place(payer, new Artifact("Power outlet", "{1}"));
-        var spec = new TokenFactory.TokenSpec("Goblin", 1, 1, [CardSubtype.Goblin], null, [ManaColor.Red]);
+        var spec = new TokenFactory.TokenSpec(1, 1, [CardSubtype.Goblin], null, [ManaColor.Red]);
         for (var i = 0; i < 120; i++) TokenFactory.CreateOnBattlefield(spec, payer, game.Services.Zones);
         game.SetTurn(payer);
         var offer = new OfferDryRun(game.Context(payer), game.Services.Effects);
@@ -270,7 +270,7 @@ public sealed class FilteredObjectCostProbeTests
         using var game = new TestGame();
         var payer = game.Alice;
         var source = game.Place(payer, new Artifact("Power outlet", "{1}"));
-        var token = new TokenFactory.TokenSpec("Goblin", 1, 1, [CardSubtype.Goblin], null, [ManaColor.Red]);
+        var token = new TokenFactory.TokenSpec(1, 1, [CardSubtype.Goblin], null, [ManaColor.Red]);
         for (var i = 0; i < 120; i++) TokenFactory.CreateOnBattlefield(token, payer, game.Services.Zones);
         game.SetTurn(payer);
         var costs = new[] { 60, secondThreshold }.Select(power =>

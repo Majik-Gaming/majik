@@ -28,5 +28,6 @@ public static class Registry
         new DepartureCases(),
         new CombatDamageAmount(),
         new FactoryByName(),
+        new TokenNames(),
     ];
 }

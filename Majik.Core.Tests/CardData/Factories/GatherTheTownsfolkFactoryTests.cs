@@ -82,7 +82,7 @@ public class GatherTheTownsfolkFactoryTests
         tokens.Should().HaveCount(2, "creates two Human tokens when life > 5");
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Human");
+            token.Name.Should().Be("Human Token");
             token.IsToken.Should().BeTrue();
             token.BasePower.Should().Be(1);
             token.BaseToughness.Should().Be(1);
@@ -128,7 +128,7 @@ public class GatherTheTownsfolkFactoryTests
             "fateful hour creates five 'instead' of two — never seven (CR 119.4)");
         foreach (var token in tokens)
         {
-            token.Name.Should().Be("Human");
+            token.Name.Should().Be("Human Token");
             token.HasSubtype(CardSubtype.Human).Should().BeTrue();
             CardColors.GetColors(token).Should().Contain(ManaColor.White);
         }

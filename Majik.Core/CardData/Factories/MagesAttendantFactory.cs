@@ -76,7 +76,7 @@ public static class MagesAttendantFactory
 {
     public const string CardName = "Mage's Attendant";
     public const string Slug = "mages-attendant";
-    public const string WizardTokenName = "Wizard";
+    public const string WizardTokenName = "Wizard Token";
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
@@ -174,7 +174,6 @@ public static class MagesAttendantFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: WizardTokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Wizard },
@@ -202,7 +201,7 @@ public static class MagesAttendantFactory
         ActivatedAbility? ability = null;
 
         var counterEffect = new Effect(
-            $"{WizardTokenName} token — counter target noncreature spell unless its controller pays {{{UnlessPayN}}}",
+            $"{WizardTokenName} — counter target noncreature spell unless its controller pays {{{UnlessPayN}}}",
             ctx => ResolveCounterActivationAsync(ability, ResolvingGame.Stack(ctx, stack), ctx));
 
         ability = new ActivatedAbility(

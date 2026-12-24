@@ -89,7 +89,7 @@ public static class BonehoardDracosaurFactory
     /// <summary>Land-payoff token characteristics — 3/1 red Dinosaur (CR 111.4).</summary>
     public const int DinoTokenPower = 3;
     public const int DinoTokenToughness = 1;
-    private const string DinoTokenName = "Dinosaur";
+    private const string DinoTokenName = "Dinosaur Token";
 
     /// <summary>
     /// Construct Bonehoard Dracosaur with no live runtime wiring (the
@@ -165,7 +165,6 @@ public static class BonehoardDracosaurFactory
                 if (exiled.Any(c => c.HasType(CardType.Land)))
                 {
                     var dinoSpec = new TokenFactory.TokenSpec(
-                        Name: DinoTokenName,
                         Power: DinoTokenPower,
                         Toughness: DinoTokenToughness,
                         Subtypes: new[] { CardSubtype.Dinosaur },

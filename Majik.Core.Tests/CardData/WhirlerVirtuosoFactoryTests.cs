@@ -159,7 +159,7 @@ public class WhirlerVirtuosoFactoryTests
 
         var thopter = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.Name == "Thopter");
+            .Single(c => c.Name == "Thopter Token");
 
         thopter.IsToken.Should().BeTrue("CR 111.1 — minted as a token");
         thopter.BasePower.Should().Be(1);
@@ -189,7 +189,7 @@ public class WhirlerVirtuosoFactoryTests
 
         alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Thopter")
+            .Where(c => c.Name == "Thopter Token")
             .Should().HaveCount(1, "the ability still resolves (CR 113.7a)");
     }
 }

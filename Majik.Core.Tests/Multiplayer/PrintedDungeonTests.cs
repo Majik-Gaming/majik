@@ -96,7 +96,7 @@ public sealed class PrintedDungeonTests
         // Goblin Lair: a 1/1 red Goblin.
         await ToAsync(table, alice, "Goblin Lair");
         var goblin = Assert.Single(alice.Zones.Battlefield.GetCards().OfType<Creature>());
-        Assert.Equal(("Goblin", 1, 1, true), (goblin.Name, goblin.Power, goblin.Toughness, goblin.IsToken));
+        Assert.Equal(("Goblin Token", 1, 1, true), (goblin.Name, goblin.Power, goblin.Toughness, goblin.IsToken));
         Assert.True(goblin.HasSubtype(CardSubtype.Goblin));
         Assert.Equal([ManaColor.Red], CardColors.GetColors(goblin));
 
@@ -125,7 +125,7 @@ public sealed class PrintedDungeonTests
 
         // Mine Tunnels: a Treasure.
         await ToAsync(table, alice, "Mine Tunnels");
-        Assert.Equal("Treasure", Assert.Single(alice.Zones.Battlefield.GetCards()).Name);
+        Assert.Equal("Treasure Token", Assert.Single(alice.Zones.Battlefield.GetCards()).Name);
 
         // Fungi Cavern: -4/-0 until your next turn.
         table.Script(alice).QueueTargets([theirs]);
@@ -181,7 +181,7 @@ public sealed class PrintedDungeonTests
 
         // Goblin Bazaar: a Treasure.
         await ToAsync(table, alice, "Goblin Bazaar");
-        Assert.Equal("Treasure", Assert.Single(alice.Zones.Battlefield.GetCards()).Name);
+        Assert.Equal("Treasure Token", Assert.Single(alice.Zones.Battlefield.GetCards()).Name);
 
         // Lost Level: scry 2.
         var two = alice.Zones.Library.GetCards().Take(2).ToList();
@@ -255,7 +255,7 @@ public sealed class PrintedDungeonTests
         await ToAsync(table, alice, "Muiral's Graveyard");
         var skeletons = alice.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
         Assert.Equal(2, skeletons.Count);
-        Assert.All(skeletons, s => Assert.Equal(("Skeleton", 1, 1, true), (s.Name, s.Power, s.Toughness, s.IsToken)));
+        Assert.All(skeletons, s => Assert.Equal(("Skeleton Token", 1, 1, true), (s.Name, s.Power, s.Toughness, s.IsToken)));
         Assert.All(skeletons, s => Assert.Equal([ManaColor.Black], CardColors.GetColors(s)));
         Assert.Equal(2, Assert.Single(together).Moves.Moves.Count);
 

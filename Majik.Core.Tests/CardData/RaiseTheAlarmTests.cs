@@ -109,7 +109,7 @@ public class RaiseTheAlarmTests
 
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Soldier");
+            t.Name.Should().Be("Soldier Token");
             t.BasePower.Should().Be(RaiseTheAlarmFactory.TokenPower);
             t.BaseToughness.Should().Be(RaiseTheAlarmFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Soldier).Should().BeTrue();

@@ -44,6 +44,7 @@ public sealed class TestGame : IDisposable
     private readonly Dictionary<Player, IReadOnlyList<Card>> _commanders = new();
     private readonly GameDriver _driver;
     private readonly IDisposable _scope;
+    private string? _misnamed;
 
     /// <param name="alice">The first seat; null is 20 life and no deck.</param>
     /// <param name="bob">The second seat.</param>
@@ -87,6 +88,8 @@ public sealed class TestGame : IDisposable
         });
         ProofCases.Attach(Game);
         ReturnsBeforeActions.Observe(Game, finding => throw new InvalidOperationException(finding));
+        // The event bus contains what a handler throws, so this one is thrown when the game ends.
+        TokenNames.Observe(Game, finding => _misnamed ??= finding);
         foreach (var player in Game.Players)
         {
             _agents[player] = _scripts[player] = new ScriptedAgent { PlainAnswers = true };
@@ -421,5 +424,9 @@ public sealed class TestGame : IDisposable
         return seen;
     }
 
-    public void Dispose() => _scope.Dispose();
+    public void Dispose()
+    {
+        _scope.Dispose();
+        if (_misnamed is { } finding) throw new InvalidOperationException(finding);
+    }
 }

@@ -374,7 +374,7 @@ public sealed class KeywordActionMechanismTests
     // ── Investigate (CR 701.16) ─────────────────────────────────────────
 
     private static List<Artifact> Clues(Player player) =>
-        player.Zones.Battlefield.GetCards().OfType<Artifact>().Where(a => a.Name == "Clue").ToList();
+        player.Zones.Battlefield.GetCards().OfType<Artifact>().Where(a => a.Name == "Clue Token").ToList();
 
     [Fact]
     [ProvesFamily("line." + F.Investigate, Scenario.Baseline)]

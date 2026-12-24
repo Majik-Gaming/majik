@@ -230,7 +230,7 @@ public sealed class BlockTriggersInAGameTests
         var blocked = new List<ICard>();
         AtPriority(game, game.Bob, Damage, () =>
         {
-            foreach (var cat in controller.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Cat Soldier"))
+            foreach (var cat in controller.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Cat Soldier Token"))
                 blocked.AddRange(game.Game.Combat!.AttackersBlockedBy(cat));
         });
         var resolved = ResolvedFrom(game, brimaz);
@@ -267,7 +267,7 @@ public sealed class BlockTriggersInAGameTests
         });
         AtPriority(game, game.Bob, Damage, () =>
         {
-            var tokens = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Cat Soldier").ToArray();
+            var tokens = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Cat Soldier Token").ToArray();
             cats = tokens.Length;
             blocking = tokens.Count(t => game.Game.Combat!.IsBlocking(t));
         });
@@ -305,7 +305,7 @@ public sealed class BlockTriggersInAGameTests
         await game.RunTurnAsync(attacks ? game.Alice : game.Bob);
 
         resolved.Should().ContainSingle();
-        Tokens(game, game.Alice, "Spirit").Should().Be(1);
+        Tokens(game, game.Alice, "Spirit Token").Should().Be(1);
         architect.Abilities.OfType<TriggeredAbility>().Should().ContainSingle("the card prints one ability");
     }
 
@@ -670,7 +670,7 @@ public sealed class BlockTriggersInAGameTests
         {
             foreach (var defender in new[] { game.Bob, game.Carol })
             {
-                var cat = defender.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.Name == "Cat Soldier");
+                var cat = defender.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.Name == "Cat Soldier Token");
                 blocked.AddRange(game.Game.Combat!.AttackersBlockedBy(cat));
             }
         });

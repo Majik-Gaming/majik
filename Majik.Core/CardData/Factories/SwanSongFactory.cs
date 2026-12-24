@@ -102,7 +102,6 @@ public static class SwanSongFactory
                         if (controller == null) return;
 
                         var spec = new TokenFactory.TokenSpec(
-                            Name: "Bird",
                             Power: TokenPower,
                             Toughness: TokenToughness,
                             Subtypes: new[] { CardSubtype.Bird },

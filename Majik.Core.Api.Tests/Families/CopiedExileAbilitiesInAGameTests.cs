@@ -74,12 +74,12 @@ public sealed class CopiedExileAbilitiesInAGameTests
         game.Services.Zones.MoveCard(copy, ZoneType.Battlefield, ZoneType.Graveyard);
         await game.ResolveAsync();
         var token = game.Bob.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.IsToken);
-        (token.GetEffectiveName(), token.Power, token.Toughness).Should().Be(("Illusion", 4, 4));
+        (token.GetEffectiveName(), token.Power, token.Toughness).Should().Be(("Illusion Token", 4, 4));
         game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().NotContain(c => c.IsToken);
         game.Services.Zones.MoveCard(apparition, ZoneType.Battlefield, ZoneType.Graveyard);
         await game.ResolveAsync();
         var other = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.IsToken);
-        (other.GetEffectiveName(), other.Power, other.Toughness).Should().Be(("Illusion", 2, 2));
+        (other.GetEffectiveName(), other.Power, other.Toughness).Should().Be(("Illusion Token", 2, 2));
         (first.Zone, second.Zone).Should().Be((ZoneType.Exile, ZoneType.Exile));
     }
 

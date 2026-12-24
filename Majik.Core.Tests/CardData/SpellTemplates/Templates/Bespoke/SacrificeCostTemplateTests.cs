@@ -171,7 +171,7 @@ public class SacrificeCostTemplateTests
         foreach (var token in tokens)
         {
             token.IsToken.Should().BeTrue();
-            token.Name.Should().Be("Goblin");
+            token.Name.Should().Be("Goblin Token");
             token.BasePower.Should().Be(1);
             token.BaseToughness.Should().Be(1);
             token.HasSubtype(CardSubtype.Goblin).Should().BeTrue(

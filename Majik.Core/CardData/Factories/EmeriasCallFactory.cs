@@ -184,7 +184,6 @@ public static class EmeriasCallFactory
                     // "Create two 4/4 white Angel Warrior creature tokens with
                     // flying." (CR 111 / 111.4)
                     var spec = new TokenFactory.TokenSpec(
-                        Name: "Angel Warrior",
                         Power: TokenPower,
                         Toughness: TokenToughness,
                         Subtypes: new[] { CardSubtype.Angel, CardSubtype.Warrior },
