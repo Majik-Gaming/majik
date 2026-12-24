@@ -65,10 +65,19 @@ CARD_NAME_RE = re.compile(r'(?:\bconst\s+string\s+CardName\s*=\s*|\[CardName\(\s
 POOL = "Majik.Core/CardData/Embedded/modern-cards.json.gz"
 CARDS_VARIABLE = "MAJIK_GUARD_CARDS"
 CARDS_COMMAND = "tools/card-guards.sh"
+REMOTE = "tools/test-remote.sh"
+# The test projects whose tests play single cards: a test that names a changed card there is run.
+NAMING_PROJECTS = ("Majik.Core.Tests", "Majik.Core.Api.Tests")
+GUARD_TRAIT = re.compile(r'\[\s*Trait\(\s*"Category"\s*,\s*"Guard"\s*\)')
+# Parts of a selected namespace that judge the families' readers, not cards: each takes minutes.
+NOT_PER_CARD = {"Majik.Core.Api.Tests": (
+    "Families.FamilyMutationLane", "Families.FamilyMutantCountTests", "Families.FamilyProofGuardTests")}
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 # [CardName(Ident)] names the card of a const of the same file.
 NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
 CONST_RE = re.compile(rf'\bconst\s+string\s+({IDENT})\s*=\s*"((?:[^"\\\n]|\\.)*)"')
+# A factory that takes its name from the definition class: const string CardName = X.CardName.
+BORROWED_NAME_RE = re.compile(rf"\bconst\s+string\s+CardName\s*=\s*({IDENT})\.CardName\b")
 TARGET_RE = re.compile(rf"^{IDENT}(?:\.{IDENT})*$")
 PROJECT_RE = re.compile(r"^Majik\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$")
 PATH_RE = re.compile(r"^[A-Za-z0-9._@+*?/-]+$")
@@ -817,6 +826,55 @@ def names_of(path, old, new):
     return names
 
 
+def borrowed_names(root, texts):
+    """The names of a factory that says CardName = X.CardName: those the file declaring class X states."""
+    wanted = {name for text in texts if text is not None for name in BORROWED_NAME_RE.findall(text)}
+    names = set()
+    for cls in sorted(wanted):
+        for path in grep_files(root, ["-E", "-e", rf"class[[:space:]]+{cls}([^A-Za-z0-9_]|$)"], ["Majik.Core/CardData/"]):
+            names.update(code_names(read_text(pathlib.Path(root) / path) or ""))
+    return names
+
+
+def grep_files(root, how, where):
+    """The C# files under these paths that git grep finds (untracked files included)."""
+    raw = git(root, "grep", "-l", "-z", "--untracked", *how, "--", *where, check=False)
+    if raw.returncode not in (0, 1):
+        raise Problem(f"git grep failed in {', '.join(where)}", 2)
+    return sorted(p.decode("utf-8", "surrogateescape") for p in raw.stdout.split(b"\0") if p.endswith(b".cs"))
+
+
+def naming_tests(root, cards, paths, projects):
+    """{project: {("class", target)}}: the test classes whose source names a changed card ("Name") or
+    a changed factory or definition class. A guard class is left out: it judges the whole pool and has
+    its own @cards row when it can be narrowed."""
+    where = [f"{project}/" for project in NAMING_PROJECTS if project in projects]
+    literals = []
+    for card in cards:
+        literals += ["-e", '"' + card.replace("\\", "\\\\").replace('"', '\\"') + '"']
+    stems = sorted({pathlib.PurePosixPath(p).stem for p in paths
+                    if FACTORY_PATH.fullmatch(p) or DEFINED_PATH.fullmatch(p)})
+    found = set()
+    for how, patterns in ((["-F"], literals), (["-F", "-w"], [a for stem in stems for a in ("-e", stem)])):
+        # A few hundred patterns at a time stay under the command-line limit.
+        for i in range(0, len(patterns), 400):
+            found.update(grep_files(root, how + patterns[i:i + 400], where))
+    selection = collections.defaultdict(set)
+    for path in sorted(found):
+        project = path.split("/", 1)[0]
+        text = read_text(pathlib.Path(root) / path)
+        if text is None or GUARD_TRAIT.search(text):
+            continue
+        namespace, classes, has_tests, problem = parse_cs(text)
+        if problem or not has_tests or not namespace:
+            continue
+        for name in classes:
+            target = relative_target(project, namespace, name)
+            if target is not None:
+                selection[project].add(("class", target))
+    return selection
+
+
 def pool_names(root):
     """The names of the embedded pool, or None where there is no pool file (a test repository)."""
     try:
@@ -839,6 +897,8 @@ def changed_cards(root, mb, paths, notes):
         old = before[path]
         new = read_text(pathlib.Path(root) / path)
         names = names_of(path, old, new)
+        if FACTORY_PATH.fullmatch(path) and not names:
+            names = borrowed_names(root, (old, new))
         if FACTORY_PATH.fullmatch(path) and not names:
             notes.append(f"{show(path)} states no card name: the cards it builds are not run")
         # A factory or a JSON file may be of a token or a fixture, which is no card of the pool.
@@ -881,15 +941,32 @@ def uncovered_note(paths):
             "cards they affect that are not listed above are not run")
 
 
-def card_command(project, targets):
-    """The dotnet test arguments of one project's card run."""
+def card_commands(project, targets):
+    """The dotnet test arguments of one project's card run: more than one command when the filter
+    would pass MAX_LINE characters."""
     clauses = []
     for _, target in collapse(targets):
         if not PROJECT_RE.fullmatch(project) or not TARGET_RE.fullmatch(target):
             raise Problem(f"refusing to run '{show(project)}' '{show(target)}'")
         clauses.append(f"FullyQualifiedName~{project}.{target}.")
-    return ["dotnet", "test", project, "--no-build", "--filter", "|".join(clauses),
-            "--", "RunConfiguration.TreatNoTestsAsError=true"]
+    excluded = "".join(f"&FullyQualifiedName!~{project}.{name}" for name in NOT_PER_CARD.get(project, ()))
+    chunks, chunk = [], []
+    for clause in clauses:
+        if chunk and len("|".join(chunk + [clause])) + len(excluded) > MAX_LINE:
+            chunks.append(chunk)
+            chunk = []
+        chunk.append(clause)
+    chunks.append(chunk)
+    return [["dotnet", "test", project, "--no-build", "--filter",
+             f"({'|'.join(c)}){excluded}" if excluded else "|".join(c),
+             "--", "RunConfiguration.TreatNoTestsAsError=true"] for c in chunks if c]
+
+
+def remote_lines(root, mb, paths, rows, projects):
+    """The covering selection of a diff as tools/test-remote.sh lines, for the changes a card run does not see."""
+    notes = []
+    selection = selection_of(lambda p: read_text(pathlib.Path(root) / p), paths, rows, projects, notes)
+    return [line.replace(f"{SLOT} -- ", f"{REMOTE} -- ", 1) for line in render(selection)]
 
 
 def execute(root, command, env):
@@ -925,6 +1002,8 @@ def run_card_guards(root, base, out, err, env=None, runner=execute):
         selection = collections.defaultdict(set)
         for row in card_rows:
             selection[row.project].add((row.kind, row.target))
+        for project, targets in naming_tests(root, cards, paths, projects).items():
+            selection[project].update(targets)
         errors = table_source_errors(card_rows, selected_index(root, selection)) + card_budget_errors(rows)
         if errors:
             raise Problem("\n".join(errors))
@@ -942,9 +1021,10 @@ def run_card_guards(root, base, out, err, env=None, runner=execute):
             failed = []
             for project in sorted(selection):
                 print(f"# {project}", file=out, flush=True)
-                status = runner(root, card_command(project, selection[project]), env)
-                if status != 0:
-                    failed.append(f"{project} (exit {status})")
+                for command in card_commands(project, selection[project]):
+                    status = runner(root, command, env)
+                    if status != 0:
+                        failed.append(f"{project} (exit {status})")
             report = seen.read_text(encoding="utf-8-sig").splitlines() if seen.is_file() else []
             if report[:1] != [f"listed {len(cards)}"]:
                 failed.append("the card filter's report is missing: CardFilterCoverageTests did not run with the "
@@ -954,6 +1034,12 @@ def run_card_guards(root, base, out, err, env=None, runner=execute):
         uncovered = uncovered_note(paths)
         if uncovered:
             print(uncovered, file=out)
+            lines = remote_lines(root, mb, paths, rows, projects)
+            if lines:
+                print("# For those, run the covering selection (commit and push first; it runs on GitHub's runners):",
+                      file=out)
+                for line in lines:
+                    print(line, file=out)
         if failed:
             raise Problem("failed: " + "; ".join(failed))
         print(f"# the card run passed. {LAST_LINE}", file=out)

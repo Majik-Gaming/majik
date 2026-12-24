@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -245,13 +246,13 @@ public sealed class HybridPipsArePaidInAGameTests
     /// (a split card's halves are separate costs).</summary>
     public static TheoryData<string, string> HybridCards()
     {
+        var faces = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+            .Where(c => c.IsImplemented && c.ManaCost != null).OrderBy(c => c.Name, StringComparer.Ordinal)
+            .SelectMany(c => c.ManaCost!.Split(" // ").Distinct()
+                .Where(f => Hybrid.IsMatch(f) && !f.Contains("/P")).Select(face => (c.Name, Face: face)));
         var data = new TheoryData<string, string>();
-        foreach (var card in Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
-                     .Where(c => c.IsImplemented && c.ManaCost != null).OrderBy(c => c.Name, StringComparer.Ordinal))
-        {
-            foreach (var face in card.ManaCost!.Split(" // ").Distinct().Where(f => Hybrid.IsMatch(f) && !f.Contains("/P")))
-                data.Add(card.Name, face);
-        }
+        // A filtered run (tools/card-guards.sh) asks only about the listed cards, or one when none has a hybrid pip.
+        foreach (var (name, face) in CardFilter.Current.OfOrFirst(faces, f => f.Name)) data.Add(name, face);
         return data;
     }
 
