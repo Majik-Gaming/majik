@@ -323,6 +323,11 @@ internal static partial class TriggeredLineGames
         if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
         if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\blegendary\b")) ok &= p.HasEffectiveSupertype(CardSupertype.Legendary);
+        if (Regex.Match(rest, @"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b") is { Success: true } hues)
+        {
+            ok &= hues.Groups.Values.Skip(1).Any(hue => p.GetEffectiveColors().Contains(Enum.Parse<ManaColor>(hue.Value, ignoreCase: true)));
+            Take(@"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b");
+        }
         if (Take(@"\bgreen\b")) ok &= p.GetEffectiveColors().Contains(ManaColor.Green);
         if (Regex.Match(rest, @"\bnon-(\w+)\b") is { Success: true } non)
         {
@@ -340,11 +345,6 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bnoncreature\b")) ok &= !p.HasType(CardType.Creature);
         if (Take(@"\bnonblack\b")) ok &= !p.GetEffectiveColors().Contains(ManaColor.Black);
         if (Take(@"\bnonartifact\b")) ok &= !p.HasType(CardType.Artifact);
-        if (Regex.Match(rest, @"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b") is { Success: true } hues)
-        {
-            ok &= hues.Groups.Values.Skip(1).Any(hue => p.GetEffectiveColors().Contains(Enum.Parse<ManaColor>(hue.Value, ignoreCase: true)));
-            Take(@"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b");
-        }
         if (Take(@"\bnontoken\b")) ok &= !p.IsToken;
         if (Take(@"\bblack\b")) ok &= p.GetEffectiveColors().Contains(ManaColor.Black);
         if (Take(@"\btoken\b")) ok &= p.IsToken;
