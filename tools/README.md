@@ -278,6 +278,11 @@ The client's runs are read the same way, from the listing alone (there is no che
 call in 30 minutes, so a red is said up to 90 minutes after the run ends (later when several are red at once). The record is
 `scheduled-client.json`.
 
+**A report that runs after CI.** A workflow of `main` with a `schedule` trigger and the line
+`# pr-shepherd: say its runs after CI` (`ci-slow-legs.yml`) also has its `workflow_run` runs read, by one more REST call at
+most every 30 minutes. They count as its scheduled runs, so it is said by the same `SCHEDULED-RED` and `SCHEDULED-OK` events,
+up to an hour after the run ends.
+
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
 conflict with `main` (above).
 Every open draft is read. A draft with successful `build-test` and `dco`, all other checks successful, neutral or
