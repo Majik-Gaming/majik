@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quagmire Druid	hash	2d7e68ad40e33914	
+Quagmire Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Druid 2/2
+Quagmire Druid	1	family:targeted-removal-activation(destroy;{G}%2C {T}%2C Sacrifice a creature: Destroy target enchantment.)	{G}, {T}, Sacrifice a creature: Destroy target enchantment.

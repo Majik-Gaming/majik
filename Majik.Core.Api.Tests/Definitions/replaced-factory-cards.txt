@@ -52,6 +52,7 @@ Breaker of Armies
 Brightblade Stoat
 Canopy Spider
 Canyon Minotaur
+Caustic Caterpillar
 Cave of Temptation
 Centaur Courser
 Charging Monstrosaur
@@ -119,6 +120,7 @@ Goblin Anarchomancer
 Goblin Electromancer
 Goblin Piker
 Goblin Roughrider
+Goblin Trashmaster
 Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
@@ -246,6 +248,7 @@ Savage Lands
 Savannah Lions
 Scathe Zombies
 Scoured Barrens
+Seal of Cleansing
 Searing Spear
 Sejiri Refuge
 Selesnya Guildgate
@@ -285,6 +288,7 @@ Steel Overseer
 Storm Crow
 Stormfront Pegasus
 Street Wraith
+Strip Mine
 Striped Riverwinder
 Sulfurous Mire
 Suntail Hawk

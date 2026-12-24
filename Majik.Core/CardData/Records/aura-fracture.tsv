@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aura Fracture	hash	ea9763dee5e0f1ab	
+Aura Fracture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Aura Fracture	1	family:targeted-removal-activation(destroy;Sacrifice a land: Destroy target enchantment.)	Sacrifice a land: Destroy target enchantment.

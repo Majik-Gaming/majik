@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eastern Paladin	hash	8b907c4ee5b8bbce	
+Eastern Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Phyrexian Zombie Knight 3/3
+Eastern Paladin	1	family:targeted-removal-activation(destroy;{B}{B}%2C {T}: Destroy target green creature.)	{B}{B}, {T}: Destroy target green creature.

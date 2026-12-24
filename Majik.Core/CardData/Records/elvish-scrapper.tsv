@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Scrapper	hash	58b9a32b170f7fec	
+Elvish Scrapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf 1/1
+Elvish Scrapper	1	family:targeted-removal-activation(destroy;{G}%2C {T}%2C Sacrifice this creature: Destroy target artifact.)	{G}, {T}, Sacrifice this creature: Destroy target artifact.

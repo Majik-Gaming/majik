@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathmark Prelate	hash	fa3c459a84247010	
+Deathmark Prelate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Cleric 2/3
+Deathmark Prelate	1	family:targeted-removal-activation(destroy;{2}{B}%2C {T}%2C Sacrifice a Zombie: Destroy target non-Zombie creature. It can't be regenerated. Activate only as a sorcery.)	{2}{B}, {T}, Sacrifice a Zombie: Destroy target non-Zombie creature. It can't be regenerated. Activate only as a sorcery.

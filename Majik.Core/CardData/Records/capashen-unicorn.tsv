@@ -1,0 +1,4 @@
+card	line	proved by	text
+Capashen Unicorn	hash	eb4bcf18ea8257cc	
+Capashen Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Unicorn 1/2
+Capashen Unicorn	1	family:targeted-removal-activation(destroy;{1}{W}%2C {T}%2C Sacrifice this creature: Destroy target artifact or enchantment.)	{1}{W}, {T}, Sacrifice this creature: Destroy target artifact or enchantment.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Caustic Caterpillar	hash	f8cd6ece5b492488	
-Caustic Caterpillar	0	-	{G} Creature — Insect 1/1
-Caustic Caterpillar	1	-	{1}{G}, Sacrifice this creature: Destroy target artifact or enchantment.
+Caustic Caterpillar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Insect 1/1
+Caustic Caterpillar	1	family:targeted-removal-activation(destroy;{1}{G}%2C Sacrifice this creature: Destroy target artifact or enchantment.)	{1}{G}, Sacrifice this creature: Destroy target artifact or enchantment.

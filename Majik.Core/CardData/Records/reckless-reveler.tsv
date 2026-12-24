@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Reveler	hash	55319be0362ab84f	
+Reckless Reveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Satyr 2/1
+Reckless Reveler	1	family:targeted-removal-activation(destroy;{R}%2C Sacrifice this creature: Destroy target artifact.)	{R}, Sacrifice this creature: Destroy target artifact.

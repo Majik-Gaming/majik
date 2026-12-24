@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ark of Blight	hash	04beadf707d264d3	
+Ark of Blight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Ark of Blight	1	family:targeted-removal-activation(destroy;{3}%2C {T}%2C Sacrifice this artifact: Destroy target land.)	{3}, {T}, Sacrifice this artifact: Destroy target land.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Westfold Rider	hash	48fc941b10a6f97b	
+Westfold Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 3/1
+Westfold Rider	1	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target artifact or enchantment. Activate only as a sorcery.)	Sacrifice this creature: Destroy target artifact or enchantment. Activate only as a sorcery.

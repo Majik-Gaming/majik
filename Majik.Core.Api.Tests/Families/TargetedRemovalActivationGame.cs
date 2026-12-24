@@ -1,0 +1,258 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Services;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The games of <see cref="Majik.Core.CardText.Families.TargetedRemovalActivationFamily"/>, the line read here from its
+/// words and never from the engine's reading. Every seat has the board of <see cref="TargetedRemovalSpellGame"/> and what
+/// the words name beside it. The offered targets are exactly the permanents the words name, the printed costs are paid,
+/// and the permanent picked, under a regeneration shield, is the only one destroyed or exiled (CR 602.2b, 608.2b).
+/// </summary>
+internal static partial class TargetedRemovalActivationGame
+{
+    [GeneratedRegex(@"^(?<costs>[^:]+): (?<verb>Destroy|Exile) (?<words>[^.]+)\.(?<rider> It can't be regenerated\.)?(?<timing> Activate only [^.]+\.)?$")]
+    private static partial Regex Line();
+
+    [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four) (?<counter>\+1/\+1|-1/-1|blood|oil|charge) counters? from ")]
+    private static partial Regex Removing();
+
+    [GeneratedRegex(@"^Sacrifice (?:a|an|another) (?<noun>.+)$")]
+    private static partial Regex SacrificingOther();
+
+    internal sealed record Printed(
+        IReadOnlyList<string> Costs, bool Exiles, string Words, bool NoRegeneration, string Timing)
+    {
+        internal static Printed Of(string line)
+        {
+            var match = Line().Match(line);
+            if (!match.Success) throw new ArgumentException($"'{line}' is no line these games know.", nameof(line));
+            return new Printed(match.Groups["costs"].Value.Split(", "), match.Groups["verb"].Value == "Exile",
+                match.Groups["words"].Value, match.Groups["rider"].Success, match.Groups["timing"].Value.Trim());
+        }
+
+        internal bool Sorcery => Timing.Contains("as a sorcery", StringComparison.Ordinal);
+
+        internal bool SacrificesSource => Costs.Any(cost =>
+            cost.StartsWith("Sacrifice ", StringComparison.Ordinal) && !SacrificingOther().IsMatch(cost));
+
+        internal string? Fodder => Costs.Select(cost => SacrificingOther().Match(cost))
+            .FirstOrDefault(m => m.Success)?.Groups["noun"].Value;
+
+        internal bool Combat => Words.Contains("attacking", StringComparison.Ordinal)
+            || Words.Contains("blocking", StringComparison.Ordinal);
+    }
+
+    /// <summary>What the printed target words name, among the permanents there are.</summary>
+    internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, Permanent source, string words)
+    {
+        var another = words.StartsWith("another ", StringComparison.Ordinal);
+        if (another) words = words["another ".Length..];
+        if (words.StartsWith("up to one ", StringComparison.Ordinal)) words = words["up to one ".Length..];
+        var yours = words.EndsWith(" you control", StringComparison.Ordinal);
+        if (yours) words = words[..^" you control".Length];
+        var countered = words.EndsWith(" with a counter on it", StringComparison.Ordinal);
+        if (countered) words = words[..^" with a counter on it".Length];
+        var token = words.EndsWith(" creature token", StringComparison.Ordinal) || words == "target creature token";
+        if (token) words = words[..^" token".Length];
+        return [.. TargetedRemovalSpellGame.Named(game, you, words).Where(p =>
+            (!another || !ReferenceEquals(p, source)) && (!yours || ReferenceEquals(p.Controller, you))
+            && (!countered || p.Counters.HasAny) && (!token || p.IsToken))];
+    }
+
+    // The permanents the common board has none of: one of each on every seat.
+    private static void Extras(TestGame game, string words)
+    {
+        foreach (var player in game.Players)
+        {
+            foreach (Match capital in Regex.Matches(words, @"[A-Z][a-z]+"))
+            {
+                var word = capital.Value;
+                var subtype = Enum.Parse<CardSubtype>(word.EndsWith("s", StringComparison.Ordinal) && !Enum.TryParse<CardSubtype>(word, out _)
+                    ? word[..^1] : word);
+                Typed(game, player, subtype);
+            }
+
+            // The common board's only tapped creature is black.
+            if (words.Contains("tapped", StringComparison.Ordinal)) ((Permanent)game.Place(player, "Hill Giant")).Tap();
+
+            if (words.Contains("with a counter", StringComparison.Ordinal))
+                CountersService.Add((Permanent)game.Place(player, "Grizzly Bears"), CounterType.PlusOnePlusOne, 1);
+        }
+    }
+
+    private static Permanent Typed(TestGame game, Player player, CardSubtype subtype)
+    {
+        var definition = CardDefinition.Creature($"Sample {subtype}", "{1}", 2, 2).WithSubtype(subtype);
+        return game.Place(player, (Permanent)DefinitionBuild.Build(definition.Build(), player));
+    }
+
+    // The permanent the other sacrifice cost takes: a new one, so it is not the target.
+    private static Permanent Fodder(TestGame game, Player you, string noun) => noun switch
+    {
+        "creature" => (Permanent)game.Place(you, "Grizzly Bears"),
+        "land" => (Permanent)game.Place(you, "Forest"),
+        "enchantment" => (Permanent)game.Place(you, "Glorious Anthem"),
+        _ => Typed(game, you, Enum.Parse<CardSubtype>(noun)),
+    };
+
+    private static CounterType CounterOf(string word) => word switch
+    {
+        "+1/+1" => CounterType.PlusOnePlusOne,
+        "-1/-1" => CounterType.MinusOneMinusOne,
+        "blood" => CounterType.Blood,
+        "oil" => CounterType.Oil,
+        _ => CounterType.Charge,
+    };
+
+    private static int Number(string word) => word switch { "a" or "an" => 1, "two" => 2, "three" => 3, _ => 4 };
+
+    /// <summary>The counters the source must have to pay: more than it removes, so that paying shows.</summary>
+    internal static void Stock(Permanent source, Printed printed)
+    {
+        foreach (var cost in printed.Costs)
+            if (Removing().Match(cost) is { Success: true } remove)
+                CountersService.Add(source, CounterOf(remove.Groups["counter"].Value), Number(remove.Groups["n"].Value) + 1);
+    }
+
+    /// <summary>The installed ability of this line.</summary>
+    internal static ActivatedAbility? Ability(Permanent source, string line)
+    {
+        var activated = source.Abilities.OfType<ActivatedAbility>().ToArray();
+        var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
+            { Effect: EffectDef.Destroy or EffectDef.Exile } frame
+            && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability,
+                frame with { SourceParagraph = null }) == line).ToArray();
+        return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
+    }
+
+    /// <summary>The whole game of one line on <paramref name="source"/>: the offer, the payment and the resolution.</summary>
+    internal static async Task PlayLine(TestGame game, Player you, Permanent source, string line)
+    {
+        var printed = Printed.Of(line);
+        // An unrestricted ability is activated on another player's turn, so a reading with a restriction shows.
+        var foeTurn = printed.Timing.Length == 0;
+        var foe = game.Players.First(p => !ReferenceEquals(p, you));
+        game.SetTurn(you);
+        await TargetedRemovalSpellGame.Board(game, you, foeTurn || printed.Combat);
+        Extras(game, printed.Words);
+        source.ClearSummoningSickness();
+        if (source.IsTapped) source.Untap();
+        Stock(source, printed);
+        var fodder = printed.Fodder is { } noun ? Fodder(game, you, noun) : null;
+        ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
+        var mana = string.Concat(printed.Costs.Where(c => c.StartsWith('{') && c != "{T}"));
+
+        var named = Named(game, you, source, printed.Words);
+        named.Should().NotBeEmpty($"the board has something \"{printed.Words}\" names");
+        var picked = named.FirstOrDefault(p => !ReferenceEquals(p.Controller, you) && !ReferenceEquals(p, source))
+            ?? named.FirstOrDefault(p => !ReferenceEquals(p, source) && !ReferenceEquals(p, fodder)) ?? named[0];
+        picked.AddRegenerationShield();
+        var ability = Ability(source, line);
+        ability.Should().NotBeNull($"{source.Name} has the ability its line prints: {line}");
+
+        void Pay()
+        {
+            if (mana.Length > 0) ManaPayment.Add(game, you, ManaPayment.Pay(mana, 0, 0).Units);
+            if (fodder is not null) game.Script(you).QueueChoice(_ => [fodder]);
+        }
+
+        if (printed.Timing.Contains("sorcery", StringComparison.Ordinal)
+            || printed.Timing.Contains("your turn", StringComparison.Ordinal))
+        {
+            game.SetTurn(foe);
+            Pay();
+            game.Script(you).QueueTargets([picked]);
+            (await game.ActivateAsync(you, ability!)).Should().BeFalse($"{line}: not on another player's turn (CR 602.5b)");
+            game.Script(you).DiscardQueuedAnswers();
+            you.EmptyManaPool();
+            game.SetTurn(you);
+        }
+
+        var before = Permanents(game);
+        var life = you.LifeTotal;
+        Pay();
+        game.Script(you).QueueTargets([picked]);
+        (await game.ActivateAsync(you, ability!)).Should().BeTrue($"{line} is activated ({source.Name})");
+        game.Script(you).DiscardQueuedAnswers();
+
+        var asked = game.Script(you).TargetRequestsSeen[^1];
+        asked.LegalCandidates.OfType<Permanent>().Select(TargetedRemovalSpellGame.Id).Should()
+            .BeEquivalentTo(named.Select(TargetedRemovalSpellGame.Id), $"these are what \"{printed.Words}\" names");
+        asked.MaxTargets.Should().Be(1);
+
+        // CR 601.2h: the printed costs, and no other, are paid before anything resolves.
+        you.ManaPool.Total.Should().Be(0, line);
+        if (printed.SacrificesSource) source.Zone.Should().NotBe(ZoneType.Battlefield, "the source is sacrificed");
+        else source.IsTapped.Should().Be(printed.Costs.Contains("{T}"), line);
+        fodder?.Zone.Should().NotBe(ZoneType.Battlefield, "the chosen permanent is sacrificed");
+        discard?.Zone.Should().Be(ZoneType.Graveyard, "the card is discarded");
+        foreach (var cost in printed.Costs)
+            if (!printed.SacrificesSource && Removing().Match(cost) is { Success: true } remove)
+                source.Counters.Count(CounterOf(remove.Groups["counter"].Value)).Should().Be(1, cost);
+        you.LifeTotal.Should().Be(life, line);
+
+        picked.Zone.Should().Be(ZoneType.Battlefield, "nothing has resolved");
+        await game.ResolveAsync();
+        Removed(picked, printed);
+
+        // Everything else stays, but an Aura that lost what it enchanted (CR 704.5m).
+        var paid = new[] { printed.SacrificesSource ? source : null, fodder };
+        before.Where(p => !ReferenceEquals(p, picked) && !paid.Contains(p) && p.Zone != ZoneType.Battlefield
+            && !p.HasSubtype(CardSubtype.Aura)).Select(p => p.Name).Should().BeEmpty(line);
+    }
+
+    private static IReadOnlyList<Permanent> Permanents(TestGame game) =>
+        [.. game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())];
+
+    /// <summary>Every line of the family on the card, at the table of the scenario.</summary>
+    internal static async Task Plays(string name, Variant variant)
+    {
+        foreach (var line in Lines(name))
+        {
+            using var game = Table.New(variant, TargetedRemovalSpellGame.Deck);
+            var table = Table.Of(game);
+            var source = variant == Variant.Copy ? Copy(game, table, name) : table.Put(name);
+            await PlayLine(game, table.You, source, line);
+        }
+    }
+
+    internal static IEnumerable<string> Lines(string name) =>
+        FamilyRegistry.LineFamily(TargetedRemovalActivationFamily.FamilyName).LinesOf(name).Select(l => l.Text).Distinct();
+
+    private static Permanent Copy(TestGame game, Table table, string name)
+    {
+        var copy = table.TakeNow(table.Stage(name));
+        copy.ClearSummoningSickness();
+        if (copy.IsTapped) copy.Untap();
+        return copy;
+    }
+
+    /// <summary>The permanent went where the instruction sends it, or a regeneration shield kept it (CR 701.19a, 701.19c).</summary>
+    internal static void Removed(Permanent picked, Printed printed)
+    {
+        var expected = printed.Exiles ? ZoneType.Exile : printed.NoRegeneration ? ZoneType.Graveyard : ZoneType.Battlefield;
+        if (picked.IsToken && expected != ZoneType.Battlefield)
+        {
+            picked.Zone.Should().NotBe(ZoneType.Battlefield, "a token leaves and ceases to exist (CR 111.7)");
+            return;
+        }
+
+        picked.Zone.Should().Be(expected, $"{picked.Name} was the target of \"{printed.Words}\"");
+        if (expected != ZoneType.Battlefield) return;
+        picked.RegenerationShieldCount.Should().Be(0, $"{picked.Name} was destroyed, so it regenerated");
+        picked.IsTapped.Should().BeTrue($"{picked.Name} regenerated");
+    }
+}

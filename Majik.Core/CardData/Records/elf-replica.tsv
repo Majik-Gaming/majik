@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elf Replica	hash	b2994589dcc9e4e7	
+Elf Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Elf 2/2
+Elf Replica	1	family:targeted-removal-activation(destroy;{1}{G}%2C Sacrifice this creature: Destroy target enchantment.)	{1}{G}, Sacrifice this creature: Destroy target enchantment.

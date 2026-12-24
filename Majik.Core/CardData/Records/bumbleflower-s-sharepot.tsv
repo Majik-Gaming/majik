@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bumbleflower's Sharepot	hash	8c7f0ef3a3724f23	
+Bumbleflower's Sharepot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Bumbleflower's Sharepot	1	family:food(you;1;this enters)	When this artifact enters, create a Food token.
+Bumbleflower's Sharepot	2	family:targeted-removal-activation(destroy;{5}%2C {T}%2C Sacrifice this artifact: Destroy target nonland permanent. Activate only as a sorcery.)	{5}, {T}, Sacrifice this artifact: Destroy target nonland permanent. Activate only as a sorcery.

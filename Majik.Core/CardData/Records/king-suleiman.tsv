@@ -1,0 +1,4 @@
+card	line	proved by	text
+King Suleiman	hash	5ffb379f03854ad0	
+King Suleiman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Noble 1/1
+King Suleiman	1	family:targeted-removal-activation(destroy;{T}: Destroy target Djinn or Efreet.)	{T}: Destroy target Djinn or Efreet.

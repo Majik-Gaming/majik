@@ -1,0 +1,4 @@
+card	line	proved by	text
+Northern Paladin	hash	adbac9f991c5c1f4	
+Northern Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Knight 3/3
+Northern Paladin	1	family:targeted-removal-activation(destroy;{W}{W}%2C {T}: Destroy target black permanent.)	{W}{W}, {T}: Destroy target black permanent.

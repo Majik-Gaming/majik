@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daraja Griffin	hash	7babab5dfad9397f	
+Daraja Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/2
+Daraja Griffin	1	family:combat-keyword(flying)	Flying
+Daraja Griffin	2	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target black creature.)	Sacrifice this creature: Destroy target black creature.

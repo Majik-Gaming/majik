@@ -3,4 +3,4 @@ Avatar of Woe	hash	709e86f4341a8b9b
 Avatar of Woe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B}{B} Creature — Avatar 6/5
 Avatar of Woe	1	FactorySpellsInAGameTests.GraveyardThreshold_CountsCreaturesAcrossThreeSeats	If there are ten or more creature cards total in all graveyards, this spell costs {6} less to cast.
 Avatar of Woe	2	family:color-evasion(fear)	Fear
-Avatar of Woe	3	-	{T}: Destroy target creature. It can't be regenerated.
+Avatar of Woe	3	family:targeted-removal-activation(destroy;{T}: Destroy target creature. It can't be regenerated.)	{T}: Destroy target creature. It can't be regenerated.
