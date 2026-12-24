@@ -32,7 +32,7 @@ internal enum TargetPolarity
 /// </summary>
 internal readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
-    EffectDef.ExileThenReturn? Returns = null)
+    EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null)
 {
     public static TargetEffect Unknown => default;
 
@@ -59,7 +59,8 @@ internal readonly record struct TargetEffect(
 
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
-            Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink);
+            Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink,
+            LeavesTapped: change.LeavesTapped);
 
     /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>

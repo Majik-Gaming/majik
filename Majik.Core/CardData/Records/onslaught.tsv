@@ -1,0 +1,4 @@
+card	line	proved by	text
+Onslaught	hash	7e5100f5e7f1e547	
+Onslaught	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment
+Onslaught	1	family:triggered(watched-event;Whenever you cast a creature spell^ tap target creature.)	Whenever you cast a creature spell, tap target creature.

@@ -103,7 +103,6 @@ printed-offspring
 printed-self-blocking
 qualified-creature-entry-copy
 read-ahead
-renown
 retain-colored-mana
 reveal-or-enters-tapped
 riot
@@ -115,7 +114,6 @@ shuffle-permanent-and-reveal
 source-counter-draw
 static-combat-draw-animation
 static-combat-restriction
-static-grant
 tap-cost-effect
 tap-for-mana-and-damage
 target-creature-gets

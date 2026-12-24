@@ -8,7 +8,7 @@ load_tables || { echo "$TABLES_PROBLEM" >&2; exit 1; }
 [[ -z $(git status --porcelain) ]] || { echo "Start from a clean checkout of main." >&2; exit 1; }
 
 export MAJIK_RATCHET_BASE=HEAD
-dotnet build Majik.sln -m:1 --no-incremental -p:BannedApiReport=true -p:EntryBaselineReport=true \
+tools/test-slot.sh -- dotnet build Majik.sln -m:1 --no-incremental -p:BannedApiReport=true -p:EntryBaselineReport=true \
     -p:TreatWarningsAsErrors=false --verbosity quiet -clp:ErrorsOnly
 python3 scripts/banned-api-baseline.py --lower
 python3 scripts/awaited-entry-sites.py --lower

@@ -1,0 +1,5 @@
+card	line	proved by	text
+DOT-7 Repair Squad	hash	22657e7849551980	
+DOT-7 Repair Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact Creature — Robot 3/3
+DOT-7 Repair Squad	1	family:combat-keyword(flying)	Flying
+DOT-7 Repair Squad	2	family:simple-activation(untap-target;{1}{W}: Untap target creature. Activate only as a sorcery and only once each turn.)	{1}{W}: Untap target creature. Activate only as a sorcery and only once each turn.

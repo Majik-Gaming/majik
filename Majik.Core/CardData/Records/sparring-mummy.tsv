@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sparring Mummy	hash	7215ba8b084daa8c	
+Sparring Mummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Zombie 3/3
+Sparring Mummy	1	family:triggered(watched-event;When ~ enters^ untap target creature.)	When this creature enters, untap target creature.

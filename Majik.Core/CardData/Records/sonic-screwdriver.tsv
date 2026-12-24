@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sonic Screwdriver	hash	4d72d4cfff55d70b	
+Sonic Screwdriver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Sonic Screwdriver	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Sonic Screwdriver	2	family:simple-activation(untap-target;{1}%2C {T}: Untap another target artifact.)	{1}, {T}: Untap another target artifact.
+Sonic Screwdriver	3	family:simple-activation(scry;{2}%2C {T}: Scry 1.)	{2}, {T}: Scry 1.
+Sonic Screwdriver	4	family:combat-restriction-this-turn(activated;{3}+ {T};target creature;can't be blocked)	{3}, {T}: Target creature can't be blocked this turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Harrier Strix	hash	d3906f0ebd41f695	
+Harrier Strix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Bird 1/1
+Harrier Strix	1	family:combat-keyword(flying)	Flying
+Harrier Strix	2	family:triggered(watched-event;When ~ enters^ tap target permanent.)	When this creature enters, tap target permanent.
+Harrier Strix	3	family:activated-loot({2}{U};0;1)	{2}{U}: Draw a card, then discard a card.

@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -37,6 +38,8 @@ public sealed class StaticGrantLinesInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.Plain));
 
     [Theory]
     [MemberData(nameof(Cards))]
@@ -232,6 +235,9 @@ public sealed class StaticGrantLinesInAGameTests
         var other = quote.Contains("another target attacking creature", StringComparison.Ordinal)
             ? (Permanent)game.Place(you, "Metallic Sliver")
             : null;
+        var tapped = quote.Contains("tap target creature an opponent controls", StringComparison.Ordinal)
+            ? (Permanent)game.Place(foe, "Metallic Sliver")
+            : null;
         bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
 
         if (Starts("Whenever this creature deals combat damage"))
@@ -246,6 +252,7 @@ public sealed class StaticGrantLinesInAGameTests
                 game.Script(you).QueueTargets([other]);
                 LiveAttack.Declare(you, foe, bearer, other);
             }
+            if (tapped is not null) game.Script(you).QueueTargets([tapped]);
             game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bearer, foe));
         }
         else if (Starts("Whenever a creature an opponent controls dies"))
@@ -261,6 +268,7 @@ public sealed class StaticGrantLinesInAGameTests
         }
         else throw new NotSupportedException($"A quote these games do not know: {quote}");
         await game.ResolveAsync();
+        if (tapped is not null) tapped.IsTapped.Should().BeTrue($"'{quote}' taps its target (CR 701.26a)");
 
         var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !tokens.Contains(p))
             .Select(p => p.Name.Replace(" Token", "", StringComparison.Ordinal).Split(' ')[^1]).ToArray();

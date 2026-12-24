@@ -18,6 +18,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string ReturnToHand = "return-to-hand";
     private const string ReturnGroup = "return-group";
     private const string Tap = "tap";
+    private const string Untap = "untap";
     private const string Regenerate = "regenerate";
     private const string Fog = "prevent-combat-damage";
     private const string TargetDraws = "target-draws";
@@ -101,6 +102,19 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task Tap_Countered() => Countered(Tap);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Tap)]
     public Task Tap_RestInPeace() => RestInPeace(Tap);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Untap)]
+    public Task Untap_Baseline() => Baseline(Untap);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Untap)]
+    public Task Untap_ControlChange() => Sweep(Untap, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = Untap)]
+    public Task Untap_ThreeSeats() => Sweep(Untap, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = Untap)]
+    public Task Untap_Copy() => Sweep(Untap, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = Untap)]
+    public Task Untap_Countered() => Countered(Untap);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Untap)]
+    public Task Untap_RestInPeace() => RestInPeace(Untap);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Regenerate)]
     public Task Regenerate_Baseline() => Baseline(Regenerate);

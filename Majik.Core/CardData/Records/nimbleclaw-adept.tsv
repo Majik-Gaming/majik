@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nimbleclaw Adept	hash	c1460aacc432461e	
+Nimbleclaw Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Dragon Wizard 2/3
+Nimbleclaw Adept	1	family:simple-activation(untap-target;Bigby's Hand — {T}: Untap two other target permanents. Activate only as a sorcery and only once each turn.)	Bigby's Hand — {T}: Untap two other target permanents. Activate only as a sorcery and only once each turn.

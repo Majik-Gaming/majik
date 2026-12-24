@@ -1,0 +1,4 @@
+card	line	proved by	text
+Initiate's Companion	hash	3f5d8dd33c90f709	
+Initiate's Companion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Cat 3/1
+Initiate's Companion	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ untap target creature or land.)	Whenever this creature deals combat damage to a player, untap target creature or land.

@@ -207,6 +207,13 @@ internal static partial class TriggeredLineGames
             groups.AddRange(victims.Select((victim, i) => (new List<ZoneMove> { Move(victim, i) }, false)));
         }
 
+        // A tap or untap of a target has something to choose as the ability is put on the stack (CR 603.3d). One board for
+        // every departure: a second copy of a legend would meet the legend rule.
+        var aimed = words.Own is TapEffectGame;
+        var board = !aimed ? new Board([], [])
+            : new Board(Gallery(game, you), Gallery(game, game.Players.First(seat => seat != you))) { Game = game };
+        var targets = aimed ? Chosen(words, board, source, you) : null;
+
         foreach (var (moves, named) in groups)
         {
             var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
@@ -215,12 +222,12 @@ internal static partial class TriggeredLineGames
                 : leaving[0].To != ZoneType.Exile || !graveyard
                     ? DiesNamed(words.Trigger, (Permanent)leaving[0].Card, source, you) : false;
             var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
-            var board = new Board([], []);
+            if (aimed) Target(game, you, words, targets, () => source);
             if (words.Optional && expected) game.Script(you).QueueYesNo(true);
             if (words.Dealt is not null) AimDamage(game, you, words, () => source);
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
-            var before = Look(game, words, source, you, null, [], board);
+            var before = Look(game, words, source, you, targets, [], board);
             // CR 704.5m: an Aura whose host left goes to the graveyard before anything resolves.
             if (NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) before.States.Remove(source);
             await game.ResolveAsync();
@@ -233,7 +240,7 @@ internal static partial class TriggeredLineGames
             else
                 Compare(game, you, words with
                 {
-                    Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [],
+                    Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [], Own = null,
                     Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null, Dealt = null,
                     Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null,
                 }, before with { Named = [] }, after);

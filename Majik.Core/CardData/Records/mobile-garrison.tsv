@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mobile Garrison	hash	f2aad5d5fe53aa4c	
+Mobile Garrison	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/4
+Mobile Garrison	1	family:triggered(watched-event;Whenever ~ attacks^ untap another target artifact or creature you control.)	Whenever this Vehicle attacks, untap another target artifact or creature you control.
+Mobile Garrison	2	family:crew(2)	Crew 2

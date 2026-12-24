@@ -1,0 +1,4 @@
+card	line	proved by	text
+Binding Mummy	hash	2c3c83909739e364	
+Binding Mummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Zombie 2/2
+Binding Mummy	1	family:triggered(watched-event;Whenever another Zombie you control enters^ you may tap target artifact or creature.)	Whenever another Zombie you control enters, you may tap target artifact or creature.

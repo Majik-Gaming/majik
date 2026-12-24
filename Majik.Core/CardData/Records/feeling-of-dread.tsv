@@ -1,0 +1,5 @@
+card	line	proved by	text
+Feeling of Dread	hash	aefed3b0e7f47826	
+Feeling of Dread	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Feeling of Dread	1	family:spell-instruction(tap;tap up to two target creatures)	Tap up to two target creatures.
+Feeling of Dread	2	family:flashback-keyword({1}{U})	Flashback {1}{U}
