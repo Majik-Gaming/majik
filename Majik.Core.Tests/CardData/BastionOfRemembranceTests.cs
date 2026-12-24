@@ -44,7 +44,7 @@ public class BastionOfRemembranceTests
     [Fact]
     public void BastionOfRemembrance_Identity()
     {
-        var c = BastionOfRemembranceFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         c.Name.Should().Be("Bastion of Remembrance");
         c.ManaCost.Should().Be("{2}{B}");
@@ -68,7 +68,7 @@ public class BastionOfRemembranceTests
     [Fact]
     public void BastionOfRemembrance_EntersBattlefield_TriggersTokenCreation()
     {
-        var bastion = BastionOfRemembranceFactory.Create(_alice);
+        var bastion = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         _alice.Zones.Battlefield.AddCard(bastion);
         bastion.SetZone(ZoneType.Battlefield);
@@ -95,7 +95,7 @@ public class BastionOfRemembranceTests
     [Fact]
     public void BastionOfRemembrance_OwnCreatureDies_DrainsAndGains()
     {
-        var bastion = BastionOfRemembranceFactory.Create(_alice);
+        var bastion = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         _alice.Zones.Battlefield.AddCard(bastion);
         bastion.SetZone(ZoneType.Battlefield);
@@ -119,7 +119,7 @@ public class BastionOfRemembranceTests
     [Fact]
     public void BastionOfRemembrance_OpponentCreatureDies_DoesNotFire()
     {
-        var bastion = BastionOfRemembranceFactory.Create(_alice);
+        var bastion = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         _alice.Zones.Battlefield.AddCard(bastion);
         bastion.SetZone(ZoneType.Battlefield);
@@ -142,7 +142,7 @@ public class BastionOfRemembranceTests
     [Fact]
     public void BastionOfRemembrance_NonCreatureDies_DoesNotFire()
     {
-        var bastion = BastionOfRemembranceFactory.Create(_alice);
+        var bastion = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         _alice.Zones.Battlefield.AddCard(bastion);
         bastion.SetZone(ZoneType.Battlefield);
@@ -165,7 +165,7 @@ public class BastionOfRemembranceTests
     [Fact]
     public void BastionOfRemembrance_NonGraveyardDestination_DoesNotFire()
     {
-        var bastion = BastionOfRemembranceFactory.Create(_alice);
+        var bastion = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         _alice.Zones.Battlefield.AddCard(bastion);
         bastion.SetZone(ZoneType.Battlefield);
@@ -191,7 +191,7 @@ public class BastionOfRemembranceTests
         // Single-arg dispatcher path — no opponentResolver wired. The
         // opponent-drain side silently no-ops but the controller's
         // lifegain still fires (CR 119.3 — two discrete life-change events).
-        var bastion = BastionOfRemembranceFactory.Create(_alice);
+        var bastion = (Enchantment)NamedCardFactory.Create("Bastion of Remembrance", _alice);
 
         _alice.Zones.Battlefield.AddCard(bastion);
         bastion.SetZone(ZoneType.Battlefield);

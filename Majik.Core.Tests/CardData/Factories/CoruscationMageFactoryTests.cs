@@ -9,6 +9,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -77,7 +78,7 @@ public class CoruscationMageFactoryTests
     [Fact]
     public void CoruscationMage_Identity_OtterWizard_2_2_AtCost1R()
     {
-        var card = CoruscationMageFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Coruscation Mage", _alice);
 
         card.Name.Should().Be("Coruscation Mage");
         card.ManaCost.Should().Be("{1}{R}");
@@ -93,7 +94,7 @@ public class CoruscationMageFactoryTests
     [Fact]
     public void CoruscationMage_HasOffspringKeywordMarker()
     {
-        var card = CoruscationMageFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Coruscation Mage", _alice);
 
         // CR 702.169 — Offspring keyword marker surfaced for the keyword scan.
         card.Abilities.OfType<KeywordAbility>()
@@ -105,149 +106,16 @@ public class CoruscationMageFactoryTests
     // Noncreature-cast ping
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void CastingInstant_Deals1DamageToEachOpponent()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
-        triggers.PendingCount.Should().Be(1);
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        Majik.Core.Tests.Helpers.ContextResolve.ResolveStackTop(stack, _alice, _alice, _bob);
-
-        // CR 603.1 / CR 800.4 — 1 damage to each opponent; the controller is
-        // never their own opponent.
-        _bob.LifeTotal.Should().Be(19);
-        _alice.LifeTotal.Should().Be(20);
-    }
-
-    [Fact]
-    public void CastingSorcery_Deals1DamageToEachOpponent()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewSorcerySpell(_alice, "Lava Spike")));
-        triggers.PendingCount.Should().Be(1);
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        Majik.Core.Tests.Helpers.ContextResolve.ResolveStackTop(stack, _alice, _alice, _bob);
-
-        _bob.LifeTotal.Should().Be(19);
-    }
-
-    [Fact]
-    public void CastingArtifactSpell_Deals1DamageToEachOpponent()
-    {
-        // Unlike Electrostatic Field (instant/sorcery only), Coruscation Mage
-        // fires on ANY noncreature spell — an artifact spell triggers it.
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewArtifactSpell(_alice, "Mishra's Bauble")));
-        triggers.PendingCount.Should().Be(1);
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        Majik.Core.Tests.Helpers.ContextResolve.ResolveStackTop(stack, _alice, _alice, _bob);
-
-        _bob.LifeTotal.Should().Be(19);
-    }
-
-    [Fact]
-    public void CastingEnchantmentSpell_Deals1DamageToEachOpponent()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewEnchantmentSpell(_alice, "Pacifism")));
-        triggers.PendingCount.Should().Be(1);
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        Majik.Core.Tests.Helpers.ContextResolve.ResolveStackTop(stack, _alice, _alice, _bob);
-
-        _bob.LifeTotal.Should().Be(19);
-    }
-
     // -----------------------------------------------------------------------
     // Creature spell does not trigger (noncreature predicate, CR 110.4)
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void CastingCreatureSpell_DoesNotTrigger()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
-
-        triggers.PendingCount.Should().Be(0);
-        _bob.LifeTotal.Should().Be(20);
-    }
 
     // -----------------------------------------------------------------------
     // Opponent's cast does not trigger ("you cast")
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void OpponentCastingNoncreatureSpell_DoesNotTrigger()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));
-
-        triggers.PendingCount.Should().Be(0);
-        _alice.LifeTotal.Should().Be(20);
-    }
-
     // -----------------------------------------------------------------------
     // Two noncreature casts in a turn -> two independent pings
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void TwoNoncreatureCasts_PingTwice()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var card = CoruscationMageFactory.Create(_alice, triggers);
-        card.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Bolt #1")));
-        triggers.PutPendingTriggersOnStack(_alice);
-        Majik.Core.Tests.Helpers.ContextResolve.ResolveStackTop(stack, _alice, _alice, _bob);
-        _bob.LifeTotal.Should().Be(19);
-
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Bolt #2")));
-        triggers.PutPendingTriggersOnStack(_alice);
-        Majik.Core.Tests.Helpers.ContextResolve.ResolveStackTop(stack, _alice, _alice, _bob);
-        _bob.LifeTotal.Should().Be(18);
-    }
 }

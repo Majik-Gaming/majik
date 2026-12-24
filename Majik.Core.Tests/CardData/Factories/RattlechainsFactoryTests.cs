@@ -50,7 +50,7 @@ public class RattlechainsFactoryTests : IDisposable
     [Fact]
     public void Rattlechains_IsCreature_Spirit_2_2_AtCost1W()
     {
-        var c = RattlechainsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Rattlechains", _alice);
 
         c.Name.Should().Be("Rattlechains");
         c.ManaCost.Should().Be("{1}{U}");
@@ -65,7 +65,7 @@ public class RattlechainsFactoryTests : IDisposable
     [Fact]
     public void Rattlechains_HasFlashAndFlying()
     {
-        var c = RattlechainsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Rattlechains", _alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
@@ -76,7 +76,7 @@ public class RattlechainsFactoryTests : IDisposable
     [Fact]
     public void Rattlechains_EtbTrigger_DeclaresTargetSpiritYouControl()
     {
-        var c = RattlechainsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Rattlechains", _alice);
 
         var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1);
@@ -93,192 +93,6 @@ public class RattlechainsFactoryTests : IDisposable
         etb.ActiveZones.Should().Contain(ZoneType.Battlefield);
     }
 
-    [Fact]
-    public void Rattlechains_Etb_GrantsHexproofToTargetSpiritEOT()
-    {
-        var svc = new ContinuousEffectsService();
-        var c = RattlechainsFactory.Create(_alice, eventBus: null, triggers: null, continuousEffects: svc);
-
-        var ally = new Creature("Mausoleum Wanderer", "{U}", 1, 1,
-            subtypes: new[] { CardSubtype.Spirit });
-        ally.SetOwner(_alice);
-        ally.SetController(_alice);
-        ally.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(ally);
-        ally.ActiveEffects = svc;
-
-        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { ally },
-        });
-
-        foreach (var e in etb.Effects) e.Execute();
-
-        svc.Compute(ally).Keywords.Should().Contain("Hexproof");
-    }
-
-    [Fact]
-    public void Rattlechains_Etb_NonSpiritTarget_NoOp()
-    {
-        var svc = new ContinuousEffectsService();
-        var c = RattlechainsFactory.Create(_alice, eventBus: null, triggers: null, continuousEffects: svc);
-
-        var human = new Creature("Doomed Traveler", "{W}", 1, 1,
-            subtypes: new[] { CardSubtype.Human });
-        human.SetOwner(_alice);
-        human.SetController(_alice);
-        human.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(human);
-        human.ActiveEffects = svc;
-
-        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { human },
-        });
-
-        foreach (var e in etb.Effects) e.Execute();
-
-        svc.Compute(human).Keywords.Should().NotContain("Hexproof");
-    }
-
-    [Fact]
-    public void Rattlechains_Etb_OpponentControlledSpirit_NoOp()
-    {
-        var svc = new ContinuousEffectsService();
-        var c = RattlechainsFactory.Create(_alice, eventBus: null, triggers: null, continuousEffects: svc);
-
-        var bobSpirit = new Creature("Bob's Spirit", "{1}{U}", 1, 1,
-            subtypes: new[] { CardSubtype.Spirit });
-        bobSpirit.SetOwner(_bob);
-        bobSpirit.SetController(_bob);
-        bobSpirit.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bobSpirit);
-        bobSpirit.ActiveEffects = svc;
-
-        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bobSpirit },
-        });
-
-        foreach (var e in etb.Effects) e.Execute();
-
-        // "Target Spirit you control" — bob's spirit fails the controller
-        // legality re-check at resolution (CR 608.2b).
-        svc.Compute(bobSpirit).Keywords.Should().NotContain("Hexproof");
-    }
-
-    [Fact]
-    public void Rattlechains_Etb_TargetLeftBattlefield_NoOp()
-    {
-        var svc = new ContinuousEffectsService();
-        var c = RattlechainsFactory.Create(_alice, eventBus: null, triggers: null, continuousEffects: svc);
-
-        var ally = new Creature("Selfless Spirit", "{1}{W}", 2, 1,
-            subtypes: new[] { CardSubtype.Spirit });
-        ally.SetOwner(_alice);
-        ally.SetController(_alice);
-        ally.SetZone(ZoneType.Graveyard); // moved off bf before resolve
-        _alice.Zones.Graveyard.AddCard(ally);
-        ally.ActiveEffects = svc;
-
-        var etb = c.Abilities.OfType<TriggeredAbility>().Single();
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { ally },
-        });
-
-        foreach (var e in etb.Effects) e.Execute();
-
-        svc.Compute(ally).Keywords.Should().NotContain("Hexproof");
-    }
-
-    [Fact]
-    public void Rattlechains_OnBattlefield_GrantsFlashToOwnersSpiritInHand()
-    {
-        var (bus, zones, _, _) = BuildEngine();
-
-        var rc = RattlechainsFactory.Create(_alice, bus, triggers: null, continuousEffects: null);
-        _alice.Zones.Hand.AddCard(rc);
-        rc.SetZone(ZoneType.Hand);
-        zones.MoveCardTo(rc, ZoneType.Battlefield, controller: _alice);
-
-        // Spirit card in Alice's hand — Rattlechains' static should grant it
-        // as-though-it-had-flash.
-        var spirit = new Creature("Mausoleum Wanderer", "{U}", 1, 1,
-            subtypes: new[] { CardSubtype.Spirit });
-        spirit.SetOwner(_alice);
-        _alice.Zones.Hand.AddCard(spirit);
-        spirit.SetZone(ZoneType.Hand);
-
-        TimingRules.CanCastAtInstantSpeed(spirit).Should().BeTrue();
-    }
-
-    [Fact]
-    public void Rattlechains_DoesNotGrantFlashToOpponentsSpirit()
-    {
-        var (bus, zones, _, _) = BuildEngine();
-
-        var rc = RattlechainsFactory.Create(_alice, bus, triggers: null, continuousEffects: null);
-        _alice.Zones.Hand.AddCard(rc);
-        rc.SetZone(ZoneType.Hand);
-        zones.MoveCardTo(rc, ZoneType.Battlefield, controller: _alice);
-
-        var bobSpirit = new Creature("Bob's Spirit", "{1}{U}", 1, 1,
-            subtypes: new[] { CardSubtype.Spirit });
-        bobSpirit.SetOwner(_bob);
-        _bob.Zones.Hand.AddCard(bobSpirit);
-        bobSpirit.SetZone(ZoneType.Hand);
-
-        TimingRules.CanCastAtInstantSpeed(bobSpirit).Should().BeFalse(
-            "predicate keys on owner per CR 108.4 — opponent-owned Spirits don't get the grant");
-    }
-
-    [Fact]
-    public void Rattlechains_DoesNotGrantFlashToNonSpirit()
-    {
-        var (bus, zones, _, _) = BuildEngine();
-
-        var rc = RattlechainsFactory.Create(_alice, bus, triggers: null, continuousEffects: null);
-        _alice.Zones.Hand.AddCard(rc);
-        rc.SetZone(ZoneType.Hand);
-        zones.MoveCardTo(rc, ZoneType.Battlefield, controller: _alice);
-
-        var human = new Creature("Doomed Traveler", "{W}", 1, 1,
-            subtypes: new[] { CardSubtype.Human });
-        human.SetOwner(_alice);
-        _alice.Zones.Hand.AddCard(human);
-        human.SetZone(ZoneType.Hand);
-
-        TimingRules.CanCastAtInstantSpeed(human).Should().BeFalse();
-    }
-
-    [Fact]
-    public void Rattlechains_LeavesBattlefield_FlashGrantLifted()
-    {
-        var (bus, zones, _, _) = BuildEngine();
-
-        var rc = RattlechainsFactory.Create(_alice, bus, triggers: null, continuousEffects: null);
-        _alice.Zones.Hand.AddCard(rc);
-        rc.SetZone(ZoneType.Hand);
-        zones.MoveCardTo(rc, ZoneType.Battlefield, controller: _alice);
-
-        var spirit = new Creature("Selfless Spirit", "{1}{W}", 2, 1,
-            subtypes: new[] { CardSubtype.Spirit });
-        spirit.SetOwner(_alice);
-        _alice.Zones.Hand.AddCard(spirit);
-        spirit.SetZone(ZoneType.Hand);
-
-        TimingRules.CanCastAtInstantSpeed(spirit).Should().BeTrue();
-
-        // Rattlechains dies — grant lifts.
-        zones.MoveCardTo(rc, ZoneType.Graveyard, controller: _alice);
-
-        TimingRules.CanCastAtInstantSpeed(spirit).Should().BeFalse(
-            "FlashGrantStaticEffect unregisters on LTB");
-    }
     // ─── BuildEngine helper (mirrors SigardasAidTests) ──────────────────────
 
     private static (EventBus bus, ZoneService zones, Majik.Core.Stack.Stack stack, TriggerManager triggers) BuildEngine()

@@ -121,7 +121,7 @@ public class AbradedBluffsFactoryTests
         var bus = _game.Services.EventBus;
         var zones = _game.Services.Zones;
 
-        var land = AbradedBluffsFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Abraded Bluffs", _alice);
         _game.Place(_alice, land, ZoneType.Hand);
 
         zones.MoveCardTo(land, ZoneType.Battlefield, controller: _alice);
@@ -174,7 +174,7 @@ public class AbradedBluffsFactoryTests
         triggers.PutPendingTriggersOnStack(_alice);
         stack.Pop()!.Resolve();
 
-        _bob.LifeTotal.Should().Be(bobLifeBefore - AbradedBluffsFactory.DamageAmount,
+        _bob.LifeTotal.Should().Be(bobLifeBefore - 1,
             "target opponent should lose 1 life on Abraded Bluffs' ETB");
     }
 

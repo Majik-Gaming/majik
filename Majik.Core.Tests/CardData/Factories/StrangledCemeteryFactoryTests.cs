@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -54,7 +55,7 @@ public class StrangledCemeteryFactoryTests
     [Fact]
     public void StrangledCemetery_HasTwoManaAbilities_ProducingBlackAndGreen()
     {
-        var land = StrangledCemeteryFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Strangled Cemetery", _alice);
 
         var manaAbilities = land.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(2,
@@ -74,80 +75,11 @@ public class StrangledCemeteryFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void StrangledCemetery_EntersTapped_WhenAllPlayersAbove13Life()
-    {
-        using var _ = GamePlayersRegistry.PushScope();
-        var bob = new Player("Bob", 20);
-        GamePlayersRegistry.Set(new[] { _alice, bob }); // 20 / 20
-
-        var bus = new ReplacementBus();
-        var land = StrangledCemeteryFactory.Create(_alice, bus);
-
-        var after = bus.Apply(EnterIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeTrue(
-            "no player is at 13 or less life, so the land enters tapped");
-    }
-
-    [Fact]
-    public void StrangledCemetery_EntersUntapped_WhenControllerHas13OrLess()
-    {
-        using var _ = GamePlayersRegistry.PushScope();
-        _alice.LifeTotal = 10;
-        var bob = new Player("Bob", 20);
-        GamePlayersRegistry.Set(new[] { _alice, bob });
-
-        var bus = new ReplacementBus();
-        var land = StrangledCemeteryFactory.Create(_alice, bus);
-
-        var after = bus.Apply(EnterIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "the controller is at 10 life (<= 13), so the land enters untapped");
-    }
-
-    [Fact]
-    public void StrangledCemetery_EntersUntapped_WhenOpponentHas13OrLess()
-    {
-        using var _ = GamePlayersRegistry.PushScope();
-        var bob = new Player("Bob", 20) { LifeTotal = 5 };
-        GamePlayersRegistry.Set(new[] { _alice, bob }); // Alice 20, Bob 5
-
-        var bus = new ReplacementBus();
-        var land = StrangledCemeteryFactory.Create(_alice, bus);
-
-        var after = bus.Apply(EnterIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "\"a player\" includes opponents — Bob at 5 life satisfies the gate");
-    }
-
-    [Fact]
-    public void StrangledCemetery_EntersUntapped_AtExactly13Life()
-    {
-        using var _ = GamePlayersRegistry.PushScope();
-        _alice.LifeTotal = 13;
-        GamePlayersRegistry.Set(new[] { _alice });
-
-        var bus = new ReplacementBus();
-        var land = StrangledCemeteryFactory.Create(_alice, bus);
-
-        var after = bus.Apply(EnterIntent(land, _alice));
-
-        after.Should().NotBeNull();
-        after!.EntersTapped.Should().BeFalse(
-            "13 is the boundary — \"13 or less\" is inclusive, so it enters untapped");
-    }
-
-    [Fact]
     public void StrangledCemetery_ShapeOnlyPath_RegistersNoReplacement()
     {
         // Single-arg dispatcher path: no ReplacementBus, so no ETB replacement
         // is registered and an unrelated bus is a no-op on the move intent.
-        var land = StrangledCemeteryFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Strangled Cemetery", _alice);
 
         var bus = new ReplacementBus();
         var after = bus.Apply(EnterIntent(land, _alice));

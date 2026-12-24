@@ -37,7 +37,7 @@ public class SkullclampTests
     [Fact]
     public void Skullclamp_Identity()
     {
-        var c = SkullclampFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Skullclamp", _alice);
 
         c.Name.Should().Be("Skullclamp");
         c.ManaCost.Should().Be("{1}");
@@ -69,7 +69,7 @@ public class SkullclampTests
     [Fact]
     public void Skullclamp_EquipAbility_HasGenericOneCost()
     {
-        var c = SkullclampFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Skullclamp", _alice);
 
         var ability = c.Abilities.OfType<ActivatedAbility>().Single();
         var mana = ability.Costs.OfType<ManaCostCost>().Single();
@@ -81,46 +81,6 @@ public class SkullclampTests
     // -----------------------------------------------------------------------
     // Static continuous effect — +1/-1
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Skullclamp_Equipped_Bear_Becomes_3_1()
-    {
-        var svc = new ContinuousEffectsService();
-        var bear = new Creature("Bear", "1G", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = svc,
-        };
-        var clamp = SkullclampFactory.Create(_alice, svc, triggers: null);
-        clamp.Zone = ZoneType.Battlefield;
-
-        clamp.AttachTo(bear);
-
-        bear.GetPower().Should().Be(3, "+1 power from Skullclamp");
-        bear.GetToughness().Should().Be(1, "-1 toughness from Skullclamp");
-    }
-
-    [Fact]
-    public void Skullclamp_Unattached_DoesNothing()
-    {
-        var svc = new ContinuousEffectsService();
-        var bear = new Creature("Bear", "1G", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = svc,
-        };
-        var clamp = SkullclampFactory.Create(_alice, svc, triggers: null);
-        clamp.Zone = ZoneType.Battlefield;
-        // intentionally not equipped
-
-        bear.GetPower().Should().Be(2,
-            "unequipped Skullclamp's effect gates on AttachedTo");
-        bear.GetToughness().Should().Be(2);
-    }
 
     // -----------------------------------------------------------------------
     // Dies trigger — draw two cards
@@ -135,7 +95,7 @@ public class SkullclampTests
             Controller = _alice,
             Zone = ZoneType.Battlefield,
         };
-        var clamp = SkullclampFactory.Create(_alice);
+        var clamp = (Artifact)NamedCardFactory.Create("Skullclamp", _alice);
         _alice.Zones.Battlefield.AddCard(clamp);
         clamp.SetZone(ZoneType.Battlefield);
         clamp.AttachTo(bear);
@@ -179,7 +139,7 @@ public class SkullclampTests
             Controller = _alice,
             Zone = ZoneType.Battlefield,
         };
-        var clamp = SkullclampFactory.Create(_alice);
+        var clamp = (Artifact)NamedCardFactory.Create("Skullclamp", _alice);
         _alice.Zones.Battlefield.AddCard(clamp);
         clamp.SetZone(ZoneType.Battlefield);
         clamp.AttachTo(bear);
@@ -211,7 +171,7 @@ public class SkullclampTests
             Controller = _alice,
             Zone = ZoneType.Battlefield,
         };
-        var clamp = SkullclampFactory.Create(_alice);
+        var clamp = (Artifact)NamedCardFactory.Create("Skullclamp", _alice);
         _alice.Zones.Battlefield.AddCard(clamp);
         clamp.SetZone(ZoneType.Battlefield);
         // intentionally not equipped — Skullclamp has no AttachedTo

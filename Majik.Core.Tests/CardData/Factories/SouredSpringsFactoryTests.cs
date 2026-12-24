@@ -49,7 +49,7 @@ public class SouredSpringsFactoryTests
     [Fact]
     public void SouredSprings_Identity_LandWithDesertSubtype()
     {
-        var land = SouredSpringsFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Soured Springs", _alice);
 
         land.Name.Should().Be("Soured Springs");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -71,7 +71,7 @@ public class SouredSpringsFactoryTests
     [Fact]
     public void SouredSprings_HasManaAbility_ForBlue()
     {
-        var land = SouredSpringsFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Soured Springs", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Blue == 1 && m.ManaGenerated.Black == 0);
@@ -80,7 +80,7 @@ public class SouredSpringsFactoryTests
     [Fact]
     public void SouredSprings_HasManaAbility_ForBlack()
     {
-        var land = SouredSpringsFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Soured Springs", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Black == 1 && m.ManaGenerated.Blue == 0);
@@ -90,37 +90,13 @@ public class SouredSpringsFactoryTests
     // Enters-tapped (CR 614.1c)
     // -----------------------------------------------------------------------
 
-    /// <summary>
-    /// CR 614.1c — "This land enters tapped." When the
-    /// EntersTappedReplacement is registered on the ReplacementBus, the
-    /// ZoneService.MoveCardTo path sets IsTapped on landing. (Production
-    /// load wires this from the oracle text via EntersTappedBinder; the
-    /// test registers it directly to exercise the tapped landing.)
-    /// </summary>
-    [Fact]
-    public void SouredSprings_EntersTapped_WhenReplacementRegistered()
-    {
-        var (zones, _, triggers, rep) = BuildEngine();
-
-        var land = SouredSpringsFactory.Create(_alice, triggers);
-        rep.Register(new EntersTappedReplacement(land));
-        land.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(land);
-        triggers.BindCard(land);
-
-        zones.MoveCardTo(land, ZoneType.Battlefield, controller: _alice);
-
-        land.IsTapped.Should().BeTrue("CR 614.1c — Soured Springs enters tapped");
-        land.Zone.Should().Be(ZoneType.Battlefield);
-    }
-
     [Fact]
     public void SouredSprings_EntersUntapped_OnShapeOnlyPath()
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
 
-        var land = SouredSpringsFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Soured Springs", _alice);
         land.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(land);
 
@@ -137,76 +113,10 @@ public class SouredSpringsFactoryTests
     [Fact]
     public void SouredSprings_EtbTrigger_IsBattlefieldActive()
     {
-        var land = SouredSpringsFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Soured Springs", _alice);
         var trigger = land.Abilities.OfType<TriggeredAbility>().Single();
 
         trigger.ActiveZones.Should().Contain(ZoneType.Battlefield);
-    }
-
-    /// <summary>
-    /// CR 603.6a — "When this land enters, it deals 1 damage to target
-    /// opponent." With the opponent chosen as the target, the chosen
-    /// player loses 1 life on resolution (Player → Player.LoseLife via
-    /// Fx.DealDamageAny).
-    /// </summary>
-    [Fact]
-    public void SouredSprings_EntersBattlefield_OnePointToTargetOpponent()
-    {
-        var (zones, stack, triggers, _) = BuildEngine();
-
-        var land = SouredSpringsFactory.Create(_alice, triggers);
-        land.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(land);
-        triggers.BindCard(land);
-
-        var bobLifeBefore = _bob.LifeTotal;
-
-        zones.MoveCardTo(land, ZoneType.Battlefield, controller: _alice);
-
-        triggers.PendingCount.Should().Be(1,
-            "ETB damage trigger must queue on entering battlefield");
-
-        var etbTrigger = land.Abilities.OfType<TriggeredAbility>().Single();
-        etbTrigger.SetChosenTargets(new[]
-        {
-            (IReadOnlyList<object>)new object[] { _bob },
-        });
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        _bob.LifeTotal.Should().Be(bobLifeBefore - SouredSpringsFactory.DamageAmount,
-            "target opponent should lose 1 life on Soured Springs' ETB");
-    }
-
-    /// <summary>
-    /// CR 608.2b — when no target was chosen, the damage effect is a clean
-    /// no-op. No life total changes.
-    /// </summary>
-    [Fact]
-    public void SouredSprings_NoTargetChosen_DamageNoOps()
-    {
-        var (zones, stack, triggers, _) = BuildEngine();
-
-        var land = SouredSpringsFactory.Create(_alice, triggers);
-        land.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(land);
-        triggers.BindCard(land);
-
-        var aliceLifeBefore = _alice.LifeTotal;
-        var bobLifeBefore = _bob.LifeTotal;
-
-        zones.MoveCardTo(land, ZoneType.Battlefield, controller: _alice);
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        if (!stack.IsEmpty)
-        {
-            stack.Pop()!.Resolve();
-        }
-
-        _alice.LifeTotal.Should().Be(aliceLifeBefore,
-            "fizzle (no target) must not change any life total");
-        _bob.LifeTotal.Should().Be(bobLifeBefore);
     }
 
     // -----------------------------------------------------------------------

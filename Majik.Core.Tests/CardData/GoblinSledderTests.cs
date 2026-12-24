@@ -1,3 +1,4 @@
+using Majik.Core.Costs;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -37,7 +38,7 @@ public class GoblinSledderTests
     [Fact]
     public void GoblinSledder_IsRedGoblin_OneOne_ForR()
     {
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
 
         sledder.HasType(CardType.Creature).Should().BeTrue();
         sledder.Name.Should().Be("Goblin Sledder");
@@ -65,7 +66,7 @@ public class GoblinSledderTests
     [Fact]
     public void Ability_HasSacrificeAGoblinCost_AndOneTargetCreature()
     {
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
 
         var ability = sledder.Abilities.OfType<ActivatedAbility>().Single();
         ability.Costs.OfType<SacrificeAGoblinCost>().Should().HaveCount(1);
@@ -83,7 +84,7 @@ public class GoblinSledderTests
     [Fact]
     public void CanPay_False_WhenNoGoblinOnBattlefield()
     {
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         // Sledder NOT on battlefield → no Goblin available.
         var ability = sledder.Abilities.OfType<ActivatedAbility>().Single();
         var cost = ability.Costs.OfType<SacrificeAGoblinCost>().Single();
@@ -95,7 +96,7 @@ public class GoblinSledderTests
     public void CanPay_True_WhenSelfIsOnBattlefield_NoAnotherQualifier()
     {
         // Oracle has no "another" — Sledder itself satisfies the cost.
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 
@@ -108,7 +109,7 @@ public class GoblinSledderTests
     [Fact]
     public void Pay_PrefersAnotherGoblin_OverSelf()
     {
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 
@@ -133,7 +134,7 @@ public class GoblinSledderTests
     [Fact]
     public void Pay_FallsBackToSelf_WhenOnlyGoblinOnBattlefield()
     {
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 
@@ -163,7 +164,7 @@ public class GoblinSledderTests
             ActiveEffects = svc,
         };
 
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 
@@ -196,7 +197,7 @@ public class GoblinSledderTests
             ActiveEffects = svc,
         };
 
-        var sledder = GoblinSledderFactory.Create(_alice);
+        var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 

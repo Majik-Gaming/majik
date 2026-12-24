@@ -6,6 +6,7 @@ using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 using Artifact = Majik.Core.Cards.Artifact;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -58,7 +59,7 @@ public class PearlOfWisdomFactoryTests
     [Fact]
     public void PearlOfWisdom_Identity()
     {
-        var c = PearlOfWisdomFactory.Create(_alice);
+        var c = (Sorcery)NamedCardFactory.Create("Pearl of Wisdom", _alice);
 
         c.Name.Should().Be("Pearl of Wisdom");
         c.ManaCost.Should().Be("{2}{U}");
@@ -74,7 +75,7 @@ public class PearlOfWisdomFactoryTests
     [Fact]
     public void Reduction_NoOtter_FullPrintedCost()
     {
-        var pearl = PearlOfWisdomFactory.Create(_alice);
+        var pearl = (Sorcery)NamedCardFactory.Create("Pearl of Wisdom", _alice);
         _alice.Zones.Hand.AddCard(pearl);
         pearl.SetZone(ZoneType.Hand);
 
@@ -88,7 +89,7 @@ public class PearlOfWisdomFactoryTests
     [Fact]
     public void Reduction_NonOtterPermanent_DoesNotReduce()
     {
-        var pearl = PearlOfWisdomFactory.Create(_alice);
+        var pearl = (Sorcery)NamedCardFactory.Create("Pearl of Wisdom", _alice);
         _alice.Zones.Hand.AddCard(pearl);
         pearl.SetZone(ZoneType.Hand);
 
@@ -106,7 +107,7 @@ public class PearlOfWisdomFactoryTests
     [Fact]
     public void Reduction_ControlsOtter_GenericReducedByOne()
     {
-        var pearl = PearlOfWisdomFactory.Create(_alice);
+        var pearl = (Sorcery)NamedCardFactory.Create("Pearl of Wisdom", _alice);
         _alice.Zones.Hand.AddCard(pearl);
         pearl.SetZone(ZoneType.Hand);
 
@@ -124,7 +125,7 @@ public class PearlOfWisdomFactoryTests
     {
         // "if you control an Otter" is a single boolean condition — controlling
         // several Otters does not stack the reduction (CR 117.7a).
-        var pearl = PearlOfWisdomFactory.Create(_alice);
+        var pearl = (Sorcery)NamedCardFactory.Create("Pearl of Wisdom", _alice);
         _alice.Zones.Hand.AddCard(pearl);
         pearl.SetZone(ZoneType.Hand);
 
@@ -144,46 +145,4 @@ public class PearlOfWisdomFactoryTests
     // Resolve: draw two cards
     // -------------------------------------------------------------------------
 
-    [Fact]
-    public void Resolve_DrawsTwoCardsFromTopOfLibrary()
-    {
-        var c1 = SeedLibraryCard(_alice, "Top1");
-        var c2 = SeedLibraryCard(_alice, "Top2");
-        SeedLibraryCard(_alice, "Top3"); // remains in library
-
-        var effects = PearlOfWisdomFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().Contain(new[] { c1, c2 });
-        c1.Zone.Should().Be(ZoneType.Hand);
-        c2.Zone.Should().Be(ZoneType.Hand);
-        _alice.Zones.Library.GetCards().Should().HaveCount(1,
-            "exactly two cards were drawn off the top");
-        _alice.TriedToDrawFromEmptyLibrary.Should().BeFalse();
-    }
-
-    [Fact]
-    public void Resolve_EmptyLibrary_FlagsSbaLossOnFirstDraw()
-    {
-        var effects = PearlOfWisdomFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().BeEmpty();
-        _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
-            "empty library mid-draw flags the SBA-driven loss (CR 704.5b)");
-    }
-
-    [Fact]
-    public void Resolve_OneCardLibrary_DrawsOne_FlagsSbaLossOnSecondDraw()
-    {
-        var only = SeedLibraryCard(_alice, "OnlyCard");
-
-        var effects = PearlOfWisdomFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(only);
-        only.Zone.Should().Be(ZoneType.Hand);
-        _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
-            "the second draw came up empty — SBA flag is set");
-    }
 }

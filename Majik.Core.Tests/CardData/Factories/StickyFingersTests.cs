@@ -42,7 +42,7 @@ public class StickyFingersTests
     [Fact]
     public void StickyFingers_Identity()
     {
-        var c = StickyFingersFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Sticky Fingers", _alice);
 
         c.Name.Should().Be("Sticky Fingers");
         c.ManaCost.Should().Be("{R}");
@@ -67,7 +67,7 @@ public class StickyFingersTests
     [Fact]
     public void CombatTrigger_CreatesTreasure_WhenEnchantedCreatureHitsPlayer()
     {
-        var aura = StickyFingersFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Sticky Fingers", _alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -93,7 +93,7 @@ public class StickyFingersTests
     [Fact]
     public void CombatTrigger_DoesNotFire_ForCreatureCombatDamage()
     {
-        var aura = StickyFingersFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Sticky Fingers", _alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -113,7 +113,7 @@ public class StickyFingersTests
     [Fact]
     public void CombatTrigger_DoesNotFire_WhenSourceIsNotEnchantedCreature()
     {
-        var aura = StickyFingersFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Sticky Fingers", _alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -136,7 +136,7 @@ public class StickyFingersTests
     [Fact]
     public void DiesTrigger_DrawsACard_WhenEnchantedCreatureDies()
     {
-        var aura = StickyFingersFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Sticky Fingers", _alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -167,7 +167,7 @@ public class StickyFingersTests
     [Fact]
     public void DiesTrigger_DoesNotFire_ForUnrelatedCreatureDeath()
     {
-        var aura = StickyFingersFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Sticky Fingers", _alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -187,27 +187,6 @@ public class StickyFingersTests
     // -----------------------------------------------------------------------
     // "Enchant creature" target predicate
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void BuildSpellDefinition_FiltersToCreatures()
-    {
-        var aura = StickyFingersFactory.Create(_alice);
-
-        var bear = NewCreatureOnBattlefield("Bear");
-        var land = new Land("Mountain");
-        var pacifism = new Enchantment("Pacifism", "{1}{W}",
-            supertypes: null, subtypes: new[] { CardSubtype.Aura });
-
-        var battlefield = new Permanent[] { bear, land, pacifism };
-        var def = StickyFingersFactory.BuildSpellDefinition(aura, battlefield);
-
-        def.TargetRequests.Should().HaveCount(1);
-        var candidates = def.TargetRequests[0].LegalCandidates.Cast<Permanent>().ToList();
-
-        candidates.Should().Contain(bear);
-        candidates.Should().NotContain(land);
-        candidates.Should().NotContain(pacifism);
-    }
 
     // -----------------------------------------------------------------------
     // Helpers

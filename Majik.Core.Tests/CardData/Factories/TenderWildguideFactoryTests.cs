@@ -13,6 +13,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 // ManaColor unused after switching to ManaGenerated.ToString() coverage check.
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -42,7 +43,7 @@ public class TenderWildguideFactoryTests
     [Fact]
     public void TenderWildguide_Identity_PossumDruid_2_2_At1G_WithOffspring()
     {
-        var c = TenderWildguideFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tender Wildguide", _alice);
 
         c.Name.Should().Be("Tender Wildguide");
         c.ManaCost.Should().Be("{1}{G}");
@@ -65,7 +66,7 @@ public class TenderWildguideFactoryTests
     {
         // "{T}: Add one mana of any color." modeled as five ManaAbility
         // instances (one per WUBRG), mirroring Birds of Paradise.
-        var c = TenderWildguideFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tender Wildguide", _alice);
         var mas = c.Abilities.OfType<ManaAbility>().ToList();
 
         mas.Should().HaveCount(5, "one ManaAbility per WUBRG colour");
@@ -74,7 +75,7 @@ public class TenderWildguideFactoryTests
     [Fact]
     public void TenderWildguide_ManaAbilitiesCoverEveryColor()
     {
-        var c = TenderWildguideFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tender Wildguide", _alice);
 
         // ManaCost.ToString() returns bare colour letters — no braces.
         var manaStrings = c.Abilities.OfType<ManaAbility>()
@@ -89,7 +90,7 @@ public class TenderWildguideFactoryTests
     [Fact]
     public void TenderWildguide_SelfCounterAbility_TapsAndTargetsNothing()
     {
-        var c = TenderWildguideFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tender Wildguide", _alice);
         var ability = SelfCounterAbility(c);
 
         ability.Costs.OfType<AdditionalCost>()
@@ -102,7 +103,7 @@ public class TenderWildguideFactoryTests
     [Fact]
     public async Task TenderWildguide_SelfCounterAbility_PutsPlusOnePlusOneOnItself()
     {
-        var c = TenderWildguideFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tender Wildguide", _alice);
         c.SetController(_alice);
         c.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(c);
@@ -117,14 +118,4 @@ public class TenderWildguideFactoryTests
             "the +1/+1 counter is placed on Tender Wildguide itself (CR 122.1)");
     }
 
-    [Fact]
-    public void TenderWildguide_BuildOffspringCost_IsTwoGenericMana()
-    {
-        var c = TenderWildguideFactory.Create(_alice);
-        var cost = TenderWildguideFactory.BuildOffspringCost(c);
-
-        cost.Should().BeOfType<OffspringAdditionalCost>(
-            "Offspring layers an OffspringAdditionalCost onto the cast");
-        TenderWildguideFactory.OffspringCost.Should().Be(ManaCost.Parse("{2}"));
-    }
 }

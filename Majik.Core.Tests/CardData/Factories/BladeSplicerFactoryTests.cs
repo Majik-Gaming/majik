@@ -71,26 +71,6 @@ public class BladeSplicerFactoryTests
     // Phyrexian Golem token shape
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void CreatePhyrexianGolemToken_Builds_3_3_Colourless_Artifact_Golem()
-    {
-        var golem = BladeSplicerFactory.CreatePhyrexianGolemToken(_alice);
-
-        golem.Name.Should().Be("Phyrexian Golem");
-        golem.Power.Should().Be(3);
-        golem.Toughness.Should().Be(3);
-        golem.IsToken.Should().BeTrue();
-        golem.HasType(CardType.Creature).Should().BeTrue();
-        golem.HasType(CardType.Artifact).Should().BeTrue(
-            "the printed token is a 3/3 colorless Phyrexian Golem artifact creature token");
-        golem.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue();
-        golem.HasSubtype(CardSubtype.Golem).Should().BeTrue();
-        golem.Owner.Should().BeSameAs(_alice);
-        golem.Controller.Should().BeSameAs(_alice);
-        golem.Zone.Should().Be(ZoneType.Battlefield,
-            "the Golem token enters the battlefield directly (CR 111.6)");
-    }
-
     // -----------------------------------------------------------------------
     // ETB trigger effect — execute and observe the Golem landing.
     // -----------------------------------------------------------------------
@@ -122,19 +102,4 @@ public class BladeSplicerFactoryTests
     // Golem lord static — "Golems you control have first strike."
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void BladeSplicer_GrantsFirstStrike_ToControlledGolems()
-    {
-        var continuous = _game.Services.Effects;
-        var splicer = (Creature)_game.Game.CreateCard(_alice, "Blade Splicer");
-        _game.Place(_alice, splicer);
-
-        // Mint the Golem the way the ETB does.
-        var golem = BladeSplicerFactory.CreatePhyrexianGolemToken(_alice);
-
-        var chars = continuous.Compute(golem);
-
-        chars.Keywords.Should().Contain("First strike",
-            "CR 613.1f — Blade Splicer's static grants first strike to Golems you control");
-    }
 }

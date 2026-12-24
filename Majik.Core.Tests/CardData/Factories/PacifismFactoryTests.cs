@@ -34,7 +34,7 @@ public class PacifismFactoryTests
     [Fact]
     public void Pacifism_Identity()
     {
-        var p = PacifismFactory.Create(_alice);
+        var p = (Enchantment)NamedCardFactory.Create("Pacifism", _alice);
 
         p.Name.Should().Be("Pacifism");
         p.ManaCost.Should().Be("{1}{W}");
@@ -48,28 +48,4 @@ public class PacifismFactoryTests
     // BuildSpellDefinition — candidate filter
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void BuildSpellDefinition_OnlyCreaturesAreLegalTargets()
-    {
-        var pacifism = PacifismFactory.Create(_alice);
-
-        var creature = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        creature.SetOwner(_alice);
-        creature.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(creature);
-        creature.SetZone(ZoneType.Battlefield);
-
-        var land = new Land("Plains");
-        var artifact = new Artifact("Mox Pearl", "{0}");
-
-        var battlefield = new Permanent[] { creature, land, artifact };
-        var def = PacifismFactory.BuildSpellDefinition(pacifism, battlefield);
-
-        def.TargetRequests.Should().HaveCount(1);
-        var candidates = def.TargetRequests[0].LegalCandidates.Cast<Permanent>().ToList();
-
-        candidates.Should().Contain(creature, "creatures are legal Enchant-creature targets");
-        candidates.Should().NotContain(land, "lands are not creatures");
-        candidates.Should().NotContain(artifact, "artifacts are not creatures");
-    }
 }

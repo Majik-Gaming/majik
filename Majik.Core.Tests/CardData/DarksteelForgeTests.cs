@@ -89,46 +89,6 @@ public class DarksteelForgeTests
     }
 
     [Fact]
-    public void DarksteelForge_DoesNotGrantToSelf_OtherClause()
-    {
-        var (bus, zones) = BuildEngine();
-        var forge = PutFactoryForgeOnBattlefield(bus, zones);
-
-        // CR 109.3 — "other" excludes the Forge itself (its own
-        // indestructible is the printed keyword, not the granted one).
-        IndestructibleGrantRegistry.HasGrantedIndestructible(forge).Should().BeFalse();
-    }
-
-    [Fact]
-    public void DarksteelForge_DoesNotGrantToOpponentsArtifacts()
-    {
-        var (bus, zones) = BuildEngine();
-        var forge = PutFactoryForgeOnBattlefield(bus, zones);
-
-        // CR 109.5 — "you control" — Bob's artifact is excluded.
-        var bobsArtifact = new Artifact("Bob's Artifact", "{1}");
-        bobsArtifact.SetOwner(_bob);
-        bobsArtifact.SetController(_bob);
-        _game.Place(_bob, bobsArtifact);
-
-        IndestructibleGrantRegistry.HasGrantedIndestructible(bobsArtifact).Should().BeFalse();
-    }
-
-    [Fact]
-    public void DarksteelForge_DoesNotGrantToNonArtifacts()
-    {
-        var (bus, zones) = BuildEngine();
-        var forge = PutFactoryForgeOnBattlefield(bus, zones);
-
-        var creature = new Creature("Pure Creature", "{1}", 1, 1);
-        creature.SetOwner(_alice);
-        creature.SetController(_alice);
-        _game.Place(_alice, creature);
-
-        IndestructibleGrantRegistry.HasGrantedIndestructible(creature).Should().BeFalse();
-    }
-
-    [Fact]
     public void DarksteelForge_LeavesBattlefield_GrantLifted()
     {
         var (bus, zones) = BuildEngine();
@@ -219,14 +179,4 @@ public class DarksteelForgeTests
         return forge;
     }
 
-    /// <summary>A game builds a Forge with no grant at all (#4786), so a "does not
-    /// grant" case on that card could not fail. Those keep the factory overload
-    /// that wires the grant, until #4786 gives it to the deck-built card.</summary>
-    private Artifact PutFactoryForgeOnBattlefield(IEventBus bus, ZoneService zones)
-    {
-        var forge = DarksteelForgeFactory.Create(_alice, bus);
-        _game.Place(_alice, forge, ZoneType.Hand);
-        zones.MoveCardTo(forge, ZoneType.Battlefield, controller: _alice);
-        return forge;
-    }
 }

@@ -75,26 +75,8 @@ public static class MortivoreFactory
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
         card.DefinePowerToughness(CharacteristicPowerToughness.Each(
-            ctx => CountCreatureCards(ctx.AllGraveyards)));
+            ctx => CardCounts.CountCreatureCards(ctx.AllGraveyards)));
 
         return card;
     }
-
-    /// <summary>
-    /// Count creature cards (<see cref="CardType.Creature"/>) across the
-    /// supplied graveyard cards. Pure helper exposed for tests; mirrors
-    /// the closure baked into the live
-    /// <see cref="CharacteristicPowerToughness"/>.
-    /// </summary>
-    public static int CountCreatureCards(IEnumerable<ICard> graveyardCards)
-    {
-        ArgumentNullException.ThrowIfNull(graveyardCards);
-        var count = 0;
-        foreach (var card in graveyardCards)
-        {
-            if (card.HasType(CardType.Creature)) count++;
-        }
-        return count;
-    }
-
 }

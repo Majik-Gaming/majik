@@ -111,7 +111,7 @@ public static class NecrogoyfFactory
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
         card.DefinePowerToughness(new CharacteristicPowerToughness(
-            Power: ctx => MortivoreFactory.CountCreatureCards(ctx.AllGraveyards)));
+            Power: ctx => CardCounts.CountCreatureCards(ctx.AllGraveyards)));
 
         return card;
     }

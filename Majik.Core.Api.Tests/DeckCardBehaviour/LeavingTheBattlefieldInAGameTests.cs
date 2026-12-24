@@ -23,9 +23,7 @@ public class LeavingTheBattlefieldInAGameTests
     /// <summary>Skullclamp is not in the Modern card data, so it is built here.</summary>
     private static Permanent PlaceSkullclamp(LiveTable t)
     {
-        var clamp = SkullclampFactory.Create(t.Alice, t.Facade.ContinuousEffects, t.Facade.Triggers);
-        t.PlaceBuilt(t.Alice, clamp);
-        return clamp;
+        return (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Skullclamp");
     }
 
     private static ActivateAbilityCommand Equip(Permanent equipment) =>
@@ -37,7 +35,7 @@ public class LeavingTheBattlefieldInAGameTests
         var t = LiveTable.Create(
             new Seat(
                 Hand: ["Shock", "Unsummon"],
-                Battlefield: ["Centaur Courser", "Mountain", "Island", "Forest", "Forest", "Forest"]),
+                Battlefield: ["Skullclamp", "Centaur Courser", "Mountain", "Island", "Forest", "Forest", "Forest"]),
             new Seat());
         var courser = OnBattlefield(t, t.Alice, "Centaur Courser");
         var shock = t.In(t.Alice, ZoneType.Hand, "Shock");
@@ -63,7 +61,7 @@ public class LeavingTheBattlefieldInAGameTests
     public async Task EquippedCreatureDies_SkullclampDraws_AndStaysUnattached()
     {
         var t = LiveTable.Create(
-            new Seat(Battlefield: ["Llanowar Elves", "Wastes"]),
+            new Seat(Battlefield: ["Skullclamp", "Llanowar Elves", "Wastes"]),
             new Seat());
         var clamp = PlaceSkullclamp(t);
         var elves = OnBattlefield(t, t.Alice, "Llanowar Elves");
