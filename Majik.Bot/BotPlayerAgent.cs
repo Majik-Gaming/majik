@@ -174,74 +174,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         }, ct);
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
-        => WrapAsync(() => ctx.SuggestedActivationX ?? PickXForSource(ctx, source), ct);
-
-    /// <summary>
-    /// GAP 2 — X policy. SPELLS keep the legacy <see cref="IBotStrategy.PickX"/>
-    /// posture (land count) UNCHANGED, so existing decks' flip / masking
-    /// decisions don't move. A variable-X ACTIVATED ABILITY (its source is a
-    /// permanent we control on the battlefield) instead gets a sensible non-zero
-    /// default that is always LEGAL — clamped to the mana actually available
-    /// (floating pool + untapped sources, minus the cost's fixed pips) so the
-    /// expanded {X} payment can't fail. Simple, not optimal:
-    /// <list type="bullet">
-    ///   <item>Tameshi, Reality Architect — X = mana value of the best
-    ///   artifact/enchantment card in our graveyard, clamped to affordable.</item>
-    ///   <item>Steel Hellkite / Lair of the Hydra / any other {X} ability —
-    ///   X = the affordable amount (a non-zero useful size / sweep mv).</item>
-    /// </list>
-    /// </summary>
-    private int PickXForSource(GameContext ctx, ICard source)
-    {
-        // Only battlefield permanents WE control are activated-ability X sources;
-        // spells (in hand / on the stack) keep the legacy policy untouched so the
-        // bot's existing spell-X decisions (and the flip / masking surface that
-        // depends on them) are unchanged.
-        if (source is not Majik.Core.Cards.Permanent perm
-            || perm.Zone != Majik.Core.Zones.ZoneType.Battlefield
-            || !ReferenceEquals(perm.Controller, _self))
-        {
-            // #3673 / #3961 — the bot's one X rule for a spell (XCastRule):
-            // the largest X whose total cost it can pay (CR 107.3a, 601.2f-h),
-            // 0 for a spell whose X does nothing, and the locking X for
-            // Chalice of the Void. The cast offers and their scores use the
-            // same rule, so a cast the bot chose is never one at a useless X.
-            return Majik.Bot.Search.XCastRule.ChooseX(ctx, _self, source);
-        }
-
-        // Affordable X = total available mana minus the {X} ability's fixed
-        // (non-X) pips. The variable-X ability is the one whose ManaCostCost has
-        // HasX; fall back to PickX when none is found (defensive).
-        var xAbility = perm.Abilities
-            .OfType<Majik.Core.Abilities.ActivatedAbility>()
-            .FirstOrDefault(a => a.Costs
-                .OfType<Majik.Core.Costs.ManaCostCost>()
-                .Any(m => m.Cost.HasX));
-        if (xAbility is null) return _strategy.PickX(ctx, _self);
-
-        var fixedPips = xAbility.Costs
-            .OfType<Majik.Core.Costs.ManaCostCost>()
-            .Where(m => m.Cost.HasX)
-            .Sum(m => m.Cost.CheapestTotal); // {X} contributes 0; the least mana the rest needs ({2/W} as one).
-        var available = Majik.Bot.Search.LegalActionEnumerator.UntappedManaSources(_self);
-        var affordableX = Math.Max(0, available - fixedPips);
-
-        // Tameshi — aim X at the best reanimation target's mana value.
-        if (string.Equals(source.Name, "Tameshi, Reality Architect", StringComparison.Ordinal))
-        {
-            var bestTargetMv = _self.Zones.Graveyard.GetCards()
-                .Where(c => c.HasType(Majik.Core.Cards.Types.CardType.Artifact)
-                            || c.HasType(Majik.Core.Cards.Types.CardType.Enchantment))
-                .Select(c => Majik.Core.ValueObjects.ManaCost.Parse(c.ManaCost).TotalValue)
-                .DefaultIfEmpty(0)
-                .Max();
-            return Math.Min(affordableX, bestTargetMv);
-        }
-
-        // Steel Hellkite / Lair of the Hydra / generic {X} ability — spend the
-        // affordable amount (a non-zero sweep mv / creature size).
-        return affordableX;
-    }
+        // The bot's one X rule, for a spell and for an activation (XCastRule).
+        => WrapAsync(() => Majik.Bot.Search.XCastRule.ChooseXFor(ctx, _self, source,
+            () => ctx.SuggestedActivationX ?? _strategy.PickX(ctx, _self)), ct);
 
     public Task<int> ChooseModeAsync(
         GameContext ctx,

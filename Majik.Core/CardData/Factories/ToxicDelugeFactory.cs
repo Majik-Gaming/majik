@@ -1,3 +1,5 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Costs;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -62,7 +64,14 @@ public static class ToxicDelugeFactory
         new(Array.Empty<string>(), HasVariableX: true, Array.Empty<Majik.Core.Players.Agents.TargetRequest>(),
             p => BuildResolveEffect(p.AllPlayers ?? new[] { ctx.Caster }, p.X ?? 0),
             AdditionalCosts: new IAdditionalCost[] { new PayXLifeAdditionalCost() })
-        { XInManaCost = false };
+        {
+            XInManaCost = false,
+            // What the bot reads to choose X: resolution never reads it.
+            Effect = new EffectDef.ModifyPt(
+                new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature))),
+                new QuantityDef.Negated(QuantityDef.AnnouncedX), new QuantityDef.Negated(QuantityDef.AnnouncedX),
+                Majik.Core.Layers.DurationDef.UntilEndOfTurn),
+        };
 
     public static Sorcery Create(Player owner)
     {

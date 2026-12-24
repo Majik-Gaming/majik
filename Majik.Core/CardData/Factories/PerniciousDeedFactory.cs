@@ -1,3 +1,5 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -127,7 +129,14 @@ public static class PerniciousDeedFactory
                 new ManaCostCost("{X}"),
                 AdditionalCost.Sacrifice(card),
             },
-            effects: new IEffect[] { sweepEffect });
+            effects: new IEffect[] { sweepEffect })
+        {
+            // What the bot reads to choose X: resolution never reads it.
+            EffectData = new EffectDef.Destroy(new Affected.Each(Selector.Permanents(
+                    ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)
+                    | ObjectFilter.Is(CardType.Enchantment)))
+            { ManaValue = new ManaValueBound(QuantityDef.AnnouncedX, AtLeast: false) }),
+        };
 
         card.AddAbility(ability);
 
