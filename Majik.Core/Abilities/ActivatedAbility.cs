@@ -315,10 +315,6 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// </summary>
     public Majik.Core.Layers.AbilityDef? Definition { get; init; }
 
-    /// <summary>What an ability built without <see cref="Definition"/> does, as data the bot reads to choose its X
-    /// (the analogue of <see cref="Majik.Core.Game.SpellDefinition.Effect"/>); resolution never reads it.</summary>
-    public Majik.Core.Definitions.EffectDef? EffectData { get; internal init; }
-
     /// <summary>CR 602.5b — "Activate only once each turn": once for each
     /// object that has the ability (CR 400.7). The one mechanism for that
     /// rider: card code keeps no per-turn lock of its own (guard:
@@ -567,7 +563,6 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             AttachesSourceToTarget = AttachesSourceToTarget,
             RaisedLoyaltyAsCost = RaisedLoyaltyAsCost,
             Definition = Definition,
-            EffectData = EffectData,
         };
 
     /// <summary>CR 707.10 — a copy has the original activation's choices and effects.</summary>

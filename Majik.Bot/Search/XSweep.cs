@@ -16,8 +16,9 @@ namespace Majik.Bot.Search;
 /// Each X the bot could pay is judged by what it takes: what the opponents lose, less what the bot gives up, each
 /// permanent worth its size and what it does (<see cref="PermanentWorth.Points"/>). The X is the smallest
 /// with the best result; when none is better than nothing there is no X, and the card stays in hand. Damage to
-/// each player counts only where it ends a game: the smallest X that kills an opponent, and never one that
-/// kills the bot without winning.
+/// each player counts only where it kills: an X that kills every opponent is best, the smallest such; none that
+/// kills the bot too, which at best draws (CR 104.4a). Nor one whose life, dealt or paid, leaves the bot to die to
+/// the creatures the opponents would still have, when it was safe from them before.
 /// </summary>
 internal static class XSweep
 {
@@ -27,10 +28,11 @@ internal static class XSweep
     /// <summary>The X to announce; null when no X the bot can pay is worth the card.</summary>
     /// <param name="largest">The largest X it can pay, asked only when some X would be worth it.</param>
     /// <param name="source">A permanent the activation gives up as a cost, or null.</param>
+    /// <param name="paysLife">Whether X is also life the bot pays.</param>
     public static int? Choose(GameContext ctx, Player self, XGroup group, Func<int> largest,
-        Func<int, bool> allowed, Permanent? source = null)
+        Func<int, bool> allowed, Permanent? source = null, bool paysLife = false)
     {
-        var board = new Board(ctx, self, group, source);
+        var board = new Board(ctx, self, group, source, paysLife);
         // Past the last X that takes one more thing, a larger X changes nothing.
         var last = board.LastThatMatters;
         var any = false;
@@ -46,36 +48,44 @@ internal static class XSweep
     }
 
     /// <summary>What announcing <paramref name="x"/> gains; null when it loses the bot the game.</summary>
-    public static double? Worth(GameContext ctx, Player self, XGroup group, int x, Permanent? source = null) =>
-        new Board(ctx, self, group, source).Worth(x);
+    public static double? Worth(GameContext ctx, Player self, XGroup group, int x, bool paysLife = false) =>
+        new Board(ctx, self, group, null, paysLife).Worth(x);
 
     /// <summary>The group as it stands: from which X each permanent is taken, and what losing it is worth.</summary>
     private sealed class Board
     {
         private readonly List<(int From, double Worth)> _taken = new();
-        private readonly List<int> _opposingLife = new();
+        // Each opponent's creatures: what each deals in combat, and from which X it is gone.
+        private readonly List<(int Life, List<(int? From, int Power)> Attackers)> _opponents = new();
         private readonly int _ownLife;
-        private readonly DamagedPlayers _players;
+        private readonly bool _costsLife;
+        private readonly bool _safeNow;
+        private readonly bool _hitsOpponents;
         private readonly double _source;
 
-        public Board(GameContext ctx, Player self, XGroup group, Permanent? source)
+        public Board(GameContext ctx, Player self, XGroup group, Permanent? source, bool paysLife)
         {
-            _players = group.Players;
             _ownLife = self.LifeTotal;
+            _costsLife = paysLife || group.Players is DamagedPlayers.Each or DamagedPlayers.You;
+            _hitsOpponents = group.Players is DamagedPlayers.Each or DamagedPlayers.Opponents;
             _source = source is null ? 0 : PermanentWorth.Points(source);
             foreach (var player in ctx.AllPlayers)
             {
-                if (!ReferenceEquals(player, self) && !player.HasLost) _opposingLife.Add(player.LifeTotal);
+                var attackers = new List<(int? From, int Power)>();
+                if (!ReferenceEquals(player, self) && !player.HasLost) _opponents.Add((player.LifeTotal, attackers));
                 foreach (var card in player.Zones.Battlefield.GetCards())
                 {
-                    if (card is not Permanent permanent || !group.Each.Includes(permanent, self)
-                        || From(group.Takes, permanent) is not { } from) continue;
+                    if (card is not Permanent permanent) continue;
+                    var gone = group.Each.Includes(permanent, self) ? From(group.Takes, permanent) : null;
+                    if (_costsLife && permanent.IsEffectivelyCreature()) attackers.Add((gone, permanent.CombatDamagePower()));
+                    if (gone is not { } from) continue;
                     // The source goes as a cost, taken or not: counted once.
                     if (ReferenceEquals(permanent, source)) continue;
                     var points = PermanentWorth.Points(permanent);
                     _taken.Add((from, ReferenceEquals(permanent.Controller, self) ? -points : points));
                 }
             }
+            _safeNow = _ownLife > _opponents.Sum(o => o.Attackers.Sum(a => a.Power));
         }
 
         public int LastThatMatters
@@ -84,8 +94,8 @@ internal static class XSweep
             {
                 var last = 0;
                 foreach (var (from, _) in _taken) last = Math.Max(last, from);
-                if (_players != DamagedPlayers.None)
-                    foreach (var life in _opposingLife) last = Math.Max(last, life);
+                if (_hitsOpponents)
+                    foreach (var (life, _) in _opponents) last = Math.Max(last, life);
                 return last;
             }
         }
@@ -95,11 +105,23 @@ internal static class XSweep
             var worth = -_source;
             foreach (var (from, value) in _taken)
                 if (x >= from) worth += value;
-            if (_players == DamagedPlayers.None) return worth;
+            var left = _ownLife - (_costsLife ? x : 0);
+            if (left <= 0) return null;
             var killed = 0;
-            foreach (var life in _opposingLife)
-                if (x >= life) killed++;
-            if (_players == DamagedPlayers.Each && x >= _ownLife && killed < _opposingLife.Count) return null;
+            var facing = 0;
+            foreach (var (life, attackers) in _opponents)
+            {
+                if (_hitsOpponents && x >= life)
+                {
+                    killed++;
+                    continue;
+                }
+                foreach (var (from, power) in attackers)
+                    if (from is not { } gone || x < gone) facing += power;
+            }
+            // Every opponent dead is the game: nothing on the board adds to it.
+            if (killed == _opponents.Count) return killed * Kill;
+            if (_costsLife && x > 0 && _safeNow && left <= facing) return null;
             return worth + killed * Kill;
         }
 
@@ -110,10 +132,12 @@ internal static class XSweep
                 permanent.GetEffectiveManaValue(),
             XGroupTakes.ReturnByManaValue => permanent.GetEffectiveManaValue(),
             // CR 120.8 — X = 0 deals no damage.
-            XGroupTakes.Damage when permanent is Creature damaged => CombatAbilities.HasIndestructible(permanent)
-                ? null : Math.Max(1, damaged.Toughness - damaged.Damage),
+            XGroupTakes.Damage when permanent.IsEffectivelyCreature() => CombatAbilities.HasIndestructible(permanent)
+                ? null : Math.Max(1, permanent.GetEffectiveToughness() - permanent.MarkedDamage),
             XGroupTakes.Damage => permanent.GetEffectiveLoyalty() is { } loyalty ? Math.Max(1, loyalty) : null,
-            XGroupTakes.Shrink when permanent is Creature shrunk => Math.Max(0, shrunk.Toughness),
+            // CR 704.5f, 704.5g — toughness 0, or damage already dealt that is now lethal.
+            XGroupTakes.Shrink when permanent.IsEffectivelyCreature() => Math.Max(0, permanent.GetEffectiveToughness()
+                - (CombatAbilities.HasIndestructible(permanent) ? 0 : permanent.MarkedDamage)),
             _ => null,
         };
     }

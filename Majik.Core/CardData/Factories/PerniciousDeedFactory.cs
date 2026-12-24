@@ -1,15 +1,8 @@
-using Majik.Core.Definitions;
-using Majik.Core.Targeting;
-using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
-using Majik.Core.Effects;
-using Majik.Core.Events;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
-using Majik.Core.Primitives;
-using Majik.Core.Zones;
-using Majik.Core.Services;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -21,125 +14,34 @@ namespace Majik.Core.CardData.Factories;
 ///   "{X}, Sacrifice Pernicious Deed: Destroy each artifact, creature,
 ///    and enchantment with mana value X or less."
 ///
-/// ## Implemented (v1)
-/// - Enchantment {1}{B}{G} with owner/controller wired.
-/// - <b>Activated ability (CR 602.1)</b>: {X}, Sacrifice this:
-///   destroy each artifact, creature, and enchantment with mana value
-///   X or less across every player's battlefield. Mirrors Engineered
-///   Explosives' shape:
-///   <list type="bullet">
-///     <item>Mana cost: <see cref="ManaCostCost"/>{X} declared on the
-///       activation. The threshold is the announced X.</item>
-///     <item>Sacrifice cost: <see cref="AdditionalCost.Sacrifice(Permanent)"/>.
-///       Payment is a no-op stub at the engine level — the effect
-///       closure performs the zone move so visible state matches CR
-///       701.16 (same trick used by Engineered Explosives and Mishra's
-///       Bauble).</item>
-///     <item>Effect: iterate every battlefield (resolver-supplied;
-///       falls back to controller-only when no resolver), destroy each
-///       artifact, creature, or enchantment whose mana value is
-///       <c>≤ X</c>. Lands are excluded by the type predicate; other
-///       permanent types (Planeswalker, Battle) are likewise excluded
-///       — only the three printed types are swept.</item>
-///   </list>
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Sacrifice payment side effects</b>: same stub status as
-///   Engineered Explosives — the effect closure performs the zone
-///   move so behavior is observable. Once <see cref="AdditionalCost.Pay"/>
-///   actually performs the sacrifice the explicit move-to-graveyard
-///   can be removed.
-/// - <b>"Can't be regenerated" rider</b>: implicit at v1 since the
-///   engine has no regenerate prompt.
+/// The activated ability is one <see cref="ActivatedAbilityDef"/> record: its
+/// costs are paid as it is activated (CR 602.2b, 701.21a), its effect resolves
+/// with the announced X (CR 107.3), and the bot reads the same record to
+/// choose X.
 /// </summary>
 [CardName("Pernicious Deed")]
 public static class PerniciousDeedFactory
 {
-    /// <summary>
-    /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
-    /// build dispatches to (the source generator recognises
-    /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
-    /// overload — Festival-Crasher pattern). Threads <c>effects.EventBus</c>
-    /// into the self-sacrifice cost so paying it publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// cost-payer — the seam aristocrat payoffs read.
-    /// </summary>
-    public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner);
+    private const string Line =
+        "{X}, Sacrifice this enchantment: Destroy each artifact, creature, and enchantment with mana value X or less.";
 
-    /// <summary>
-    /// Canonical builder.
-    /// </summary>
-    public static Enchantment Create(
-        Player owner)
+    private static readonly ActivatedAbilityDef Sweep = new(
+        Seq.Of<CostDef>(new CostDef.Mana("{X}"), CostDef.SacrificeSelf.ThisEnchantment),
+        default,
+        new EffectDef.Destroy(new Affected.Each(Selector.Permanents(
+                ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)
+                | ObjectFilter.Is(CardType.Enchantment)), distributive: true)
+            { ManaValue = new ManaValueBound(QuantityDef.AnnouncedX, AtLeast: false) }),
+        TimingDef.AnyTime);
+
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         var card = new Enchantment("Pernicious Deed", "{1}{B}{G}");
-        Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
-
-        // ----------------------------------------------------------------
-        // Activated ability (CR 602.1): {X}, Sacrifice this: destroy
-        // each artifact, creature, and enchantment with mv ≤ X.
-        // CR 107.3 — the mana cost and destruction threshold use the announced X.
-        // - Sacrifice cost: AdditionalCost.Sacrifice(card). Payment is a
-        //   no-op stub at the engine level (see Engineered Explosives /
-        //   Mishra's Bauble); the effect closure performs the zone move
-        //   so visible state matches CR 701.16.
-        // - Effect: iterate every battlefield (read from the live resolution
-        //   context — ctx.Game.AllPlayers — at resolution; falls back to
-        //   controller-only when no live game). For each card on
-        //   the battlefield: if it is an Artifact, Creature, or
-        //   Enchantment, and its mana value is ≤ X, destroy it
-        //   (move to its owner's graveyard). Lands and Planeswalkers
-        //   are excluded by the type predicate.
-        // ----------------------------------------------------------------
-        var sweepEffect = new Effect(
-            "Pernicious Deed: destroy each artifact, creature, and enchantment with mv ≤ X",
-            async ctx =>
-            {
-                var x = ctx.ChosenX ?? 0;
-
-                // The sacrifice is a cost (CR 602.2b): in a game the source is gone by now.
-                // A direct resolution, with no activation before it, makes it here.
-                if (abilitySource.Zone == ZoneType.Battlefield)
-                    await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
-
-                // "Each artifact, creature, and enchantment" — across every
-                // player's battlefield, read from the LIVE game at resolution
-                // (ctx.Game.AllPlayers). No captured resolver, so the sweep is
-                // correct on the routed prod build. Shape-only resolves (no
-                // game) fall back to the controller's battlefield.
-                var players = ctx.Game?.AllPlayers
-                    ?? (IReadOnlyList<Player>)new[] { owner };
-
-                var victims = ApnapOrdering.PlayersThisTurn(players).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Card>()
-                    .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Creature) || c.HasType(CardType.Enchantment))
-                    .Where(c => c.ManaCostValue.TotalValue <= x).ToArray();
-                await Fx.MoveToGraveyardAsync(victims, ctx).ConfigureAwait(false);
-            });
-
-        var ability = new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost("{X}"),
-                AdditionalCost.Sacrifice(card),
-            },
-            effects: new IEffect[] { sweepEffect })
-        {
-            // What the bot reads to choose X: resolution never reads it.
-            EffectData = new EffectDef.Destroy(new Affected.Each(Selector.Permanents(
-                    ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)
-                    | ObjectFilter.Is(CardType.Enchantment)))
-            { ManaValue = new ManaValueBound(QuantityDef.AnnouncedX, AtLeast: false) }),
-        };
-
-        card.AddAbility(ability);
-
+        card.AddAbility(Sweep.Bind(card, owner, Line));
         return card;
     }
 }

@@ -29,4 +29,16 @@ public static class ActivationTargetPreview
         return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source,
             ActivationTotal.PayableTargets(proposal, new ManaAvailability(payer)));
     }
+
+    /// <summary>The largest X <paramref name="ability"/> could be activated with now (CR 107.3, 602.2b), as the engine would
+    /// suggest it when it asks: taxes and what each mana may be spent on counted. Null when there is none.</summary>
+    public static int? LargestX(ActivatedAbility ability, GameContext ctx, ContinuousEffectsService? layers)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(ctx);
+        var what = Activatable.Of(ability);
+        var payer = new PaymentContext(ctx.Self, layers, ctx.Self.Bus);
+        return ActivationTotal.SuggestedX(new ActivationProposal { Activator = ctx.Self, What = what, Payer = payer, Costs = what.Costs },
+            ctx, new ManaAvailability(payer));
+    }
 }

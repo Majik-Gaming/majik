@@ -199,7 +199,7 @@ internal static class LegalActionEnumerator
     /// any permanent's ActiveEffects; null on an empty battlefield (printed
     /// abilities then).
     /// </summary>
-    private static Majik.Core.Effects.ContinuousEffectsService? LayersOf(GameContext ctx) =>
+    internal static Majik.Core.Effects.ContinuousEffectsService? LayersOf(GameContext ctx) =>
         ctx.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Select(p => p.ActiveEffects).FirstOrDefault(e => e != null);
 

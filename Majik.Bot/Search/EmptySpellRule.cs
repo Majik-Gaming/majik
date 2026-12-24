@@ -49,9 +49,10 @@ internal static class EmptySpellRule
         // permanents against it; a free cast has its X already.
         if (definition.HasVariableX && definition.Effect?.DescribeXGroup() is { } group)
         {
-            var x = free || (!XCastRule.HasX(card) && definition.XInManaCost)
+            // An X paid in something other than mana is announced for a free cast too (CR 118.9d, 601.2f).
+            var x = definition.XInManaCost && (free || !XCastRule.HasX(card))
                 ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card);
-            return XSweep.Worth(ctx, self, group, x) is not > 0;
+            return XSweep.Worth(ctx, self, group, x, paysLife: XCastRule.PaysXLife(definition)) is not > 0;
         }
 
         if (definition.WouldChangeSomething is not null)

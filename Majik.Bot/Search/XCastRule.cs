@@ -2,7 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -64,11 +66,14 @@ internal static class XCastRule
     /// last point, which loses the game (CR 704.5a). Where X is paid in life alone the mana bounds nothing.</summary>
     public static int WithinTheLifeToPay(Player self, SpellDefinition? definition, int largest)
     {
-        if (definition is null || !definition.AdditionalCostsOrEmpty.OfType<IVariableXAdditionalCost>().Any())
-            return largest;
+        if (definition is null || !PaysXLife(definition)) return largest;
         var spare = Math.Max(0, self.LifeTotal - 1);
         return definition.XInManaCost ? Math.Min(largest, spare) : spare;
     }
+
+    /// <summary>Whether casting the spell pays X life.</summary>
+    public static bool PaysXLife(SpellDefinition definition) =>
+        definition.AdditionalCostsOrEmpty.OfType<IVariableXAdditionalCost>().Any();
 
     /// <summary>The X for <paramref name="source"/>, a spell being cast or a permanent whose ability is being
     /// activated: the one call an agent makes for <c>ChooseXAsync</c>.</summary>
@@ -93,15 +98,13 @@ internal static class XCastRule
         var ability = source.Abilities.OfType<ActivatedAbility>()
             .FirstOrDefault(a => a.Costs.OfType<ManaCostCost>().Any(m => m.Cost.HasX));
         if (ability is null) return otherwise?.Invoke() ?? ChooseX(ctx, self, source);
+        if (GroupOf(ability) is { } group) return ChooseSweep(ctx, self, ability, source, group) ?? 0;
         var costs = ability.Costs.OfType<ManaCostCost>().Where(m => m.Cost.HasX).ToList();
         var available = LegalActionEnumerator.UntappedManaSources(self);
         if (!source.IsTapped && source.Abilities.OfType<IManaAbility>().Any()) available--;
         // The engine's own largest legal X when this is its question.
         var largest = ctx.SuggestedActivationX ?? Math.Max(0, available - costs.Sum(m => m.Cost.CheapestTotal))
             / Math.Max(1, costs.Sum(m => m.Cost.XSymbols));
-
-        if (ability.EffectData?.DescribeXGroup() is { } group)
-            return XSweep.Choose(ctx, self, group, () => largest, _ => true, GivenUp(ability, source)) ?? 0;
 
         if (ctx.SuggestedActivationX is { } suggested) return suggested;
 
@@ -121,8 +124,18 @@ internal static class XCastRule
     /// <summary>False when <paramref name="ability"/> takes a group sized by X and no X it could pay is worth
     /// activating it for.</summary>
     public static bool WorthActivating(GameContext ctx, Player self, ActivatedAbility ability) =>
-        ability.EffectData?.DescribeXGroup() is not { } group || ability.Source is not Permanent source
-        || XSweep.Worth(ctx, self, group, ForActivation(ctx, self, source), GivenUp(ability, source)) > 0;
+        GroupOf(ability) is not { } group || ability.Source is not Permanent source
+        || ChooseSweep(ctx, self, ability, source, group) is not null;
+
+    private static XGroup? GroupOf(ActivatedAbility ability) =>
+        ability.Definition is ActivatedAbilityDef { Effect: var effect } ? effect.DescribeXGroup() : null;
+
+    // The largest X is the engine's own, asked before the activation as it is during it: with mana that can't pay for
+    // it counted, the ability would be activated for an X that is then out of reach.
+    private static int? ChooseSweep(GameContext ctx, Player self, ActivatedAbility ability, Permanent source, XGroup group) =>
+        XSweep.Choose(ctx, self, group,
+            () => ctx.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, ctx, LegalActionEnumerator.LayersOf(ctx)) ?? 0,
+            _ => true, GivenUp(ability, source));
 
     // A cost that sacrifices the source takes it from its controller whether or not the group does.
     private static Permanent? GivenUp(ActivatedAbility ability, Permanent source) =>
@@ -141,7 +154,7 @@ internal static class XCastRule
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
         // least, when none does (EmptySpellRule keeps such a cast from being proposed).
         if (definition is { HasVariableX: true } && definition.Effect?.DescribeXGroup() is { } group)
-            return XSweep.Choose(ctx, self, group, Largest, Allowed) ?? 0;
+            return XSweep.Choose(ctx, self, group, Largest, Allowed, paysLife: PaysXLife(definition)) ?? 0;
         var largest = Largest();
         // CR 121.4, 704.5b — drawing more than the library holds loses the game.
         if (definition is { Effect: { } drawing } && drawing.DrawsAnnouncedX())

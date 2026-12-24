@@ -184,6 +184,88 @@ public sealed class BotChoosesXInAGameTests
     }
 
     [Fact]
+    public async Task ADamageSweeperThatCanWin_NeverTakesAnXThatKillsTheBotToo()
+    {
+        var game = new TestGame(alice: new(Life: 5), bob: new(Life: 3));
+        using var open = game;
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+        game.SetAgent(game.Alice, bot);
+        Lands(game, ("Mountain", 9));
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Vastwood Gorger"); // 5/6: X = 6 takes them, and draws
+        var quake = game.Place(game.Alice, "Earthquake", ZoneType.Hand);
+
+        (await BotUses(game, bot, quake)).Should().BeTrue();
+
+        game.Bob.HasLost.Should().BeTrue();
+        game.Alice.LifeTotal.Should().Be(2, "the smallest lethal X is 3 (CR 104.4a: both at 0 is a draw)");
+    }
+
+    /// <summary>Killing one opponent for life the bot then dies without hands the table to the others.</summary>
+    [Theory]
+    [InlineData("Serra Angel", false)]
+    [InlineData("Ornithopter", true)]
+    public async Task AtFourSeats_OneKillIsNotBoughtWithTheLifeTheOthersThenTake(string theirs, bool casts)
+    {
+        using var game = new TestGame(alice: new(Life: 10), bob: new(Life: 9), carol: new(Life: 40), dave: new(Life: 40));
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+        game.SetAgent(game.Alice, bot);
+        Lands(game, ("Mountain", 12));
+        foreach (var other in game.Players.Skip(2)) game.Place(other, theirs);
+        var quake = game.Place(game.Alice, "Earthquake", ZoneType.Hand);
+
+        (await BotUses(game, bot, quake)).Should().Be(casts);
+    }
+
+    [Fact]
+    public async Task ToxicDeluge_PaysOnlyWhatADamagedCreatureNeeds()
+    {
+        var (game, bot) = NewGame();
+        using var open = game;
+        Lands(game, ("Swamp", 8));
+        ((Creature)game.Place(game.Bob, "Craw Wurm")).MarkDamage(3); // 6/4
+        var deluge = game.Place(game.Alice, "Toxic Deluge", ZoneType.Hand);
+
+        (await BotUses(game, bot, deluge)).Should().BeTrue();
+
+        game.Alice.LifeTotal.Should().Be(19, "-1/-1 makes 3 damage lethal (CR 704.5g)");
+        OnBattlefield(game.Bob, "Craw Wurm").Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ASweep_CountsWhatEachSideControls_AndSparesTheIndestructible()
+    {
+        var (game, bot) = NewGame();
+        using var open = game;
+        Lands(game, ("Swamp", 9));
+        game.Place(game.Bob, "Darksteel Colossus");
+        var stolen = (Permanent)game.Place(game.Alice, "Craw Wurm");
+        var march = game.Place(game.Alice, "Forced March", ZoneType.Hand);
+        (await BotUses(game, bot, march)).Should().BeFalse("only its own would go");
+
+        game.Alice.Zones.Battlefield.RemoveCard(stolen);
+        stolen.SetController(game.Bob);
+        game.Bob.Zones.Battlefield.AddCard(stolen);
+        (await BotUses(game, bot, march)).Should().BeTrue("the opponent controls it now");
+
+        OnBattlefield(game.Bob, "Craw Wurm").Should().Be(0);
+        OnBattlefield(game.Bob, "Darksteel Colossus").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task PerniciousDeed_IsKeptWhenItsManaCannotPayAnXThatTakesAnything()
+    {
+        var (game, bot) = NewGame();
+        using var open = game;
+        // Mana for creature or Eldrazi spells pays for no activation (CR 106.6).
+        foreach (var land in new[] { "Swamp", "Ancient Ziggurat", "Ancient Ziggurat", "Ancient Ziggurat", "Ancient Ziggurat" })
+            game.Place(game.Alice, land);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Air Elemental"); // mana value 5
+        var deed = game.Place(game.Alice, "Pernicious Deed");
+
+        (await BotUses(game, bot, deed)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task XDamageAimedAtOneThing_UsesAllTheMana()
     {
         var (game, bot) = NewGame();
