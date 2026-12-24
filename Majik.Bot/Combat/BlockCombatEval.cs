@@ -159,8 +159,8 @@ internal static class BlockCombatEval
         IReadOnlySet<Permanent>? lifeAttackers)
     {
         var (through, attackersLost, blockersLost) = sharedDamage
-            ? ProjectDamage(plan, allAttackers, lifeAttackers)
-            : ProjectSingleBlocks(plan, allAttackers);
+            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities)
+            : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = (sharedDamage && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
@@ -169,8 +169,8 @@ internal static class BlockCombatEval
              + weights.BoardPower * (attackersLost - blockersLost);
     }
 
-    private static (int Through, int AttackersLost, int BlockersLost) ProjectSingleBlocks(
-        BlockPlan plan, IReadOnlyList<Permanent> allAttackers)
+    private static (int Through, double AttackersLost, double BlockersLost) ProjectSingleBlocks(
+        BlockPlan plan, IReadOnlyList<Permanent> allAttackers, double abilities)
     {
         // Group blockers by attacker InstanceId for gang-block handling.
         var blockersByAttackerId = plan.Blockers
@@ -178,8 +178,8 @@ internal static class BlockCombatEval
             .ToDictionary(g => g.Key, g => g.Select(d => d.Blocker).ToList());
 
         int unblockedDamage = 0;
-        int attackersKilledPower = 0; // sum of P+T of attackers killed
-        int blockersKilledPower = 0;  // sum of P+T of blockers killed
+        double attackersKilledPower = 0; // points of attackers killed
+        double blockersKilledPower = 0;  // points of blockers killed
 
         foreach (var att in allAttackers)
         {
@@ -194,7 +194,7 @@ internal static class BlockCombatEval
             int totalBlockerPower = stackedBlockers.Sum(b => b.CombatDamagePower());
             bool attackerDies = totalBlockerPower >= att.GetEffectiveToughness();
             if (attackerDies)
-                attackersKilledPower += att.GetEffectivePower() + att.GetEffectiveToughness();
+                attackersKilledPower += PermanentWorth.Points(att, abilities);
 
             // Attacker's power is distributed across blockers (optimal for
             // attacker = maximise kills). Use ascending toughness ordering.
@@ -203,7 +203,7 @@ internal static class BlockCombatEval
             {
                 if (remaining >= blk.GetEffectiveToughness())
                 {
-                    blockersKilledPower += blk.GetEffectivePower() + blk.GetEffectiveToughness();
+                    blockersKilledPower += PermanentWorth.Points(blk, abilities);
                     remaining -= blk.GetEffectiveToughness();
                 }
             }
@@ -215,9 +215,9 @@ internal static class BlockCombatEval
     /// <summary>Project both damage steps with one assignment budget per
     /// creature per step (CR 510.1d, 510.2, 510.4). Assign lethal in ascending
     /// order of remaining toughness, combining damage from different sources.</summary>
-    internal static (int Through, int AttackersLost, int BlockersLost) ProjectDamage(
+    internal static (int Through, double AttackersLost, double BlockersLost) ProjectDamage(
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
-        Action<Permanent, int>? recordThrough = null)
+        Action<Permanent, int>? recordThrough = null, double abilities = 1)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
@@ -228,8 +228,8 @@ internal static class BlockCombatEval
         DamageStep(first: false);
         return (through, Lost(attackers), Lost(blockers));
 
-        int Lost(IEnumerable<Permanent> creatures)
-            => creatures.Where(c => remaining[c] <= 0).Sum(c => c.GetEffectivePower() + c.GetEffectiveToughness());
+        double Lost(IEnumerable<Permanent> creatures)
+            => creatures.Where(c => remaining[c] <= 0).Sum(c => PermanentWorth.Points(c, abilities));
 
         void DamageStep(bool first)
         {

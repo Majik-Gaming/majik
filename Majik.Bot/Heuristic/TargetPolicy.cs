@@ -1,4 +1,5 @@
 using Majik.Bot.Diagnostics;
+using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Game;
@@ -286,7 +287,8 @@ public static class TargetPolicy
         if (candidate is Creature crt)
         {
             var ownedBySelf = ReferenceEquals(crt.Controller ?? crt.Owner, self);
-            return ownedBySelf ? -100 : crt.CombatDamagePower() * 10 + crt.Toughness;
+            return ownedBySelf ? -100 : crt.CombatDamagePower() * 10 + crt.Toughness
+                + 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(crt);
         }
         if (candidate is Player p && !ReferenceEquals(p, self))
             return 5;
@@ -312,7 +314,10 @@ public static class TargetPolicy
                 && (CombatAbilities.HasIndestructible(c) || c.Toughness - c.Damage > effect.Damage) => 1,
             // So is a creature that lives through losing toughness.
             Creature c when harmful && effect.Shrink > 0 && c.GetEffectiveToughness() - c.MarkedDamage > effect.Shrink => 1,
-            Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness),
+            // Harm takes what it does with it, a card of that counting as PointsPerCard
+            // of power; a help goes to the better attacker.
+            Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness
+                + (harmful ? 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(c) : 0)),
             // CR 701.5b — countering what can't be countered does nothing.
             ISpell s when effect.Counters && !TargetPoolDefaults.IsCounterable(s) => 0,
             ISpell s => 10 + ManaValue(s.Card),

@@ -186,6 +186,8 @@ public static class LibraryPickPolicy
             s += ScoreSpellByShape(c, w, px);
         }
 
+        s += w.Abilities * w.HandSize * PermanentWorth.Of(c);
+
         // ---- Curve fit --------------------------------------------------------
         // Penalise candidates we can't cast soon. Match curve to current
         // mana-source count + lands-in-hand so we still pick reasonable

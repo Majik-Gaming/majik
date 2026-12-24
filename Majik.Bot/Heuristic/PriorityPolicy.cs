@@ -461,6 +461,9 @@ public class PriorityPolicy
             delta -= ApproxCmc(card);
         }
 
+        // What the permanent does, not only its size.
+        delta += _weights.Abilities * _weights.HandSize * PermanentWorth.Of(card);
+
         switch (card)
         {
             case Creature crt:
