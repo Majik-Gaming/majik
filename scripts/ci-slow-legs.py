@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Which green legs of CI on main run over 70% of their time limit (#6111).
+"""Which green legs of CI for main run over 70% of their time limit (#6111).
 
   ci-slow-legs.py report [--repo OWNER/NAME] [--runs N] [--dry-run]
-      reads the last N (5) green CI runs on main, finds each leg's slowest
+      reads the last N (5) green CI runs of the merge queue (a push of a commit the
+      queue passed does not repeat its legs), finds each leg's slowest
       time against its limit (from .github/workflows/ci.yml) and prints a
       Markdown table. The report exits 1 when a leg is over 70%. --dry-run
       prints the same report and exits 0 even when a leg is over budget.
@@ -96,7 +97,7 @@ def read_actions(path):
 
 def report(repo, runs_wanted, dry_run):
     limits = leg_limits((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    listing = read_actions(f"repos/{repo}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page={runs_wanted}")
+    listing = read_actions(f"repos/{repo}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page={runs_wanted}")
     runs = []
     for run in listing["workflow_runs"][:runs_wanted]:
         runs.append((run["id"], read_actions(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]))
@@ -147,7 +148,7 @@ def self_test():
         errors.append("exactly 70% is not over")
 
     limit = limit_of(limits, "build-test")
-    listing = "repos/o/r/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1"
+    listing = "repos/o/r/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=1"
     jobs = "repos/o/r/actions/runs/7/jobs?per_page=100"
     for duration, dry_run, expected_exit in ((limit, False, 1), (limit, True, 0), (0, False, 0), (None, False, 0)):
         responses = [{"workflow_runs": [{"id": 7}]} if duration is not None else {"workflow_runs": []}]

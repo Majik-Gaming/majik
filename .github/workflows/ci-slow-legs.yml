@@ -1,8 +1,8 @@
 name: CI slow legs
 
-# #6111: a green leg of CI that took more than 70% of its timeout-minutes is
-# found here, after a green CI run on main, before it is cancelled at its limit
-# in a merge queue run. It reports over-budget legs in the job summary.
+# #6111: a green leg of CI that took more than 70% of its timeout-minutes in a
+# merge queue run is found here, after a green CI run on main, before it is
+# cancelled at its limit. It reports over-budget legs in the job summary.
 # It also runs daily: a watcher reports only scheduled runs that fail
 # (tools/pr-shepherd.sh, SCHEDULED-RED, #7007), so a red report reaches someone.
 # A pull request changing the workflow or script gets a read-only preview
