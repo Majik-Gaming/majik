@@ -74,6 +74,7 @@ public static class LibraryPickPolicy
     /// per-candidate scoring loop.
     /// </summary>
     private readonly record struct PickContext(
+        Player Self,
         int Lands,
         int HandSize,
         int LandsInHand,
@@ -105,6 +106,7 @@ public static class LibraryPickPolicy
         var boardBehind = oppMaxPower > 0 && ownPower < oppMaxPower;
 
         return new PickContext(
+            Self: self,
             Lands: lands,
             HandSize: hand.Count,
             LandsInHand: landsInHand,
@@ -186,7 +188,7 @@ public static class LibraryPickPolicy
             s += ScoreSpellByShape(c, w, px);
         }
 
-        s += w.Abilities * w.HandSize * PermanentWorth.Of(c);
+        s += w.Abilities * w.HandSize * PermanentWorth.Of(c, px.Self);
 
         // ---- Curve fit --------------------------------------------------------
         // Penalise candidates we can't cast soon. Match curve to current

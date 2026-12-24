@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
 using Majik.Bot.Heuristic;
 using Majik.Bot.Tests.BotPlay;
@@ -66,7 +67,7 @@ public class BotValuesWhatAPermanentDoesTests
     {
         using var game = new TestGame();
 
-        PermanentWorth.Of(game.Place(game.Alice, "Isochron Scepter", ZoneType.Hand)).Should().Be(0);
+        PermanentWorth.Of(game.Place(game.Alice, "Isochron Scepter", ZoneType.Hand), game.Alice).Should().Be(0);
     }
 
     [Fact]
@@ -74,10 +75,26 @@ public class BotValuesWhatAPermanentDoesTests
     {
         using var game = new TestGame();
         var birds = game.Place(game.Alice, "Birds of Paradise", ZoneType.Hand);
-        var idle = PermanentWorth.Of(birds);
+        var idle = PermanentWorth.Of(birds, game.Alice);
         game.Place(game.Alice, "Craterhoof Behemoth", ZoneType.Hand);
 
-        PermanentWorth.Of(birds).Should().BeGreaterThan(idle);
+        PermanentWorth.Of(birds, game.Alice).Should().BeGreaterThan(idle);
+    }
+
+    [Fact]
+    public void WhatAnOpponentHoldsHidden_DoesNotChangeTheScore()
+    {
+        // CR 402.3 — only its owner looks at a hand.
+        (double Board, double Removal) Score(string held)
+        {
+            using var game = new TestGame();
+            var birds = game.Place(game.Bob, "Birds of Paradise");
+            game.Place(game.Bob, held, ZoneType.Hand);
+            return (BoardEval.Score(game.Context(game.Alice), game.Alice, ArchetypeWeights.Default),
+                TargetPolicy.ScoreForEffect(birds, game.Alice, new TargetEffect(TargetPolarity.Harmful)));
+        }
+
+        Score("Craterhoof Behemoth").Should().Be(Score("Forest"));
     }
 
     [Theory]
@@ -89,7 +106,7 @@ public class BotValuesWhatAPermanentDoesTests
         if (card.StartsWith("Isamaru", StringComparison.Ordinal)) game.Place(game.Alice, card);
         var cast = game.Place(game.Alice, card, ZoneType.Hand);
 
-        PermanentWorth.Of(cast).Should().Be(0);
+        PermanentWorth.Of(cast, game.Alice).Should().Be(0);
     }
 
     [Fact]
@@ -103,6 +120,40 @@ public class BotValuesWhatAPermanentDoesTests
         // Held, it was worth a card of hand; on the battlefield it is worth no less.
         var after = BoardEval.Score(game.Context(game.Alice), game.Alice, ArchetypeWeights.Default);
         (after - before).Should().BeGreaterThan(ArchetypeWeights.Default.HandSize);
+    }
+
+    [Fact]
+    public void AnEntersAbilityThatHasHappened_IsNotCountedAgain()
+    {
+        using var game = new TestGame();
+        var held = game.Place(game.Alice, "Elvish Visionary", ZoneType.Hand);
+        var onBattlefield = game.Place(game.Alice, "Elvish Visionary");
+
+        PermanentWorth.Of(held, game.Alice).Should().BePositive();
+        PermanentWorth.Of(onBattlefield, game.Alice).Should().Be(0, "it has drawn its card");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACreatureWhoseEntersAbilityIsSpent_StillTradesWithABiggerCard(bool attacking)
+    {
+        using var game = new TestGame();
+        var visionary = (Permanent)game.Place(game.Alice, "Elvish Visionary");
+        var lions = (Permanent)game.Place(game.Bob, "Savannah Lions");
+        ((Creature)visionary).HasSummoningSickness = false;
+        var policy = new CombatPolicy(ArchetypeWeights.Default);
+
+        if (attacking)
+        {
+            policy.PickAttackers(game.Context(game.Alice), game.Alice, [visionary])
+                .Attackers.Should().ContainSingle();
+        }
+        else
+        {
+            BlockCombatEval.PickBest(BlockCombatEval.EnumeratePlans([lions], [visionary]), [lions], 20,
+                ArchetypeWeights.Default).Blockers.Should().ContainSingle();
+        }
     }
 
     [Fact]
@@ -163,6 +214,6 @@ public class BotCastsEveryCreatureThatDoesSomethingGuardTests
 
     private sealed class Projection(ArchetypeWeights weights) : PriorityPolicy(weights)
     {
-        public double Of(ICard card) => ProjectCastDelta(card);
+        public double Of(ICard card) => ProjectCastDelta(card, card.Owner!);
     }
 }

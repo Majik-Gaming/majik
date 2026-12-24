@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Bot.Evaluation;
 
@@ -31,9 +32,12 @@ internal static class PermanentWorth
         ["Affinity", "Convoke", "Delve", "Flash", "Kicker", "Partner"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>What <paramref name="card"/> does, in cards. 0 for a land (the mana-source term
-    /// counts it), for a card that is not a permanent or has no abilities, and for one that would
-    /// not stay: toughness 0 or less (CR 704.5f) or a second legendary permanent (CR 704.5j).</summary>
-    public static double Of(ICard card)
+    /// counts it), for a card that is not a permanent or has no abilities (an enters ability of a
+    /// permanent already on the battlefield is spent), and for one that would
+    /// not stay: toughness 0 or less (CR 704.5f) or a second legendary permanent (CR 704.5j).
+    /// <paramref name="viewer"/> is the seat asking: it learns what a hand holds only where it may
+    /// look (CR 402.3). With none, only public cards count.</summary>
+    public static double Of(ICard card, Player? viewer)
     {
         if (card is not Permanent || card is Land) return 0;
         if (card is Creature creature && creature.Toughness <= 0) return 0;
@@ -42,8 +46,10 @@ internal static class PermanentWorth
         var does = false;
         var mana = false;
         var more = false;
+        var entered = card.Zone == ZoneType.Battlefield;
         foreach (var ability in card.Abilities)
         {
+            if (entered && ability is ITriggeredAbility { Condition.FiresOnlyOnOwnEntry: true }) continue;
             if (ability is KeywordAbility keyword)
             {
                 does |= !CastingOnly.Contains(keyword.Keyword);
@@ -60,20 +66,21 @@ internal static class PermanentWorth
 
         return DoesSomething
             + (more ? MoreThanAKeyword : 0)
-            + (mana && controller is not null && WantsMana(controller, card) ? WantedMana : 0);
+            + (mana && controller is not null && WantsMana(controller, card, viewer) ? WantedMana : 0);
     }
 
     /// <summary>A creature's size and what it does, in power-and-toughness points.
-    /// <paramref name="scale"/> is <see cref="ArchetypeWeights.Abilities"/>.</summary>
+    /// <paramref name="scale"/> is <see cref="ArchetypeWeights.Abilities"/>. Combat asks for no
+    /// seat, so no hand counts.</summary>
     public static double Points(Permanent creature, double scale = 1)
-        => creature.GetEffectivePower() + creature.GetEffectiveToughness() + scale * PointsPerCard * Of(creature);
+        => creature.GetEffectivePower() + creature.GetEffectiveToughness() + scale * PointsPerCard * Of(creature, viewer: null);
 
     /// <summary>The worth of everything <paramref name="player"/> has on the battlefield, in cards.</summary>
-    public static double OnBattlefield(Player player)
+    public static double OnBattlefield(Player player, Player viewer)
     {
         var total = 0.0;
         foreach (var card in player.Zones.Battlefield.CardsView)
-            total += Of(card);
+            total += Of(card, viewer);
         return total;
     }
 
@@ -87,8 +94,8 @@ internal static class PermanentWorth
         => card.HasSupertype(CardSupertype.Legendary)
             && controller.Zones.Battlefield.CardsView.Any(c => !ReferenceEquals(c, card) && c.Name == card.Name);
 
-    // Mana is wanted while something the player holds costs more than their sources give.
-    private static bool WantsMana(Player player, ICard source)
+    // Mana is wanted while something the player is seen to hold costs more than their sources give.
+    private static bool WantsMana(Player player, ICard source, Player? viewer)
     {
         var sources = 0;
         foreach (var card in player.Zones.Battlefield.CardsView)
@@ -96,10 +103,17 @@ internal static class PermanentWorth
             if (!ReferenceEquals(card, source) && (card is Land || card.Abilities.OfType<IManaAbility>().Any()))
                 sources++;
         }
-        return Costs(player.Zones.Hand.CardsView) || Costs(player.Zones.Command.CardsView);
+        if (viewer is not null)
+        {
+            foreach (var held in player.Zones.Hand.CardsView)
+            {
+                if (SeatCardView.Of(viewer, held).TryGetFace(out _) && Costs(held)) return true;
+            }
+        }
+        return player.Zones.Command.CardsView.Any(Costs);
 
-        bool Costs(IReadOnlyList<ICard> cards)
-            => cards.Any(c => !ReferenceEquals(c, source) && c is not Land
-                && ManaCost.Parse(c.ManaCost ?? string.Empty).CheapestTotal > sources);
+        bool Costs(ICard c)
+            => !ReferenceEquals(c, source) && c is not Land
+                && ManaCost.Parse(c.ManaCost ?? string.Empty).CheapestTotal > sources;
     }
 }

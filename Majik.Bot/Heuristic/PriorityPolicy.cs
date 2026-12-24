@@ -340,7 +340,7 @@ public class PriorityPolicy
                 current + _weights.ManaSources * 1 + _weights.Abilities * _weights.HandSize * PermanentWorth.Most,
 
             PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.SuspendAlternativeCost suspend } cs =>
-                current + ProjectSuspendDelta(cs.Card, suspend),
+                current + ProjectSuspendDelta(cs.Card, suspend, self),
 
             PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.EvokeAlternativeCost evoke } cs =>
                 current + ProjectEvokeDelta(cs.Card, evoke, ctx, self),
@@ -384,16 +384,16 @@ public class PriorityPolicy
     {
         if (card.IsVanillaShell)
             _vanillaTracker?.Notice(card, self, "castable-spell enumeration");
-        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card);
+        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self);
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.
         // Whether casting it now wastes the card (a permanent that does nothing
         // at X = 0, with X = 0 the X it would have) is XCastRule's one
         // decision: scored below passing, so the bot waits for X >= 1.
         if (Majik.Bot.Search.XCastRule.WastesTheCard(ctx, self, card, alternative))
-            return current - (Math.Abs(ProjectCastDelta(card)) + 1);
+            return current - (Math.Abs(ProjectCastDelta(card, self)) + 1);
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, self, card, alternative);
-        return current + ProjectCastDelta(card) + XBodyDelta(card, x);
+        return current + ProjectCastDelta(card, self) + XBodyDelta(card, x);
     }
 
     /// <summary>
@@ -420,11 +420,11 @@ public class PriorityPolicy
     /// can also be cast normally keeps the normal cast ahead whenever that is
     /// affordable, as the normal cast is scored in full.
     /// </summary>
-    protected double ProjectSuspendDelta(ICard card, Majik.Core.Costs.SuspendAlternativeCost suspend)
+    protected double ProjectSuspendDelta(ICard card, Majik.Core.Costs.SuspendAlternativeCost suspend, Player self)
     {
         var noManaCost = card is Card concrete && string.IsNullOrWhiteSpace(concrete.ManaCost);
         // The cast's own delta, without its hand loss (counted below).
-        var later = ProjectCastDelta(card) + _weights.HandSize;
+        var later = ProjectCastDelta(card, self) + _weights.HandSize;
         if (noManaCost && card is not Permanent)
         {
             later += _weights.Tempo * Math.Max(0, suspend.AlternativeManaCost.TotalValue + suspend.TimeCounters - 1);
@@ -439,7 +439,7 @@ public class PriorityPolicy
     /// component weights used by BoardEval so the deltas commute with
     /// the global eval.
     /// </summary>
-    protected double ProjectCastDelta(ICard card)
+    protected double ProjectCastDelta(ICard card, Player self)
     {
         // A cast leaves hand → -1 HandSize. A commander cast from the command
         // zone (CR 903.8) does not.
@@ -465,7 +465,7 @@ public class PriorityPolicy
         }
 
         // What the permanent does, not only its size.
-        delta += _weights.Abilities * _weights.HandSize * PermanentWorth.Of(card);
+        delta += _weights.Abilities * _weights.HandSize * PermanentWorth.Of(card, self);
 
         switch (card)
         {

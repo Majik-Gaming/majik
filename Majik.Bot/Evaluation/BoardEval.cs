@@ -80,7 +80,7 @@ public static class BoardEval
             + weights.PlaneswalkerEngine  * planeswalkerEngine
             - weights.HiddenReach         * hiddenReach
             + weights.Abilities * weights.HandSize
-                * (PermanentWorth.OnBattlefield(self) - PermanentWorth.OnBattlefield(opp))
+                * (PermanentWorth.OnBattlefield(self, self) - PermanentWorth.OnBattlefield(opp, self))
             + weights.Strategic           * (deck?.StrategicScore(ctx, self) ?? 0.0);
     }
 

@@ -297,7 +297,7 @@ public static class TargetPolicy
         {
             var ownedBySelf = ReferenceEquals(crt.Controller ?? crt.Owner, self);
             return ownedBySelf ? -100 : crt.CombatDamagePower() * 10 + crt.Toughness
-                + 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(crt);
+                + 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(crt, self);
         }
         if (candidate is Player p && !ReferenceEquals(p, self))
             return 5;
@@ -332,7 +332,7 @@ public static class TargetPolicy
             // Harm takes what it does with it, a card of that counting as PointsPerCard
             // of power; a help goes to the better attacker.
             Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness
-                + (harmful ? 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(c) : 0)),
+                + (harmful ? 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(c, self) : 0)),
             // CR 701.5b — countering what can't be countered does nothing.
             ISpell s when effect.Counters && !TargetPoolDefaults.IsCounterable(s) => 0,
             ISpell s => 10 + ManaValue(s.Card),
