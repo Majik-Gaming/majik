@@ -292,7 +292,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
         if (Changes().Match(effect) is not { Success: true } change)
-            throw new NotSupportedException($"The games cannot play '{effect}'.");
+            return TriggeredEffectGame.Reading(trigger, effect)
+                ?? throw new NotSupportedException($"The games cannot play '{effect}'.");
         var keywords = change.Groups["kw"].Success ? Regex.Split(change.Groups["kw"].Value, ", and |, | and ") : [];
         return new(trigger, change.Groups["subject"].Value, Signed(change.Groups["p"]), Signed(change.Groups["t"]), keywords,
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal) };
@@ -943,6 +944,7 @@ internal static partial class TriggeredLineGames
 
     private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
+        if (words.Own is { } own) { CompareOwn(game, you, own, moment, snap, firings); return; }
         var after = snap.States;
         if (words.Chooses > 0)
         {
