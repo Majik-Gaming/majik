@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api;
@@ -51,9 +52,10 @@ public sealed class BotCastsWhatTheEngineOffersTests
         List<(string Name, int Paid)>? paid = null, List<string>? sacrificed = null)
     {
         var facade = GameFacade.Create("Alice", "Bob", alice, bob, cardRepo: Repo);
-        var proxy = DispatchProxy.Create<IPlayerAgent, Recorder>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<Recorder>(bot);
         var recorder = (Recorder)(object)proxy;
-        recorder.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        recorder.Inner = bot;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
         var cast = new List<string>();

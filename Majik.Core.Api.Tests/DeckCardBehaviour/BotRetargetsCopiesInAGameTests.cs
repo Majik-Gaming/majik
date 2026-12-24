@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -39,7 +40,7 @@ public sealed class BotRetargetsCopiesInAGameTests
             IPlayerAgent bot, Func<GameContext, PriorityAction> priority, Func<TargetRequest, object?> aim,
             List<(SpellCopyRetarget, IReadOnlyList<object>)> copies)
         {
-            var proxy = Create<IPlayerAgent, ScriptedCasts>();
+            var proxy = SeatProxies.Over<ScriptedCasts>(bot);
             var self = (ScriptedCasts)(object)proxy;
             (self._bot, self._priority, self._aim, self._copies) = (bot, priority, aim, copies);
             return proxy;

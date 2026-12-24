@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api;
@@ -89,9 +90,10 @@ public sealed class BotChoosesXForPermanentsTests
             Deck(("Wastes", 20), ("Walking Ballista", 20)),
             Deck(("Forest", 20), ("Grizzly Bears", 20)),
             cardRepo: Repo);
-        var proxy = DispatchProxy.Create<IPlayerAgent, Recorder>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<Recorder>(bot);
         var recorder = (Recorder)(object)proxy;
-        recorder.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        recorder.Inner = bot;
         recorder.Self = facade.Alice;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
@@ -115,9 +117,10 @@ public sealed class BotChoosesXForPermanentsTests
             Deck(("Wastes", 20), ("Walking Ballista", 20)),
             Deck(("Forest", 20), ("Grizzly Bears", 20)),
             cardRepo: Repo);
-        var proxy = DispatchProxy.Create<IPlayerAgent, Recorder>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<Recorder>(bot);
         var recorder = (Recorder)(object)proxy;
-        recorder.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        recorder.Inner = bot;
         recorder.Self = facade.Alice;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
@@ -156,9 +159,10 @@ public sealed class BotChoosesXForPermanentsTests
             Deck(("Wastes", 24), ("Chalice of the Void", 16)),
             Deck(("Mountain", 20), ("Lightning Bolt", 20)),
             cardRepo: Repo);
-        var proxy = DispatchProxy.Create<IPlayerAgent, Recorder>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<Recorder>(bot);
         var recorder = (Recorder)(object)proxy;
-        recorder.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        recorder.Inner = bot;
         recorder.Self = facade.Alice;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
@@ -176,9 +180,10 @@ public sealed class BotChoosesXForPermanentsTests
     private static (GameFacade Facade, Recorder Recorder) Table(int seed, List<ICard> alice, List<ICard> bob)
     {
         var facade = GameFacade.Create("Alice", "Bob", alice, bob, cardRepo: Repo);
-        var proxy = DispatchProxy.Create<IPlayerAgent, Recorder>();
+        var bot = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        var proxy = SeatProxies.Over<Recorder>(bot);
         var recorder = (Recorder)(object)proxy;
-        recorder.Inner = new BotPlayerAgent(facade.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed));
+        recorder.Inner = bot;
         recorder.Self = facade.Alice;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));

@@ -254,7 +254,7 @@ public sealed class ChannelAgentTests : IDisposable
 
     private RecordingAgent NewAgent()
     {
-        var agent = (RecordingAgent)(object)DispatchProxy.Create<IPlayerAgent, RecordingAgent>();
+        var agent = (RecordingAgent)(object)SeatProxies.Over<RecordingAgent>(null);
         // A prompt nobody set an answer for answers with its sample.
         agent.AnswerFor = method => SampleAnswer(method.ReturnType.GetGenericArguments()[0]);
         return agent;

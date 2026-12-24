@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
@@ -116,7 +117,7 @@ public sealed class TheSearchBotLeavesTheLiveGameAloneInAGameTests(ITestOutputHe
         public static IPlayerAgent Wrap(IPlayerAgent inner, Func<string> snap, Action<bool> thinking,
             Action<string, string> changed, Action asked)
         {
-            var proxy = Create<IPlayerAgent, Watch>();
+            var proxy = SeatProxies.Over<Watch>(inner);
             var w = (Watch)(object)proxy;
             (w._inner, w._snap, w._thinking, w._changed, w._asked) = (inner, snap, thinking, changed, asked);
             return proxy;
