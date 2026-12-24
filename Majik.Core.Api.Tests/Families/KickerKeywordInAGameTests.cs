@@ -34,6 +34,10 @@ public sealed class KickerKeywordInAGameTests
                 else await CastBothWays(card, line.Parameters, seats);
     });
 
+    // The game of one card, which the sweep over replaced factories asks for.
+    internal static Task Plays(string card, NodePilot.Variant _) =>
+        LineGame.Play(card, FamilyRegistry.LineFamily(KickerKeywordFamily.FamilyName).LinesOf(card));
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

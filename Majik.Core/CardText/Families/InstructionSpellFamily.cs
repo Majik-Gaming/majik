@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 /// is a row here, never a family. It also writes the spell that several paragraphs make (<see cref="SpellParagraphs"/>).
 /// The citation is <c>partition;words</c>, the partition being the row.
 /// </summary>
-public sealed class InstructionSpellFamily : SpellLineFamily
+public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 {
     public const string FamilyName = "spell-instruction";
 
