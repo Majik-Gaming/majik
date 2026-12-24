@@ -34,8 +34,18 @@ public sealed class TargetedRemovalActivationProof : WholeLineProof<TargetedRemo
         var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 2)
             .WithType(CardType.Artifact).WithType(CardType.Enchantment).WithType(CardType.Land);
         if (!omitLine) builder.WithAbility(Family.From(node)!);
-        var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        var card = builder.Build();
+        var source = game.Place(you, (Permanent)DefinitionBuild.Build(card, you));
         await TargetedRemovalActivationGame.PlayLine(game, you, source, Line(original));
+
+        // Where a foe attacks, "attacking creature" and "attacking creature you don't control" offer the same ones.
+        var words = TargetedRemovalActivationGame.Printed.Of(Line(original)).Words;
+        if (!words.Contains("attacking", StringComparison.Ordinal)
+            || words.EndsWith(" you don't control", StringComparison.Ordinal)) return;
+        using var again = new TestGame();
+        var second = again.Place(again.Alice, (Permanent)DefinitionBuild.Build(card, again.Alice));
+        await TargetedRemovalActivationGame.PlayLine(again, again.Alice, second, Line(original),
+            TargetedRemovalActivationGame.Twist.YouAttack);
     }
 
     // The game asserts as it plays.

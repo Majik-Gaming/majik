@@ -88,4 +88,20 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
     [ProvesFamily(F, Scenario.Copy, Partition = Exiles)]
     public Task Copy_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.Copy, TargetedRemovalActivationGame.Plays, output);
+
+    [Theory]
+    [InlineData(Destroys)]
+    [InlineData(Exiles)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Destroys)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Exiles)]
+    public Task LastKnownInformation_EveryCard_TargetBlinkedAndSourceGone(string partition) =>
+        Proof().Sweep(partition, Variant.Plain, TargetedRemovalActivationGame.LastKnown, output);
+
+    [Theory]
+    [InlineData(Destroys)]
+    [InlineData(Exiles)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Destroys)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Exiles)]
+    public Task Replacement_EveryCard_WithTheGraveyardReplaced(string partition) =>
+        Proof().Sweep(partition, Variant.Plain, TargetedRemovalActivationGame.Replaced, output);
 }

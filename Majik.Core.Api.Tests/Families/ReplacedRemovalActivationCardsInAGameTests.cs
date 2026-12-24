@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -44,6 +45,22 @@ public sealed class ReplacedRemovalActivationCardsInAGameTests
 
         victim.Zone.Should().Be(ZoneType.Hand);
         source.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 701.21a: the sacrifice paid as a cost is published, credited to the player who activated it.
+    [Fact]
+    public async Task CausticCaterpillar_PublishesTheSacrificeItPaid()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var caterpillar = Put(game, game.Alice, "Caustic Caterpillar");
+        var anthem = Put(game, game.Bob, "Glorious Anthem");
+        var sacrificed = game.Record<PermanentSacrificedEvent>();
+        game.AddMana(game.Alice, "1G");
+        (await game.ActivateAsync(game.Alice, Removal(caterpillar), anthem)).Should().BeTrue();
+
+        sacrificed.Should().ContainSingle().Which.Should().Match<PermanentSacrificedEvent>(e =>
+            e.SacrificedCard == caterpillar && e.SacrificingPlayer == game.Alice && !e.WasToken);
     }
 
     // CR 605.1a: Strip Mine still taps for colorless.
