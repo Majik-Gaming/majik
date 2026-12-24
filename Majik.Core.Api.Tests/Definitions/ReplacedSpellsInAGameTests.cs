@@ -107,7 +107,7 @@ public sealed class ReplacedSpellsInAGameTests
     };
 
     // A game in which Alice holds the spell, has mana, and Bob controls one of each kind of permanent.
-    private static (TestGame Game, Card Spell) Holding(string name, int? aliceLibrary = null)
+    private static (TestGame Game, Card Spell) Holding(string name)
     {
         var game = new TestGame();
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
@@ -116,16 +116,16 @@ public sealed class ReplacedSpellsInAGameTests
         return (game, spell);
     }
 
-    private const string Kinds = "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter|Bone Saw|Glorious Anthem|Jace Beleren|Forest";
+    private const string Kinds = "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Bone Saw|Glorious Anthem|Jace Beleren|Forest";
 
     // Spell | the permanents it may target, of the list above.
     [Theory]
-    [InlineData("Murder", "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter")]
-    [InlineData("Fell", "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter")]
-    [InlineData("Dreadbore", "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter|Jace Beleren")]
-    [InlineData("Hero's Downfall", "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter|Jace Beleren")]
-    [InlineData("Bedevil", "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter|Bone Saw|Jace Beleren")]
-    [InlineData("Mortify", "Grizzly Bears|Child of Night|Gruul Guildmage|Ornithopter|Glorious Anthem")]
+    [InlineData("Murder", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter")]
+    [InlineData("Fell", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter")]
+    [InlineData("Dreadbore", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Jace Beleren")]
+    [InlineData("Hero's Downfall", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Jace Beleren")]
+    [InlineData("Bedevil", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Bone Saw|Jace Beleren")]
+    [InlineData("Mortify", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Glorious Anthem")]
     [InlineData("Naturalize", "Ornithopter|Bone Saw|Glorious Anthem")]
     [InlineData("Fracture", "Ornithopter|Bone Saw|Glorious Anthem|Jace Beleren")]
     [InlineData("Shatter", "Ornithopter|Bone Saw")]
@@ -169,6 +169,7 @@ public sealed class ReplacedSpellsInAGameTests
     [InlineData("Lightning Bolt", "Grizzly Bears")]
     [InlineData("Giant Growth", "Grizzly Bears")]
     [InlineData("Last Gasp", "Grizzly Bears")]
+    [InlineData("Dismember", "Grizzly Bears")]
     [InlineData("Tainted Strike", "Grizzly Bears")]
     public async Task ATargetThatHasLeft_IsNotReached(string name, string kind)
     {
@@ -185,7 +186,7 @@ public sealed class ReplacedSpellsInAGameTests
         game.Bob.LifeTotal.Should().Be(20);
     }
 
-    // Spell | the creature | its power and toughness before | after (0/0 when it dies).
+    // Spell | the creature | its power and toughness before | after.
     [Theory]
     [InlineData("Brute Force", "Grizzly Bears", 5, 5)]
     [InlineData("Bull Rush", "Grizzly Bears", 4, 2)]
@@ -200,8 +201,8 @@ public sealed class ReplacedSpellsInAGameTests
     [InlineData("Disfigure", "Craw Wurm", 4, 2)]
     [InlineData("Stab", "Craw Wurm", 4, 2)]
     [InlineData("Last Gasp", "Craw Wurm", 3, 1)]
-    [InlineData("Grasp of Darkness", "Craw Wurm", 2, 0)]
-    [InlineData("Dismember", "Craw Wurm", 1, 0)]
+    [InlineData("Grasp of Darkness", "Colossal Dreadmaw", 2, 2)]
+    [InlineData("Dismember", "Colossal Dreadmaw", 1, 1)]
     [InlineData("Tainted Strike", "Grizzly Bears", 3, 2)]
     public async Task APump_ChangesItsTargetOnly_UntilTheTurnEnds(string name, string creature, int power, int toughness)
     {
@@ -216,17 +217,12 @@ public sealed class ReplacedSpellsInAGameTests
         (await game.CastAsync(game.Alice, spell, target)).Should().BeTrue();
         await game.ResolveAsync();
 
-        if (toughness <= 0)
-            target.Zone.Should().Be(ZoneType.Graveyard, "CR 704.5f — toughness 0 or less");
-        else
-        {
-            (target.Power, target.Toughness).Should().Be((power, toughness));
-            (other.Power, other.Toughness).Should().Be(printed);
+        (target.Power, target.Toughness).Should().Be((power, toughness));
+        (other.Power, other.Toughness).Should().Be(printed);
 
-            await game.RunTurnAsync(game.Alice);
+        await game.RunTurnAsync(game.Alice);
 
-            (target.Power, target.Toughness).Should().Be(printed, "CR 514.2 — until end of turn");
-        }
+        (target.Power, target.Toughness).Should().Be(printed, "CR 514.2 — until end of turn");
     }
 
     // CR 704.5f — the two that a creature of exactly that toughness does not survive.
