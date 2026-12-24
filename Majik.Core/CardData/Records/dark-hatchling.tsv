@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dark Hatchling	hash	7f7cc947f38109f6	
+Dark Hatchling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Horror 3/3
+Dark Hatchling	1	family:combat-keyword(flying)	Flying
+Dark Hatchling	2	family:triggered(watched-event;When ~ enters^ destroy target nonblack creature. It can't be regenerated.)	When this creature enters, destroy target nonblack creature. It can't be regenerated.

@@ -204,6 +204,18 @@ public static class AbilityEffects
             While = onlyWhile,
         });
 
+    /// <summary>CR 114.4, 613.1f — the permanents matching <paramref name="affected"/> have the ability for the
+    /// rest of the game: the grant of an emblem, which no permanent carries. <paramref name="you"/> is the
+    /// "you" of the filter.</summary>
+    internal static DefinedEffect PlayerPermanentsHave(Player you, ObjectFilter affected, GrantedAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(you);
+        var grant = new AbilityGrant(ability);
+        return new(
+            new ContinuousEffectDef(Selector.Permanents(affected), [Added(grant)], DurationDef.Indefinite),
+            Layer.Abilities, anchor: null, you: you, grant: grant);
+    }
+
     private static DefinedEffect Gains(
         Permanent target, AbilityGrant grant, bool untilEndOfTurn, ObjectTracking tracking = ObjectTracking.ThisObject) =>
         new(OnOne(Added(grant), untilEndOfTurn ? DurationDef.UntilEndOfTurn : DurationDef.Indefinite),

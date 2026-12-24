@@ -209,13 +209,15 @@ public sealed class HybridPipsArePaidInAGameTests
     /// CR 107.4e — a {2/W} pip is paid by one {W}: three Plains, or a Plains
     /// and four Wastes, can cast Spectral Procession, so the cast is offered
     /// (the client builds its buttons from the offer). Five Wastes cannot.
-    /// (Reaper King's five-colour case left with #4156: it is a vanilla shell,
-    /// not playable until its rules text is implemented.)
+    /// Reaper King has a pip of each colour: five lands or ten Wastes cast it, nine do not.
     /// </summary>
     [Theory]
     [InlineData("Spectral Procession", new[] { "Plains", "Plains", "Plains" }, true)]
     [InlineData("Spectral Procession", new[] { "Plains", "Wastes", "Wastes", "Wastes", "Wastes" }, true)]
     [InlineData("Spectral Procession", new[] { "Wastes", "Wastes", "Wastes", "Wastes", "Wastes" }, false)]
+    [InlineData("Reaper King", new[] { "Plains", "Island", "Swamp", "Mountain", "Forest" }, true)]
+    [InlineData("Reaper King", new[] { "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes" }, true)]
+    [InlineData("Reaper King", new[] { "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes" }, false)]
     public async Task TwoOrColourPips_AreOffered_WhenTheCheaperHalfsCanPay(string name, string[] lands, bool castable)
     {
         var t = LiveTable.Create(new Seat(Hand: new[] { name }, Battlefield: lands), new Seat());
@@ -231,7 +233,7 @@ public sealed class HybridPipsArePaidInAGameTests
 
         t.Problems.Should().BeEmpty();
         offered.Should().Be(castable, $"{string.Join(", ", lands)} {(castable ? "can" : "cannot")} pay {name}");
-        card.Zone.Should().Be(castable ? ZoneType.Graveyard : ZoneType.Hand,
+        card.Zone.Should().Be(!castable ? ZoneType.Hand : card is Permanent ? ZoneType.Battlefield : ZoneType.Graveyard,
             "what is offered is cast and resolves");
         if (castable && name == "Spectral Procession")
             t.Alice.Zones.Battlefield.GetCards().Count(c => c is Permanent { IsToken: true }).Should().Be(3);
@@ -314,6 +316,7 @@ public sealed class HybridPipsArePaidInAGameTests
         {
             ManaColor.White => "W", ManaColor.Blue => "U", ManaColor.Black => "B", ManaColor.Red => "R", _ => "G",
         }));
-        return ManaCost.Parse(letters);
+        // Hybrid pips of all five colours ({2/W}{2/U}{2/B}{2/R}{2/G}) leave only colorless mana, which pays each generic half (CR 107.4e).
+        return ManaCost.Parse(off.Count == 0 ? $"{n}" : letters);
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Players;
@@ -32,7 +33,8 @@ internal sealed class ExileReturnSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var me = casters[0];
-        var clause = words["exile ".Length..words.IndexOfAny([',', '.'])];
+        // A list of card types has commas of its own: the clause ends where the return begins.
+        var clause = words["exile ".Length..Regex.Match(words, @", then |\. ").Index];
         var two = clause.StartsWith("two ", StringComparison.Ordinal) || clause.StartsWith("up to two ", StringComparison.Ordinal)
             || clause.StartsWith("any number of ", StringComparison.Ordinal);
         var mine = clause.EndsWith(" you control", StringComparison.Ordinal);

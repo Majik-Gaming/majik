@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chancellor Gorkon	hash	a053072ff95a6b18	
+Chancellor Gorkon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Legendary Creature — Klingon Noble 5/3
+Chancellor Gorkon	1	family:combat-keyword(vigilance)	Vigilance
+Chancellor Gorkon	2	family:triggered(watched-event;When ~ dies^ exile up to two target creatures.)	When Chancellor Gorkon dies, exile up to two target creatures.

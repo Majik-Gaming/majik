@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -24,11 +25,8 @@ namespace Majik.Core.CardData.Factories;
 ///   hand. v1 auto-pick — LoyaltyAbility doesn't yet declare
 ///   <see cref="TargetRequest"/>s. If no land is in the graveyard the
 ///   effect no-ops (still legal — "up to one").
-/// - <b>-7 emblem</b>: creates an <see cref="Emblem"/> in the controller's
-///   command zone with a placeholder "retrace" ability marker. The
-///   emblem's ability is a no-op static; the engine doesn't yet model
-///   retrace as a runtime cost-replacement, so the emblem is structural
-///   only (it shows up in <see cref="Player.Emblems"/> for log/UI).
+/// - <b>-7 emblem</b>: an <see cref="Emblem"/> of the activating player that gives the
+///   instant and sorcery cards in their graveyard retrace (CR 702.81).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>-1 lands-gain-reach-and-ping</b>: requires granting both a keyword
@@ -37,10 +35,6 @@ namespace Majik.Core.CardData.Factories;
 ///   "until end of turn — grant ability to controlled lands" continuous-
 ///   effect primitive. v1 wires the loyalty cost with a no-op body so the
 ///   loyalty change still applies.
-/// - <b>Retrace runtime</b>: the -7 emblem records its source but the
-///   actual retrace cost-replacement (CR 702.81 — discard a land card as
-///   an additional cost to cast an instant or sorcery from the graveyard)
-///   isn't wired. The emblem is shape-only.
 /// - <b>Targeting prompt</b>: +1 picks the first land in graveyard
 ///   deterministically rather than via the agent.
 /// </summary>
@@ -89,17 +83,31 @@ public static class WrennAndSixFactory
             LoyaltyTarget.AnyTarget("Wrenn and Six deals 1 damage to any target"),
             (_, targets) => Fx.DealDamageAny(targets[0], 1)));
 
-        // -- -7 ultimate: emblem with retrace-grant. v1: structural emblem
-        //        only — the retrace cost-replacement isn't wired.
-        wrenn.AddAbility(new LoyaltyAbility(wrenn, -7, () =>
+        // -- -7: emblem with "Instant and sorcery cards in your graveyard have
+        //        retrace." (CR 114, 702.81). The activating player gets it.
+        Permanent source = wrenn;
+        wrenn.AddAbility(new LoyaltyAbility(wrenn, -7, rc =>
         {
+            var you = rc.You(source);
             var emblem = new Emblem(
-                controller: owner,
+                controller: you,
                 sourceName: "Wrenn and Six — retrace emblem",
                 abilities: Array.Empty<IAbility>());
-            owner.AddEmblem(emblem);
+            you.AddEmblem(emblem);
+            emblem.Permit(ZonePlayPermission.Retrace(IsInstantOrSorceryCard));
         }));
 
         return wrenn;
+    }
+
+    // CR 709.4, 712.8a, 715.4 — the card as it is in the graveyard, not a face it
+    // could be cast as: an adventurer or a creature-front double-faced card is no
+    // instant or sorcery card.
+    private static bool IsInstantOrSorceryCard(ICard card)
+    {
+        if (card is not Card { AdventureSpec: null } concrete) return false;
+        return concrete is { MdfcState: not null, PrintedDefinition: { Faces.Count: > 1 } print }
+            ? print.Faces[0].Printed.Types.Any(t => t is CardType.Instant or CardType.Sorcery)
+            : CurrentTypes.HasType(concrete, CardType.Instant) || CurrentTypes.HasType(concrete, CardType.Sorcery);
     }
 }

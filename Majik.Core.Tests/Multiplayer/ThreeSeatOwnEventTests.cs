@@ -88,6 +88,7 @@ public class ThreeSeatOwnEventTests
     [ThreeSeatCase("Kraul Whipcracker", 2, An, "Grizzly Bears", true)]
     [ThreeSeatCase("Marshdrinker Giant", 1, An, "Swamp", false)]
     [ThreeSeatCase("Rambunctious Mutt", 1, An, "Sol Ring", false)]
+    [ThreeSeatCase("Thundering Broodwagon", 2, An, "Grizzly Bears", false)]
     [ThreeSeatCase("Vengeant Vampire", 2, An, "Grizzly Bears", false)]
     public async Task APermanentOfEitherOpponentMayBeDestroyed(string card, string target, bool token)
     {
