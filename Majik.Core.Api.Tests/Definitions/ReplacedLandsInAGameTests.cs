@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -147,13 +148,16 @@ public sealed class ReplacedLandsInAGameTests
             if (land.IsTapped) land.Untap();
             game.Alice.EmptyManaPool();
             var life = game.Alice.LifeTotal;
+            var damage = game.Record<DamageDealtEvent>();
             var ability = abilities.First(a => a.ManaGenerated == Produced(symbol));
 
             (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
 
             game.Alice.ManaPool.Total.Should().Be(1, $"{name} adds one mana");
             land.IsTapped.Should().BeTrue();
-            (life - game.Alice.LifeTotal).Should().Be(PainLands.Contains(name) && symbol != "C" ? 1 : 0);
+            var pain = PainLands.Contains(name) && symbol != "C" ? 1 : 0;
+            (life - game.Alice.LifeTotal).Should().Be(pain);
+            damage.Sum(e => e.Amount).Should().Be(pain, "\"deals 1 damage to you\" is damage, not lost life (CR 120.3a)");
             (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability)))
                 .Should().BeFalse("it is tapped already");
         }
@@ -300,7 +304,7 @@ public sealed class ReplacedLandsInAGameTests
 
         var token = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().ContainSingle().Subject;
         token.IsToken.Should().BeTrue();
-        token.Name.Should().StartWith("Plant");
+        token.Name.Should().Be("Plant Token", "it is given no other name (CR 111.4)");
         (token.Power, token.Toughness).Should().Be((0, 1));
         token.HasSubtype(CardSubtype.Plant).Should().BeTrue();
         CardColors.GetColors(token).Should().BeEquivalentTo(new[] { ManaColor.Green });
