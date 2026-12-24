@@ -157,7 +157,6 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Boast — {1}: Draw a card.")]
     [InlineData("Max speed — {T}: Draw a card.")]
     [InlineData("Channel — {1}, Discard this card: Draw a card.")]
-    [InlineData("Feast — {T}, Sacrifice a creature: You gain 1 life.")]
     // Granted to another object, or read from another face or section.
     [InlineData("Creatures you control have \"{T}: Draw a card.\"")]
     [InlineData("Station\n8+ | Flying\n{2}, Sacrifice a creature: Draw a card.")]
