@@ -35,6 +35,7 @@ public sealed class TokenNameGuardTests
         ("Majik.Core/Dungeons/DungeonCatalog.cs", "Named: \"The Atropal\"", "", ""),
         // The method itself.
         ("Majik.Core/Cards/Permanent.cs", "MarkAsToken()", "", ""),
+        ("Majik.Core/Cards/Permanent.cs", "IsToken = true", "", ""),
         // CR 707.2 (a copy keeps the copied name), CR 111.10 (a predefined token's stated name), and the factory's own
         // token objects, whose names come from the spec or from UnstatedName.
         ("Majik.Core/Tokens/TokenFactory.cs", "Named: values.Name", "", ""),
@@ -44,7 +45,7 @@ public sealed class TokenNameGuardTests
     ];
 
     private static readonly Regex Names = new(
-        @"\bNamed(?:: | = )(?:""[^""]*""|[\w.]+)|\bIsToken = true|\bMarkAsToken\(\)"
+        @"(?<!string\? )\bNamed(?:: | = )(?:""[^""]*""|[\w.]+)|\bIsToken = true|\bMarkAsToken\(\)"
         // A name handed to the spec any other way.
         + @"|\bTokenSpec\s*\(\s*(?:Name\s*:|\$?""|\w*Name\b|\w+\.ToString\(\))[^,\n]*", RegexOptions.Compiled);
 
@@ -67,6 +68,6 @@ public sealed class TokenNameGuardTests
     [Fact]
     public void EveryListedNameIsPrintedOnItsCard() =>
         Listed.Where(l => l.Card.Length > 0
-                && EmbeddedCardRepository.Shared.GetByName(l.Card)?.OracleText.Contains(l.Name, StringComparison.Ordinal) != true)
+                && EmbeddedCardRepository.Shared.GetByName(l.Card)?.OracleText?.Contains(l.Name, StringComparison.Ordinal) != true)
             .Should().BeEmpty();
 }
