@@ -1,5 +1,5 @@
 card	line	proved by	text
 Implement of Combustion	hash	fa573d0492e9a4a6	
-Implement of Combustion	0	-	{1} Artifact
-Implement of Combustion	1	-	{R}, Sacrifice this artifact: It deals 1 damage to target player or planeswalker.
-Implement of Combustion	2	-	When this artifact is put into a graveyard from the battlefield, draw a card.
+Implement of Combustion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Implement of Combustion	1	family:targeted-damage-activation(player;{R}%2C Sacrifice this artifact: It deals 1 damage to target player or planeswalker.)	{R}, Sacrifice this artifact: It deals 1 damage to target player or planeswalker.
+Implement of Combustion	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this artifact is put into a graveyard from the battlefield, draw a card.

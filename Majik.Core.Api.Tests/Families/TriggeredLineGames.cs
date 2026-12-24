@@ -123,7 +123,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?<who>each opponent loses|you lose) (?<n>\d+) life$")]
     private static partial Regex Lose();
 
-    [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
+    [GeneratedRegex(@"^(?:~|it) deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
     // CR 111.4, 111.10: of the predefined tokens these lines make, only the Walker states a name.
@@ -194,7 +194,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     private static int Number(Match match) =>
         int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
+    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks|dies"
+        + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
         + @"|Whenever you cast [^.]+? spell"
@@ -778,7 +779,9 @@ internal static partial class TriggeredLineGames
             case "Whenever ~ deals combat damage to a player" or "Whenever ~ deals combat damage to an opponent":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves);
                 return;
-            case "When ~ dies":
+            case "When ~ dies" or "When ~ is put into a graveyard from the battlefield":
+            // CR 603.2: the entry was played above; the same ability triggers again as the source dies.
+            case "When ~ enters or dies" or "When ~ enters or is put into a graveyard from the battlefield":
                 await Happens(game, you, words, bearer, board, () => DiesDrawProof.Kill(game, bearer), sourceLeaves);
                 return;
             case var expend when ExpendWords().Match(expend) is { Success: true } threshold:

@@ -18,9 +18,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
 /// Tests for the Lost Caverns of Ixalan explore-token creatures:
-/// Cenote Scout ({G} 1/1, ETB explore), Spyglass Siren ({U} 1/1 Flying, ETB
-/// make a Map) and Sentinel of the Nameless City ({2}{G} 3/4 Vigilance,
-/// enters-or-attacks make a Map). CR 701.40 / CR 111.10.
+/// Cenote Scout ({G} 1/1, ETB explore) and Spyglass Siren ({U} 1/1 Flying, ETB
+/// make a Map). CR 701.40 / CR 111.10.
 /// </summary>
 public class MapTokenCreaturesTests : IDisposable
 {
@@ -116,46 +115,5 @@ public class MapTokenCreaturesTests : IDisposable
         maps.Should().ContainSingle("CR 111.10 — one Map token is created on ETB");
         maps[0].HasType(CardType.Artifact).Should().BeTrue();
         maps[0].HasSubtype(CardSubtype.Map).Should().BeTrue();
-    }
-
-    // ── Sentinel of the Nameless City — Vigilance + enters/attacks Map ─────
-
-    [Fact]
-    public void Sentinel_Identity_Vigilance_TwoTriggers()
-    {
-        var c = SentinelOfTheNamelessCityFactory.Create(_alice);
-        c.Name.Should().Be("Sentinel of the Nameless City");
-        c.BasePower.Should().Be(3);
-        c.BaseToughness.Should().Be(4);
-        c.ManaCost.Should().Be("{2}{G}");
-        c.HasSubtype(CardSubtype.Merfolk).Should().BeTrue();
-        c.HasSubtype(CardSubtype.Warrior).Should().BeTrue();
-        c.HasSubtype(CardSubtype.Scout).Should().BeTrue();
-        CombatAbilities.HasVigilance(c).Should().BeTrue("CR 702.20 — Vigilance");
-        c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
-            "one enters trigger + one attacks trigger");
-    }
-
-    [Fact]
-    public void Sentinel_EtbTrigger_CreatesOneMap()
-    {
-        var sentinel = SentinelOfTheNamelessCityFactory.Create(_alice);
-        ExecuteEtb(sentinel);
-
-        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token").Should()
-            .Be(1, "CR 111.10 — the enters trigger makes one Map");
-    }
-
-    [Fact]
-    public void Sentinel_BothTriggers_CreateTwoMaps()
-    {
-        var sentinel = SentinelOfTheNamelessCityFactory.Create(_alice);
-        foreach (var t in sentinel.Abilities.OfType<TriggeredAbility>())
-        {
-            ExecuteTrigger(t);
-        }
-
-        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map Token").Should()
-            .Be(2, "enters + attacks each make a Map");
     }
 }

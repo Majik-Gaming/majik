@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bogardan Firefiend	hash	e0f40eb73582ffb1	
+Bogardan Firefiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Spirit 2/1
+Bogardan Firefiend	1	family:triggered(watched-event;When ~ dies^ it deals 2 damage to target creature.)	When this creature dies, it deals 2 damage to target creature.

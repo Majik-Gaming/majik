@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData;
 ///   "When this artifact enters or is put into a graveyard from the
 ///    battlefield, create a 1/1 colorless Servo artifact creature token."
 ///
-/// Closest analogue is <see cref="IchorWellspringFactory"/> (the
+/// Closest analogue is Ichor Wellspring (the
 /// symmetric "enters or is put into a graveyard from the battlefield"
 /// dual <see cref="TriggeredAbility"/>) with the per-leg effect swapped
 /// from "draw a card" to the 1/1 colourless Servo artifact-creature token

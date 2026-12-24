@@ -1,0 +1,5 @@
+card	line	proved by	text
+Retributive Wand	hash	f4145eb14e8c4564	
+Retributive Wand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Retributive Wand	1	family:targeted-damage-activation(any-target;{3}%2C {T}: This artifact deals 1 damage to any target.)	{3}, {T}: This artifact deals 1 damage to any target.
+Retributive Wand	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ it deals 5 damage to any target.)	When this artifact is put into a graveyard from the battlefield, it deals 5 damage to any target.

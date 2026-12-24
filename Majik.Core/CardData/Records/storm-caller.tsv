@@ -1,0 +1,4 @@
+card	line	proved by	text
+Storm Caller	hash	7460b18b41b17b5b	
+Storm Caller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ogre Shaman 3/2
+Storm Caller	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to each opponent.)	When this creature enters, it deals 2 damage to each opponent.

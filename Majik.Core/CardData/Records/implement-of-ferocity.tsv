@@ -1,0 +1,5 @@
+card	line	proved by	text
+Implement of Ferocity	hash	ed09332955db263c	
+Implement of Ferocity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Implement of Ferocity	1	family:put-counters-activation({G}%2C Sacrifice this artifact;1;target creature;Activate only as a sorcery.)	{G}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+Implement of Ferocity	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this artifact is put into a graveyard from the battlefield, draw a card.

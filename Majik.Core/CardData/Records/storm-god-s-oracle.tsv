@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm God's Oracle	hash	8e3da9b6c378435d	
+Storm God's Oracle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Enchantment Creature — Human Shaman 1/3
+Storm God's Oracle	1	family:self-pt-trade({1};+1;-1)	{1}: This creature gets +1/-1 until end of turn.
+Storm God's Oracle	2	family:triggered(watched-event;When ~ dies^ it deals 3 damage to any target.)	When this creature dies, it deals 3 damage to any target.

@@ -129,6 +129,8 @@ public sealed class SacrificeSourceFixedDrawInAGameTests(ITestOutputHelper outpu
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
+        // What the card's other lines do when it is sacrificed is their own games' (CR 603.2).
+        OtherLines.SilenceOwnEvents(game);
         var card = table.Put(name);
         card.Controller.Should().BeSameAs(table.You);
         var reading = Family.LinesOf(name).Should().ContainSingle().Which.Reading;

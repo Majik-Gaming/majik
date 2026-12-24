@@ -72,7 +72,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     {
         private static readonly string[] Counts = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-        [GeneratedRegex(@"(?<when>enters or attacks|enters|dies|attacks|deals combat damage to a player), create (?<count>an|a|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
+        [GeneratedRegex(@"(?<when>enters or attacks|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?<count>an|a|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
         private static partial Regex Printed();
 
         internal static Expected Of(string line)
@@ -84,7 +84,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                 {
                     "enters or attacks" => Event.EntersOrAttacks,
                     "enters" => Event.Enters,
-                    "dies" => Event.Dies,
+                    "dies" or "is put into a graveyard from the battlefield" => Event.Dies,
                     "attacks" => Event.Attacks,
                     _ => Event.CombatDamage,
                 },
@@ -202,7 +202,8 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             {
                 Event.EntersOrAttacks => ("enters or attacks", "enters"),
                 Event.Enters => ("enters", "dies"),
-                Event.Dies => ("dies", "enters"),
+                Event.Dies => (text.Contains("graveyard", StringComparison.Ordinal)
+                    ? "is put into a graveyard from the battlefield" : "dies", "enters"),
                 Event.Attacks => ("attacks", "enters"),
                 _ => ("deals combat damage to a player", "enters"),
             };

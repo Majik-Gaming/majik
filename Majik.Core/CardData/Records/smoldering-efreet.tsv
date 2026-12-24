@@ -1,0 +1,4 @@
+card	line	proved by	text
+Smoldering Efreet	hash	16644242ba566bd4	
+Smoldering Efreet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Efreet Monk 2/2
+Smoldering Efreet	1	family:triggered(watched-event;When ~ dies^ it deals 2 damage to you.)	When this creature dies, it deals 2 damage to you.
