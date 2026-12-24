@@ -59,7 +59,7 @@ public sealed class PoolWideningCardsInAGameTests
              new Majik.Core.Game.SeatSetup("b", Array.Empty<ICard>())],
             repo, new Majik.Core.Game.GameOptions { UnprovedCardsArePlayable = false }));
         var playable = facade.Seats[0].Zones.GetZone(ZoneType.Library).GetCards()
-            .Where(c => repo.IsImplemented(repo.GetByName(c.Name)!.Name) && CardImplementation.IsPlayable(c, out _))
+            .Where(c => repo.HasRules(repo.GetByName(c.Name)!.Name) && CardImplementation.IsPlayable(c, out _))
             .Select(c => repo.GetByName(c.Name)!.Name).ToList();
         playable.Should().NotBeEmpty();
         playable.Where(n => !(CardRecords.All.GetValueOrDefault(n) is { } record && record.Lines.All(l => l.IsProved)))

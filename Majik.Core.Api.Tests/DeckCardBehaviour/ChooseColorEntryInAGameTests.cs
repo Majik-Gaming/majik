@@ -34,7 +34,7 @@ public sealed class ChooseColorEntryInAGameTests
     public static TheoryData<string> ImplementedEntries()
     {
         var data = new TheoryData<string>();
-        foreach (var row in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var row in EmbeddedCardRepository.Shared.SearchWithRules())
             if (row.OracleText is { } oracle && Regex.IsMatch(oracle, @"(?:^|\. |\n)As [^,\r\n]+ enters, choose a color\."))
                 data.Add(row.Name);
         return data;

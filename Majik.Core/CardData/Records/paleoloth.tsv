@@ -1,0 +1,4 @@
+card	line	proved by	text
+Paleoloth	hash	156ce262f7ab0b41	
+Paleoloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 5/5
+Paleoloth	1	family:triggered(watched-event;Whenever another creature you control with power 5 or greater enters^ you may return target creature card from your graveyard to your hand.)	Whenever another creature you control with power 5 or greater enters, you may return target creature card from your graveyard to your hand.

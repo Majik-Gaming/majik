@@ -1,0 +1,4 @@
+card	line	proved by	text
+Witherbloom Pledgemage	hash	5d8711e465b79e0f	
+Witherbloom Pledgemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B/G}{B/G} Creature — Treefolk Warlock 5/5
+Witherbloom Pledgemage	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ you gain 1 life.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, you gain 1 life.

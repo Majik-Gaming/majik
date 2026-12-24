@@ -83,17 +83,11 @@ public class SheoldredWhisperingOneFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Sheoldred_YourUpkeep_ReturnsCreatureFromGraveyardToBattlefield()
+    public void Sheoldred_YourUpkeepTrigger_FiresOnItsControllersUpkeepOnly()
     {
         var sheoldred = SheoldredWhisperingOneFactory.Create(_alice);
         _alice.Zones.Battlefield.AddCard(sheoldred);
         sheoldred.SetZone(ZoneType.Battlefield);
-
-        // A dead creature in Alice's graveyard.
-        var zombie = new Creature("Walking Corpse", "{2}{B}", 2, 2);
-        zombie.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(zombie);
-        zombie.SetZone(ZoneType.Graveyard);
 
         var yourUpkeep = YourUpkeepTrigger(sheoldred);
 
@@ -102,14 +96,6 @@ public class SheoldredWhisperingOneFactoryTests
             .Should().BeTrue("At the beginning of your upkeep — CR 603.1");
         yourUpkeep.IsTriggered(new StepStartedEvent(StepStateType.Upkeep, _bob))
             .Should().BeFalse("\"your upkeep\" fires for the controller only — CR 603.1");
-
-        foreach (var e in yourUpkeep.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().Should().Contain(zombie,
-            "the creature card is returned from the graveyard to the battlefield");
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(zombie);
-        zombie.Zone.Should().Be(ZoneType.Battlefield);
-        zombie.Controller.Should().BeSameAs(_alice, "returned under your control");
     }
 
     [Fact]

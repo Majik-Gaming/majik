@@ -35,7 +35,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     };
 
     private static IEnumerable<(string Name, int OptionalLines)> Cards() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Select(e => (e.Name, OptionalLines: OptionalTriggerBinder.TriggerLines(e.OracleText).Count(OptionalTriggerBinder.IsOptional)))
             .Where(c => c.OptionalLines > 0)
             .OrderBy(c => c.Name, StringComparer.Ordinal);
@@ -108,7 +108,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     [Fact]
     public void NoKeywordOrDelayedTrigger_CarriesAYouMay()
     {
-        var wrong = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        var wrong = Repo.SearchWithRules()
             .SelectMany(e => Triggers(e.Name)
                 .Where(t => !OptionalTriggerBinder.IsForAPrintedLine(t) && t.OptionalPrompt is not null)
                 .Where(t => t.KeywordName is null || !KeywordsWhoseRulesSayYouMay.ContainsKey(t.KeywordName))
@@ -132,7 +132,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     [Fact]
     public void ACoveredCard_PromptsExactlyItsPrintedLinesTriggers()
     {
-        var wrong = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        var wrong = Repo.SearchWithRules()
             .Where(e => OptionalTriggerBinder.Covers(e.Name, e.OracleText) && !Known.ContainsKey(e.Name))
             .Select(e => (e.Name, All: Triggers(e.Name)))
             .Where(c => c.All.Any(trigger => (trigger.OptionalPrompt is not null)
@@ -168,7 +168,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     {
         var factories = Path.Combine(RepoRoot(), "Majik.Core", "CardData", "Factories");
         var sources = Directory.GetFiles(factories, "*.cs").Select(File.ReadAllText).ToList();
-        var askingTwice = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        var askingTwice = Repo.SearchWithRules()
             .Where(e => OptionalTriggerBinder.Covers(e.Name, e.OracleText) && !Known.ContainsKey(e.Name))
             .Where(e => sources.Any(s => s.Contains($"[CardName(\"{e.Name}\")]", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(Code(s), @"\.(Choose(YesNo|Optional)|May|YesNo)Async\(|new YesNo\(")))

@@ -42,7 +42,7 @@ public class EntryChoicesOnEffectMovesInAGameTests
     public async Task SunTitan_ReturnsARevealLand_AndItsRevealIsAsked(bool reveal, bool tapped)
     {
         _game.Place(Alice, "Island", ZoneType.Hand);
-        _game.Place(Alice, Snarl, ZoneType.Graveyard);
+        _game.Script(Alice).QueueTargets([_game.Place(Alice, Snarl, ZoneType.Graveyard)]);
         _game.Script(Alice).QueueYesNo(true);     // "you may return"
         _game.Script(Alice).QueueYesNo(reveal);   // the Snarl's reveal
 

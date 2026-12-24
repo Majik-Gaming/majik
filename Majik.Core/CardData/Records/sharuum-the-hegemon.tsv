@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sharuum the Hegemon	hash	a3f1d1a157f2ca36	
+Sharuum the Hegemon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U}{B} Legendary Artifact Creature — Sphinx 5/5
+Sharuum the Hegemon	1	family:combat-keyword(flying)	Flying
+Sharuum the Hegemon	2	family:triggered(watched-event;When ~ enters^ you may return target artifact card from your graveyard to the battlefield.)	When Sharuum enters, you may return target artifact card from your graveyard to the battlefield.

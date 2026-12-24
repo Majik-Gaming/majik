@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tombstone, Career Criminal	hash	d3ee85235338f1be	
+Tombstone, Career Criminal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Human Villain 2/2
+Tombstone, Career Criminal	1	family:triggered(watched-event;When ~ enters^ return target Villain card from your graveyard to your hand.)	When Tombstone enters, return target Villain card from your graveyard to your hand.
+Tombstone, Career Criminal	2	family:spell-cost-reduction(1;Villain)	Villain spells you cast cost {1} less to cast.

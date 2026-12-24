@@ -25,8 +25,8 @@ namespace Majik.Core.Tests.CardData;
 public sealed class BuildOriginGuardTests(ITestOutputHelper output)
 {
     internal static List<string> PoolNames() =>
-        [.. EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
-            .Where(card => card.IsImplemented).Select(card => card.Name)
+        [.. EmbeddedCardRepository.Shared.SearchWithRules()
+            .Where(card => card.HasRules).Select(card => card.Name)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     [Fact]

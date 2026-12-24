@@ -402,8 +402,8 @@ public class ExportModernCardsCommandTests
         var entities = CardSeed.ToEntities(ReadGzippedSeed(outputPath));
         // Both have [CardName] factories in Majik.Core (PathToExile,
         // LightningBolt) and so must come back implemented.
-        entities.Single(r => r.Name == "Path to Exile").IsImplemented.Should().BeTrue();
-        entities.Single(r => r.Name == "Lightning Bolt").IsImplemented.Should().BeTrue();
+        entities.Single(r => r.Name == "Path to Exile").HasRules.Should().BeTrue();
+        entities.Single(r => r.Name == "Lightning Bolt").HasRules.Should().BeTrue();
     }
 
     [Fact]

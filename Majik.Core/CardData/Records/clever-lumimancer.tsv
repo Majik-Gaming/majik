@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clever Lumimancer	hash	3d672fa2a9a84e1b	
+Clever Lumimancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Wizard 0/1
+Clever Lumimancer	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ ~ gets +2/+2 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, this creature gets +2/+2 until end of turn.

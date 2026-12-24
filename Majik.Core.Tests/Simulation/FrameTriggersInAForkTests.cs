@@ -183,6 +183,21 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
+        // CR 707.10, 603.3a: the firing of a copied spell is carried as that of a cast one.
+        [nameof(TriggerDef.SpellCastOrCopied)] = new(new TriggerDef.SpellCastOrCopied(new CostSpellFilter.Type(CardType.Instant)),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>
+            {
+                var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+                game.AddMana(game.Alice, "R");
+                (await game.CastAsync(game.Alice, bolt, game.Bob)).Should().BeTrue();
+                // The source arrives after the cast, so the one firing carried is the copy's.
+                game.Place(game.Alice, bearer);
+                using var scope = game.Game.EnterScope();
+                SpellCopier.PushCopyOfTopSpell(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+                // CR 113.7a: the firing is carried with the copy and its original gone.
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }, Placed: false),
         // CR 607.2d, 608.2h, 707.10: the cast read by the linked choice can leave before the firing is carried.
         [nameof(TriggerDef.SpellCastOfChosenCreatureType)] = new(new TriggerDef.SpellCastOfChosenCreatureType(),
             new EffectDef.CopyTriggeringSpell(), async (game, bearer) =>

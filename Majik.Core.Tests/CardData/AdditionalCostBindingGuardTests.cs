@@ -35,7 +35,7 @@ public sealed class AdditionalCostBindingGuardTests
     };
 
     public static IEnumerable<object[]> Inventory() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Where(e => AdditionalCostSentence.Find(e.OracleText) is not null)
             .Select(e => e.Name)
             .Distinct(StringComparer.Ordinal)

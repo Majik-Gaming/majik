@@ -1,0 +1,4 @@
+card	line	proved by	text
+Golgari Findbroker	hash	73cbb9b58cf59c79	
+Golgari Findbroker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{G}{G} Creature — Elf Shaman 3/4
+Golgari Findbroker	1	family:triggered(watched-event;When ~ enters^ return target permanent card from your graveyard to your hand.)	When this creature enters, return target permanent card from your graveyard to your hand.

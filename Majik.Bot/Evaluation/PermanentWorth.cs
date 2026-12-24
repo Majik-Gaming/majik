@@ -62,7 +62,7 @@ internal static class PermanentWorth
         if (!does) return 0;
 
         var controller = card.Controller ?? card.Owner;
-        if (controller is not null && IsSecondLegend(card, controller)) return 0;
+        if (controller is not null && Majik.Core.Players.Agents.LegendRulePolicy.WouldBeASecond(card, controller)) return 0;
 
         return DoesSomething
             + (more ? MoreThanAKeyword : 0)
@@ -89,10 +89,6 @@ internal static class PermanentWorth
     private static bool CopiesAnExiledCard(ICard card)
         => card.Abilities.OfType<ActivatedAbility>().Any(a => a.Effects.Any(
             e => e.Description?.Contains("copy the exiled card", StringComparison.OrdinalIgnoreCase) == true));
-
-    private static bool IsSecondLegend(ICard card, Player controller)
-        => card.HasSupertype(CardSupertype.Legendary)
-            && controller.Zones.Battlefield.CardsView.Any(c => !ReferenceEquals(c, card) && c.Name == card.Name);
 
     // Mana is wanted while something the player is seen to hold costs more than their sources give.
     private static bool WantsMana(Player player, ICard source, Player? viewer)

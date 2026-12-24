@@ -166,7 +166,7 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
     public void EveryImplementedCardThatGrantsALeavesTheBattlefieldAbility_IsListed()
     {
         var found = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var card in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var card in EmbeddedCardRepository.Shared.SearchWithRules())
         {
             var texts = card.Faces.Count > 0
                 ? card.Faces.Select(f => (f.Name, f.OracleText))

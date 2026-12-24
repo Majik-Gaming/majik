@@ -159,6 +159,7 @@ internal static partial class TriggeredLineGames
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         var victims = Victims(game, words, you);
+        words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
         if (words.Loses + words.Damage + words.YouLose > 0 || words.Dealt is not null)
             foreach (var player in game.Players) player.GainLife(200);

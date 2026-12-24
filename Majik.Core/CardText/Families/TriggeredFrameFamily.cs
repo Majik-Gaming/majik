@@ -247,7 +247,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         // What a row of the product holds has its games. The exclusions below are of what no row holds.
         if (WatchedEventPartition.Matches(mandatory)) return (mandatory, targets);
-        // No trigger game plays a return from the graveyard yet: the trigger forms are a later slice of its item.
+        // A return from the graveyard is played after the events of the product only.
         if (read is EffectDef.ReturnFromGraveyard) return null;
         if (read is EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // Counters on a group or an attached creature are read for spells, with games only there: no triggered line has one.

@@ -265,11 +265,27 @@ public static class CardImplementation
     public static bool IsImplementedInFull(string? name, out string? reason) => IsPlayable(name, row: null, out reason);
 
     /// <summary>
+    /// The pool's implemented flag (<see cref="CardEntity.IsImplemented"/>):
+    /// whether a game of two players lets <paramref name="row"/>'s card be
+    /// cast or played. The name rules, then the done record (#4884). A
+    /// reversible printing is the card it prints twice. A guard holds this
+    /// equal to what <c>CardPlayability</c> says of the built card, over the
+    /// whole pool.
+    /// </summary>
+    public static bool IsPlayableRow(CardEntity row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var card = row.CanonicalRow ?? row;
+        return RefusalOf(card.Name, card) is null
+            && CardRecords.Judge(card, CardRecords.All.GetValueOrDefault(card.Name)) is null
+            && UnresolvedManaLines.RefusalOf(card.Name) is null;
+    }
+
+    /// <summary>
     /// The same rules for a row of the card pool as it loads: what the rules
     /// read from the card data is read from <paramref name="row"/>, since the
-    /// pool cannot be asked yet. The pool's implemented flag says the engine
-    /// has the card's rules; whether they are proved (#4884) is not asked
-    /// here, so the sweeps over implemented cards still cover unproved ones.
+    /// pool cannot be asked yet. Sets <see cref="CardEntity.HasRules"/>:
+    /// whether the rules are proved (#4884) is not asked here.
     /// </summary>
     internal static bool IsPlayable(CardEntity row, out string? reason) => IsPlayable(row.Name, row, out reason);
 
@@ -282,7 +298,16 @@ public static class CardImplementation
 
     /// <summary>The name-only part of <see cref="RefusalOf(ICard)"/>. With no
     /// game to ask, a card that is not proved in a real game is refused (#4884).</summary>
-    public static CardRefusal? RefusalOf(string? name) => RefusalOf(name, row: null) ?? NotProved(name)?.Refusal;
+    public static CardRefusal? RefusalOf(string? name)
+    {
+        // A reversible printing's row ("Terror // Terror") is the card "Terror".
+        if (name is not null && name.Contains(" // ", StringComparison.Ordinal)
+            && EmbeddedCardRepository.Shared.GetByName(name)?.CanonicalRow is { } card)
+        {
+            name = card.Name;
+        }
+        return RefusalOf(name, row: null) ?? NotProved(name)?.Refusal;
+    }
 
     private static CardRefusal? RefusalOf(string? name, CardEntity? row)
     {

@@ -40,7 +40,7 @@ public sealed class ReflexiveTriggerInventoryTests
 
     private static IReadOnlyList<(string Name, string Text)> Implemented() =>
         Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .Where(e => e.OracleText is not null && Repo.IsImplemented(e.Name))
+            .Where(e => e.OracleText is not null && Repo.HasRules(e.Name))
             .Select(e => (e.Name, Text(e.OracleText!)))
             .ToList();
 

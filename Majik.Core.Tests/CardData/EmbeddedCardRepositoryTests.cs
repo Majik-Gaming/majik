@@ -186,10 +186,10 @@ public class EmbeddedCardRepositoryTests
         };
 
         EmbeddedCardRepository.DeriveImplemented(hasFactory)
-            .IsImplemented.Should().BeTrue(
+            .HasRules.Should().BeTrue(
                 "Abrupt Decay has a [CardName] factory regardless of the stored flag");
         EmbeddedCardRepository.DeriveImplemented(noFactory)
-            .IsImplemented.Should().BeFalse(
+            .HasRules.Should().BeFalse(
                 "an unimplemented card stays false even if the seed stored true");
     }
 
@@ -200,9 +200,9 @@ public class EmbeddedCardRepositoryTests
         // proving the flag is recomputed from the [CardName] registry
         // rather than trusted from the gz.
         var repo = new EmbeddedCardRepository();
-        repo.IsImplemented("Abrupt Decay").Should().BeTrue(
+        repo.HasRules("Abrupt Decay").Should().BeTrue(
             "AbruptDecayFactory carries [CardName(\"Abrupt Decay\")]");
-        repo.IsImplemented("Forest").Should().BeTrue(
+        repo.HasRules("Forest").Should().BeTrue(
             "basic lands have inline fallbacks in NamedCardFactory");
     }
 
@@ -245,7 +245,7 @@ public class EmbeddedCardRepositoryTests
         };
 
         EmbeddedCardRepository.DeriveImplemented(entity)
-            .IsImplemented.Should().BeTrue(
+            .HasRules.Should().BeTrue(
                 "front-face \"Bonecrusher Giant\" is in ImplementedCardNames " +
                 "so the DFC seed entry must derive IsImplemented = true");
     }
@@ -261,7 +261,7 @@ public class EmbeddedCardRepositoryTests
         };
 
         EmbeddedCardRepository.DeriveImplemented(entity)
-            .IsImplemented.Should().BeFalse(
+            .HasRules.Should().BeFalse(
                 "neither the full name nor the front-face is in ImplementedCardNames");
     }
 
@@ -272,7 +272,7 @@ public class EmbeddedCardRepositoryTests
         var entity = new CardEntity { Name = "Lightning Bolt", IsImplemented = false };
 
         EmbeddedCardRepository.DeriveImplemented(entity)
-            .IsImplemented.Should().BeTrue(
+            .HasRules.Should().BeTrue(
                 "Lightning Bolt is in ImplementedCardNames regardless of stored flag");
     }
 
@@ -284,7 +284,7 @@ public class EmbeddedCardRepositoryTests
         var entity = new CardEntity { Name = "Definitely Not A Real Card", IsImplemented = true };
 
         EmbeddedCardRepository.DeriveImplemented(entity)
-            .IsImplemented.Should().BeFalse(
+            .HasRules.Should().BeFalse(
                 "a name absent from ImplementedCardNames stays false even if the seed stored true");
     }
 
@@ -307,7 +307,7 @@ public class EmbeddedCardRepositoryTests
 
         var hit = repo.GetByName("Bonecrusher Giant");
         hit.Should().NotBeNull("GetByName resolves front-face prefix to DFC entity");
-        hit!.IsImplemented.Should().BeTrue(
+        hit!.HasRules.Should().BeTrue(
             "DeriveImplemented must have flipped the flag via front-face fallback");
     }
 

@@ -115,7 +115,7 @@ public sealed class BotTurnChangeActivationTests
         var paid = new List<string>();
         foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
-            if (!row.IsImplemented && CardImplementation.RefusalOf(row.Name) is not null) continue;
+            if (!row.HasRules && CardImplementation.RefusalOf(row.Name) is not null) continue;
             if (row.OracleText?.Contains("until end of turn", StringComparison.Ordinal) != true
                 || row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal)) continue;
             using var game = Table(row.Name, out var source);

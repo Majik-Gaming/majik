@@ -96,7 +96,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Baneslayer Angel: line 1"] = "CommanderDeckCardsInAGameTests.BaneslayerAngel_HasEachCombatKeywordOfItsLine",
         ["Boros Charm: line 2"] = "FactorySpellsInAGameTests.BorosCharm_FirstMode_DealsFourToAPlayer_NotACreature",
         ["Cartouche of Solidarity: line 1"] = "BuildContextCreatureAurasInAGameTests.Cartouche_EnchantsOnlyItsCastersCreature_MakesOneWarrior_AndBoostsIt",
-        ["Eternal Witness: line 1"] = "CommanderDeckCardsInAGameTests.EternalWitness_MayReturnNothing_AndNeverACardFromAnotherGraveyard",
         ["Flusterstorm: line 1"] = "StormInAGameTests.Flusterstorm_AfterTwoSpells_CountersTheBolt_ThroughItsCopies",
         ["Heritage Reclamation: line 4"] = "HeritageReclamationInAGameTests.Rule601_2c_TheExileModeExilesTheTargetCard_AndDraws",
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",

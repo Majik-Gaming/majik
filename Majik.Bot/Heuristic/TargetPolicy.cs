@@ -65,6 +65,9 @@ public static class TargetPolicy
             {
                 var score = Score(c, self, effect, threat);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
+                // CR 704.5j: a second legendary permanent of the name does not stay.
+                if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }
+                    && c is ICard card && LegendRulePolicy.WouldBeASecond(card, self)) score = Math.Min(score, 0);
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)
