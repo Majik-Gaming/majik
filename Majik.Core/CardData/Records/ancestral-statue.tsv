@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancestral Statue	hash	8a158e5c5639429f	
+Ancestral Statue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 3/4
+Ancestral Statue	1	family:triggered(watched-event;When ~ enters^ return a nonland permanent you control to its owner's hand.)	When this creature enters, return a nonland permanent you control to its owner's hand.

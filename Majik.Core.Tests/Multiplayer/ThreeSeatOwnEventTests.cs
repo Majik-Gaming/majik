@@ -111,4 +111,28 @@ public class ThreeSeatOwnEventTests
         bobs.Zone.Should().Be(ZoneType.Battlefield);
         carols.Zone.Should().Be(ZoneType.Battlefield);
     }
+
+    [Theory]
+    [ThreeSeatCase("Bigfin Bouncer", 1, An)]
+    [ThreeSeatCase("Exclusion Mage", 1, An)]
+    [ThreeSeatCase("Iceridge Serpent", 1, An)]
+    [ThreeSeatCase("Interstellar Effigy", 1, An)]
+    [ThreeSeatCase("Pelia, Immortal Innovator", 1, An)]
+    [ThreeSeatCase("Riddlemaster Sphinx", 2, An)]
+    public async Task ACreatureOfEitherOpponentMayBeReturned(string card)
+    {
+        var creatures = new[] { Alice, Bob, Carol }.Select(seat => (Permanent)_game.Place(seat, "Grizzly Bears")).ToArray();
+        var (alices, bobs, carols) = (creatures[0], creatures[1], creatures[2]);
+        _game.Script(Carol).QueueTargets([alices]);
+        _game.Script(Carol).QueueYesNo(true);
+
+        _game.Enter(Carol, card);
+        await _game.ResolveAsync();
+
+        _game.Script(Carol).TargetRequestsSeen.Should().ContainSingle()
+            .Which.LegalCandidates.Should().BeEquivalentTo(new[] { alices, bobs });
+        alices.Zone.Should().Be(ZoneType.Hand);
+        bobs.Zone.Should().Be(ZoneType.Battlefield);
+        carols.Zone.Should().Be(ZoneType.Battlefield);
+    }
 }

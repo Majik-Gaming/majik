@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deputy of Acquittals	hash	c0d65340b4dc83c0	
+Deputy of Acquittals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Human Wizard 2/2
+Deputy of Acquittals	1	family:flash(this)	Flash
+Deputy of Acquittals	2	family:triggered(watched-event;When ~ enters^ you may return another target creature you control to its owner's hand.)	When this creature enters, you may return another target creature you control to its owner's hand.

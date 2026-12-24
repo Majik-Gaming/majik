@@ -1,3 +1,4 @@
+using Majik.Core.Events;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
 using System.Text.Json;
@@ -55,7 +56,7 @@ namespace Majik.Core.Api.Tests.DeckValidation;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed class CharacteristicsInAGameTests
+public sealed partial class CharacteristicsInAGameTests
 {
     /// <summary>The name the validation tables show for this proof.</summary>
     public const string ProofName = "CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost";
@@ -254,6 +255,12 @@ public sealed class CharacteristicsInAGameTests
         var sent = false;
         var first = SpellToAnswer(t, printed);
 
+        CardSnapshotDto? asEntered = null;
+        t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (ReferenceEquals(move.Card, card) && move.ToZone == ZoneType.Battlefield) asEntered = Snapshot(t, card);
+        });
+
         GameCommand? Alice(PromptDto p)
         {
             if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
@@ -276,7 +283,14 @@ public sealed class CharacteristicsInAGameTests
         onStack.Should().NotBeNull($"{printed.Name} was on the stack");
         Matches(onStack!, printed, stackX: x, where: "on the stack");
 
-        if (printed.IsPermanent)
+        // CR 603.3d, 608.2d: with only lands beside it, a return of its own takes the card itself back.
+        if (printed.IsPermanent && card.Zone == ZoneType.Hand && ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared
+            .GetByName(printed.Name)!.OracleText ?? ""))
+        {
+            asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed));
+        }
+        else if (printed.IsPermanent)
         {
             card.Zone.Should().Be(ZoneType.Battlefield, $"{printed.Name} is a permanent spell and enters the battlefield (CR 608.3)");
             var counters = card is Permanent perm
@@ -294,6 +308,11 @@ public sealed class CharacteristicsInAGameTests
             card.Zone.Should().Be(zone, why);
         }
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(When [^\n]+? enters|At the beginning of your end step), (you may )?return (?![^.\n]*\b(another|other|card)\b)[^.\n]* to (its|their) owner('s|s') hands?",
+        System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
 
     /// <summary>Where an instant or sorcery goes as it resolves: its owner's
     /// graveyard (CR 608.2n), unless its own text puts it elsewhere ("Shuffle

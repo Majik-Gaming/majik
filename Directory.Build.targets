@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- tools/card-guards.sh runs the tests without a build (no-build), so it has to know that
+       the assemblies are current. Each successful build of a project leaves the list of
+       what it read beside its assembly, rewritten even when nothing was compiled: a
+       listed file that is newer than the list was changed after the last build.
+       scripts/covering-tests.py (stale_builds) reads it. -->
+  <Target Name="MajikRecordBuildInputs" AfterTargets="Build" Condition="'$(TargetPath)' != '' And '$(TargetFramework)' != ''">
+    <ItemGroup>
+      <_MajikInput Include="$(MSBuildProjectFullPath);$(DirectoryBuildPropsPath);$(MSBuildThisFileFullPath);$(DirectoryPackagesPropsPath)" />
+      <_MajikInput Include="@(Compile->'%(FullPath)');@(EmbeddedResource->'%(FullPath)');@(AdditionalFiles->'%(FullPath)')" />
+      <_MajikInput Include="@(None->'%(FullPath)')" Condition="'%(None.CopyToOutputDirectory)' != ''" />
+      <_MajikInput Include="@(Content->'%(FullPath)')" Condition="'%(Content.CopyToOutputDirectory)' != ''" />
+      <!-- The assemblies of the referenced projects and the generator: one built again
+           without this project leaves this one behind. -->
+      <_MajikInput Include="@(ReferenceCopyLocalPaths->'%(FullPath)');@(Analyzer->'%(FullPath)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(OutDir)$(MSBuildProjectName).build-inputs" Lines="$(TargetPath);@(_MajikInput)" Overwrite="true" />
+  </Target>
+
+</Project>

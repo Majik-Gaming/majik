@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surrakar Banisher	hash	d0f18e43b0cc6e76	
+Surrakar Banisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Surrakar 3/3
+Surrakar Banisher	1	family:triggered(watched-event;When ~ enters^ you may return target tapped creature to its owner's hand.)	When this creature enters, you may return target tapped creature to its owner's hand.

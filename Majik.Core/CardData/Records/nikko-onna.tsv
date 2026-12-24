@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nikko-Onna	hash	16875eb154143243	
+Nikko-Onna	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 2/2
+Nikko-Onna	1	family:triggered(watched-event;When ~ enters^ destroy target enchantment.)	When this creature enters, destroy target enchantment.
+Nikko-Onna	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may return ~ to its owner's hand.)	Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
