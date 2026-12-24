@@ -154,7 +154,6 @@ public class UnsupportedSpellsTests
         ["Rite of Flame"] = 4795,
         ["Scapeshift"] = 4406,
         ["Show and Tell"] = 4795,
-        ["Silundi Vision"] = 3641,
         ["Terminus"] = 4405,
         ["Terror Tide"] = 4405,
         ["Through the Breach"] = 4407,

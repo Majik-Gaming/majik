@@ -1,0 +1,5 @@
+# Bot-pool failure classes already tracked (BotPlay/BotPlayReport.cs). A run is red only for a class
+# that is not here. group key<TAB>item URL. A fix removes its row.
+Invariant|601.2|activate|<card>|a mana ability sacrifices another permanent	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348993866
+Invariant|601.2|cast:FlashbackAlternativeCost|<card>|a mana ability sacrifices another permanent	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348993866
+Invariant|601.2|cast|<card>|a mana ability sacrifices another permanent	https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348993866

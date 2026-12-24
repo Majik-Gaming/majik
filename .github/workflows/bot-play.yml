@@ -1,0 +1,55 @@
+name: Bot games over the card pool
+
+# Full bot games over every playable card, in generated decks (Majik.Bot.Tests/BotPlay). Never on a
+# pull request or in the merge queue, so it is never a check. A red run lists what it found by class,
+# and each case replays with `tools/bot-play.sh replay <run id> <n>` (docs/reference/testing.md).
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Cycle seed (default is the ISO year and week)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-play
+
+jobs:
+  cycle:
+    if: github.repository == 'Majik-Gaming/majik'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the Bot tests
+        run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
+
+      - name: Play one cycle
+        env:
+          BOTPLAY_CONFIGURATION: Release
+          SEED: ${{ inputs.seed }}
+        run: tools/bot-play.sh run "${SEED:-$(date -u +%G%V)}" "$RUNNER_TEMP/bot-play"
+
+      - name: Summarize
+        if: always()
+        run: if [[ -s "$RUNNER_TEMP/bot-play/report.md" ]]; then cat "$RUNNER_TEMP/bot-play/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the report and cases
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bot-play
+          path: ${{ runner.temp }}/bot-play
+          if-no-files-found: warn
+          retention-days: 90

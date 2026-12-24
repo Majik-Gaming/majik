@@ -269,28 +269,14 @@ internal static class LibrarySpellFactory
             var you = rc.YouOf(caster);
             var library = you.Zones.Library.GetCards().Take(n).ToList();
             if (library.Count == 0) return;
+            using var showing = Majik.Core.Zones.RevealAndChoose.ShowLibraryCards(you, library, "impulse", reveals: false);
             var kept = Math.Min(k, library.Count);
-            for (var i = 0; i < kept; i++)
-            {
-                var keep = library[i];
-                you.Zones.Library.RemoveCard(keep);
-                you.Zones.Hand.AddCard(keep);
-                keep.SetZone(ZoneType.Hand);
-            }
-            for (var i = kept; i < library.Count; i++)
-            {
-                var c = library[i];
-                you.Zones.Library.RemoveCard(c);
-                if (restDestination == ZoneType.Graveyard)
-                {
-                    you.Zones.Graveyard.AddCard(c);
-                    c.SetZone(ZoneType.Graveyard);
-                }
-                else
-                {
-                    you.Zones.Library.AddCard(c);
-                }
-            }
+            Majik.Core.Services.ZoneService.MoveNonbattlefieldCards([.. library
+                .Select((c, i) => (Card: c, To: i < kept ? ZoneType.Hand : restDestination))
+                .Where(move => move.To != ZoneType.Library)
+                .Select(move => new Majik.Core.Services.ZoneMove(move.Card, move.To))]);
+            if (restDestination != ZoneType.Graveyard)
+                Majik.Core.Zones.LibraryBottom.PutInRandomOrder(you, library.Skip(kept), showing);
         }) });
 
     // ---------- Primitives ----------

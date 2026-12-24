@@ -1,0 +1,208 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+/// <summary>
+/// Rule 401.4: cards an instruction puts on the bottom (or back on top) "in any order" are ordered by their player.
+/// One row for each card, at two and four seats, in a real game: the order the player chooses is the library's order.
+/// The guard <c>AnyOrderGuardTests</c> requires a row for every playable card that prints "in any order".
+/// </summary>
+[Trait("NotAGuard", "plays named cards")]
+public sealed class AnyOrderInAGameTests
+{
+    public enum How { Enters, Cast, Activates, Charge }
+
+    /// <param name="Top">The cards on top of the library, top first.</param>
+    /// <param name="Pick">The cards taken from the looked-at ones.</param>
+    /// <param name="Ordered">How many cards the player is asked to order.</param>
+    /// <param name="OnTop">The cards go back on top rather than on the bottom.</param>
+    public sealed record Row(How How, string[] Top, string[] Pick, int Ordered, bool OnTop = false);
+
+    private static readonly string[] Five = ["Shock", "Forest", "Island", "Swamp", "Plains"];
+
+    internal static readonly Dictionary<string, Row> Rows = new()
+    {
+        ["Ancient Stirrings"] = new(How.Cast, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
+        ["Anticipate"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
+        ["Architects of Will"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
+        ["Augur of Bolas"] = new(How.Enters, ["Shock", "Forest", "Island"], ["Shock"], 2),
+        ["Collected Company"] = new(How.Cast, ["Elvish Mystic", "Shock", "Forest", "Island", "Swamp", "Plains"],
+            ["Elvish Mystic"], 5),
+        ["Glint-Nest Crane"] = new(How.Enters, ["Sol Ring", "Shock", "Forest", "Island"], ["Sol Ring"], 3),
+        ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
+        ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),
+        ["Halimar Depths"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
+        ["Peer Through Depths"] = new(How.Cast, Five, ["Shock"], 4),
+        ["Recross the Paths"] = new(How.Cast, ["Shock", "Elvish Mystic", "Forest"], [], 2),
+        ["Stock Up"] = new(How.Cast, Five, ["Shock", "Forest"], 3),
+        ["Tezzeret, Agent of Bolas"] = new(How.Activates, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
+        ["Vivien, Champion of the Wilds"] = new(How.Charge, ["Shock", "Forest", "Island"], ["Shock"], 2),
+    };
+
+    public static TheoryData<string, int> Cards()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var card in Rows.Keys)
+        {
+            data.Add(card, 2);
+            data.Add(card, 4);
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task TheCardsAreOrderedByTheirPlayer(string card, int seats)
+    {
+        var row = Rows[card];
+        using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
+        var script = game.Script(game.Alice);
+        foreach (var name in row.Pick)
+            script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        List<ICard>? offered = null;
+        // The order is the choice whose candidates are cards, more than one; a clash asks other things.
+        Func<IReadOnlyList<object>, IReadOnlyList<object>> order = null!;
+        order = cards =>
+        {
+            if (cards.Count < 2 || cards[0] is not ICard)
+            {
+                script.QueueChoice(order);
+                return [.. cards.Take(1)];
+            }
+            offered = cards.Cast<ICard>().ToList();
+            return [.. cards.Reverse()];
+        };
+        script.QueueChoice(order);
+
+        await UseAsync(game, card, row.How);
+
+        offered.Should().NotBeNull($"{card} asks its player to order the cards");
+        offered.Should().HaveCount(row.Ordered);
+        var library = game.Alice.Zones.Library.GetCards().ToList();
+        var placed = row.OnTop ? library.Take(row.Ordered) : library.TakeLast(row.Ordered);
+        placed.Should().Equal(offered!.AsEnumerable().Reverse(), "the chosen order is the library's order");
+    }
+
+    /// <summary>One card left to place: there is no order to choose.</summary>
+    [Theory]
+    [InlineData("Anticipate", new[] { "Shock", "Forest" })]
+    [InlineData("Anticipate", new[] { "Shock" })]
+    [InlineData("Stock Up", new[] { "Shock", "Forest", "Island" })]
+    [InlineData("Goblin Ringleader", new[] { "Goblin Piker", "Shock" })]
+    [InlineData("Collected Company", new[] { "Elvish Mystic", "Shock" })]
+    [InlineData("Ancient Stirrings", new[] { "Sol Ring", "Shock" })]
+    public async Task OneCardOrNoneLeft_AsksNoOrder(string card, string[] whole)
+    {
+        var row = Rows[card];
+        using var game = Table(whole, 2);
+        var script = game.Script(game.Alice);
+        foreach (var name in row.Pick)
+            script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        var asked = false;
+        script.QueueChoice(cards => { asked = true; return cards; });
+
+        await UseAsync(game, card, row.How);
+
+        asked.Should().BeFalse();
+        game.Alice.HasLost.Should().BeFalse("looking at more cards than there are draws nothing");
+    }
+
+    /// <summary>CR 608.2d: "you may reveal" can be declined; all of the cards are then ordered.</summary>
+    [Theory]
+    [InlineData("Ancient Stirrings")]
+    [InlineData("Peer Through Depths")]
+    public async Task TheMay_CanBeDeclined(string card)
+    {
+        var row = Rows[card];
+        using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), 2);
+        var script = game.Script(game.Alice);
+        script.QueueLibraryPick(_ => null);
+        List<ICard>? offered = null;
+        script.QueueChoice(cards => { offered = cards.Cast<ICard>().ToList(); return cards; });
+
+        await UseAsync(game, card, row.How);
+
+        offered.Should().HaveCount(5);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+    }
+
+    /// <summary>A short library gives what it has, and what is left is still ordered.</summary>
+    [Fact]
+    public async Task AShortLibrary_OrdersWhatIsLeft()
+    {
+        using var game = Table(["Shock", "Forest", "Island"], 2);
+        var script = game.Script(game.Alice);
+        List<ICard>? offered = null;
+        script.QueueChoice(cards => { offered = cards.Cast<ICard>().ToList(); return [.. cards.Reverse()]; });
+
+        await UseAsync(game, "Collected Company", How.Cast);
+
+        offered.Should().HaveCount(3);
+        game.Alice.Zones.Library.GetCards().Should().Equal(offered!.AsEnumerable().Reverse());
+    }
+
+    /// <summary>The bot answers every question the card asks, and the resolution finishes.</summary>
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task TheBotAnswers(string card, int seats)
+    {
+        var row = Rows[card];
+        using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), seats);
+        game.SetAgent(game.Alice, new HeuristicBotAgent());
+        var before = game.Alice.Zones.Library.GetCards().Count();
+
+        await UseAsync(game, card, row.How);
+
+        game.Alice.Zones.Library.GetCards().Count().Should().BeLessThanOrEqualTo(before);
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    private static TestGame Table(string[] library, int seats)
+    {
+        var game = new TestGame(alice: new(Deck: library), bob: new(), carol: seats > 2 ? new() : null,
+            dave: seats > 3 ? new() : null);
+        foreach (var player in game.Players)
+            game.AddMana(player, "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}");
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Plains");
+        return game;
+    }
+
+    private static async Task UseAsync(TestGame game, string name, How how)
+    {
+        var alice = game.Alice;
+        var script = game.Script(alice);
+        for (var i = 0; i < 10; i++) script.QueueYesNo(true);
+        script.OtherTargets = request =>
+            [.. request.CandidatesIn(game.Context(alice)).Take(Math.Max(request.MinTargets, 1))];
+        switch (how)
+        {
+            case How.Enters:
+                await game.EnterAsync(alice, name);
+                break;
+            case How.Cast:
+                if (name == "Recross the Paths") game.Place(game.Bob, "Mountain", ZoneType.Library);
+                (await game.CastAsync(alice, game.Place(alice, name, ZoneType.Hand))).Should().BeTrue();
+                break;
+            default:
+                var source = (Permanent)game.Place(alice, name);
+                source.ClearSummoningSickness();
+                var loyalty = source.Abilities.OfType<LoyaltyAbility>()
+                    .FirstOrDefault(a => how == How.Charge ? a.LoyaltyChange < 0 : a.LoyaltyChange > 0);
+                if (loyalty is not null)
+                    (await game.ActAsync(alice, new PriorityAction.ActivateLoyaltyAbility(loyalty, []))).Should().BeTrue();
+                else
+                    (await game.ActivateAsync(alice, source.Abilities.OfType<IActivatedAbility>().First(a => a is not IManaAbility)))
+                        .Should().BeTrue();
+                break;
+        }
+        await game.ResolveAsync();
+    }
+}

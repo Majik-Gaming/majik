@@ -212,34 +212,34 @@ public class UginTheSpiritDragonFactoryTests
     }
 
     [Fact]
-    public void Ugin_Minus10_GainsSevenLifeReturnsPermanentsAndDrawsSeven()
+    public void Ugin_Minus10_GainsSevenLifeDrawsSevenThenPutsPermanentsFromHand()
     {
         // Bob's life starts at 20. Alice's loyalty must be ≥ 10 to
         // activate (we bump it).
-        // Alice's graveyard has 3 permanent cards + 2 instants. Library
+        // Alice's hand has 3 permanent cards + 2 instants. Library
         // has 8 cards (enough for the 7-draw).
         var inst1 = new Card("Bolt", "{R}", new[] { CardType.Instant }) { Owner = _alice };
-        _alice.Zones.Graveyard.AddCard(inst1);
-        inst1.SetZone(ZoneType.Graveyard);
+        _alice.Zones.Hand.AddCard(inst1);
+        inst1.SetZone(ZoneType.Hand);
 
         var perm1 = new Creature("Bear", "{1}{G}", 2, 2);
         perm1.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(perm1);
-        perm1.SetZone(ZoneType.Graveyard);
+        _alice.Zones.Hand.AddCard(perm1);
+        perm1.SetZone(ZoneType.Hand);
 
         var inst2 = new Card("Bolt2", "{R}", new[] { CardType.Sorcery }) { Owner = _alice };
-        _alice.Zones.Graveyard.AddCard(inst2);
-        inst2.SetZone(ZoneType.Graveyard);
+        _alice.Zones.Hand.AddCard(inst2);
+        inst2.SetZone(ZoneType.Hand);
 
         var perm2 = new Land("Forest");
         perm2.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(perm2);
-        perm2.SetZone(ZoneType.Graveyard);
+        _alice.Zones.Hand.AddCard(perm2);
+        perm2.SetZone(ZoneType.Hand);
 
         var perm3 = new Creature("Wolf", "{1}{G}", 2, 2);
         perm3.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(perm3);
-        perm3.SetZone(ZoneType.Graveyard);
+        _alice.Zones.Hand.AddCard(perm3);
+        perm3.SetZone(ZoneType.Hand);
 
         // Library — 8 cards.
         for (var i = 0; i < 8; i++)
@@ -263,24 +263,23 @@ public class UginTheSpiritDragonFactoryTests
         ugin.Loyalty.Should().Be(0);
         _alice.LifeTotal.Should().Be(27, "20 + 7 = 27");
 
-        // Three permanent cards returned to battlefield (the two
-        // instants/sorceries left behind in graveyard).
+        // The three permanent cards enter; the instant and the sorcery stay in hand.
         _alice.Zones.Battlefield.GetCards().Should().Contain(perm1);
         _alice.Zones.Battlefield.GetCards().Should().Contain(perm2);
         _alice.Zones.Battlefield.GetCards().Should().Contain(perm3);
 
-        _alice.Zones.Graveyard.GetCards().Should().Contain(inst1);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(inst2);
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(perm1);
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(perm2);
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(perm3);
+        _alice.Zones.Hand.GetCards().Should().Contain(inst1);
+        _alice.Zones.Hand.GetCards().Should().Contain(inst2);
+        _alice.Zones.Hand.GetCards().Should().NotContain(perm1);
+        _alice.Zones.Hand.GetCards().Should().NotContain(perm2);
+        _alice.Zones.Hand.GetCards().Should().NotContain(perm3);
 
-        // Drew seven — hand size = 7.
-        _alice.Zones.Hand.GetCards().Should().HaveCount(7);
+        // Two cards left over and seven drawn.
+        _alice.Zones.Hand.GetCards().Should().HaveCount(9);
         // Library has 1 left (started 8, drew 7).
         _alice.Zones.Library.GetCards().Should().HaveCount(1);
 
-        // Returned permanents come under controller's control.
+        // The permanents come under controller's control.
         perm1.Controller.Should().BeSameAs(_alice);
         perm3.Controller.Should().BeSameAs(_alice);
     }

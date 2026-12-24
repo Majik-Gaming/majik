@@ -263,7 +263,10 @@ public sealed class InvariantMonitor : IGameObserver
         if (count >= PerKeyLimit) return;
         _perKey[key] = count + 1;
         _violations[(key, finding.Subject)] = new InvariantViolation(
-            rule, finding.Kind, _game.Turn, _game.Step?.ToString() ?? "pre-game", finding.Detail);
+            rule, finding.Kind, _game.Turn, _game.Step?.ToString() ?? "pre-game", finding.Detail)
+        {
+            Circumstance = finding.Circumstance,
+        };
     }
 
     /// <summary>Forwards every <see cref="IPlayerAgent"/> member, default

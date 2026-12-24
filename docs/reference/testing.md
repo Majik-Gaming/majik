@@ -17,6 +17,10 @@ tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName=
 # Opt-in deck soak (not in CI): 200 seeded games per validated deck; returns at once without the variable
 MAJIK_DECK_SOAK=1 tools/test-slot.sh -Timeout 6h -- dotnet test Majik.Bot.Tests -c Release --filter "Category=DeckSoak"
 
+# Bot games over every playable card (weekly on GitHub; needs a built tree), see "Bot games over the card pool"
+tools/bot-play.sh run 1 bot-play
+tools/bot-play.sh replay <case file | run id and case number>
+
 # Opt-in benchmarks (not in CI): time limits hold only with the variable
 MAJIK_BENCHMARKS=1 tools/test-slot.sh -- dotnet test Majik.Core.Tests -c Release --filter "Category=Benchmark"
 
@@ -181,6 +185,14 @@ The build sweep compares the full ability list in order, with intrinsic land man
 **Departure cases (#6085, PR C).** Put each new declaration in its own file under `Majik.Core.Tests/Definitions/Cases/`. A `DepartureCase.Named` supplies the whole face's expected trigger counts for graveyard, sacrifice and exile, in that order. Supply a graveyard timing only for a watcher that functions there. Use `NamedDeparture.NotBuilt` for an unproved printed departure trigger with no built watcher. The guard fails when that watcher appears so the entry can be replaced with a firing expectation.
 
 A `DepartureCase.LineRule` contributes the firings of each matching printed line. Match the line independently of the engine family reader and runtime. The resolver adds contributions in printed order. Duplicate names, two rules on one line, and mixing a named case and a rule on one face fail with the origins. The factory inventory is independent of the cases. A firing or printed self-departure with no declaration fails the sweep. `Cases/EarlierDepartures.cs` holds the migrated names.
+
+## Bot games over the card pool
+
+`Majik.Bot.Tests/BotPlay/` generates legal singleton decks from the playable cards only (the engine's admission check) from a cycle seed, so that every playable card is in at least one deck: Commander decks played at four seats, and 60-card decks played at two, which also hold the cards Commander bans. Each deck plays 8 games with the client's bot (`BotSeat.Create`). No shared deck list is used.
+
+A run is red for no game played, fewer than half of the dealt cards cast or played, a playable card in no deck (also one the deck check refuses at every seat count), a game not started within the time limit (`cycle incomplete`), or a failure class that `bot-play-known.tsv` does not list: the full-game gate's signatures, and any invariant violation that `invariant-allow-list.tsv` does not list. A class names no card, deck or seat, so one defect is one finding. Where a tracked fault needs a circumstance (a bot that does not pay with sacrifice mana), the invariant records it and it is part of the class, so the known row hides nothing else. A case file is written for the three shortest games of a class and for the shortest game of each card seen in it; it holds the decks, so it replays after the pool changes (at the commit it was written at). A known row not seen is reported, not failed.
+
+`.github/workflows/bot-play.yml` runs one cycle on Sundays (seed: ISO year and week) and by dispatch, never on a pull request. File one item for each new class and add its row.
 
 ## Suites outside the deck and proof tables
 - `Majik.Core.Api.Tests/IndependentReprove/`: probes that replay the decks' lines through wire commands only.

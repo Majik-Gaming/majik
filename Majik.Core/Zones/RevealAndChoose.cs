@@ -58,7 +58,8 @@ public static class RevealAndChoose
         ZoneType restDestination,
         string sourceTag,
         bool reveals,
-        IReadOnlyCollection<Player>? pickedFaceDownLookers = null)
+        IReadOnlyCollection<Player>? pickedFaceDownLookers = null,
+        bool restInAnyOrder = false)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(caster);
@@ -110,41 +111,32 @@ public static class RevealAndChoose
         // raw zone mutation for shape tests.
         if (picked is not null && !showing.Shows(picked)) picked = null;
         var zones = ZoneServiceRegistry.Get(caster);
+        var together = new List<ZoneMove>(revealed.Count);
+        var rest = new List<ICard>(revealed.Count);
         foreach (var card in revealed)
         {
             if (!showing.Shows(card)) continue;
-            var dest = ReferenceEquals(card, picked) ? pickedDestination : restDestination;
+            var isPicked = ReferenceEquals(card, picked);
+            var dest = isPicked ? pickedDestination : restDestination;
             // CR 406.3 — the picked card exiled face down ("Exile one face down").
-            var faceDown = pickedFaceDownLookers != null && dest == ZoneType.Exile && ReferenceEquals(card, picked);
-            if (zones != null && faceDown)
+            if (isPicked && pickedFaceDownLookers != null && dest == ZoneType.Exile)
             {
-                zones.ExileFaceDown(card, ZoneType.Library, pickedFaceDownLookers!, caster);
-            }
-            else if (zones != null)
-            {
-                // #4710 — the awaited move: a choice made as it enters (CR 614.1c "you
-                // may pay life / reveal a card, or it enters tapped", CR 614.12 "as this
-                // enters, choose") is asked.
-                await zones.MoveCardAsync(card, ZoneType.Library, dest, ctx, caster).ConfigureAwait(false);
-            }
-            else
-            {
-                caster.Zones.Library.RemoveCard(card);
-                var destZone = dest switch
+                if (zones != null) zones.ExileFaceDown(card, ZoneType.Library, pickedFaceDownLookers, caster);
+                else
                 {
-                    ZoneType.Hand => caster.Zones.Hand,
-                    ZoneType.Battlefield => caster.Zones.Battlefield,
-                    ZoneType.Graveyard => caster.Zones.Graveyard,
-                    ZoneType.Library => caster.Zones.Library,
-                    ZoneType.Exile => caster.Zones.Exile,
-                    _ => throw new InvalidOperationException(
-                        $"RevealTopAndChoose: unsupported destination zone {dest}."),
-                };
-                destZone.AddCard(card);
-                card.SetZone(dest);
-                if (faceDown) (card as Card)?.MarkExiledFaceDown(pickedFaceDownLookers!);
+                    ZoneService.MoveNonbattlefieldCards([card], ZoneType.Exile);
+                    (card as Card)?.MarkExiledFaceDown(pickedFaceDownLookers);
+                }
             }
+            else if (!isPicked && restInAnyOrder && dest == ZoneType.Library) rest.Add(card);
+            else together.Add(new ZoneMove(card, dest, caster));
         }
+        // CR 603.6a, 603.10a — the cards one instruction moves are moved together. The awaited move asks the choices
+        // made as a card enters (#4710).
+        if (zones != null) await zones.MoveCardsToAsync(together, ctx).ConfigureAwait(false);
+        else ZoneService.MoveNonbattlefieldCards(together);
+        if (rest.Count > 0)
+            await LibraryBottom.PutInChosenOrderAsync(ctx, caster, rest, showing).ConfigureAwait(false);
 
         return picked;
     }
@@ -154,18 +146,30 @@ public static class RevealAndChoose
     /// a random order", or in any order when <paramref name="anyOrder"/>. A card taken is revealed before it moves; a seat may decline.</summary>
     internal static async ValueTask<IReadOnlyList<ICard>> LookRevealAndTakeAsync(
         ResolutionContext ctx, Player player, int count, Func<ICard, bool> eligible, string label, string reason, int max = 1,
-        Func<IReadOnlyList<ICard>, ICard?>? choose = null, bool anyOrder = false)
+        Func<IReadOnlyList<ICard>, ICard?>? choose = null, bool anyOrder = false, bool mustTake = false,
+        bool revealAll = false, bool revealTaken = true, ZoneType to = ZoneType.Hand)
     {
         var looked = player.Zones.Library.GetCards().Take(count).ToList();
         if (looked.Count == 0) return [];
-        using var looking = ShowLibraryCards(player, looked, reason, reveals: false);
+        using var looking = ShowLibraryCards(player, looked, reason, reveals: revealAll);
         var candidates = looked.Where(eligible).ToList();
-        var taken = choose is null
-            ? await ChooseUpToAsync(ctx, player, looked, candidates, max, label, revealed: false).ConfigureAwait(false)
-            : candidates.Count > 0 && choose(candidates) is { } chosen && candidates.Contains(chosen) ? [chosen] : [];
-        foreach (var card in taken) LibrarySearch.PublishRevealIfRequested(player, card, reason);
-        await LibrarySearch.MoveToHandAsync(ctx, player, taken).ConfigureAwait(false);
-        var rest = looked.Where(card => !taken.Contains(card));
+        var taken = choose is not null
+            ? candidates.Count > 0 && choose(candidates) is { } chosen && candidates.Contains(chosen) ? [chosen] : []
+            // CR 608.2c, 609.3 — "put all ... into your hand" and an exact number with no more to choose from ask nothing.
+            : mustTake && candidates.Count <= max ? candidates
+            : await ChooseUpToAsync(ctx, player, looked, candidates, max, label, revealed: revealAll, mustTake)
+                .ConfigureAwait(false);
+        // CR 800.4a — a player who left the game during the choice is moved nothing.
+        if (player.HasLost) return [];
+        if (revealTaken && !revealAll)
+            foreach (var card in taken) LibrarySearch.PublishRevealIfRequested(player, card, reason);
+        if (to == ZoneType.Battlefield)
+            await ZoneService.PutOntoBattlefieldAsync([.. taken.Select(card => new ZoneMove(card, to, player))], ctx)
+                .ConfigureAwait(false);
+        else
+            await LibrarySearch.MoveToHandAsync(ctx, player, taken).ConfigureAwait(false);
+        // A card that could not be moved is still in the library and goes with the rest.
+        var rest = looked.Where(card => !taken.Contains(card) || card.Zone == ZoneType.Library);
         if (anyOrder) await LibraryBottom.PutInChosenOrderAsync(ctx, player, rest, looking).ConfigureAwait(false);
         else LibraryBottom.PutInRandomOrder(player, rest, looking);
         return taken;
@@ -175,7 +179,7 @@ public static class RevealAndChoose
     /// With nobody to ask, the first ones.</summary>
     internal static async ValueTask<List<ICard>> ChooseUpToAsync(
         ResolutionContext ctx, Player player, IReadOnlyList<ICard> shown, IReadOnlyList<ICard> candidates, int max,
-        string label, bool revealed)
+        string label, bool revealed, bool mustTake = false)
     {
         var left = candidates.ToList();
         var taken = new List<ICard>();
@@ -183,6 +187,9 @@ public static class RevealAndChoose
         while (taken.Count < max && left.Count > 0)
         {
             var pick = decisions is null || !decisions.IsSeated(player) ? left[0]
+                : mustTake
+                    ? await Majik.Core.Decisions.EffectQuestions.FromLookedAtAsync(
+                        decisions, player, ctx.Game, shown, left, label, ctx.Ct, mayDecline: false).ConfigureAwait(false)
                 : revealed
                     ? await Majik.Core.Decisions.EffectQuestions.FromRevealedAsync(
                         decisions, player, ctx.Game, shown, left, optional: true, label, ctx.Ct).ConfigureAwait(false)

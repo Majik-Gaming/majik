@@ -165,7 +165,7 @@ public class CollectedCompanyTests
         // so the test doesn't depend on shared AgentRegistry state.
         var agent = new DeclineAfterFirstAgent();
 
-        await CollectedCompanyFactory.ResolveAsync(_alice, Rc(_alice), zoneService: null, agent: agent);
+        await CollectedCompanyFactory.ResolveAsync(_alice, ResolutionContext.For(_alice, agent, game: null, chosenTargets: null));
 
         var bf = _alice.Zones.Battlefield.GetCards().ToList();
         bf.Should().HaveCount(1);

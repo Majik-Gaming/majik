@@ -156,10 +156,11 @@ public static class VeteranExplorerFactory
     /// </summary>
     private static async ValueTask TutorUpToTwoBasicsToBattlefieldAsync(ResolutionContext ctx, Player player)
     {
+        var picked = new List<ICard>(MaxLandsPerPlayer);
         for (var i = 0; i < MaxLandsPerPlayer; i++)
         {
             var candidates = player.Zones.Library.GetCards()
-                .Where(c => Majik.Core.Cards.BasicLand.Is(c))
+                .Where(c => Majik.Core.Cards.BasicLand.Is(c) && !picked.Contains(c))
                 .ToList();
             if (candidates.Count == 0) break;
 
@@ -171,13 +172,14 @@ public static class VeteranExplorerFactory
                 : candidates[0];
             // CR 701.19a — agent declining (null) is a legal "may" no-op;
             // stop tutoring further lands for this player when declined.
-            if (pick == null) return;
-
-            player.Zones.Library.RemoveCard(pick);
-            player.Zones.Battlefield.AddCard(pick);
-            pick.SetZone(ZoneType.Battlefield);
-            if (pick is Permanent perm) perm.SetController(player);
+            if (pick == null) break;
+            picked.Add(pick);
         }
+
+        // CR 603.6a — the two lands enter together, with their entry replacements and triggers.
+        await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
+            [.. picked.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Battlefield, player))], ctx)
+            .ConfigureAwait(false);
     }
 
 }
