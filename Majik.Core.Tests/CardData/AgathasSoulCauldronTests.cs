@@ -5675,11 +5675,13 @@ public class AgathasSoulCauldronTests
         var top = new Card("Plains", "");
         _game.Place(alice, top, ZoneType.Library);
 
-        bearer.Zone.Should().Be(ZoneType.Battlefield, "the bearer is alive before resolution");
+        _game.Place(alice, new Card("Island", ""), ZoneType.Hand);
+        bearer.Zone.Should().Be(ZoneType.Battlefield, "the bearer is alive before the cost is paid");
+        foreach (var cost in draw.Costs) cost.Pay(alice);
         await draw.ResolveAsync(agent: null, game: null);
 
         bearer.Zone.Should().Be(ZoneType.Graveyard,
-            "the re-homed ability sacrifices the BEARER (ResolutionContext.Source), not the exiled Neonate");
+            "the re-homed cost sacrifices the BEARER, not the exiled Neonate");
         neonate.Zone.Should().Be(ZoneType.Exile,
             "the imprinted Neonate stays in exile under the Cauldron, untouched by the re-homed sac");
         alice.Zones.Hand.GetCards().Should().Contain(top,

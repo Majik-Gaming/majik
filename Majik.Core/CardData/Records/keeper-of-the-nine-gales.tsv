@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keeper of the Nine Gales	hash	5c4880798118e569	
+Keeper of the Nine Gales	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Wizard 1/2
+Keeper of the Nine Gales	1	family:combat-keyword(flying)	Flying
+Keeper of the Nine Gales	2	family:simple-activation(return-target;{T}%2C Tap two untapped Birds you control: Return target permanent to its owner's hand.)	{T}, Tap two untapped Birds you control: Return target permanent to its owner's hand.

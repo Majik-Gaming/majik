@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volrath's Gardens	hash	3ac79f67cd4af939	
+Volrath's Gardens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Volrath's Gardens	1	family:simple-activation(gain-life;{2}%2C Tap an untapped creature you control: You gain 2 life. Activate only as a sorcery.)	{2}, Tap an untapped creature you control: You gain 2 life. Activate only as a sorcery.

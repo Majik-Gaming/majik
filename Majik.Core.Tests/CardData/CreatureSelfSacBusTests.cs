@@ -56,7 +56,6 @@ public class CreatureSelfSacBusTests
         new object[] { "Selfless Spirit" },
         new object[] { "Mogg Fanatic" },
         new object[] { "Fanatical Firebrand" },
-        new object[] { "Insolent Neonate" },
         new object[] { "Cathar Commando" },
         new object[] { "Glen Elendra Archmage" },
         new object[] { "Mausoleum Wanderer" },

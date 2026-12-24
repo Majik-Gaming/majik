@@ -35,7 +35,7 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
 
     private static readonly string[] Playable =
     [
-        "Black Oak of Odunos", "Bramblesnap", "Dwarven Bloodboiler", "Gateway Shade", "Goldfury Strider", "Karplusan Giant",
+        "Black Oak of Odunos", "Bramblesnap", "Crookclaw Elder", "Dwarven Bloodboiler", "Gateway Shade", "Goldfury Strider", "Karplusan Giant",
         "Llanowar Behemoth", "Lodestone Myr", "Mothdust Changeling", "Revelsong Horn", "Root-Kin Ally",
         "Spurred Wolverine", "Telethopter", "Topan Ascetic",
     ];
@@ -193,7 +193,9 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
         });
         var taps = game.Record<PermanentTappedEvent>();
         var ability = source.Abilities.OfType<ActivatedAbility>()
-            .Single(candidate => candidate.Costs.OfType<ITapChoiceCost>().Any());
+            // A card may have a second tap ability, of another family and another noun.
+            .Single(candidate => candidate.Costs.OfType<ITapChoiceCost>().Any(cost =>
+                candidate.Costs.OfType<Majik.Core.Costs.TapUntappedPermanentsCost>().Any(tap => tap.Description.Contains(ask.Noun, StringComparison.Ordinal))));
         // A sorcery-speed activation is made on your own turn (CR 307.5).
         if (ability.IsSorcerySpeed) game.SetTurn(table.You);
         ability.IsSorcerySpeed.Should().Be(parts.Length == 5 && parts[4] == "Activate only as a sorcery.");

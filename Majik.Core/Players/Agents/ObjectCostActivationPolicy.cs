@@ -23,29 +23,13 @@ public static class ObjectCostActivationPolicy
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source }) return true;
-        var gain = frame.Effect is EffectDef.GainLife;
-        var value = gain || frame.Effect is EffectDef.Draw or EffectDef.LibraryLook or EffectDef.Mill;
         for (var i = 0; i < frame.Costs.Count; i++)
-        {
-            switch (frame.Costs[i])
-            {
-                // A tapped creature neither attacks nor blocks, and a tapped mana source makes no mana.
-                case CostDef.TapPermanents tap when value && !BeforeOwnTurn(self, ctx) && !SpareTaps(ability, tap, self):
-                // Returned for nothing but the effect: only lands already used.
-                case CostDef.ReturnPermanents returned when value && !OnlySpentLands(ability, returned, self):
-                // A card for a life is a bad trade until the life matters.
-                case CostDef.Discard when gain && self.LifeTotal > CreatureSacrificeActivationPolicy.LifeFloor:
-                // The source dies of losing the counter.
-                case CostDef.RemoveCounters { Counter: var counter } removal when counter == Counters.CounterType.PlusOnePlusOne
-                    && source.IsEffectivelyCreature() && source.GetEffectiveToughness() - removal.Count <= source.MarkedDamage:
-                    return false;
-            }
-        }
+            if (frame.Costs[i].BotKeeps(new(ability, frame.Effect, source, self, ctx))) return false;
         return true;
     }
 
     // Everything untaps as the bot's turn begins (CR 502.3): at the end of the turn before it, tapping takes nothing.
-    private static bool BeforeOwnTurn(Player self, GameContext ctx)
+    internal static bool BeforeOwnTurn(Player self, GameContext ctx)
     {
         if (ctx.CurrentPhase != StepStateType.End || ReferenceEquals(ctx.ActivePlayer, self)) return false;
         var seats = ctx.AllPlayers;
@@ -60,7 +44,7 @@ public static class ObjectCostActivationPolicy
     }
 
     // Enough to pay with that can't attack and make no mana.
-    private static bool SpareTaps(IActivatedAbility ability, CostDef.TapPermanents tap, Player self)
+    internal static bool SpareTaps(IActivatedAbility ability, int count, Player self)
     {
         foreach (var cost in ability.Costs)
         {
@@ -69,23 +53,30 @@ public static class ObjectCostActivationPolicy
             foreach (var p in paid.EligibleToTap(self))
                 if ((!p.IsEffectivelyCreature() || p.HasSummoningSickness && !CombatAbilities.HasHaste(p))
                     && !p.Abilities.OfType<IManaAbility>().Any()
-                    && ++spare >= tap.Count) return true;
+                    && ++spare >= count) return true;
             return false;
         }
         return true;
     }
 
-    private static bool OnlySpentLands(IActivatedAbility ability, CostDef.ReturnPermanents returned, Player self)
+    internal static bool OnlySpentLands(IActivatedAbility ability, int count, Player self)
     {
         foreach (var cost in ability.Costs)
         {
             if (cost is not ReturnPermanentYouControlCost paid) continue;
             var spent = 0;
             foreach (var card in paid.EligibleCards(self))
-                if (card is Permanent { IsTapped: true } land && land.HasType(Cards.Types.CardType.Land)
-                    && ++spent >= returned.Count) return true;
+                if (card is Permanent { IsTapped: true } land && Cards.CurrentTypes.HasType(land, Cards.Types.CardType.Land)
+                    && ++spent >= count) return true;
             return false;
         }
         return true;
     }
+}
+
+/// <summary>What a cost is asked about when a bot weighs it: the activation, what it does and who would pay.</summary>
+internal readonly record struct BotCostQuestion(IActivatedAbility Ability, EffectDef Effect, Permanent Source, Player Self, GameContext Game)
+{
+    /// <summary>Whether the effect is only a card, a life, a look or a mill.</summary>
+    internal bool BuysAValue => Effect is EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill;
 }

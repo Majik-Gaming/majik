@@ -59,7 +59,13 @@ public sealed class CostRowActivationBotTests
     {
         using var game = Seats(seats);
         game.Place(game.Alice, "Island", ZoneType.Hand);
-        var soramaro = Put(game, "Soramaro, First to Dream");
+        const string line = "{4}, Return a land you control to its owner's hand: Draw a card.";
+        var family = new Majik.Core.CardText.Families.SimpleActivationFamily();
+        var card = new Majik.Core.CardData.CardEntity { Name = "Cost Fixture", Layout = "normal", TypeLine = "Artifact", OracleText = line };
+        var fixture = Majik.Core.Definitions.CardDefinition.Artifact("Cost Fixture", "{2}")
+            .WithAbility(family.Define(family.Read(card, line)!)!.Value.Single());
+        var soramaro = game.Place(game.Alice,
+            (Permanent)Majik.Core.Definitions.DefinitionBuild.Build(fixture.Build(), game.Alice));
         var land = Put(game, "Forest");
 
         Proposes(game, soramaro).Should().BeFalse("an untapped land is still to be used");

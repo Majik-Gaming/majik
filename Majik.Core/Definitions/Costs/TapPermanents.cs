@@ -48,6 +48,11 @@ public abstract partial record CostDef
             }
         }
 
+        // A tapped creature neither attacks nor blocks, and a tapped mana source makes no mana.
+        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.BuysAValue
+            && !Players.Agents.ObjectCostActivationPolicy.BeforeOwnTurn(question.Self, question.Game)
+            && !Players.Agents.ObjectCostActivationPolicy.SpareTaps(question.Ability, Count, question.Self);
+
         internal override ICost Bind(CostContext context) =>
             new TapUntappedPermanentsCost(Count, PermanentNoun.Parse(Noun)!,
                 ExcludeSource || context.TapsSource ? context.Card as Permanent : null, "tap " + Object)

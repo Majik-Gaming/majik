@@ -1,0 +1,5 @@
+card	line	proved by	text
+Amugaba	hash	53f99f60a0ff5ea2	
+Amugaba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Illusion 6/6
+Amugaba	1	family:combat-keyword(flying)	Flying
+Amugaba	2	family:simple-activation(return-self;{2}{U}%2C Discard a card: Return this creature to its owner's hand.)	{2}{U}, Discard a card: Return this creature to its owner's hand.

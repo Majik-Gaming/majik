@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skullmead Cauldron	hash	2dfa95c65cd46ed9	
+Skullmead Cauldron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Skullmead Cauldron	1	family:simple-activation(gain-life;{T}: You gain 1 life.)	{T}: You gain 1 life.
+Skullmead Cauldron	2	family:simple-activation(gain-life;{T}%2C Discard a card: You gain 3 life.)	{T}, Discard a card: You gain 3 life.

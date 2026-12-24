@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oread of Mountain's Blaze	hash	8d834f7b17c99647	
+Oread of Mountain's Blaze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment Creature — Nymph 1/3
+Oread of Mountain's Blaze	1	family:simple-activation(draw;{2}{R}%2C Discard a card: Draw a card.)	{2}{R}, Discard a card: Draw a card.

@@ -15,6 +15,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The counted costs of the simple activated frame in games at two and four seats (CR 118.3, 601.2g-h, 602.2b).</summary>
+[Trait("NotAGuard", "games of the new cost rows; reads the family's lines for the named cards only")]
 public sealed class CostRowActivationInAGameTests
 {
     private static TestGame Seats(int seats)
@@ -44,7 +45,7 @@ public sealed class CostRowActivationInAGameTests
     public static TheoryData<string, int> Cards()
     {
         var data = new TheoryData<string, int>();
-        foreach (var name in new[] { "Shimmer Dragon", "Azami, Lady of Scrolls", "Kumena, Tyrant of Orazca", "Soramaro, First to Dream",
+        foreach (var name in new[] { "Shimmer Dragon", "Azami, Lady of Scrolls", "Kumena, Tyrant of Orazca",
             "Keeper of the Nine Gales", "Tradewind Rider", "Larder Zombie", "Soratami Mirror-Mage", "Flooded Shoreline",
             "Serum Tank", "Compulsion", "Tolarian Sentinel" })
         {
