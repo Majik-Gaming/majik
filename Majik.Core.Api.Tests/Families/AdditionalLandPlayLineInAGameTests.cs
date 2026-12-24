@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
@@ -24,11 +25,7 @@ public sealed class AdditionalLandPlayLineInAGameTests
 {
     private const string Line = "You may play an additional land on each of your turns.";
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
-    {
-        foreach (var seats in new[] { 2, 4 })
-            await Play(name, seats);
-    });
+    public static IPlaysLine LineGame => CardLineGame.OfCard(Play);
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
@@ -38,12 +35,16 @@ public sealed class AdditionalLandPlayLineInAGameTests
     [Theory]
     [InlineData("Exploration", 2)]
     [InlineData("Exploration", 4)]
-    public Task TheCardGivesOneMoreLandPlay(string card, int seats) => Play(card, seats);
-
-    private static async Task Play(string name, int seats)
+    public async Task TheCardGivesOneMoreLandPlay(string card, int seats)
     {
-        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
-        var you = game.Alice;
+        using var floor = Table.SeatAtLeast(seats);
+        await Play(card);
+    }
+
+    private static async Task Play(string name)
+    {
+        using var game = Table.New(Variant.Plain);
+        var you = Table.Of(game).You;
         var drops = game.Services.LandDrops;
         var source = (Permanent)game.Place(you, name);
         var lands = Enumerable.Range(0, 3).Select(_ => game.Place(you, "Forest", ZoneType.Hand)).ToArray();
