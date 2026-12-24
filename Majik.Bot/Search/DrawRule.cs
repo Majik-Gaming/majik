@@ -122,12 +122,10 @@ internal static partial class DrawRule
         return players.Count == 0 ? [[]] : players.Select(IReadOnlyList<Player> (p) => [p]);
     }
 
-    private static bool PureDraw(EffectDef? effect) => effect switch
-    {
-        EffectDef.Draw or EffectDef.PlayersDraw => true,
-        EffectDef.Sequence sequence => sequence.Steps.All(s => s is EffectDef.Discard || PureDraw(s)),
-        _ => false,
-    };
+    private static bool PureDraw(EffectDef? effect) =>
+        effect is EffectDef.Sequence sequence
+            ? sequence.Steps.All(s => s is EffectDef.Discard || PureDraw(s))
+            : effect is EffectDef.Draw or EffectDef.PlayersDraw;
 
     private static Action? OfCard(Player self, ICard card, SpellDefinition? definition)
     {
@@ -240,19 +238,18 @@ internal static partial class DrawRule
         // Only a slot whose players draw by being named.
         if (drawn.Values.All(n => n == 0)) return null;
 
-        var threat = OpponentThreat.Weights(ctx, self);
-        var finished = players.Where(p => !ReferenceEquals(p, self) && !Saved(p) && drawn[p] > Library(p))
-            .OrderByDescending(p => threat.GetValueOrDefault(p)).FirstOrDefault();
-        if (finished is not null && request.MaxTargets > 0) return [finished];
+        // The opponents it could name, the biggest threat first.
+        List<object> ranked =
+            [.. OpponentThreat.Rank(ctx, self).Select(r => r.Opponent).Where(players.Contains).Cast<object>()];
+        List<object> finished = [.. ranked.Where(o => o is Player p && !Saved(p) && drawn[p] > Library(p))];
+        if (finished.Count > 0 && request.MaxTargets > 0) return [finished[0]];
         // What else it does to the player named decides otherwise (a card and the life it costs).
         if (Heuristic.TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
 
         if (players.Contains(self) && drawn[self] <= Spare(ctx, self, source.Name)) return [self];
         if (request.MinTargets == 0) return [];
         // The card is a gift: the opponent who can use it least.
-        var least = players.Where(p => !ReferenceEquals(p, self))
-            .OrderBy(p => threat.GetValueOrDefault(p)).FirstOrDefault();
-        return least is null ? null : [least];
+        return ranked.Count > 0 ? [ranked[^1]] : null;
     }
 
     /// <summary>Whether the bot says no to an offer to draw or mill ("draw two cards?", "mill three cards").</summary>
