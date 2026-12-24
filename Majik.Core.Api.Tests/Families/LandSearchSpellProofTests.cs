@@ -22,7 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// #6517 step 2 — each claimed card of <see cref="LandSearchSpellFamily"/> cast under its controller, by a player who
 /// does not own it, by the third of three seats, copied, countered and cast again, and with a replacement effect on
 /// where the resolved spell goes (CR 109.5, 608.2c, 614.6, 701.23, 707.10). Only cards with a written definition are
-/// claimed: the game checks the installed spell. Rampant Growth keeps its factory and the games of its own record.
+/// claimed: the game checks the installed spell.
 /// </summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]

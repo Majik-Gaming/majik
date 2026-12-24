@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.RegularExpressions;
 using Majik.Bot;
 using Majik.Core.Game.Offering;

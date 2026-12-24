@@ -398,13 +398,15 @@ public sealed class ReplacedSpellsInAGameTests
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "{R}");
         var drawn = game.Alice.Zones.Library.GetCards().Take(2).ToList();
-        foreach (var card in drawn) game.Script(game.Alice).QueueFromHand(card);
+        // One it held and one it drew, where it has both: any card of the hand may go.
+        var chosen = (held > 0 ? kept.Take(1).Concat(drawn.Take(1)) : drawn).ToList();
+        foreach (var card in chosen) game.Script(game.Alice).QueueFromHand(card);
 
         (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
         await game.ResolveAsync();
 
         game.Alice.Zones.Hand.GetCards().Should().HaveCount(Math.Max(0, held + drawn.Count - 2));
-        if (drawn.Count > 0) game.Alice.Zones.Graveyard.GetCards().Should().Contain(drawn);
+        game.Alice.Zones.Graveyard.GetCards().Should().BeEquivalentTo(chosen.Append(spell));
         game.Alice.HasLost.Should().Be(library < 2);
     }
 
@@ -430,23 +432,28 @@ public sealed class ReplacedSpellsInAGameTests
 
     // CR 701.8a, 702.12b — every player's artifacts of mana value X or less, and nothing else.
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task Meltdown_DestroysEveryArtifactOfManaValueXOrLess_AtEverySeat(int seats)
+    [InlineData(2, 0)]
+    [InlineData(4, 0)]
+    [InlineData(2, 2)]
+    [InlineData(4, 2)]
+    public async Task Meltdown_DestroysEveryArtifactOfManaValueXOrLess_AtEverySeat(int seats, int x)
     {
         using var floor = TestGame.AtLeastSeats(seats);
         var (game, spell) = Holding("Meltdown");
         using var _ = game;
-        var low = game.Players.SelectMany(player => new[] { "Ornithopter", "Bone Saw", "Azorius Signet" }
+        string[] none = ["Ornithopter", "Bone Saw", "Treasure Vault"], two = ["Azorius Signet"];
+        var low = game.Players.SelectMany(player => (x < 2 ? none : [.. none, .. two])
             .Select(name => (Permanent)game.Place(player, name))).ToList();
-        var kept = game.Players.SelectMany(player => new[] { "Dreamstone Hedron", "Grizzly Bears", "Glorious Anthem", "Forest", "Darksteel Myr" }
+        var kept = game.Players.SelectMany(player => (x < 2 ? two : []).Concat(new[] { "Dreamstone Hedron", "Grizzly Bears", "Glorious Anthem", "Forest", "Darksteel Myr" })
             .Select(name => (Permanent)game.Place(player, name))).ToList();
-        game.Script(game.Alice).QueueX(2);
+        game.Script(game.Alice).QueueX(x);
+        var mana = game.Alice.ManaPool.Total;
 
         (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
         await game.ResolveAsync();
 
         game.Players.Should().HaveCount(seats);
+        game.Alice.ManaPool.Total.Should().Be(mana - x - 1, "CR 107.3a — X is paid");
         low.Should().OnlyContain(p => p.Zone == ZoneType.Graveyard);
         kept.Should().OnlyContain(p => p.Zone == ZoneType.Battlefield);
     }
