@@ -158,13 +158,9 @@ public class LightningRiftFactoryTests
         _alice.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        // Cycle Tranquil Thicket from Alice's hand. The factory uses
-        // the same CyclingFactory primitive, so the bus gets a
-        // CardCycledEvent on resolve.
-        var thicket = OnslaughtCyclingLandFactory.Create(
-            _alice,
-            new[] { "Tranquil Thicket", "G", "Forest" },
-            replacements: null);
+        // Cycle Tranquil Thicket from Alice's hand: the bus gets a
+        // CardCycledEvent.
+        var thicket = (Land)NamedCardFactory.Create("Tranquil Thicket", _alice);
         _alice.Zones.Hand.AddCard(thicket);
         thicket.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("G"));

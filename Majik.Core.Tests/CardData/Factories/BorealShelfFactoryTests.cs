@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "This land enters tapped.
 ///    {T}: Add {W} or {U}."
 ///
-/// Same oracle shape as <see cref="CinderBarrensFactory"/> (no rider, no
+/// Same oracle shape as Cinder Barrens (no rider, no
 /// triggered ability) but carries the Snow supertype (CR 205.4d) and — unlike
 /// the Kaldheim snow duals (<see cref="TangledIsletFactory"/>) — has NO printed
 /// basic land subtypes. Covers: identity (Land + Snow supertype, nonbasic, no

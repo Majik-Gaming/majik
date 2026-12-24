@@ -15,7 +15,7 @@ namespace Majik.Core.CardData.Factories;
 ///    {T}: Add {R} or {G}. Each opponent gains 1 life."
 ///
 /// The "reverse painland": structurally identical to the Ice Age /
-/// Apocalypse <see cref="PainLandCycleFactory"/> — a colourless mode plus
+/// Apocalypse pain lands — a colourless mode plus
 /// two coloured modes carrying an activation-time rider — except the
 /// rider HELPS each opponent (gain 1 life) instead of hurting the
 /// controller (deal 1 damage to you).

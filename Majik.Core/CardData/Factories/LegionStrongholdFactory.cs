@@ -37,11 +37,11 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="EntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/>. Single-arg path (no bus) omits the
 ///   ETB replacement; same shape-only posture as
-///   <see cref="NeedleSpiresFactory"/>.
+///   Needle Spires.
 /// - <b>{T}: Add {R} or {W}</b> — two <see cref="ManaAbility"/> instances
 ///   (one producing {R}, one producing {W}), CR 605.1. Controller picks
 ///   which to activate. Same dual-mana pattern as
-///   <see cref="NeedleSpiresFactory"/>.
+///   Needle Spires.
 /// </summary>
 [CardName("Legion Stronghold")]
 public static class LegionStrongholdFactory

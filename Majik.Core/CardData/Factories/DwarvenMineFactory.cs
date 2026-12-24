@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// ability (CR 605.1 — mana abilities don't use the stack) — is declared
 /// declaratively in <c>Majik.Core/CardData/Cards/dwarven-mine.json</c> and
 /// materialized via <see cref="CardDefinitionFactory"/>, mirroring the
-/// JSON-driven posture of <see cref="CinderGladeFactory"/>. The two printed
+/// JSON-driven posture of Cinder Glade. The two printed
 /// behaviours that outgrow the JSON schema (the count-conditional enters-tapped
 /// replacement and the ETB-untapped token trigger) are layered on top here.
 /// </para>
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardSubtype.Mountain"/> subtype, excluding this card via
 ///   reference equality (so dual lands with the Mountain subtype, snow
 ///   Mountains, etc. all count; the entering Mine never counts itself). Same
-///   count-predicate shape as <see cref="CinderGladeFactory"/>, swapping the
+///   count-predicate shape as Cinder Glade, swapping the
 ///   "two or more basic lands" check for "three or more other Mountains".
 /// - <b>When this land enters untapped, create a 1/1 red Dwarf token
 ///   (CR 603.6a)</b> — a <see cref="TriggeredAbility"/> over

@@ -206,13 +206,13 @@ public class ManlandBinderPipelineTests
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
+        facade.Place(alice, live, ZoneType.Battlefield);
 
         var animate = live.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<ManaCostCost>().Any());
         foreach (var e in animate.Effects) e.Execute();
 
-        var chars = facade.ContinuousEffects.Compute((Permanent)land);
+        var chars = facade.ContinuousEffects.Compute((Permanent)live);
         chars.Types.Should().Contain(CardType.Creature);
         chars.Subtypes.Should().Contain(CardSubtype.Elemental);
         chars.Keywords.Should().Contain("Flying");
@@ -480,7 +480,7 @@ public class ManlandBinderPipelineTests
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
+        facade.Place(alice, live, ZoneType.Battlefield);
 
         live.Abilities.OfType<ActivatedAbility>()
             .Count(a => a.Costs.OfType<ManaCostCost>().Any())
@@ -500,7 +500,7 @@ public class ManlandBinderPipelineTests
         var animate = live.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<ManaCostCost>().Any());
         foreach (var e in animate.Effects) e.Execute();
-        var cc = facade.ContinuousEffects.Compute((Permanent)land)
+        var cc = facade.ContinuousEffects.Compute((Permanent)live)
             .Should().BeOfType<CreatureCharacteristics>().Subject;
         cc.Power.Should().Be(2);
         cc.Toughness.Should().Be(3);

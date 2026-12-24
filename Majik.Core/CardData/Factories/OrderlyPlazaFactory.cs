@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// reads as authoritative. Mirrors <see cref="InundatedArchiveFactory"/>
 /// exactly (the structurally identical spell // tapland MDFC back face),
 /// differing only in producing two colours ({W}/{U}) like the dual tapland
-/// <see cref="SubmergedBoneyardFactory"/>.
+/// Submerged Boneyard.
 ///
 /// ## Card identity comes from JSON
 ///
@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <see cref="InundatedArchiveFactory"/> — the structurally identical
 ///   spell // tapland MDFC back face this directly mirrors.
-/// - <see cref="SubmergedBoneyardFactory"/> — the tapped dual whose
+/// - Submerged Boneyard — the tapped dual whose
 ///   two-mana-ability JSON shape this matches.
 /// </summary>
 [CardName("Orderly Plaza")]

@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// (CR 605.1 — mana abilities don't use the stack) — is declared
 /// declaratively in <c>Majik.Core/CardData/Cards/inspiring-vantage.json</c>
 /// and materialized via <see cref="CardDefinitionFactory"/>, the same posture
-/// as <see cref="CinderGladeFactory"/>. Fast lands are nonbasic and carry no
+/// as Cinder Glade. Fast lands are nonbasic and carry no
 /// printed land subtype.
 /// </para>
 ///
@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ConditionalEntersTappedBinder"/> recognizes; it is wired here
 /// in the factory to keep the per-card behaviour self-contained, matching the
 /// posture of the sibling conditional-ETB land factories
-/// (<see cref="CinderGladeFactory"/>, <see cref="CheckLandCycleFactory"/>).
+/// (Cinder Glade, <see cref="CheckLandCycleFactory"/>).
 /// </para>
 ///
 /// <para>
