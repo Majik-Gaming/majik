@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -14,6 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The token copy spells in a saved and rebuilt game: saved while the target is being chosen, with the spell on
 /// the stack, and once the token is there, by the printed cost and by flashback. Every rebuilt game ends as the first
 /// did (CR 601.2c, 702.34a, 707.2).</summary>
+[OwnCardRows("save and replay while targeting, on the stack and by flashback")]
 public sealed class TokenCopySpellReplayTests
 {
     private const int Seed = 7002;
