@@ -31,9 +31,9 @@ public static class TargetedDamageActivationPolicy
         var aimed = judged.Frame.Targets[0];
         if (TargetedDamageActivationFamily.MayBeAPlayer(aimed) && GivenUp(judged.Frame, judged.Ability, judged.Source, game.Self) is null)
         {
-            var chooser = new TargetChooser(game.Self, judged.Source);
-            foreach (var player in game.AllPlayers)
-                if (!ReferenceEquals(player, game.Self) && !player.HasLost && TargetEvaluator.Admits(aimed, player, chooser)) return true;
+            object[] opponents = [.. game.AllPlayers.Where(p => !ReferenceEquals(p, game.Self) && !p.HasLost)];
+            if (TargetEvaluator.Candidates(aimed, game, new TargetChooser(game.Self, judged.Source), announcement: false, opponents).Count > 0)
+                return true;
         }
 
         return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
