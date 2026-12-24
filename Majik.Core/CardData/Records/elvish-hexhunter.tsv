@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Hexhunter	hash	515f05a6783e79c3	
+Elvish Hexhunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/W} Creature — Elf Shaman 1/1
+Elvish Hexhunter	1	family:targeted-removal-activation(destroy;{G/W}%2C {T}%2C Sacrifice this creature: Destroy target enchantment.)	{G/W}, {T}, Sacrifice this creature: Destroy target enchantment.

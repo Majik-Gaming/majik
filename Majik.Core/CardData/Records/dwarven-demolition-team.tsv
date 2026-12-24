@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Demolition Team	hash	89760fa40fca7755	
+Dwarven Demolition Team	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dwarf 1/1
+Dwarven Demolition Team	1	family:targeted-removal-activation(destroy;{T}: Destroy target Wall.)	{T}: Destroy target Wall.

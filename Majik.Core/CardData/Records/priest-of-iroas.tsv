@@ -1,0 +1,4 @@
+card	line	proved by	text
+Priest of Iroas	hash	197ef92014d90854	
+Priest of Iroas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Cleric 1/1
+Priest of Iroas	1	family:targeted-removal-activation(destroy;{3}{W}%2C Sacrifice this creature: Destroy target enchantment.)	{3}{W}, Sacrifice this creature: Destroy target enchantment.

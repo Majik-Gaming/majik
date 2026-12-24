@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalking Assassin	hash	457a83c331f74d98	
+Stalking Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Human Assassin 1/1
+Stalking Assassin	1	family:pay-and-tap-target({3}{U};tap;creature)	{3}{U}, {T}: Tap target creature.
+Stalking Assassin	2	family:targeted-removal-activation(destroy;{3}{B}%2C {T}: Destroy target tapped creature.)	{3}{B}, {T}: Destroy target tapped creature.

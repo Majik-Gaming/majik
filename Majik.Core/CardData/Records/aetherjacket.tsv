@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aetherjacket	hash	1ec458c78a4ad137	
+Aetherjacket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Thopter 2/1
+Aetherjacket	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Aetherjacket	2	family:targeted-removal-activation(destroy;{2}%2C {T}%2C Sacrifice this creature: Destroy another target artifact. Activate only as a sorcery.)	{2}, {T}, Sacrifice this creature: Destroy another target artifact. Activate only as a sorcery.

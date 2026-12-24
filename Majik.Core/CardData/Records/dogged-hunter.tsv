@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dogged Hunter	hash	d41833ddd96bb1be	
+Dogged Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Nomad 1/1
+Dogged Hunter	1	family:targeted-removal-activation(destroy;{T}: Destroy target creature token.)	{T}: Destroy target creature token.

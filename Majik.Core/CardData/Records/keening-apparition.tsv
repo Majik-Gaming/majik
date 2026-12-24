@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keening Apparition	hash	ce2b84412dc36441	
+Keening Apparition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Spirit 2/2
+Keening Apparition	1	family:targeted-removal-activation(destroy;Sacrifice this creature: Destroy target enchantment.)	Sacrifice this creature: Destroy target enchantment.

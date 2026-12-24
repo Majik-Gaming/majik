@@ -1,0 +1,5 @@
+card	line	proved by	text
+Uktabi Faerie	hash	c9f5c2a927f22597	
+Uktabi Faerie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Faerie 1/1
+Uktabi Faerie	1	family:combat-keyword(flying)	Flying
+Uktabi Faerie	2	family:targeted-removal-activation(destroy;{3}{G}%2C Sacrifice this creature: Destroy target artifact.)	{3}{G}, Sacrifice this creature: Destroy target artifact.
