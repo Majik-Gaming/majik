@@ -273,7 +273,9 @@
 #                            failed; said once, also across restarts (not again while it
 #                            stays red). "(GitHub could not be read: re-run it, no item)"
 #                            when that is all that failed it, "(log not read)" when the
-#                            run's log could not be read
+#                            run's log could not be read. A workflow with the line
+#                            "# pr-shepherd: say every red run" (bot-play.yml) is said
+#                            again for each newer red run
 #   SCHEDULED-OK <workflow> <run url>
 #                            a newer scheduled run, or one started by hand on main,
 #                            passed; once
@@ -410,7 +412,7 @@ REVIEW_MARKER='<!-- review:start -->'   # the first comment of a reviewer
 # The checks that decide whether CI ran: the jobs of ci.yml (the sharded ones
 # carry a suffix) and the aggregate build-test. dco is the other required check.
 # tools/pr-shepherd.tests.sh checks this against ci.yml.
-CI_JOBS='script-suites|core-tests|api-tests|bot-server-gate|build-test'
+CI_JOBS='plan|script-suites|windows-slots|core-tests|api-tests|bot-server-gate|full-game-gate|main-caches|build-test'
 
 REFRESH=${SHEPHERD_REFRESH:-$SCRIPT_DIR/pr-refresh.sh}
 ROUTES=${SHEPHERD_ROUTES:-$SCRIPT_DIR/review-routes.txt}
