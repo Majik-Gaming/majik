@@ -382,7 +382,7 @@ Finish any refreshes and pushes, review the resulting head and get its SHA with
   The PR body, inline reviews, quotations and code blocks do not count. A shared login
   does not identify an agent. Builders must never post either record.
 - The poll reads the comments, labels and timeline in the same query. The approval must
-  match the head and must not predate the commit. Its creation time must strictly follow
+  match the head (or the head it was carried from, below) and must not predate that commit. Its creation time must strictly follow
   any queue removal, head force push or restoration, reopening, base change and
   ready-for-review event. Even a force push back to an approved SHA requires another approval.
 - A `hold` that was on before the approval is the review's own and does not stop it. A `hold`
@@ -413,6 +413,34 @@ unavailable, check the review and post fresh records if needed. A refusal from G
 pauses the watcher. It rechecks any outstanding `hold` removal after the pause without a second merge call. Other failures get at most three attempts per head, five minutes apart. This
 budget and successful enqueues survive normal state pruning and restarts. The watcher
 skips automatic drop refreshes even after removing `hold`, and answers one kind of drop itself.
+
+**The workflow's table merge keeps the approval.** When main moves into a table-only conflict,
+[`merge-rows.yml`](../.github/workflows/merge-rows.yml) merges main into the pull request, and the
+head changes although no person changed anything. The watcher carries the approval to that head
+only if all of this holds; anything else, or anything it cannot read, is `NOT-ENQUEUED` and needs a
+new review:
+
+- GitHub reports `github-actions[bot]` as the head's author and committer. This is an extra check
+  and no proof: both can be forged.
+- [`pr-shepherd-carry.py`](pr-shepherd-carry.py) proves the content. The head has two parents, the
+  approved head first and a commit of `main` second. It fetches both, merges them again with the
+  watcher's row driver and main's attributes in a bare repository of its own (`DIR/carry.git`), and
+  gets the head's tree.
+- Only row tables (`merge=majik-rows`) conflicted. No row, by its key, was changed, added or
+  removed on both sides, not even alike, and no catalog family's facts changed on both sides.
+- The main it brought in changes no `.gitattributes`, `merge-rows.py`, `generated-tables.tsv`,
+  `merge-rows.yml`, `merge-rows-branches.py`, `pr-refresh.sh` or `pr-shepherd*`.
+- No review started since the approval, edited or not, and no force push, restore, reopening, base
+  change, ready event or queue removal happened since it, but for one removal for `merge_conflict`
+  older than the head commit.
+- Everything else an enqueue needs, on the new head: green checks, `MERGEABLE`, no new `hold`, no
+  `needs-agent`, an unedited start and approval.
+
+One merge only. A second one has the first merge, not the approved head, as its first parent: GitHub's
+account is read for the head alone, and one level keeps the proof next to what the reviewer saw. The
+watcher writes one comment with both heads and main's commit before the merge call (no comment, no
+enqueue), and the `ENQUEUED` event says `approved head <sha> carried to <sha>`. The comment is no
+approval record. The merge queue tests the result again.
 
 **A drop on a slow runner alone.** When the queue removed an approved head for failed checks
 or a timeout, the watcher reads that queue run. It enqueues the same head once more, with an

@@ -112,6 +112,27 @@
 # three failed calls. Approved heads are handled first in a pass. A dry run decides
 # and prints and writes nothing.
 #
+# One later head keeps the approval (355385579): the merge workflow's own table
+# merge of main (.github/workflows/merge-rows.yml). All of this, else it is
+# NOT-ENQUEUED as any other push:
+#   - GitHub reports github-actions[bot] as author and committer of the head (an
+#     extra condition only: both can be forged);
+#   - tools/pr-shepherd-carry.py proves the content: the head has two parents, the
+#     approved head first and a commit of main second; merging them again, from
+#     objects fetched then, with this checkout's row driver and main's attributes,
+#     gives the head's tree; git could not merge only row tables; no row of a table
+#     and no family's catalog facts changed on both sides; and the main it brought in changes no
+#     .gitattributes, row driver, table list, merge-rows workflow or script,
+#     pr-refresh.sh or pr-shepherd*;
+#   - no review started since the approval (edited or not), and since it no force
+#     push, restore, reopen, base change, ready event or queue removal, but for one
+#     removal for "merge_conflict" older than the head commit.
+# One merge only: a second one has another first parent than the approved head and
+# needs a new review (GitHub's account is read for the head alone, and one level
+# keeps the proof against what a reviewer saw). Everything else an enqueue needs
+# stays, on the new head. One comment, written before the merge call, names both
+# heads and main's commit; it is no approval record. ENQUEUED says it too.
+#
 # One removal is answered with a second enqueue of the same approved head: the
 # queue removed it for failed checks or a timeout, and every job of its queue run
 # that failed or was cancelled (build-test aside) ended at its time limit, by its
@@ -361,7 +382,8 @@
 # (reported), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
 # began, when the next read is allowed, when reads worked again), review-started:<pr>
 # (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
-# and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
+# and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be),
+# carried:<pr>:<sha> (the comment on a carried approval is written)
 # are kept for good, as are hseen:<pr>:<sha> (the first pass that saw a draft's head, from which
 # its 180 s run), dpend, draft-published:<pr>:<sha>, draft-wake, draft-excluded (said once)
 # and hhead, hclear, held-head (the head of a held pull request). dtry, dresume and dlost
@@ -419,6 +441,7 @@ ROUTES=${SHEPHERD_ROUTES:-$SCRIPT_DIR/review-routes.txt}
 SLEEP=${SHEPHERD_SLEEP:-sleep}
 WORKFLOWS=${SHEPHERD_WORKFLOWS:-$SCRIPT_DIR/../.github/workflows}
 SCHEDULED=$SCRIPT_DIR/pr-shepherd-scheduled.py
+CARRY=$SCRIPT_DIR/pr-shepherd-carry.py
 
 # Hold the operating system lock until the caller closes the pipe or the
 # command exits. Git Bash uses native Windows Python.
@@ -681,7 +704,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -851,8 +874,14 @@ classify() {
     shift
     local routes=$ROUTES
     [[ $REPO == "$DEFAULT_REPO" ]] || routes=''
+    # The proof of a carried approval (pr-shepherd-carry.py). It borrows this checkout's
+    # objects, so that its fetch of a head and of main is small.
+    local objects
+    objects=$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && objects+=/objects
+    SHEPHERD_CARRY="$CARRY" SHEPHERD_CARRY_URL="${SHEPHERD_CARRY_URL:-https://github.com/$REPO.git}" \
+    SHEPHERD_CARRY_DIR="$DIR" SHEPHERD_CARRY_ALTERNATE="$objects" \
     SHEPHERD_REPO="$REPO" SHEPHERD_DRY="$DRY_RUN" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$DRAFT_QUIET|$((REVIEW_QUIET * 60))|$REVIEW_MARKER|$RED_AFTER" "$routes" "$DIR/owed" "$@" <<'PY'
-import hashlib, json, os, re, sys
+import hashlib, json, os, re, subprocess, sys
 from datetime import datetime, timezone
 
 path, state_path, now, ci_jobs, knobs = sys.argv[1:6]
@@ -929,6 +958,54 @@ def approval_of(pr):
                  and start and start[0] == login and start[1] < when)
         approval = (match.group(1).lower(), when, valid)
     return approval
+
+BOT = 'github-actions[bot]'   # who .github/workflows/merge-rows.yml commits as
+SINCE_READ = 10               # the events the poll reads of those that cancel an approval
+
+def by_the_bot(commit):
+    # What GitHub reports, not the names in the commit. An extra condition, never the proof.
+    return all(((commit.get(who) or {}).get('user') or {}).get('login') == BOT for who in ('author', 'committer'))
+
+# Whether the approval of approved_sha holds for the head of pr (the header, "One later
+# head keeps the approval"). (main commit, '') when it does; (None, why not) else, and
+# why is '' for an ordinary push.
+def carry(*facts):
+    # An error here is a no for this pull request. It must not end the pass for the others.
+    try:
+        return prove_carry(*facts)
+    except Exception as error:
+        return None, 'the proof failed: %s' % type(error).__name__
+
+def prove_carry(pr, commit, approved_sha, approved_at, trusted_at):
+    if not by_the_bot(commit):
+        return None, ''
+    if trusted_at >= approved_at or any(
+            c.get('authorAssociation') in APPROVERS and (c['body'] or '').lstrip().startswith(review_marker)
+            and epoch(c['createdAt']) >= approved_at for c in pr['comments']['nodes']):
+        return None, 'a review started after the approval'
+    since = (pr.get('since') or {}).get('nodes')
+    if since is None or (len(since) >= SINCE_READ and epoch(since[0]['createdAt']) >= approved_at):
+        return None, 'the events since the approval were not all read'
+    after = [e for e in since if epoch(e['createdAt']) >= approved_at]
+    # Only a queue removal has a reason, so any other event fails the reason test.
+    if len(after) > 1 or any((e.get('reason') or '').lower() != 'merge_conflict'
+                             or epoch(e['createdAt']) > epoch(commit['committedDate']) for e in after):
+        return None, 'more than one queue conflict removal happened since the approval'
+    try:
+        done = subprocess.run(
+            [sys.executable, '-I', os.environ['SHEPHERD_CARRY'], '--url', os.environ['SHEPHERD_CARRY_URL'],
+             '--dir', os.environ['SHEPHERD_CARRY_DIR'], '--approved', approved_sha,
+             '--head', pr['headRefOid'], '--alternate', os.environ.get('SHEPHERD_CARRY_ALTERNATE', '')],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=900)
+    except (OSError, KeyError, subprocess.TimeoutExpired):
+        return None, 'the proof could not be run'
+    said = done.stdout.strip()
+    proved = re.fullmatch(r'CARRY ([0-9a-f]{40}) ([0-9]+)', said)
+    if done.returncode or not proved:
+        return None, said[3:] if said.startswith('NO ') else 'the proof gave no answer'
+    if approved_at < int(proved[2]):
+        return None, 'the approval predates the commit it names'
+    return proved[1], ''
 
 def trusted_start(c):
     login = (c.get('author') or {}).get('login')
@@ -1381,6 +1458,7 @@ for pr in (node for page in prs for node in page['nodes']):
         continue
     truncated = pr['comments']['pageInfo']['hasPreviousPage'] and not pr['isDraft'] and (held or reviewed or removed_before)
     approval_needs_labels = False
+    carried = None
     if not auto and queue is None and (approval or truncated or (managed and removed_before)):
         def note(slug, text):
             # Each drop is said, also when the same head or reason was reported before it.
@@ -1433,6 +1511,13 @@ for pr in (node for page in prs for node in page['nodes']):
             if mergeability_unknown or not all(map(check_finished, nodes)):
                 out('PR', num, 'WAITING', '(left the queue; judged once its checks and mergeability are known)', 'none', sha, '', '0')
                 continue
+        # A head pushed after the approval: the merge workflow's table merge keeps it.
+        not_carried = ''
+        if (valid_record and approved_sha != sha.lower() and not enqueued and not pr['isDraft']
+                and os.environ['SHEPHERD_REPO'] == 'Majik-Gaming/majik' and pr['baseRefName'] == 'main'
+                and not pr['isCrossRepository'] and pr['isMergeQueueEnabled'] and complete_labels
+                and needs_label not in labels and not conflicting and commit and commit['oid'] == sha):
+            carried, not_carried = carry(pr, commit, approved_sha, approved_at, trusted_at)
         if enqueued:
             if removed_before:
                 note('removed', 'left the queue after enqueue: check the failed run or manual removal before retrying'
@@ -1450,8 +1535,9 @@ for pr in (node for page in prs for node in page['nodes']):
             note('draft', 'a draft is never enqueued (approved head %s)' % short(sha))
         elif not valid_record:
             note('invalid', 'need an unedited review start and a single fresh approval by the same reviewer')
-        elif approved_sha != sha.lower():
-            note('stale', 'the approval names %s, the head is %s: a push followed it; it needs a new review' % (short(approved_sha), short(sha)))
+        elif approved_sha != sha.lower() and not carried:
+            note('stale', 'the approval names %s, the head is %s: a push followed it; it needs a new review' % (short(approved_sha), short(sha))
+                 + (' (not carried: %s)' % not_carried if not_carried else ''))
         elif (os.environ['SHEPHERD_REPO'] != 'Majik-Gaming/majik' or pr['baseRefName'] != 'main'
               or pr['isCrossRepository'] or not pr['isMergeQueueEnabled']):
             note('target', 'only same-repository engine pull requests targeting the main merge queue are eligible')
@@ -1462,13 +1548,13 @@ for pr in (node for page in prs for node in page['nodes']):
             note('needs-agent', 'labelled needs-agent: an agent has it (approved head %s)' % short(sha))
         elif conflicting:
             note('conflict', 'conflicts with main: refresh it, then a reviewer approves the new head (%s)' % short(sha))
-        elif removed_before and approved_at <= removed_at:
+        elif removed_before and approved_at <= removed_at and not carried:
             note('removed', "the approval is older than the merge queue's removal of it: approve the head again (%s)" % short(sha))
-        elif changes and approved_at <= epoch(changes[0]['createdAt']):
+        elif changes and approved_at <= epoch(changes[0]['createdAt']) and not carried:
             note('changed', 'approval must follow the last force push, restore, reopen, base change, ready or removal event')
         elif held and (any(h['label']['name'] == hold_label for h in holds) or len(holds) == HOLDS_READ):
             note('hold', 'hold was put on after the approval: remove it, or approve again (%s)' % short(sha))
-        elif commit and commit['oid'] == sha and approved_at < epoch(commit['committedDate']):
+        elif commit and commit['oid'] == sha and approved_at < epoch(commit['committedDate']) and not carried:
             note('predates', 'approval predates the head commit: check the commit clock and approve again')
         elif commit and commit['oid'] == sha:
             red = sorted(judge(n)[0] for n in nodes if judge(n)[2] or (
@@ -1485,8 +1571,17 @@ for pr in (node for page in prs for node in page['nodes']):
                 elif made and now - max(made) < retry_after:
                     out('PR', num, 'WAITING', '(gh pr merge failed %d s ago; trying again later)' % (now - max(made)), 'none', sha, '', '0')
                 else:
-                    out('PR', num, 'ENQUEUED', 'approved head %s is green and mergeable' % short(sha),
-                        'approve:' + ('hold' if held else 'free'), sha, short(sha), '0')
+                    detail, why = 'approved head %s is green and mergeable' % short(sha), short(sha)
+                    if carried:
+                        written = ('carried:%d:%s' % (num, sha) in state
+                                   # Anybody can write such a line in a public repository.
+                                   or any((c['body'] or '').startswith('<!-- pr-shepherd:carried:%s -->' % sha)
+                                          and c.get('authorAssociation') in APPROVERS and c['lastEditedAt'] is None
+                                          for c in pr['comments']['nodes']))
+                        detail = 'approved head %s carried to %s (table merge of main %s); green and mergeable' % (
+                            short(approved_sha), short(sha), short(carried))
+                        why = 'carried:%s:%s:%d' % (approved_sha, carried, written)
+                    out('PR', num, 'ENQUEUED', detail, 'approve:' + ('hold' if held else 'free'), sha, why, '0')
                 continue
             elif not held and now - max(approved_at, epoch(commit['committedDate'])) >= 3 * unqueued_after:
                 # One with hold has the quiet timer below.
@@ -1505,7 +1600,9 @@ for pr in (node for page in prs for node in page['nodes']):
     # A trusted start after this hold and the last return to draft still counts
     # as live until the reviewer approves the current head.
     live_review_at = 0
-    if hold_on and not (valid_record and approved_sha == sha.lower()):
+    # A carried approval is the approval of this head.
+    approved_here = bool(carried) or bool(valid_record and approved_sha == sha.lower())
+    if hold_on and not approved_here:
         held_since = max((epoch(h['createdAt']) for h in pr['labelled']['nodes'] if h['label']['name'] == hold_label), default=0)
         if trusted_at >= max(held_since, drafted_at):
             live_review_at = trusted_at
@@ -1515,7 +1612,6 @@ for pr in (node for page in prs for node in page['nodes']):
     # that the approval already names needs no new review.
     reviewing = (live_review_at and now - live_review_at < max(quiet_after, review_quiet)
                  and not any(epoch(c['createdAt']) > live_review_at for c in pr['comments']['nodes']))
-    approved_here = valid_record and approved_sha == sha.lower()
 
     # A held pull request, draft or not, is its holder's (#6178). Report a conflict
     # at once, or a new head that no live review or approval covers.
@@ -2841,13 +2937,26 @@ requeue_dropped() {
     enqueue_pr "$pr" "$sha" "$held" "$key"
 }
 
-# enqueue_pr <PR> <head sha> <hold|free> [<key of the removal>] — an approved, green, mergeable head (#220):
+# write_carried <PR> <new head> <approved head> <main> — the one comment that says an
+# approval was carried. It starts with no review marker and no approval record.
+write_carried() {
+    local body="<!-- pr-shepherd:carried:$2 -->
+**Approval carried** from \`$3\` to \`$2\`. The only commit after the approved head is the merge workflow's table merge of main \`$4\`: the watcher merged the two again and got the same tree. This is no new review; the watcher enqueues this head once, as approved."
+    gh api -X POST -i "repos/$REPO/issues/$1/comments" -f "body=$body" </dev/null >"$RESP" 2>"$ERR"
+}
+
+# enqueue_pr <PR> <head sha> <hold|free> [<key of the removal>] [carried:<approved>:<main>:<written>] — an approved, green, mergeable head (#220):
 # the queue's own call (`gh pr merge --squash --auto`), pinned to that head so that a
 # push since the poll is refused, and then the hold the reviewer left is removed.
 # Nothing else is written. Sets STATE_WORD and NOTE; 4 on a rate limit.
 enqueue_pr() {
     local pr=$1 sha=$2 held=$3 removal=${4-} head=${2:0:7} text failures why code=0 once=enqueued:$1:$2
-    text="approved head $head is green: enqueued"
+    local carried=${5-} approved main written said="approved head $head"
+    if [[ $carried == carried:* ]]; then
+        IFS=: read -r _ approved main written <<<"$carried"
+        said="approved head ${approved:0:7} carried to $head (table merge of main ${main:0:7})"
+    fi
+    text="$said is green: enqueued"
     if [[ -n $removal ]]; then
         # The one try after a queue run that only time limits ended: its own event.
         once=requeued:$pr:$sha
@@ -2857,8 +2966,28 @@ enqueue_pr() {
         NOTE="would run gh pr merge $pr -R $REPO --squash --auto --match-head-commit $sha"
         [[ $held != hold ]] || NOTE+=" and remove the label $HOLD_LABEL"
         [[ -z $removal ]] || NOTE+=" again: $DROP_WHY"
-        [[ $MODE != loop ]] || emit_once "$once" ENQUEUED "$pr" "approved head $head is green: would enqueue${removal:+ again: $DROP_WHY}"
+        [[ $MODE != loop ]] || emit_once "$once" ENQUEUED "$pr" "$said is green: would enqueue${removal:+ again: $DROP_WHY}"
         return 0
+    fi
+    # A carried approval is written on the pull request first: no record, no enqueue.
+    if [[ -n ${approved-} && $written == 0 ]]; then
+        if ! write_carried "$pr" "$sha" "$approved" "$main"; then
+            refused carried core 1 "$ERR" "$RESP" && return 4
+            state_put "try:approve:$pr:$sha"
+            failures=$(grep -c "^try:approve:$pr:$sha " "$STATE" 2>/dev/null || true)
+            STATE_WORD=WAITING
+            NOTE="the comment on the carried approval could not be written: nothing enqueued"
+            if ((failures >= MAX_TRIES)); then
+                STATE_WORD=NOT-ENQUEUED
+                detail="$NOTE ($failures times for $head)"
+                NOTE=''
+                [[ $MODE != loop ]] || emit_once "approve-failed:$pr:$sha" NOT-ENQUEUED "$pr" "$detail"
+            fi
+            $SLEEP 1
+            return 0
+        fi
+        state_put "carried:$pr:$sha"
+        $SLEEP 1
     fi
     if ! gh pr merge "$pr" -R "$REPO" --squash --auto --match-head-commit "$sha" </dev/null >/dev/null 2>"$ERR"; then
         refused enqueue graphql 1 "$ERR" - && return 4
@@ -2999,6 +3128,18 @@ pass() {
                 labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT]) {
                   nodes { ... on LabeledEvent { id createdAt label { name } } }
                 }
+                since: timelineItems(last: 10, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT, HEAD_REF_RESTORED_EVENT,
+                    REOPENED_EVENT, BASE_REF_CHANGED_EVENT, READY_FOR_REVIEW_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
+                  nodes {
+                    __typename
+                    ... on HeadRefForcePushedEvent { createdAt }
+                    ... on HeadRefRestoredEvent { createdAt }
+                    ... on ReopenedEvent { createdAt }
+                    ... on BaseRefChangedEvent { createdAt }
+                    ... on ReadyForReviewEvent { createdAt }
+                    ... on RemovedFromMergeQueueEvent { createdAt reason }
+                  }
+                }
                 changes: timelineItems(last: 1, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT, HEAD_REF_RESTORED_EVENT,
                     REOPENED_EVENT, BASE_REF_CHANGED_EVENT, READY_FOR_REVIEW_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes {
@@ -3011,6 +3152,7 @@ pass() {
                   }
                 }
                 commits(last: 1) { nodes { commit { oid committedDate pushedDate
+                  author { user { login } } committer { user { login } }
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
                     ... on CheckRun {
                       name status conclusion completedAt startedAt databaseId
@@ -3168,7 +3310,7 @@ pass() {
                 [[ $MODE != loop ]] || emit_once "$kind:$number:$sha" "$event" "$number" "$why"
                 ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;
-            approve:*) enqueue_pr "$number" "$sha" "$kind" || { [[ $? != 4 ]] || return 4; } ;;
+            approve:*) enqueue_pr "$number" "$sha" "$kind" '' "$why" || { [[ $? != 4 ]] || return 4; } ;;
             requeue:*) requeue_dropped "$number" "$sha" "$kind" "$auto" "$why" || { [[ $? != 4 ]] || return 4; } ;;
             note:*)
                 # A reason an approved head was not enqueued: said once for each head and reason.
