@@ -180,6 +180,21 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (<see cref="Simulation.SeatCanonicalForm"/>).</summary>
     internal void RenumberReplaySlot(int slot) => ReplayTriggerSlot = slot;
     public object Source { get; }
+
+    /// <summary>The instruction of a defined trigger; null for one built by hand.</summary>
+    public Definitions.EffectDef? DefinedEffect => (Program as Simulation.TriggerProgram.FrameProgram)?.Frame.Effect;
+
+    /// <summary><see cref="DefinedEffect"/> of a trigger that fires as its own source enters and is not a "may"
+    /// (CR 603.6a, 603.5): what casting the permanent commits its controller to.</summary>
+    public Definitions.EffectDef? MandatoryEntryEffect => Program is Simulation.TriggerProgram.FrameProgram
+    {
+        Frame:
+        {
+            Optional: false,
+            When: Definitions.TriggerDef.EntersSelf or Definitions.TriggerDef.EntersOrDiesSelf
+                or Definitions.TriggerDef.EntersOrAttacksSelf,
+        } frame,
+    } ? frame.Effect : null;
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
     public IReadOnlyList<IEffect> Effects => _effects.AsReadOnly();
     public bool IsResolving => _resolutionState.IsResolving;

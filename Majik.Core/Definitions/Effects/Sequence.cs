@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
@@ -30,6 +31,9 @@ public abstract partial record EffectDef
         internal override bool ReadsAnnouncedX => Steps.Any(step => step.ReadsAnnouncedX);
 
         public override bool DrawsAnnouncedX() => Steps.Any(step => step.DrawsAnnouncedX());
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Steps.Sum(step => step.CardsTakenFromLibrary(probe, player));
 
         internal override Affected.Each? Removes =>
             Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
