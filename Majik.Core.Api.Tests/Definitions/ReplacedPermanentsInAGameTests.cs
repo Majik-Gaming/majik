@@ -552,6 +552,138 @@ public sealed class ReplacedPermanentsInAGameTests
         Size(creature).Should().Be((power, toughness));
     }
 
+    // ---- What the keywords of the cards this change makes playable do ----
+
+    private static string? Blocking(TestGame game, Card attacker, Card blocker) =>
+        BlockingRestrictionInAGameTests.Request(game, game.Bob, (Permanent)attacker)
+            .Check(new BlockPlan([new BlockerDeclaration((Permanent)blocker, (Permanent)attacker)]));
+
+    [Theory]
+    [InlineData("Elvish Champion", "Llanowar Elves", "Forest")]
+    [InlineData("Goblin King", "Mons's Goblin Raiders", "Mountain")]
+    [InlineData("Master of the Pearl Trident", "Merfolk of the Pearl Trident", "Island")]
+    public void AGivenLandwalk_StopsBlocksOnlyWhileTheDefenderHasThatLand(string lord, string creature, string land)
+    {
+        using var game = new TestGame();
+        var attacker = game.Place(game.Alice, creature);
+        game.Place(game.Alice, lord);
+        var blocker = game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, land);
+        Blocking(game, attacker, blocker).Should().BeNull("the attacker's own land does not count");
+
+        game.Place(game.Bob, land);
+
+        Blocking(game, attacker, blocker).Should().NotBeNull("CR 702.14c");
+    }
+
+    [Theory]
+    [InlineData("Drogskol Captain")]
+    [InlineData("Lyra Dawnbringer")]
+    [InlineData("Scion of Oona")]
+    [InlineData("Supreme Phantom")]
+    public void APrintedFlyer_IsNotBlockedFromTheGround(string name)
+    {
+        using var game = new TestGame();
+        var flyer = game.Place(game.Alice, name);
+
+        Blocking(game, flyer, game.Place(game.Bob, "Grizzly Bears")).Should().NotBeNull("CR 702.9b");
+    }
+
+    [Fact]
+    public void CarrionFeeder_CannotBlock()
+    {
+        using var game = new TestGame();
+        var attacker = game.Place(game.Alice, "Grizzly Bears");
+
+        Blocking(game, attacker, game.Place(game.Bob, "Carrion Feeder")).Should().NotBeNull();
+    }
+
+    // The refused targets are answered on purpose.
+    [ExpectsContainedFault]
+    [Theory]
+    [InlineData("Drogskol Captain", "Spectral Sailor", true)]
+    [InlineData("Lord of the Unreal", "Phantom Warrior", true)]
+    [InlineData("Scion of Oona", "Scryb Sprites", false)]
+    public async Task AGivenHexproofOrShroud_RefusesTheTargetsItNames(string lord, string creature, bool itsController)
+    {
+        using var game = new TestGame();
+        var target = game.Place(game.Alice, creature);
+        game.Place(game.Alice, lord);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Bob, Pool);
+        game.AddMana(game.Alice, Pool);
+
+        (await game.CastAsync(game.Bob, game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand), target))
+            .Should().BeFalse("CR 702.11, 702.18");
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Giant Growth", ZoneType.Hand), target))
+            .Should().Be(itsController, "shroud stops its controller too, hexproof does not");
+    }
+
+    [Theory]
+    [InlineData("Goblin Chieftain", "Mons's Goblin Raiders")]
+    [InlineData("Goblin Warchief", "Mons's Goblin Raiders")]
+    [InlineData("Goblin Tomb Raider", "Ornithopter")]
+    public void AGivenHaste_LetsAFreshCreatureAttack(string source, string other)
+    {
+        using var game = new TestGame();
+        var attacker = (Permanent)game.Place(game.Alice, source == "Goblin Tomb Raider" ? source : other);
+        attacker.HasSummoningSickness = true;
+        string? Reason() => CombatDeclarationRules.AttackerReason(attacker, game.Alice, game.Services.Effects);
+        Reason().Should().NotBeNull("CR 302.6");
+
+        game.Place(game.Alice, source == "Goblin Tomb Raider" ? other : source);
+
+        Reason().Should().BeNull("CR 702.10b");
+    }
+
+    [Theory]
+    [InlineData("Lyra Dawnbringer", "Lyra Dawnbringer", 25, 15)]
+    [InlineData("Lyra Dawnbringer", "Serra Angel", 25, 15)]
+    public async Task Lyra_AndTheAngelsItNames_GainLifeAsTheyDealDamage(string lyra, string attacking, int life, int theirs)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, lyra);
+        var attacker = attacking == lyra ? source : (Permanent)game.Place(game.Alice, attacking);
+        attacker.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+
+        await game.PlayOnAsync(game.Alice, 3, 3);
+
+        game.Alice.LifeTotal.Should().Be(life);
+        game.Bob.LifeTotal.Should().Be(theirs);
+    }
+
+    [Theory]
+    [InlineData("Striking Sliver", "Metallic Sliver", "Mons's Goblin Raiders")]
+    [InlineData(null, "Lyra Dawnbringer", "Shivan Dragon")]
+    public async Task FirstStrike_ABlockerItKillsFirstDealsNoDamageBack(string? source, string attacking, string blocking)
+    {
+        using var game = new TestGame();
+        if (source is not null) game.Place(game.Alice, source);
+        var attacker = (Permanent)game.Place(game.Alice, attacking);
+        attacker.ClearSummoningSickness();
+        var blocker = (Permanent)game.Place(game.Bob, blocking);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, attacker)]));
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+
+        await game.PlayOnAsync(game.Alice, 3, 3);
+
+        blocker.Zone.Should().Be(ZoneType.Graveyard);
+        attacker.Zone.Should().Be(ZoneType.Battlefield, "CR 510.4, 702.7b");
+    }
+
+    [Fact]
+    public async Task ScionOfOona_IsCastOnAnOpponentsTurn()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Alice, Pool);
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Scion of Oona", ZoneType.Hand))).Should().BeTrue("CR 702.8a");
+    }
+
     // ---- Costs ----
 
     // The reducer | whose it is | the spell | what is floating | whether it is cast.
