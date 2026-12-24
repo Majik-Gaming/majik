@@ -1,0 +1,5 @@
+card	line	proved by	text
+Troubling Tribbles	hash	96fe38f0f55500c0	
+Troubling Tribbles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Tribble 0/1
+Troubling Tribbles	1	family:blocking-restriction(cant-block)	This creature can't block.
+Troubling Tribbles	2	family:triggered(watched-event;At the beginning of your upkeep^ create a token that's a copy of ~.)	At the beginning of your upkeep, create a token that's a copy of this creature.

@@ -25,11 +25,11 @@ public class SpellBeingCastSnapshotTests
     [Fact]
     public async Task OnTheTargetsPrompt_TheSpellIsTheTopStackObject_NotInHand_AndKeepsItsIdOnceCast()
     {
-        var aliceDeck = Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Forest")).ToList();
+        var aliceDeck = Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Forest"))
+            .Append(DeckCardShellBuilder.Build(Repo.GetByName("Lightning Bolt")!)).ToList();
         var bobDeck = Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Forest")).ToList();
         var facade = GameFacade.Create("Alice", "Bob", aliceDeck, bobDeck, cardRepo: Repo);
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(facade.Alice); bolt.SetController(facade.Alice);
+        var bolt = facade.Alice.Zones.Library.GetCards().Single(c => c.Name == "Lightning Bolt");
         facade.Place(facade.Alice, bolt, ZoneType.Hand);
         var mountain = new Land("Mountain", supertypes: new[] { CardSupertype.Basic }, subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(facade.Alice); mountain.ChangeController(facade.Alice);

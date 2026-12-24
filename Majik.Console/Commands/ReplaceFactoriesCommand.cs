@@ -58,6 +58,8 @@ public static partial class ReplaceFactoriesCommand
 
     // The cards replaced so far: ReplacedFactoryCardsAtEverySeatInAGameTests plays each of them.
     internal const string Replaced = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt";
+    // Where a run adds its own list, read beside the one above.
+    internal const string ReplacedFolder = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards";
 
     // The lists kept by hand that name a card of an old route.
     private static readonly string[] Lists =
@@ -190,6 +192,11 @@ public static partial class ReplaceFactoriesCommand
     internal static IReadOnlyList<string> Apply(string root, IReadOnlyList<Assessment> cohort)
     {
         var replaced = new List<string>();
+        // Each run adds its cards in a file of its own, named for its first card, so that two slices never edit the same
+        // lines (project item 355260242). A card is replaced once, so no two runs name the same file.
+        var added = cohort.Where(c => c.Admitted).Select(c => c.Card).Order(StringComparer.Ordinal).FirstOrDefault() is { } first
+            ? Path.Combine(root, ReplacedFolder, Regex.Replace(first.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-') + ".txt")
+            : null;
         foreach (var unit in cohort.Where(c => c.Admitted).GroupBy(c => c.File!, StringComparer.Ordinal))
         {
             var writes = new Dictionary<string, byte[]?>(StringComparer.Ordinal);
@@ -210,9 +217,9 @@ public static partial class ReplaceFactoriesCommand
                 var edited = unit.Aggregate(bytes, (current, card) => WithoutRow(current, card.Card));
                 if (!edited.AsSpan().SequenceEqual(bytes)) writes[list] = edited;
             }
-            var record = Path.Combine(root, Replaced);
-            if (System.IO.File.Exists(record))
-                writes[record] = System.Text.Encoding.UTF8.GetBytes(string.Concat(System.IO.File.ReadAllLines(record)
+            if (System.IO.File.Exists(Path.Combine(root, Replaced)))
+                writes[added!] = System.Text.Encoding.UTF8.GetBytes(string.Concat(
+                    (System.IO.File.Exists(added) ? System.IO.File.ReadAllLines(added) : [])
                     .Where(line => line.Length > 0).Concat(unit.Select(c => c.Card))
                     .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(line => line + "\n")));
             Commit(writes);

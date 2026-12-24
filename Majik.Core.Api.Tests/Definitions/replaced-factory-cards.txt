@@ -21,6 +21,7 @@ Ambush Viper
 Ancient Brontodon
 Ancient Carp
 Ancient Crab
+Ancient Grudge
 Anthem of Champions
 Arcane Sanctum
 Archangel
@@ -40,6 +41,7 @@ Barren Moor
 Batterskull
 Battlefield Forge
 Bear Cub
+Bedevil
 Birds of Paradise
 Bloodchief's Thirst
 Bloodfell Caves
@@ -59,6 +61,8 @@ Bountiful Landscape
 Breaker of Armies
 Brightblade Stoat
 Brushland
+Brute Force
+Bull Rush
 Burrowguard Mentor
 Cackling Counterpart
 Canopy Spider
@@ -80,8 +84,10 @@ Cinder Glade
 Cloudkin Seer
 Cloudshift
 Coastal Tower
+Concentrate
 Copper Myr
 Coral Merfolk
+Counsel of the Soratami
 Court Homunculus
 Craw Wurm
 Cruel Celebrant
@@ -104,9 +110,13 @@ Desert of the True
 Dimension X
 Dimir Guildgate
 Dimir Signet
+Disfigure
 Dismal Backwater
+Dismember
+Divination
 Dragon Blood
 Dragonlord's Servant
+Dreadbore
 Dreamstone Hedron
 Drifting Meadow
 Drogskol Captain
@@ -132,8 +142,10 @@ Enormous Baloth
 Esper Panorama
 Etherium Sculptor
 Expedition Map
+Faithless Looting
 Fangren Hunter
 Felidar Guardian
+Fell
 Festival Crasher
 Fetid Pools
 Fiery Hellhound
@@ -149,6 +161,7 @@ Forgotten Cave
 Forsaken Sanctuary
 Foul Orchard
 Foundry Inspector
+Fracture
 Frontier Bivouac
 Fugitive Wizard
 Garruk's Companion
@@ -156,6 +169,7 @@ Gavony Township
 Generous Ent
 Generous Stray
 Ghost Warden
+Giant Growth
 Giant Spider
 Gifted Aetherborn
 Gigantosaurus
@@ -179,17 +193,21 @@ Golgari Guildgate
 Golgari Signet
 Gongaga, Reactor Town
 Gorehorn Minotaurs
+Grasp of Darkness
 Graypelt Refuge
 Grixis Panorama
 Gruul Guildgate
 Gruul Signet
 Guadosalam, Farplane Gateway
 Guardian Idol
+Gut Shot
 Guttersnipe
+Harmonize
 Healer of the Glade
 Healer's Flock
 Hedron Archive
 Helpful Hunter
+Hero's Downfall
 Hibernation
 Highland Forest
 Highland Lake
@@ -204,6 +222,7 @@ Ignoble Hierarch
 Illegitimate Business
 Indatha Crystal
 Indatha Triome
+Infuriate
 Insomnia, Crown City
 Intangible Virtue
 Inventor's Apprentice
@@ -213,6 +232,7 @@ Irrigated Farmland
 Isamaru, Hound of Konda
 Izzet Guildgate
 Izzet Signet
+Jace's Ingenuity
 Jet Medallion
 Jetmir's Garden
 Journeyer's Kite
@@ -235,12 +255,14 @@ Kiln Fiend
 Kird Ape
 Knight of Meadowgrain
 Kor Skyfisher
+Last Gasp
 Lathliss, Dragon Queen
 Leaden Myr
 Leatherback Baloth
 Legion Lieutenant
 Leonin Skyhunter
 Lightning Blast
+Lightning Bolt
 Lightning Elemental
 Lightning Strike
 Llanowar Elves
@@ -253,6 +275,7 @@ Long Road Home
 Lord of the Unreal
 Lumbering Falls
 Lyra Dawnbringer
+Lórien Revealed
 Madcap Skills
 Mahamoti Djinn
 Man-o'-War
@@ -263,18 +286,25 @@ Maritime Guard
 Master Decoy
 Master of the Pearl Trident
 Meandering River
+Meltdown
 Memnite
 Merchant of Secrets
 Meteor Golem
+Might of Oaks
 Mind Stone
 Mistral Charger
 Mistvault Bridge
 Mogg Flunkies
 Monastery Swiftspear
 Monstrous Carabid
+Monstrous Growth
+Mortify
 Moss Viper
+Murder
+Mutagenic Growth
 Mutant Town
 Mystic Monastery
+Naturalize
 Naya Panorama
 Needle Spires
 Nessian Courser
@@ -310,18 +340,21 @@ Prairie Stream
 Prey Upon
 Primordial Wurm
 Prophetic Prism
+Quick Study
 Rabanastre, Royal City
 Radiant Fountain
 Raffine's Tower
 Rakdos Guildgate
 Rakdos Signet
 Rampaging Baloths
+Rampant Growth
 Raugrin Crystal
 Raugrin Triome
 Ravenous Chupacabra
 Razorfoot Griffin
 Razortide Bridge
 Razortooth Rats
+Reach Through Mists
 Reclamation Sage
 Remote Isle
 Renegade Map
@@ -359,11 +392,13 @@ Severed Legion
 Shaman of Spring
 Shambling Vent
 Sharlayan, Nation of Scholars
+Shatter
 Sheltered Thicket
 Shimmering Grotto
 Shivan Oasis
 Shivan Reef
 Shock
+Show of Valor
 Signal Pest
 Silver Myr
 Silverbluff Bridge
@@ -377,6 +412,7 @@ Skyscanner
 Slagwoods Bridge
 Slippery Bogle
 Slippery Karst
+Smelt
 Smoldering Crater
 Smoldering Marsh
 Snapping Drake
@@ -388,6 +424,7 @@ Snow-Covered Plains
 Snow-Covered Swamp
 Sol Ring
 Spara's Headquarters
+Spatial Contortion
 Spellgorger Weird
 Spined Wurm
 Spinning Wheel
@@ -395,12 +432,14 @@ Spirited Companion
 Sprite Dragon
 Spyglass Siren
 Sram, Senior Edificer
+Stab
 Standing Troops
 Steel Leaf Champion
 Steel Overseer
 Steppe Lynx
 Stirring Wildwood
 Stone Quarry
+Stone Rain
 Storm Crow
 Stormcatch Mentor
 Stormchaser Mage
@@ -421,6 +460,7 @@ Swiftwater Cliffs
 Sylvan Caryatid
 Sythis, Harvest's Hand
 TCRI Building
+Tainted Strike
 Talisman of Conviction
 Talisman of Creativity
 Talisman of Curiosity
@@ -441,8 +481,10 @@ Temporal Adept
 Terror
 Thornglint Bridge
 Thornwood Falls
+Tidings
 Timber Gorge
 Tinker's Tote
+Titanic Growth
 Topiary Panther
 Trained Armodon
 Trained Caracal
@@ -465,6 +507,7 @@ Vault Skirge
 Vault of the Archangel
 Vector, Imperial Capital
 Viashino Pyromancer
+Vindicate
 Vizzerdrix
 Volatile Fjord
 Volcanic Hammer
@@ -480,6 +523,7 @@ Wall of Wood
 War Screecher
 Watchwolf
 Wayward Giant
+Weave Fate
 Wee Dragonauts
 Welkin Tern
 Wild Griffin

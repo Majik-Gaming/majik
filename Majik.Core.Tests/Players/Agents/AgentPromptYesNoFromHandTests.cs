@@ -369,43 +369,6 @@ public class AgentPromptYesNoFromHandTests
         creature.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    // -- Faithless Looting --------------------------------------------------
-
-    [Fact]
-    public void FaithlessLooting_AgentChoosesDiscardPicks()
-    {
-        var alice = _game.Alice;
-        // Seed library and hand. Draw will pull 2 from library; agent
-        // picks specific cards to discard.
-        var lib1 = new Instant("Lib1", "{R}");
-        var lib2 = new Instant("Lib2", "{R}");
-        lib1.SetOwner(alice); lib2.SetOwner(alice);
-        _game.Place(alice, lib1, ZoneType.Library);
-        _game.Place(alice, lib2, ZoneType.Library);
-
-        var keepThis = new Creature("Keep", "{1}{W}", 2, 2);
-        var pitchA = new Instant("PitchA", "{R}");
-        var pitchB = new Instant("PitchB", "{U}");
-        foreach (var c in new ICard[] { keepThis, pitchA, pitchB })
-        {
-            c.SetOwner(alice);
-            _game.Place(alice, c, ZoneType.Hand);
-        }
-
-        var agent = new ScriptedAgent();
-        // After 2 draws: hand has Keep, PitchA, PitchB, Lib1, Lib2.
-        // Discard #1 → PitchA. Discard #2 → PitchB.
-        agent.QueueFromHand(pitchA);
-        agent.QueueFromHand(pitchB);
-
-        var effects = FaithlessLootingFactory.BuildResolveEffect(alice, agent);
-        foreach (var ef in effects) ef.Execute();
-
-        pitchA.Zone.Should().Be(ZoneType.Graveyard);
-        pitchB.Zone.Should().Be(ZoneType.Graveyard);
-        keepThis.Zone.Should().Be(ZoneType.Hand);
-    }
-
     // -- Liliana of the Veil ------------------------------------------------
 
     [Fact]
