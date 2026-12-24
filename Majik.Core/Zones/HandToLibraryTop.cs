@@ -13,9 +13,11 @@ internal static class HandToLibraryTop
     internal static async ValueTask PutAsync(ResolutionContext ctx, Player player, IReadOnlyList<ICard> topFirst)
     {
         if (topFirst.Count == 0) return;
+        // Each is placed on top of those before it, so a card that is replaced elsewhere (a commander, CR 903.9b)
+        // leaves the others on top.
         ZoneMove[] moves =
         [
-            .. topFirst.Select((card, index) => new ZoneMove(card, ZoneType.Library, player) { LibraryIndex = index }),
+            .. topFirst.Reverse().Select(card => new ZoneMove(card, ZoneType.Library, player) { LibraryIndex = 0 }),
         ];
         // A bare test table has no zone service: a detached one moves the same cards.
         var zones = ZoneServiceRegistry.Get(player) ?? Game.GameBuilder.BuildDetached().Services.Zones;

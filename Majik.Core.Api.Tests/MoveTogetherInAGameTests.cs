@@ -204,10 +204,13 @@ public sealed class MoveTogetherInAGameTests
         using var game = Table(Library("Shock", "Forest"));
         game.Script(game.Alice).QueueLibraryPick(_ => null);
 
-        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Silundi Vision", ZoneType.Hand))).Should().BeTrue();
+        // The spell, not the land on its back.
+        var vision = game.Place(game.Alice, "Silundi Vision", ZoneType.Hand);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(vision, [], MdfcBackFace: false))).Should().BeTrue();
         await game.ResolveAsync();
 
-        game.Alice.Zones.Hand.GetCards().Should().NotContain(c => c.Name == "Shock");
+        game.Script(game.Alice).LibraryPicksSeen.Should().ContainSingle("the player is asked");
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
         game.Alice.Zones.Library.GetCards().Count().Should().Be(22);
     }
 }

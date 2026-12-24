@@ -144,8 +144,8 @@ public class BrainstormTests
     public void Resolve_EmptyLibrary_IsGracefulNoDraw()
     {
         // Hand has 2 cards; library is empty.
-        var h0 = new Card("h0", "");
-        var h1 = new Card("h1", "");
+        var h0 = new Card("h0", "") { Owner = _alice };
+        var h1 = new Card("h1", "") { Owner = _alice };
         _alice.Zones.Hand.AddCard(h0); h0.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(h1); h1.SetZone(ZoneType.Hand);
 

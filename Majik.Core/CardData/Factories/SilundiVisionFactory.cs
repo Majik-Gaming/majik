@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.CardData.MDFCs;
+using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Cards.Types;
@@ -54,12 +55,16 @@ public static class SilundiVisionFactory
         // a fresh back-face land instance when chosen. No transform happens.
         var backFace = MdfcFace.Land(
             BackName,
-            (landOwner, replacements) =>
+            static (landOwner, replacements) =>
                 SilundiIsleFactory.Create(landOwner, replacements));
         card.MdfcState = new MdfcState(CardName, BackName, backFace);
 
         return card;
     }
+
+    /// <summary>The spell as it is cast (<see cref="NamedSpellDefinitions"/>).</summary>
+    public static SpellDefinition Definition(SpellBindContext ctx) => new(
+        Modes: [], HasVariableX: false, TargetRequests: [], EffectFactory: _ => BuildResolveEffect(ctx.Caster));
 
     /// <summary>CR 608.2d, 701.20a: may reveal an instant or sorcery card into hand; the rest on the bottom in a
     /// random order (CR 401.4).</summary>
