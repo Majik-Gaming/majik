@@ -82,29 +82,20 @@ public sealed class RevealNPutAnyNumberOntoBattlefieldTemplate : ISpellTemplate
             var youPlayer = rc.YouOf(caster);
             var revealed = youPlayer.Zones.Library.GetCards().Take(n).ToList();
 
-            foreach (var card in revealed)
-            {
-                if (IsPermanent(card))
+            // CR 603.6a, 603.10a — the permanents enter together; the others move together.
+            var entering = revealed.Where(IsPermanent).ToList();
+            var others = revealed.Where(card => !IsPermanent(card)).ToList();
+            await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
+                [.. entering.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Battlefield, youPlayer))], rc)
+                .ConfigureAwait(false);
+            if (restToHand)
+                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(others, ZoneType.Hand);
+            else
+                foreach (var card in others)
                 {
-                    // #4710 — the awaited move: a choice made as it enters (CR 614.1c "you
-                    // may pay life / reveal a card, or it enters tapped", CR 614.12 "as this
-                    // enters, choose") is asked.
-                    await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(card, youPlayer, rc).ConfigureAwait(false);
-                    continue;
-                }
-
-                youPlayer.Zones.Library.RemoveCard(card);
-                if (restToHand)
-                {
-                    youPlayer.Zones.Hand.AddCard(card);
-                    card.SetZone(ZoneType.Hand);
-                }
-                else
-                {
-                    // Bottomed — append in reveal order (lossy "random order" v1).
+                    youPlayer.Zones.Library.RemoveCard(card);
                     youPlayer.Zones.Library.AddCard(card);
                 }
-            }
         }) });
 
     private static bool IsPermanent(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);

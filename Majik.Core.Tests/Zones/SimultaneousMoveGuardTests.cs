@@ -1,4 +1,5 @@
 using Majik.TestSupport;
+using Majik.Core.CardData;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -70,6 +71,36 @@ public sealed class SimultaneousMoveGuardTests
         unlisted.Should().BeEmpty(
             "cards the rules move at the same time move through one simultaneous move: open "
             + "ZoneService.SimultaneouslyIn(...) around the loop or use ZoneService.MoveCardsTo (#5293, CR 704.3, 603.10a)");
+    }
+
+    // A listed file of a playable card moves one object for its instruction, so its loop moves it once.
+    private static readonly HashSet<string> OneObject = new(StringComparer.Ordinal)
+    {
+        "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar", // one target card
+        "Wrenn and Realmbreaker", // returns one permanent card
+    };
+
+    /// <summary>A card is not playable while its own code moves the objects of one instruction one at a time: a new
+    /// playable card of this kind cannot be let in by adding it to the list.</summary>
+    [Fact]
+    public void NoPlayableCardIsOnTheList()
+    {
+        var playable = new List<string>();
+        foreach (var row in File.ReadAllLines(Path.Combine(TestsRoot(), "Zones", "one-by-one-move-sites.tsv"))
+                     .Where(l => l.StartsWith("loop\tCardData/Factories/", StringComparison.Ordinal)))
+        {
+            var source = File.ReadAllText(Path.Combine(CoreRoot(), row.Split('\t')[1]));
+            foreach (Match name in Regex.Matches(source, @"\[CardName\(""([^""]+)""\)\]"))
+            {
+                var card = name.Groups[1].Value;
+                if (!OneObject.Contains(card) && EmbeddedCardRepository.Shared.GetByName(card) is { IsImplemented: true })
+                    playable.Add(card);
+            }
+        }
+
+        playable.Should().BeEmpty(
+            "a playable card moves the objects of one instruction together (CR 603.6a, 603.10a): use "
+            + "ZoneService.MoveCardsToAsync");
     }
 
     /// <summary>The scan finds a loop that moves cards one by one and not one

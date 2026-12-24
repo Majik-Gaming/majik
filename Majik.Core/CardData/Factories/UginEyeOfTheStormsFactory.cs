@@ -230,22 +230,11 @@ public static class UginEyeOfTheStormsFactory
                 .Cast<Card>()
                 .ToList();
 
-            foreach (var card in picks)
-            {
-                controller.Zones.Library.RemoveCard(card);
-                controller.Zones.Exile.AddCard(card);
-                card.SetZone(ZoneType.Exile);
-
-                // CR 118.9 — "you may cast those cards without paying their
-                // mana costs": grant a runtime exile-cast at a free cost.
-                // Same surface as Ragavan's "you may cast that card".
+            // CR 603.10a — exiled together.
+            Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(picks, ZoneType.Exile);
+            foreach (var card in picks.Where(card => card.Zone == ZoneType.Exile))
                 card.GrantRuntimeExileCast(controller, PermittedCastPrice.WithoutPayingItsManaCost);
-            }
 
-            // "then shuffle" — CR 400.7. Only when a random source is
-            // supplied; a no-op shuffle is rules-immaterial for the
-            // observable contract (the exiled cards have already left the
-            // library).
             LibraryShuffle.ShuffleWithoutEvent(controller, random);
 
             // EOT cleanup — CR 514.2: one revocation clears each grant at

@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
@@ -212,8 +213,8 @@ public static class RalMonsoonMageFactory
                 var you = rc.Controller;
                 if (ResolvingGame.Zones(rc, null) is not { } zones) return;
                 var exiled = you.Zones.Library.GetCards().Take(UltimateExileCount).OfType<Card>().ToList();
-                foreach (var top in exiled)
-                    await zones.MoveCardToAsync(top, ZoneType.Exile, rc, you).ConfigureAwait(false);
+                await zones.MoveCardsToAsync([.. exiled.Select(top => new ZoneMove(top, ZoneType.Exile, you))], rc)
+                    .ConfigureAwait(false);
 
                 // CR 118.9, 601.3 — "may cast": only the instants and sorceries,
                 // at their normal timing, until this turn's cleanup (CR 514.2).

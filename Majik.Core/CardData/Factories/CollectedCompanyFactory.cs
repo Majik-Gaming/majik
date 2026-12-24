@@ -118,8 +118,8 @@ public static class CollectedCompanyFactory
             {
                 new Effect(
                     $"Collected Company: peek top {PeekCount}, put up to {MaxPicks} creatures " +
-                    $"with mv ≤ {MaxManaValue} onto the battlefield, rest to bottom in random order.",
-                    ctx => ResolveAsync(caster, ctx, zoneService)),
+                    $"with mv ≤ {MaxManaValue} onto the battlefield, rest to bottom in any order.",
+                    ctx => ResolveAsync(caster, ctx)),
             });
     }
 
@@ -129,95 +129,21 @@ public static class CollectedCompanyFactory
     /// drive the resolution without going through SpellCastFlow.
     /// </summary>
     /// <param name="caster">Spell controller — library / battlefield owner.</param>
-    /// <param name="zoneService">Optional zone service for routing the
-    /// Library → Battlefield move so ETB triggers fire.</param>
-    /// <param name="agent">Optional explicit agent that owns the
-    /// "up to two" pick decisions. When null, asks through the
-    /// resolution's decisions (<c>ResolutionContext.Decisions</c>); when nobody
-    /// answers either, picks the first eligible candidate each slot
-    /// (deterministic pre-agent posture).</param>
     public static async ValueTask ResolveAsync(
         Player caster,
-        ResolutionContext ctx,
-        ZoneService? zoneService = null,
-        IPlayerAgent? agent = null)
+        ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(caster);
-
-        var library = caster.Zones.Library;
-
-        // 1. Peek up to PeekCount cards (CR 701.21 — short library is fine).
-        var peeked = library.GetCards().Take(PeekCount).ToList();
-        if (peeked.Count == 0) return;
 
         // 2. Eligible pool: creatures with mv ≤ MaxManaValue (CR 202.3).
         bool IsEligible(ICard c) =>
             c.HasType(CardType.Creature) &&
             ManaCost.Parse(c.ManaCost ?? string.Empty).TotalValue <= MaxManaValue;
 
-        // 3. Sequentially prompt for up to MaxPicks; agent may decline
-        //    at any slot (null) per the printed "you may" / "up to" clause.
-        var decisions = agent is null || ctx.Decisions.IsSeated(caster) ? ctx.Decisions : AgentDecisions.Of(agent);
-        var picks = new List<ICard>(MaxPicks);
-        var alreadyPicked = new HashSet<ICard>();
-
-        for (int slot = 0; slot < MaxPicks; slot++)
-        {
-            var candidates = peeked
-                .Where(c => !alreadyPicked.Contains(c) && IsEligible(c))
-                .ToList();
-            if (candidates.Count == 0) break;
-
-            ICard? pick = decisions.IsSeated(caster)
-                ? await decisions.FromLookedAtAsync(
-                    caster, ctx.Game, peeked, candidates,
-                    $"creature card with mana value {MaxManaValue} or less", ctx.Ct)
-                    .ConfigureAwait(false)
-                : candidates[0];
-
-            // CR 117.x — "you may" / "up to two" lets the agent decline.
-            if (pick == null) break;
-
-            picks.Add(pick);
-            alreadyPicked.Add(pick);
-        }
-
-        // 4. Move picked cards Library → Battlefield.
-        var effectiveZones = zoneService ?? ZoneServiceRegistry.Get(caster);
-        foreach (var pick in picks)
-        {
-            if (effectiveZones != null)
-            {
-                effectiveZones.MoveCard(
-                    pick, ZoneType.Library, ZoneType.Battlefield, caster);
-            }
-            else
-            {
-                library.RemoveCard(pick);
-                caster.Zones.Battlefield.AddCard(pick);
-                pick.SetZone(ZoneType.Battlefield);
-                pick.SetController(caster);
-            }
-        }
-
-        // 5. Bottom the rest in random order. Per-game RNG; tests seed it.
-        var remainder = peeked.Where(c => !alreadyPicked.Contains(c)).ToList();
-        if (remainder.Count > 0)
-        {
-            var rng = GameRandomRegistry.ForOrder(caster);
-            rng.Shuffle(remainder);
-
-            // Library.AddCard appends to the bottom; remove-then-add
-            // each remainder card so the new bottom order is the
-            // shuffled order. Cards keep their ZoneType.Library tag.
-            foreach (var c in remainder)
-            {
-                library.RemoveCard(c);
-            }
-            foreach (var c in remainder)
-            {
-                library.AddCard(c);
-            }
-        }
+        // 3. Up to two, onto the battlefield together (CR 603.6a); the rest on the bottom in the order the
+        //    controller chooses (CR 401.4).
+        await RevealAndChoose.LookRevealAndTakeAsync(ctx, caster, PeekCount, IsEligible,
+            $"creature card with mana value {MaxManaValue} or less", CardName, max: MaxPicks, anyOrder: true,
+            revealTaken: false, to: ZoneType.Battlefield).ConfigureAwait(false);
     }
 }

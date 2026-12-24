@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
@@ -120,43 +121,19 @@ public static class StargazeFactory
         {
             new Effect(
                 $"{CardName}: look at top {2 * x}, hand {x}, rest to graveyard; lose {x} life.",
-                () =>
+                async ctx =>
                 {
-                    // CR 119.4 — losing 0 life is not losing life; with X = 0
-                    // there is nothing to look at, keep, or lose. Clean no-op.
                     if (x <= 0) return;
 
-                    var library = caster.Zones.Library;
+                    var looked = caster.Zones.Library.GetCards().Take(2 * x).ToList();
+                    using var looking = RevealAndChoose.ShowLibraryCards(caster, looked, CardName, reveals: false);
+                    // CR 608.2d — the player chooses which X cards, and both halves move together (CR 603.10a).
+                    var kept = looked.Count <= x ? looked
+                        : await RevealAndChoose.ChooseUpToAsync(ctx, caster, looked, looked, x,
+                            "card to put into your hand", revealed: false, mustTake: true).ConfigureAwait(false);
+                    ZoneService.MoveNonbattlefieldCards([.. looked.Where(looking.Shows)
+                        .Select(c => new ZoneMove(c, kept.Contains(c) ? ZoneType.Hand : ZoneType.Graveyard))]);
 
-                    // "Look at twice X cards from the top of your library." Take
-                    // as many as exist when the library is short (look at as
-                    // many as you can).
-                    var looked = library.GetCards().Take(2 * x).ToList();
-
-                    // "Put X cards from among them into your hand and the rest
-                    // into your graveyard." Deterministic first-X-to-hand pick
-                    // (bots auto-pick; UI clients build the selector) — same
-                    // posture as the shared look-K dig helper /
-                    // DigThroughTimeFactory. When fewer than 2X were looked at,
-                    // keep up to X and bin the remainder.
-                    var keep = Math.Min(x, looked.Count);
-                    for (var i = 0; i < keep; i++)
-                    {
-                        var c = looked[i];
-                        library.RemoveCard(c);
-                        caster.Zones.Hand.AddCard(c);
-                        c.SetZone(ZoneType.Hand);
-                    }
-                    for (var i = keep; i < looked.Count; i++)
-                    {
-                        var c = looked[i];
-                        library.RemoveCard(c);
-                        caster.Zones.Graveyard.AddCard(c);
-                        c.SetZone(ZoneType.Graveyard);
-                    }
-
-                    // CR 119.3 — "You lose X life" is a separate life-change
-                    // event, applied after the cards move.
                     Fx.LoseLife(caster, x);
                 }),
         };

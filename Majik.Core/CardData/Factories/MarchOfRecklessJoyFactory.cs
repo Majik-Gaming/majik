@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -163,28 +164,14 @@ public static class MarchOfRecklessJoyFactory
                             var grants = new List<Action>(MaxPlayGrants);
                             var grantIndex = 0;
 
-                            for (var i = 0; i < x; i++)
+                            var top = caster.Zones.Library.GetCards().Take(x).ToList();
+                            ZoneService.MoveNonbattlefieldCards(top, ZoneType.Exile);
+                            foreach (var concrete in top.OfType<Card>().Where(card => card.Zone == ZoneType.Exile))
                             {
-                                // CR 701.21 — move from top of library to exile.
-                                // If library runs out mid-loop, stop (no SBA flag
-                                // for exile underflow, per CR 701.21 / 701.20).
-                                var top = caster.Zones.Library.GetCards().FirstOrDefault();
-                                if (top == null) break;
-
-                                caster.Zones.Library.RemoveCard(top);
-                                caster.Zones.Exile.AddCard(top);
-                                top.SetZone(ZoneType.Exile);
-
-                                // CR 118.9 — stamp the play-from-exile grant on
-                                // the first MaxPlayGrants (= 2) cards only.
-                                // "You may play up to TWO of those cards" — cards
-                                // beyond the cap are exiled but receive no grant.
-                                if (grantIndex < MaxPlayGrants && top is Card concrete)
-                                {
-                                    grants.Add(ExilePlayPermission.Grant(concrete, caster, PermittedCastPrice.ItsManaCost));
-                                    stamped.Add(concrete);
-                                    grantIndex++;
-                                }
+                                if (grantIndex >= MaxPlayGrants) break;
+                                grants.Add(ExilePlayPermission.Grant(concrete, caster, PermittedCastPrice.ItsManaCost));
+                                stamped.Add(concrete);
+                                grantIndex++;
                             }
 
                             if (stamped.Count == 0) return;

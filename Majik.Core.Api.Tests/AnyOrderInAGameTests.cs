@@ -36,11 +36,11 @@ public sealed class AnyOrderInAGameTests
         ["Collected Company"] = new(How.Cast, ["Elvish Mystic", "Shock", "Forest", "Island", "Swamp", "Plains"],
             ["Elvish Mystic"], 5),
         ["Glint-Nest Crane"] = new(How.Enters, ["Sol Ring", "Shock", "Forest", "Island"], ["Sol Ring"], 3),
-        ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Island", "Forest"], [], 3),
+        ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
         ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),
         ["Halimar Depths"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
         ["Peer Through Depths"] = new(How.Cast, Five, ["Shock"], 4),
-        ["Recross the Paths"] = new(How.Cast, ["Shock", "Island", "Forest"], [], 2),
+        ["Recross the Paths"] = new(How.Cast, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Stock Up"] = new(How.Cast, Five, ["Shock", "Forest"], 3),
         ["Tezzeret, Agent of Bolas"] = new(How.Activates, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
         ["Vivien, Champion of the Wilds"] = new(How.Charge, ["Shock", "Forest", "Island"], ["Shock"], 2),
@@ -67,11 +67,19 @@ public sealed class AnyOrderInAGameTests
         foreach (var name in row.Pick)
             script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         List<ICard>? offered = null;
-        script.QueueChoice(cards =>
+        // The order is the choice whose candidates are cards, more than one; a clash asks other things.
+        Func<IReadOnlyList<object>, IReadOnlyList<object>> order = null!;
+        order = cards =>
         {
+            if (cards.Count < 2 || cards[0] is not ICard)
+            {
+                script.QueueChoice(order);
+                return [.. cards.Take(1)];
+            }
             offered = cards.Cast<ICard>().ToList();
             return [.. cards.Reverse()];
-        });
+        };
+        script.QueueChoice(order);
 
         await UseAsync(game, card, row.How);
 
@@ -104,6 +112,25 @@ public sealed class AnyOrderInAGameTests
 
         asked.Should().BeFalse();
         game.Alice.HasLost.Should().BeFalse("looking at more cards than there are draws nothing");
+    }
+
+    /// <summary>CR 608.2d: "you may reveal" can be declined; all of the cards are then ordered.</summary>
+    [Theory]
+    [InlineData("Ancient Stirrings")]
+    [InlineData("Peer Through Depths")]
+    public async Task TheMay_CanBeDeclined(string card)
+    {
+        var row = Rows[card];
+        using var game = Table(row.Top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray(), 2);
+        var script = game.Script(game.Alice);
+        script.QueueLibraryPick(_ => null);
+        List<ICard>? offered = null;
+        script.QueueChoice(cards => { offered = cards.Cast<ICard>().ToList(); return cards; });
+
+        await UseAsync(game, card, row.How);
+
+        offered.Should().HaveCount(5);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
     }
 
     /// <summary>A short library gives what it has, and what is left is still ordered.</summary>

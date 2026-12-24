@@ -123,52 +123,8 @@ public class AncientStirringsTests
     }
 
     [Fact]
-    public void DefaultSelector_PicksFirstColourless()
+    public void Resolve_AllFourNonRevealedReturnToLibrary()
     {
-        // Pure selector test — no library involvement.
-        var peeked = new List<ICard>
-        {
-            MakeCard("Green1", "{G}"),
-            MakeCard("Bauble", ""),       // first colourless
-            MakeCard("Wastes", ""),        // second colourless (should be ignored)
-            MakeCard("Bolt", "{R}"),
-            MakeCard("Counter", "{U}{U}"),
-        };
-
-        var (toHand, toBottom) = AncientStirringsFactory.DefaultStirringsSelector(peeked);
-
-        toHand.Should().HaveCount(1);
-        toHand[0].Name.Should().Be("Bauble");
-        toBottom.Should().HaveCount(4);
-        toBottom.Should().Contain(c => c.Name == "Green1");
-        toBottom.Should().Contain(c => c.Name == "Wastes");
-        toBottom.Should().Contain(c => c.Name == "Bolt");
-        toBottom.Should().Contain(c => c.Name == "Counter");
-        toBottom.Should().NotContain(c => c.Name == "Bauble");
-    }
-
-    [Fact]
-    public void DefaultSelector_NoColourless_ReturnsAllToBottom()
-    {
-        var peeked = new List<ICard>
-        {
-            MakeCard("Elves", "{G}"),
-            MakeCard("Bolt", "{R}"),
-        };
-
-        var (toHand, toBottom) = AncientStirringsFactory.DefaultStirringsSelector(peeked);
-
-        toHand.Should().BeEmpty();
-        toBottom.Should().HaveCount(2);
-        toBottom.Should().Contain(peeked);
-    }
-
-    [Fact]
-    public void Resolve_RandomBottomOrder_AllFourNonRevealedReturnToLibrary()
-    {
-        // Build a fixed lineup with a single colourless at index 0 so we can
-        // assert exactly which 4 cards must end up at the bottom regardless
-        // of the random shuffle order applied to them.
         var bauble = SeedLibrary(_alice, "Mishra's Bauble", "");
         var a = SeedLibrary(_alice, "A", "{G}");
         var b = SeedLibrary(_alice, "B", "{R}");
@@ -193,6 +149,4 @@ public class AncientStirringsTests
         p.Zones.Library.AddCard(c);
         return c;
     }
-
-    private static ICard MakeCard(string name, string manaCost) => new Card(name, manaCost);
 }

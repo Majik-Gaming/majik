@@ -1,6 +1,7 @@
 using Majik.Core.Events;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -83,12 +84,6 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 400.7 — each zone change is a distinct move). Raw-zone fallback when no
 ///   service is registered (shape / dispatcher-test paths) preserves the exact
 ///   prior end state without events.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>0's "two cards from your hand"</b>: still uses first-in-hand. The 0
-///   is a NON-targeted loyalty ability (it asks the controller to choose
-///   cards in hand, not a target), so agent-driven hand-card choice is a
-///   separate gap from the target-prompt wiring.
 /// </summary>
 [CardName("Jace, the Mind Sculptor")]
 public static class JaceTheMindSculptorFactory
@@ -142,9 +137,7 @@ public static class JaceTheMindSculptorFactory
         // TargetRequest (any player — "target player", CR 115.4). The body
         // reads the CHOSEN player off the ResolutionContext (slot 0) with a
         // CR 608.2b legality re-check, falling back to the captured
-        // targetPlayerResolver only on the legacy direct-activation path. v1
-        // auto-accepts the optional "may bottom" — sending top → bottom is the
-        // heuristic default (filter the opponent's draw, or scry your own).
+        // targetPlayerResolver only on the legacy direct-activation path.
         var peekPlayerRequest = TargetRequest.For(
             TargetSpec.Target("Target player (look at top card; may bottom it)"),
             bringsItsPool: true);
@@ -154,26 +147,22 @@ public static class JaceTheMindSculptorFactory
             +2,
             new[]
             {
-                Fx.Inline("Look at top card of target player's library; may bottom it", rc =>
+                Fx.Inline("Look at top card of target player's library; may bottom it", async rc =>
                 {
                     var target = (rc.ChosenTargets.Count > 0 && rc.ChosenTargets[0].Count > 0
                         ? rc.ChosenTargets[0][0] as Player
                         : null)
                         ?? targetPlayerResolver?.Invoke();
-                    if (target == null) return default;
+                    if (target == null) return;
                     var top = target.Zones.Library.GetCards().FirstOrDefault();
-                    if (top == null) return default;
-                    // "Look at the top card" is a PRIVATE look (CR 401.7): only
-                    // the activating player sees it, so the CardRevealedEvent
-                    // names them as its sole viewer (a public reveal, CR 701.20,
-                    // would show it to all; #4391). "May put on bottom"
-                    // — auto-accept the move. CR 400.7 — route the Library→Library
-                    // bottom hop through the registered ZoneService so a
-                    // CardMovedEvent publishes (the movement-provenance fix);
-                    // raw-zone fallback when no service is registered.
-                    LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null), rc.You(source), target, "Jace, the Mind Sculptor");
-                    BottomHop(target, top);
-                    return default;
+                    if (top == null) return;
+                    // CR 401.7 — a private look; CR 608.2d — "you may put that card on the bottom".
+                    var you = rc.You(source);
+                    LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null), you, target, "Jace, the Mind Sculptor");
+                    if (rc.Decisions.IsSeated(you) && await rc.Decisions.Ask(new YesNo(you, new DecisionContext(
+                            DecisionReason.May, $"Put {top.Name} on the bottom of {target.Name}'s library?")
+                            { View = rc.Game }), rc.Ct).ConfigureAwait(false))
+                        BottomHop(target, top);
                 }),
             },
             targetRequests: new[] { peekPlayerRequest }));
@@ -184,28 +173,20 @@ public static class JaceTheMindSculptorFactory
         // activation gate) + CR 121 (draw) + CR 701.20 (hand → library
         // top). Printed-order resolution (CR 608.2c) — draw first, then
         // return.
-        jace.AddAbility(new LoyaltyAbility(jace, 0, ctx =>
+        jace.AddAbility(new LoyaltyAbility(jace, 0, async ctx =>
         {
             var controller = ctx.You(source);
-            // 1. Draw three (CR 121). DrawCards is idempotent on empty
-            //    library (stamps the loss condition, halts the loop).
             Fx.DrawCards(controller, ZeroDrawCount);
 
-            // 2. Put two cards from hand on top of library "in any order".
-            //    v1: deterministic first-two-in-hand pick; both go to
-            //    library index 0 in reverse order so the SECOND pick
-            //    ends up underneath (matching "in any order" as a stable
-            //    LIFO when the agent hasn't expressed a preference).
-            var hand = controller.Zones.Hand.GetCards()
-                .Take(ZeroTopReturnCount)
-                .ToList();
-            // Iterate forward, insert at top each time → forward order
-            // ends up flipped on the library (first pick lands deepest).
-            foreach (var c in hand)
-            {
-                controller.Zones.Hand.RemoveCard(c);
-                controller.Zones.Library.InsertCardAt(0, c);
-            }
+            // CR 401.4 — the player chooses the two cards and their order.
+            var hand = controller.Zones.Hand.GetCards().ToList();
+            var count = Math.Min(ZeroTopReturnCount, hand.Count);
+            if (count == 0) return;
+            IReadOnlyList<ICard> ordered = ctx.Decisions.IsSeated(controller)
+                ? await ctx.Decisions.OrderFromHandAsync(controller, hand, count, BotIntent.LibraryReorder, ctx.Ct)
+                    .ConfigureAwait(false)
+                : [.. hand.Take(count)];
+            await HandToLibraryTop.PutAsync(ctx, ordered).ConfigureAwait(false);
         }));
 
         // -- -1: Return target creature to its owner's hand. ---------------
@@ -277,25 +258,11 @@ public static class JaceTheMindSculptorFactory
                         ?? targetPlayerResolver?.Invoke();
                     if (target == null) return;
 
-                    // 1. Bulk move library → exile. Snapshot first (GetCards
-                    //    returns a copy, but be explicit) to avoid mutating the
-                    //    iterated collection. CR 400.7 — each hop is its own zone
-                    //    change, so each is routed through the registered
-                    //    ZoneService and publishes a CardMovedEvent (the
-                    //    movement-provenance fix); raw fallback when unregistered.
-                    var zones = ZoneServiceRegistry.Get(target);
-                    var libSnapshot = target.Zones.Library.GetCards().ToList();
-                    foreach (var c in libSnapshot)
-                    {
-                        await HopAsync(zones, target, c, ZoneType.Library, ZoneType.Exile, rc).ConfigureAwait(false);
-                    }
+                    // 1. CR 603.10a — all of the library is exiled in one event.
+                    ZoneService.MoveNonbattlefieldCards(target.Zones.Library.GetCards().ToList(), ZoneType.Exile);
 
-                    // 2. Bulk move hand → library.
-                    var handSnapshot = target.Zones.Hand.GetCards().ToList();
-                    foreach (var c in handSnapshot)
-                    {
-                        await HopAsync(zones, target, c, ZoneType.Hand, ZoneType.Library, rc).ConfigureAwait(false);
-                    }
+                    // 2. The hand goes into the library in one event.
+                    ZoneService.MoveNonbattlefieldCards(target.Zones.Hand.GetCards().ToList(), ZoneType.Library);
 
                     // 3. Shuffle (CR 701.20a). Routes through GameRandomRegistry
                     //    + EventBusRegistry — LibraryShuffledEvent fires when a
@@ -307,31 +274,6 @@ public static class JaceTheMindSculptorFactory
             targetRequests: new[] { ultimatePlayerRequest }));
 
         return jace;
-    }
-
-    /// <summary>
-    /// CR 400.7 — move a single card between two of <paramref name="player"/>'s
-    /// zones. Routes through the registered <see cref="ZoneService"/> (when
-    /// <paramref name="zones"/> is non-null) so a
-    /// <see cref="Majik.Core.Events.CardMovedEvent"/> publishes for the hop —
-    /// the movement-provenance fix for -12's library→exile / hand→library bulk
-    /// legs. Falls back to raw zone manipulation (the prior behaviour) when no
-    /// service is registered (shape / dispatcher-test paths), preserving the
-    /// exact end state without events.
-    /// </summary>
-    private static async ValueTask HopAsync(
-        ZoneService? zones, Player player, ICard card, ZoneType from, ZoneType to, ResolutionContext rc)
-    {
-        if (card.Zone != from) return; // defensive: snapshot drift
-        if (zones != null)
-        {
-            // Owner-routed (CR 400.3) — these cards never change owner.
-            await zones.MoveCardAsync(card, from, to, rc, player).ConfigureAwait(false);
-            return;
-        }
-        player.Zones.GetZone(from).RemoveCard(card);
-        player.Zones.GetZone(to).AddCard(card);
-        card.SetZone(to);
     }
 
     /// <summary>

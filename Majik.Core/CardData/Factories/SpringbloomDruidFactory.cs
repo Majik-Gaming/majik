@@ -213,11 +213,10 @@ public static class SpringbloomDruidFactory
             if (second != null) picks.Add(second);
         }
 
-        var zones = ZoneServiceRegistry.Get(player);
-        foreach (var pick in picks)
-        {
-            ZoneService.PutOntoBattlefieldTapped(pick, player, zones);
-        }
+        // CR 603.6a — the lands enter together.
+        await ZoneService.PutOntoBattlefieldAsync(
+            [.. picks.Select(pick => new ZoneMove(pick, ZoneType.Battlefield, player, EntersTapped: true))], ctx)
+            .ConfigureAwait(false);
 
         // CR 701.20a — shuffle once after the search, even when zero cards
         // were found (the search still happened).

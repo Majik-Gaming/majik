@@ -175,24 +175,9 @@ public static class UlamogTheCeaselessHungerFactory
                 var victim = ctx.DefendingPlayer;
                 if (victim == null) return;
 
-                for (var i = 0; i < AttackTriggerExileCount; i++)
-                {
-                    var top = victim.Zones.Library.GetCards().FirstOrDefault();
-                    if (top == null) break; // CR 704.5b — empty library is
-                                            // a state-based loss the next
-                                            // SBA pass handles.
-
-                    if (zonesInPlay != null)
-                    {
-                        zonesInPlay.MoveCard(top, ZoneType.Library, ZoneType.Exile);
-                    }
-                    else
-                    {
-                        victim.Zones.Library.RemoveCard(top);
-                        victim.Zones.Exile.AddCard(top);
-                        top.SetZone(ZoneType.Exile);
-                    }
-                }
+                // CR 603.10a — the twenty cards are exiled together.
+                ZoneService.MoveNonbattlefieldCards(victim.Zones.Library.GetCards().Take(AttackTriggerExileCount).ToList(),
+                    ZoneType.Exile, zonesInPlay);
             });
 
         var attackTrigger = new TriggeredAbility(

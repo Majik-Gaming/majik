@@ -76,11 +76,6 @@ public sealed class BrainstormTemplate : ISpellTemplate
                     .ConfigureAwait(false)
                 : hand.Skip(hand.Count - returnCount).Reverse().ToList();
 
-            // Library top is index 0 (see LibrarySpellFactory.DrawCards_).
-            for (var i = ordered.Count - 1; i >= 0; i--)
-            {
-                you.Zones.Hand.RemoveCard(ordered[i]);
-                you.Zones.Library.InsertCardAt(0, ordered[i]);
-            }
+            await Majik.Core.Zones.HandToLibraryTop.PutAsync(rc, ordered).ConfigureAwait(false);
         }) });
 }

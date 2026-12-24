@@ -128,15 +128,8 @@ public static class BrainstormFactory
                             .ConfigureAwait(false)
                         : DeterministicTopOrder(hand, returnCount);
 
-                    // Apply: result[0] must end on TOP (library index 0).
-                    // InsertCardAt(0) puts a card on top, so inserting in
-                    // REVERSE leaves result[0] on top, result[1] below it, …
-                    for (var i = ordered.Count - 1; i >= 0; i--)
-                    {
-                        var pick = ordered[i];
-                        caster.Zones.Hand.RemoveCard(pick);
-                        caster.Zones.Library.InsertCardAt(0, pick);
-                    }
+                    // result[0] ends on top; the cards move together.
+                    await HandToLibraryTop.PutAsync(ctx, ordered).ConfigureAwait(false);
                 }
             }),
         };

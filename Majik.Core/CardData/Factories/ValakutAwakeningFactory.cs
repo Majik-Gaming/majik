@@ -152,17 +152,10 @@ public static class ValakutAwakeningFactory
                     //    bottom of your library." Consult the agent for the
                     //    chosen subset (CR 601.3h-style player choice).
                     var bottomed = await ChooseCardsToBottomAsync(caster, ctx).ConfigureAwait(false);
-                    var bottomedCount = 0;
-                    foreach (var card in bottomed)
-                    {
-                        // Defensive: only bottom cards still in the hand.
-                        if (!caster.Zones.Hand.ContainsCard(card)) continue;
-                        caster.Zones.Hand.RemoveCard(card);
-                        // Append = BOTTOM of library (top is index 0 — see
-                        // Fx.DrawCards, which draws the first card).
-                        caster.Zones.Library.AddCard(card);
-                        bottomedCount++;
-                    }
+                    // CR 603.10a — the chosen cards go to the bottom together.
+                    var moving = bottomed.Where(caster.Zones.Hand.ContainsCard).ToList();
+                    Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(moving, ZoneType.Library);
+                    var bottomedCount = moving.Count;
 
                     // 2) "then draw that many cards plus one." (CR 121.1)
                     // "that many" = the count actually bottomed in step 1.

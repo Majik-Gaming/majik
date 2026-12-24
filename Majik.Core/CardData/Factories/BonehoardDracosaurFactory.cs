@@ -147,22 +147,14 @@ public static class BonehoardDracosaurFactory
                 // i.e. the end of this same turn since the trigger resolves on
                 // the controller's turn).
                 var exiled = new List<Card>(CardsExiled);
-                for (var i = 0; i < CardsExiled; i++)
+                var top = controller.Zones.Library.GetCards().Take(CardsExiled).ToList();
+                ZoneService.MoveNonbattlefieldCards(top, ZoneType.Exile);
+                foreach (var concrete in top.OfType<Card>().Where(card => card.Zone == ZoneType.Exile))
                 {
-                    var top = controller.Zones.Library.GetCards().FirstOrDefault();
-                    if (top == null) break; // library underflow — no SBA flag for exile
-
-                    controller.Zones.Library.RemoveCard(top);
-                    controller.Zones.Exile.AddCard(top);
-                    top.SetZone(ZoneType.Exile);
-
-                    if (top is Card concrete)
-                    {
-                        ExilePlayPermission.GrantUntil(
-                            concrete, controller, PermittedCastPrice.ItsManaCost,
-                            ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
-                        exiled.Add(concrete);
-                    }
+                    ExilePlayPermission.GrantUntil(
+                        concrete, controller, PermittedCastPrice.ItsManaCost,
+                        ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
+                    exiled.Add(concrete);
                 }
 
                 if (exiled.Count == 0) return;

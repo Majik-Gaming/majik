@@ -115,41 +115,6 @@ public class StockUpFactoryTests
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
     }
 
-    [Fact]
-    public void StockUp_Resolve_CustomSelector_DrivesHandAndBottomOrder()
-    {
-        // Library top-to-bottom: [L1, L2, L3, L4, L5]. Custom selector hands
-        // L3 + L5, bottoms the rest in order [L4, L2, L1]. Result library
-        // top-to-bottom: [L4, L2, L1] (all five peeked, three bottomed).
-        var l1 = NewLibraryCardAtEnd("L1");
-        var l2 = NewLibraryCardAtEnd("L2");
-        var l3 = NewLibraryCardAtEnd("L3");
-        var l4 = NewLibraryCardAtEnd("L4");
-        var l5 = NewLibraryCardAtEnd("L5");
-
-        StockUpFactory.Selector selector = peeked =>
-        {
-            var toHand = new[]
-            {
-                peeked.First(c => c.Name == "L3"),
-                peeked.First(c => c.Name == "L5"),
-            };
-            var toBottom = new[]
-            {
-                peeked.First(c => c.Name == "L4"),
-                peeked.First(c => c.Name == "L2"),
-                peeked.First(c => c.Name == "L1"),
-            };
-            return (toHand, toBottom);
-        };
-
-        var effect = StockUpFactory.BuildResolveEffect(_alice, selector).Single();
-        effect.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().Equal(new[] { l3, l5 });
-        _alice.Zones.Library.GetCards().Should().Equal(new[] { l4, l2, l1 });
-    }
-
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------

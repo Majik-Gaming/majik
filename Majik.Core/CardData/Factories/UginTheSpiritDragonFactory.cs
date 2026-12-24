@@ -1,3 +1,5 @@
+using Majik.Core.Players.Agents;
+using Majik.Core.Decisions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -179,31 +181,30 @@ public static class UginTheSpiritDragonFactory
         ugin.AddAbility(new LoyaltyAbility(ugin, -10,
             new[]
             {
-                Fx.Inline("Gain 7, reanimate up to 7 permanents, draw 7", async rc =>
+                Fx.Inline("Gain 7, draw 7, put up to 7 permanent cards from hand onto the battlefield", async rc =>
                 {
-                    // 1. Life — CR 119.3. The controller is the planeswalker's
-                    // controller at resolution time.
                     var controller = rc.You(source);
                     Fx.GainLife(controller, UltimateLifeGain);
+                    await Fx.DrawCardsAsync(controller, UltimateDrawCount, rc).ConfigureAwait(false);
 
-                    // 2. Return up to 7 permanent cards from controller's
-                    //    graveyard to the battlefield. "Permanent card" =
-                    //    Creature / Artifact / Enchantment / Land / Planeswalker
-                    //    (CR 110.4a).
-                    var picks = controller.Zones.Graveyard.GetCards()
-                        .Where(IsPermanentCard)
-                        .Take(UltimateReturnLimit)
-                        .ToList();
-                    foreach (var p in picks)
+                    var inHand = controller.Zones.Hand.GetCards().Where(IsPermanentCard).ToList();
+                    if (inHand.Count == 0) return;
+                    IReadOnlyList<ICard> picks = [.. inHand.Take(UltimateReturnLimit)];
+                    if (rc.Game is { } game && rc.Decisions.IsSeated(controller))
                     {
-                        // #4710 — the awaited move: a choice made as it enters (CR 614.1c "you
-                        // may pay life / reveal a card, or it enters tapped", CR 614.12 "as this
-                        // enters, choose") is asked.
-                        await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(p, controller, rc).ConfigureAwait(false);
+                        var chosen = await rc.Decisions.Ask(DeclarativeChoice.Of(controller, game, new ChoiceRequest(
+                            Kind: ChoiceKind.PickN,
+                            Description: $"{CardName}: put up to {UltimateReturnLimit} permanent cards from your hand onto the battlefield",
+                            Min: 0, Max: Math.Min(UltimateReturnLimit, inHand.Count),
+                            Candidates: inHand.Cast<object>().ToList(), Intent: BotIntent.CheatIntoPlay, Optional: true)),
+                            rc.Ct).ConfigureAwait(false);
+                        picks = [.. chosen.Cast<ICard>().Where(inHand.Contains)];
                     }
 
-                    // 3. Draw seven — CR 121.
-                    Fx.DrawCards(controller, UltimateDrawCount);
+                    // CR 603.6a — they enter together.
+                    await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
+                        [.. picks.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Battlefield, controller))], rc)
+                        .ConfigureAwait(false);
                 }),
             }));
 
