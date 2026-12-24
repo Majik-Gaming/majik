@@ -78,7 +78,8 @@ internal static partial class RouteComparison
             .Select(l => $"  {side}: {l}"));
     }
 
-    internal static async Task<Games> PlayAsync(string card, CardDefinition? definition)
+    internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
+        Func<TestGame, Action>? watch = null)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -87,7 +88,7 @@ internal static partial class RouteComparison
 
         // What each ability is, by its place on the card, and which of them some game used.
         List<string> activated, triggered;
-        using (var probe = Table.Set(card, definitions, ZoneType.Battlefield, seats: 2, yes: true))
+        using (var probe = Table.Set(card, definitions, ZoneType.Battlefield, seats: 2, yes: true, library ?? Library))
         {
             activated = [.. Activatable(probe.Subject).Select(Words)];
             triggered = [.. probe.Subject.Abilities.OfType<ITriggeredAbility>().Select(Words)];
@@ -151,7 +152,9 @@ internal static partial class RouteComparison
 
             async Task Game(string name, ZoneType zone, Func<Table, Card, Task<bool>> act)
             {
-                using var table = Table.Set(card, definitions, zone, seats, yes);
+                using var table = Table.Set(card, definitions, zone, seats, yes, library ?? Library);
+                // What a guard checks once the game is over.
+                var check = watch?.Invoke(table.Game);
                 string outcome;
                 try
                 {
@@ -166,6 +169,7 @@ internal static partial class RouteComparison
                     problems.TryAdd(name, $"{name} stopped: {e.Message}");
                 }
                 foreach (var ability in table.Triggered) used.Add($"triggered {ability}");
+                check?.Invoke();
                 steps.Add(new(name + where, $"{outcome}\n{table.Snapshot()}"));
             }
         }
@@ -273,10 +277,12 @@ internal static partial class RouteComparison
         public TestGame Game { get; }
         public Card Subject { get; }
 
-        public static Table Set(string card, IReadOnlyDictionary<string, CardDefinition>? definitions, ZoneType zone, int seats, bool yes)
+        public static Table Set(string card, IReadOnlyDictionary<string, CardDefinition>? definitions, ZoneType zone, int seats, bool yes,
+            IReadOnlyList<string> library)
         {
-            var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library), carol: seats > 2 ? new(Deck: Library) : null,
-                dave: seats > 3 ? new(Deck: Library) : null, definitions: definitions);
+            var deck = library.ToArray();
+            var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck), carol: seats > 2 ? new(Deck: deck) : null,
+                dave: seats > 3 ? new(Deck: deck) : null, definitions: definitions);
             foreach (var player in game.Players)
             {
                 foreach (var other in Board) game.Place(player, other);

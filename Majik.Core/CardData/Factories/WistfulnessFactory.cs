@@ -114,7 +114,6 @@ public static class WistfulnessFactory
             async rc =>
             {
                 await ResolveExileAsync(abilitySource, owner, ggTrigger, rc).ConfigureAwait(false);
-                if (!rc.SourceHasLeft(abilitySource)) abilitySource.ClearPendingCastColors();
             });
 
         ggTrigger = new TriggeredAbility(
@@ -145,7 +144,6 @@ public static class WistfulnessFactory
             {
                 var controller = rc.You(abilitySource);
                 await DrawThenDiscardAsync(rc, controller).ConfigureAwait(false);
-                if (!rc.SourceHasLeft(abilitySource)) abilitySource.ClearPendingCastColors();
             });
 
         var uuTrigger = new TriggeredAbility(

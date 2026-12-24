@@ -138,7 +138,7 @@ public sealed class CharacteristicsInAGameTests
         return data;
     }
 
-    [SlicedTheory]
+    [SlicedTheory(CardRows = true)]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_HasItsPrintedCharacteristics_AndCost(string name)
     {

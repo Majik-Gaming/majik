@@ -173,6 +173,7 @@ public static class PiecesOfThePuzzleFactory
 
         // CR 205.2 — eligible pool is Instant OR Sorcery cards among the
         // revealed five.
+        using var showing = RevealAndChoose.ShowLibraryCards(caster, revealed, CardName, reveals: true);
         var eligible = revealed
             .Where(c => c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery))
             .ToList();
@@ -181,58 +182,16 @@ public static class PiecesOfThePuzzleFactory
         // eligible cards. Agent path: ChooseLibraryPickAsync over the shrinking
         // eligible pool; a null return ("decline") stops early. Pre-agent
         // deterministic fallback: the first eligible cards, up to two.
-        var toHand = new List<ICard>();
-        var remainingEligible = new List<ICard>(eligible);
-        for (var i = 0; i < MaxToHand && remainingEligible.Count > 0; i++)
+        var toHand = await RevealAndChoose.ChooseUpToAsync(ctx, caster, revealed, eligible, MaxToHand,
+            "instant or sorcery card to put into your hand", revealed: true).ConfigureAwait(false);
+        await LibrarySearch.MoveToHandAsync(ctx, caster, toHand).ConfigureAwait(false);
+
+        var toGraveyard = revealed.Where(card => !toHand.Contains(card)).ToList();
+        foreach (var card in toGraveyard)
         {
-            ICard? pick;
-            if (ctx.Decisions.IsSeated(caster))
-            {
-                pick = await ctx.Decisions.FromLookedAtAsync(
-                    caster, ctx.Game, revealed, remainingEligible,
-                    "instant or sorcery card to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false);
-
-                // Defensive: only accept a pick the agent was actually offered.
-                // A null / out-of-pool return is treated as declining the
-                // remaining "up to" picks (CR 122.1c).
-                if (pick == null)
-                {
-                    break;
-                }
-            }
-            else
-            {
-                // Pre-agent deterministic fallback: take the first eligible.
-                pick = remainingEligible[0];
-            }
-
-            toHand.Add(pick);
-            remainingEligible.Remove(pick);
-        }
-
-        // Move the picks Library → Hand.
-        foreach (var card in toHand)
-        {
-            library.RemoveCard(card);
-            caster.Zones.Hand.AddCard(card);
-            card.SetZone(ZoneType.Hand);
-        }
-
-        // "…and the rest into your graveyard." Every revealed card not taken to
-        // hand goes Library → Graveyard, in reveal order (top first).
-        var toGraveyard = new List<ICard>();
-        foreach (var card in revealed)
-        {
-            if (toHand.Contains(card))
-            {
-                continue;
-            }
-
             library.RemoveCard(card);
             caster.Zones.Graveyard.AddCard(card);
             card.SetZone(ZoneType.Graveyard);
-            toGraveyard.Add(card);
         }
 
         return new Result(revealed, eligible, toHand, toGraveyard);

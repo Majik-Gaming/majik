@@ -100,10 +100,10 @@ public static class AtraxaGrandUnifierFactory
         //    them into your hand and the rest on the bottom of your
         //    library in a random order."
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: reveal top 10, take one of each card type to hand, " +
             "rest to bottom of library in random order",
-            rc => ResolveEtb(rc.You(abilitySource)));
+            async ctx => await ResolveEtbAsync(ctx.You(abilitySource), ctx).ConfigureAwait(false));
 
         var etb = new TriggeredAbility(
             source: card,
@@ -117,80 +117,24 @@ public static class AtraxaGrandUnifierFactory
         return card;
     }
 
-    /// <summary>
-    /// Execute Atraxa's ETB resolution against <paramref name="controller"/>'s
-    /// library + hand. Public so tests and bots can invoke the effect
-    /// directly without going through TriggerManager. Walks up to 10
-    /// cards from the top of the library, picks the first card of each
-    /// known <see cref="CardType"/>, moves picks to hand, and re-bottoms
-    /// the remainder in a shuffled order.
-    /// </summary>
-    public static void ResolveEtb(Player controller)
+    /// <summary>Rules 701.20a, 608.2c: the ten cards are revealed; for each card type one of them may be taken; the
+    /// rest go to the bottom in a random order.</summary>
+    public static async ValueTask ResolveEtbAsync(Player controller, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(controller);
 
-        var library = controller.Zones.Library;
-        var peeked = library.GetCards().Take(10).ToList();
-        if (peeked.Count == 0) return;
+        var revealed = controller.Zones.Library.GetCards().Take(10).ToList();
+        if (revealed.Count == 0) return;
+        using var showing = RevealAndChoose.ShowLibraryCards(controller, revealed, CardName, reveals: true);
 
-        var picks = SelectOnePerCardType(peeked);
-
-        // Move picks to hand (preserving the peeked order so the test
-        // output is deterministic when no two types share a slot).
-        foreach (var c in peeked)
-        {
-            if (!picks.Contains(c)) continue;
-            library.RemoveCard(c);
-            controller.Zones.Hand.AddCard(c);
-            c.SetZone(ZoneType.Hand);
-        }
-
-        // Remainder → bottom in a random order (CR 701.20a).
-        var remainder = peeked.Where(c => !picks.Contains(c)).ToList();
-        foreach (var c in remainder) library.RemoveCard(c);
-        Shuffle(remainder, controller);
-        foreach (var c in remainder)
-        {
-            library.AddCard(c);
-        }
-    }
-
-    /// <summary>
-    /// Pure helper: from a peeked card pool, pick at most one card per
-    /// <see cref="CardType"/>. A card with multiple types claims the
-    /// first type slot it matches (in enum-declaration order) and is
-    /// then unavailable for further slots — so an Artifact Creature is
-    /// taken once, not twice. Exposed for tests.
-    /// </summary>
-    public static IReadOnlySet<ICard> SelectOnePerCardType(IReadOnlyList<ICard> peeked)
-    {
-        ArgumentNullException.ThrowIfNull(peeked);
-
-        var picks = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        var taken = new List<ICard>();
         foreach (var type in Enum.GetValues<CardType>())
         {
-            foreach (var card in peeked)
-            {
-                if (picks.Contains(card)) continue;
-                if (!card.HasType(type)) continue;
-                picks.Add(card);
-                break;
-            }
+            var candidates = revealed.Where(card => !taken.Contains(card) && card.HasType(type)).ToList();
+            taken.AddRange(await RevealAndChoose.ChooseUpToAsync(ctx, controller, revealed, candidates, 1,
+                $"{type} card to put into your hand", revealed: true).ConfigureAwait(false));
         }
-        return picks;
-    }
-
-    private static void Shuffle<T>(IList<T> list, Player controller)
-    {
-        // Fisher-Yates via the controller's registered GameRandom (per
-        // CR 100.6) so deterministic replay is preserved AND the shuffle uses
-        // THIS game's RNG. Using GameRandomRegistry.ForOrder(controller) — not
-        // .Default — is correctness-critical under concurrent matches in one
-        // process: .Default resolves the most-recently-constructed game's RNG,
-        // so two games' Atraxa resolutions would shuffle with each other's RNG
-        // and corrupt both. Falls back to the store's default when no
-        // per-player RNG is registered (tests that need determinism call
-        // GameRandomRegistry.SetDefault).
-        Majik.Core.Random.GameRandomRegistry.ForOrder(controller).Shuffle(list);
+        await LibrarySearch.MoveToHandAsync(ctx, controller, taken).ConfigureAwait(false);
+        LibraryBottom.PutInRandomOrder(controller, revealed.Where(card => !taken.Contains(card)), showing);
     }
 }

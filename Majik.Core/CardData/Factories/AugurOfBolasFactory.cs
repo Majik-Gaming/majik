@@ -36,10 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///        Pre-agent deterministic fallback: pick the first eligible card
 ///        (consistent with Magmatic Channeler / Sleight of Hand factories).
 ///     4. Move the pick (if any) Library → Hand via raw zone manipulation.
-///     5. Put the rest — the peeked cards that were NOT picked — on the
-///        bottom of the library in snapshot order (v1: identity ordering;
-///        the "in any order" agent prompt is a future plug-in per the same
-///        gap noted in <see cref="MagmaticChannelerFactory"/>).
+///     5. Put the rest on the bottom in the order the controller chooses (CR 401.4).
 ///
 /// ## Wiring overloads
 ///
@@ -52,8 +49,6 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>"In any order" agent prompt for re-bottoming</b>: v1 preserves
-///   snapshot order. A multi-card library-place prompt plugs in here.
 /// - <b>Reveal-event emission</b>: the printed "reveal" should emit a
 ///   <see cref="Majik.Core.Events.CardRevealedEvent"/> for the picked card
 ///   (deferred behind the reveal-event plumbing pass — same gap as
@@ -168,7 +163,7 @@ public static class AugurOfBolasFactory
     /// <see cref="IPlayerAgent"/> via
     /// <see cref="IPlayerAgent.ChooseLibraryPickAsync"/> — which card (if any)
     /// to reveal and put into hand. The picked card is moved Library → Hand;
-    /// all others are moved to the bottom of the library in snapshot order.
+    /// all others go to the bottom in the order the controller chooses.
     /// </summary>
     public static async ValueTask<Result> ResolveEtbAsync(
         Player controller,
@@ -203,58 +198,9 @@ public static class AugurOfBolasFactory
         //   1. Supplied choosePick override (test / production caller).
         //   2. Registered IPlayerAgent via AgentRegistry.
         //   3. Deterministic fallback: first eligible card.
-        ICard? pick = null;
-        if (eligible.Count > 0)
-        {
-            if (choosePick != null)
-            {
-                pick = choosePick(eligible);
-            }
-            else
-            {
-                if (ctx.Decisions.IsSeated(controller))
-                {
-                    pick = await ctx.Decisions.FromLookedAtAsync(
-                        controller, ctx.Game, peeked, eligible,
-                        "instant or sorcery card", ctx.Ct)
-                        .ConfigureAwait(false);
-
-                }
-                else
-                {
-                    // Pre-agent deterministic fallback (consistent with
-                    // MagmaticChannelerFactory / SleightOfHandFactory).
-                    pick = eligible[0];
-                }
-            }
-
-            // Defensive — if the supplied choosePick returned a card outside
-            // the eligible pile, treat it as a declined "may" rather than
-            // silently moving an ineligible card to hand.
-            if (pick != null && !eligible.Contains(pick))
-            {
-                pick = null;
-            }
-        }
-
-        // Move the pick (if any) Library → Hand.
-        if (pick != null)
-        {
-            library.RemoveCard(pick);
-            controller.Zones.Hand.AddCard(pick);
-            pick.SetZone(ZoneType.Hand);
-        }
-
-        // CR 701.20 — "Put the rest on the bottom of your library in any
-        // order." Move all non-picked peeked cards to the bottom of the
-        // library. Library.AddCard appends to the end (bottom), so the
-        // existing library tail is preserved.
-        foreach (var remainder in peeked)
-        {
-            if (ReferenceEquals(remainder, pick)) continue;
-            library.RemoveCard(remainder);
-            library.AddCard(remainder);
-        }
+        var taken = await RevealAndChoose.LookRevealAndTakeAsync(ctx, controller, LookCount, eligible.Contains,
+            "instant or sorcery card", CardName, choose: choosePick, anyOrder: true).ConfigureAwait(false);
+        var pick = taken.Count > 0 ? taken[0] : null;
 
         return new Result(
             Peeked: peeked,

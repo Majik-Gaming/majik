@@ -134,49 +134,6 @@ public static class LupinflowerVillageFactory
         return land;
     }
 
-    /// <summary>Selector signature: from the peeked up-to-six cards, choose
-    /// (toHand, toBottom). <c>toHand</c> is 0 or 1 cards; <c>toBottom</c> is
-    /// the remainder in their pre-randomisation order. The two lists must
-    /// partition the input — no duplicates, no extras.</summary>
-    public delegate (IReadOnlyList<ICard> toHand, IReadOnlyList<ICard> toBottom) DigSelector(
-        IReadOnlyList<ICard> peeked);
-
-    /// <summary>
-    /// Default selector: reveal the first Bat / Bird / Mouse / Rabbit card
-    /// (CR 205.3m); if none qualify, nothing moves to hand. The resolve effect
-    /// applies the random bottom ordering (CR 701.20a), so the remainder is
-    /// returned in its peeked order here.
-    /// </summary>
-    public static (IReadOnlyList<ICard> toHand, IReadOnlyList<ICard> toBottom)
-        DefaultDigSelector(IReadOnlyList<ICard> peeked)
-    {
-        ArgumentNullException.ThrowIfNull(peeked);
-
-        ICard? revealed = null;
-        foreach (var c in peeked)
-        {
-            if (IsQualifyingType(c))
-            {
-                revealed = c;
-                break;
-            }
-        }
-
-        var toHand = revealed == null
-            ? Array.Empty<ICard>()
-            : new[] { revealed };
-
-        var bottom = new List<ICard>(peeked.Count);
-        foreach (var c in peeked)
-        {
-            if (!ReferenceEquals(c, revealed)) bottom.Add(c);
-        }
-        return (toHand, bottom);
-    }
-
-    /// <summary>A card qualifies if it has the Bat, Bird, Mouse, or Rabbit
-    /// creature subtype (CR 205.3m). A card with any of those subtypes is a
-    /// "Bat, Bird, Mouse, or Rabbit card" regardless of its other types.</summary>
     public static bool IsQualifyingType(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -186,61 +143,15 @@ public static class LupinflowerVillageFactory
             || card.HasSubtype(CardSubtype.Rabbit);
     }
 
-    /// <summary>
-    /// Build the dig resolution effect. Pass <see cref="DefaultDigSelector"/>
-    /// (the default) for the printed-card behaviour. The bottom-of-library
-    /// reorder is randomised via the caster's <see cref="GameRandom"/>
-    /// (CR 701.20a); tests seed it via <see cref="GameRandomRegistry.SetDefault"/>
-    /// for determinism.
-    /// </summary>
-    public static IReadOnlyList<IEffect> BuildDigEffect(
-        Player caster, DigSelector? selector = null)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-        var pick = selector ?? DefaultDigSelector;
-        return new IEffect[]
-        {
-            new Effect(
-                "Lupinflower Village: look at top six, may reveal a Bat, Bird, " +
-                "Mouse, or Rabbit card to hand, rest to the bottom of the " +
-                "library in a random order.",
-                () => Resolve(caster, pick)),
-        };
-    }
-
-    private static void Resolve(Player caster, DigSelector pick)
-    {
-        var lib = caster.Zones.Library;
-        var peeked = lib.GetCards().Take(PeekCount).ToList();
-        if (peeked.Count == 0) return;
-
-        var (toHand, toBottom) = pick(peeked);
-
-        // Move chosen (0 or 1) to hand.
-        foreach (var c in toHand)
-        {
-            lib.RemoveCard(c);
-            caster.Zones.Hand.AddCard(c);
-            c.SetZone(ZoneType.Hand);
-        }
-
-        // Bottom the rest in a random order (CR 701.20a). Per-game RNG; tests
-        // seed it for determinism.
-        var remainder = toBottom.ToList();
-        if (remainder.Count == 0) return;
-
-        var rng = GameRandomRegistry.ForOrder(caster);
-        rng.Shuffle(remainder);
-
-        // Library.AddCard appends to the bottom; remove-then-add each remainder
-        // card so the new bottom order is the shuffled order.
-        foreach (var c in remainder)
-        {
-            lib.RemoveCard(c);
-        }
-        foreach (var c in remainder)
-        {
-            lib.AddCard(c);
-        }
-    }
+    public static IReadOnlyList<IEffect> BuildDigEffect(Player caster) =>
+    [
+        new Effect(
+            "Lupinflower Village: look at top six, may reveal a Bat, Bird, Mouse, or Rabbit card to hand, " +
+            "rest to the bottom of the library in a random order.",
+            async ctx =>
+            {
+                await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller ?? caster, PeekCount, IsQualifyingType,
+                    "Bat, Bird, Mouse, or Rabbit card", CardName).ConfigureAwait(false);
+            }),
+    ];
 }

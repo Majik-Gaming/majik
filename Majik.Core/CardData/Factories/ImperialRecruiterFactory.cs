@@ -95,27 +95,9 @@ public static class ImperialRecruiterFactory
             $"{CardName}: tutor a creature (power ≤ 2) to hand",
             async ctx =>
             {
-                var controller = ctx.You(abilitySource);
-
-                var candidates = controller.Zones.Library.GetCards()
-                    .OfType<Creature>()
-                    .Where(c => c.Power <= 2)
-                    .Cast<ICard>()
-                    .ToList();
-                if (candidates.Count == 0) return; // CR 701.19a — failure to find = no-op.
-
-                ICard? pick = ctx.Decisions.IsSeated(controller)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        controller, ctx.Game, candidates,
-                        "creature card with power 2 or less", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-                if (pick == null) return; // CR 701.19a — failure to find.
-
-                controller.Zones.Library.RemoveCard(pick);
-                controller.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                // CR 701.20a — shuffle after the search resolves.
-                LibraryShuffle.ShuffleLibrary(controller, "imperial-recruiter");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    card => card is Creature { Power: <= 2 },
+                    "creature card with power 2 or less", CardName, "imperial-recruiter").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

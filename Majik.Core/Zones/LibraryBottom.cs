@@ -1,13 +1,15 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Random;
 
 namespace Majik.Core.Zones;
 
 /// <summary>
-/// CR 401.4, 701.20: "put the rest on the bottom of your library in a random order" (hideaway, CR 702.75a;
-/// Ancient Stirrings, Impulse-style effects). The one place the cards of such an instruction are given their
-/// random order and placed below the rest of the library. Reordering ends the identity of revealed
+/// CR 401.4, 701.20: "put the rest on the bottom of your library in a random order" (hideaway, CR 702.75a) or
+/// "in any order" (Augur of Bolas). The one place the cards of such an instruction are given their
+/// order and placed below the rest of the library. Reordering ends the identity of revealed
 /// cards (CR 701.20d) without announcing a zone change.
 /// </summary>
 internal static class LibraryBottom
@@ -22,13 +24,43 @@ internal static class LibraryBottom
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(cards);
-        var library = owner.Zones.Library;
         // Filter before consuming randomness. A shuffle or later reveal cannot rejoin this instruction.
-        var inLibrary = cards.Where(card => showing.Shows(card) && ReferenceEquals(card.Owner, owner) && card.Zone == ZoneType.Library
-            && library.ContainsCard(card)).ToList();
-        if (inLibrary.Count == 0) return;
+        var inLibrary = StillThere(owner, cards, showing);
         if (inLibrary.Count > 1) GameRandomRegistry.ForOrder(owner).Shuffle(inLibrary);
-        foreach (var card in inLibrary) library.RemoveCard(card);
-        foreach (var card in inLibrary) owner.Zones.Library.AddCard(card);
+        Place(owner, inLibrary);
+    }
+
+    /// <summary>CR 401.4: the same for "in any order", which <paramref name="owner"/> chooses. The first card of the
+    /// answer is the highest of them. One card, or nobody to ask, keeps the order the cards are in.</summary>
+    internal static async ValueTask PutInChosenOrderAsync(
+        ResolutionContext ctx, Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(cards);
+        IReadOnlyList<ICard> order = StillThere(owner, cards, showing);
+        if (order.Count > 1 && ctx.DecisionsOf(owner) is { } decisions && decisions.IsSeated(owner))
+        {
+            order = await decisions.Ask(
+                new ChooseOrder<ICard>(owner,
+                    new DecisionContext(DecisionReason.ReorderLibrary, "Order the cards put on the bottom of your library")
+                    {
+                        View = ctx.Game,
+                        Intent = BotIntent.LibraryReorder,
+                    },
+                    order),
+                ctx.Ct).ConfigureAwait(false);
+        }
+        Place(owner, StillThere(owner, order, showing));
+    }
+
+    private static List<ICard> StillThere(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing) =>
+        cards.Where(card => showing.Shows(card) && ReferenceEquals(card.Owner, owner) && card.Zone == ZoneType.Library
+            && owner.Zones.Library.ContainsCard(card)).ToList();
+
+    private static void Place(Player owner, List<ICard> cards)
+    {
+        foreach (var card in cards) owner.Zones.Library.RemoveCard(card);
+        foreach (var card in cards) owner.Zones.Library.AddCard(card);
     }
 }

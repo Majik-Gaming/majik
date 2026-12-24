@@ -64,7 +64,12 @@ public class LibraryPickVisibilityInAGameTests
             new Seat { Hand = ["Augur of Bolas"], Battlefield = Of(2, "Island"), Library = Of(20, "Shock") },
             new Seat());
 
-        var asked = (await PlayAsync(t, "Augur of Bolas", pick: null)).Should().ContainSingle().Subject;
+        // The pick, then the order of the two cards left ("on the bottom of your library in any order").
+        var all = await PlayAsync(t, "Augur of Bolas", pick: null);
+        all.Should().HaveCount(2);
+        all[1].Prompt.ExpectedKinds.Should().NotContain(nameof(ChooseLibraryPickCommand));
+        all[1].Prompt.Candidates.Should().HaveCount(2);
+        var asked = all[0];
 
         Ids(asked.Prompt.LibraryView).Should().Equal(asked.AliceLibrary.Take(3));
         Ids(asked.Prompt.Candidates).Should().BeSubsetOf(asked.AliceLibrary.Take(3));

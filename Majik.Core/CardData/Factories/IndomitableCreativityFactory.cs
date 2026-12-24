@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -11,55 +12,14 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>
-/// Named-card factory for Indomitable Creativity (Amonkhet, {X}{R}{R}).
+/// Named-card factory for Indomitable Creativity (Aether Revolt, {X}{R}{R}{R}).
 ///
 /// Sorcery. Oracle text:
 ///   "Destroy X target artifacts and/or creatures. For each permanent
 ///    destroyed this way, its controller reveals cards from the top of
-///    their library until they reveal a nonland permanent card, puts
-///    that card onto the battlefield, then shuffles."
-///
-/// ## Implemented (v1)
-/// - Sorcery shape, printed cost <c>{X}{R}{R}</c>.
-/// - <see cref="SpellDefinition.HasVariableX"/> = true so the cast flow
-///   prompts for X at cast time.
-/// - One <see cref="TargetRequest"/> with <c>MinTargets = 0,
-///   MaxTargets = int.MaxValue</c> gathering every artifact + creature
-///   on every battlefield. v1 simplification — the engine's
-///   <see cref="TargetRequest"/> can't yet bind <c>MinTargets = X</c>
-///   dynamically (no X-keyed target-count primitive). Callers are
-///   expected to supply exactly X chosen targets via
-///   <see cref="ChosenSpellParams.Targets"/>; the resolve closure
-///   silently clamps to the supplied list.
-/// - Resolve loop:
-///   1. For each chosen target still on the battlefield (CR 608.2b)
-///      AND still an Artifact or Creature: destroy via
-///      <see cref="Fx.MoveToGraveyard"/> with
-///      <see cref="ZoneMoveReason.Destroy"/> — indestructible (CR 702.12)
-///      and regeneration (CR 701.15) gates apply normally.
-///   2. For each permanent that was actually destroyed: its controller
-///      reveals from the top of their library until a nonland permanent
-///      card surfaces. That card is moved to the battlefield under the
-///      revealing player's control; remaining revealed cards stay in the
-///      library tail. The revealing player then shuffles
-///      (CR 701.20a — every "then shuffles" gets a real Fisher-Yates).
-///
-/// ## v1 gaps
-/// - <b>X-keyed target count</b>: there is no <c>MinTargets = X</c>
-///   binding on <see cref="TargetRequest"/>; callers must pre-supply
-///   exactly X targets. The resolve closure trusts the chosen-target
-///   list cardinality.
-/// - <b>Reveal-event emission</b>: revealed cards are not published on a
-///   reveal bus (same gap as every reveal-until factory — Goblin
-///   Charbelcher, Ancient Stirrings, Tibalt's Trickery).
-/// - <b>Reveal filter</b>: the printed "artifact or creature card", not
-///   "permanent card".
-/// - <b>ZoneService routing</b> for the reveal-driven Library →
-///   Battlefield move is deferred (same gap as Chord of Calling's
-///   single-arg dispatcher path). The fallback uses raw zone mutation;
-///   ETB triggers on the reveal-cheated permanent won't fire on this
-///   path until the cast flow threads a <see cref="Majik.Core.Services.ZoneService"/>
-///   into the resolve closure.
+///    their library until an artifact or creature card is revealed and
+///    exiles that card. Those players put the exiled cards onto the
+///    battlefield, then shuffle."
 /// </summary>
 [CardName("Indomitable Creativity")]
 public static class IndomitableCreativityFactory
@@ -94,8 +54,7 @@ public static class IndomitableCreativityFactory
     /// Build the <see cref="SpellDefinition"/> Indomitable Creativity
     /// uses on resolution. <see cref="SpellDefinition.HasVariableX"/> is
     /// true so the engine prompts for X at cast time; the
-    /// <see cref="TargetRequest"/> is open-cardinality and callers
-    /// pre-supply exactly X targets (see class xmldoc gap note).
+    /// <see cref="TargetRequest"/> takes exactly X targets.
     /// </summary>
     /// <param name="allPlayers">All players whose battlefields enumerate
     /// candidate targets. Typically <c>Game.Players</c>.</param>
@@ -117,7 +76,7 @@ public static class IndomitableCreativityFactory
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: int.MaxValue),
-                    BotIntent.Removal),
+                    BotIntent.Removal) with { CountIsX = true },
             },
             EffectFactory: p => new IEffect[]
             {
@@ -158,77 +117,39 @@ public static class IndomitableCreativityFactory
         var destroyed = chosen.Select(c => c.Permanent).ToList();
         var controllers = chosen.Select(c => c.Controller).ToList();
 
-        // Pass 2 — for each permanent that was actually destroyed, its
-        // controller reveals until a nonland permanent card. CR 701.20a
-        // — shuffle after the reveal.
-        var reveals = new List<RevealEvent>();
-        foreach (var controller in controllers)
-        {
-            var ev = RevealUntilPermanent(controller);
-            reveals.Add(ev);
-        }
+        // Each destroyed permanent's controller reveals in turn and exiles the card found, so a second
+        // reveal by the same player looks past it.
+        var reveals = controllers.Select(RevealUntilPermanent).ToList();
+
+        // "Those players put the exiled cards onto the battlefield": together, each under the player who exiled it.
+        await ZoneService.PutOntoBattlefieldAsync(
+            [.. reveals.Zip(controllers)
+                .Where(static r => r.First.Hit is { Zone: ZoneType.Exile })
+                .Select(static r => new ZoneMove(r.First.Hit!, ZoneType.Battlefield, r.Second) { ExpectedObject = (r.First.Hit as Card)?.Ref })],
+            ctx).ConfigureAwait(false);
+
+        // "then shuffle".
+        foreach (var player in controllers.Distinct()) LibraryShuffle.ShuffleLibrary(player, "indomitable-creativity");
 
         return new IndomitableCreativityResolution(destroyed, reveals);
     }
 
-    /// <summary>
-    /// Reveal cards from the top of <paramref name="player"/>'s library
-    /// until a nonland permanent card surfaces. That card is moved to
-    /// the battlefield under <paramref name="player"/>'s control;
-    /// preceding revealed cards (lands + nonland nonpermanents — instants
-    /// and sorceries) go back on top of the library in the same order
-    /// they were peeled, then the library is shuffled (CR 701.20a —
-    /// every "then shuffles" picks up the post-move stack and reorders).
-    /// Library empty before a hit → no permanent enters; the revealed
-    /// pile is replaced and shuffled regardless.
-    /// </summary>
+    /// <summary>Rule 701.20a: <paramref name="player"/> reveals cards from the top of their library until an artifact
+    /// or creature card (a Siege is neither), and exiles that card. The others stay where they are.</summary>
     public static RevealEvent RevealUntilPermanent(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
 
-        var library = player.Zones.Library;
-        var peeled = new List<ICard>();
-        ICard? hit = null;
-
-        while (true)
+        var (showing, revealed, hits) = RevealAndChoose.RevealUntil(player,
+            static card => CurrentTypes.HasType(card, CardType.Artifact) || CurrentTypes.HasType(card, CardType.Creature), CardName);
+        using var shown = showing;
+        var hit = hits.FirstOrDefault(shown.Shows);
+        if (hit is not null)
         {
-            var top = library.GetCards().FirstOrDefault();
-            if (top == null) break; // library empty — clean stop (CR 608.2b parity).
-
-            if (!library.RemoveCard(top)) break;
-            peeled.Add(top);
-
-            // The printed hit is "an artifact or creature card": a Siege is neither.
-            if (Majik.Core.Cards.CurrentTypes.HasType(top, CardType.Artifact)
-                || Majik.Core.Cards.CurrentTypes.HasType(top, CardType.Creature))
-            {
-                hit = top;
-                break;
-            }
+            revealed.Remove(hit);
+            ZoneService.MoveNonbattlefieldCards([hit], ZoneType.Exile);
         }
-
-        // If a hit was revealed, it enters the battlefield under the
-        // revealing player's control. The other peeled cards return to
-        // the library — the upcoming shuffle reorders them.
-        if (hit != null)
-        {
-            peeled.Remove(hit);
-            player.Zones.Battlefield.AddCard(hit);
-            hit.SetZone(ZoneType.Battlefield);
-            hit.SetController(player);
-        }
-
-        // Put the leftover peeled cards back into the library
-        // (the shuffle below randomises the order).
-        foreach (var c in peeled)
-        {
-            library.AddCard(c);
-        }
-
-        // CR 701.20a — shuffle after the reveal.
-        LibraryShuffle.ShuffleLibrary(player, "indomitable-creativity");
-
-        return new RevealEvent(peeled, hit);
+        return new RevealEvent(revealed, hit);
     }
 
     /// <summary>

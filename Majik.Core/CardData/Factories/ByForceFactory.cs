@@ -36,15 +36,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="SpellDefinition.HasVariableX"/> = true so the cast flow prompts
 ///   for X at cast time (CR 601.2f). The chosen X arrives at resolution as the
 ///   cardinality of the supplied target list.
-/// - One <see cref="TargetRequest"/> with <c>MinTargets = 0,
-///   MaxTargets = int.MaxValue</c> gathering every artifact (CR 301) on every
-///   battlefield (By Force can target artifacts ANY player controls — there is
-///   no "you don't control" clause, unlike Vandalblast). v1 simplification —
-///   the engine's <see cref="TargetRequest"/> can't yet bind
-///   <c>MinTargets = X</c> dynamically (no X-keyed target-count primitive),
-///   so callers supply exactly X chosen targets via
-///   <see cref="ChosenSpellParams.Targets"/> and the resolve closure clamps to
-///   the supplied list. Same posture as Indomitable Creativity.
+/// - One <see cref="TargetRequest"/> of exactly X artifacts
+///   (<see cref="TargetRequest.CountIsX"/>), whoever controls them.
 /// - Resolve: for each chosen target still on the battlefield (CR 608.2b) AND
 ///   still an Artifact, destroy via <see cref="Fx.MoveToGraveyard"/> with
 ///   <see cref="ZoneMoveReason.Destroy"/> — indestructible (CR 702.12) and
@@ -57,11 +50,6 @@ namespace Majik.Core.CardData.Factories;
 ///   still an artifact) before each destroy.
 /// - CR 701.7 — Destroy; CR 702.12 indestructible / CR 701.15 regeneration
 ///   honoured at the destroy site.
-///
-/// ## v1 gaps (shared with Indomitable Creativity)
-/// - <b>X-keyed target count</b>: there is no <c>MinTargets = X</c> binding on
-///   <see cref="TargetRequest"/>; callers must pre-supply exactly X targets.
-///   The resolve closure trusts the chosen-target list cardinality.
 /// </summary>
 [CardName("By Force")]
 public static class ByForceFactory
@@ -108,7 +96,7 @@ public static class ByForceFactory
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: int.MaxValue),
-                    BotIntent.Removal),
+                    BotIntent.Removal) with { CountIsX = true },
             },
             EffectFactory: p => new IEffect[]
             {

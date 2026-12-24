@@ -149,7 +149,8 @@ public static class KrosanTuskerFactory
                         c.HasType(CardType.Land)
                         && c.HasSupertype(CardSupertype.Basic),
                     kindLabel: "basic land card",
-                    shuffleReason: "krosan-tusker-cycle").ConfigureAwait(false);
+                    shuffleReason: "krosan-tusker-cycle",
+                    revealReason: CardName).ConfigureAwait(false);
             });
 
         var cycleCondition = new EventTriggerCondition<CardCycledEvent>(

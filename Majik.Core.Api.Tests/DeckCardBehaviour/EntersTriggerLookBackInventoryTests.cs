@@ -178,7 +178,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         var rows = new List<string>();
         var lost = new List<string>();
         var exiledForGood = new List<string>();
-        var played = await GuardSweep.SelectAsync(Candidates(), async name =>
+        var played = await GuardSweep.SelectAsync(Candidates(), name => name, async name =>
             (name, stays: await Play(name, leaveAtOnce: false), leaves: await Play(name, leaveAtOnce: true)));
         foreach (var (name, stays, leaves) in played)
         {
@@ -202,7 +202,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
         lost.Except(LostAllowed.Keys).Should().BeEmpty(
             "an enters ability resolves even if its source has left the battlefield (CR 603.6a, 603.10)");
-        LostAllowed.Keys.Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
+        LostAllowed.Keys.Where(CardFilter.Current.Lists).Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
         exiledForGood.Should().BeEmpty(
             "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3c, #4120)");
         ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 560,

@@ -109,31 +109,9 @@ public static class SteelshapersGiftFactory
             {
                 new Effect("tutor Equipment -> hand", async ctx =>
                 {
-                    // CR 205.3g — "Equipment" is an artifact SUBTYPE; match by
-                    // subtype, not card type (mirrors Stoneforge Mystic).
-                    static bool Pred(ICard c) => c.HasSubtype(CardSubtype.Equipment);
-
-                    var candidates = caster.Zones.Library.GetCards().Where(Pred).ToList();
-
-                    // CR 701.19a — prompt the agent (even on an empty candidate
-                    // list, so a human searcher SEES the failed search rather
-                    // than a silent no-op). Returning null = decline to find,
-                    // which is legal. No agent registered = deterministic
-                    // first-match fallback (shape / dispatcher test path).
-                    var pick = await LibrarySearch.PromptOnlyAsync(
-                        ctx.AsYou(caster),
-                        caster, candidates, "Equipment card")
-                        .ConfigureAwait(false);
-                    if (pick != null)
-                    {
-                        caster.Zones.Library.RemoveCard(pick);
-                        caster.Zones.Hand.AddCard(pick);
-                        pick.SetZone(ZoneType.Hand);
-                    }
-
-                    // CR 701.20a — shuffle after the search effect, regardless
-                    // of whether a card was actually found.
-                    LibraryShuffle.ShuffleLibrary(caster, "steelshapers-gift");
+                    await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.YouOf(caster),
+                        card => card.HasSubtype(CardSubtype.Equipment),
+                        "Equipment card", CardName, "steelshapers-gift").ConfigureAwait(false);
                 }),
             });
     }

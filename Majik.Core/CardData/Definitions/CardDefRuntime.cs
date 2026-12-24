@@ -1818,7 +1818,10 @@ public static class CardDefRuntime
 
         // CR 701.19a — prompt even on zero candidates so a human searcher
         // sees the failed search; deterministic first-match otherwise.
-        var pick = await LibrarySearch.PromptOnlyAsync(ctx, searcher, candidates, label)
+        // Rule 701.20a: a search of this verb that names a quality and takes the card into the hand reveals it (the
+        // printed shape of every card that uses it).
+        var reveals = destination == "hand" && (requireBasic || includeBasicLands || cardType is not null || subtypes.Length > 0);
+        var pick = await LibrarySearch.PromptOnlyAsync(ctx, searcher, candidates, label, reveals ? shuffleReason : null)
             .ConfigureAwait(false);
 
         if (pick != null)

@@ -82,6 +82,11 @@ public static class ClashAction
         // applied simultaneously), so peek both first, then prompt, then move.
         var initiatorCard = initiator.Zones.Library.GetCards().FirstOrDefault();
         var otherCard = other.Zones.Library.GetCards().FirstOrDefault();
+        // Rule 701.30b: each clashing player reveals the top card of their library.
+        using var initiatorShowing = RevealAndChoose.ShowLibraryCards(initiator,
+            initiatorCard is null ? [] : [initiatorCard], "clash", reveals: true);
+        using var otherShowing = RevealAndChoose.ShowLibraryCards(other,
+            otherCard is null ? [] : [otherCard], "clash", reveals: true);
 
         var initiatorMv = ManaValueOf(initiatorCard);
         var otherMv = ManaValueOf(otherCard);

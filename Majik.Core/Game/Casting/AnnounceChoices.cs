@@ -397,7 +397,22 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         var costBeingPaid = Majik.Core.Costs.CostReduction.TotalCost(
             card, caster, ctx.AllPlayers, alternativeCost, mergedAdditional, activePlayer: ctx.ActivePlayer);
         if (!SpellX.IsAnnounced(definition, costBeingPaid)) return SpellX.Unannounced(definition, card, alternativeCost);
-        return await AgentDecisions.Of(agent).Ask(
-            new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx, Source = card }), ct);
+        var number = new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx, Source = card });
+        if (definition.TargetRequests.FirstOrDefault(static request => request.CountIsX) is { } counted)
+        {
+            // CR 601.2c: the spell will need X targets, so X is at most the number there are.
+            var most = Targeting.TargetEvaluator.Candidates(counted.Spec, ctx, new Targeting.TargetChooser(caster, card, SourceIsSpell: true)).Count;
+            var mana = new ManaAvailability(PaymentContext.For(caster));
+            var spend = CastSpend.For(card, caster, alternativeCost, mergedAdditional);
+            number = number with
+            {
+                Max = most,
+                CanPayAmount = x => x <= most,
+                Suggested = CostReduction.LargestAffordableX(card, caster, ctx.AllPlayers,
+                    total => mana.CanPayWithAnySource(total, spend, card), upTo: most, alternativeCost, mergedAdditional,
+                    ctx.ActivePlayer) ?? 0,
+            };
+        }
+        return await AgentDecisions.Of(agent).Ask(number, ct);
     }
 }

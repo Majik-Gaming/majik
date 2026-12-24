@@ -10,8 +10,12 @@ It checks, in order:
   3. the historical fixtures (scripts/covering-tests-fixtures/): the failing
      test of each red head is in the selection of that head's diff, by the row the fixture names;
   4. the whole tool against disposable git repositories: bases, dirty trees, deletions,
-     moves, hostile file names, malformed tables, and that nothing is run.
+     moves, hostile file names, malformed tables, and that nothing is run;
+  5. the row files and the frozen old table;
+  6. the card run (--card-guards): the names a diff gives, and every way it must fail,
+     with the test runs stubbed.
 """
+import gzip
 import hashlib
 import importlib.util
 import io
@@ -873,6 +877,146 @@ def row_file_checks():
         check(any("sub.tsv" in e for e in rows_now()[1]), "a folder inside the folder fails loudly")
 
 
+# ---- 6. the card run -------------------------------------------------------------------
+
+RECORD = "card\tline\tproved by\ttext\n"
+
+
+def record(name, text="Flying"):
+    return f"{RECORD}{name}\t0\t-\t{text}\n"
+
+
+def card_name_cases():
+    def names(path, old, new):
+        return ct.names_of(path, old, new)
+
+    tsv_path = "Majik.Core/CardData/Records/a.tsv"
+    check(names(tsv_path, record("Ada"), record("Ada", "Reach")) == {"Ada"}, "cards: an edited record row")
+    check(names(tsv_path, None, record("Ada")) == {"Ada"}, "cards: an added record file")
+    check(names(tsv_path, record("Ada"), None) == {"Ada"}, "cards: a deleted record file is read at the merge base")
+    check(names(tsv_path, record("Ada") + "Bea\t0\t-\tx\n", record("Ada")) == {"Bea"}, "cards: a removed row names its card only")
+    check(names(tsv_path, "card\tline\tproved by\n", RECORD) == set(), "cards: a header alone names nothing")
+    for broken in ("no tab here\n", "\t0\t-\tx\n"):
+        try:
+            names(tsv_path, None, RECORD + broken)
+            check(False, f"cards: a record row {broken!r} is refused")
+        except ct.Problem:
+            check(True, "cards: a malformed record row is refused")
+    cs = "Majik.Core/CardData/Defined/Generated/A.cs"
+    old = 'class A { public const string CardName = "Kongming, \\"Sleeping Dragon\\""; }'
+    new = '[CardName("Lim-D\u00fbl\'s Vault")] class A { }'
+    check(names(cs, old, new) == {'Kongming, "Sleeping Dragon"', "Lim-D\u00fbl's Vault"}, "cards: a renamed definition, both names")
+    card = "Majik.Core/CardData/Cards/a.json"
+    check(names(card, '{"name": "Ada"}', None) == {"Ada"}, "cards: a deleted card JSON")
+    try:
+        names(card, None, "{")
+        check(False, "cards: a broken card JSON is refused")
+    except ct.Problem:
+        check(True, "cards: a broken card JSON is refused")
+    check(ct.card_files(["Majik.Core/CardData/Records/a.tsv", "Majik.Core/CardData/Defined/A.cs", card,
+                         "Majik.Core/CardData/Embedded/x.json", "Majik.Core/Zones/Zone.cs", "docs/a.md"])
+          == ["Majik.Core/CardData/Records/a.tsv", "Majik.Core/CardData/Defined/A.cs", card], "cards: which files are card files")
+    factory = "Majik.Core/CardData/Factories/AFactory.cs"
+    check(ct.card_files([factory]) == [factory], "cards: a factory is a card file")
+    shared = ('[CardName(One)]\n[CardName(Two, "Swamp")]\nclass F { const string One = "Ada"; const string Two = "Bea";\n'
+              'const string Text = "not a card"; }')
+    check(names(factory, None, shared) == {"Ada", "Bea"}, "cards: a factory names its cards by const")
+    check(names(factory, 'class F { public const string CardName = X.CardName; }', None) == set(),
+          "cards: a factory that states no name")
+    note = ct.uncovered_note([factory, "Majik.Core/Zones/Zone.cs", "docs/a.md"])
+    check(note and "NOT COVERED: 1 " in note and "Zone.cs" in note, "cards: shared code is reported as not covered")
+    check(ct.uncovered_note([factory, "docs/a.md"]) is None, "cards: no note for a diff of card files")
+
+
+def card_row_cases(real_rows):
+    for what, row in (("a touched @cards row", tsv("@cards", "Majik.Core.Tests", "touched", "-", "-", "e")),
+                      ("an @cards row without seconds", tsv("@cards", "Majik.Core.Tests", "class", "A", "-", "e"))):
+        _, errors = ct.parse_table(row, PROJECTS, "t.tsv")
+        check(errors, f"parse_table rejects {what}")
+    rows = rows_of(tsv("@cards", "Majik.Core.Tests", "class", "Zones.ZoneTests", "100", "e") + "\n"
+                   + tsv("src/**", "Majik.Core.Tests", "class", "Zones.ZoneTests", "7", "e"))
+    picks, _, unmatched = ct.select(["docs/x.md"], rows)
+    check(not picks and unmatched == ["docs/x.md"], "select: an @cards row is no path row and is not always run")
+    check(ct.estimate({"Majik.Core.Tests": {("class", "Zones.ZoneTests")}}, rows) == (7.0, 0),
+          "estimate: the filtered seconds of an @cards row are not the class's time")
+    check(not ct.card_budget_errors(rows), "budget: 100 s of @cards rows are inside the bound")
+    check(ct.card_budget_errors(rows_of("\n".join(tsv("@cards", "Majik.Core.Tests", "class", f"A{i}", "91", "e") for i in range(2)))),
+          "budget: 182 s of @cards rows break the bound")
+    errors = ct.card_budget_errors(real_rows)
+    check(not errors and any(r.path == ct.CARDS for r in real_rows), f"the card run of the tables is inside its bound ({errors})")
+
+
+def card_run_cases():
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        repo = make_repo(tmp)
+        root = repo.root
+        write(root, ct.TABLE, MINI_TABLE
+              + tsv("@cards", "Majik.Core.Tests", "class", "Zones.ZoneTests", "1", "e") + "\n"
+              + tsv("@cards", "Majik.Core.Api.Tests", "class", "Families.OneFamilyTests", "1", "e") + "\n")
+        pool = root / ct.POOL
+        pool.parent.mkdir(parents=True)
+        pool.write_bytes(gzip.compress(json.dumps([{"name": n} for n in ("Ada", "Bea", "Fire // Ice")]).encode()))
+        write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea"))
+        repo.commit("cards")
+        repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        repo.git("checkout", "-q", "-b", "work")
+
+        def card_run(statuses=(0, 0), report=True, env=None):
+            calls, out, err = [], io.StringIO(), io.StringIO()
+
+            def runner(_, command, environment):
+                listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
+                cards = listing.read_text(encoding="utf-8").splitlines()
+                calls.append((command, cards))
+                check(pathlib.Path(f"{listing}.card-guards").is_file(), "card run: the list carries the script's mark")
+                if report and command[2] == "Majik.Core.Api.Tests":
+                    pathlib.Path(f"{listing}.seen").write_text(f"listed {len(cards)}\nnot playable: Ada\n", encoding="utf-8")
+                return statuses[len(calls) - 1]
+
+            status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner)
+            return status, calls, out.getvalue(), err.getvalue()
+
+        write(root, "Majik.Core/Zones/Zone.cs", "class Z2 {}\n")
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "no card file changed" in err, "card run: an engine-only diff is refused")
+        check(ct.CARDS_COMMAND not in repo.run()[1], "covering: no card line for an engine-only diff")
+
+        helper = "Majik.Core/CardData/Factories/Helper.cs"
+        write(root, helper, "class Helper {}\n")
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "states no card name" in err, f"card run: a nameless factory is named ({err})")
+        check(ct.CARDS_COMMAND not in repo.run()[1], "covering: no card line for a helper that names no card")
+        (root / helper).unlink()
+
+        write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea").replace("text\n", "words\n"))
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "no card name" in err, f"card run: a header-only change is never an empty run ({err})")
+
+        write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea", "Reach"))
+        write(root, "Majik.Core/CardData/Cards/fire.json", '{"name": "Fire"}')
+        write(root, "Majik.Core/CardData/Cards/token.json", '{"name": "Some Token"}')
+        check(ct.CARDS_COMMAND in lines_of(repo.run()[1]), "covering: prints the card run when a card file changed")
+        status, calls, out, err = card_run()
+        check(status == 0 and [c[0][2] for c in calls] == ["Majik.Core.Api.Tests", "Majik.Core.Tests"],
+              f"card run: one run a project, Api first ({status}, {err})")
+        check(all(cards == ["Bea", "Fire // Ice"] for _, cards in calls), f"card run: a face is its card, a token is left out ({calls})")
+        check(all(c[0][-2:] == ["--", "RunConfiguration.TreatNoTestsAsError=true"] and "--no-build" in c[0] for c in calls),
+              "card run: a filter that matches no test fails")
+        check("NOT COVERED" in out and "Zone.cs" in out, "card run: a shared change is reported as not covered")
+        check("not playable: Ada" in out and "Some Token" in err, "card run: the report and the left-out name are printed")
+        for statuses in ((1, 0), (0, 1)):
+            status, calls, _, _ = card_run(statuses=statuses)
+            check(status != 0 and len(calls) == 2, f"card run: exit {statuses} fails, and both projects run")
+        status, _, _, err = card_run(report=False)
+        check(status != 0 and "did not run with the list" in err, "card run: no report from the test host fails")
+        status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})
+        check(status != 0 and not calls and "CI runs every card" in err, "card run: refused in CI")
+
+        write(root, "Majik.Core.Api.Tests/Families/OneFamilyTests.cs", csfile("Majik.Core.Api.Tests.Families", "Renamed"))
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "stale target" in err, "card run: a renamed @cards class fails")
+
+
 # ---- the whole -------------------------------------------------------------------------
 
 
@@ -896,6 +1040,9 @@ def self_test():
     fixture_checks(rows)
     repo_checks(rows)
     row_file_checks()
+    card_name_cases()
+    card_row_cases(rows)
+    card_run_cases()
     if failures:
         print(f"\n{len(failures)} of {checks} checks failed")
         return 1

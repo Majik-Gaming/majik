@@ -125,7 +125,7 @@ public class AtraxaGrandUnifierTests
             _game.Place(alice, card, ZoneType.Library);
         }
 
-        AtraxaGrandUnifierFactory.ResolveEtb(alice);
+        Resolve(alice);
 
         var hand = alice.Zones.Hand.GetCards().ToList();
         hand.Should().Contain(new ICard[]
@@ -172,7 +172,7 @@ public class AtraxaGrandUnifierTests
             _game.Place(alice, card, ZoneType.Library);
         }
 
-        AtraxaGrandUnifierFactory.ResolveEtb(alice);
+        Resolve(alice);
 
         var hand = alice.Zones.Hand.GetCards().ToList();
         hand.Should().HaveCount(4,
@@ -204,7 +204,7 @@ public class AtraxaGrandUnifierTests
             _game.Place(alice, card, ZoneType.Library);
         }
 
-        AtraxaGrandUnifierFactory.ResolveEtb(alice);
+        Resolve(alice);
 
         var hand = alice.Zones.Hand.GetCards().ToList();
         hand.Should().BeEquivalentTo(new ICard[] { artifact, creature, instant },
@@ -217,27 +217,10 @@ public class AtraxaGrandUnifierTests
     {
         var alice = _game.Alice;
 
-        AtraxaGrandUnifierFactory.ResolveEtb(alice);
+        Resolve(alice);
 
         alice.Zones.Hand.Count.Should().Be(0);
         alice.Zones.Library.Count.Should().Be(0);
-    }
-
-    [Fact]
-    public void SelectOnePerCardType_ArtifactCreature_TakenOnce()
-    {
-        // A single Artifact Creature satisfies both the Artifact and the
-        // Creature type slots, but the selector must only take it once —
-        // "one card of each card type from among them" means a card
-        // claims one slot, not two.
-        var artifactCreature = new Creature("Walking Ballista", "XX", 0, 0);
-        artifactCreature.AddCardType(CardType.Artifact);
-
-        var picks = AtraxaGrandUnifierFactory.SelectOnePerCardType(
-            new ICard[] { artifactCreature });
-
-        picks.Should().HaveCount(1, "the multi-type card claims one slot only");
-        picks.Should().Contain(artifactCreature);
     }
 
     // -----------------------------------------------------------------------
@@ -272,7 +255,7 @@ public class AtraxaGrandUnifierTests
         GameRandomRegistry.Set(player, rng);
         GameRandomRegistry.SetDefault(rng);
 
-        AtraxaGrandUnifierFactory.ResolveEtb(player);
+        Resolve(player);
 
         // Remainder = everything still in library (the 4 unpicked instants),
         // ordered as the shuffle left them.
@@ -313,4 +296,8 @@ public class AtraxaGrandUnifierTests
             "same set of cards");
         a.Should().NotEqual(b, "different seeds shuffle to a different order");
     }
+
+    private static void Resolve(Player controller) =>
+        AtraxaGrandUnifierFactory.ResolveEtbAsync(controller, ResolutionContext.For(controller, agent: null, game: null, chosenTargets: null))
+            .AsTask().GetAwaiter().GetResult();
 }

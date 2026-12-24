@@ -56,7 +56,6 @@ activated	CardData/Factories/SentinelTotemFactory.cs	1
 activated	CardData/Factories/ShefetDunesFactory.cs	1
 activated	CardData/Factories/SpawningPoolFactory.cs	1
 activated	CardData/Factories/SqueeDubiousMonarchFactory.cs	1
-activated	CardData/Factories/SteelshaperApprenticeFactory.cs	1
 activated	CardData/Factories/StoneforgeMysticFactory.cs	1
 activated	CardData/Factories/SungoldSentinelFactory.cs	1
 activated	CardData/Factories/TheUnderworldCookbookFactory.cs	1
@@ -81,7 +80,6 @@ triggered	CardData/Factories/BojukaBogFactory.cs	1
 triggered	CardData/Factories/BomatCourierFactory.cs	1
 triggered	CardData/Factories/BragoKingEternalFactory.cs	1
 triggered	CardData/Factories/BridgeFromBelowFactory.cs	2
-triggered	CardData/Factories/BrightglassGearhulkFactory.cs	1
 triggered	CardData/Factories/BurglarRatFactory.cs	1
 triggered	CardData/Factories/BurningTreeEmissaryFactory.cs	1
 triggered	CardData/Factories/CreepingChillFactory.cs	1
@@ -102,7 +100,6 @@ triggered	CardData/Factories/GlaringFleshrakerFactory.cs	1
 triggered	CardData/Factories/GoblinDarkDwellersFactory.cs	1
 triggered	CardData/Factories/GoblinEngineerFactory.cs	1
 triggered	CardData/Factories/GoblinLackeyFactory.cs	1
-triggered	CardData/Factories/GoblinMatronFactory.cs	1
 triggered	CardData/Factories/GoldveinPickFactory.cs	1
 triggered	CardData/Factories/GraveScrabblerFactory.cs	1
 triggered	CardData/Factories/GraveyardTrespasserFactory.cs	2
@@ -132,7 +129,6 @@ triggered	CardData/Factories/PrimevalTitanFactory.cs	2
 triggered	CardData/Factories/PrizedAmalgamFactory.cs	1
 triggered	CardData/Factories/PuresteelPaladinFactory.cs	1
 triggered	CardData/Factories/RagavanNimblePilfererFactory.cs	1
-triggered	CardData/Factories/RangerOfEosFactory.cs	1
 triggered	CardData/Factories/RattlechainsFactory.cs	1
 triggered	CardData/Factories/RenegadeRallierFactory.cs	1
 triggered	CardData/Factories/RoilingDragonstormFactory.cs	1
@@ -150,11 +146,8 @@ triggered	CardData/Factories/SunspineLynxFactory.cs	1
 triggered	CardData/Factories/SwordOfFireAndIceFactory.cs	1
 triggered	CardData/Factories/SwordOfTheMeekFactory.cs	1
 triggered	CardData/Factories/TersaLightshatterFactory.cs	1
-triggered	CardData/Factories/ThaliasLancersFactory.cs	1
 triggered	CardData/Factories/TinybonesThePickpocketFactory.cs	1
 triggered	CardData/Factories/TirelessTrackerFactory.cs	1
-triggered	CardData/Factories/TributeMageFactory.cs	1
-triggered	CardData/Factories/TrinketMageFactory.cs	1
 triggered	CardData/Factories/UroTitanFactory.cs	2
 triggered	CardData/Factories/VengevineFactory.cs	1
 triggered	CardData/Factories/VojaJawsOfTheConclaveFactory.cs	1
