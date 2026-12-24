@@ -14,16 +14,16 @@
     }
   },
   "other": {
-    "revision": "65823c2d2da3a52f564c45ea1d91c88a86c3a651",
-    "measured": "2026-12-24T11:13Z",
+    "revision": "4e46722c187ecef181710b83dad9e216cc62ccc8",
+    "measured": "2026-12-24T12:45Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":31,"deckProblems":0},"fourSeats":{"refusedCards":31,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
+      {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
-      {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
