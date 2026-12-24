@@ -50,6 +50,20 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
             .CountBy(name => name).ToDictionary();
     }
 
+    private static IReadOnlyDictionary<string, int> Kept(Ratchet.ITree tree) =>
+        Quoted().Matches(Between(tree.Read(KeptFile)!, "KeepTemplate = new", "};"))
+            .CountBy(match => match.Groups["name"].Value).ToDictionary();
+
+    // The comparison with main is of the names read from the source, so those must be exactly the compiled ones: an
+    // entry written another way, or one that is only a comment, would otherwise pass unread.
+    private static void ReadFromTheSource(IReadOnlyDictionary<string, int> read, IEnumerable<string> compiled)
+    {
+        var names = compiled.ToHashSet(StringComparer.Ordinal);
+        read.Where(entry => entry.Value != 1).Select(entry => entry.Key).Should().BeEmpty("each name is written once");
+        names.Except(read.Keys).Should().BeEmpty("each entry is a verbatim string on a line of its own");
+        read.Keys.Except(names).Should().BeEmpty("each name read from the source is in the list");
+    }
+
     [Fact]
     public void EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs()
     {
@@ -123,9 +137,9 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
     public void TheListOnlyShrinks_AndEachGroupHoldsWhatItSays()
     {
         Ratchet.Rises("partial-binds", Listed).Should().BeEmpty("the lists only shrink: a listed spell is one main listed");
-        Ratchet.Working.Read(ListFile)!.Split('\n').Count(line => Entry().IsMatch(line)).Should().Be(
-            PartialTemplateBinds.UnimplementedNames.Count + PartialTemplateBinds.ImplementedCards.Count
-            + PartialTemplateBinds.BuiltInDeckCards.Count, "a spell is listed once, in one group, on a line of its own");
+        ReadFromTheSource(Listed(Ratchet.Working), PartialTemplateBinds.UnimplementedNames.Select(n => $"Unimplemented: {n}")
+            .Concat(PartialTemplateBinds.ImplementedCards.Keys.Select(n => $"Implemented: {n}"))
+            .Concat(PartialTemplateBinds.BuiltInDeckCards.Keys.Select(n => $"BuiltInDeck: {n}")));
 
         // "Implemented" here is having a factory: since #4156 a card on this
         // list is not playable, so the pool's IsImplemented is false for all.
@@ -167,8 +181,8 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
         kept.Should().OnlyContain(n => PartialTemplateBinds.ImplementedCards.ContainsKey(n) || PartialTemplateBinds.BuiltInDeckCards.ContainsKey(n),
             "a spell keeping its template is a listed partial bind");
 
-        Ratchet.Rises("partial-binds-kept", tree => Quoted().Matches(Between(tree.Read(KeptFile)!, "KeepTemplate = new", "};"))
-            .CountBy(match => match.Groups["name"].Value).ToDictionary()).Should().BeEmpty("a spell only leaves for its builder");
+        Ratchet.Rises("partial-binds-kept", Kept).Should().BeEmpty("a spell only leaves for its builder");
+        ReadFromTheSource(Kept(Ratchet.Working), kept);
         kept.Where(n => !NamedSpellDefinitions.TryGetAdapted(n, out _))
             .Should().BeEmpty("a spell keeps its template only while its own builder bypasses the bus");
         kept.Should().OnlyContain(n => PartialTemplateBinds.KeepsItsTemplate(n));

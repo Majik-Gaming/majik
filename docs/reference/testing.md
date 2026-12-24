@@ -193,13 +193,13 @@ a file of its own (project item 355260242):
 
 | You add | Your file | Found by |
 | --- | --- | --- |
-| A new effect's words in the whole-card games of a triggered line | `Majik.Core.Api.Tests/Families/TriggeredEffects/<Name>EffectGame.cs`, a `TriggeredEffectGame` that reads the words and checks what they did (copy `SampleEffectGame`). Do not add a property, a regex and a clause to `TriggeredWords`; widening a wording it already reads is still an edit there | reflection; two that read the same words are refused |
+| A new effect's words in the whole-card games of a triggered line | `Majik.Core.Api.Tests/Families/TriggeredEffects/<Name>EffectGame.cs`, a `TriggeredEffectGame` that reads the words and checks what they did (copy `SampleEffectGame`, and give `Example` a printed line: a test fails when the games read it some other way). Do not add a property, a regex and a clause to `TriggeredWords`; widening a wording it already reads is still an edit there | reflection; two that read the same words are refused |
 | An instruction or an event of the triggered product | `Majik.Core.Api.Tests/Families/TriggeredRows/<Name>Game.cs` | reflection |
 | Replaced hand-written cards | `Majik.Core.Api.Tests/Definitions/replaced-factory-cards/<first card>.txt`, written by `replace-factories --apply`. Do not append to `replaced-factory-cards.txt` | every file of the folder |
 | A record example, a frame case | [your own file](#test-rules) | reflection |
 | A covering-tests row | `tools/covering-tests/<your branch>.tsv` | every file of the folder |
 
-The lists of `PartialTemplateBinds` have no checked-in counts: remove a spell's line and nothing else.
+The lists of `PartialTemplateBinds` have no checked-in counts: remove a spell's line and nothing else. An entry is a verbatim string (`@"Name"`) on its own line.
 
 ## Bot games over the card pool
 

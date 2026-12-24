@@ -13,6 +13,8 @@ internal sealed class SampleEffectGame : TriggeredEffectGame
 
     internal override string Id => "sample";
 
+    internal override (string Trigger, string Effect) Example => ("When ~ enters", Words);
+
     internal override TriggeredWords? Read(string trigger, string effect) =>
         effect == Words ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this } : null;
 

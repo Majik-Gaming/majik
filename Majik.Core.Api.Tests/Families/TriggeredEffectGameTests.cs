@@ -25,6 +25,14 @@ public sealed class TriggeredEffectGameTests
         await play.Should().ThrowAsync<Xunit.Sdk.XunitException>("the slice's check asserts one card");
     }
 
+    // The games ask a slice's file only for words they do not read already: one whose words they do would never judge a
+    // game, and nothing else would say so.
+    [Fact]
+    public void EverySlicesWords_AreAskedOfIt_ByTheGames() =>
+        TriggeredEffectGame.All.Should().NotBeEmpty().And.AllSatisfy(game =>
+            TriggeredWords.Of($"{game.Example.Trigger}, {game.Example.Effect}.").Own.Should().BeSameAs(game,
+                $"'{game.Id}' is the reader of its own example"));
+
     [Fact]
     public void TwoThatReadTheSameWords_AreRefused_AndOtherWordsAreNobodys()
     {

@@ -17,6 +17,9 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
+    /// <summary>A line these words are read from, such as "When ~ enters" and the effect's words.</summary>
+    internal abstract (string Trigger, string Effect) Example { get; }
+
     /// <summary>The words of <paramref name="effect"/> after <paramref name="trigger"/>, with <c>Own = this</c> and what
     /// they target in <c>Subject</c> ("~" when they target nothing); null when they are another effect's.</summary>
     internal abstract TriggeredWords? Read(string trigger, string effect);
