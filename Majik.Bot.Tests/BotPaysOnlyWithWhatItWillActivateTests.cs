@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Api;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -20,12 +22,12 @@ namespace Majik.Bot.Tests;
 /// </summary>
 public sealed class BotPaysOnlyWithWhatItWillActivateTests
 {
-    private static TestGame Table()
+    private static TestGame Table(string strategy = "heuristic")
     {
         var game = new TestGame(bob: new(Deck: ["Island", "Island", "Island"]));
         game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Library);
         game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Library);
-        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1));
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, strategy));
         return game;
     }
 
@@ -37,10 +39,12 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
         return (casts, activations);
     }
 
-    [Fact]
-    public async Task OnlyAnAltarCouldPay_TheBotDoesNotProposeTheCast()
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task OnlyAnAltarCouldPay_TheBotDoesNotProposeTheCast(string strategy)
     {
-        using var game = Table();
+        using var game = Table(strategy);
         game.Place(game.Alice, "Phyrexian Altar");
         game.Place(game.Alice, "Savannah Lions");
         game.Place(game.Alice, "Savannah Lions");
@@ -53,10 +57,12 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
         game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Savannah Lions").Should().Be(2);
     }
 
-    [Fact]
-    public async Task OnlyPhyrexianTowersSacrificeCouldPay_TheBotDoesNotProposeTheCast()
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task OnlyPhyrexianTowersSacrificeCouldPay_TheBotDoesNotProposeTheCast(string strategy)
     {
-        using var game = Table();
+        using var game = Table(strategy);
         game.Place(game.Alice, "Phyrexian Tower");
         game.Place(game.Alice, "Savannah Lions");
         var corpse = game.Place(game.Alice, "Walking Corpse", ZoneType.Hand);
@@ -98,10 +104,12 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
         casts.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task OnlySkirkProspectorCouldPay_TheBotDoesNotProposeTheFlashback()
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task OnlySkirkProspectorCouldPay_TheBotDoesNotProposeTheFlashback(string strategy)
     {
-        using var game = Table();
+        using var game = Table(strategy);
         game.Place(game.Alice, "Skirk Prospector");
         for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
         var firebolt = game.Place(game.Alice, "Firebolt", ZoneType.Graveyard);
@@ -112,10 +120,12 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
         firebolt.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    [Fact]
-    public async Task OnlyAnAltarCouldPay_TheBotDoesNotProposeTheActivation()
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task OnlyAnAltarCouldPay_TheBotDoesNotProposeTheActivation(string strategy)
     {
-        using var game = Table();
+        using var game = Table(strategy);
         game.Place(game.Alice, "Phyrexian Altar");
         game.Place(game.Alice, "Steadfast Unicorn");
         for (var i = 0; i < 4; i++) game.Place(game.Alice, "Savannah Lions");
@@ -139,6 +149,66 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
 
         casts.Should().BeEmpty();
         sentry.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // The other side of the policy: what is made to be spent is still counted
+    // and spent, an Eldrazi Spawn or Scion included (a token that is a creature).
+    [Theory]
+    [InlineData("Treasure", "heuristic")]
+    [InlineData("Treasure", "mcts")]
+    [InlineData("Gold", "heuristic")]
+    [InlineData("Eldrazi Spawn", "heuristic")]
+    [InlineData("Eldrazi Spawn", "mcts")]
+    [InlineData("Eldrazi Scion", "heuristic")]
+    [InlineData("Lotus Petal", "heuristic")]
+    public async Task ASourceMadeToBeSpent_StillPays(string source, string strategy)
+    {
+        using var game = Table(strategy);
+        game.Place(game.Alice, "Wastes");
+        var spent = source switch
+        {
+            "Treasure" => TokenFactory.CreateTreasure(game.Alice),
+            "Gold" => TokenFactory.CreatePredefined(PredefinedToken.Gold, game.Alice)[0],
+            "Eldrazi Spawn" => TokenFactory.CreateEldraziSpawn(game.Alice),
+            "Eldrazi Scion" => EldraziSkyspawnerFactory.CreateEldraziScionToken(game.Alice),
+            _ => (ICard)game.Place(game.Alice, source),
+        };
+        var stone = game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
+
+        var (casts, _) = await PlayTurn(game);
+
+        casts.Should().BeEmpty();
+        stone.Zone.Should().Be(ZoneType.Battlefield);
+        spent.Zone.Should().NotBe(ZoneType.Battlefield);
+    }
+
+    // CR 601.2g — one seat's policy is its own: at a table with bots a person's
+    // offer still counts the Altar, and a bot beside them is not offered the cast.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void APersonAmongBots_IsStillOfferedTheCast(int person)
+    {
+        TestSeat deck = new(Deck: ["Island", "Island", "Island"]);
+        using var game = new TestGame(alice: deck, bob: deck, carol: deck, dave: deck);
+        var seats = game.Game.PlayersAsSetUp;
+        for (var i = 0; i < 4; i++)
+        {
+            if (i != person) game.SetAgent(seats[i], BotSeat.Create(seats[i], "Burn", i + 1));
+            game.Place(seats[i], "Phyrexian Altar");
+            game.Place(seats[i], "Savannah Lions");
+            game.Place(seats[i], "Savannah Lions");
+        }
+        for (var i = 0; i < 4; i++)
+        {
+            var stone = game.Place(seats[i], "Mind Stone", ZoneType.Hand);
+            game.SetTurn(seats[i]);
+
+            OfferedPriorityActions.For(game.Context(seats[i])).OfType<PriorityAction.CastSpell>()
+                .Any(c => c.Card == stone).Should().Be(i == person, $"seat {i}, person {person}");
+        }
     }
 
     // The offer to a person is unchanged: the Altar's mana counts.
