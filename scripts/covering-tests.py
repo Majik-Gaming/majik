@@ -1167,7 +1167,7 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None):
         if stale:
             more = [f"... and {len(stale) - 10} more"] if len(stale) > 10 else []
             raise Problem("the test builds are out of date and the runs use --no-build: build first "
-                          "\n  ".join(["these, one after another:", *(f"{SLOT} -- dotnet build {name}" for name in sorted(selection)),
+                          + "\n  ".join(["these, one after another:", *(f"{SLOT} -- dotnet build {name}" for name in sorted(selection)),
                                        "why:", *stale[:10], *more]))
 
         print(f"# {len(cards)} card(s) changed since {mb[:12]}:", file=out)

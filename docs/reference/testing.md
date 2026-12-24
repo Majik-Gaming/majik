@@ -93,7 +93,7 @@ Every local build goes through the wrapper: `tools/test-slot.sh -- dotnet build 
 - `--guards`, `tools/full-check.sh`, `tools/catalog.sh`, `tools/rules-map.sh`, `tools/lower-ratchets.sh`, `tools/pr-refresh.sh`, the Commander audit, acceptance and status-refresh scripts and `scripts/banned-api-baseline.py` take it by themselves. In GitHub Actions, and in the bash wrapper off Windows, a build runs directly.
 - A build asked for by a run that holds a test slot starts at once, in that slot. Otherwise a test holder waiting for a build and a build holder waiting for a test would wait for ever.
 - A killed or crashed build frees its slot, as a test run does. A build stops after 30 minutes unless `-Timeout` says otherwise.
-- **A build with nothing to do still waits for a slot**: the wrapper cannot tell without building. Build once after a change, then use `--no-build`.
+- **A build with nothing to do still waits for a slot**: the wrapper cannot tell without building. When three long builds run, a 6 second one waits until the first of them ends: a minute or two at the measured times, at most the 30 minute limit, and waiters are not served in order. Build once after a change, then use `--no-build`.
 - `dotnet run` and a `dotnet test` without `--no-build` build too, and take no build slot. Build first, then run with `--no-build`.
 
 The smallest build for each purpose (a project builds everything it references):

@@ -351,7 +351,7 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     const build = ['build', 'Majik.Console/Majik.Console.csproj', '-c', 'Release', '-m:2', '--nologo',
       '-nodeReuse:false', '-p:UseSharedCompilation=false'];
     if (process.platform === 'win32' && !env.GITHUB_ACTIONS)
-      must('The Release build', 'pwsh', ['-NoProfile', '-File', path.join(tree, 'tools', 'test-slot.ps1'), '--', 'dotnet', ...build], inTree);
+      must('The Release build', 'pwsh', ['-NoProfile', '-File', fileURLToPath(new URL('../test-slot.ps1', import.meta.url)), '--', 'dotnet', ...build], inTree);
     else must('The Release build', 'dotnet', build, inTree);
 
     const bin = path.join(tree, 'Majik.Console', 'bin', 'Release', 'net10.0');
