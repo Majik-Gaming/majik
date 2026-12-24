@@ -65,6 +65,9 @@ public static class TargetPolicy
             {
                 var score = Score(c, self, effect, threat);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
+                if (effect.Polarity == TargetPolarity.Beneficial && score < 0
+                    && OpponentThreat.LentToAnAttack(ctx, self, c) is { } lent)
+                    score = lent;
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)

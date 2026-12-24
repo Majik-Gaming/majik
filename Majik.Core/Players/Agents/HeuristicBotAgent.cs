@@ -804,7 +804,11 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         bool preferSelf, string label, BotIntent intent = BotIntent.None)
     {
         var self = ctx.Self;
-        return candidates.OrderByDescending(c => Score(c, self, opponent, preferSelf, label, intent));
+        return candidates.OrderByDescending(c =>
+        {
+            double score = Score(c, self, opponent, preferSelf, label, intent);
+            return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c) is { } lent ? lent : score;
+        });
     }
 
     private static int Score(object candidate, Player self, Player? opponent, bool preferSelf, string label, BotIntent intent = BotIntent.None)
