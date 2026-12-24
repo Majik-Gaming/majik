@@ -349,7 +349,12 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     {
         var repo = EmbeddedCardRepository.Shared;
         var playable = new List<CardEntity>();
-        foreach (var chunk in repo.Search(null, implementedOnly: false, limit: int.MaxValue).Chunk(2000))
+        // A filtered run (tools/card-guards.sh) asks about the listed cards only, so every list and floor below
+        // is read for those cards only.
+        var filter = CardFilter.Current;
+        bool ListedEntry(string entry) => !filter.IsActive
+            || filter.Names.Any(name => entry.StartsWith(name + ": ", StringComparison.Ordinal));
+        foreach (var chunk in filter.Of(repo.Search(null, implementedOnly: false, limit: int.MaxValue), row => row.Name).Chunk(2000))
         {
             var refused = CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
             playable.AddRange(chunk.Where(r => !refused.Contains(r.Name)));
@@ -435,7 +440,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         // A list only shrinks: an entry nothing needs is removed.
         var stale = WithoutAnAbility.Keys.Except(uncounted).Concat(ReadAnotherWay.Keys.Except(unread))
             .Concat(PartlyInCode.Keys.Except(unread.Select(LineOf))).ToList();
-        problems.AddRange(stale.Select(entry => $"{entry}: listed, and no longer needed"));
+        problems.AddRange(stale.Where(ListedEntry).Select(entry => $"{entry}: listed, and no longer needed"));
         var notByPart = ownGame.SelectMany(card => card.Value
                 .Where(line => handDefined.Contains(card.Key) || (builtInCode.TryGetValue(card.Key, out var inCode) && inCode.Contains(line)))
                 .Select(line => $"{card.Key}: line {line}"))
@@ -443,11 +448,15 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         problems.AddRange(notByPart.Except(HandBuiltLines.Value).Select(entry =>
             $"{entry}: built in code and proved only by the card's own game, which may not assert every part: "
             + "build the line from its text or a generated definition, or prove it by a family"));
-        problems.AddRange(HandBuiltLines.Value.Except(notByPart).Select(entry => $"{entry}: listed, and no longer needed"));
+        problems.AddRange(HandBuiltLines.Value.Except(notByPart).Where(ListedEntry)
+            .Select(entry => $"{entry}: listed, and no longer needed"));
         output.WriteLine($"lines built in code with only their own game: {notByPart.Count}");
         output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}");
-        playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
-        fromText.Count.Should().BeGreaterThan(1000);
+        if (!filter.IsActive)
+        {
+            playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
+            fromText.Count.Should().BeGreaterThan(1000);
+        }
         problems.AddRange(toPlay.Where(entry => !IsShownByShape(entry.Row, entry.Line))
             .Select(entry => $"{entry.Row.Name}: nothing shows that \"{entry.Line}\" is built (check its effect in IsShownByShape)"));
         foreach (var problem in problems) output.WriteLine("PROBLEM " + problem);

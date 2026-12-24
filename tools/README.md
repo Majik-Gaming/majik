@@ -64,8 +64,8 @@ Run the affected tests and add the corresponding rows before pushing.
 
 ## card-guards.sh
 
-A change that makes cards playable is mostly red in guards that check every card and run only in CI. This runs those
-classes over the changed cards only, before the push. `covering-tests.sh` prints it whenever a card file changed.
+A change that makes cards playable is mostly red in tests that no changed path selects. This runs the per-card
+guards and the family tests over the changed cards only, and the tests that name those cards, before the push. `covering-tests.sh` prints it whenever a card file changed.
 
 ```bash
 dotnet build Majik.sln        # once; the runs use --no-build
@@ -77,12 +77,14 @@ tools/card-guards.sh <base>   # or against another base
   of changed files under `CardData/Defined/` and `CardData/Factories/`, and the `name` of changed
   `CardData/Cards/*.json`. A face names its whole card; a factory or JSON card that is not in the pool is left out, and a
   factory that states no card name is reported, each with a note.
-- **Classes:** the rows whose path is `@cards` in the `covering-tests` tables. Their seconds are each class's share of
-  the measured time of a filtered run, and together stay within 180. Only the line families are not in it yet.
+- **Classes:** the rows whose path is `@cards` in the `covering-tests` tables (their seconds together stay within 180):
+  the per-card guards, the line families (`Families`, without the lanes that judge the readers) and a few source scans.
+  Also every test class of `Majik.Core.Tests` and `Majik.Core.Api.Tests` whose source names a changed card
+  (`"Name"`) or a changed factory or definition class, unless it is a guard (a guard judges the whole pool).
 - **How:** the script writes the cards to a temporary file, names it in `MAJIK_GUARD_CARDS`, and runs the classes of
   one test project at a time (through `test-slot.sh` on Windows; directly elsewhere, where there is no slot wrapper).
-  `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep` and
-  `ExceptionInventory` then look at those cards alone. A family none of them uses plays its first card.
+  `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep`,
+  `ExceptionInventory` and `FamilyLines.Cards()` then look at those cards alone. A family none of them uses plays its first card.
 - **It fails** when no card file changed or names a card, when a name is not in the pool, when a `@cards` class is gone
   or a filter matches no test, when the list did not reach the test host, and when either project fails.
 - **CI never sets the variable** and runs every card; the filter and the script refuse to run there, and the filter
@@ -90,9 +92,10 @@ tools/card-guards.sh <base>   # or against another base
   list the script did not mark (`<list>.card-guards`), so a variable set by hand narrows no run.
 
 A green card run does not certify a head: it does not see a change that breaks a card it does not touch. When the diff
-changes other files under `Majik.*`, the run prints `NOT COVERED` with their number.
+changes other files under `Majik.*`, the run prints `NOT COVERED` with their number and the covering selection as
+`tools/test-remote.sh` lines, to run on GitHub's runners after a commit and push.
 
-**A new per-card guard** takes its cards from one of the four points above and adds its `@cards` row.
+**A new per-card guard** takes its cards from one of the points above and adds its `@cards` row.
 
 ## The ability status page
 
