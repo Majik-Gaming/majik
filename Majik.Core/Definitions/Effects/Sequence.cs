@@ -31,6 +31,9 @@ public abstract partial record EffectDef
 
         public override bool DrawsAnnouncedX() => Steps.Any(step => step.DrawsAnnouncedX());
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Steps.Sum(step => step.CardsTakenFromLibrary(probe, player));
+
         internal override Affected.Each? Removes =>
             Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
 

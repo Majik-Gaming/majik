@@ -214,6 +214,9 @@ public abstract partial record EffectDef
 
     internal sealed record DrawAndFlip(int Threshold) : EffectDef
     {
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            ReferenceEquals(player, probe.Controller) ? 1 : 0;
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             await Fx.DrawCardsAsync(context.Controller, 1, context.Resolution).ConfigureAwait(false);

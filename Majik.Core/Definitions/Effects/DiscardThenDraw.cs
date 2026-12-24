@@ -19,6 +19,9 @@ public abstract partial record EffectDef
 
         public Draw Then { get; }
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
+
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

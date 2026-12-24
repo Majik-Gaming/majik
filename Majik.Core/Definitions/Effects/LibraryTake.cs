@@ -1,0 +1,27 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Game;
+using Majik.Core.Players;
+
+namespace Majik.Core.Definitions;
+
+/// <summary>A spell or ability that is not resolving, as far as it says how many cards leave a library by drawing or
+/// milling (CR 121.1, 701.17a): who controls it, its source, the announced X and the players its targets name.</summary>
+public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, GameContext? Game,
+    IReadOnlyList<Player> Targeted)
+{
+    // Every slot names the same players: an instruction here reads only players from a slot.
+    private const int Slots = 4;
+
+    internal EffectContext Context() => new(ResolutionContext.For(Controller, agent: null, Game,
+        [.. Enumerable.Range(0, Slots).Select(IReadOnlyList<object> (_) => [.. Targeted])],
+        chosenX: X, sourceCard: Source), Source);
+}
+
+public abstract partial record EffectDef
+{
+    /// <summary>How many cards resolving this would take from <paramref name="player"/>'s library by a draw or a mill it
+    /// must make (CR 121.2, 701.17a), read as <see cref="Resolve"/> reads its counts (CR 608.2h). An offer the player may
+    /// decline is 0 here: it is judged when it is asked. Replacements are not applied.</summary>
+    public virtual int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) => 0;
+}

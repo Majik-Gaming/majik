@@ -21,6 +21,10 @@ public abstract partial record EffectDef
         internal override bool ContainsModalChoice => First.ContainsModalChoice || Rider.ContainsModalChoice;
         public override RecipientChange? DescribeRecipientChange() => First.DescribeRecipientChange();
 
+        // The rider is the target's controller's, who is not known until a target is.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            First.CardsTakenFromLibrary(probe, player);
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             First.SourceIn(writer) is { } first && Rider.SourceIn(writer) is { } rider
                 ? $"new EffectDef.ThenForTargetController({DefinitionLiterals.Number(Slot)}, {first}, {rider})"

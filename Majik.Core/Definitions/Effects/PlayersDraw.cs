@@ -22,6 +22,14 @@ public abstract partial record EffectDef
 
         public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player)
+        {
+            var context = probe.Context();
+            if (!Who.Resolve(context).Contains(player)) return 0;
+            return Math.Max(0, Count.Evaluate(
+                (CountedByDrawer ? context.ForTargetlessPlayer(player) : context).WithChosenPlayer(player)));
+        }
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
                 ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")})" : null;

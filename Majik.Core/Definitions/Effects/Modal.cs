@@ -123,6 +123,10 @@ public abstract partial record EffectDef
 
         internal override bool ContainsModalChoice => true;
 
+        // Which mode is not chosen yet: the one that takes the most.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Modes.Max(mode => mode.Effect.CardsTakenFromLibrary(probe, player));
+
         internal override IEnumerable<LinkDef> Links => Modes.SelectMany(mode => mode.Effect.Links);
 
         internal override async ValueTask Resolve(EffectContext context)

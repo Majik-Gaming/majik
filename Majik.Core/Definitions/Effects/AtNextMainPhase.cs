@@ -17,6 +17,9 @@ public abstract partial record EffectDef
 
         internal override bool ContainsModalChoice => Effect.ContainsModalChoice;
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Effect.CardsTakenFromLibrary(probe, player);
+
         internal override ValueTask Resolve(EffectContext context)
         {
             var you = context.Controller;
@@ -46,6 +49,9 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            ReferenceEquals(player, probe.Controller) ? Math.Max(0, Count.Evaluate(probe.Context())) : 0;
+
         public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -61,6 +67,9 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             writer.Condition(Condition) is { } test && Then.SourceIn(writer) is { } draw
                 ? $"new EffectDef.ConditionalDraw({test}, {draw})" : null;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
 
         internal override ValueTask Resolve(EffectContext context) =>
             Condition.Holds(context) ? Then.Resolve(context) : ValueTask.CompletedTask;

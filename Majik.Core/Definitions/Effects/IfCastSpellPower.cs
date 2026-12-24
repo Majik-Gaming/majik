@@ -16,6 +16,9 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Then.SelfWords;
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Then.SourceIn(writer) is { } effect
                 ? writer.Using("Majik.Core.Targeting", $"new EffectDef.IfCastSpellPower(new ObjectFilter.PowerCompared("
