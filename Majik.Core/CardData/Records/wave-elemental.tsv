@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wave Elemental	hash	e030307ea48fcd6a	
+Wave Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Elemental 2/3
+Wave Elemental	1	family:simple-activation(tap-target;{U}%2C {T}%2C Sacrifice this creature: Tap up to three target creatures without flying.)	{U}, {T}, Sacrifice this creature: Tap up to three target creatures without flying.

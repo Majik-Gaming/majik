@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kapsho Kitefins	hash	ede0698a1780eeb6	
+Kapsho Kitefins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Fish 3/3
+Kapsho Kitefins	1	family:combat-keyword(flying)	Flying
+Kapsho Kitefins	2	family:triggered(watched-event;Whenever ~ or another creature you control enters^ tap target creature an opponent controls.)	Whenever this creature or another creature you control enters, tap target creature an opponent controls.

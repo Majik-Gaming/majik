@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chrome Prowler	hash	94781f246079c483	
+Chrome Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Phyrexian Cat 3/2
+Chrome Prowler	1	family:flash(this)	Flash
+Chrome Prowler	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls.)	When this creature enters, tap target creature an opponent controls.

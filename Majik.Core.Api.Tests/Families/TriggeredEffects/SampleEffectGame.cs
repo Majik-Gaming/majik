@@ -18,7 +18,7 @@ internal sealed class SampleEffectGame : TriggeredEffectGame
     internal override TriggeredWords? Read(string trigger, string effect) =>
         effect == Words ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this } : null;
 
-    internal override void Check(TestGame game, Player you, IReadOnlyCollection<Permanent> named, Snapshot was,
+    internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings)
     {
         var mine = game.Players.ToList().IndexOf(you);

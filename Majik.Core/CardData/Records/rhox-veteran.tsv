@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhox Veteran	hash	5c4e702d6e170251	
+Rhox Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Rhino Soldier 2/4
+Rhox Veteran	1	family:combat-keyword(battle cry)	Battle cry
+Rhox Veteran	2	family:triggered(watched-event;Whenever ~ attacks^ tap target creature an opponent controls.)	Whenever this creature attacks, tap target creature an opponent controls.

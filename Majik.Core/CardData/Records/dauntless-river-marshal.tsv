@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauntless River Marshal	hash	14d50b6f2a0a217b	
+Dauntless River Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Dauntless River Marshal	1	family:conditional-self-static(last;+1/+1;;you control an Island;)	This creature gets +1/+1 as long as you control an Island.
+Dauntless River Marshal	2	family:simple-activation(tap-target;{3}{U}: Tap target creature.)	{3}{U}: Tap target creature.

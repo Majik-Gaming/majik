@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirran Spy	hash	3b8f0666ff8a462c	
+Mirran Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drone 1/3
+Mirran Spy	1	family:combat-keyword(flying)	Flying
+Mirran Spy	2	family:triggered(watched-event;Whenever you cast an artifact spell^ you may untap target creature.)	Whenever you cast an artifact spell, you may untap target creature.

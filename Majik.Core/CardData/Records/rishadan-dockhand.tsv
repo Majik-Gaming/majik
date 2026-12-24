@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rishadan Dockhand	hash	bbc863e46dd942c5	
+Rishadan Dockhand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk 1/2
+Rishadan Dockhand	1	family:landwalk(islandwalk)	Islandwalk
+Rishadan Dockhand	2	family:simple-activation(tap-target;{1}%2C {T}: Tap target land.)	{1}, {T}: Tap target land.

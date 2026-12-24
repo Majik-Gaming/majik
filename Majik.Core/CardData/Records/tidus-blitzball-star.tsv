@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tidus, Blitzball Star	hash	ce0ff8212b6be77b	
+Tidus, Blitzball Star	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Legendary Creature — Human Warrior 2/1
+Tidus, Blitzball Star	1	family:triggered(watched-event;Whenever an artifact you control enters^ put a +1/+1 counter on ~.)	Whenever an artifact you control enters, put a +1/+1 counter on Tidus.
+Tidus, Blitzball Star	2	family:triggered(watched-event;Whenever ~ attacks^ tap target creature an opponent controls.)	Whenever Tidus attacks, tap target creature an opponent controls.

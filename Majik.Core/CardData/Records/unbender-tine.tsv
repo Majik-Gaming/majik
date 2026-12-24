@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unbender Tine	hash	1102cce80c7d6ebd	
+Unbender Tine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Artifact
+Unbender Tine	1	family:simple-activation(untap-target;{T}: Untap another target permanent.)	{T}: Untap another target permanent.

@@ -52,6 +52,9 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
     private static partial Regex Removing();
 
+    /// <summary>The words of a tap or an untap of targets.</summary>
+    internal TapWordsRead? Taps { get; init; }
+
     /// <summary>The group the line destroys or exiles.</summary>
     internal PrintedGroup? Removal { get; init; }
 
@@ -76,7 +79,11 @@ internal sealed partial record PrintedActivation(
     internal static PrintedActivation Of(string line)
     {
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
-        var (costs, effect) = (line[..colon].Split(", "), line[(colon + 2)..]);
+        // CR 207.2d: a flavor word before the costs says nothing.
+        var printedCosts = line[..colon];
+        var dash = printedCosts.IndexOf(" — ", StringComparison.Ordinal);
+        if (dash >= 0) printedCosts = printedCosts[(dash + 3)..];
+        var (costs, effect) = (printedCosts.Split(", "), line[(colon + 2)..]);
         var instruction = effect[..effect.IndexOf('.')];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match
@@ -89,7 +96,9 @@ internal sealed partial record PrintedActivation(
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null)
+        var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal) || instruction.StartsWith("Untap ", StringComparison.Ordinal)
+            ? TapWordsRead.Of(instruction) : null;
+        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -112,7 +121,7 @@ internal sealed partial record PrintedActivation(
                 ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
                     target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
                 : null,
-            effect.Contains("only during your turn", StringComparison.Ordinal)) { Removal = removal };
+            effect.Contains("only during your turn", StringComparison.Ordinal)) { Removal = removal, Taps = taps };
     }
 }
 
@@ -150,6 +159,7 @@ internal sealed class SimpleActivationGame
     private Permanent[] _tapped = [];
     private Permanent? _chosen;
     private Permanent? _decoy;
+    private Permanent[] _taps = [];
     private ZoneType? _sourceZone;
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
@@ -180,6 +190,8 @@ internal sealed class SimpleActivationGame
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
             _source.AttachTo((Permanent)_game.Place(_you, "Grizzly Bears"));
         if (_printed.Returns is { } returned) ArrangeTarget(returned);
+        if (_printed.Taps is { } words)
+            _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn) _game.SetTurn(_you);
         // A sorcery-speed activation is made on your own turn (CR 307.5, 602.5d).
         if (_printed.SorcerySpeed) _game.SetTurn(_you);
@@ -216,6 +228,9 @@ internal sealed class SimpleActivationGame
     }
 
     /// <summary>How many permanents the words take off the battlefield as the ability resolves.</summary>
+    /// <summary>The permanents chosen as the targets of a tap or untap.</summary>
+    internal Permanent[] Chosen => _printed.Taps is { } words ? [.. _taps.Take(words.Count)] : [];
+
     internal int Leaving => _victims.Count(victim => victim.Leaves) + (_sourceLeaves ? 1 : 0);
 
     // Each permanent the words take is in its owner's graveyard or exile; every other one stays (CR 400.3, 701.8a, 701.13a).
@@ -242,7 +257,7 @@ internal sealed class SimpleActivationGame
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
+                or EffectDef.Tap or EffectDef.Untap or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -273,11 +288,19 @@ internal sealed class SimpleActivationGame
 
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         var tapped = _game.Record<PermanentTappedEvent>();
+        if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
         _activated = await _game.ActivateAsync(_you, ability);
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
         _sourceZone = _source.Zone;
+        if (_taps.Length > 0 && _activated)
+        {
+            var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
+            offered.Should().Contain(_taps[^1], _line);
+            if (_printed.Taps!.Other) offered.Should().NotContain(_source, _line);
+        }
+
         if (_chosen is not null && _activated)
         {
             var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
@@ -324,6 +347,7 @@ internal sealed class SimpleActivationGame
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only a {T} cost taps anything, and only the source.
         _tapped.Should().Equal(_printed.TapsSource ? [_source] : []);
+        _printed.Taps?.Check(_taps, _printed.Taps.Count);
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
         else if (!_sourceLeaves) _source.IsTapped.Should().Be(_printed.TapsSource);
@@ -394,6 +418,7 @@ internal sealed class SimpleActivationGame
         // A source that has left is not the object the words name (CR 400.7), and its chosen target is returned anyway
         // (CR 113.7a).
         CheckReturned(ZoneType.Hand, sourceLeft);
+        _printed.Taps?.Check(_taps, _printed.Taps.Count);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
         foreach (var seat in _game.Players)

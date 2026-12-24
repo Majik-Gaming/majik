@@ -1,0 +1,7 @@
+card	line	proved by	text
+Samut, Voice of Dissent	hash	5d55c80bf77f21ef	
+Samut, Voice of Dissent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Legendary Creature — Human Warrior 3/4
+Samut, Voice of Dissent	1	family:flash(this)	Flash
+Samut, Voice of Dissent	2	family:combat-keyword(double strike;vigilance;haste)	Double strike, vigilance, haste
+Samut, Voice of Dissent	3	family:static-bonus(other-creatures-you-control haste)	Other creatures you control have haste.
+Samut, Voice of Dissent	4	family:simple-activation(untap-target;{W}%2C {T}: Untap another target creature.)	{W}, {T}: Untap another target creature.

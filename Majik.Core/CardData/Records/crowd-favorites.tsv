@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crowd Favorites	hash	2e8ca75e9de2bb78	
+Crowd Favorites	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Creature — Human Soldier 4/4
+Crowd Favorites	1	family:simple-activation(tap-target;{3}{W}: Tap target creature.)	{3}{W}: Tap target creature.
+Crowd Favorites	2	family:pump-until-end-of-turn(fixed-self-toughness;0;5;{3}{W})	{3}{W}: This creature gets +0/+5 until end of turn.

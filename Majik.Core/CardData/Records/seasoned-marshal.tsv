@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seasoned Marshal	hash	2179e728b7d6f7d3	
+Seasoned Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Soldier 2/2
+Seasoned Marshal	1	family:triggered(watched-event;Whenever ~ attacks^ you may tap target creature.)	Whenever this creature attacks, you may tap target creature.

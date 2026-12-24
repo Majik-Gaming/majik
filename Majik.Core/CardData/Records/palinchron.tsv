@@ -1,0 +1,6 @@
+card	line	proved by	text
+Palinchron	hash	25737be8f7600647	
+Palinchron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Illusion 4/5
+Palinchron	1	family:combat-keyword(flying)	Flying
+Palinchron	2	family:triggered(watched-event;When ~ enters^ untap up to seven lands.)	When this creature enters, untap up to seven lands.
+Palinchron	3	family:simple-activation(return-self;{2}{U}{U}: Return this creature to its owner's hand.)	{2}{U}{U}: Return this creature to its owner's hand.

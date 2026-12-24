@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Entanglers	hash	adaa70b305eb735f	
+Kor Entanglers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Kor Soldier Ally 3/4
+Kor Entanglers	1	family:triggered(watched-event;Rally — Whenever ~ or another Ally you control enters^ tap target creature an opponent controls.)	Rally — Whenever this creature or another Ally you control enters, tap target creature an opponent controls.

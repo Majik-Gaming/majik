@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relic Barrier	hash	ed4a2c0d89e6dd1f	
+Relic Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Relic Barrier	1	family:simple-activation(tap-target;{T}: Tap target artifact.)	{T}: Tap target artifact.

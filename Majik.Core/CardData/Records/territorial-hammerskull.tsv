@@ -1,0 +1,4 @@
+card	line	proved by	text
+Territorial Hammerskull	hash	d1918ba2e1d3d16f	
+Territorial Hammerskull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dinosaur 2/3
+Territorial Hammerskull	1	family:triggered(watched-event;Whenever ~ attacks^ tap target creature an opponent controls.)	Whenever this creature attacks, tap target creature an opponent controls.

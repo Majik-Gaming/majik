@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quake, Agent of S.H.I.E.L.D.	hash	d4a5ff4242870511	
+Quake, Agent of S.H.I.E.L.D.	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Inhuman Spy Hero 3/3
+Quake, Agent of S.H.I.E.L.D.	1	family:triggered(watched-event;Seismic Takedown — Whenever you cast a noncreature spell^ tap target creature or land.)	Seismic Takedown — Whenever you cast a noncreature spell, tap target creature or land.

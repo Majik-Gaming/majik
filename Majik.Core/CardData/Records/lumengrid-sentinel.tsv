@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lumengrid Sentinel	hash	e4e9e9dedf8f7e40	
+Lumengrid Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/2
+Lumengrid Sentinel	1	family:combat-keyword(flying)	Flying
+Lumengrid Sentinel	2	family:triggered(watched-event;Whenever an artifact you control enters^ you may tap target permanent.)	Whenever an artifact you control enters, you may tap target permanent.

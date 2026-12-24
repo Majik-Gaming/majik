@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voyaging Satyr	hash	37ffe31bb40f2603	
+Voyaging Satyr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Satyr Druid 1/2
+Voyaging Satyr	1	family:simple-activation(untap-target;{T}: Untap target land.)	{T}: Untap target land.
