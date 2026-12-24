@@ -45,6 +45,6 @@ public sealed record LoyaltyAbilityDef : FrameDef
             Change,
             [new ActivatedAbilityDef.BoundEffect(Effect, permanent, description)],
             Targets.Select(spec => TargetRequest.For(spec, Effect)).ToList(),
-            (Effect as EffectDef.DivideDamage)?.Division));
+            (Effect as EffectDef.DivideDamage)?.Division) { DefinedEffect = Effect });
     }
 }

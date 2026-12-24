@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
@@ -15,6 +16,11 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
         internal override bool HasChapterGame => true;
+
+        // The hand it discards is the one left once the spell has been cast (CR 601.2a).
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            ReferenceEquals(player, probe.Controller)
+                ? player.Zones.Hand.GetCards().Count(card => !ReferenceEquals(card, probe.Source)) : 0;
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.DiscardThenDrawThatMany()";
 

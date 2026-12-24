@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Keywords;
@@ -37,6 +38,9 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Then?.Links ?? [];
 
         internal override string? SelfWords => Then?.SelfWords;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then?.CardsTakenFromLibrary(probe, player) ?? 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
