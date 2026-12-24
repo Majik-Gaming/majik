@@ -24,6 +24,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dataBranch, dataFile, readFigures, strict } from './commander-data.mjs';
 import { format, priorityNames, targetGames, validate } from './commander-progress.mjs';
+import { retryRaced } from './fetch-retry.mjs';
 
 export { format };
 
@@ -196,7 +197,7 @@ export function runner(command, args, { cwd, log, input, env } = {}) {
   return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? String(run.error ?? '') };
 }
 
-export function refresh({ args, env = process.env, run = runner, now: fixedNow, repoRoot, say = console.log }) {
+export function refresh({ args, env = process.env, run = runner, now: fixedNow, repoRoot, say = console.log, pause }) {
   let now = fixedNow ?? Date.now();
   const stateDir = env.MAJIK_COMMANDER_STATE || path.join(os.homedir(), '.majik', 'commander-refresh');
   const log = path.join(stateDir, 'refresh.log');
@@ -248,7 +249,7 @@ export function refresh({ args, env = process.env, run = runner, now: fixedNow, 
       if (!options.noPr) fs.rmSync(wanted, { force: true });
       // What arrived during a recorded result's run is an ordinary refresh.
       const turn = first ? options : { ...options, force: false, acceptance: undefined };
-      measureAndPublish({ options: turn, fixtures, stateDir, log, run, now, repoRoot, report });
+      measureAndPublish({ options: turn, fixtures, stateDir, log, run, now, repoRoot, report, pause });
     } catch (error) {
       code = failed(error);
       if (!options.noPr) health(stateDir, now, { failed: true, create: options.afterMerge });
@@ -259,9 +260,9 @@ export function refresh({ args, env = process.env, run = runner, now: fixedNow, 
   }
 }
 
-function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoot, report }) {
-  const must = (what, command, args, { ok = [0], ...more } = {}) => {
-    const result = run(command, args, more);
+function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoot, report, pause }) {
+  const must = (what, command, args, { ok = [0], retry = attempt => attempt(), ...more } = {}) => {
+    const result = retry(() => run(command, args, more));
     if (!ok.includes(result.status)) {
       if (more.log !== log) fs.appendFileSync(log, `${what}: ${result.stderr}\n`);
       throw new Refusal(`${what} failed (exit ${result.status}). See refresh.log in the state folder.`);
@@ -269,6 +270,9 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     return result;
   };
   const git = (what, ...args) => must(what, 'git', ['-C', repoRoot, ...args]).stdout.trim();
+  // Other scripts fetch this clone too: a refused ref lock is tried again.
+  const fetch = (what, ...args) => must(what, 'git', ['-C', repoRoot, 'fetch', '--quiet', ...args],
+    { retry: attempt => retryRaced(attempt, pause) });
   const isAncestor = (a, b) => run('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', a, b]).status === 0;
   const stateFile = path.join(stateDir, 'state.json');
   const state = readState(stateFile);
@@ -283,7 +287,7 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
   // Figures already pushed whose page build could not be started.
   if (state.dispatch && !options.noPr) dispatch();
 
-  git('Fetching main', 'fetch', '--quiet', remote, '+refs/heads/main:refs/remotes/origin/main');
+  fetch('Fetching main', remote, '+refs/heads/main:refs/remotes/origin/main');
   const tip = git('Reading main', 'rev-parse', 'refs/remotes/origin/main');
   let revision = tip;
   const checkedIn = JSON.parse(git('Reading the checked-in figures', 'show', `${tip}:${progressPath}`));
@@ -292,7 +296,7 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     ['-C', repoRoot, 'ls-remote', '--exit-code', remote, `refs/heads/${dataBranch}`], { ok: [0, 2] }).status === 0;
   let dataTip;
   if (branch) {
-    git('Fetching the data branch', 'fetch', '--quiet', remote, `+refs/heads/${dataBranch}:${dataRef}`);
+    fetch('Fetching the data branch', remote, `+refs/heads/${dataBranch}:${dataRef}`);
     dataTip = git('Reading the data branch', 'rev-parse', dataRef);
   }
   const published = branch

@@ -118,6 +118,10 @@ FLAKY_TESTS=(
 MAX_ATTEMPTS=3  # a flaky run that failed this often is not run or enqueued again
 REFRESH_SLEEP=${REFRESH_SLEEP:-sleep}
 ENQUEUE_WAIT=${ENQUEUE_WAIT:-3}  # seconds before auto-merge is read back after setting it
+FETCH_WAITS=(1 2 3)  # seconds between the tries of a fetch that another fetch crossed
+# What git says when it could not take a ref's lock, or the ref moved under it.
+# tools/status-page/fetch-retry.mjs holds the same rule.
+FETCH_RACE="cannot lock ref '[^']+': (is at [0-9a-f]+ but expected|reference already exists|Unable to create '.*\.lock': File exists)"
 
 # The required checks of main, each with the workflow file that reports it.
 REQUIRED_CHECKS=(
@@ -899,12 +903,25 @@ push() { # push <worktree> <branch> [commit]   (never forced)
     git -C "$1" push "$URL" "${3:-HEAD}:refs/heads/$2" >>"$LOG" 2>&1
 }
 
+# fetch_retry <git fetch arguments> — git fetch in $ROOT, its output in $LOG. Other
+# scripts fetch this clone too: a refused ref lock, and only that, is tried again.
+fetch_retry() {
+    local said code try
+    for ((try = 0; ; try++)); do
+        code=0
+        said=$(git -C "$ROOT" fetch "$@" 2>&1) || code=$?
+        [[ -z $said ]] || printf '%s\n' "$said" >>"$LOG"
+        ((code != 0 && try < ${#FETCH_WAITS[@]})) && [[ $said =~ $FETCH_RACE ]] || return "$code"
+        $REFRESH_SLEEP "${FETCH_WAITS[try]}"
+    done
+}
+
 # fetch_tips <branch> [<expected head> [<main to merge>]] — sets the caller's main
 # and head, or MERGE_WHAT. With the head, a branch that is anywhere else is MERGE
 # stale. With the main, that commit is used (it must be on main) however far main
 # has moved since.
 fetch_tips() {
-    git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" >>"$LOG" 2>&1 ||
+    fetch_retry --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" ||
         { MERGE_WHAT="could not fetch main" TRANSPORT_FAILED=1; return 1; }
     main=$(git -C "$ROOT" rev-parse refs/remotes/origin/main)
     if [[ -n ${3:-} ]]; then
@@ -915,7 +932,7 @@ fetch_tips() {
             return 1
         fi
     fi
-    git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/$1:$FETCH_REF" >>"$LOG" 2>&1 ||
+    fetch_retry --no-tags "$URL" "+refs/heads/$1:$FETCH_REF" ||
         { MERGE_WHAT="could not fetch $1" TRANSPORT_FAILED=1; return 1; }
     head=$(git -C "$ROOT" rev-parse "$FETCH_REF")
     if [[ -n ${2:-} && $head != "$2" ]]; then
@@ -1131,7 +1148,7 @@ merge_main() {
 # Whether the branch head is itself a merge of main: a refresh already tried.
 head_merges_main() {
     local second
-    git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/$1:refs/pr-refresh/$$" >>"$LOG" 2>&1 || return 1
+    fetch_retry --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/$1:refs/pr-refresh/$$" || return 1
     second=$(git -C "$ROOT" rev-parse -q --verify "refs/pr-refresh/$$^2") || return 1
     git -C "$ROOT" merge-base --is-ancestor "$second" refs/remotes/origin/main
 }
@@ -1372,7 +1389,7 @@ publish_job() {
     if [[ -n $current && $current != "$R_main" ]]; then
         # Main moved while the candidate was waiting: it may go out only if it still merges.
         full_sha "$current" || { report SKIPPED "(the current main is a full commit id)"; return; }
-        git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" >>"$LOG" 2>&1 ||
+        fetch_retry --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" ||
             { TRANSPORT_FAILED=1; report SKIPPED "(could not fetch main to check the candidate against it)"; return; }
         git -C "$ROOT" cat-file -e "$current^{commit}" 2>/dev/null && git -C "$ROOT" merge-base --is-ancestor "$current" refs/remotes/origin/main ||
             { report SKIPPED "(main moved: $current is no commit of main)"; return; }

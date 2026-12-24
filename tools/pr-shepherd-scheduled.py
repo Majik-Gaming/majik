@@ -1,8 +1,13 @@
 """The scheduled workflows of main, for tools/pr-shepherd.sh (which makes the GitHub calls).
 
+With "-" for the workflow dir the repository is not checked out here (the client): its
+scheduled workflows are those that have a completed scheduled run in the listing, each
+newer red run is said, events name the repository before the workflow, and a read is due
+half an hour after the last one.
+
 plan <state> <now> <workflow dir>
     Prints the one read that is due, if any: "list schedule", "list workflow_dispatch" or
-    "logs <run id> <workflow>". At most one in DUE seconds.
+    "logs <run id> <workflow>". At most one in DUE (ELSEWHERE_DUE) seconds.
 apply <state> <new state> <workflow dir> <repo> <what> <answer file or -> [<workflow>]
     Takes the answer of that read ("-": it failed) and prints one event a line:
     "SCHEDULED-RED <workflow> <run url>[ (...)]" and "SCHEDULED-OK <workflow> <run url>".
@@ -22,6 +27,8 @@ import zipfile
 from pathlib import Path
 
 DUE = 900
+ELSEWHERE = '-'
+ELSEWHERE_DUE = 1800
 FAILED = ('failure', 'timed_out', 'startup_failure')
 
 # The gate's own words for an allow-list item it could not read (GateAllowListPolicy), and
@@ -74,8 +81,15 @@ def scheduled_workflows(folder):
     return found
 
 
-def every_run(folder):
-    """The workflows that ask for each red run to be said."""
+def watched(state, folder):
+    """The scheduled workflows: those of the folder, or those seen to have run elsewhere."""
+    return set(state['scheduled']) if folder == ELSEWHERE else scheduled_workflows(folder)
+
+
+def every_run(state, folder):
+    """The workflows of which each red run is said: all of them elsewhere, else those that ask."""
+    if folder == ELSEWHERE:
+        return set(state['scheduled'])
     return {path.name for path in Path(folder).glob('*.y*ml')
             if re.search(r'^# pr-shepherd: say every red run\s*$',
                          path.read_text(encoding='utf-8', errors='replace'), re.M)}
@@ -98,7 +112,7 @@ def is_red(state, workflow):
 def candidates(state, workflows, folder):
     """Red workflows that have not been said, or have a newer red run that is to be said: one
     said as unreadable, or of a workflow that asks for each."""
-    repeat = every_run(folder)
+    repeat = every_run(state, folder)
     found = []
     for workflow in sorted(workflows):
         if not is_red(state, workflow):
@@ -112,8 +126,9 @@ def candidates(state, workflows, folder):
 def plan(state_path, now, folder):
     state = read_state(state_path)
     now = int(now)
-    workflows = scheduled_workflows(folder)
-    if not workflows or 0 <= now - state['last_call'] < DUE:
+    workflows = watched(state, folder)
+    due = ELSEWHERE_DUE if folder == ELSEWHERE else DUE
+    if not (workflows or folder == ELSEWHERE) or 0 <= now - state['last_call'] < due:
         return
     waiting = candidates(state, workflows, folder)
     confirmed = [w for w in waiting if w in state['new'] and state['dispatch_at'] > state['new'][w]['at']]
@@ -170,9 +185,6 @@ def unreadable(answer):
 def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
     state = read_state(state_path)
     now = state['last_call']
-    workflows = scheduled_workflows(folder)
-    for table in ('new', 'reported'):
-        state[table] = {w: v for w, v in state[table].items() if w in workflows}
     listed = False
     if what in ('schedule', 'workflow_dispatch'):
         try:
@@ -198,19 +210,23 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
             kept = table.get(name)
             if kept is None or run['created'] >= kept['created']:
                 table[name] = run
-    elif what == 'logs' and workflow in candidates(state, workflows, folder):
+    workflows = watched(state, folder)
+    for table in ('new', 'reported'):
+        state[table] = {w: v for w, v in state[table].items() if w in workflows}
+    named = repo + ' ' if folder == ELSEWHERE else ''
+    if what == 'logs' and workflow in candidates(state, workflows, folder):
         run = state['scheduled'][workflow]
         only = None if answer == '-' else unreadable(answer)
         said = state['reported'].get(workflow)
         cause = 'unreadable' if only else 'failed'
         if not (only and said and said['cause'] == 'unreadable'):   # still unreadable: nothing new to say
             note = {True: ' (GitHub could not be read: re-run it, no item)', None: ' (log not read)', False: ''}[only]
-            print('SCHEDULED-RED %s %s%s' % (workflow, run['url'], note))
+            print('SCHEDULED-RED %s%s %s%s' % (named, workflow, run['url'], note))
         state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
     for name in sorted(state['reported']):
         run = latest(state, name)
         if run and run['conclusion'] == 'success':
-            print('SCHEDULED-OK %s %s' % (name, run['url']))
+            print('SCHEDULED-OK %s%s %s' % (named, name, run['url']))
             del state['reported'][name]
     waiting = candidates(state, workflows, folder)
     state['new'] = {w: state['new'][w] if w in state['new'] and state['new'][w]['id'] == state['scheduled'][w]['id']

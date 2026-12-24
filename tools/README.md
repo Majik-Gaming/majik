@@ -14,6 +14,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `full-check.sh` | Before a push: builds the projects you changed against `origin/main` with analyzers on, which a local build skips. | `tools/full-check.tests.sh` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/refresh-commander.mjs` | Measures the status page's Commander figures from the private deck fixtures after each merge and publishes a change to the `status-data` branch ([how it runs](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs`, `status-page/commander-push.test.mjs` (real git, a local remote) |
+| `status-page/fetch-retry.mjs` | Tries a `git fetch` again when its ref lock was refused or the ref moved (another fetch of the same clone); nothing else. `pr-refresh.sh` (`fetch_retry`) holds the same rule in shell. | `status-page/fetch-retry.test.mjs` (real git), `pr-refresh.tests.sh` |
 | `status-page/commander-data.mjs` | The strict check of the published figures, and the choice between the branch and the checked-in copy. | `status-page/commander-data.test.mjs`, `status-page/commander-publication.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
 
@@ -259,6 +260,8 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `QUOTA <n> GraphQL points left until <UTC time> ...` | Under 1,000 of the account's hourly points are left: find what is spending them. Once for each quota window |
 | `SCHEDULED-RED <workflow> <run url>[ (...)]` | The latest scheduled run of that workflow on `main` failed: [what to do](../docs/reference/ci-and-merging.md#red-scheduled-runs). Once, also across restarts; a workflow with the line `# pr-shepherd: say every red run` is said again for each newer red scheduled run |
 | `SCHEDULED-OK <workflow> <run url>` | A newer scheduled run, or one started by hand on `main`, passed. Nothing to do |
+| `SCHEDULED-RED <repository> <workflow> <run url>[ (...)]` | A scheduled run of a client workflow (`Majik-Gaming/majik.client`: `ui-scenarios.yml`, `whole-game-sweeps.yml`, `preview-sweep.yml`, and any other that has a scheduled run) failed. Each newer red run is said once |
+| `SCHEDULED-OK <repository> <workflow> <run url>` | That workflow passed again: a scheduled run, or one started by hand on its `main`. Nothing to do |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
@@ -270,6 +273,10 @@ started by hand, before a red is said and while one stands; and the log archive 
 therefore said up to 45 minutes after the run ends (15 more for each other workflow that went red with it). A short
 refusal pauses the loop like any other; a used-up REST quota only puts these reads off, because merges use GraphQL. The
 record is `scheduled.json` in the watcher's folder.
+
+The client's runs are read the same way, from the listing alone (there is no checkout of the client), with at most one REST
+call in 30 minutes, so a red is said up to 90 minutes after the run ends (later when several are red at once). The record is
+`scheduled-client.json`.
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
 conflict with `main` (above).
