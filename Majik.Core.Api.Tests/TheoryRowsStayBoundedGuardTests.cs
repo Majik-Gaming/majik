@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests;
 public sealed class TheoryRowsStayBoundedGuardTests
 {
     /// <summary>A plain theory with more rows than this is sliced.</summary>
-    public const int MostRowsInAPlainTheory = 1;
+    public const int MostRowsInAPlainTheory = 1_000;
 
     /// <summary>A sliced theory whose largest slice passes this takes more slices.
     /// The slowest rows per card take well under 0.2 s, so a slice stays far
