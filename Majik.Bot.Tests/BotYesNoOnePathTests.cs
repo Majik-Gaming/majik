@@ -62,7 +62,8 @@ public sealed class BotYesNoOnePathTests
     [InlineData(2, "Pay 2 life to draw a card?", BotIntent.Draw, false)]
     public async Task EveryRouteAndEveryBot_GiveTheSameAnswer(int life, string question, BotIntent intent, bool yes)
     {
-        var s = new BotTestScenario(selfLife: life);
+        // A library that can spare the cards asked about.
+        var s = new BotTestScenario(selfLife: life, deck: [.. Enumerable.Repeat("Island", 10)]);
 
         foreach (var bot in Bots(s))
         {

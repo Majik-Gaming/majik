@@ -1,0 +1,5 @@
+card	line	proved by	text
+Niblis of the Urn	hash	f7ea2305d6e7d836	
+Niblis of the Urn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Spirit 1/1
+Niblis of the Urn	1	family:combat-keyword(flying)	Flying
+Niblis of the Urn	2	family:triggered(watched-event;Whenever ~ attacks^ you may tap target creature.)	Whenever this creature attacks, you may tap target creature.

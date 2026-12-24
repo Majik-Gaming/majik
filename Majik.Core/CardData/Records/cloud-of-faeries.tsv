@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cloud of Faeries	hash	b8558a4f08c48cc0	
+Cloud of Faeries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie 1/1
+Cloud of Faeries	1	family:combat-keyword(flying)	Flying
+Cloud of Faeries	2	family:triggered(watched-event;When ~ enters^ untap up to two lands.)	When this creature enters, untap up to two lands.
+Cloud of Faeries	3	family:cycling({2})	Cycling {2}

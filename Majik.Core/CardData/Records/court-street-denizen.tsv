@@ -1,0 +1,4 @@
+card	line	proved by	text
+Court Street Denizen	hash	3bf3eeeec78f12bf	
+Court Street Denizen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Court Street Denizen	1	family:triggered(watched-event;Whenever another white creature you control enters^ tap target creature an opponent controls.)	Whenever another white creature you control enters, tap target creature an opponent controls.

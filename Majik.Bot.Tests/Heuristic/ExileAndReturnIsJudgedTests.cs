@@ -41,7 +41,8 @@ public sealed class ExileAndReturnIsJudgedTests
     [InlineData("Daydream", "Grizzly Bears", true)]
     public void ItIsCastOnlyForAGain(string name, string creature, bool cast)
     {
-        using var game = new TestGame();
+        // Blur draws a card: a library that can spare it.
+        using var game = new TestGame(alice: new(Deck: ["Island", "Island", "Island"]));
         Put(game, mine: true, creature);
         var spell = Hand(game, name);
         game.SetTurn(game.Alice);

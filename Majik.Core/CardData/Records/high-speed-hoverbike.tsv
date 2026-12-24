@@ -1,0 +1,7 @@
+card	line	proved by	text
+High-Speed Hoverbike	hash	77347b0955682635	
+High-Speed Hoverbike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Vehicle 2/2
+High-Speed Hoverbike	1	family:flash(this)	Flash
+High-Speed Hoverbike	2	family:combat-keyword(flying)	Flying
+High-Speed Hoverbike	3	family:triggered(watched-event;When ~ enters^ tap up to one target creature.)	When this Vehicle enters, tap up to one target creature.
+High-Speed Hoverbike	4	family:crew(1)	Crew 1

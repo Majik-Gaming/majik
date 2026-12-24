@@ -98,6 +98,22 @@ public sealed class GraveyardReturnTriggersAreJudgedTests
         game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Sharuum the Hegemon").Should().Be(1);
     }
 
+    // The other artifact stays; a second Sharuum would not.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ItReturnsAnotherArtifactBeforeASecondLegend(int seats)
+    {
+        using var game = Table(seats);
+        var second = Dead(game, "Sharuum the Hegemon");
+        var stone = Dead(game, "Mind Stone");
+
+        await game.EnterAsync(game.Alice, "Sharuum the Hegemon");
+        await game.ResolveAsync();
+
+        (stone.Zone, second.Zone).Should().Be((ZoneType.Battlefield, ZoneType.Graveyard));
+    }
+
     // CR 732.2: a sacrifice outlet and cards that bring each other back. A turn ends.
     [Theory]
     [InlineData(2, "Phyrexian Altar", "Myr Retriever", "Myr Retriever")]

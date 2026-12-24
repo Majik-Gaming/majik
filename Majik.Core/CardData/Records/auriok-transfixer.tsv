@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auriok Transfixer	hash	059fe65ea6b28141	
+Auriok Transfixer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Scout 1/1
+Auriok Transfixer	1	family:simple-activation(tap-target;{W}%2C {T}: Tap target artifact.)	{W}, {T}: Tap target artifact.

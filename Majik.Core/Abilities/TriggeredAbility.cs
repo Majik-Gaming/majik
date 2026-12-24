@@ -180,6 +180,21 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (<see cref="Simulation.SeatCanonicalForm"/>).</summary>
     internal void RenumberReplaySlot(int slot) => ReplayTriggerSlot = slot;
     public object Source { get; }
+
+    /// <summary>The instruction of a defined trigger; null for one built by hand.</summary>
+    public Definitions.EffectDef? DefinedEffect => (Program as Simulation.TriggerProgram.FrameProgram)?.Frame.Effect;
+
+    /// <summary><see cref="DefinedEffect"/> of a trigger that fires as its own source enters and is not a "may"
+    /// (CR 603.6a, 603.5): what casting the permanent commits its controller to.</summary>
+    public Definitions.EffectDef? MandatoryEntryEffect => Program is Simulation.TriggerProgram.FrameProgram
+    {
+        Frame:
+        {
+            Optional: false,
+            When: Definitions.TriggerDef.EntersSelf or Definitions.TriggerDef.EntersOrDiesSelf
+                or Definitions.TriggerDef.EntersOrAttacksSelf,
+        } frame,
+    } ? frame.Effect : null;
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
     public IReadOnlyList<IEffect> Effects => _effects.AsReadOnly();
     public bool IsResolving => _resolutionState.IsResolving;
@@ -1487,6 +1502,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns
             && ReturnGainsNothing(context, controller, program.Frame, returns))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
+            && ReturnsOnlySecondLegends(context, controller))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
@@ -1527,6 +1545,20 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 return false;
         }
         return true;
+    }
+
+    // CR 704.5j: one of the two goes to the graveyard at once, so a bot gains nothing; two that return an artifact as they
+    // enter would bring each other back for ever (CR 732.2).
+    private static bool ReturnsOnlySecondLegends(ResolutionContext context, Player controller)
+    {
+        var any = false;
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+        {
+            if (chosen is not Majik.Core.Cards.ICard card || !LegendRulePolicy.WouldBeASecond(card, controller)) return false;
+            any = true;
+        }
+        return any;
     }
 
     private static bool ChoosesOnlyOwn(ResolutionContext context, Player controller)

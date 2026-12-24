@@ -1,0 +1,4 @@
+card	line	proved by	text
+Corridor Monitor	hash	a50bb01f3ed62d14	
+Corridor Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Construct 1/4
+Corridor Monitor	1	family:triggered(watched-event;When ~ enters^ untap target artifact or creature you control.)	When this creature enters, untap target artifact or creature you control.

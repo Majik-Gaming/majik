@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rishadan Port	hash	4ef1e22e97b9698b	
+Rishadan Port	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Rishadan Port	1	family:tap-for-mana(C)	{T}: Add {C}.
+Rishadan Port	2	family:simple-activation(tap-target;{1}%2C {T}: Tap target land.)	{1}, {T}: Tap target land.

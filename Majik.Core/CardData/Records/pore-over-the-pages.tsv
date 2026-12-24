@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pore Over the Pages	hash	90f3093bc8973d3c	
+Pore Over the Pages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Pore Over the Pages	1	family:ordered-steps-spell(draw three cards; untap up to two lands; then discard a card)	Draw three cards, untap up to two lands, then discard a card.

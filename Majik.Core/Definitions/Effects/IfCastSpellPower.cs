@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Targeting;
 
@@ -15,6 +16,9 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent => Then.Intent;
 
         internal override string? SelfWords => Then.SelfWords;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Then.SourceIn(writer) is { } effect

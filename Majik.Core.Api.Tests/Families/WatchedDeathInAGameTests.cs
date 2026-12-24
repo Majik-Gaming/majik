@@ -87,6 +87,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
+            if (words.Own is TapEffectGame) game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
             DiesDrawProof.Kill(game, victim);
             game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);
             game.Leave(source, ZoneType.Exile);
@@ -172,7 +173,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
-            : CardDefinition.Creature("Fixture Source", "",
+            : CardDefinition.Creature("Fixture Source",
+                // And the colour: "another white creature" leaves a white source out.
+                words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
         var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burst of Energy	hash	b47033ec5c88e08f	
+Burst of Energy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Burst of Energy	1	family:spell-instruction(untap;untap target permanent)	Untap target permanent.

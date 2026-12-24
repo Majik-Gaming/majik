@@ -82,7 +82,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
 
     // The cards these firings chose, and no other, went where the words say. The cards are named, not counted: an Aura whose
     // creature died joins the graveyard while the ability resolves (CR 704.5m) and a token that died leaves it (CR 704.5d).
-    internal override void Check(TestGame game, Player you, IReadOnlyCollection<Permanent> named, Snapshot was,
+    internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings)
     {
         var (to, picks, tapped) = Asked.GetOrCreateValue(game).Value;

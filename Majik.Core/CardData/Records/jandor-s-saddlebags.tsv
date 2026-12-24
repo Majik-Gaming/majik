@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jandor's Saddlebags	hash	4d82b640942c7a11	
+Jandor's Saddlebags	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Jandor's Saddlebags	1	family:simple-activation(untap-target;{3}%2C {T}: Untap target creature.)	{3}, {T}: Untap target creature.

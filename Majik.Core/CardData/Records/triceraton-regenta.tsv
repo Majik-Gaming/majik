@@ -1,0 +1,5 @@
+card	line	proved by	text
+Triceraton Regenta	hash	ad497f3af88f46fe	
+Triceraton Regenta	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dinosaur Noble 2/3
+Triceraton Regenta	1	family:combat-keyword(vigilance)	Vigilance
+Triceraton Regenta	2	family:triggered(watched-event;Whenever ~ attacks^ untap up to one other target creature.)	Whenever this creature attacks, untap up to one other target creature.

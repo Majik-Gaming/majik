@@ -51,6 +51,10 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("combat-keyword")]
 public sealed class CombatKeywordLinesInAGameTests
 {
+    // Another line of the card may give the other creatures haste, fixtures that are no card of the pool do not.
+    private static bool SpreadsHaste(string name) => Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(name)
+        ?.OracleText?.Contains("Other creatures you control have haste.", StringComparison.Ordinal) == true;
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -428,13 +432,14 @@ public sealed class CombatKeywordLinesInAGameTests
                 return CrewActivation(g, mine[0]) is { } crew ? crew() : PriorityAction.Pass;
             });
             var combat = await Fight(g, you, []);
-            combat.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
+            if (!SpreadsHaste(subject.Name)) combat.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
             subject.Check(g, () =>
             {
                 mine.Should().HaveCount(2, "both came under your control this turn");
                 combat.Attacked(mine[0]).Should().BeTrue($"{name} has haste: it attacks the turn it arrived (CR 702.10b, 302.6)");
-                combat.Attacked(mine[1]).Should().BeFalse("Grizzly Bears arrived the same turn without haste (CR 302.6)");
-                combat.Refused.Should().ContainSingle().Which.Should()
+                combat.Attacked(mine[1]).Should().Be(SpreadsHaste(subject.Name), "only a haste the card gives lets the Bears attack (CR 302.6)");
+                if (SpreadsHaste(subject.Name)) combat.Refused.Should().BeEmpty();
+                else combat.Refused.Should().ContainSingle().Which.Should()
                     .Contain($"{you.Name} answered a decision").And.Contain("DeclareAttackers").And.Contain("Grizzly Bears can't attack");
             });
             return;
@@ -484,14 +489,15 @@ public sealed class CombatKeywordLinesInAGameTests
         }
         // Check the deliberate illegal attacker first, even when the reading under mutation also loses haste.
         var fought = await Fight(g, you, [bears, card]);
-        fought.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
+        if (!SpreadsHaste(subject.Name)) fought.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
         subject.Check(g, () =>
         {
             arrived.Should().Contain(m => ReferenceEquals(m.Card, card) && m.ToZone == ZoneType.Battlefield, $"{name} was cast this turn");
             bears.Zone.Should().Be(ZoneType.Battlefield, "Grizzly Bears was cast this turn");
             fought.Attacked(card).Should().BeTrue($"{name} has haste: it attacks the turn it arrived (CR 702.10b, 302.6)");
-            fought.Attacked(bears).Should().BeFalse("Grizzly Bears arrived the same turn without haste (CR 302.6)");
-            fought.Refused.Should().ContainSingle().Which.Should()
+            fought.Attacked(bears).Should().Be(SpreadsHaste(subject.Name), "only a haste the card gives lets the Bears attack (CR 302.6)");
+            if (SpreadsHaste(subject.Name)) fought.Refused.Should().BeEmpty();
+            else fought.Refused.Should().ContainSingle().Which.Should()
                 .Contain($"{you.Name} answered a decision").And.Contain("DeclareAttackers").And.Contain("Grizzly Bears can't attack");
         });
     }

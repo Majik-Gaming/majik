@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cat-Owl	hash	122fb6c7cc9f4e89	
+Cat-Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W/U} Creature — Cat Bird 3/3
+Cat-Owl	1	family:combat-keyword(flying)	Flying
+Cat-Owl	2	family:triggered(watched-event;Whenever ~ attacks^ untap target artifact or creature.)	Whenever this creature attacks, untap target artifact or creature.

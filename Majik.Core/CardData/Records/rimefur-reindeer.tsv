@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rimefur Reindeer	hash	aa0d4a2257bdc301	
+Rimefur Reindeer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elk 3/4
+Rimefur Reindeer	1	family:triggered(watched-event;Whenever an enchantment you control enters^ tap target creature an opponent controls.)	Whenever an enchantment you control enters, tap target creature an opponent controls.

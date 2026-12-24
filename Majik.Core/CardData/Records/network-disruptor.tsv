@@ -1,0 +1,5 @@
+card	line	proved by	text
+Network Disruptor	hash	ef07140316c0bc92	
+Network Disruptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Artifact Creature — Moonfolk Rogue 1/1
+Network Disruptor	1	family:combat-keyword(flying)	Flying
+Network Disruptor	2	family:triggered(watched-event;When ~ enters^ tap target permanent.)	When this creature enters, tap target permanent.

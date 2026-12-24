@@ -1,0 +1,4 @@
+card	line	proved by	text
+Minister of Impediments	hash	2c12b78e17df669f	
+Minister of Impediments	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/U} Creature — Human Advisor 1/1
+Minister of Impediments	1	family:simple-activation(tap-target;{T}: Tap target creature.)	{T}: Tap target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hyrax Tower Scout	hash	e0dae7702876e305	
+Hyrax Tower Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Scout 3/3
+Hyrax Tower Scout	1	family:triggered(watched-event;When ~ enters^ untap target creature.)	When this creature enters, untap target creature.

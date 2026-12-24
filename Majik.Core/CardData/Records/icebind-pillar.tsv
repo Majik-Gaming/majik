@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icebind Pillar	hash	7130b156d1052a94	
+Icebind Pillar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Snow Artifact
+Icebind Pillar	1	family:simple-activation(tap-target;{S}%2C {T}: Tap target artifact or creature.)	{S}, {T}: Tap target artifact or creature.

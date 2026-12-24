@@ -28,9 +28,22 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// <paramref name="source"/> is the source once it is there.</summary>
     internal virtual void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) { }
 
+    /// <summary>Puts what the words change into the state they change it from, before the ability resolves.</summary>
+    internal virtual void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named) { }
+
+    /// <summary>No seat's life or hand changed.</summary>
+    private protected static void SameSeats(Snapshot was, Snapshot now)
+    {
+        for (var seat = 0; seat < was.Seats.Count; seat++)
+        {
+            Xunit.Assert.Equal(was[seat].Hand.Count, now[seat].Hand.Count);
+            Xunit.Assert.Equal(was[seat].Life, now[seat].Life);
+        }
+    }
+
     /// <summary>Asserts what these firings changed: every seat of <paramref name="now"/> against <paramref name="was"/>,
     /// and the <paramref name="named"/> permanents. The games assert that every other permanent is as it was.</summary>
-    internal abstract void Check(TestGame game, Player you, IReadOnlyCollection<Permanent> named, Snapshot was,
+    internal abstract void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings);
 
     internal static TriggeredWords? Reading(string trigger, string effect, IEnumerable<TriggeredEffectGame>? among = null)
@@ -50,4 +63,8 @@ internal sealed partial record TriggeredWords
 
     /// <summary>The effect's words, where <see cref="Own"/> reads them again as it arranges.</summary>
     public string? OwnWords { get; init; }
+
+    /// <summary>Whether the own words untap, and how many lands they may untap.</summary>
+    public bool Untaps { get; init; }
+    public int Lands { get; init; }
 }

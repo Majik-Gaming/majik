@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ley Druid	hash	1e80d2092b8a42bb	
+Ley Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Druid 1/1
+Ley Druid	1	family:simple-activation(untap-target;{T}: Untap target land.)	{T}: Untap target land.

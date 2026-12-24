@@ -384,6 +384,8 @@ public class PriorityPolicy
     {
         if (card.IsVanillaShell)
             _vanillaTracker?.Notice(card, self, "castable-spell enumeration");
+        // A draw that wins now is taken before anything else.
+        if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
         if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self);
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.

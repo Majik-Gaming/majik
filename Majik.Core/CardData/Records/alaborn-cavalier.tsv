@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alaborn Cavalier	hash	7f6929c041c30ddc	
+Alaborn Cavalier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Knight 2/2
+Alaborn Cavalier	1	family:triggered(watched-event;Whenever ~ attacks^ you may tap target creature.)	Whenever this creature attacks, you may tap target creature.

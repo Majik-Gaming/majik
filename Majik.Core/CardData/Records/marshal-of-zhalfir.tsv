@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marshal of Zhalfir	hash	68a09e7fb80afdd7	
+Marshal of Zhalfir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Human Knight 2/2
+Marshal of Zhalfir	1	family:static-bonus(group-pt-other Knight +1/+1)	Other Knights you control get +1/+1.
+Marshal of Zhalfir	2	family:simple-activation(tap-target;{W}{U}%2C {T}: Tap another target creature.)	{W}{U}, {T}: Tap another target creature.

@@ -106,7 +106,10 @@ internal static class XCastRule
         var largest = ctx.SuggestedActivationX ?? Math.Max(0, available - costs.Sum(m => m.Cost.CheapestTotal))
             / Math.Max(1, costs.Sum(m => m.Cost.XSymbols));
 
-        if (ctx.SuggestedActivationX is { } suggested) return suggested;
+        // CR 704.5b — never an X that draws the bot out.
+        if (ability.Definition is ActivatedAbilityDef { Effect: var drawn } && drawn.DrawsAnnouncedX())
+            largest = Math.Max(0, Math.Min(largest, DrawRule.Spare(ctx, self)));
+        else if (ctx.SuggestedActivationX is { } suggested) return suggested;
 
         // Tameshi — aim X at the best reanimation target's mana value.
         if (string.Equals(source.Name, "Tameshi, Reality Architect", StringComparison.Ordinal))
@@ -158,7 +161,7 @@ internal static class XCastRule
         var largest = Largest();
         // CR 121.4, 704.5b — drawing more than the library holds loses the game.
         if (definition is { Effect: { } drawing } && drawing.DrawsAnnouncedX())
-            largest = Math.Min(largest, self.Zones.Library.GetCards().Count());
+            return DrawRule.ChooseDrawnX(ctx, self, card, definition, largest, Allowed);
         // CR 702.44a. Paying more colorless mana cannot add a sunburst counter.
         if (largest > 0 && card is Permanent permanent && Majik.Core.Combat.CombatAbilities.HasKeyword(permanent, "Sunburst")
             && Allowed(0))
