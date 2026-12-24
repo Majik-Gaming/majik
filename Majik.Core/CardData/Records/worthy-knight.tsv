@@ -1,0 +1,4 @@
+card	line	proved by	text
+Worthy Knight	hash	95fb4e16a97d4fe1	
+Worthy Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 2/2
+Worthy Knight	1	family:triggered(watched-event;Whenever you cast a Knight spell^ create a 1/1 white Human creature token.)	Whenever you cast a Knight spell, create a 1/1 white Human creature token.

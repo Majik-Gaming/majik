@@ -24,6 +24,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         ["destroy target artifact and you gain 2 life"] = (0, 2, 0),
         ["destroy up to one target creature. You gain 1 life"] = (0, 1, 0),
         ["draw a card, then destroy another target artifact"] = (1, 0, 0),
+        ["create a 1/1 red Elemental creature token and you gain 1 life"] = (0, 1, 0),
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];

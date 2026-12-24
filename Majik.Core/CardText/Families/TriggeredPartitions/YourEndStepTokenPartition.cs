@@ -12,11 +12,8 @@ internal sealed class YourEndStepTokenPartition : TriggeredLinePartition
     internal const string Name = "your-end-step-token";
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame is
-    {
-        When: TriggerDef.YourStep { Step: StepStateType.End },
-        Effect: EffectDef.CreateCreatureTokens,
-    };
+    // Only the shape its games play: any other end-step token is a row pair of the product.
+    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame);
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

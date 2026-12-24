@@ -1,0 +1,6 @@
+card	line	proved by	text
+Iron Man, Tony Stark	hash	87a62737747793aa	
+Iron Man, Tony Stark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Artifact Creature — Human Hero 3/3
+Iron Man, Tony Stark	1	family:combat-keyword(flying)	Flying
+Iron Man, Tony Stark	2	family:static-bonus(of attacking_creatures_you_control +1/+0)	Attacking creatures you control get +1/+0.
+Iron Man, Tony Stark	3	family:triggered(watched-event;Whenever you cast a red spell^ create a 2/1 colorless Robot Hero artifact creature token with flying.)	Whenever you cast a red spell, create a 2/1 colorless Robot Hero artifact creature token with flying.

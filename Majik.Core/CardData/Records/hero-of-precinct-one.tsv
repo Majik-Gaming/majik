@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hero of Precinct One	hash	8d23102a3538b42f	
+Hero of Precinct One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 2/2
+Hero of Precinct One	1	family:triggered(watched-event;Whenever you cast a multicolored spell^ create a 1/1 white Human creature token.)	Whenever you cast a multicolored spell, create a 1/1 white Human creature token.

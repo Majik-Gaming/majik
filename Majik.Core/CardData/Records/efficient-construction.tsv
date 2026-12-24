@@ -1,0 +1,4 @@
+card	line	proved by	text
+Efficient Construction	hash	46d2d7bf21469c0b	
+Efficient Construction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Efficient Construction	1	family:triggered(watched-event;Whenever you cast an artifact spell^ create a 1/1 colorless Thopter artifact creature token with flying.)	Whenever you cast an artifact spell, create a 1/1 colorless Thopter artifact creature token with flying.

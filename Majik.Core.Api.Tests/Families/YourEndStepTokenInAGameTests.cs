@@ -38,16 +38,16 @@ public sealed partial class YourEndStepTokenInAGameTests
         ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
 
     [Theory]
-    [InlineData("At the beginning of your end step, create a 1/1 green Saproling creature token.", true)]
-    [InlineData("At the beginning of your end step, create two 1/1 green Saproling creature tokens.", false)]
-    [InlineData("At the beginning of your end step, create a 1/1 white Bird creature token with flying.", false)]
-    [InlineData("At the beginning of your end step, create a 1/1 colorless Golem creature token.", false)]
-    public void OnlyOneColouredTokenWithNoAbilitiesIsRead(string line, bool read)
+    [InlineData("At the beginning of your end step, create a 1/1 green Saproling creature token.", EndStep)]
+    [InlineData("At the beginning of your end step, create two 1/1 green Saproling creature tokens.", WatchedEventPartition.Name)]
+    [InlineData("At the beginning of your end step, create a 1/1 white Bird creature token with flying.", WatchedEventPartition.Name)]
+    [InlineData("At the beginning of your end step, create a 1/1 colorless Golem creature token.", WatchedEventPartition.Name)]
+    public void OnlyOneColouredTokenWithNoAbilitiesStaysOfThisPartition(string line, string partition)
     {
         var card = new CardData.CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = line };
 
-        (FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).Read(card, line) is not null).Should().Be(read,
-            "the games prove no other token");
+        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).Read(card, line)!.Parameters
+            .Should().StartWith(partition + ";");
     }
 
     [Fact]
