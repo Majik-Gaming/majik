@@ -1,0 +1,4 @@
+card	line	proved by	text
+Joven	hash	0d92b36190585bf7	
+Joven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Human Rogue 3/3
+Joven	1	family:targeted-removal-activation(destroy;{R}{R}{R}%2C {T}: Destroy target noncreature artifact.)	{R}{R}{R}, {T}: Destroy target noncreature artifact.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viridian Zealot	hash	bbb33a7e4e9ac419	
+Viridian Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Elf Warrior 2/1
+Viridian Zealot	1	family:targeted-removal-activation(destroy;{1}{G}%2C Sacrifice this creature: Destroy target artifact or enchantment.)	{1}{G}, Sacrifice this creature: Destroy target artifact or enchantment.

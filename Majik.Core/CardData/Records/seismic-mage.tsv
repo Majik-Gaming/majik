@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seismic Mage	hash	fea78d96dd6999f7	
+Seismic Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Spellshaper 1/1
+Seismic Mage	1	family:targeted-removal-activation(destroy;{2}{R}%2C {T}%2C Discard a card: Destroy target land.)	{2}{R}, {T}, Discard a card: Destroy target land.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hunter of Eyeblights	hash	41f9d43f4c93a2b9	
+Hunter of Eyeblights	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Elf Assassin 3/3
+Hunter of Eyeblights	1	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you don't control)	When this creature enters, put a +1/+1 counter on target creature you don't control.
+Hunter of Eyeblights	2	family:targeted-removal-activation(destroy;{2}{B}%2C {T}: Destroy target creature with a counter on it.)	{2}{B}, {T}: Destroy target creature with a counter on it.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mine Bearer	hash	8bdd5b2693f214d8	
+Mine Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/1
+Mine Bearer	1	family:targeted-removal-activation(destroy;{T}%2C Sacrifice this creature: Destroy target attacking creature.)	{T}, Sacrifice this creature: Destroy target attacking creature.

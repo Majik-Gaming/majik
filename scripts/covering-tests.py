@@ -24,6 +24,7 @@ quotes around characters from [A-Za-z0-9_.~|].
 A green selection never certifies a head: CI runs the full suite.
 """
 import collections
+import glob
 import gzip
 import json
 import os
@@ -32,6 +33,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = "tools/covering-tests.tsv"
@@ -942,6 +944,101 @@ def uncovered_note(paths):
             "cards they affect that are not listed above are not run")
 
 
+# ---- is the build current ------------------------------------------------------------
+#
+# The card run tests with --no-build. Directory.Build.targets writes <project>.build-inputs
+# beside each assembly after every successful build: the assembly, then every file the
+# build read. A listed file newer than that list was changed since; a file that is gone,
+# or a new one a build would read, is a change too.
+
+BUILD_OUTPUT = "bin/Debug/*/{name}.build-inputs"
+# Items of a project file whose globs take in a new file without the project file changing.
+GLOB_ITEMS = ("EmbeddedResource", "AdditionalFiles", "None", "Content")
+
+
+def project_file(path):
+    """(referenced project files, globs of the files a build reads) of a project file."""
+    references, globs = [], []
+    for item in xml.etree.ElementTree.parse(path).getroot().iter():
+        tag = item.tag.rsplit("}", 1)[-1]
+        includes = [i.replace("\\", "/") for i in item.get("Include", "").split(";") if i]
+        if tag == "ProjectReference":
+            references.extend(path.parent / i for i in includes)
+        elif tag in GLOB_ITEMS:
+            copied = "CopyToOutputDirectory" in item.attrib or any(c.tag.endswith("CopyToOutputDirectory") for c in item)
+            if copied or tag in ("EmbeddedResource", "AdditionalFiles"):
+                globs.extend(i for i in includes if "*" in i and "$(" not in i)
+    return references, globs
+
+
+def sources(folder):
+    """The C# files the SDK compiles: all below the project but bin, obj and hidden folders."""
+    for current, folders, files in os.walk(folder):
+        top = current == str(folder)
+        folders[:] = [f for f in folders if not f.startswith(".") and not (top and f in ("bin", "obj"))]
+        for name in files:
+            if name.endswith(".cs"):
+                yield os.path.join(current, name)
+
+
+def stale_builds(root, projects):
+    """Why --no-build would run something other than the working tree: a list of reasons, empty when
+    the builds of these test projects and of all they reference are current."""
+    root = pathlib.Path(root).resolve()
+    inside = os.path.normcase(str(root)) + os.sep
+    reasons = {}  # as an ordered set
+
+    def shown(path):
+        return show(os.path.relpath(path, root).replace(os.sep, "/"))
+
+    pending = [root / name / f"{name}.csproj" for name in projects]
+    seen = set()
+    while pending:
+        csproj = pathlib.Path(os.path.normpath(pending.pop(0)))
+        if csproj in seen:
+            continue
+        seen.add(csproj)
+        references, globs = project_file(csproj)
+        pending.extend(references)
+        lists = list(csproj.parent.glob(BUILD_OUTPUT.format(name=csproj.stem)))
+        if not lists:
+            reasons[f"{csproj.stem} is not built"] = None
+            continue
+        listing = max(lists, key=lambda f: f.stat().st_mtime_ns)
+        built = listing.stat().st_mtime_ns
+        listed = set()
+        for number, line in enumerate(listing.read_text(encoding="utf-8-sig").splitlines()):
+            path = os.path.normpath(line.strip())
+            listed.add(os.path.normcase(path))
+            if not os.path.normcase(path).startswith(inside):
+                continue  # a package or the SDK: restore and build see to those
+            try:
+                changed = os.stat(path).st_mtime_ns > built
+            except OSError:
+                reasons[f"{'missing assembly' if number == 0 else 'deleted'}: {shown(path)}"] = None
+                continue
+            if changed:
+                reasons[f"changed: {shown(path)}"] = None
+        found = list(sources(csproj.parent))
+        for pattern in globs:
+            found.extend(glob.glob(os.path.join(glob.escape(str(csproj.parent)), pattern), recursive=True))
+        for path in found:
+            path = os.path.normpath(path)
+            if os.path.normcase(path) not in listed and os.path.isfile(path):
+                reasons[f"new: {shown(path)}"] = None
+    return list(reasons)
+
+
+def is_wsl(env, platform=sys.platform, release=None):
+    """Whether this is Linux under Windows (WSL), where the slot wrapper does not run but the machine
+    and its test limit are the same. Other Linux, as in CI, is not."""
+    if not platform.startswith("linux"):
+        return False
+    if release is None:
+        release = read_text(pathlib.Path("/proc/sys/kernel/osrelease")) if os.path.exists("/proc/sys/kernel/osrelease") else ""
+    return "microsoft" in (release or "").lower() or bool(env.get("WSL_DISTRO_NAME") or env.get("WSL_INTEROP"))
+
+
 def card_commands(project, targets):
     """The dotnet test arguments of one project's card run: more than one command when the filter
     would pass MAX_LINE characters."""
@@ -981,12 +1078,14 @@ def execute(root, command, env):
     return subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL).returncode
 
 
-def run_card_guards(root, base, out, err, env=None, runner=execute):
+def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None):
     """Run the @cards rows over the cards of the diff against base. Exit status."""
     env = dict(os.environ if env is None else env)
     try:
         if env.get("GITHUB_ACTIONS", "").lower() == "true":
             raise Problem("CI runs every card: the card run is a local check", 2)
+        if is_wsl(env) if wsl is None else wsl:
+            raise Problem(f"this is WSL, where there is no test slot wrapper: run {CARDS_COMMAND} from Git Bash", 2)
         rows, projects = load_table(root)
         paths, mb = changed_paths(root, base)
         if not card_files(paths):
@@ -1008,6 +1107,11 @@ def run_card_guards(root, base, out, err, env=None, runner=execute):
         errors = table_source_errors(card_rows, selected_index(root, selection)) + card_budget_errors(rows)
         if errors:
             raise Problem("\n".join(errors))
+        stale = stale_builds(root, sorted(selection))
+        if stale:
+            more = [f"... and {len(stale) - 10} more"] if len(stale) > 10 else []
+            raise Problem("the test builds are out of date and the runs use --no-build: build first "
+                          "(dotnet build Majik.sln)\n  " + "\n  ".join(stale[:10] + more))
 
         print(f"# {len(cards)} card(s) changed since {mb[:12]}:", file=out)
         for card in cards:

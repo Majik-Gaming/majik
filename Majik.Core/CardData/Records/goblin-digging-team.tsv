@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Digging Team	hash	1d1dce3b5abd76cf	
+Goblin Digging Team	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 1/1
+Goblin Digging Team	1	family:targeted-removal-activation(destroy;{T}%2C Sacrifice this creature: Destroy target Wall.)	{T}, Sacrifice this creature: Destroy target Wall.

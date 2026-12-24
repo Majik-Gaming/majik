@@ -19,9 +19,21 @@ internal static class ActivationCostRows
         new("sacrifice", static cost => cost is CostDef.Sacrifice { Count: 1, Group: null }),
     ];
 
-    internal static bool Accepts(CostDef cost)
+    /// <summary>The further costs of <see cref="TargetedRemovalActivationFamily"/>, whose games pay them. A family takes
+    /// them by naming this list: the others' games do not pay these costs yet, so they claim no line for them. Paying life
+    /// has no row: no line the family reads pays it.</summary>
+    internal static readonly IReadOnlyList<ActivationCostRow> Further =
+    [
+        // One card of the payer's choice; a card of a named kind has no row (CR 701.9a).
+        new("discard", static cost => cost is CostDef.Discard { Count: 1, Filter: null, Group: null }),
+        new("remove-counters", static cost => cost is CostDef.RemoveCounters),
+    ];
+
+    internal static bool Accepts(CostDef cost) => Accepts(All, cost);
+
+    internal static bool Accepts(IReadOnlyList<ActivationCostRow> rows, CostDef cost)
     {
-        foreach (var row in All)
+        foreach (var row in rows)
             if (row.Accepts(cost)) return true;
         return false;
     }

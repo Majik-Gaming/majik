@@ -1,0 +1,4 @@
+card	line	proved by	text
+Royal Assassin	hash	efe4e9cd7f2dc7cc	
+Royal Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Assassin 1/1
+Royal Assassin	1	family:targeted-removal-activation(destroy;{T}: Destroy target tapped creature.)	{T}: Destroy target tapped creature.

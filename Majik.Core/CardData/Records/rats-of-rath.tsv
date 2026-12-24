@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rats of Rath	hash	ea5ccac0be201586	
+Rats of Rath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat 2/1
+Rats of Rath	1	family:targeted-removal-activation(destroy;{B}: Destroy target artifact%2C creature%2C or land you control.)	{B}: Destroy target artifact, creature, or land you control.

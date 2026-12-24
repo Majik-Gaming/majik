@@ -47,6 +47,10 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     /// <summary>Whether another family that writes no ability claims this line of this card, so it is not read here.</summary>
     private protected virtual bool Leaves(CardEntity card, string line) => false;
 
+    /// <summary>Whether the family's games pay this cost. The rows of <see cref="ActivationCostRows"/> unless it says
+    /// otherwise.</summary>
+    private protected virtual bool AcceptsCost(CostDef cost) => ActivationCostRows.Accepts(cost);
+
     private protected virtual string Parameters(string partition, string line) => $"{partition};{line}";
 
     private protected virtual (string Partition, string Line)? Split(string parameters) =>
@@ -101,7 +105,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null, Timing.If: null }
             || frame.Costs.Count == 0) return false;
         foreach (var cost in frame.Costs)
-            if (!ActivationCostRows.Accepts(cost)) return false;
+            if (!AcceptsCost(cost)) return false;
         return Accepts(frame) && !Earlier.Any(writer => writer.TryPrintAbility(frame) is not null);
     }
 

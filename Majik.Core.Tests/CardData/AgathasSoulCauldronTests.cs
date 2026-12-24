@@ -6530,15 +6530,12 @@ public class AgathasSoulCauldronTests
     }
 
     [Fact]
-    public async Task Grant_RebindsBespokeFactoryCreature_CausticCaterpillar_SacrificesBearerDestroysTarget()
+    public async Task Grant_RebindsDefinedCreature_CausticCaterpillar_SacrificesBearerDestroysTarget()
     {
-        // agatha-bespoke-source-migration-tail — Caustic Caterpillar's
-        // "Sacrifice this creature: Destroy target artifact or enchantment."
-        // The "this creature" half now reads ResolutionContext.Source (the
-        // re-homed bearer under Agatha), and the AdditionalCost.Sacrifice cost
-        // re-homes via AdditionalCost.RebindSource. So Agatha's group-grant
-        // re-homes the REAL ability to the BEARER: the BEARER is sacrificed and
-        // the chosen artifact is destroyed, never the exiled Caterpillar.
+        // Caustic Caterpillar's "Sacrifice this creature: Destroy target artifact
+        // or enchantment." Agatha's group-grant re-homes the printed ability to
+        // the BEARER: the BEARER is sacrificed as the cost (CR 602.2b) and the
+        // chosen artifact is destroyed, never the exiled Caterpillar.
         var alice = _game.Alice;
         var bob = _game.Bob;
         var effects = _game.Services.Effects;
@@ -6551,7 +6548,7 @@ public class AgathasSoulCauldronTests
         realAbilities.Should().ContainSingle(
             "Caustic Caterpillar has exactly one non-mana activated ability — the sac-then-destroy");
         realAbilities.Should().OnlyContain(a => a.RebindSafe,
-            "the migrated Caterpillar ability reads ResolutionContext.Source and is RebindSafe");
+            "a defined ability re-homes to another source");
         _game.Place(alice, caterpillar, ZoneType.Graveyard);
 
         var bearer = SeatedBearer(alice, effects, zones);
@@ -6581,8 +6578,9 @@ public class AgathasSoulCauldronTests
         sac.TargetRequests.Should().ContainSingle(t =>
             t.Description.Contains("artifact") && t.Description.Contains("enchantment"));
 
-        sac.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { trinket } });
-        await sac.ResolveAsync(agent: null, game: null);
+        _game.AddMana(alice, "1G");
+        (await _game.ActivateAsync(alice, sac, trinket)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         bearer.Zone.Should().Be(ZoneType.Graveyard,
             "the re-homed sacrifice put the BEARER into its owner's graveyard, never the exiled Caterpillar");
@@ -6597,12 +6595,10 @@ public class AgathasSoulCauldronTests
     }
 
     [Fact]
-    public void BespokeCausticCaterpillar_SacrificesOwnSourceWhenNotRebound()
+    public async Task CausticCaterpillar_SacrificesOwnSourceWhenNotRebound()
     {
-        // Un-rebound posture: the legacy ResolutionContext (Source = the
-        // ability's own un-rebound source) sacrifices Caustic Caterpillar
-        // itself and destroys the chosen target — the legacy sync path
-        // (ab.Resolve()) is unchanged by the migration.
+        // Un-rebound posture: activating it sacrifices Caustic Caterpillar
+        // itself as the cost and destroys the chosen target.
         var alice = _game.Alice;
         var bob = _game.Bob;
 
@@ -6614,8 +6610,9 @@ public class AgathasSoulCauldronTests
 
         var sac = caterpillar.Abilities.OfType<ActivatedAbility>()
             .Single(a => a is not IManaAbility);
-        sac.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { trinket } });
-        sac.Resolve();
+        _game.AddMana(alice, "1G");
+        (await _game.ActivateAsync(alice, sac, trinket)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         caterpillar.Zone.Should().Be(ZoneType.Graveyard,
             "the un-rebound ability sacrifices its own source");

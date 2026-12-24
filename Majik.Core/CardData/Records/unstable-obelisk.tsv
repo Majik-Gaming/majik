@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unstable Obelisk	hash	304a36b6c47f8d49	
+Unstable Obelisk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Unstable Obelisk	1	family:tap-for-mana(C)	{T}: Add {C}.
+Unstable Obelisk	2	family:targeted-removal-activation(destroy;{7}%2C {T}%2C Sacrifice this artifact: Destroy target permanent.)	{7}, {T}, Sacrifice this artifact: Destroy target permanent.

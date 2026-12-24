@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barbarian Riftcutter	hash	8c31e650147467a5	
+Barbarian Riftcutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Barbarian 3/3
+Barbarian Riftcutter	1	family:targeted-removal-activation(destroy;{R}%2C Sacrifice this creature: Destroy target land.)	{R}, Sacrifice this creature: Destroy target land.
