@@ -1,0 +1,5 @@
+card	line	proved by	text
+Munitions Enthusiast	hash	a5e196e98e418cbf	
+Munitions Enthusiast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Klingon Warrior 3/2
+Munitions Enthusiast	1	family:combat-keyword(trample)	Trample
+Munitions Enthusiast	2	family:triggered(watched-event;When ~ dies^ it deals 1 damage to any target.)	When this creature dies, it deals 1 damage to any target.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Implement of Examination	hash	362c438fd7b42244	
+Implement of Examination	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Implement of Examination	1	family:sacrifice-source-fixed-draw({U};1;untapped;artifact)	{U}, Sacrifice this artifact: Draw a card.
+Implement of Examination	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this artifact is put into a graveyard from the battlefield, draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Red Dragon	hash	fdf99501586ec0b6	
+Red Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 4/4
+Red Dragon	1	family:combat-keyword(flying)	Flying
+Red Dragon	2	family:triggered(watched-event;Fire Breath — When ~ enters^ it deals 4 damage to each opponent.)	Fire Breath — When this creature enters, it deals 4 damage to each opponent.
