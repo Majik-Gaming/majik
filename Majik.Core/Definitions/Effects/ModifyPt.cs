@@ -50,6 +50,10 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
+        public override XGroup? DescribeXGroup() => Who is Affected.Each each
+            && Toughness is QuantityDef.Negated negated && negated.Inner == QuantityDef.AnnouncedX
+            ? new XGroup(each, XGroupTakes.Shrink) : null;
+
         public override RecipientChange? DescribeRecipientChange()
         {
             if (Power.Printed is not { } p || Toughness.Printed is not { } t
