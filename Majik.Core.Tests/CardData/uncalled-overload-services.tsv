@@ -640,8 +640,6 @@ Sandstorm Salvager	ReplacementBus	Factory:owner/name/args	-	-
 Sandstorm Salvager	TriggerManager	Factory:owner/name/args	-	-
 Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
 Sanguine Bond	TriggerManager	Factory:owner/name/args	-	-
-Sanguine Evangelist	TriggerManager	Factory:owner/name/args	-	-
-Sanguine Evangelist	ZoneService	Factory:owner/name/args	-	-
 Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
@@ -664,8 +662,6 @@ Septic Rats	ContinuousEffectsService	Factory:owner/name/args	-	-
 Septic Rats	TriggerManager	Factory:owner/name/args	-	-
 Servant of the Scale	ReplacementBus	Factory:owner/name/args	-	-
 Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
-Servo Schematic	TriggerManager	Factory:owner/name/args	-	-
-Servo Schematic	ZoneService	Factory:owner/name/args	-	-
 Setessan Champion	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
