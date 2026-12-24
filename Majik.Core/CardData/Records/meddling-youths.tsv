@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meddling Youths	hash	0d41bb9d47eb34fb	
+Meddling Youths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Creature — Human Detective 4/5
+Meddling Youths	1	family:combat-keyword(haste)	Haste
+Meddling Youths	2	family:triggered(watched-event;Whenever you attack with three or more creatures^ investigate.)	Whenever you attack with three or more creatures, investigate.

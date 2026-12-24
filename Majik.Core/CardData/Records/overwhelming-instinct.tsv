@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overwhelming Instinct	hash	002f0f9295d36e72	
+Overwhelming Instinct	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Overwhelming Instinct	1	family:triggered(watched-event;Whenever you attack with three or more creatures^ draw a card.)	Whenever you attack with three or more creatures, draw a card.

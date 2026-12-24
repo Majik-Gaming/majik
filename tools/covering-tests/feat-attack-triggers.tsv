@@ -1,0 +1,5 @@
+# Project 350947785 slice 1: triggers on attacks by you
+Majik.Core/Definitions/Frames/TriggerDef.PlayerAttacks.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.YouAttackInAGameTests	-	Project 350947785 slice 1
+Majik.Core/CardText/Families/Triggers/PlayerAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.YouAttackInAGameTests	-	Project 350947785 slice 1
+Majik.Core/CardText/Families/TriggeredRows/YouAttackRow.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.YouAttackInAGameTests	-	Project 350947785 slice 1
+Majik.Core.Api.Tests/Families/TriggeredLineGames.Attacks.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 350947785 slice 1

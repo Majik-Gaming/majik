@@ -83,6 +83,10 @@ public sealed class EngineSimulator : ISearchSimulator
         _deck = deck;
     }
 
+    /// <summary>The searched seat's policies for the prompts that are not searched;
+    /// null is the heuristic of a default config.</summary>
+    internal IBotStrategy? SeatStrategy { get; init; }
+
     // ── ISearchSimulator ─────────────────────────────────────────────────────
 
     /// <inheritdoc/>
@@ -567,7 +571,8 @@ public sealed class EngineSimulator : ISearchSimulator
                 seat: clonedPlayer,
                 script: path,
                 rolloutStrategy: rolloutStrategy,
-                root: root);
+                root: root,
+                seatStrategy: SeatStrategy);
             captureRef = agent;
             return agent;
         }

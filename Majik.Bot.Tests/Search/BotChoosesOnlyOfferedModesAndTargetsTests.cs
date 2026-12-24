@@ -140,15 +140,19 @@ public sealed class BotChoosesOnlyOfferedModesAndTargetsTests
     }
 
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 0)]
-    public async Task ModalSpell_TheBotNeverPicksAModeTheEngineMarksUnavailable(int unavailable, int expected)
+    [InlineData(0, 1, false)]
+    [InlineData(1, 0, false)]
+    [InlineData(0, 1, true)]
+    [InlineData(1, 0, true)]
+    public async Task ModalSpell_TheBotNeverPicksAModeTheEngineMarksUnavailable(int unavailable, int expected, bool inItsSearch)
     {
         // "Destroy target creature" scores highest; when it has no legal target
         // the engine marks it unavailable and the bot takes the other mode.
         var game = new TestGame();
         var alice = game.Alice;
-        var bot = new BotPlayerAgent(alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+        IPlayerAgent bot = inItsSearch
+            ? new Majik.Bot.Search.SearchAgent(alice)
+            : new BotPlayerAgent(alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
         var modes = unavailable == 0
             ? new[] { "Destroy target creature.", "Draw a card." }
             : new[] { "Draw a card.", "Destroy target creature." };
