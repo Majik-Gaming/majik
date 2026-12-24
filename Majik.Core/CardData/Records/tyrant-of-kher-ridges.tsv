@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tyrant of Kher Ridges	hash	0789eed9859200b3	
+Tyrant of Kher Ridges	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 4/5
+Tyrant of Kher Ridges	1	family:combat-keyword(flying)	Flying
+Tyrant of Kher Ridges	2	family:triggered(watched-event;When ~ enters^ it deals 4 damage to any target.)	When this creature enters, it deals 4 damage to any target.
+Tyrant of Kher Ridges	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

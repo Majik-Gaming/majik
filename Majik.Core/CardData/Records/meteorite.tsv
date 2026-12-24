@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meteorite	hash	b4025acc70b28837	
+Meteorite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Meteorite	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to any target.)	When this artifact enters, it deals 2 damage to any target.
+Meteorite	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

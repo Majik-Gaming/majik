@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kyren Sniper	hash	2e60a4c4b6280b41	
+Kyren Sniper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin 1/1
+Kyren Sniper	1	family:triggered(watched-event;At the beginning of your upkeep^ you may have ~ deal 1 damage to target player or planeswalker.)	At the beginning of your upkeep, you may have this creature deal 1 damage to target player or planeswalker.

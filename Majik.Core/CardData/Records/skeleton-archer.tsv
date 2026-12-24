@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skeleton Archer	hash	53044bcac4527a3b	
+Skeleton Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Skeleton Archer 3/3
+Skeleton Archer	1	family:triggered(watched-event;When ~ enters^ it deals 1 damage to any target.)	When this creature enters, it deals 1 damage to any target.

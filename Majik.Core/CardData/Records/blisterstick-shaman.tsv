@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blisterstick Shaman	hash	73af33f729500607	
+Blisterstick Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Shaman 2/1
+Blisterstick Shaman	1	family:triggered(watched-event;When ~ enters^ it deals 1 damage to any target.)	When this creature enters, it deals 1 damage to any target.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lys Alana Bowmaster	hash	9758d1d73f117fbb	
+Lys Alana Bowmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Archer 2/2
+Lys Alana Bowmaster	1	family:combat-keyword(reach)	Reach
+Lys Alana Bowmaster	2	family:triggered(watched-event;Whenever you cast an Elf spell^ you may have ~ deal 2 damage to target creature with flying.)	Whenever you cast an Elf spell, you may have this creature deal 2 damage to target creature with flying.
