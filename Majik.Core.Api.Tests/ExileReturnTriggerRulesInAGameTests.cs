@@ -191,6 +191,112 @@ public sealed class ExileReturnTriggerRulesInAGameTests
         bear.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    // CR 603.3b: at each end step only that player's own Closet and Circle trigger, and one player's two are both theirs.
+    [Fact]
+    public async Task FourSeats_EachEndStepIsItsOwnPlayers()
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 8).ToArray());
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        var bears = new Dictionary<Player, Permanent>();
+        var stones = new Dictionary<Player, Permanent>();
+        foreach (var player in game.Players)
+        {
+            Put(game, player, "Conjurer's Closet");
+            Put(game, player, "Teleportation Circle");
+            bears[player] = Put(game, player, "Grizzly Bears");
+            stones[player] = Put(game, player, "Mind Stone");
+        }
+
+        foreach (var active in game.Players)
+        {
+            var before = game.Players.ToDictionary(player => player, player => (bears[player].Ref, stones[player].Ref));
+            // In the order they entered: the Closet, then the Circle.
+            game.Script(active).QueueTargets([bears[active]]);
+            game.Script(active).QueueTargets([stones[active]]);
+            game.Script(active).QueueYesNo(true);
+            game.SetTurn(active, turn: game.Players.ToList().IndexOf(active) + 1);
+
+            await ToTheEndStep(game);
+
+            foreach (var player in game.Players)
+            {
+                (bears[player].Ref != before[player].Item1).Should().Be(player == active);
+                (stones[player].Ref != before[player].Item2).Should().Be(player == active);
+            }
+        }
+    }
+
+    // CR 603.7a: a Flickerwisp that comes back during an end step exiles until the next one.
+    [Fact]
+    public async Task AFlickerwispReturnedInTheEndStep_ExilesUntilTheNextOne()
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 8).ToArray());
+        using var game = new TestGame(seat, seat);
+        var alice = game.Alice;
+        Put(game, alice, "Conjurer's Closet");
+        var wisp = Put(game, alice, "Flickerwisp");
+        var theirs = Put(game, game.Bob, "Hill Giant");
+        game.Script(alice).QueueTargets([wisp]);
+        game.Script(alice).QueueYesNo(true);
+        game.Script(alice).QueueTargets([theirs]);
+        game.SetTurn(alice);
+
+        await ToTheEndStep(game);
+        theirs.Zone.Should().Be(ZoneType.Exile);
+
+        await game.RunTurnAsync(game.Bob);
+        theirs.Zone.Should().Be(ZoneType.Battlefield);
+        theirs.Controller.Should().BeSameAs(game.Bob);
+    }
+
+    // Soulherder is still a factory: its return is the shared one, a new object and never a token.
+    [Theory]
+    [InlineData("card")]
+    [InlineData("token")]
+    [InlineData("stolen")]
+    public async Task Soulherder(string what)
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var herder = Put(game, alice, "Soulherder");
+        Permanent target;
+        if (what == "token")
+        {
+            game.AddMana(alice, "1W");
+            (await game.CastAsync(alice, game.Place(alice, "Raise the Alarm", ZoneType.Hand))).Should().BeTrue();
+            await game.ResolveAsync();
+            target = alice.Zones.Battlefield.CardsView.OfType<Permanent>().First(card => card.IsToken);
+        }
+        else target = what == "stolen" ? Families.ScenarioKit.Steal(game, game.Bob, alice, "Hill Giant") : Put(game, alice, "Hill Giant");
+        target.Tap();
+        using (game.Game.EnterScope())
+        {
+            CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
+            ((Creature)target).MarkDamage(1);
+        }
+        var before = target.Ref;
+        game.Script(alice).QueueTargets([target]);
+        game.Script(alice).QueueYesNo(true);
+        game.SetTurn(alice);
+
+        await ToTheEndStep(game);
+
+        herder.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1, "a creature was exiled from the battlefield");
+        if (what == "token")
+        {
+            target.Zone.Should().NotBe(ZoneType.Battlefield);
+            return;
+        }
+        target.Zone.Should().Be(ZoneType.Battlefield);
+        target.Ref.Should().NotBe(before);
+        target.IsTapped.Should().BeFalse();
+        target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        ((Creature)target).MarkedDamage.Should().Be(0);
+        target.HasSummoningSickness.Should().BeTrue();
+        target.Controller.Should().BeSameAs(what == "stolen" ? game.Bob : alice);
+        (what == "stolen" ? game.Bob : alice).Zones.Battlefield.CardsView.Should().Contain(target);
+    }
+
     // The bot takes a "may" return that gains something and declines nothing it chose a target for.
     [Fact]
     public async Task TheBotReturnsItsOwnCreatureForTheEntryAbility()

@@ -1483,6 +1483,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns
+            && ReturnGainsNothing(context, controller, program.Frame, returns))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
@@ -1495,6 +1498,29 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return offered with { Intent = BotIntent.BenefitsOpponent };
         return offered;
     }
+
+    // Exiling and returning the controller's own permanent only costs them when it is a token (CR 111.7), goes to
+    // another player (CR 110.2a) or loses its +1/+1 counters with nothing to save it from; and one entry ability of
+    // this kind that answers another could go on for ever (CR 732.2).
+    private static bool ReturnGainsNothing(ResolutionContext context, Player controller,
+        Definitions.TriggeredAbilityDef frame, Definitions.EffectDef.ExileThenReturn returns)
+    {
+        if (!ChoosesOnlyOwn(context, controller)) return false;
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+        {
+            var permanent = (Permanent)chosen;
+            if (returns.ComesBackUnder(permanent, controller)
+                && (permanent.Counters.Count(Counters.CounterType.PlusOnePlusOne) == 0 || controller.Game?.Services.Stack is { IsEmpty: false })
+                && !(ReturnsAsItEnters(frame) && permanent.EffectiveAbilities.Any(static ability => ability is TriggeredAbility
+                    { Program: Simulation.TriggerProgram.FrameProgram { Frame: var other } } && ReturnsAsItEnters(other))))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool ReturnsAsItEnters(Definitions.TriggeredAbilityDef frame) => frame is
+        { When: Definitions.TriggerDef.EntersSelf, Effect: Definitions.EffectDef.ExileThenReturn { When: Definitions.ReturnTime.Now } };
 
     private static bool ChoosesOnlyOwn(ResolutionContext context, Player controller)
     {

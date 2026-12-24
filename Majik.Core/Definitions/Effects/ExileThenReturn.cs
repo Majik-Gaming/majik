@@ -63,6 +63,11 @@ public abstract partial record EffectDef
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is Affected.Target && targets is [var target] ? $"exile {target.Description} and return it" : null;
 
+        /// <summary>Whether <paramref name="permanent"/> comes back under the control of <paramref name="you"/>, who
+        /// controls this: a token never does (CR 111.7).</summary>
+        public bool ComesBackUnder(Permanent permanent, Players.Player you) =>
+            !permanent.IsToken && (Under == ReturnedUnder.You || ReferenceEquals(permanent.Owner, you));
+
         // It gets its controller a new object: a help to the permanent named (CR 400.7).
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: false);
 

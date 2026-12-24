@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -66,16 +67,21 @@ internal static class EmptySpellRule
     }
 
     /// <summary>Whether exiling <paramref name="candidate"/> and returning it gains <paramref name="self"/> something:
-    /// it is theirs, and it is under threat or has an ability for entering to use again (CR 400.7, 603.6a).</summary>
-    internal static bool WorthExiling(GameContext ctx, Player self, object candidate) =>
+    /// it is theirs and will be again, and it is under threat or has an ability for entering to use again (CR 400.7,
+    /// 603.6a) with no +1/+1 counter to lose.</summary>
+    internal static bool WorthExiling(GameContext ctx, Player self, object candidate, EffectDef.ExileThenReturn returns) =>
         IsOwnedOrControlledBy(candidate, self)
-        && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate) || HasAnEntersAbility(candidate));
+        && candidate is Permanent permanent && returns.ComesBackUnder(permanent, self)
+        && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate)
+            || (HasAnEntersAbility(candidate) && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
 
     private static bool IsOwnedOrControlledBy(object candidate, Player self) =>
         candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, self);
 
-    // A trigger's condition is a predicate, so the printed line is what says a permanent has one.
-    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
+    // A trigger's condition is a predicate, so the printed line is what says a permanent has one. One that itself exiles
+    // and returns gains nothing of its own: two of them would answer each other for ever (CR 732.2).
+    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b(?<does>[^\n]*)", RegexOptions.CultureInvariant);
+    private static readonly Regex ExilesAndReturns = new(@"\bexile\b.*\breturn (?:it|that card)\b", RegexOptions.CultureInvariant);
 
     private static bool HasAnEntersAbility(object candidate)
     {
@@ -83,6 +89,7 @@ internal static class EmptySpellRule
         var name = permanent.Name;
         foreach (Match line in EntersLine.Matches(SharedCardData.Repo.GetByName(name)?.OracleText ?? ""))
         {
+            if (ExilesAndReturns.IsMatch(line.Groups["does"].Value)) continue;
             var who = line.Groups["who"].Value;
             if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
         }
@@ -194,14 +201,14 @@ internal static class EmptySpellRule
                     return true;
                 // Exiled and returned: worth it to save one, or to use its entry again. A card drawn beside it is
                 // worth the cast on its own.
-                case EffectDef.CastNeed.ThreatenedOwnOrEnters when slot is { } asked:
+                case EffectDef.CastNeed.ThreatenedOwnOrEnters when slot is { } asked && effect is EffectDef.ExileThenReturn returns:
                 {
                     if (!alone) return false;
                     var any = false;
                     foreach (var candidate in Admitted(asked))
                     {
                         any = true;
-                        if (WorthExiling(Ctx, Self, candidate)) return false;
+                        if (WorthExiling(Ctx, Self, candidate, returns)) return false;
                     }
                     return any;
                 }

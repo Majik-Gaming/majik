@@ -198,9 +198,8 @@ public static class SoulherderFactory
     /// the battlefield under its owner's control. Routes through
     /// <see cref="ZoneService"/> when supplied so
     /// <see cref="CardMovedEvent"/> fires for both halves (Soulherder's
-    /// own exile trigger feeds back through the same bus). v1 reuses
-    /// the same <see cref="Card"/> instance — no "new object" semantics
-    /// per CR 400.7.
+    /// own exile trigger feeds back through the same bus); each
+    /// move makes it a new object (CR 400.7).
     /// </summary>
     private static async ValueTask FlickerToOwnerAsync(Creature target, ZoneService? zones, ResolutionContext rc)
     {
