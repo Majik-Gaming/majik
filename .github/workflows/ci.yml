@@ -284,7 +284,7 @@ jobs:
   core-tests:
     name: core-tests (${{ matrix.shard }})
     needs: plan
-    if: needs.plan.outputs.suite == 'skipped-by-mistake'
+    if: needs.plan.outputs.suite == 'run'
     outputs:
       definitions: ${{ steps.passed.outputs.definitions }}
       card-data: ${{ steps.passed.outputs.card-data }}
