@@ -181,48 +181,25 @@ public static class AbundantHarvestFactory
         ArgumentNullException.ThrowIfNull(caster);
 
         var library = caster.Zones.Library;
-        var revealed = new List<ICard>();
-        ICard? matched = null;
+        var (showing, revealed, hits) = RevealAndChoose.RevealUntil(caster,
+            mode == ChooseLand
+                ? static card => CurrentTypes.HasType(card, CardType.Land)
+                : static card => !CurrentTypes.HasType(card, CardType.Land), CardName);
+        using var shown = showing;
+        var matched = hits.FirstOrDefault();
 
-        while (true)
-        {
-            var top = library.GetCards().FirstOrDefault();
-            if (top == null) break; // CR 701.15a — empty library halts the reveal cleanly.
-
-            if (!library.RemoveCard(top)) break;
-            revealed.Add(top);
-
-            // CR 305.1 — a land card is the "land" kind; everything else is
-            // "nonland". The reveal terminates on the first card matching the
-            // chosen kind.
-            var isLand = top.HasType(CardType.Land);
-            var matchesChosenKind = mode == ChooseLand ? isLand : !isLand;
-            if (matchesChosenKind)
-            {
-                matched = top;
-                break;
-            }
-        }
-
-        // Move the matched card (if any) to hand.
-        if (matched != null)
+        // A card another move has already claimed cannot be taken.
+        if (matched != null && library.RemoveCard(matched))
         {
             caster.Zones.Hand.AddCard(matched);
             matched.SetZone(ZoneType.Hand);
         }
-
-        // CR 701.20 — bottom every OTHER revealed card in a random order. The
-        // matched card already left for the hand; only the non-matches remain.
-        var toBottom = revealed.Where(c => !ReferenceEquals(c, matched)).ToList();
-        if (toBottom.Count > 0)
+        else
         {
-            var random = GameRandomRegistry.ForOrder(caster);
-            random.Shuffle(toBottom);
-            foreach (var card in toBottom)
-            {
-                library.AddCard(card); // Append == bottom.
-            }
+            matched = null;
         }
+
+        LibraryBottom.PutInRandomOrder(caster, revealed.Where(c => !ReferenceEquals(c, matched)), shown);
 
         return new HarvestResolution(Revealed: revealed, PutInHand: matched);
     }

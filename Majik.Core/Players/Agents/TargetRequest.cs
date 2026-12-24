@@ -154,6 +154,9 @@ public sealed record TargetRequest(
     /// </summary>
     public bool BringsItsPool { get; init; }
 
+    /// <summary>CR 601.2b-c: "X target ...": a spell takes exactly as many targets as the X announced for it.</summary>
+    public bool CountIsX { get; init; }
+
     /// <summary>
     /// #4601 — the request for <paramref name="spec"/>: its phrase labels the
     /// prompt, its count and rules are the request's, and its filter is the one

@@ -18,12 +18,10 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 ///   - Card identity (Creature, {W}, 1/1, Human + Soldier subtypes).
 ///   - NamedCardFactory dispatch.
-///   - "Can block as if it had reach" via KeywordAbility("Reach") so
-///     CombatAbilities.CanBlockFlying returns true.
-///   - {2}{W} activated ability shape (cost + effects attached).
-///   - Look-6 resolution: picks first eligible creature with mv ≤ 2,
+///   - {3}{W} activated ability shape (cost + effects attached).
+///   - Look-4 resolution: picks first eligible creature with mv ≤ 3,
 ///     puts the rest on the bottom.
-///   - Eligibility predicate: creature + mana value ≤ 2.
+///   - Eligibility predicate: creature + mana value ≤ 3.
 ///   - Empty / short library is a clean no-op.
 /// </summary>
 public class RecruitmentOfficerTests
@@ -61,16 +59,15 @@ public class RecruitmentOfficerTests
     }
 
     // -----------------------------------------------------------------------
-    // Reach rider
+    // It prints no keyword
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void RecruitmentOfficer_CanBlockFlying_ViaReachRider()
+    public void RecruitmentOfficer_CannotBlockFlying()
     {
         var c = RecruitmentOfficerFactory.Create(_alice);
 
-        CombatAbilities.HasReach(c).Should().BeTrue();
-        CombatAbilities.CanBlockFlying(c).Should().BeTrue();
+        CombatAbilities.CanBlockFlying(c).Should().BeFalse();
     }
 
     // -----------------------------------------------------------------------
@@ -78,15 +75,15 @@ public class RecruitmentOfficerTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void RecruitmentOfficer_HasActivatedAbility_AtTwoWhite()
+    public void RecruitmentOfficer_HasActivatedAbility_AtThreeAndWhite()
     {
         var c = RecruitmentOfficerFactory.Create(_alice);
 
         var activated = c.Abilities.OfType<ActivatedAbility>().ToList();
         activated.Should().HaveCount(1);
-        // The cost set should mention {2}{W}.
+        // The cost set should mention {3}{W}.
         var desc = string.Join(",", activated[0].Costs.Select(x => x.Description ?? ""));
-        desc.Should().Contain("2").And.Contain("W");
+        desc.Should().Contain("3").And.Contain("W");
     }
 
     // -----------------------------------------------------------------------
@@ -96,8 +93,9 @@ public class RecruitmentOfficerTests
     [Theory]
     [InlineData("{W}", true)]       // 1-mv creature
     [InlineData("{1}{W}", true)]    // 2-mv creature
-    [InlineData("{2}{W}", false)]   // 3-mv creature (over cap)
-    [InlineData("{W}{W}{W}", false)]
+    [InlineData("{2}{W}", true)]    // 3-mv creature
+    [InlineData("{3}{W}", false)]   // 4-mv creature (over cap)
+    [InlineData("{W}{W}{W}", true)]
     public void IsEligible_Creature_RespectsManaValueCap(string cost, bool expected)
     {
         var card = MakeCreature("Sample", cost);
@@ -125,14 +123,14 @@ public class RecruitmentOfficerTests
         {
             SeedLibrary(_alice, MakeNoncreature("Lightning Bolt", "{R}", CardType.Instant)),
             SeedLibrary(_alice, MakeCreature("Llanowar Elves", "{G}")),
-            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{1}{G}{G}")), // mv 3 — over cap
+            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{2}{G}{G}")), // mv 4 — over cap
             SeedLibrary(_alice, MakeNoncreature("Plains", "", CardType.Land)),
             SeedLibrary(_alice, MakeCreature("Soldier Token", "{W}")),
             SeedLibrary(_alice, MakeNoncreature("Counterspell", "{U}{U}", CardType.Instant)),
         };
         var elves = top[1];
 
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(1);
@@ -148,10 +146,10 @@ public class RecruitmentOfficerTests
     [Fact]
     public void Resolve_NoEligibleCreature_AllSixToBottom()
     {
-        // No creature with mv ≤ 2 in the top 6.
+        // No creature with mv 3 or less in the top four.
         var top = new List<ICard>
         {
-            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{1}{G}{G}")),  // mv 3
+            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{2}{G}{G}")),  // mv 4
             SeedLibrary(_alice, MakeCreature("Reya Dawnbringer", "{6}{W}{W}")),
             SeedLibrary(_alice, MakeNoncreature("Plains", "", CardType.Land)),
             SeedLibrary(_alice, MakeNoncreature("Counterspell", "{U}{U}", CardType.Instant)),
@@ -159,7 +157,7 @@ public class RecruitmentOfficerTests
             SeedLibrary(_alice, MakeNoncreature("Sol Ring", "{1}", CardType.Artifact)),
         };
 
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -175,7 +173,7 @@ public class RecruitmentOfficerTests
         var elves = SeedLibrary(_alice, MakeCreature("Llanowar Elves", "{G}"));
         var bolt = SeedLibrary(_alice, MakeNoncreature("Lightning Bolt", "{R}", CardType.Instant));
 
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(elves);
@@ -189,34 +187,13 @@ public class RecruitmentOfficerTests
     [Fact]
     public void Resolve_EmptyLibrary_NoOp()
     {
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
         _alice.Zones.Library.GetCards().Should().BeEmpty();
     }
 
-    [Fact]
-    public void DefaultPickSelector_PicksFirstEligible()
-    {
-        var peeked = new List<ICard>
-        {
-            MakeCreature("Tarmogoyf", "{1}{G}{G}"),      // over cap
-            MakeNoncreature("Bolt", "{R}", CardType.Instant),
-            MakeCreature("Llanowar Elves", "{G}"),       // first eligible
-            MakeCreature("Phyrexian Dreadnought", "{1}"), // also eligible (mv 1) — ignored
-        };
-
-        var (toHand, toBottom) = RecruitmentOfficerFactory.DefaultPickSelector(peeked);
-
-        toHand.Should().HaveCount(1);
-        toHand[0].Name.Should().Be("Llanowar Elves");
-        toBottom.Should().HaveCount(3);
-        toBottom.Should().Contain(c => c.Name == "Tarmogoyf");
-        toBottom.Should().Contain(c => c.Name == "Bolt");
-        toBottom.Should().Contain(c => c.Name == "Phyrexian Dreadnought");
-        toBottom.Should().NotContain(c => c.Name == "Llanowar Elves");
-    }
 
     // -----------------------------------------------------------------------
     // Helpers

@@ -98,22 +98,13 @@ public static class HeliodsPilgrimFactory
         // LibraryShuffle (publishes LibraryShuffledEvent when the library
         // has an EventBus registered). Reveal-event emission deferred.
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: tutor an Aura to hand (CR 701.19a)",
-            rc =>
+            async ctx =>
             {
-                var controller = rc.You(abilitySource);
-
-                var pick = controller.Zones.Library.GetCards()
-                    .FirstOrDefault(c => c.HasSubtype(CardSubtype.Aura));
-                if (pick == null) return; // CR 701.19a — no candidate / decline = no-op.
-
-                controller.Zones.Library.RemoveCard(pick);
-                controller.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-
-                // CR 701.20a — shuffle after the search resolves.
-                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(controller, "heliods-pilgrim");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    card => card.HasSubtype(CardSubtype.Aura),
+                    "Aura card", CardName, "heliods-pilgrim").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

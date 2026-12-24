@@ -196,6 +196,11 @@ public class GenesisWaveTests
     /// </summary>
     private sealed class DecliningAgent : Majik.TestSupport.StubAgent, IPlayerAgent
     {
+        // A pick among revealed cards answers as any pick from the library does.
+        public Task<ICard?> ChooseFromRevealedAsync(
+            GameContext? ctx, IReadOnlyList<ICard> revealed, IReadOnlyList<ICard> eligible, bool optional, string label,
+            CancellationToken ct = default) => ChooseLibraryPickAsync(ctx, eligible, label, optional, ct);
+
         public Task<ICard?> ChooseLibraryPickAsync(
             GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional,
             CancellationToken ct = default)

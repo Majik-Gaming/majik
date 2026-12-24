@@ -105,35 +105,15 @@ public static class SteelshaperApprenticeFactory
         // creature to its owner's hand }; effect = search library for an
         // Equipment card, put it in hand, then shuffle. NOT a mana ability
         // (CR 605.1 — produces no mana).
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var tutorEffect = new Effect(
             $"{CardName}: search library for an Equipment card -> hand, then shuffle",
             async ctx =>
             {
-                // CR 205.3g — "Equipment" is an artifact SUBTYPE; match by
-                // subtype, not card type (mirrors Steelshaper's Gift /
-                // Stoneforge Mystic).
-                static bool Pred(ICard c) => c.HasSubtype(CardSubtype.Equipment);
-
-                var candidates = owner.Zones.Library.GetCards().Where(Pred).ToList();
-
-                // CR 701.19a — prompt the agent (even on an empty candidate
-                // list, so a human searcher SEES the failed search). Returning
-                // null = decline to find, which is legal. No agent registered =
-                // deterministic first-match fallback (shape / dispatcher path).
-                var pick = await LibrarySearch.PromptOnlyAsync(
-                    ctx.AsYou(owner),
-                    owner, candidates, "Equipment card")
-                    .ConfigureAwait(false);
-                if (pick != null)
-                {
-                    owner.Zones.Library.RemoveCard(pick);
-                    owner.Zones.Hand.AddCard(pick);
-                    pick.SetZone(ZoneType.Hand);
-                }
-
-                // CR 701.20a — shuffle after the search effect, regardless of
-                // whether a card was actually found.
-                LibraryShuffle.ShuffleLibrary(owner, Slug);
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    found => found.HasSubtype(CardSubtype.Equipment),
+                    "Equipment card", CardName, Slug).ConfigureAwait(false);
             });
 
         var ability = new ActivatedAbility(

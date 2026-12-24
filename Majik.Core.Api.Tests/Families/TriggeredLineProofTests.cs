@@ -472,7 +472,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         ["Bastion of Remembrance"] = UnnamedToken,
         ["Blade Splicer"] = UnnamedToken,
-        ["Lonis, Cryptozoologist"] = OwnerAsYou,
         ["Myr Battlesphere"] = UnnamedToken,
         ["Pia Nalaar"] = UnnamedToken,
         ["Pia and Kiran Nalaar"] = UnnamedToken,

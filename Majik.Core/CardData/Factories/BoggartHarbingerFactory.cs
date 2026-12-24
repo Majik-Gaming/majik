@@ -106,31 +106,9 @@ public static class BoggartHarbingerFactory
             $"{CardName}: stack a Goblin card on top of library",
             async ctx =>
             {
-                var controller = ctx.You(abilitySource);
-
-                var candidates = controller.Zones.Library.GetCards()
-                    .Where(c => c.HasSubtype(CardSubtype.Goblin))
-                    .ToList();
-                if (candidates.Count == 0) return;
-
-                ICard? pick = ctx.Decisions.IsSeated(controller)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        controller, ctx.Game, candidates,
-                        "Goblin card", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-                if (pick == null) return; // CR 603.5 — "you may"; decline is legal.
-
-                // Remove the pick, shuffle the rest of the library, then put
-                // the pick on top. Matches printed sequencing: "shuffle and
-                // put that card on top" — the shuffle is over the remaining
-                // library, with the pick already extracted.
-                controller.Zones.Library.RemoveCard(pick);
-
-                // CR 701.20a — shuffle after the search resolves, before
-                // returning the pick to the top.
-                LibraryShuffle.ShuffleLibrary(controller, "boggart-harbinger");
-
-                controller.Zones.Library.InsertCardAt(0, pick);
+                await LibrarySearch.RevealShuffleAndPutOnTopAsync(ctx, ctx.You(abilitySource),
+                    card => card.HasSubtype(CardSubtype.Goblin),
+                    "Goblin card", "boggart-harbinger").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

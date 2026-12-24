@@ -91,7 +91,7 @@ public class IndomitableCreativityFactoryTests
     }
 
     [Fact]
-    public void RevealUntilPermanent_HitsFirstCreature_LandsRestack_HitEntersBattlefield()
+    public void RevealUntilPermanent_HitsFirstCreature_OthersStay_HitIsExiled()
     {
         // Library top-to-bottom: Mountain, Mountain, Grizzly Bear, Bolt.
         var m1 = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain })
@@ -116,10 +116,9 @@ public class IndomitableCreativityFactoryTests
         ev.Peeled.Should().HaveCount(2); // 2 mountains (the bear is the hit and is removed from Peeled).
         ev.Peeled.Should().Contain(new ICard[] { m1, m2 });
 
-        bear.Zone.Should().Be(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.GetCards().Should().Contain(bear);
+        bear.Zone.Should().Be(ZoneType.Exile, "it enters with the others, once every player has revealed");
 
-        // Bolt and mountains stay in the library (shuffled).
+        // Bolt and mountains stay in the library.
         var libCount = _alice.Zones.Library.GetCards().Count();
         libCount.Should().Be(3); // bolt + 2 mountains.
     }

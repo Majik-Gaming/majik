@@ -92,22 +92,15 @@ public static class RangerOfEosFactory
         // CR 701.20a shuffle via LibraryShuffle.ShuffleLibrary, which runs
         // even on an empty/declined search per the printed "then shuffle".
         // ----------------------------------------------------------------
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var etbEffect = new Effect(
             $"{CardName}: tutor up to two creature cards with mana value 1 or less to hand",
-            () =>
+            async ctx =>
             {
-                var picks = owner.Zones.Library.GetCards()
-                    .OfType<Card>()
-                    .Where(c => c.HasType(CardType.Creature)
-                                && c.ManaCostValue.TotalValue <= TutorMaxManaValue)
-                    .Take(TutorMaxCards)
-                    .ToList();
-
-                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(picks, Majik.Core.Zones.ZoneType.Hand);
-
-                // CR 701.20a — shuffle always happens ("then shuffle"),
-                // even when zero or one card was found.
-                LibraryShuffle.ShuffleLibrary(owner, "ranger-of-eos");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    found => found is Card c && Majik.Core.Cards.CurrentTypes.HasType(found, CardType.Creature) && c.ManaCostValue.TotalValue <= TutorMaxManaValue,
+                    "creature card with mana value 1 or less", CardName, "ranger-of-eos", count: TutorMaxCards).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

@@ -218,26 +218,26 @@ public sealed class OwnPowerToughnessLayersInAGameTests
 
     // ── Construct token — "gets +1/+1 for each artifact you control" (7c) ──
 
-    private static (LiveTable, Planeswalker) KarnTable(string[]? hand = null, string[]? battlefield = null, Seat? bob = null)
+    // Urza's enters trigger makes the Construct.
+    private static (LiveTable, ICard) UrzaTable(string[]? hand = null, string[]? battlefield = null, Seat? bob = null)
     {
         var t = LiveTable.Create(
             new Seat(
-                Hand: ["Karn, Scion of Urza", .. hand ?? []],
-                Battlefield: ["Ornithopter", "Wastes", "Wastes", "Wastes", "Wastes", .. battlefield ?? []]),
+                Hand: ["Urza, Lord High Artificer", .. hand ?? []],
+                Battlefield: ["Ornithopter", "Island", "Island", "Wastes", "Wastes", .. battlefield ?? []]),
             bob ?? new Seat());
-        return (t, (Planeswalker)t.In(t.Alice, ZoneType.Hand, "Karn, Scion of Urza"));
+        return (t, t.In(t.Alice, ZoneType.Hand, "Urza, Lord High Artificer"));
     }
 
     [Fact]
     public async Task ConstructToken_Under_ASet_APump_AndASwitch()
     {
-        var (t, karn) = KarnTable(hand: ["Mutagenic Growth"], battlefield: ["Forest"]);
+        var (t, urza) = UrzaTable(hand: ["Mutagenic Growth"], battlefield: ["Forest"]);
         var growth = t.In(t.Alice, ZoneType.Hand, "Mutagenic Growth");
         Creature construct = null!;
         (int?, int?) made = default, set = default, pumped = default, switched = default;
         await t.RunAsync(Steps(t,
-            () => LiveTable.Cast(karn),
-            () => Loyalty(karn, -2),
+            () => LiveTable.Cast(urza),
             () =>
             {
                 construct = Token(t, "Construct")!;
@@ -259,12 +259,11 @@ public sealed class OwnPowerToughnessLayersInAGameTests
     [Fact]
     public async Task ConstructToken_StolenToken_CountsItsNewControllersArtifacts()
     {
-        var (t, karn) = KarnTable(bob: new Seat(Battlefield: ["Mishra's Bauble", "Ornithopter", "Memnite"]));
+        var (t, urza) = UrzaTable(bob: new Seat(Battlefield: ["Mishra's Bauble", "Ornithopter", "Memnite"]));
         Creature construct = null!;
         (int?, int?) stolen = default;
         await t.RunAsync(Steps(t,
-            () => LiveTable.Cast(karn),
-            () => Loyalty(karn, -2),
+            () => LiveTable.Cast(urza),
             () =>
             {
                 construct = Token(t, "Construct")!;
@@ -279,14 +278,13 @@ public sealed class OwnPowerToughnessLayersInAGameTests
     [Fact]
     public async Task ConstructToken_ThatLosesAllAbilities_IsZeroZeroAndDies()
     {
-        var (t, karn) = KarnTable(bob: new Seat(Hand: ["Merfolk Trickster"], Battlefield: ["Island", "Island"]));
+        var (t, urza) = UrzaTable(bob: new Seat(Hand: ["Merfolk Trickster"], Battlefield: ["Island", "Island"]));
         var trickster = t.In(t.Bob, ZoneType.Hand, "Merfolk Trickster");
         Creature? construct = null;
         var cast = false;
         await t.RunAsync(
             Steps(t,
-                () => LiveTable.Cast(karn),
-                () => Loyalty(karn, -2),
+                () => LiveTable.Cast(urza),
                 () => null),
             p =>
             {
@@ -307,12 +305,11 @@ public sealed class OwnPowerToughnessLayersInAGameTests
     [Fact]
     public async Task ACopyOfAConstructToken_HasTheAbility()
     {
-        var (t, karn) = KarnTable(hand: ["Cackling Counterpart"], battlefield: ["Island", "Island", "Island"]);
+        var (t, urza) = UrzaTable(hand: ["Cackling Counterpart"], battlefield: ["Island", "Island", "Island"]);
         var counterpart = t.In(t.Alice, ZoneType.Hand, "Cackling Counterpart");
         List<(int?, int?)> sizes = [];
         await t.RunAsync(Steps(t,
-            () => LiveTable.Cast(karn),
-            () => Loyalty(karn, -2),
+            () => LiveTable.Cast(urza),
             () => { t.PreferTargets.Add(Token(t, "Construct")!.InstanceId); return LiveTable.Cast(counterpart); },
             () =>
             {

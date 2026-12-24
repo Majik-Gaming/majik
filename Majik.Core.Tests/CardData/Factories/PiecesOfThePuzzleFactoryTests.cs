@@ -298,6 +298,11 @@ public class PiecesOfThePuzzleFactoryTests : IDisposable
         private readonly Queue<string> _names;
         public PickByNameAgent(params string[] names) => _names = new Queue<string>(names);
 
+        // A pick among revealed cards answers as any pick from the library does.
+        public Task<ICard?> ChooseFromRevealedAsync(
+            GameContext? ctx, IReadOnlyList<ICard> revealed, IReadOnlyList<ICard> eligible, bool optional, string label,
+            CancellationToken ct = default) => ChooseLibraryPickAsync(ctx, eligible, label, optional, ct);
+
         public Task<ICard?> ChooseLibraryPickAsync(
             GameContext? ctx,
             IReadOnlyList<ICard> candidates,

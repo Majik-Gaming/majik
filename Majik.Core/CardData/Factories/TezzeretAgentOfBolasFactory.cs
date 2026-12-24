@@ -39,15 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Legendary Planeswalker — Tezzeret at {2}{U}{B}, starting loyalty 3
 ///   (CR 306.1 / CR 205.3m — Tezzeret planeswalker subtype).
-/// - <b>+1: dig 5, reveal an artifact → hand, rest → bottom (CR 606 +
-///   CR 701.18 reveal + CR 701.20 zone move)</b>: peeks the top five cards
-///   of the controller's library, sends the FIRST artifact card found to
-///   hand (the "you may reveal" is auto-accepted when an artifact is present —
-///   the heuristic default; agent-driven choice is the same gap the other
-///   planeswalkers have), then puts the remaining looked-at cards on the
-///   bottom of the library in their looked-at order ("in any order" — v1
-///   keeps the stable order, CR 701.20). With no artifact among the five the
-///   whole batch goes to the bottom.
+/// - <b>+1</b>: <see cref="RevealAndChoose.LookRevealAndTakeAsync"/>.
 /// - <b>-1: target artifact becomes an artifact creature with base P/T 5/5
 ///   (CR 606 + CR 613)</b>: when <paramref name="targetArtifactResolver"/>
 ///   resolves a battlefield artifact AND an
@@ -85,25 +77,6 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 608.2b legality re-check, falling back to the captured resolver only
 ///   on the legacy direct-activation path (the captured resolver was null on
 ///   the routed prod build — the resolver-null bug class).
-///
-/// ## Implemented (v1) — reveal visibility
-/// - <b>+1 reveal visibility (CR 701.16)</b>: when an artifact is found, the
-///   "you may reveal an artifact card …" step now publishes a
-///   <see cref="CardRevealedEvent"/> (tagged <see cref="ZoneType.Library"/>,
-///   reason <c>CardName</c>) via the shared
-///   <see cref="LibrarySearch.PublishRevealIfRequested"/> +
-///   <see cref="EventBusRegistry"/> seam — the same surface the tutor reveals
-///   use — so opponents/observers + the portal's reveal-flash see the revealed
-///   artifact. The reveal fires while the card is still in the library
-///   (mirroring the printed "reveal … and put it into your hand" order). No-op
-///   when no bus is registered, or when no artifact is found (nothing is made
-///   public).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>+1 "you may reveal" choice</b>: the +1 auto-accepts the optional reveal
-///   and sends the first artifact to hand. The +1 is NON-targeted (it digs the
-///   controller's own library), so agent-driven reveal choice is a separate
-///   gap from the target-prompt wiring.
 /// </summary>
 [CardName("Tezzeret, Agent of Bolas")]
 public static class TezzeretAgentOfBolasFactory
@@ -168,47 +141,11 @@ public static class TezzeretAgentOfBolasFactory
         //    artifact card from among them and put it into your hand. Put the
         //    rest on the bottom of your library in any order. ----------------
         // CR 606 (loyalty) + CR 701.18 (reveal) + CR 701.20 (zone move).
-        // v1: dig 5, send the first artifact card to hand (auto-accept the
-        // optional reveal when an artifact is present), then bottom the rest in
-        // looked-at order ("in any order" — stable v1 order).
-        tezzeret.AddAbility(new LoyaltyAbility(tezzeret, Plus1Loyalty, ctx =>
+        tezzeret.AddAbility(new LoyaltyAbility(tezzeret, Plus1Loyalty, async ctx =>
         {
-            var controller = ctx.You(source);
-            var looked = controller.Zones.Library.GetCards()
-                .Take(Plus1LookCount)
-                .ToList();
-            if (looked.Count == 0) return;
-
-            // First artifact card among the looked-at five → hand. CR 110.1 /
-            // CR 301.1 — an "artifact card" is a card whose types include
-            // Artifact.
-            var artifact = looked.FirstOrDefault(IsArtifactCard);
-            if (artifact != null)
-            {
-                // CR 701.16 — "you may reveal an artifact card …": the chosen
-                // artifact becomes public. Publish the reveal while the card is
-                // still in the library (mirroring the printed sequence
-                // "reveal … and put it into your hand") via the shared
-                // EventBusRegistry seam, so opponents/observers + the portal's
-                // reveal-flash see it. Best-effort: no-op when no bus is
-                // registered.
-                LibrarySearch.PublishRevealIfRequested(controller, artifact, CardName);
-
-                controller.Zones.Library.RemoveCard(artifact);
-                controller.Zones.Hand.AddCard(artifact);
-                artifact.SetZone(ZoneType.Hand);
-            }
-
-            // "Put the rest on the bottom of your library in any order."
-            // Library is top-at-index-0; Zone.AddCard appends → bottom. Remove
-            // each remaining looked-at card from the top, re-add to the bottom
-            // in looked-at order (the artifact, if any, is already gone).
-            foreach (var card in looked)
-            {
-                if (ReferenceEquals(card, artifact)) continue;
-                controller.Zones.Library.RemoveCard(card);
-                controller.Zones.Library.AddCard(card);
-            }
+            await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.You(source), Plus1LookCount,
+                static card => CurrentTypes.HasType(card, CardType.Artifact),
+                "artifact card", CardName, anyOrder: true).ConfigureAwait(false);
         }));
 
         // -- -1: Target artifact becomes an artifact creature with base power

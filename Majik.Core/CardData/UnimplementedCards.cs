@@ -38,6 +38,10 @@ public static class UnimplementedCards
     public static readonly IReadOnlyDictionary<string, Gap> Lines = new Dictionary<string, Gap>(StringComparer.Ordinal)
     {
         ["Barbara Wright"] = new(4801, "Sagas you control have read ahead."),
+        // #4802 — found by playing every library reveal: wrong beyond the reveal (Rule 701.20a), so refused.
+        ["Karn, Scion of Urza"] = new(4802, "−1: Put a card you own with a silver counter on it from exile into your hand."),
+        ["Knight-Errant of Eos"] = new(4802, "When this creature enters, look at the top six cards of your library."),
+        ["Lonis, Cryptozoologist"] = new(4802, "{T}, Sacrifice X Clues: Target opponent reveals the top X cards of their library."),
         // #4912 — built with targets or effects the card does not print (CR 115.1), found by #4908's pool guard.
         ["Animation Module"] = new(4912, "{3}, {T}: Choose a counter on target permanent or player. Give that permanent or player another counter of that kind."),
         ["Bloodtithe Harvester"] = new(4912, "{T}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is twice the number of Blood tokens you control. Activate only as a sorcery."),

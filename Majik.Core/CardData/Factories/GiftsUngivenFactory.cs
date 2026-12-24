@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
@@ -168,8 +169,12 @@ public static class GiftsUngivenFactory
             return;
         }
 
+        // "Search ... for up to four cards ... and reveal them" (Rule 701.20a): shown while the opponent chooses.
+        using var showing = RevealAndChoose.ShowLibraryCards(controller, revealed, "Gifts Ungiven", reveals: true);
         var toGraveyard = await ChooseOpponentGraveyardPicksAsync(ctx, controller, targetOpponent, revealed).ConfigureAwait(false);
-        SplitRevealedPile(controller, revealed, toGraveyard);
+        await ZoneService.MoveCardsOfAsync(controller,
+            [.. revealed.Where(showing.Shows).Select(card =>
+                new ZoneMove(card, toGraveyard.Contains(card) ? ZoneType.Graveyard : ZoneType.Hand))], ctx).ConfigureAwait(false);
 
         // CR 701.20a — shuffle after search.
         LibraryShuffle.ShuffleLibrary(controller, "gifts-ungiven");
@@ -209,7 +214,7 @@ public static class GiftsUngivenFactory
     {
         if (!ctx.Decisions.IsSeated(controller)) return libSnapshot[0];
         return await ctx.Decisions.SearchLibraryAsync(
-            controller, null, libSnapshot,
+            controller, ctx.Game, libSnapshot,
             $"card #{slotIndex + 1} of up to {MaxTutorPicks} with a different name", ctx.Ct)
             .ConfigureAwait(false);
     }
@@ -228,28 +233,4 @@ public static class GiftsUngivenFactory
                 pickedHelpThem: false,
                 label: $"{OpponentGraveyardPicks} of the revealed cards to put into {caster.Name}'s graveyard")
             .ConfigureAwait(false)).ToList();
-
-    // --- Split pile → graveyard + hand (CR 401.4 / 608.2c) ----------------
-    private static void SplitRevealedPile(
-        Player controller,
-        List<ICard> revealed,
-        List<ICard> toGraveyard)
-    {
-        foreach (var card in revealed)
-        {
-            if (!controller.Zones.Library.GetCards().Contains(card)) continue;
-            controller.Zones.Library.RemoveCard(card);
-
-            if (toGraveyard.Contains(card))
-            {
-                controller.Zones.Graveyard.AddCard(card);
-                card.SetZone(ZoneType.Graveyard);
-            }
-            else
-            {
-                controller.Zones.Hand.AddCard(card);
-                card.SetZone(ZoneType.Hand);
-            }
-        }
-    }
 }

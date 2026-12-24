@@ -89,17 +89,10 @@ public class BushwhackFactoryTests
         def.Modes.Should().HaveCount(2, "Bushwhack is a Choose-one with two modes");
         def.HasVariableX.Should().BeFalse();
 
-        // One target slot per mode (the fight mode owns two creature slots).
-        def.TargetRequests.Should().HaveCount(3);
-        // Mode 0 tutor — targetless.
-        def.TargetRequests[0].MinTargets.Should().Be(0);
-        def.TargetRequests[0].MaxTargets.Should().Be(0);
-        // Mode 1 fight — your creature + their creature; MinTargets=0 so the
-        // unchosen mode never gates the cast.
-        def.TargetRequests[1].MinTargets.Should().Be(0);
-        def.TargetRequests[1].MaxTargets.Should().Be(1);
-        def.TargetRequests[2].MinTargets.Should().Be(0);
-        def.TargetRequests[2].MaxTargets.Should().Be(1);
+        // The tutor mode has no target; the fight mode requires both creatures.
+        def.TargetRequests.Should().HaveCount(2);
+        def.TargetRequests.Should().OnlyContain(request =>
+            request.ModeIndex == BushwhackFactory.ModeFight && request.MinTargets == 1 && request.MaxTargets == 1);
     }
 
     // =========================================================================
