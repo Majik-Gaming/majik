@@ -341,6 +341,23 @@ public sealed class StormInAGameTests
         hits.Should().HaveCount(2, "the cast copy was cast before it (CR 707.12)");
     }
 
+    // #350947752 — CR 707.12: a copy that is cast is a cast, so "cast or copy" triggers once for it, not twice; a storm
+    // copy (CR 702.40a) is put on the stack and triggers once. Witherbloom Pledgemage gains 1 life for each.
+    [Fact]
+    public async Task ACastCopy_TriggersCastOrCopyOnce()
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Grapeshot"], Battlefield: ["Demilich", "Witherbloom Pledgemage", .. Lands("Mountain", 3)],
+                Graveyard: ["Lightning Bolt"]),
+            new Seat());
+        t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Demilich").InstanceId);
+
+        await Play(t, Cast(t, t.Alice, "Grapeshot",
+            when: () => t.Facade.CurrentPhase == StepStateType.PostCombatMain && t.StackCount == 0, targets: [t.Bob.Id]));
+
+        t.Alice.LifeTotal.Should().Be(20 + 3, "the cast copy of the Bolt, Grapeshot and its one copy");
+    }
+
     // ================================================================ The script
 
     /// <summary>One thing a seat does at its priority: when it may, what, and the

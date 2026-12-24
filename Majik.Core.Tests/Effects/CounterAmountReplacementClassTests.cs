@@ -47,7 +47,7 @@ public sealed class CounterAmountReplacementClassTests
     public void EveryImplementedCardThatChangesACounterAmount_IsInTheInventory()
     {
         var found = new EmbeddedCardRepository()
-            .Search(null, implementedOnly: true, limit: int.MaxValue)
+            .SearchWithRules()
             .Where(c => ChangesACounterAmount.IsMatch(c.OracleText ?? ""))
             .Select(c => c.Name);
 

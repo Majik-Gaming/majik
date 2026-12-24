@@ -103,12 +103,48 @@ public sealed class CardEntity
             _ => CardLegality.NotLegal,
         };
 
-    /// <summary>Whether the engine has a hand-written factory + binder
-    /// pipeline for this card and does not refuse it. Computed from the card
-    /// registry when the pool loads, not stored in the seed;
-    /// <see cref="EmbeddedCardRepository.SetImplemented"/> throws.
+    /// <summary>
+    /// Whether a game of two players lets its owner cast or play this card:
+    /// the one answer of the pool, the deck check and the game
+    /// (<see cref="CardImplementation.IsPlayableRow"/>). Worked out the first
+    /// time it is asked, not as the pool loads; a row built by hand holds
+    /// what it was given. A game of more seats refuses more
+    /// (<c>CardPlayability.RefusedIn</c>).
     /// </summary>
-    public bool IsImplemented { get; set; }
+    public bool IsImplemented
+    {
+        get
+        {
+            // One int, so a reader on another thread sees a whole answer.
+            if (_playable == 0 && _fromPool) _playable = CardImplementation.IsPlayableRow(this) ? 1 : -1;
+            return _playable > 0;
+        }
+        set => _playable = value ? 1 : -1;
+    }
+
+    private int _playable;
+    private bool _fromPool;
+
+    /// <summary>
+    /// Whether the engine has a factory for the card and no list refuses it by
+    /// name, proved in a real game or not. Not whether it can be played
+    /// (<see cref="IsImplemented"/>): this is the set a sweep over the engine's
+    /// hand-written and bound cards reads.
+    /// </summary>
+    public bool HasRules { get; private set; }
+
+    /// <summary>Whether the row is another printing of a card the pool has in
+    /// a row of its own (a reversible card, "Terror // Terror"): it plays as
+    /// that card and is not counted as a second one.</summary>
+    public bool IsAnotherPrinting => CanonicalRow is not null;
+
+    /// <summary>Set by the pool as it loads the row.</summary>
+    internal void LoadedFromPool(bool hasRules)
+    {
+        HasRules = hasRules;
+        _fromPool = true;
+        _playable = 0;
+    }
 
     /// <summary>Scryfall set code of "a printing". Not populated by the
     /// embedded seed (see <see cref="FirstSet"/> and <see cref="LatestSet"/>)

@@ -22,6 +22,7 @@ public static class Registry
         new DropDeadEventBus(),
         new ExileCastPriceArgument(),
         new RenameCastPrice(),
+        new CardsWithRules(),
         new DefinitionRecordCases(),
         new AttachActivationFixtures(),
         new PlaceManaSourceFixtures(),

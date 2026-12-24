@@ -97,7 +97,7 @@ public sealed class SiegeEntryProducersTests
         },
         ["Sun Titan"] = async game =>
         {
-            game.Place(game.Alice, Gobakhan, ZoneType.Graveyard);
+            game.Script(game.Alice).QueueTargets([game.Place(game.Alice, Gobakhan, ZoneType.Graveyard)]);
             game.Script(game.Alice).QueueYesNo(true);
             ChooseCarol(game);
             await game.EnterAsync(game.Alice, "Sun Titan");

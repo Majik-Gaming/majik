@@ -357,7 +357,7 @@ public sealed class TurnHistoryCostModifiersInAGameTests(ITestOutputHelper outpu
     public void StormwingEntity_IsNotRefused()
     {
         CardImplementation.RefusalOf(Stormwing).Should().BeNull("its deck build is complete (#5653)");
-        new EmbeddedCardRepository().IsImplemented(Stormwing).Should().BeTrue();
+        new EmbeddedCardRepository().HasRules(Stormwing).Should().BeTrue();
     }
 
     [Theory]

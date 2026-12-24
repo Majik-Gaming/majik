@@ -564,8 +564,9 @@ public sealed partial class CharacteristicsInAGameTests
         t.Problems.Should().BeEmpty();
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == printed.Name).Should().Be(1,
             $"two legendary {printed.Name} on one side: the legend rule puts one into the graveyard (CR 704.5j)");
-        // Klothys's own first-main trigger then exiles that card from the graveyard.
-        t.Alice.Zones.Graveyard.GetCards().Concat(t.Alice.Zones.Exile.GetCards())
+        // Klothys's own first-main trigger then exiles that card from the graveyard, and Wort's and Ravos's own
+        // upkeep return takes it to their controller's hand.
+        t.Alice.Zones.Graveyard.GetCards().Concat(t.Alice.Zones.Exile.GetCards()).Concat(t.Alice.Zones.Hand.GetCards())
             .Count(c => c.Name == printed.Name).Should().Be(1);
     }
 

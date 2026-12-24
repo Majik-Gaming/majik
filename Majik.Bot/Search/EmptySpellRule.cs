@@ -141,8 +141,10 @@ internal static class EmptySpellRule
         self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(OnACast))
         || self.Emblems.Any(e => e.Abilities.Any(OnACast));
 
+    // CR 601.2i, 707.10: a cast trigger, "cast or copy" among them.
     internal static bool OnACast(IAbility ability) =>
-        ability is ITriggeredAbility { Condition.EventType: var type } && type == typeof(SpellCastEvent);
+        ability is ITriggeredAbility { Condition.EventType: var type }
+        && (type == typeof(SpellCastEvent) || type == typeof(SpellCastOrCopiedEvent));
 
     private readonly record struct SpellImpact(GameContext Ctx, Player Self, ICard Card,
         SpellDefinition Definition, TargetPools? Pools)

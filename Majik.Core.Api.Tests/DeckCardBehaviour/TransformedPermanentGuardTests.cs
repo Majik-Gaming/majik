@@ -27,7 +27,7 @@ public sealed class TransformedPermanentGuardTests
     [Fact]
     public void EveryTransformingCard_BackFaceUp_HasOnlyTheBackFacesCharacteristics()
     {
-        var names = new EmbeddedCardRepository().Search(null, implementedOnly: true, limit: int.MaxValue)
+        var names = new EmbeddedCardRepository().SearchWithRules()
             .Select(e => e.Name).Where(n => n.Contains(" // "))
             .ToArray();
         var t = LiveTable.Create(new Seat(Library: names, Wastes: 10), new Seat());

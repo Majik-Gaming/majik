@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nucklavee	hash	63e8b7211439f287	
+Nucklavee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U/R}{U/R} Creature — Beast 4/4
+Nucklavee	1	family:triggered(watched-event;When ~ enters^ you may return target red sorcery card from your graveyard to your hand.)	When this creature enters, you may return target red sorcery card from your graveyard to your hand.
+Nucklavee	2	family:triggered(watched-event;When ~ enters^ you may return target blue instant card from your graveyard to your hand.)	When this creature enters, you may return target blue instant card from your graveyard to your hand.

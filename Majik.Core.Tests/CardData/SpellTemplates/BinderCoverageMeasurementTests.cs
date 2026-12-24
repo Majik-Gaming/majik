@@ -35,7 +35,7 @@ public class BinderCoverageMeasurementTests
         foreach (var e in all)
         {
             if (!IsInstantOrSorcery(e)) continue;
-            if (e.IsImplemented) continue;
+            if (e.HasRules) continue;
             total++;
             var def = OracleSpellBinder.Bind(e, caster, x => x, null, null);
             if (def is not null)

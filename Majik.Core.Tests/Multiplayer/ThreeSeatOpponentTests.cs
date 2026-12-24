@@ -175,6 +175,27 @@ public class ThreeSeatOpponentTests
         bolt.Zone.Should().Be(ZoneType.Hand, "Carol was asked, and chose it");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [ThreeSeatProof("Glissa, the Traitor", 2, OpponentWordings.AnOpponent)]
+    public async Task Glissa_ReturnsAnArtifactWhenEitherOpponentsCreatureDies(bool thirdSeat)
+    {
+        _game.Place(Alice, "Glissa, the Traitor");
+        var stone = _game.Place(Alice, "Mind Stone", ZoneType.Graveyard);
+        var bears = _game.Place(thirdSeat ? Carol : Bob, "Grizzly Bears");
+        _game.SetTurn(Alice);
+        var murder = _game.Place(Alice, "Murder", ZoneType.Hand);
+        _game.AddMana(Alice, "{1}{B}{B}");
+
+        Assert.True(await _game.CastAsync(Alice, murder, bears));
+        _game.Script(Alice).QueueTargets([stone]);
+        _game.Script(Alice).QueueYesNo(true);
+        await _game.ResolveAsync();
+
+        stone.Zone.Should().Be(ZoneType.Hand);
+    }
+
     [Fact]
     [ThreeSeatProof("Recross the Paths", 1, OpponentWordings.AnOpponent)]
     public async Task RecrossThePaths_YouChooseTheOpponentToClashWith()

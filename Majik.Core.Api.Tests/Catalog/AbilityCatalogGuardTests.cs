@@ -228,7 +228,8 @@ public sealed class AbilityCatalogGuardTests
     {
         var summary = AbilityCatalog.Build().Summary.ToDictionary(m => m.Metric, StringComparer.Ordinal);
         var pool = AbilityCatalog.Pool().Count;
-        summary[AbilityCatalog.CardsPlayable].Total.Should().Be(pool, "cards playable is counted against the whole pool");
+        summary[AbilityCatalog.CardsPlayable].Total.Should().Be(AbilityCatalog.Pool().Count(c => !c.IsAnotherPrinting),
+            "cards playable is counted against every card of the pool, each once");
         foreach (var metric in new[] { "cards playable if checked", "cards wholly read", "rows on per-card games", "one-off nodes" })
             summary.Should().ContainKey(metric);
         summary["cards wholly read"].Total.Should().Be(pool);

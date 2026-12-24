@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pillardrop Rescuer	hash	266bc4ebfe457ce6	
+Pillardrop Rescuer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit Cleric 2/2
+Pillardrop Rescuer	1	family:combat-keyword(flying)	Flying
+Pillardrop Rescuer	2	family:triggered(watched-event;When ~ enters^ return target creature card with mana value 3 or less from your graveyard to your hand.)	When this creature enters, return target creature card with mana value 3 or less from your graveyard to your hand.

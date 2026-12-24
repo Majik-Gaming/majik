@@ -412,7 +412,7 @@ public class CommanderDeckRulesTests
 
         // The rows came with a refresh (NewCards, #4633): none is playable
         // before it has a card definition.
-        var awaiting = onlyCommander.Where(c => !c.IsImplemented).ToList();
+        var awaiting = onlyCommander.Where(c => !c.HasRules).ToList();
         awaiting.Should().NotBeEmpty();
         awaiting.Should().OnlyContain(c => c.JoinedPool != null);
         foreach (var card in awaiting)
@@ -566,7 +566,7 @@ public class CommanderDeckRulesTests
     public void TheDeckCheckReportsCommanderProblemsWithAKindAndTheCard_AndStillAddsUnplayableCards()
     {
         var unimplemented = Cards.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .First(c => !c.IsImplemented && c.ColorIdentity == "[\"G\"]" && c.TypeLine.StartsWith("Creature")).Name;
+            .First(c => !c.HasRules && c.ColorIdentity == "[\"G\"]" && c.TypeLine.StartsWith("Creature")).Name;
 
         var problems = DeckCheck.Problems(
             Deck(Azusa, [new("Lightning Bolt", 1), new(unimplemented, 1)]), [], Commander, Cards);

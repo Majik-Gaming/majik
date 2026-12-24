@@ -79,7 +79,9 @@ public static class WholeCards
     private static readonly Lazy<IReadOnlyList<(string Card, IReadOnlyList<Line> Lines, IReadOnlyList<string> Blockers)>> Playable = new(() =>
     [
         .. CardRecords.All.Keys.Order(StringComparer.Ordinal)
-            .Where(card => CardImplementation.RefusalOf(card) is null)
+            // A reversible printing is played whole as its card.
+            .Where(card => EmbeddedCardRepository.Shared.GetByName(card)?.IsAnotherPrinting != true
+                && CardImplementation.RefusalOf(card) is null)
             .Select(card => (card, lines: LinesOf(card)))
             .Where(c => c.lines.Count > 0)
             .Select(c => (c.card, c.lines, (IReadOnlyList<string>)[.. Blockers(c.card, c.lines, LineGames)])),

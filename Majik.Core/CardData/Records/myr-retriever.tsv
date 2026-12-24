@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Retriever	hash	8bb4fb9db749d987	
+Myr Retriever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Myr 1/1
+Myr Retriever	1	family:triggered(watched-event;When ~ dies^ return another target artifact card from your graveyard to your hand.)	When this creature dies, return another target artifact card from your graveyard to your hand.

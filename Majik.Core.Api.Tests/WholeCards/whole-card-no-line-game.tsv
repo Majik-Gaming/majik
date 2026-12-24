@@ -117,7 +117,6 @@ static-combat-restriction
 tap-for-mana-and-damage
 target-creature-gets
 temporary-creature-entry-copy
-toxic
 undying
 unleash
 vehicle-subtype-count-bonus

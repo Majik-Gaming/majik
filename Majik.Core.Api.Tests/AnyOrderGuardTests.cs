@@ -23,7 +23,7 @@ public sealed partial class AnyOrderGuardTests
     [Fact]
     public void EveryPlayableCardThatSaysInAnyOrder_HasAGameThatIsAsked()
     {
-        var unproved = EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
+        var unproved = EmbeddedCardRepository.Shared.SearchWithRules()
             .Where(card => card.OracleText is { } text
                 && Reminder().Replace(text, "").Contains("in any order", StringComparison.OrdinalIgnoreCase))
             .Select(card => card.Name)

@@ -57,7 +57,7 @@ public sealed class HandChoiceInventoryTests
     public static IEnumerable<string> Candidates()
     {
         var repo = new EmbeddedCardRepository();
-        return repo.Search(null, implementedOnly: true, limit: 100_000)
+        return repo.SearchWithRules(limit: 100_000)
             .Where(e => !e.Name.Contains("//", StringComparison.Ordinal) && e.OracleText is { } text && HandLine.IsMatch(text))
             .Select(e => e.Name)
             .Distinct(StringComparer.Ordinal)

@@ -159,6 +159,8 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
         var newlyRefused = 0;
         foreach (var row in CardRecords.CardsWithADefinition())
         {
+            // A reversible printing is refused or played as its card (AReversiblePrintingAGamePlays_...).
+            if (row.IsAnotherPrinting) continue;
             var record = CardRecords.All.GetValueOrDefault(row.Name);
             var open = record?.Lines.Where(l => !l.IsProved).Select(l => l.Line).ToList();
             var verdict = CardImplementation.NotProved(row.Name);
@@ -231,11 +233,64 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
             + string.Join(", ", missingReasons.Take(20)));
         playable.Should().BePositive();
 
+        // One answer (355636855): the pool's flag, and so its search for
+        // implemented cards, and the rule by name say what the game says.
+        var flagged = repo.Search(null, implementedOnly: true, limit: int.MaxValue).Select(r => r.Name).ToList();
+        flagged.Except(playableNames).Should().BeEmpty("the flag is set for no card a game refuses");
+        playableNames.Except(flagged).Should().BeEmpty("the flag is set for every card a game plays");
+        var byName = repo.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(row => CardImplementation.RefusalOf(row.Name) is null).Select(row => row.Name).ToList();
+        byName.Except(playableNames).Should().BeEmpty("a client marks cards by name: a game refuses these");
+        playableNames.Except(byName).Should().BeEmpty("a client marks cards by name: a game plays these");
+
+        // The published count (tools/catalog.sh, "cards playable") counts
+        // cards, so a reversible printing is not counted a second time.
+        var all = repo.Search(null, implementedOnly: false, limit: int.MaxValue);
+        flagged.Count(n => !repo.GetByName(n)!.IsAnotherPrinting).Should().Be(
+            all.Count(row => !row.IsAnotherPrinting && CardRecords.Judge(row, CardRecords.All.GetValueOrDefault(row.Name)) is null));
+
         // One verdict: the deck check refuses none of the cards a game plays,
-        // with a definition or without one (the pool's implemented flag is not a rule).
+        // with a definition or without one.
         DeckCheck.Problems(playableNames.Select(n => new Majik.Core.Rules.DeckListEntry(n, 1)).ToList(), [], Majik.Core.Rules.GameFormat.Vintage, repo)
             .Where(p => p.Kind is Majik.Core.Rules.DeckProblemKind.NotImplemented or Majik.Core.Rules.DeckProblemKind.NotPlayable)
             .Select(p => p.Message).Should().BeEmpty("the deck check asks the game's own verdict");
+    }
+
+    /// <summary>
+    /// One answer at every table size (355636855): over the whole pool, the
+    /// deck check refuses exactly what a game of that many seats refuses, and
+    /// that is what the flag says, less the cards with no three-seat proof
+    /// once three sit down (<see cref="ThreeSeatProofs"/>): what a client that
+    /// goes by name asks.
+    /// </summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [ExpectsContainedFault]
+    public void TheDeckCheckTheGameAndTheNameOnlyRules_RefuseTheSameCards(int seats)
+    {
+        var repo = new EmbeddedCardRepository();
+        var rows = repo.Search(null, implementedOnly: false, limit: int.MaxValue);
+        var gameRefuses = rows.Chunk(2000).SelectMany(chunk => CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo, seats))
+            .Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
+
+        SameCards(rows.Where(r => !r.IsImplemented || seats >= ThreeSeatProofs.Seats && ThreeSeatProofs.RefusalOf(r.Name) is not null)
+            .Select(r => r.Name), "the flag and the three-seat proofs");
+
+        // A problem names the built card: the front face of a two-faced one.
+        var problems = DeckCheck.Problems([.. rows.Select(r => new Majik.Core.Rules.DeckListEntry(r.Name, 1))], [], Majik.Core.Rules.GameFormat.Vintage, repo, seats)
+            .Where(p => p.Kind is Majik.Core.Rules.DeckProblemKind.NotImplemented or Majik.Core.Rules.DeckProblemKind.NotPlayable)
+            .Select(p => p.CardName).ToHashSet(StringComparer.Ordinal);
+        SameCards(rows.Select(r => r.Name).Where(n => problems.Contains(n) || problems.Contains(n.Split(" // ")[0])), "the deck check");
+        output.WriteLine($"{seats} seats: {rows.Count - gameRefuses.Count} of {rows.Count} rows are played");
+
+        // Two differences, not one comparison of 26,000 names, which takes minutes to report a failure.
+        void SameCards(IEnumerable<string> refused, string by)
+        {
+            var names = refused.ToHashSet(StringComparer.Ordinal);
+            names.Except(gameRefuses).Take(20).Should().BeEmpty($"{by}: a game of {seats} seats plays these");
+            gameRefuses.Except(names).Take(20).Should().BeEmpty($"{by}: a game of {seats} seats refuses these");
+        }
     }
 
     /// <summary>The card a reversible printing prints on both sides (pool

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strongarm Thug	hash	7ac7ff94d0372ebf	
+Strongarm Thug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Mercenary 1/1
+Strongarm Thug	1	family:triggered(watched-event;When ~ enters^ you may return target Mercenary card from your graveyard to your hand.)	When this creature enters, you may return target Mercenary card from your graveyard to your hand.

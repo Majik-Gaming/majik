@@ -320,7 +320,7 @@ public class TriggerWiringAuditTests
         //   NamedCardFactory.Create(name, owner, effects)
         var effects = new ContinuousEffectsService();
 
-        var implemented = repo.Search(q: null, implementedOnly: true, limit: 50000);
+        var implemented = repo.SearchWithRules(limit: 50000);
 
         int totalImplemented = implemented.Count;
         int withTriggerText = 0;

@@ -108,6 +108,10 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                 View = view,
                 SourceName = _card.Name,
                 Chooser = controller,
+                Intent = _line.Except is { Name: null } except
+                    && except.RemoveSupertypes?.Contains(CardSupertype.Legendary) != true
+                        ? BotIntent.EntersAsCopy
+                        : BotIntent.None,
             },
             candidates,
             Optional: true)

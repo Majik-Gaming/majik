@@ -143,7 +143,7 @@ public static class TargetEvaluator
               && (ReferenceEquals(o, chooser.Source)
                   || o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source))) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
-            ? card.Ref == origin : ReferenceEquals(o, chooser.Source))) return false;
+            ? card.Ref == origin || BecameInAGraveyard(card, origin) : ReferenceEquals(o, chooser.Source))) return false;
         if (!CanTarget(o, chooser)) return false;
         if (spec.Filter is CastManaValuePermanentSelector capped)
             return capped.Matches(o, chooser);
@@ -158,6 +158,11 @@ public static class TargetEvaluator
             or CustomSelector or ObjectsSelector or DefendingPlayerSelector
             || TargetCandidateService.IsLegalChoice(o, spec.Description, chooser.Controller);
     }
+
+    // CR 400.7e, 603.10a: the card a permanent became as it left for the graveyard is what its ability's own words mean, so
+    // "another target ... card" leaves it out. A card that has moved again since is another object (CR 400.7).
+    private static bool BecameInAGraveyard(Card card, ObjectRef origin) =>
+        card.Zone == ZoneType.Graveyard && card.Ref.CardId == origin.CardId && card.Ref.Incarnation == origin.Incarnation + 1;
 
     internal static bool CanTarget(object target, TargetChooser chooser) =>
         TargetCandidateService.IsTargetableBy(target, chooser.Controller, SourceForTargetability(chooser));
