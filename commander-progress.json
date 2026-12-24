@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "cabcac921b160fca83f9b1365cf3aaeae85297a6",
-    "measured": "2026-12-24T06:45Z",
+    "revision": "0ce43b51edd8c501c5d6c87a9c3e25fa1417d25c",
+    "measured": "2026-12-24T09:04Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":31,"deckProblems":0},"fourSeats":{"refusedCards":31,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
@@ -44,7 +44,7 @@
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
-      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":55,"deckProblems":0},"fourSeats":{"refusedCards":55,"deckProblems":0}},
+      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":54,"deckProblems":0},"fourSeats":{"refusedCards":54,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":55,"deckProblems":0},"fourSeats":{"refusedCards":55,"deckProblems":0}},
       {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":55,"deckProblems":0},"fourSeats":{"refusedCards":55,"deckProblems":0}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
