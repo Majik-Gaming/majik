@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -18,6 +19,14 @@ internal abstract class SpellInstructionRow
 
     /// <summary>The instruction of <paramref name="words"/>, its targets declared in <paramref name="grammar"/>, or null.</summary>
     internal abstract EffectDef? Read(Phrase words, IGrammar grammar);
+
+    /// <summary>The whole spell of <paramref name="words"/> for a row whose spell is more than one instruction with its
+    /// targets (<see cref="SpellDef.Kicked"/>), and the words it names its card by, or null. Such a row checks its own
+    /// words, part by part.</summary>
+    internal virtual (SpellDef Spell, string? Self)? ReadSpell(string words, CardEntity face) => null;
+
+    /// <summary>Whether the row's spells are those with a kicked form; no other row takes one.</summary>
+    internal virtual bool ReadsKicked => false;
 
     /// <summary>Whether the spell's effect and targets are the row's.</summary>
     internal abstract bool Accepts(SpellDef spell);

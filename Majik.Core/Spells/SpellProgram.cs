@@ -103,6 +103,8 @@ internal sealed record SpellProgram(
             }
             additional = bound;
         }
+        // The printed index of a paid cost belongs to the printed definition; the announced spell comes after (CR 702.33g).
+        definition = definition.AsAnnounced(additional);
 
         if (definition.TargetRequests.Count > 0)
             spell.RetargetRequests = RequestsByPosition(definition, Modes);

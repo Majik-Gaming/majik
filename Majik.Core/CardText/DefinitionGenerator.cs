@@ -188,7 +188,7 @@ public static class DefinitionGenerator
 
     // Keep both printed proofs. The face gets one ordered spell body.
     internal static SpellDef? ComposeSpellParagraphs(SpellDef? first, SpellDef? second) =>
-        first is { Targets.Count: 0 } && second is { Targets.Count: 0 }
+        first is { Targets.Count: 0, Kicked: null } && second is { Targets.Count: 0, Kicked: null }
         && (AdditionalLandPlaySpellFamily.CanPrecedeTrailingDraw(first.Effect, second.Effect)
             || OrderedCreatureDrawLifeGainFamily.CanCompose(first.Effect, second.Effect)
             || OrderedPowerDrawHandCastFamily.CanCompose(first.Effect, second.Effect))
