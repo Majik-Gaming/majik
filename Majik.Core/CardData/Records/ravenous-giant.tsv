@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravenous Giant	hash	9acf568f63c38c94	
+Ravenous Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Giant 5/5
+Ravenous Giant	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to you.)	At the beginning of your upkeep, this creature deals 1 damage to you.

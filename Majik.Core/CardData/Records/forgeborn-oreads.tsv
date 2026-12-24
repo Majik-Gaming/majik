@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forgeborn Oreads	hash	b39ac353296f5c36	
+Forgeborn Oreads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment Creature — Nymph 4/2
+Forgeborn Oreads	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ ~ deals 1 damage to any target.)	Constellation — Whenever this creature or another enchantment you control enters, this creature deals 1 damage to any target.

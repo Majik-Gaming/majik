@@ -87,16 +87,20 @@ internal static class TriggerProductGame
 
     internal static TriggeredAbilityDef Frame(string head, string words)
     {
-        var line = $"{head}, {words}.";
-        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _);
-        Assert.True(frame is not null, "the grammar does not read: " + line);
+        var frame = TryFrame(head, words);
+        Assert.True(frame is not null, $"the grammar does not read: {head}, {words}.");
         return frame!;
     }
 
-    /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may": the grammar reads no optional
-    /// line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
+    /// <summary>Null where the words are not read after this head: a departure reads only what the product holds.</summary>
+    internal static TriggeredAbilityDef? TryFrame(string head, string words) => Grammar.Engine
+        .ReadAbilitySyntax<TriggeredAbilityDef>($"{head}, {words}.", TriggeredLineFamily.Host("this creature"), out _);
+
+    /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
+    /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
     internal static bool Allowed(string head, string words) =>
-        Allowed(Frame(head, words.StartsWith(May, StringComparison.Ordinal) ? words[May.Length..] : words));
+        (words.StartsWith(May, StringComparison.Ordinal) ? TryFrame(head, words[May.Length..]) ?? TryFrame(head, words)
+            : TryFrame(head, words)) is { } frame && Allowed(frame);
 
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>

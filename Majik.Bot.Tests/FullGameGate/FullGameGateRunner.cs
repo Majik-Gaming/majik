@@ -62,6 +62,9 @@ public sealed record GateGameResult(GateGame Game, IReadOnlyDictionary<string, s
     /// <summary>The broken invariants (#4465), report-only.</summary>
     public IReadOnlyList<InvariantViolation> Violations { get; init; } = Array.Empty<InvariantViolation>();
 
+    /// <summary>What each card of the game did; null when the game was not recorded.</summary>
+    internal BotPlay.CoverageRecorder? Coverage { get; init; }
+
     /// <summary>The game's shadow of the layer engine (#4587); null when it was
     /// played without one.</summary>
     public LayerShadow? Shadow { get; init; }
@@ -228,7 +231,8 @@ public static class FullGameGateRunner
     /// <summary>A game of deck lists in <paramref name="format"/>, the client's bot on every seat.
     /// Every deck must pass the admission check at that seat count.</summary>
     internal static Task<GateGameResult> RunDecksAsync(IReadOnlyList<CommanderGateDeck> decks,
-        GameFormat format, int seed, int maxTurns, TimeSpan timeout)
+        GameFormat format, int seed, int maxTurns, TimeSpan timeout,
+        Func<IPlayerAgent, IPlayerAgent>? wrap = null, Action<GameFacade>? configure = null)
     {
         if (decks.Count is < GameFacade.MinSeats or > GameFacade.MaxSeats)
             throw new ArgumentOutOfRangeException(nameof(decks), decks.Count, "Unsupported seat count.");
@@ -245,8 +249,8 @@ public static class FullGameGateRunner
             AdditionalDecks = decks.Skip(2).Select(deck => deck.Name).ToArray(),
         };
         return RunAsync(game, maxTurns, timeout, Setup,
-            (_, player, i) => CreateAgent(player, decks[i].Name, seed),
-            recordCommanderStanding: format == GameFormat.Commander);
+            (_, player, i) => wrap?.Invoke(CreateAgent(player, decks[i].Name, seed)) ?? CreateAgent(player, decks[i].Name, seed),
+            configure, recordCommanderStanding: format == GameFormat.Commander);
 
         GameFacade Setup(GameOptions options) => GameFacade.Create(new GameSetup(
             decks.Select((deck, i) => SeatSetup.FromDeckList($"{deck.Name}-{SeatLetter(i)}", deck.List, Repo)).ToArray(),

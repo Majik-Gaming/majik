@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vigilante Justice	hash	887d8f54c66545d7	
+Vigilante Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Vigilante Justice	1	family:triggered(watched-event;Whenever a Human you control enters^ ~ deals 1 damage to any target.)	Whenever a Human you control enters, this enchantment deals 1 damage to any target.

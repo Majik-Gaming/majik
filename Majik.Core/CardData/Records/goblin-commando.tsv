@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Commando	hash	807ee894c759b322	
+Goblin Commando	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Goblin 2/2
+Goblin Commando	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to target creature.)	When this creature enters, it deals 2 damage to target creature.

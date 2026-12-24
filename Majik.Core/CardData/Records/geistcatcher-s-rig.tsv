@@ -1,0 +1,4 @@
+card	line	proved by	text
+Geistcatcher's Rig	hash	b99ba238b2030a55	
+Geistcatcher's Rig	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Construct 4/5
+Geistcatcher's Rig	1	family:triggered(watched-event;When ~ enters^ you may have it deal 4 damage to target creature with flying.)	When this creature enters, you may have it deal 4 damage to target creature with flying.

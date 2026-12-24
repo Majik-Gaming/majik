@@ -1,16 +1,19 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, as it is cast and as it
-/// is exiled and returned. Cast, for an entry that must return a permanent to hand (CR 603.6a, 400.3): with
+/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or deals damage, as it is
+/// cast and as it is exiled and returned. Damage it must deal (CR 603.6a) is held while it could only hit the bot's own side,
+/// or would take the bot's last life (CR 704.5a). Cast, for an entry that must return a permanent to hand (CR 400.3): with
 /// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
 /// (CR 115.1) is held too while it could only take the bot's own, as <see cref="TargetedRemovalActivationPolicy"/> holds an
 /// activation. Not a rule of the game: the cast stays legal (CR 601.2), only the bot does not propose it.
@@ -30,7 +33,7 @@ public static class EntryReturnPolicy
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
     /// one that exiles and returns: two of them would answer each other for ever (CR 732.2). Nor one that can only take the
     /// bot's own to hand. An entry this policy does not judge returns true.</summary>
-    public static bool WorthEnteringAgain(Permanent permanent, Player self, IEnumerable<Player> players)
+    public static bool WorthEnteringAgain(Permanent permanent, Player self, IReadOnlyList<Player> players)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(self);
@@ -55,11 +58,13 @@ public static class EntryReturnPolicy
     private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
-    private static bool WorthEntry(ICard card, Player self, IEnumerable<Player> players)
+    private static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
     {
         foreach (var ability in card.Abilities)
         {
             if (EntryOf(ability) is not { } frame || frame.Optional || frame.If is not null) continue;
+            if (frame.Effect.DamageToYou is > 0 and var lost && LifePayment.IsLethal(self, lost)) return false;
+            if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;
             var scope = new LiveScope(null, self, effects);
@@ -77,6 +82,23 @@ public static class EntryReturnPolicy
         return true;
     }
 
+    // Entry damage with no opposing permanent or player to take it (CR 603.3d): it would be dealt to the bot's own side. Words
+    // that name only the bot's own leave no choice of side, so the card is held only when it could only damage itself.
+    private static bool HitsOnlyItsOwn(TargetSpec aimed, ICard card, Player self, IReadOnlyList<Player> players)
+    {
+        if (self.Game?.Services.Stack is not { } stack) return false;
+        var now = new GameContext(self, players, self, turnNumber: 0, currentPhase: null, stack);
+        // The card itself is judged by its words below: on the battlefield it is there already, in hand it is not.
+        var others = TargetEvaluator.Candidates(aimed, now, new TargetChooser(self, card))
+            .Where(candidate => !ReferenceEquals(candidate, card)).ToList();
+        if (others.Any(candidate => candidate is Player player ? !ReferenceEquals(player, self)
+                : candidate is Permanent permanent && !ReferenceEquals(permanent.Controller, self))) return false;
+        var itself = aimed.Filter is ZoneSelector zone ? CouldPick(zone.Filter, card)
+            : CurrentTypes.HasType(card, CardType.Creature) || CurrentTypes.HasType(card, CardType.Planeswalker);
+        return aimed.Filter is ZoneSelector own && OnlyYours(own.Filter) ? itself && others.Count == 0
+            : itself || others.Count > 0;
+    }
+
     private static bool OnlyYours(ObjectFilter filter) =>
         filter == ObjectFilter.YouControl || filter is ObjectFilter.And(var a, var b) && (OnlyYours(a) || OnlyYours(b));
 
@@ -91,6 +113,7 @@ public static class EntryReturnPolicy
         ObjectFilter.HasCardType type => CurrentTypes.HasType(card, type.Type),
         ObjectFilter.HasCardSubtype subtype => CurrentTypes.HasSubtype(card, subtype.Subtype),
         ObjectFilter.HasColor color => CardColors.GetColors(card).Contains(color.Color),
+        ObjectFilter.WithKeyword with => TargetCandidateService.HasKeyword(card, with.Keyword),
         _ => filter != ObjectFilter.Other && filter != ObjectFilter.OpponentControls && filter != ObjectFilter.AnOpponentControls,
     };
 }

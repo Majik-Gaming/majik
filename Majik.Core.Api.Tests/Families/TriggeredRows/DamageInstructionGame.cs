@@ -1,0 +1,88 @@
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"[this source] deals N damage to [a chosen target, you, that player, defending player]" (CR 120.1, 603.3d,
+/// 608.2b). Each wording says what one trigger damages, and the players and creatures it does not damage are read too.
+/// The source's own lines are written out beside each wording and read by nothing of the engine.</summary>
+internal sealed class DamageInstructionGame : TriggerInstructionGame
+{
+    private enum Hit
+    {
+        LastOpponent,
+        OpposingCreature,
+        You,
+        ThatPlayer,
+    }
+
+    // More than any event game triggers.
+    private const int Spares = 4;
+
+    private static readonly Dictionary<string, (int Amount, Hit On)> Wordings = new(StringComparer.Ordinal)
+    {
+        ["this creature deals 1 damage to any target"] = (1, Hit.LastOpponent),
+        ["this creature deals 2 damage to any target"] = (2, Hit.OpposingCreature),
+        ["this creature deals 2 damage to target creature"] = (2, Hit.OpposingCreature),
+        ["this creature deals 1 damage to another target creature"] = (1, Hit.OpposingCreature),
+        ["this creature deals 1 damage to target creature an opponent controls"] = (1, Hit.OpposingCreature),
+        ["this creature deals 1 damage to up to one target creature"] = (1, Hit.OpposingCreature),
+        ["this creature deals 1 damage to target creature or planeswalker"] = (1, Hit.OpposingCreature),
+        ["this creature deals 1 damage to target player"] = (1, Hit.LastOpponent),
+        ["this creature deals 3 damage to target opponent"] = (3, Hit.LastOpponent),
+        ["this creature deals 1 damage to target player or planeswalker"] = (1, Hit.LastOpponent),
+        ["this creature deals 1 damage to target opponent or planeswalker"] = (1, Hit.LastOpponent),
+        ["you may have this creature deal 1 damage to any target"] = (1, Hit.LastOpponent),
+        ["this creature deals 1 damage to you"] = (1, Hit.You),
+        ["this creature deals 1 damage to that player"] = (1, Hit.ThatPlayer),
+        ["this creature deals 1 damage to defending player"] = (1, Hit.ThatPlayer),
+    };
+
+    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+
+    internal override string Id => "damage";
+
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var (_, on) = Wordings[words];
+        var foe = game.Players.Last(seat => seat != you);
+        // Creatures of a side no head watches; a creature of yours too, so "an opponent controls" has one to refuse.
+        _victims[game] = [Victim(game, foe), Victim(game, foe)];
+        if (on == Hit.OpposingCreature)
+            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([_victims[game][0]]);
+        else if (on == Hit.LastOpponent)
+            for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([foe]);
+    }
+
+    // Tough enough that no number of triggers kills it.
+    private static Permanent Victim(TestGame game, Player owner) => (Permanent)game.Place(owner,
+        (Card)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bulwark", "", 1, 20).Build(), owner));
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var (amount, on) = Wordings[words];
+        var foe = game.Players.Last(seat => seat != you);
+        var victims = _victims[game];
+        var lives = game.Players.Select(seat => (seat, seat.LifeTotal)).ToArray();
+        var marked = victims.Select(victim => victim.MarkedDamage).ToArray();
+        return times =>
+        {
+            var damaged = on switch
+            {
+                Hit.LastOpponent or Hit.ThatPlayer => foe,
+                Hit.You => you,
+                _ => null,
+            };
+            // A combat head reads the board inside combat on one side of its damage, so only the ability's changes show.
+            foreach (var (seat, life) in lives)
+                Assert.Equal(life - (seat == damaged ? times * amount : 0), seat.LifeTotal);
+            Assert.Equal(marked[0] + (on == Hit.OpposingCreature ? times * amount : 0), victims[0].MarkedDamage);
+            Assert.Equal(marked[1], victims[1].MarkedDamage);
+        };
+    }
+}

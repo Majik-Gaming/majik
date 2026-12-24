@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boggart Shenanigans	hash	8899ff867962d930	
+Boggart Shenanigans	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Kindred Enchantment — Goblin
+Boggart Shenanigans	1	family:triggered(watched-event;Whenever another Goblin you control is put into a graveyard from the battlefield^ you may have ~ deal 1 damage to target player or planeswalker.)	Whenever another Goblin you control is put into a graveyard from the battlefield, you may have this enchantment deal 1 damage to target player or planeswalker.

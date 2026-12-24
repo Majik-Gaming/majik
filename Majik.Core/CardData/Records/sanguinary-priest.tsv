@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sanguinary Priest	hash	9ffe21c1ed56cfb9	
+Sanguinary Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Astartes Cleric 2/4
+Sanguinary Priest	1	family:combat-keyword(lifelink)	Lifelink
+Sanguinary Priest	2	family:triggered(watched-event;Blood Chalice — Whenever another creature you control dies^ ~ deals 1 damage to any target.)	Blood Chalice — Whenever another creature you control dies, this creature deals 1 damage to any target.

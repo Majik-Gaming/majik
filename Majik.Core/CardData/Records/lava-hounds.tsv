@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lava Hounds	hash	d8af57fb110d2866	
+Lava Hounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dog 4/4
+Lava Hounds	1	family:combat-keyword(haste)	Haste
+Lava Hounds	2	family:triggered(watched-event;When ~ enters^ it deals 4 damage to you.)	When this creature enters, it deals 4 damage to you.

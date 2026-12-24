@@ -10,4 +10,10 @@ public enum DamagedPlayers
 
     /// <summary>Opponents of the resolving ability's controller other than the player named by its firing.</summary>
     OpponentsExceptTriggeringPlayer,
+
+    /// <summary>The resolving ability's controller, "you" (CR 109.5).</summary>
+    You,
+
+    /// <summary>The player this attack is against, or the controller of the attacked planeswalker (CR 508.5).</summary>
+    DefendingPlayer,
 }

@@ -71,6 +71,28 @@ public sealed class ExileReturnTriggersAreJudgedTests
         token.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    // CR 603.6a: entry damage is used again only on an opponent's side, and never for the bot's last life (CR 704.5a).
+    [Theory]
+    [InlineData("Flametongue Kavu", true, 20, true)]
+    [InlineData("Flametongue Kavu", false, 20, false)]
+    [InlineData("Lava Hounds", true, 4, false)]
+    public async Task ItUsesEntryDamageAgainOnlyWhereItHurtsAnOpponent(string name, bool theyHaveACreature, int life, bool again)
+    {
+        using var game = Table();
+        var own = Put(game, game.Alice, name);
+        var theirs = theyHaveACreature ? Put(game, game.Bob, "Hill Giant") : null;
+        Put(game, game.Alice, "Teleportation Circle");
+        game.Alice.LifeTotal = life;
+        var before = own.Ref;
+
+        await EndStep(game);
+
+        own.Zone.Should().Be(ZoneType.Battlefield);
+        own.Ref.Equals(before).Should().Be(!again);
+        game.Alice.LifeTotal.Should().Be(life);
+        if (theirs is not null) theirs.Zone.Should().Be(again ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
     // CR 400.7: the counters would not come back. With nothing to save it from, the bot says no.
     [Theory]
     [InlineData("Teleportation Circle")]
