@@ -40,7 +40,13 @@ try {
     Push-Location -LiteralPath $snapshot.Source
     try {
         $consoleProject = Join-Path $snapshot.Source 'Majik.Console/Majik.Console.csproj'
-        & (Join-Path $PSScriptRoot 'test-slot.ps1') -- dotnet build $consoleProject --no-incremental --nologo
+        # A developer's Windows PC gives builds slots; a CI runner builds directly.
+        $slot = Join-Path $PSScriptRoot 'test-slot.ps1'
+        if ($IsWindows -and $env:GITHUB_ACTIONS -ne 'true' -and (Test-Path -LiteralPath $slot)) {
+            & $slot -- dotnet build $consoleProject --no-incremental --nologo
+        } else {
+            & dotnet build $consoleProject --no-incremental --nologo
+        }
         if ($LASTEXITCODE -ne 0) { exit 2 }
         Assert-CommanderAuditCheckout $snapshot.Source $ExpectedRevision
         Assert-CommanderAuditCheckout $checkout $ExpectedRevision
