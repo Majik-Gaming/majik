@@ -60,16 +60,10 @@ namespace Majik.Core.CardData.Factories;
 ///   controller's pool via <see cref="Player.AddManaToPool"/>. Counts zero ⇒
 ///   adds nothing (CR 106.4 — no mana produced).
 ///
+/// - <b>−5 emblem</b>: every Mountain its controller controls has "{T}: This land
+///   deals 1 damage to any target." (CR 114, 613.1f).
+///
 /// ## Deferred (v1 gaps)
-/// - <b>−5 emblem static grant</b>: "Mountains you control have '{T}: This land
-///   deals 1 damage to any target.'" mints a <em>structural</em>
-///   <see cref="Emblem"/> in the controller's command zone (CR 114). The
-///   static ability-granting layer (a continuous effect granting an activated
-///   ability to a dynamic set of permanents) has no primitive yet — same
-///   deferred surface as the anthem/grant emblems of
-///   <see cref="VivienReidFactory"/> / <see cref="LilianaTheLastHopeFactory"/>
-///   / <see cref="KaitoBaneOfNightmaresFactory"/>. The intent is recorded in
-///   the emblem's <see cref="Emblem.SourceName"/>.
 /// - <b>Target prompt</b>: the +1 "target Mountain" is picked from the supplied
 ///   resolver rather than via an agent <see cref="Majik.Core.Targeting.TargetRequest"/>
 ///   — same gap every loyalty-ability factory shares today.
@@ -92,7 +86,7 @@ public static class KothOfTheHammerFactory
     /// Construct Koth with no resolvers / continuous-effects service wired —
     /// the +1 no-ops its animate (and untaps nothing, since no target is
     /// supplied), the −2 still adds {R} per Mountain the controller controls,
-    /// and −5 mints a structural-only emblem. Loyalty changes still apply.
+    /// and −5 mints an emblem with no grant. Loyalty changes still apply.
     /// Suitable for shape / dispatcher tests. This is the overload
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
@@ -200,9 +194,7 @@ public static class KothOfTheHammerFactory
 
         // -- −5: You get an emblem with "Mountains you control have '{T}: This
         //    land deals 1 damage to any target.'" -----------------------------
-        // CR 606 (loyalty) + CR 114 (emblem). Structural emblem — the
-        // ability-granting static layer is the deferred surface (see class
-        // xmldoc; matches the Vivien / Liliana / Kaito emblem posture).
+        // CR 606 (loyalty) + CR 114 (emblem) + CR 613.1f (the grant).
         koth.AddAbility(new LoyaltyAbility(koth, UltimateLoyaltyCost, ctx =>
         {
             var controller = ctx.You(source);
@@ -213,8 +205,16 @@ public static class KothOfTheHammerFactory
                     "deals 1 damage to any target.'\" emblem",
                 abilities: Array.Empty<IAbility>());
             controller.AddEmblem(emblem);
+            if (ResolvingGame.Effects(ctx, continuousEffects) is { } effects)
+                emblem.Grant(effects, ObjectFilter.Is(CardSubtype.Mountain), MountainPing);
         }));
 
         return koth;
     }
+
+    // CR 613.1f — the quoted ability each Mountain gets, its own source and controller.
+    private const string PingText = "{T}: This land deals 1 damage to any target.";
+
+    private static readonly GrantedAbility MountainPing = GrantedAbility.Activated(PingText, static bearer =>
+        OracleActivatedAbilityBinder.TapToDealDamage(bearer, bearer.Controller ?? bearer.Owner!, 1, PingText));
 }

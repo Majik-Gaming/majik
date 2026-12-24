@@ -2598,12 +2598,18 @@ public static class OracleActivatedAbilityBinder
     /// <see cref="Fx.DealDamageAny"/>; the cost (mana/tap/sacrifice) already
     /// taps/sacrifices the bearer.
     /// </summary>
+    /// <summary>"{T}: This [permanent] deals N damage to any target" as a grant gives it to
+    /// <paramref name="bearer"/> (CR 613.1f), shown by <paramref name="text"/> (CR 113.1).</summary>
+    internal static ActivatedAbility TapToDealDamage(Permanent bearer, Player controller, int amount, string text) =>
+        BuildPinger([Primitives.Costs.TapSelf(bearer)], amount, "any target", bearer, controller, text);
+
     private static ActivatedAbility BuildPinger(
         List<ICost> costs,
         int amount,
         string targetForm,
         Permanent bearer,
-        Player controller)
+        Player controller,
+        string? label = null)
     {
         ActivatedAbility? ability = null;
         var damageEffect = new Effect(
@@ -2635,7 +2641,10 @@ public static class OracleActivatedAbilityBinder
             targetRequests: new[]
             {
                 TargetRequest.For(TargetSpec.Target(description), intent),
-            });
+            })
+        {
+            Label = label,
+        };
 
         return ability;
     }

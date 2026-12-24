@@ -65,6 +65,10 @@ internal static class CastCosts
             required.AddRange(printedCosts);
         }
 
+        // CR 118.8, 702.81a — what the permission itself adds to the cast.
+        if (alternative?.PermissionCost is GraveyardCastAlternativeCost { AdditionalCost: { } added })
+            required.Add(added());
+
         var optional = proposal.Offered.ToList();
         // A proposal may name a required cost itself: it is that one, paid once.
         foreach (var cost in required)

@@ -181,11 +181,13 @@ public static class PlayPermissions
                 : CastFaces.AnyFaceMeets(card, player, face => g.Permission.AllowsSpell(face, player))))
             {
                 var life = grant.Permission.AdditionalLife;
-                var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (grant.Permission.OnceEachTurn ? "-once" : "");
+                var added = grant.Permission.AdditionalCost;
+                var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (added is not null ? "-cost" : "")
+                    + (grant.Permission.OnceEachTurn ? "-once" : "");
                 if (ways.Any(w => w.Id == id)) continue;
                 ways.Add(Way(id, () => new GraveyardCastAlternativeCost(
                     $"Cast {card.Name} from your graveyard", concrete.ManaCostValue,
-                    new StandingPermissionUse(grant, turnNumber), life)));
+                    new StandingPermissionUse(grant, turnNumber), life) { AdditionalCost = added }));
             }
             // A way with no life and no limit makes the limited ones pointless.
             var free = ways.Any(w => w.Id == GraveyardWayId);

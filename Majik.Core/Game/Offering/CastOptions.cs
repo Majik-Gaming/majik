@@ -333,6 +333,8 @@ internal static class CastOptions
                 $"Cast {name} from the graveyard for {Braces(mana)}"
                 + (price is GraveyardCastAlternativeCost { LifeCost: > 0 and var life } ? $" and pay {life} life" : "")
                 // CR 118.8 — the card's own "by … in addition to".
+                + (price is GraveyardCastAlternativeCost { AdditionalCost: { } added }
+                    ? $" and {added().Description}" : "")
                 + (price is GraveyardCastAlternativeCost { PaysPrintedCost: true }
                     && card is Card { PrintedGraveyardCastCost: { } printed } ? $" and {printed}" : "")),
             _ => (FromExileKind, $"Cast {name} from exile for {Braces(mana)}"),
