@@ -189,11 +189,13 @@ public static class PlayPermissions
                     $"Cast {card.Name} from your graveyard", concrete.ManaCostValue,
                     new StandingPermissionUse(grant, turnNumber), life) { AdditionalCost = added }));
             }
-            // A way with no life and no limit makes the limited ones pointless.
+            // A way with no life and no limit makes the limited ones pointless, but
+            // not one that discards a card: the player may want it in the graveyard.
             var free = ways.Any(w => w.Id == GraveyardWayId);
             foreach (var way in ways)
             {
-                if (!free || way.Id == GraveyardWayId) yield return way;
+                if (!free || way.Id == GraveyardWayId || way.Cost is GraveyardCastAlternativeCost { AdditionalCost: not null })
+                    yield return way;
             }
 
             PermittedCast Way(string id, Func<IAlternativeCost> price) => Priced(card, ZoneType.Graveyard, id, price);
