@@ -38,6 +38,9 @@ public sealed class SpellParagraphsInAGameTests
     private const string DestroyEnchantments = "Destroy all enchantments.";
     private const string Shakes = "Shake the Foundations deals 1 damage to each creature without flying.";
 
+    private const string OpponentDraws = "Target opponent draws a card.";
+    private const string GainSeven = "You gain 7 life.";
+
     private static readonly IReadOnlyDictionary<string, SpellDef> Spells = typeof(DefinitionGenerator).Assembly.GetTypes()
         .Select(type => (Name: DefinitionGenerator.CardOfGenerated(type),
             Definition: type.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as CardDefinition))
@@ -76,8 +79,32 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
+        else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    // CR 608.2c: the chosen opponent draws, then the caster gains the life, read as the card is drawn.
+    private static async Task AnOpponentDrawsThenYouGain(string name, int seats)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var life = you.LifeTotal;
+        var drawn = game.Record<CardDrawnEvent>();
+        var lifeAtTheDraw = new List<int>();
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => lifeAtTheDraw.Add(you.LifeTotal));
+        game.Place(foe, "Forest", ZoneType.Library);
+        var spell = InHand(game, name);
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+
+        (await game.CastAsync(you, spell, foe)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+        await game.ResolveAsync();
+
+        drawn.Select(d => d.Player).Should().Equal(foe);
+        lifeAtTheDraw.Should().Equal(life);
+        you.LifeTotal.Should().Be(life + 7);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     private static TestGame Game(int seats, string name)

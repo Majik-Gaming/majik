@@ -17,7 +17,8 @@ public abstract partial record QuantityDef
         {
             Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => SourceOf("GreatestPower", zone, writer),
             Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => SourceOf("GreatestManaValue", zone, writer),
-            _ => null,
+            _ => CardText.Families.QuantitySource.Write(Expression, writer) is { } counted
+                ? writer.Using("Majik.Core.Layers", $"new QuantityDef.InView({counted})") : null,
         };
 
         private static string? SourceOf(string method, ZoneSelector zone, DefinitionSourceWriter writer) =>

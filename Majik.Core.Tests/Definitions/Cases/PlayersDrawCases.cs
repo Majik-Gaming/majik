@@ -22,12 +22,20 @@ internal sealed class DrawersEachCase : RecordCase<Drawers.Each>
     protected override Drawers.Each Make() => new(DamagedPlayers.Each);
 }
 
+internal sealed class DrawersYouAndCase : RecordCase<Drawers.YouAnd>
+{
+    internal override IEnumerable<object> Different() => [new Drawers.YouAnd(new Drawers.Target(1))];
+
+    protected override Drawers.YouAnd Make() => new(new Drawers.Target(0));
+}
+
 internal sealed class EffectDefPlayersDrawCase : RecordCase<EffectDef.PlayersDraw>
 {
     internal override IEnumerable<object> Different() =>
     [
         new EffectDef.PlayersDraw(new Drawers.Target(1), QuantityDef.Of(2)),
         new EffectDef.PlayersDraw(new Drawers.Target(0), QuantityDef.Of(3)),
+        new EffectDef.PlayersDraw(new Drawers.Target(0), QuantityDef.Of(2), CountedByDrawer: true),
     ];
 
     protected override EffectDef.PlayersDraw Make() => new(new Drawers.Target(0), QuantityDef.Of(2));
