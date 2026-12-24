@@ -24,24 +24,21 @@ public sealed class TriggerProductInAGameTests
         foreach (var head in on.Heads)
         foreach (var then in TriggerInstructionGame.All)
         foreach (var words in then.Words)
-            if (IsAllowed(head, words)) data.Add(on.Id, head, then.Id, words);
+            if (TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
         return data;
     }
-
-    private static bool IsAllowed(string head, string words) =>
-        TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame);
 
     // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7), and
     // "that player" and "defending player" need an event that names one (CR 603.2, 508.5).
     [Fact]
     public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {
-        string[] changesTheSource = ["source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
+        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
         var left = (from at in TriggerEventGame.All
                     from head in at.Heads
                     from then in TriggerInstructionGame.All
                     from words in then.Words
-                    where !IsAllowed(head, words)
+                    where !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
         Assert.All(left, pair => Assert.True(

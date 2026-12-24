@@ -1,0 +1,4 @@
+card	line	proved by	text
+Species Gorger	hash	1a197bbc354ee12d	
+Species Gorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Creature — Frog Beast 6/6
+Species Gorger	1	family:triggered(watched-event;At the beginning of your upkeep^ return a creature you control to its owner's hand.)	At the beginning of your upkeep, return a creature you control to its owner's hand.

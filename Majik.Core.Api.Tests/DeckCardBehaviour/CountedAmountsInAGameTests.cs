@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -36,6 +37,11 @@ public sealed class CountedAmountsInAGameTests
         ["Kor Spiritdancer"] = "#6936: the factory installs no StaticAbility for the line",
         ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
+
+    // Zell Dincht is refused while its extra-land line has no proof, so nothing builds its bonus. Once that family's proof plays
+    // the line, the card is played here too and fails until it has its row in Sizes.
+    public static bool Plays(CardEntity card, PrintedLine line) => card.Name != "Zell Dincht"
+        || FamilyRegistry.LineFamily(AdditionalLandPlayStaticFamily.FamilyName).WouldClaim(card, PrintedLines.Of(card).Single(l => l.Number == 1));
 
     public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keymaster Rogue	hash	6ed18f388f190626	
+Keymaster Rogue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Rogue 3/2
+Keymaster Rogue	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Keymaster Rogue	2	family:triggered(watched-event;When ~ enters^ return a creature you control to its owner's hand.)	When this creature enters, return a creature you control to its owner's hand.

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Flock Impostor	hash	ec851673cdfd75da	
+Flock Impostor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Shapeshifter 2/2
+Flock Impostor	1	family:changeling(changeling)	Changeling
+Flock Impostor	2	family:flash(this)	Flash
+Flock Impostor	3	family:combat-keyword(flying)	Flying
+Flock Impostor	4	family:triggered(watched-event;When ~ enters^ return up to one other target creature you control to its owner's hand.)	When this creature enters, return up to one other target creature you control to its owner's hand.

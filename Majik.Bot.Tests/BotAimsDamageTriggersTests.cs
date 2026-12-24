@@ -51,4 +51,41 @@ public sealed class BotAimsDamageTriggersTests
         mine.Zone.Should().Be(Majik.Core.Zones.ZoneType.Battlefield);
         kavu.MarkedDamage.Should().Be(0);
     }
+
+    // CR 603.3d: with no flier anywhere the trigger is removed, so the creature hurts nothing and is not held.
+    [Fact]
+    public void ACreatureWhoseEntryDamageHasNothingToTargetIsNotHeld()
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, "Deadshot Minotaur", Majik.Core.Zones.ZoneType.Hand);
+
+        Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(card, game.Alice, game.Context(game.Alice)).Should().BeTrue();
+    }
+
+    // CR 601.2: casting stays legal; the bot does not propose a creature whose mandatory entry damage could only hit its own
+    // side (#7006's rule for entry returns).
+    [Theory]
+    [InlineData("heuristic", "Flametongue Kavu", 4, false, false, false)]
+    [InlineData("mcts", "Flametongue Kavu", 4, false, false, false)]
+    [InlineData("heuristic", "Flametongue Kavu", 4, false, true, false)]
+    [InlineData("heuristic", "Flametongue Kavu", 4, true, false, true)]
+    [InlineData("heuristic", "Skeleton Archer", 4, false, false, true)]
+    [InlineData("heuristic", "Whiptail Moloch", 5, false, false, false)]
+    [InlineData("mcts", "Whiptail Moloch", 5, false, false, false)]
+    [InlineData("heuristic", "Whiptail Moloch", 5, false, true, true)]
+    public async Task ItDoesNotCastOneThatCouldOnlyHitItsOwnSide(string strategy, string name, int lands, bool theyHaveACreature,
+        bool itHasAnother, bool casts)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Island", "Island"]));
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, strategy));
+        var land = name == "Skeleton Archer" ? "Swamp" : "Mountain";
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, land);
+        if (theyHaveACreature) game.Place(game.Bob, "Hill Giant");
+        if (itHasAnother) game.Place(game.Alice, "Grizzly Bears");
+        var card = game.Place(game.Alice, name, Majik.Core.Zones.ZoneType.Hand);
+
+        await game.RunTurnAsync(game.Alice);
+
+        card.Zone.Should().Be(casts ? Majik.Core.Zones.ZoneType.Battlefield : Majik.Core.Zones.ZoneType.Hand);
+    }
 }

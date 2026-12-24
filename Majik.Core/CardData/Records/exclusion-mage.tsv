@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exclusion Mage	hash	f14b6d15cee92b84	
+Exclusion Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Exclusion Mage	1	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When this creature enters, return target creature an opponent controls to its owner's hand.

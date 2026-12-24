@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aviary Mechanic	hash	f02151d2e142b442	
+Aviary Mechanic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Artificer 2/2
+Aviary Mechanic	1	family:triggered(watched-event;When ~ enters^ you may return another permanent you control to its owner's hand.)	When this creature enters, you may return another permanent you control to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glowing Anemone	hash	eeb54553465144dc	
+Glowing Anemone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Jellyfish Beast 1/3
+Glowing Anemone	1	family:triggered(watched-event;When ~ enters^ you may return target land to its owner's hand.)	When this creature enters, you may return target land to its owner's hand.

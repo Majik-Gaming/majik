@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shrieking Drake	hash	67e8dd13cee3f1dd	
+Shrieking Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Drake 1/1
+Shrieking Drake	1	family:combat-keyword(flying)	Flying
+Shrieking Drake	2	family:triggered(watched-event;When ~ enters^ return a creature you control to its owner's hand.)	When this creature enters, return a creature you control to its owner's hand.

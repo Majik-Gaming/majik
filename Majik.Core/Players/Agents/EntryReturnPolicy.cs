@@ -1,0 +1,80 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>
+/// The bots' one rule for casting a permanent whose own entry must hurt what it takes (CR 603.6a). Damage is held while it
+/// could only hit the bot's own side. An entry that returns a permanent to hand (CR 400.3): with
+/// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
+/// (CR 115.1) is held too while it could only take the bot's own, as <see cref="TargetedRemovalActivationPolicy"/> holds an
+/// activation. Not a rule of the game: the cast stays legal (CR 601.2), only the bot does not propose it.
+/// </summary>
+public static class EntryReturnPolicy
+{
+    /// <summary>Whether <paramref name="self"/> should cast <paramref name="card"/> now. Cards this policy does not judge
+    /// return true.</summary>
+    public static bool WorthCasting(ICard card, Player self, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(self);
+        ArgumentNullException.ThrowIfNull(ctx);
+        foreach (var ability in card.Abilities)
+        {
+            if (ability is not TriggeredAbility { Program: Simulation.TriggerProgram.FrameProgram { Frame: var frame } }
+                || frame.When is not TriggerDef.EntersSelf || frame.Optional || frame.If is not null) continue;
+            if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, ctx)) return false;
+            if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
+            if (self.Game?.Services.Effects is not { } effects) continue;
+            var scope = new LiveScope(null, self, effects);
+            var (own, opposing) = (CouldPick(filter, card) ? 1 : 0, 0);
+            foreach (var player in ctx.AllPlayers)
+                foreach (var held in player.Zones.Battlefield.CardsView)
+                {
+                    if (held is not Permanent permanent || !LiveDefinition.Picks(Selector.Permanents(filter), scope, permanent)) continue;
+                    if (ReferenceEquals(player, self)) own++;
+                    else if (SacrificeGain.CanTarget(permanent, self, card)) opposing++;
+                }
+            // "You control" takes one of the bot's own whatever happens: enough for that without the card itself.
+            if (OnlyYours(filter) ? CouldPick(filter, card) && own <= needed : own > 0 && opposing < needed) return false;
+        }
+        return true;
+    }
+
+    // Entry damage with no opposing permanent or player to take it (CR 603.3d): it would be dealt to the bot's own side. Words
+    // that name only the bot's own leave no choice of side, so the card is held only when it could only damage itself.
+    private static bool HitsOnlyItsOwn(TargetSpec aimed, ICard card, Player self, GameContext ctx)
+    {
+        var candidates = TargetEvaluator.Candidates(aimed, ctx, new TargetChooser(self, card));
+        if (candidates.Any(candidate => candidate is Player player ? !ReferenceEquals(player, self)
+                : candidate is Permanent permanent && !ReferenceEquals(permanent.Controller, self))) return false;
+        var itself = aimed.Filter is ZoneSelector zone ? CouldPick(zone.Filter, card)
+            : CurrentTypes.HasType(card, CardType.Creature) || CurrentTypes.HasType(card, CardType.Planeswalker);
+        return aimed.Filter is ZoneSelector own && OnlyYours(own.Filter) ? itself && candidates.Count == 0
+            : itself || candidates.Count > 0;
+    }
+
+    private static bool OnlyYours(ObjectFilter filter) =>
+        filter == ObjectFilter.YouControl || filter is ObjectFilter.And(var a, var b) && (OnlyYours(a) || OnlyYours(b));
+
+    // Whether the card, once on the battlefield under its caster, could be one of the picks. A term not judged here counts as
+    // one it meets, so the bot holds the card rather than return it.
+    private static bool CouldPick(ObjectFilter filter, ICard card) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => CouldPick(a, card) && CouldPick(b, card),
+        ObjectFilter.Or(var a, var b) => CouldPick(a, card) || CouldPick(b, card),
+        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => !CurrentTypes.HasType(card, type.Type),
+        ObjectFilter.Not { A: ObjectFilter.HasColor color } => !CardColors.GetColors(card).Contains(color.Color),
+        ObjectFilter.HasCardType type => CurrentTypes.HasType(card, type.Type),
+        ObjectFilter.HasCardSubtype subtype => CurrentTypes.HasSubtype(card, subtype.Subtype),
+        ObjectFilter.HasColor color => CardColors.GetColors(card).Contains(color.Color),
+        ObjectFilter.WithKeyword with => TargetCandidateService.HasKeyword(card, with.Keyword),
+        _ => filter != ObjectFilter.Other && filter != ObjectFilter.OpponentControls && filter != ObjectFilter.AnOpponentControls,
+    };
+}

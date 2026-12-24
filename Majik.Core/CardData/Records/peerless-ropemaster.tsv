@@ -1,0 +1,4 @@
+card	line	proved by	text
+Peerless Ropemaster	hash	ec4ff8de5bd2e635	
+Peerless Ropemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Rogue 4/4
+Peerless Ropemaster	1	family:triggered(watched-event;When ~ enters^ return up to one target tapped creature to its owner's hand.)	When this creature enters, return up to one target tapped creature to its owner's hand.

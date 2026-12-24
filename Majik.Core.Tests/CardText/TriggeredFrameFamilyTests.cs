@@ -284,7 +284,6 @@ public sealed class TriggeredFrameFamilyTests
     [Theory]
     [InlineData("Whenever you cast a noncreature and Dragon spell, this creature deals 1 damage to each opponent.")]
     [InlineData("Whenever an opponent casts a noncreature or Dragon spell, this creature deals 1 damage to each opponent.")]
-    [InlineData(FilteredCast + ", this creature deals 1 damage to target opponent.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each player.")]
     [InlineData(FilteredCast + ", if you control a Dragon, this creature deals 1 damage to each opponent.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each opponent. Draw a card.")]

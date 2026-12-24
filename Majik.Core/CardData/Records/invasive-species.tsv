@@ -1,0 +1,4 @@
+card	line	proved by	text
+Invasive Species	hash	5ba238f540d74fe1	
+Invasive Species	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 3/3
+Invasive Species	1	family:triggered(watched-event;When ~ enters^ return another permanent you control to its owner's hand.)	When this creature enters, return another permanent you control to its owner's hand.

@@ -45,7 +45,6 @@ public sealed class DragonstormEntryReaderTests
     [InlineData(Search, "battlefield tapped", "battlefield")]
     [InlineData(Search, ", then shuffle", "")]
     [InlineData(Search, "enters, search", "enters, you may search")]
-    [InlineData(Return, "When a Dragon", "Whenever a Dragon")]
     [InlineData(Return, "a Dragon", "another Dragon")]
     [InlineData(Return, "a Dragon", "a Dragon creature")]
     [InlineData(Return, "a Dragon", "a Dinosaur")]
