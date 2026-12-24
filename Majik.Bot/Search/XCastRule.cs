@@ -76,7 +76,15 @@ internal static class XCastRule
         source is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield } permanent
             && ReferenceEquals(permanent.Controller, self)
             ? ForActivation(ctx, self, permanent, otherwise)
-            : ChooseX(ctx, self, source);
+            : ForSpell(ctx, self, source);
+
+    // Where no rule of the bot's sizes the X, the engine's largest legal one stands: it knows what bounds it beside the
+    // mana ("X target artifacts" with only so many to target).
+    private static int ForSpell(GameContext ctx, Player self, ICard card) =>
+        ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true, Effect: { } effect }
+            && effect.DescribeXGroup() is not null
+            ? ChooseX(ctx, self, card)
+            : ctx.SuggestedActivationX ?? ChooseX(ctx, self, card);
 
     // Untapped sources less what the cost needs beside {X}; each {X} is paid with X (CR 107.3a). The source
     // itself taps for no mana when the cost taps or sacrifices it.

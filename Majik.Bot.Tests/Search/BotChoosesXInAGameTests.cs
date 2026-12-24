@@ -16,6 +16,7 @@ namespace Majik.Bot.Tests.Search;
 /// when no X is worth the card. Draw and damage aimed at one object still use
 /// all the mana.
 /// </summary>
+[Trait("NotAGuard", "plays real games; one reads the pool for the cards to play")]
 public sealed class BotChoosesXInAGameTests
 {
     private const string Bears = "Grizzly Bears";
