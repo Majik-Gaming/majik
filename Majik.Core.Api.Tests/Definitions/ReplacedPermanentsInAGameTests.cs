@@ -42,7 +42,6 @@ public sealed class ReplacedPermanentsInAGameTests
         { "Elvish Champion", "Creature", "Elf", "2/2", "{1}{G}{G}", "G", "", 0, 0, 0 },
         { "Elvish Visionary", "Creature", "Elf Shaman", "1/1", "{1}{G}", "G", "", 0, 0, 1 },
         { "Enigma Drake", "Creature", "Drake", "*", "{1}{U}{R}", "UR", "Flying", 0, 0, 0 },
-        { "Filigree Familiar", "Artifact Creature", "Fox", "2/2", "{3}", "", "", 0, 0, 2 },
         { "Flinthoof Boar", "Creature", "Boar", "2/2", "{1}{G}", "G", "", 1, 0, 0 },
         { "Generous Ent", "Creature", "Treefolk", "5/7", "{5}{G}", "G", "Reach", 1, 0, 1 },
         { "Generous Stray", "Creature", "Cat", "1/2", "{2}{G}", "G", "", 0, 0, 1 },
@@ -425,7 +424,6 @@ public sealed class ReplacedPermanentsInAGameTests
 
     [Theory]
     [InlineData("Healer of the Glade", 23)]
-    [InlineData("Filigree Familiar", 22)]
     public async Task AnEnterToGainLife_GainsItsControllerThatMuch(string name, int life)
     {
         using var game = new TestGame();

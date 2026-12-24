@@ -258,6 +258,7 @@ Festering Mummy	TriggerManager	Factory:owner/name/args	-	-
 Festival of Embers	ReplacementBus	Factory:owner/name/args	-	replacement:FestivalOfEmbersGraveToExileReplacement
 Fierce Empath	TriggerManager	Factory:owner/name/args	-	-
 Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
+Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Flickerwisp	TriggerManager	Factory:owner/name/args	AzoriusBlink | EsperBlink	-
