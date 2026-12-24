@@ -69,6 +69,9 @@ internal sealed class KickedSpellGame : SpellRowGame
             + "creature you control instead"] = new(new(null, null, Counters: 1), new(null, null, Counters: 2)),
         ["exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead"] = new(
             new(Permanents, Ring, Leaves: true), new(Nonland, Giant, Leaves: true)),
+        ["search your library for a basic land card, put that card onto the battlefield, then shuffle. If this spell was "
+            + "kicked, instead search your library for up to two basic land cards, put them onto the battlefield, then shuffle"] = new(
+            new(null, null, Lands: 1), new(null, null, Lands: 2)),
         ["destroy target creature or planeswalker with mana value 2 or less. If this spell was kicked, instead destroy "
             + "target creature or planeswalker"] = new(
             new([Bears], Bears, Leaves: true), new([Bears, Giant, Courser], Giant, Leaves: true)),
@@ -82,7 +85,7 @@ internal sealed class KickedSpellGame : SpellRowGame
 
     internal override IEnumerable<string> OtherWords =>
     [
-        "exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent",
+        "exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent rather",
         "exile target artifact or enchantment. If this spell was kicked, exile the chosen permanent instead",
         "exile target artifact or enchantment. If this spell wasn't kicked, exile target nonland permanent instead",
     ];
@@ -99,7 +102,13 @@ internal sealed class KickedSpellGame : SpellRowGame
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var paragraph = row.OracleText!.Split('\n').Single(line => line.Contains("If this spell was kicked", StringComparison.Ordinal));
-        var words = paragraph.TrimEnd('.').Replace(name, "~", StringComparison.Ordinal);
+        return Said(paragraph.TrimEnd('.'), name);
+    }
+
+    // The board of one paragraph, without its last period, on a card of that name.
+    private static Both Said(string paragraph, string? name)
+    {
+        var words = name is null ? paragraph : paragraph.Replace(name, "~", StringComparison.Ordinal);
         if (!words.StartsWith('~')) words = char.ToLowerInvariant(words[0]) + words[1..];
         return Printed.TryGetValue(words, out var both) ? both
             : throw new InvalidOperationException($"No board says \"{words}\".");
@@ -190,7 +199,7 @@ internal sealed class KickedSpellGame : SpellRowGame
         var foe = at.Players.First(player => !ReferenceEquals(player, caster));
         // The copy's controller resolves first, then the spell it copied.
         Player[] casters = variant == Variant.Copy ? [you, owner] : [caster];
-        var both = scene is null ? Of(name) : Printed[ProofWords];
+        var both = scene is null ? Of(name) : Said((string)scene.Facts["words"]!, (string?)scene.Facts["self"]);
         var way = kicked ? both.Kicked : both.Plain;
         var board = new Board(at, foe, casters);
 

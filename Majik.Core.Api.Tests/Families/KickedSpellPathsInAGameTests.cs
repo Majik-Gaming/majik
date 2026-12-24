@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -22,6 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>CR 702.33: a kicked instant keeps its kicked instruction however it is cast, paid for, copied or restored.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("the cost changers and targets that a kicked cast meets")]
 public sealed class KickedSpellPathsInAGameTests
 {
     private const string Tear = "Tear Asunder";

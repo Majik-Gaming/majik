@@ -16,7 +16,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = "Instruction Fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{X}",
+        Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{X}",
         OracleText = Family.TryRender(node) ?? "",
     };
 
@@ -26,6 +26,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     {
         // A board is arranged for the words of the reading played.
         scene.Facts["words"] = node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
+        scene.Facts["self"] = node.Self;
         return Game(node).PlaySpell(omitLine ? null : Family.DefineSpell(node)!, scene);
     }
 
