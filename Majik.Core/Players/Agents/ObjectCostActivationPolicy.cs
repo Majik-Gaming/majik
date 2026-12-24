@@ -33,9 +33,9 @@ public static class ObjectCostActivationPolicy
     internal static bool BeforeOwnTurn(Player self, GameContext ctx)
     {
         if (ctx.CurrentPhase != StepStateType.End || ReferenceEquals(ctx.ActivePlayer, self)) return false;
-        var next = ApnapOrdering.Players(ctx.AllPlayers, ctx.ActivePlayer)
-            .FirstOrDefault(p => !p.HasLost && !ReferenceEquals(p, ctx.ActivePlayer));
-        return ReferenceEquals(next, self);
+        foreach (var player in ApnapOrdering.Players(ctx.AllPlayers, ctx.ActivePlayer))
+            if (!player.HasLost && !ReferenceEquals(player, ctx.ActivePlayer)) return ReferenceEquals(player, self);
+        return false;
     }
 
     // Enough to pay with that can't attack and make no mana.
