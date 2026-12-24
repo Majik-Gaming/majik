@@ -6,8 +6,10 @@ The proof is the content, never a name: author and committer can be forged. The
 head must have exactly two parents, the approved head first and a commit of main
 second; merging the two again here, with this checkout's row driver and the
 attributes of that main commit, must give the head's tree; the only paths git could
-not merge as text must be generated row tables; and the main brought in must not
-change the driver, the merge workflow or the watcher.
+not merge as text must be generated row tables; no row of a table may have changed on
+both sides, not even to the same text (the driver takes the lower of two counts, which
+is a decision and no merge); and the main brought in must not change the driver, the
+merge workflow or the watcher.
 
 The objects are read in a bare repository of its own (DIR/carry.git), with no
 user or system git configuration for the merges. Head and main are fetched from
@@ -22,10 +24,12 @@ Prints "CARRY <main sha> <commit time of the approved head>" and exits 0, or
 
 import argparse
 import fnmatch
+import importlib.util
 import os
 import re
 import subprocess
 import sys
+import tempfile
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts')
 DRIVER = os.path.join(SCRIPTS, 'merge-rows.py')
@@ -41,7 +45,7 @@ GUARDED = (
     'scripts/merge-rows.py',
     'scripts/generated-tables.tsv',
 )
-FETCH_TIMEOUT = 300
+FETCH_TIMEOUT = 120
 MERGE_TIMEOUT = 300
 
 
@@ -72,16 +76,24 @@ class Repo:
             command += ['--git-dir', self.path]
         if not fetch and repo:
             command += ['-c', 'core.attributesFile=' + self.attributes_file, '-c', 'core.quotePath=false']
-        env = None if fetch or not repo else self.isolated
-        try:
-            done = subprocess.run(command + args, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, timeout=timeout)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise No('git %s could not run (%s)' % (args[0], type(error).__name__))
-        if done.returncode not in ok:
-            said = done.stderr.decode('utf-8', 'replace').strip().splitlines()
-            raise No('git %s failed: %s' % (args[0] if args[0] != '-c' else 'merge', said[-1] if said else done.returncode))
-        return done.stdout, done.returncode
+        env = self.isolated if repo else None
+        if fetch:
+            # Nobody is there to answer a question.
+            env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
+        # Files, no pipes: git's own children keep a pipe open after git is killed, and
+        # the wait for its end would outlast the time limit, and hold up the watcher.
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            try:
+                done = subprocess.run(command + args, env=env, stdin=subprocess.DEVNULL,
+                                      stdout=out, stderr=err, timeout=timeout)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                raise No('git %s could not run (%s)' % (args[0], type(error).__name__))
+            out.seek(0)
+            err.seek(0)
+            if done.returncode not in ok:
+                said = err.read().decode('utf-8', 'replace').strip().splitlines()
+                raise No('git %s failed: %s' % (args[0] if args[0] != '-c' else 'merge', said[-1] if said else done.returncode))
+            return out.read(), done.returncode
 
     def text(self, args, **more):
         return self.run(args, **more)[0].decode('utf-8', 'replace')
@@ -101,7 +113,31 @@ def families(paths):
     return found
 
 
-def prove(url, folder, approved, head, alternate):
+def rows_changed_twice(repo, paths, base, ours, theirs):
+    """The tables among the paths in which one row (by its key) differs from the base on
+    both sides. A table that is missing on a side counts too."""
+    spec = importlib.util.spec_from_file_location('merge_rows', DRIVER)
+    driver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(driver)
+    found = []
+    for path in sorted(paths):
+        table = driver.table_of(path)
+        if table is None:
+            continue
+        sides = []
+        for commit in (base, ours, theirs):
+            blob, status = repo.run(['cat-file', 'blob', '%s:%s' % (commit, path)], ok=(0, 128))
+            sides.append(None if status else driver.keyed(driver.split(blob.decode('utf-8')), table[0]))
+        if None in sides:
+            found.append(path)
+            continue
+        was, mine, yours = sides
+        if any(mine.get(key) != was.get(key) != yours.get(key) for key in {**was, **mine, **yours}):
+            found.append(path)
+    return found
+
+
+def prove(url, folder, approved, head, alternate, fetch_timeout):
     for sha in (approved, head):
         if not re.fullmatch(r'[0-9a-f]{40}', sha):
             raise No('not a full commit sha: %r' % sha)
@@ -116,8 +152,8 @@ def prove(url, folder, approved, head, alternate):
 
     # A main left by an earlier call must never answer for this one.
     repo.run(['update-ref', '-d', 'refs/carry/main'])
-    repo.run(['fetch', '--quiet', '--no-tags', url, '+refs/heads/main:refs/carry/main'], fetch=True, timeout=FETCH_TIMEOUT)
-    repo.run(['fetch', '--quiet', '--no-tags', url, head], fetch=True, timeout=FETCH_TIMEOUT)
+    # One call to GitHub for both.
+    repo.run(['fetch', '--quiet', '--no-tags', url, '+refs/heads/main:refs/carry/main', head], fetch=True, timeout=fetch_timeout)
 
     line = repo.text(['rev-list', '--parents', '-n', '1', head]).split()
     if len(line) != 3 or line[0] != head:
@@ -129,12 +165,11 @@ def prove(url, folder, approved, head, alternate):
         raise No('the second parent %s is not a commit of main' % second[:7])
 
     bases = repo.text(['merge-base', '--all', first, second]).split()
-    if not bases:
-        raise No('the two parents share no history')
-    ours, theirs = set(), set()
-    for base in bases:
-        theirs |= set(names(repo.run(['diff', '--name-only', '--no-renames', '-z', base, second])[0]))
-        ours |= set(names(repo.run(['diff', '--name-only', '--no-renames', '-z', base, first])[0]))
+    if len(bases) != 1:
+        raise No('the two parents have %d merge bases, not one' % len(bases))
+    base = bases[0]
+    theirs = set(names(repo.run(['diff', '--name-only', '--no-renames', '-z', base, second])[0]))
+    ours = set(names(repo.run(['diff', '--name-only', '--no-renames', '-z', base, first])[0]))
     guarded = sorted(p for p in theirs if any(fnmatch.fnmatchcase(p, g) for g in GUARDED))
     if guarded:
         raise No('the main it merged changes %s' % ', '.join(guarded[:3]))
@@ -161,11 +196,14 @@ def prove(url, folder, approved, head, alternate):
     outside = [p for p in conflicted if p not in tables]
     if outside:
         raise No('conflicts outside the generated tables: %s' % ', '.join(outside[:3]))
+    twice = rows_changed_twice(repo, ours & theirs, base, first, second)
+    if twice:
+        raise No('both sides changed one row of %s' % ', '.join(twice[:3]))
 
     out, status = repo.run(['-c', 'merge.majik-rows.driver="$MAJIK_PYTHON" -I "$MAJIK_ROWS" %O %A %B %P', 'merge-tree',
                             '--write-tree', '--no-messages', first, second], ok=(0, 1))
     if status != 0:
-        raise No('the row merge does not resolve it: both sides changed a row')
+        raise No('the row merge does not resolve every conflict')
     merged = out.decode('ascii', 'replace').split()
     tree = repo.text(['rev-parse', '--verify', head + '^{tree}']).strip()
     if not merged or merged[0] != tree:
@@ -181,9 +219,10 @@ def main():
     for name in ('url', 'dir', 'approved', 'head'):
         parser.add_argument('--' + name, required=True)
     parser.add_argument('--alternate', default='')
+    parser.add_argument('--fetch-timeout', type=int, default=FETCH_TIMEOUT)
     args = parser.parse_args()
     try:
-        print(prove(args.url, args.dir, args.approved, args.head, args.alternate))
+        print(prove(args.url, args.dir, args.approved, args.head, args.alternate, args.fetch_timeout))
         return 0
     except No as why:
         print('NO %s' % re.sub(r'[\x00-\x1f]+', ' ', str(why))[:300])
@@ -193,5 +232,6 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.stdout.reconfigure(newline='\n')
+    # A path may hold any character; the reader's encoding is this machine's.
+    sys.stdout.reconfigure(newline='\n', encoding='ascii', errors='backslashreplace')
     sys.exit(main())

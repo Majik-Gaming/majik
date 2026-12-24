@@ -2698,6 +2698,8 @@ MERGE_CALL=" -R Majik-Gaming/majik --squash --auto --match-head-commit"
 # conflict the row driver resolves), a source file, and the files a merged main may not change.
 CR=$T/carry-origin
 TABLE=Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt
+COUNTS=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
+VERDICTS=Majik.Core.Api.Tests/WholeCards/whole-card-no-line-game.tsv
 FACTS=Majik.Core/CardData/Catalog/Facts
 cg() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid \
     GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
@@ -2726,8 +2728,10 @@ keep() { cg update-ref "refs/heads/keep-$1" "$1"; }
 git init -q -b main "$CR"
 git -C "$CR" config core.autocrlf false
 git -C "$CR" config uploadpack.allowAnySHA1InWant true
-put .gitattributes '* text=auto eol=lf' "$TABLE merge=majik-rows" "$FACTS/*.tsv text eol=lf"
+put .gitattributes '* text=auto eol=lf' "$TABLE merge=majik-rows" "$COUNTS merge=majik-rows" "$VERDICTS merge=majik-rows" "$FACTS/*.tsv text eol=lf"
 put "$TABLE" alpha mike zulu
+put "$COUNTS" $'S\ta.cs\t5' $'S\tb.cs\t5'
+put "$VERDICTS" a b c d e f g h
 put src/Code.cs one
 put "$FACTS/family-draw.tsv" x
 cg commit -q -m base
@@ -2755,6 +2759,23 @@ CLEAN=$(merge_of "$(rows "$APPROVED" "$CLEAN_MAIN")" "$APPROVED" "$CLEAN_MAIN")
 APPROVED_FACT=$(on "$APPROVED" "$FACTS/family-draw.tsv" ours)
 MAIN_FACT=$(on "$MAIN" "$FACTS/partition-draw--0a.tsv" theirs)
 FACTS_HEAD=$(merge_of "$(rows "$APPROVED_FACT" "$MAIN_FACT")" "$APPROVED_FACT" "$MAIN_FACT")
+# One row changed on both sides, beside the table that merges by row: a count the driver
+# would settle at the lower one, the same row removed twice, one card added at two places
+# (clean as text, so git keeps both).
+TWICE_WHAT=("one count lowered by both" "one row removed by both" "one card added by both")
+TWICE_HEADS=() TWICE_APPROVED=() TWICE_MAINS=()
+both_rows() { # both_rows <approved> <main> — two commits that changed one row, and their merge
+    TWICE_APPROVED+=("$1")
+    TWICE_MAINS+=("$2")
+    TWICE_HEADS+=("$(merge_of "$(rows "$1" "$2")" "$1" "$2")")
+}
+both_rows "$(on "$APPROVED" "$COUNTS" $'S\ta.cs\t3' $'S\tb.cs\t5')" "$(on "$MAIN" "$COUNTS" $'S\ta.cs\t4' $'S\tb.cs\t5')"
+both_rows "$(on "$APPROVED" "$COUNTS" $'S\tb.cs\t5')" "$(on "$MAIN" "$COUNTS" $'S\tb.cs\t5')"
+both_rows "$(on "$APPROVED" "$VERDICTS" $'New\t1' a b c d e f g h)" "$(on "$MAIN" "$VERDICTS" a b c d e f g h $'New\t2')"
+SOURCE_NAME=$'src/\u65e5.cs'
+APPROVED_NAME=$(on "$APPROVED" "$SOURCE_NAME" ours)
+MAIN_NAME=$(on "$MAIN" "$SOURCE_NAME" theirs)
+NAME_HEAD=$(merge_of "$(rows "$APPROVED_NAME" "$MAIN_NAME")" "$APPROVED_NAME" "$MAIN_NAME")
 GUARDED_FILES=(scripts/merge-rows.py scripts/generated-tables.tsv .github/workflows/merge-rows.yml
     tools/merge-rows-branches.py tools/pr-refresh.sh tools/pr-shepherd.sh tools/pr-shepherd-carry.py src/.gitattributes)
 GUARDED_HEADS=() GUARDED_MAINS=()
@@ -2765,9 +2786,9 @@ for path in "${GUARDED_FILES[@]}"; do
 done
 # main is one commit over every main the merges took (but not the foreign one).
 parents=(-p "$MAIN")
-for m in "$TWICE_MAIN" "$MAIN_SRC" "$CLEAN_MAIN" "$MAIN_FACT" "${GUARDED_MAINS[@]}"; do parents+=(-p "$m"); done
+for m in "$TWICE_MAIN" "$MAIN_SRC" "$CLEAN_MAIN" "$MAIN_FACT" "$MAIN_NAME" "${TWICE_MAINS[@]}" "${GUARDED_MAINS[@]}"; do parents+=(-p "$m"); done
 cg update-ref refs/heads/main "$(cg commit-tree "$MAIN^{tree}" "${parents[@]}" -m tip)"
-for c in "$GOOD" "$PERSON" "$TWICE" "$SWAPPED" "$FOREIGN" "$AMENDED" "$SOURCE" "$CLEAN" "$FACTS_HEAD" "${GUARDED_HEADS[@]}"; do keep "$c"; done
+for c in "$GOOD" "$PERSON" "$TWICE" "$SWAPPED" "$FOREIGN" "$AMENDED" "$SOURCE" "$CLEAN" "$FACTS_HEAD" "$NAME_HEAD" "${TWICE_HEADS[@]}" "${GUARDED_HEADS[@]}"; do keep "$c"; done
 export SHEPHERD_CARRY_URL=$CR
 
 BOT_LOGIN='github-actions[bot]'
@@ -2815,6 +2836,13 @@ world "$(crr "$GOOD" "$APPROVED" '"comments":["'"$(approved_body "$APPROVED")"'"
 loop 1
 check "the comment is there already: enqueued, not written again" test "$(merged_calls) $(count_calls issues/401/comments)" == "1 0"
 
+for fake in '{"body":"<!-- pr-shepherd:carried:'"$GOOD"' -->","assoc":"NONE"}' '["<!-- pr-shepherd:carried:'"$GOOD"' -->",80000,70000]' '"quoted: <!-- pr-shepherd:carried:'"$GOOD"' -->"'; do
+    fresh
+    world "$(crr "$GOOD" "$APPROVED" '"comments":["'"$(approved_body "$APPROVED")"'",'"$fake"']')"
+    loop 1
+    check "a comment that imitates it does not stand in for it: written ($fake)" test "$(merged_calls) $(count_calls issues/401/comments)" == "1 1"
+done
+
 fresh
 world "$(crr "$GOOD" "$APPROVED")"
 echo "repos/Majik-Gaming/majik/issues/401/comments" >"$FAKE_GH/fail-path"
@@ -2835,6 +2863,10 @@ refused_carry "an amended tree" "another tree than the head has" "$AMENDED"
 refused_carry "a conflict outside the tables" "conflicts outside the generated tables: src/Code.cs" "$SOURCE" "$APPROVED_SRC"
 refused_carry "a merge without a conflict" "merge without a conflict" "$CLEAN"
 refused_carry "catalog facts of one family on both sides" "catalog facts of draw" "$FACTS_HEAD" "$APPROVED_FACT"
+for i in "${!TWICE_HEADS[@]}"; do
+    refused_carry "${TWICE_WHAT[i]}" "both sides changed one row" "${TWICE_HEADS[i]}" "${TWICE_APPROVED[i]}"
+done
+refused_carry "a path no Windows code page holds" "conflicts outside the generated tables: src/" "$NAME_HEAD" "$APPROVED_NAME"
 for i in "${!GUARDED_FILES[@]}"; do
     refused_carry "main changed ${GUARDED_FILES[i]}" "the main it merged changes ${GUARDED_FILES[i]}" "${GUARDED_HEADS[i]}"
 done
@@ -2842,6 +2874,38 @@ export SHEPHERD_CARRY_URL=$T/no-such-repository
 refused_carry "the fetch fails" "git fetch failed" "$GOOD"
 export SHEPHERD_CARRY_URL=$CR
 refused_carry "a head that cannot be fetched" "git fetch failed" "$(other_sha 9 | tr -c '0-9a-f' 0 | head -c 40)"
+
+# A server that takes the call and says nothing: the time limit holds although git's own
+# child still waits.
+"$PY" - "$here/pr-shepherd-carry.py" "$T/silent" >"$T/silent.txt" 2>&1 <<'PY'
+import socket, subprocess, sys, time
+server = socket.create_server(('127.0.0.1', 0))
+began = time.time()
+done = subprocess.run([sys.executable, '-I', sys.argv[1], '--url', 'http://127.0.0.1:%d/x.git' % server.getsockname()[1],
+                       '--dir', sys.argv[2], '--approved', 'a' * 40, '--head', 'b' * 40, '--fetch-timeout', '2'],
+                      capture_output=True, text=True, timeout=60)
+print(done.returncode, 'in time' if time.time() - began < 40 else 'late', done.stdout)
+PY
+check "a fetch that hangs ends at its time limit, and is a no" grep -q '^1 in time NO git fetch could not run (TimeoutExpired)' "$T/silent.txt"
+
+# An error in the proof is a no for that pull request; the pass goes on to the others.
+fresh
+both=$(crr "$GOOD" "$APPROVED" '"since":[["ReopenedEvent",96000]]')
+other=$(apr 402)
+world "${both%]},${other#[}"
+"$PY" - "$FAKE_GH/graphql.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding='utf-8') as f:
+    answer = json.load(f)
+del answer['data']['repository']['pullRequests']['nodes'][0]['since']['nodes'][0]['createdAt']
+with open(sys.argv[1], 'w', encoding='utf-8') as f:
+    json.dump(answer, f)
+PY
+loop 1
+check "an error in the proof: a no that says so" grep -qF "NOT-ENQUEUED 401" "$T/dir/events"
+check "an error in the proof: the kind of error" grep -qF "the proof failed: KeyError" "$T/dir/events"
+check "an error in the proof: the other pull request of the pass is enqueued" called "pr merge 402$MERGE_CALL"
+check "an error in the proof: only that one" test "$(merged_calls)" == 1
 
 # Everything an enqueue needs today.
 refused_carry "an edited approval" "" "$GOOD" "$APPROVED" '"comments":[["'"$(approved_body "$APPROVED")"'",100000,99000]]'

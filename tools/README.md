@@ -426,8 +426,8 @@ new review:
   approved head first and a commit of `main` second. It fetches both, merges them again with the
   watcher's row driver and main's attributes in a bare repository of its own (`DIR/carry.git`), and
   gets the head's tree.
-- Git could not merge only row tables (`merge=majik-rows`), and no catalog family's facts changed on
-  both sides.
+- Git could not merge only row tables (`merge=majik-rows`). No row, by its key, was changed, added or
+  removed on both sides, not even alike, and no catalog family's facts changed on both sides.
 - The main it brought in changes no `.gitattributes`, `merge-rows.py`, `generated-tables.tsv`,
   `merge-rows.yml`, `merge-rows-branches.py`, `pr-refresh.sh` or `pr-shepherd*`.
 - No review started since the approval, edited or not, and no force push, restore, reopening, base

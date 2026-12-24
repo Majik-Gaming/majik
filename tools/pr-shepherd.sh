@@ -120,8 +120,8 @@
 #   - tools/pr-shepherd-carry.py proves the content: the head has two parents, the
 #     approved head first and a commit of main second; merging them again, from
 #     objects fetched then, with this checkout's row driver and main's attributes,
-#     gives the head's tree; git could not merge only row tables; the catalog facts
-#     of no family changed on both sides; and the main it brought in changes no
+#     gives the head's tree; git could not merge only row tables; no row of a table
+#     and no family's catalog facts changed on both sides; and the main it brought in changes no
 #     .gitattributes, row driver, table list, merge-rows workflow or script,
 #     pr-refresh.sh or pr-shepherd*;
 #   - no review started since the approval (edited or not), and since it no force
@@ -969,7 +969,14 @@ def by_the_bot(commit):
 # Whether the approval of approved_sha holds for the head of pr (the header, "One later
 # head keeps the approval"). (main commit, '') when it does; (None, why not) else, and
 # why is '' for an ordinary push.
-def carry(pr, commit, approved_sha, approved_at, trusted_at):
+def carry(*facts):
+    # An error here is a no for this pull request. It must not end the pass for the others.
+    try:
+        return prove_carry(*facts)
+    except Exception as error:
+        return None, 'the proof failed: %s' % type(error).__name__
+
+def prove_carry(pr, commit, approved_sha, approved_at, trusted_at):
     if not by_the_bot(commit):
         return None, ''
     if trusted_at >= approved_at or any(
@@ -1567,7 +1574,10 @@ for pr in (node for page in prs for node in page['nodes']):
                     detail, why = 'approved head %s is green and mergeable' % short(sha), short(sha)
                     if carried:
                         written = ('carried:%d:%s' % (num, sha) in state
-                                   or any('<!-- pr-shepherd:carried:%s -->' % sha in c['body'] for c in pr['comments']['nodes']))
+                                   # Anybody can write such a line in a public repository.
+                                   or any((c['body'] or '').startswith('<!-- pr-shepherd:carried:%s -->' % sha)
+                                          and c.get('authorAssociation') in APPROVERS and c['lastEditedAt'] is None
+                                          for c in pr['comments']['nodes']))
                         detail = 'approved head %s carried to %s (table merge of main %s); green and mergeable' % (
                             short(approved_sha), short(sha), short(carried))
                         why = 'carried:%s:%s:%d' % (approved_sha, carried, written)
