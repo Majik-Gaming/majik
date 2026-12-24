@@ -1098,6 +1098,7 @@ def stale_cases():
 def build_target_cases():
     """The real Directory.Build.targets, on two small projects: what it lists is what is looked at."""
     if shutil.which("dotnet") is None:
+        check(os.environ.get("GITHUB_ACTIONS") != "true", "build target: CI has dotnet, so the targets file is checked")
         print("note: no dotnet here: Directory.Build.targets is not checked")
         return
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
@@ -1116,9 +1117,12 @@ def build_target_cases():
             ("Gen/G.cs", "public class G {}\n"), ("Tests/B.cs", "public class B {}\n"), ("Tests/data.txt", "x\n"),
             ("Tests/page.txt", "x\n"), ("Directory.Build.props", "<Project/>"), ("Directory.Packages.props", "<Project/>"))]
         files += [root / "Lib/Lib.csproj", root / "Directory.Build.targets"]
-        def build():
-            done = subprocess.run(["dotnet", "build", "Tests/Tests.csproj", "-nodeReuse:false"], cwd=root,
+        def dotnet_build():
+            return subprocess.run(["dotnet", "build", "Tests/Tests.csproj", "-nodeReuse:false"], cwd=root,
                                   capture_output=True, stdin=subprocess.DEVNULL)
+
+        def build():
+            done = dotnet_build()
             return check(done.returncode == 0, f"build target: the small projects build ({done.stdout[-2000:]})")
         if not build():
             return
@@ -1144,6 +1148,16 @@ def build_target_cases():
         build()
         check(ct.stale_builds(root, ["Tests"]) == [],
               f"build target: current after a touched file was built again ({ct.stale_builds(root, ['Tests'])})")
+        # A build that fails after the compiler, here at the copy to the output folder, leaves the
+        # old list: what it did not copy stays out of date.
+        copy = root / "Tests/bin/Debug/net10.0/data.txt"
+        copy.unlink()
+        copy.mkdir()
+        set_time(root / "Tests/data.txt", time.time_ns())  # not later(): a new list must be able to hide it
+        failed = dotnet_build()
+        found = ct.stale_builds(root, ["Tests"])
+        check(failed.returncode != 0 and "changed: Tests/data.txt" in found,
+              f"build target: a build that fails half-way leaves the old list ({failed.returncode}, {found})")
 
 
 def wsl_cases():
