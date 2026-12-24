@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skybind	hash	5aa7c16ac095f05e	
+Skybind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Skybind	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ exile target nonenchantment permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.)	Constellation — Whenever this enchantment or another enchantment you control enters, exile target nonenchantment permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.

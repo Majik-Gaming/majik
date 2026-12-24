@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galepowder Mage	hash	2948bedf73bca60a	
+Galepowder Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kithkin Wizard 3/3
+Galepowder Mage	1	family:combat-keyword(flying)	Flying
+Galepowder Mage	2	family:triggered(watched-event;Whenever ~ attacks^ exile another target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.)	Whenever this creature attacks, exile another target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.

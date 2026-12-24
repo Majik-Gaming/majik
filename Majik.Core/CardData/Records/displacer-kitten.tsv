@@ -1,0 +1,4 @@
+card	line	proved by	text
+Displacer Kitten	hash	c62e69617e0c672e	
+Displacer Kitten	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Cat Beast 2/2
+Displacer Kitten	1	family:triggered(watched-event;Avoidance — Whenever you cast a noncreature spell^ exile up to one target nonland permanent you control^ then return that card to the battlefield under its owner's control.)	Avoidance — Whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield under its owner's control.

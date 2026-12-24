@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meneldor, Swift Savior	hash	b88839050dc30e2d	
+Meneldor, Swift Savior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Bird Soldier 3/3
+Meneldor, Swift Savior	1	family:combat-keyword(flying)	Flying
+Meneldor, Swift Savior	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ exile up to one target creature you own^ then return it to the battlefield under your control.)	Whenever Meneldor deals combat damage to a player, exile up to one target creature you own, then return it to the battlefield under your control.

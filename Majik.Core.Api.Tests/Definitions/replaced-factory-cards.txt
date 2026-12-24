@@ -116,6 +116,7 @@ Esper Panorama
 Etherium Sculptor
 Expedition Map
 Fangren Hunter
+Felidar Guardian
 Festival Crasher
 Fetid Pools
 Fiery Hellhound
@@ -123,6 +124,7 @@ Fire Elemental
 Firebrand Archer
 Flame Javelin
 Flame Lash
+Flickerwisp
 Foot Headquarters
 Foot Soldiers
 Forgotten Cave
@@ -279,6 +281,7 @@ Reclamation Sage
 Remote Isle
 Renegade Map
 Restless Anchorage
+Restoration Angel
 Riptide Laboratory
 River Boa
 Ruby Medallion

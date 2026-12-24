@@ -59,6 +59,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// reached no other player.</summary>
     internal abstract Action<int> Watch(TestGame game, Player you, Permanent source, string words);
 
+    /// <summary>What the words still do after the event: a delayed ability is waited for here, outside the event, as
+    /// the check of <see cref="Watch"/> may run while a player holds priority.</summary>
+    internal virtual Task Finish(TestGame game, Player you) => Task.CompletedTask;
+
     protected static Player[] Opponents(TestGame game, Player you) => [.. game.Players.Where(seat => seat != you)];
 
     protected static int Number(string words) => words.Contains(" two ", StringComparison.Ordinal) ? 2
@@ -120,5 +124,6 @@ internal static class TriggerProductGame
         });
 
         Assert.Equal(1, looked);
+        await then.Finish(game, you);
     }
 }
