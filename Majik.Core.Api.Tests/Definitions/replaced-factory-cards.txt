@@ -1,4 +1,5 @@
 Abbey Griffin
+Acidic Slime
 Acrobatic Maneuver
 Adarkar Wastes
 Adventurer's Inn
@@ -359,6 +360,7 @@ Tanglepool Bridge
 Tarfire
 Teetering Peaks
 Temporal Adept
+Terror
 Thornglint Bridge
 Thornwood Falls
 Timber Gorge

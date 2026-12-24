@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -43,6 +44,8 @@ public sealed class EquippedCreatureGetsLinesInAGameTests
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("equipped-creature-gets");
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.Plain));
 
     /// <summary>A card with a factory or a definition (a generated one carries the static ability, majik#5915) has
     /// the ability; a card built from its text alone has none, and no equip ability, so its line is not read for it

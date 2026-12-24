@@ -60,8 +60,11 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
     public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0;
 
-    /// <summary>Whether the named permanents are destroyed (CR 701.8a).</summary>
+    /// <summary>Whether the named permanents are destroyed (CR 701.8a), or exiled (<see cref="Exiles"/>).</summary>
     public bool Destroys { get; init; }
+
+    /// <summary>The named permanents are exiled and not destroyed (CR 701.13a).</summary>
+    public bool Exiles { get; init; }
 
     /// <summary>The life each opponent of the controller loses (CR 119.3).</summary>
     public int Loses { get; init; }
@@ -111,7 +114,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         return words;
     }
 
-    [GeneratedRegex(@"^(?<may>you may )?destroy (?<subject>(?:another |up to one (?:other )?)?target .+)$")]
+    [GeneratedRegex(@"^(?<may>you may )?(?<verb>destroy|exile) "
+        + @"(?<subject>(?:another |up to (?:one|two) (?:other )?|two )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
     private static partial Regex Destroy();
 
     private static int Number(Match match) =>
@@ -169,7 +173,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var subject = destroy.Groups["subject"].Value;
             var life = Regex.Match(subject, @"(?: and you gain|\. You gain) (?<n>\d+) life$");
             return new(trigger, life.Success ? subject[..life.Index] : subject, 0, 0, [], null, 0, [])
-                { Destroys = true, Optional = destroy.Groups["may"].Success, Gains = life.Success ? Number(life) : 0 };
+                { Destroys = true, Exiles = destroy.Groups["verb"].Value == "exile", Optional = destroy.Groups["may"].Success, Gains = life.Success ? Number(life) : 0 };
         }
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
@@ -291,7 +295,8 @@ internal static partial class TriggeredLineGames
     /// do not know fails them and is never passed over.</summary>
     internal static bool Picks(string words, Permanent p, Permanent? source, Player you, IReadOnlyCollection<Permanent> attackers)
     {
-        var rest = words;
+        // "nonland, nontoken permanent": the comma joins two adjectives of one noun.
+        var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
         bool Take(string pattern)
         {
             var found = Regex.IsMatch(rest, pattern);
@@ -318,6 +323,11 @@ internal static partial class TriggeredLineGames
         if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
         if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\blegendary\b")) ok &= p.HasEffectiveSupertype(CardSupertype.Legendary);
+        if (Regex.Match(rest, @"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b") is { Success: true } hues)
+        {
+            ok &= hues.Groups.Values.Skip(1).Any(hue => p.GetEffectiveColors().Contains(Enum.Parse<ManaColor>(hue.Value, ignoreCase: true)));
+            Take(@"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b");
+        }
         if (Take(@"\bgreen\b")) ok &= p.GetEffectiveColors().Contains(ManaColor.Green);
         if (Regex.Match(rest, @"\bnon-(\w+)\b") is { Success: true } non)
         {
@@ -334,6 +344,9 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bnonland\b")) ok &= !p.HasType(CardType.Land);
         if (Take(@"\bnoncreature\b")) ok &= !p.HasType(CardType.Creature);
         if (Take(@"\bnonblack\b")) ok &= !p.GetEffectiveColors().Contains(ManaColor.Black);
+        if (Take(@"\bnonartifact\b")) ok &= !p.HasType(CardType.Artifact);
+        if (Take(@"\bnontoken\b")) ok &= !p.IsToken;
+        if (Take(@"\bblack\b")) ok &= p.GetEffectiveColors().Contains(ManaColor.Black);
         if (Take(@"\btoken\b")) ok &= p.IsToken;
         // "artifact, enchantment, or land" and "Vampire, Werewolf, or Zombie": any one of the list.
         if (Regex.Match(rest, @"\b(\w+), (\w+),? or (\w+)\b") is { Success: true } list)
@@ -408,7 +421,7 @@ internal static partial class TriggeredLineGames
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b")
-            || words.Doubler == you && !filter.Contains(" an opponent controls", StringComparison.Ordinal);
+            || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
         if (words.Destroys)
@@ -470,7 +483,7 @@ internal static partial class TriggeredLineGames
         Put(Creature("Sleeper", "{2}{R}", 3, 3).Build()).Tap();
         Put(Creature("Token", "", 1, 1).Build()).IsToken = true;
         Put(Creature("Golem", "{3}", 3, 3).WithType(CardType.Artifact).Build());
-        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall" })
+        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin" })
             Put(Creature(kind, "{2}{W}", 2, 2).WithSubtype(Enum.Parse<CardSubtype>(kind)).Build());
         Put(CardDefinition.Artifact("Fixture Trinket", "{1}").Build());
         Put(CardDefinition.Artifact("Fixture Engine", "{6}").Build());
@@ -833,7 +846,7 @@ internal static partial class TriggeredLineGames
             if (named && words.Destroys)
             {
                 after.Should().NotContainKey(permanent, label);
-                permanent.Zone.Should().Be(ZoneType.Graveyard, label);
+                permanent.Zone.Should().Be(words.Exiles ? ZoneType.Exile : ZoneType.Graveyard, label);
                 continue;
             }
             if (!named)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expunge	hash	ad9420011b12673c	
+Expunge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Expunge	1	family:targeted-removal-spell(destroy;target nonartifact & nonblack creature;no-regeneration)	Destroy target nonartifact, nonblack creature. It can't be regenerated.
+Expunge	2	family:cycling({2})	Cycling {2}
