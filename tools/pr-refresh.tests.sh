@@ -113,6 +113,55 @@ check "every generated table and switch is in the list" unlisted "$repo"
 check "the list, .gitattributes and the row merge agree" python3_or_python "$repo/scripts/merge-rows.py" --self-test
 check "every generator names tests, a switch and files that exist" generators_exist
 
+# -- a fetch of main that another fetch of the same clone crosses (355281653) -----
+# The hook runs on the remote's side, after the fetch has read the local ref and
+# before it writes it: it moves that ref, once, as the other fetch would.
+race=$T/race
+git init -q --bare -b main "$race/origin.git"
+git init -q -b main "$race/seed"
+race_advance() { git -C "$race/seed" commit -q --allow-empty -m "$1" && git -C "$race/seed" push -q "$race/origin.git" main; }
+race_advance one
+git clone -q "$race/origin.git" "$race/clone"
+cat >"$race/hook" <<EOF
+#!/bin/sh
+if [ ! -e "$race/moved" ]; then
+    : >"$race/moved"
+    ( unset GIT_DIR; git -C "$race/clone" update-ref refs/remotes/origin/main \\
+        "\$(git -C "$race/clone" commit-tree -m elsewhere "\$(git -C "$race/clone" mktree </dev/null)")" )
+fi
+exec "\$@"
+EOF
+chmod +x "$race/hook"
+printf '[uploadpack]\n\tpackObjectsHook = %s\n' "$(cygpath -m "$race/hook" 2>/dev/null || echo "$race/hook")" >"$race/config"
+
+# race_fetch <remote> — fetch_tips on the clone; prints MERGE_WHAT and the tries refused
+race_fetch() (
+    source "$here/pr-refresh.sh"
+    export GIT_CONFIG_GLOBAL=$race/config
+    ROOT=$race/clone URL=$1 LOG=$race/log FETCH_REF=refs/pr-refresh/race TRANSPORT_FAILED=0 MERGE_WHAT=''
+    : >"$LOG"
+    fetch_tips main
+    code=$?
+    echo "$MERGE_WHAT"
+    exit $code
+)
+refused() { [[ $(grep -c 'cannot lock ref' "$race/log") == "$1" ]]; }
+
+race_advance two
+check "a ref that moved during the fetch is fetched again" race_fetch "$race/origin.git"
+check "after one refusal" refused 1
+check "and main is the remote's" test "$(git -C "$race/clone" rev-parse refs/remotes/origin/main)" == "$(git -C "$race/seed" rev-parse main)"
+race_advance three
+: >"$race/clone/.git/refs/remotes/origin/main.lock"
+race_fetch "$race/origin.git" >"$race/out"; code=$?
+check "a lock that stays is refused as before" test "$code" == 1
+check "as a failed fetch of main" grep -qx "could not fetch main" "$race/out"
+check "after four tries" refused 4
+rm "$race/clone/.git/refs/remotes/origin/main.lock"
+race_fetch "$race/nowhere.git" >"$race/out"; code=$?
+check "another failure is refused" test "$code" == 1
+check "at once" test "$(grep -c '^fatal:.*does not appear to be a git repository' "$race/log")" == 1
+
 legacy_registry() (
     source "$here/pr-refresh.sh"
     mkdir -p "$T/legacy"
