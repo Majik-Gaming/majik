@@ -84,6 +84,11 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Flicker")]
     [InlineData("Flicker of Fate")]
     [InlineData("Temporal Tribulation")]
+    [InlineData("Felidar Guardian")]
+    [InlineData("Flickerwisp")]
+    [InlineData("Glimmerpoint Stag")]
+    [InlineData("Ghost of Illyria")]
+    [InlineData("Displacer Kitten")]
     public async Task ASagaPutInByARouteAsksForItsChapter(string route)
     {
         var sagas = Enumerable.Repeat(route is "Matter Reshaper" ? Founding : War, 12).ToArray();
@@ -97,6 +102,10 @@ public sealed class ReadAheadEntryInAGameTests
             "Obzedat's Aid" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Swamp", .. Mountains], Graveyard: [War])),
             "Flicker" or "Flicker of Fate" => Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains"])),
             "Temporal Tribulation" => Table(new Seat(Hand: [route], Battlefield: [War, "Mind Stone", "Island", "Island", "Island"])),
+            "Felidar Guardian" or "Flickerwisp" or "Glimmerpoint Stag" or "Ghost of Illyria" =>
+                Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains", "Plains", "Plains"])),
+            // The War's chapter I would kill the 2/2 before anything is cast.
+            "Displacer Kitten" => Table(new Seat(Hand: ["Mind Stone"], Battlefield: [route, Founding, "Island", "Island"])),
             _ => LiveTable.Create(
                 new Seat(Hand: [route, "Lightning Bolt"], Battlefield: ["Grizzly Bears", "Plains", "Plains", "Mountain"]),
                 new Seat(Battlefield: [War])),
@@ -137,6 +146,10 @@ public sealed class ReadAheadEntryInAGameTests
                 if (route == "Temporal Tribulation")
                     table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, "Mind Stone").InstanceId);
                 await table.RunAsync(table.InMain(() => Cast(table, route)));
+                break;
+            case "Felidar Guardian" or "Flickerwisp" or "Glimmerpoint Stag" or "Ghost of Illyria" or "Displacer Kitten":
+                table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, route == "Displacer Kitten" ? Founding : War).InstanceId);
+                await table.RunAsync(table.InMain(() => Cast(table, route == "Displacer Kitten" ? "Mind Stone" : route)));
                 break;
             default:
                 var war = table.In(table.Bob, ZoneType.Battlefield, War);

@@ -25,7 +25,9 @@ public static class BotPlayRunner
 {
     /// <summary>Every game of a cycle: each deck plays <paramref name="gamesPerDeck"/> games, each
     /// round at other tables. A short last table is filled with decks of the same round.</summary>
-    public static IReadOnlyList<BotPlayGame> Schedule(BotPlayDecks decks, int cycleSeed, int gamesPerDeck)
+    /// <param name="firstIndex">The number of the first game, so that later rounds' games keep
+    /// their own numbers.</param>
+    public static IReadOnlyList<BotPlayGame> Schedule(BotPlayDecks decks, int cycleSeed, int gamesPerDeck, int firstIndex = 0)
     {
         var games = new List<BotPlayGame>();
         for (var round = 0; round < gamesPerDeck; round++)
@@ -45,14 +47,30 @@ public static class BotPlayRunner
                 var table = Enumerable.Range(i, seats).Select(n => order[n % order.Count]).ToArray();
                 var format = seats == 4 ? GameFormat.Commander
                     : table.Any(d => d.Format == GameFormat.Vintage) ? GameFormat.Vintage : GameFormat.Legacy;
-                games.Add(new BotPlayGame(games.Count, format, table, unchecked(cycleSeed * 7919 + games.Count)));
+                var index = firstIndex + games.Count;
+                games.Add(new BotPlayGame(index, format, table, unchecked(cycleSeed * 7919 + index)));
             }
         }
     }
 
-    public static Task<GateGameResult> PlayAsync(BotPlayGame game) =>
-        FullGameGateRunner.RunDecksAsync(game.Decks.Select(d => new CommanderGateDeck(d.Name, d.List)).ToArray(),
-            game.Format, game.Seed, game.MaxTurns, HangGuard.Bound);
+    /// <param name="record">Whether each card's part in the game is recorded
+    /// (<see cref="GateGameResult.Coverage"/>). It does not change the game.</param>
+    /// <param name="configure">Called with the game before it starts.</param>
+    public static async Task<GateGameResult> PlayAsync(BotPlayGame game, bool record = true,
+        Action<GameFacade>? configure = null)
+    {
+        var recorder = record ? new CoverageRecorder(game) : null;
+        var result = await FullGameGateRunner.RunDecksAsync(
+            game.Decks.Select(d => new CommanderGateDeck(d.Name, d.List)).ToArray(),
+            game.Format, game.Seed, game.MaxTurns, HangGuard.Bound,
+            recorder is null ? null : recorder.Watch,
+            facade =>
+            {
+                recorder?.Attach(facade);
+                configure?.Invoke(facade);
+            }).ConfigureAwait(false);
+        return result with { Coverage = recorder };
+    }
 
     /// <summary>Plays <paramref name="games"/>, <paramref name="parallel"/> at once. No game starts
     /// once <paramref name="outOfTime"/> says so; those are reported as not played.</summary>

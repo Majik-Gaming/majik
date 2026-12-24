@@ -21,6 +21,14 @@ public sealed record BotPlayDecks(
 {
     public IEnumerable<BotPlayDeck> All => Commander.Concat(TwoPlayer);
 
+    /// <summary>The same decks with <paramref name="prefix"/> before each name.</summary>
+    public BotPlayDecks Named(string prefix)
+    {
+        IReadOnlyList<BotPlayDeck> Prefixed(IReadOnlyList<BotPlayDeck> of) =>
+            of.Select(d => d with { Name = prefix + d.Name }).ToList();
+        return this with { Commander = Prefixed(Commander), TwoPlayer = Prefixed(TwoPlayer) };
+    }
+
     public IReadOnlySet<string> Dealt => All.SelectMany(d => d.List).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
 }
 
@@ -67,19 +75,22 @@ public static class DeckGenerator
     }
 
     /// <param name="check">The deck check; the engine's admission check by default.</param>
+    /// <param name="wanted">The cards the decks are for, filled up from the whole pool; every card
+    /// by default.</param>
     public static BotPlayDecks Generate(IReadOnlyList<CardEntity> pool, ICardRepository cards, int cycleSeed,
-        Func<IReadOnlyList<DeckListEntry>, GameFormat, int, IReadOnlyList<DeckProblem>>? check = null)
+        Func<IReadOnlyList<DeckListEntry>, GameFormat, int, IReadOnlyList<DeckProblem>>? check = null,
+        IReadOnlySet<string>? wanted = null)
     {
         check ??= (list, format, seats) => DeckCheck.Problems(list, [], format, cards, seats);
         var sorted = pool.DistinctBy(c => c.Name).OrderBy(c => c.Name, StringComparer.Ordinal).ToList();
         var refused = new List<string>();
         var missing = new List<string>();
 
-        var commander = new Cycle(sorted.Where(c => Allows(c, GameFormat.Commander)).ToList(), cycleSeed);
+        var commander = new Cycle(sorted.Where(c => Allows(c, GameFormat.Commander)).ToList(), cycleSeed, wanted);
         var commanderDecks = commander.Run(Commander, check, CommanderSeats, refused, missing);
 
         var two = new Cycle(sorted.Where(c => Allows(c, GameFormat.Legacy) || Allows(c, GameFormat.Vintage)).ToList(),
-            unchecked(cycleSeed * 31 + 1));
+            unchecked(cycleSeed * 31 + 1), wanted);
         var twoDecks = two.Run(TwoPlayer, check, seats: 2, refused, missing);
 
         // Refused at one seat count and dealt at another is reported; dealt at none fails the run.
@@ -87,6 +98,7 @@ public static class DeckGenerator
         missing.AddRange(refused.Where(r => !dealt.Contains(r[..r.IndexOf(": refused at", StringComparison.Ordinal)])));
 
         missing.AddRange(sorted
+            .Where(c => wanted?.Contains(c.Name) ?? true)
             .Where(c => !Allows(c, GameFormat.Commander) && !Allows(c, GameFormat.Legacy) && !Allows(c, GameFormat.Vintage))
             .Select(c => $"{c.Name}: no format a deck is generated for has it"));
         return new BotPlayDecks(commanderDecks, twoDecks, refused, missing);
@@ -126,13 +138,13 @@ public static class DeckGenerator
         private readonly Dictionary<string, int> _rank;
         private readonly HashSet<string> _uncovered;
 
-        public Cycle(List<CardEntity> pool, int seed)
+        public Cycle(List<CardEntity> pool, int seed, IReadOnlySet<string>? wanted)
         {
             _order = pool.ToList();
             new GameRandom(seed).Shuffle(_order);
             _pool = pool.ToDictionary(c => c.Name, StringComparer.Ordinal);
             _rank = _order.Select((c, i) => (c.Name, i)).ToDictionary(x => x.Name, x => x.i, StringComparer.Ordinal);
-            _uncovered = _order.Where(c => !IsFillerBasic(c.Name)).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+            _uncovered = _order.Where(c => !IsFillerBasic(c.Name) && (wanted?.Contains(c.Name) ?? true)).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
         }
 
         public IReadOnlyList<CardEntity> Order => _order;

@@ -9,7 +9,8 @@ using Majik.Core.Zones;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' one rule for casting a permanent whose own entry must return a permanent to hand (CR 603.6a, 400.3): with
+/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, as it is cast and as it
+/// is exiled and returned. Cast, for an entry that must return a permanent to hand (CR 603.6a, 400.3): with
 /// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
 /// (CR 115.1) is held too while it could only take the bot's own, as <see cref="TargetedRemovalActivationPolicy"/> holds an
 /// activation. Not a rule of the game: the cast stays legal (CR 601.2), only the bot does not propose it.
@@ -23,15 +24,47 @@ public static class EntryReturnPolicy
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
+        return WorthEntry(card, self, ctx.AllPlayers);
+    }
+
+    /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
+    /// one that exiles and returns: two of them would answer each other for ever (CR 732.2). Nor one that can only take the
+    /// bot's own to hand. An entry this policy does not judge returns true.</summary>
+    public static bool WorthEnteringAgain(Permanent permanent, Player self, IEnumerable<Player> players)
+    {
+        ArgumentNullException.ThrowIfNull(permanent);
+        ArgumentNullException.ThrowIfNull(self);
+        ArgumentNullException.ThrowIfNull(players);
+        foreach (var ability in permanent.EffectiveAbilities)
+            if (EntryOf(ability) is { } entry && (entry.Effect is EffectDef.ExileThenReturn
+                || entry.Effect.MustReturn(entry.Targets) is var (filter, _) && OnlyYours(filter))) return false;
+        return WorthEntry(permanent, self, players);
+    }
+
+    /// <summary>Whether <paramref name="permanent"/> exiles and returns something at once as it enters.</summary>
+    internal static bool ReturnsAsItEnters(Permanent permanent)
+    {
+        foreach (var ability in permanent.EffectiveAbilities)
+            if (EntryOf(ability) is { } entry && ReturnsAsItEnters(entry)) return true;
+        return false;
+    }
+
+    internal static bool ReturnsAsItEnters(TriggeredAbilityDef frame) => frame is
+        { When: TriggerDef.EntersSelf, Effect: EffectDef.ExileThenReturn { When: ReturnTime.Now } };
+
+    private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
+        { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
+
+    private static bool WorthEntry(ICard card, Player self, IEnumerable<Player> players)
+    {
         foreach (var ability in card.Abilities)
         {
-            if (ability is not TriggeredAbility { Program: Simulation.TriggerProgram.FrameProgram { Frame: var frame } }
-                || frame.When is not TriggerDef.EntersSelf || frame.Optional || frame.If is not null) continue;
+            if (EntryOf(ability) is not { } frame || frame.Optional || frame.If is not null) continue;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;
             var scope = new LiveScope(null, self, effects);
             var (own, opposing) = (CouldPick(filter, card) ? 1 : 0, 0);
-            foreach (var player in ctx.AllPlayers)
+            foreach (var player in players)
                 foreach (var held in player.Zones.Battlefield.CardsView)
                 {
                     if (held is not Permanent permanent || !LiveDefinition.Picks(Selector.Permanents(filter), scope, permanent)) continue;
