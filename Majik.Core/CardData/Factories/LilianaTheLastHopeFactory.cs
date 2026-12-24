@@ -178,11 +178,10 @@ public static class LilianaTheLastHopeFactory
             // emblem (a non-card command-zone object) sidesteps the
             // zone-gate entirely, so the trigger fires as long as the
             // emblem exists.
-            var emblemAbilities = new List<IAbility>();
             var emblem = new Emblem(
                 controller: controller,
                 sourceName: $"{CardName} — zombie-tokens emblem",
-                abilities: emblemAbilities);
+                abilities: []);
             controller.AddEmblem(emblem);
 
             if (endStepTriggerInPlay != null)
@@ -217,7 +216,7 @@ public static class LilianaTheLastHopeFactory
                     condition: condition,
                     effects: new IEffect[] { spawnEffect });
 
-                emblemAbilities.Add(endStepAbility);
+                emblem.AddAbility(endStepAbility);
                 endStepTriggerInPlay.RegisterTriggeredAbility(endStepAbility);
             }
         }));
