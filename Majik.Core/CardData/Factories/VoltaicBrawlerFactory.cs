@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>AbilityDefinition</c> schema does not express energy gain, attack
 /// triggers, optional "may pay" riders, or pump/keyword-until-EOT effects
 /// — same posture as <see cref="GuideOfSoulsFactory"/> /
-/// <see cref="PlatedGeopedeFactory"/> whose behaviour outgrows the schema).
+/// Plated Geopede whose behaviour outgrows the schema).
 ///
 /// ## Implemented (v1)
 /// - 3/2 Creature — Human Warrior, mana cost {R}{G}, owner / controller wired.
@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   registered against this creature's own <see cref="Creature.ActiveEffects"/>.
 ///   When <see cref="Creature.ActiveEffects"/> is null (shape-only tests with
 ///   no live <see cref="Majik.Core.Services.ContinuousEffectsService"/>) the
-///   registration is a no-op — mirrors <see cref="PlatedGeopedeFactory"/>.
+///   registration is a no-op — mirrors Plated Geopede.
 ///   When the controller cannot afford {E} (or the agent declines) no energy
 ///   is spent and no grants are made (CR 117.5 — "you may pay" is optional and
 ///   bounded by affordability).

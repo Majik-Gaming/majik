@@ -22,7 +22,7 @@ namespace Majik.Bot.Tests.Search;
 /// on the cloned battlefield without any in-test hack.
 ///
 /// ## Anthem chosen: Goblin Chieftain
-/// GoblinChieftainFactory.Create(owner, ces) registers a LordStaticEffect:
+/// Goblin Chieftain registers a LordStaticEffect:
 ///   - matchingSubtype: Goblin, power: +1, toughness: +1, includeSelf: false
 ///
 /// ## Production hook: ContinuousEffect.CloneForSim + GameStateCloner Pass 5

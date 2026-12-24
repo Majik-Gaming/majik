@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <see cref="LegionWarbossFactory"/> (<see cref="Triggers.OnStepBegin"/>,
 /// CR 508.1) plus a self-pump (<see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> +2/+1,
 /// Layer 7c CR 613.1g, expiry CR 514.2) like
-/// <see cref="PlatedGeopedeFactory"/>, gated by the artifact-count
+/// Plated Geopede, gated by the artifact-count
 /// intervening-if (CR 603.4) read through
 /// <see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/>.
 ///

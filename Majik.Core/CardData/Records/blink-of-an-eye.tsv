@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blink of an Eye	hash	a09974cf246bc55c	
+Blink of an Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Blink of an Eye	1	family:kicker-keyword({1}{U})	Kicker {1}{U}
+Blink of an Eye	2	family:spell-instruction(kicked;return target nonland permanent to its owner's hand. If this spell was kicked%2C draw a card)	Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.
