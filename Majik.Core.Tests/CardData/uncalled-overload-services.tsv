@@ -744,8 +744,6 @@ Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Sulfuric Vortex	ReplacementBus	Factory:owner/name/args	-	replacement:CantGainLife
 Sulfuric Vortex	TriggerManager	Factory:owner/name/args	-	replacement:CantGainLife
-Sun Titan	TriggerManager	Factory:owner/name/args	-	-
-Sun Titan	ZoneService	Factory:owner/name/args	-	-
 Suncleanser	ReplacementBus	Factory:owner/name/args	-	-
 Suncleanser	TriggerManager	Factory:owner/name/args	-	-
 Sundering Titan	Players	Factory:owner/name/args	-	-
