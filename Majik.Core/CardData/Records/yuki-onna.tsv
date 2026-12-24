@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yuki-Onna	hash	589d710da38853c8	
+Yuki-Onna	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Spirit 3/1
+Yuki-Onna	1	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.
+Yuki-Onna	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may return ~ to its owner's hand.)	Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.

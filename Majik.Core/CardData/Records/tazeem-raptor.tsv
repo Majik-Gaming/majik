@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tazeem Raptor	hash	083a6005ae896df1	
+Tazeem Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird 2/2
+Tazeem Raptor	1	family:combat-keyword(flying)	Flying
+Tazeem Raptor	2	family:triggered(watched-event;When ~ enters^ you may return a land you control to its owner's hand.)	When this creature enters, you may return a land you control to its owner's hand.

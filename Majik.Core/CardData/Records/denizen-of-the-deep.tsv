@@ -1,0 +1,4 @@
+card	line	proved by	text
+Denizen of the Deep	hash	ba980c6d839c49f9	
+Denizen of the Deep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Creature — Serpent 11/11
+Denizen of the Deep	1	family:triggered(watched-event;When ~ enters^ return each other creature you control to its owner's hand.)	When this creature enters, return each other creature you control to its owner's hand.

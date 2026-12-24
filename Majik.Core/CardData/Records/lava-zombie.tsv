@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lava Zombie	hash	814457484460b988	
+Lava Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Zombie 4/3
+Lava Zombie	1	family:triggered(watched-event;When ~ enters^ return a black or red creature you control to its owner's hand.)	When this creature enters, return a black or red creature you control to its owner's hand.
+Lava Zombie	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{2})	{2}: This creature gets +1/+0 until end of turn.

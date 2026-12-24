@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haru-Onna	hash	7a3499ddb0353d19	
+Haru-Onna	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spirit 2/1
+Haru-Onna	1	family:enters-draw(1)	When this creature enters, draw a card.
+Haru-Onna	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may return ~ to its owner's hand.)	Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.

@@ -7,7 +7,11 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
 {
     internal override string Id => "departure";
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+    // CR 704.5m: the Aura whose enchanted permanent left is in the graveyard as the ability resolves, so it is no permanent to
+    // change (CR 400.7). An Equipment stays on the battlefield.
+    internal override TriggerOffer Offers(TriggerDef trigger) =>
+        trigger is TriggerDef.ObjectLeaves { Host.Attachment: Attachment.Enchanted }
+            ? TriggerOffer.Source : TriggerOffer.Source | TriggerOffer.SourcePermanent;
 
     internal override bool ReservesRecords => true;
 

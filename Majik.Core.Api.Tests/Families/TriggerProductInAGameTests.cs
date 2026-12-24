@@ -24,7 +24,7 @@ public sealed class TriggerProductInAGameTests
         foreach (var head in on.Heads)
         foreach (var then in TriggerInstructionGame.All)
         foreach (var words in then.Words)
-            if (TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words))) data.Add(on.Id, head, then.Id, words);
+            if (TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
         return data;
     }
 
@@ -32,12 +32,12 @@ public sealed class TriggerProductInAGameTests
     [Fact]
     public void OnlyWhatADeadSourceCannotTakeIsLeftOut()
     {
-        string[] changesTheSource = ["source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
+        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
         var left = (from at in TriggerEventGame.All
                     from head in at.Heads
                     from then in TriggerInstructionGame.All
                     from words in then.Words
-                    where !TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words))
+                    where !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
         Assert.Equal(TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id)).Sum(then => then.Words.Count),

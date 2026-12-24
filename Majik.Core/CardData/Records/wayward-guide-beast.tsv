@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wayward Guide-Beast	hash	6f092acb3e3f799a	
+Wayward Guide-Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Beast 2/2
+Wayward Guide-Beast	1	family:combat-keyword(trample;haste)	Trample, haste
+Wayward Guide-Beast	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ return a land you control to its owner's hand.)	Whenever this creature deals combat damage to a player, return a land you control to its owner's hand.

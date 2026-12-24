@@ -1,0 +1,6 @@
+card	line	proved by	text
+Disruptor of Currents	hash	01976f87373133d6	
+Disruptor of Currents	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Merfolk Wizard 3/3
+Disruptor of Currents	1	family:flash(this)	Flash
+Disruptor of Currents	2	family:convoke(convoke)	Convoke
+Disruptor of Currents	3	family:triggered(watched-event;When ~ enters^ return up to one other target nonland permanent to its owner's hand.)	When this creature enters, return up to one other target nonland permanent to its owner's hand.

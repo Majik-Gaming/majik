@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jeskai Barricade	hash	44a25a9a8f6190ed	
+Jeskai Barricade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Wall 0/4
+Jeskai Barricade	1	family:flash(this)	Flash
+Jeskai Barricade	2	family:combat-keyword(defender)	Defender
+Jeskai Barricade	3	family:triggered(watched-event;When ~ enters^ you may return another target creature you control to its owner's hand.)	When this creature enters, you may return another target creature you control to its owner's hand.

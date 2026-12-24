@@ -400,8 +400,6 @@ Kona, Rescue Beastie	TriggerManager	Factory:owner/name/args	-	-
 Kona, Rescue Beastie	ZoneService	Factory:owner/name/args	-	-
 Kor Firewalker	TriggerManager	Factory:owner/name/args	Burn	-
 Kor Outfitter	TriggerManager	Factory:owner/name/args	-	-
-Kor Skyfisher	TriggerManager	Factory:owner/name/args	-	-
-Kor Skyfisher	ZoneService	Factory:owner/name/args	-	-
 Koth of the Hammer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Kozilek's Predator	TriggerManager	Factory:owner/name/args	-	-
 Kozilek's Predator	ZoneService	Factory:owner/name/args	-	-

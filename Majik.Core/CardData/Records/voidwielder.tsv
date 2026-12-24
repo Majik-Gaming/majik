@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voidwielder	hash	175b5aa69ef0c6f0	
+Voidwielder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard 1/4
+Voidwielder	1	family:triggered(watched-event;When ~ enters^ you may return target creature to its owner's hand.)	When this creature enters, you may return target creature to its owner's hand.

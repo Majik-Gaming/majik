@@ -50,7 +50,6 @@ public static class UnimplementedCards
         ["Quirion Beastcaller"] = new(4912, "When this creature dies, distribute X +1/+1 counters among any number of target creatures you control, where X is the number of +1/+1 counters on this creature."),
         ["Fact or Fiction"] = new(4912, "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."),
         ["Glint Hawk"] = new(4912, "When this creature enters, sacrifice it unless you return an artifact you control to its owner's hand."),
-        ["Kor Skyfisher"] = new(4912, "When this creature enters, return a permanent you control to its owner's hand."),
         // #4913 — built with an ability the card does not print (CR 115.1, 700.2), found by #4908's pool guard.
         // Cards of the built-in decks: refused all the same (owner decisions #4884, #4885, 2026-12-07).
         ["Subtlety"] = new(4913, "When this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library."),

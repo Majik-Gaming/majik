@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eiganjo Free-Riders	hash	9664e91c5a103751	
+Eiganjo Free-Riders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/4
+Eiganjo Free-Riders	1	family:combat-keyword(flying)	Flying
+Eiganjo Free-Riders	2	family:triggered(watched-event;At the beginning of your upkeep^ return a white creature you control to its owner's hand.)	At the beginning of your upkeep, return a white creature you control to its owner's hand.
