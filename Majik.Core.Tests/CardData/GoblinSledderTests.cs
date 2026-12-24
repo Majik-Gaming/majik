@@ -14,13 +14,13 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="GoblinSledderFactory"/> — 1/1 Goblin {R} with
+/// Tests for Goblin Sledder — 1/1 Goblin {R} with
 /// "Sacrifice a Goblin: Target creature gets +1/+1 until end of turn."
 ///
 /// Covers:
 /// - Identity (Creature, {R}, 1/1, Goblin).
 /// - NamedCardFactory dispatch.
-/// - Activated ability shape: the shared SacrificeAGoblinCost (Pashalik Mons, Siege-Gang Commander).
+/// - Activated ability shape: the shared SacrificeFilteredCost.
 /// - Cost cannot be paid without a Goblin on the battlefield.
 /// - Cost CAN be paid when only self is on the battlefield (no "another").
 /// - Resolution: pump applies via PumpUntilEndOfTurnEffect.
@@ -60,11 +60,7 @@ public class GoblinSledderTests
     }
 
     // -----------------------------------------------------------------------
-    // Ability shape
-    // -----------------------------------------------------------------------
-
-    // -----------------------------------------------------------------------
-    // SacrificeAGoblinCost legality
+    // Sacrifice cost legality
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -72,7 +68,7 @@ public class GoblinSledderTests
     {
         var sledder = (Creature)NamedCardFactory.Create("Goblin Sledder", _alice);
         // Sledder NOT on battlefield → no Goblin available.
-        var cost = new SacrificeAGoblinCost(sledder, _alice);
+        var cost = sledder.Abilities.OfType<ActivatedAbility>().Single().Costs.OfType<SacrificeFilteredCost>().Single();
 
         cost.CanPay(_alice).Should().BeFalse();
     }
@@ -85,7 +81,7 @@ public class GoblinSledderTests
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 
-        var cost = new SacrificeAGoblinCost(sledder, _alice);
+        var cost = sledder.Abilities.OfType<ActivatedAbility>().Single().Costs.OfType<SacrificeFilteredCost>().Single();
 
         cost.CanPay(_alice).Should().BeTrue();
     }
@@ -104,7 +100,7 @@ public class GoblinSledderTests
         _alice.Zones.Battlefield.AddCard(lackey);
         lackey.SetZone(ZoneType.Battlefield);
 
-        var cost = new SacrificeAGoblinCost(sledder, _alice);
+        var cost = sledder.Abilities.OfType<ActivatedAbility>().Single().Costs.OfType<SacrificeFilteredCost>().Single();
 
         cost.Pay(_alice);
 
@@ -121,7 +117,7 @@ public class GoblinSledderTests
         _alice.Zones.Battlefield.AddCard(sledder);
         sledder.SetZone(ZoneType.Battlefield);
 
-        var cost = new SacrificeAGoblinCost(sledder, _alice);
+        var cost = sledder.Abilities.OfType<ActivatedAbility>().Single().Costs.OfType<SacrificeFilteredCost>().Single();
 
         cost.Pay(_alice);
 
