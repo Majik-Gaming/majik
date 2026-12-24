@@ -928,6 +928,37 @@ def card_name_cases():
     check(ct.uncovered_note([factory, "docs/a.md"]) is None, "cards: no note for a diff of card files")
 
 
+def card_selection_cases():
+    exact = ct.card_commands("Majik.Core.Tests", {("class", "Zones.ZoneTests")})
+    check([c[5] for c in exact] == ["FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests."], f"card run: the filter ({exact})")
+    api = ct.card_commands("Majik.Core.Api.Tests", {("namespace", "Families")})[0][5]
+    check(api.startswith("(FullyQualifiedName~Majik.Core.Api.Tests.Families.)&FullyQualifiedName!~") and "FamilyMutationLane" in api,
+          f"card run: the reader tests of a family namespace are left out ({api})")
+    many = ct.card_commands("Majik.Core.Tests", {("class", f"Zones.LongClassName{i:05}Tests") for i in range(1500)})
+    check(len(many) > 1 and all(len(c[5]) <= ct.MAX_LINE for c in many)
+          and sum(c[5].count("FullyQualifiedName~") for c in many) == 1500, "card run: a long filter is split, nothing lost")
+
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        repo = make_repo(tmp)
+        root = repo.root
+        tests = "Majik.Core.Tests"
+        write(root, f"{tests}/Cards/AdaTests.cs", csfile(f"{tests}.Cards", "AdaTests") + '// plays "Ada"\n')
+        write(root, f"{tests}/Cards/BuildsTests.cs", csfile(f"{tests}.Cards", "BuildsTests") + "// AdaFactory.Create\n")
+        write(root, f"{tests}/Cards/OtherTests.cs", csfile(f"{tests}.Cards", "OtherTests") + '// "Adam" AdaFactoryX\n')
+        write(root, f"{tests}/Cards/HelperOnly.cs", csfile(f"{tests}.Cards", "HelperOnly", tests=False) + '// "Ada"\n')
+        write(root, f"{tests}/Cards/PoolGuardTests.cs",
+              csfile(f"{tests}.Cards", "PoolGuardTests") + '// [Trait("Category", "Guard")] "Ada"\n')
+        factory = "Majik.Core/CardData/Factories/AdaFactory.cs"
+        write(root, factory, "class AdaFactory { public const string CardName = AdaCard.CardName; }\n")
+        write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
+        repo.commit("cards")
+        named = ct.naming_tests(root, ["Ada"], [factory], PROJECTS)
+        check(named == {tests: {("class", "Cards.AdaTests"), ("class", "Cards.BuildsTests")}},
+              f"card run: the tests that name the card or its factory, no guard, no helper ({dict(named)})")
+        text = (root / factory).read_text(encoding="utf-8")
+        check(ct.borrowed_names(root, (None, text)) == {"Ada"}, "cards: a factory takes its name from the definition class")
+
+
 def card_row_cases(real_rows):
     for what, row in (("a touched @cards row", tsv("@cards", "Majik.Core.Tests", "touched", "-", "-", "e")),
                       ("an @cards row without seconds", tsv("@cards", "Majik.Core.Tests", "class", "A", "-", "e"))):
@@ -957,6 +988,9 @@ def card_run_cases():
         pool.parent.mkdir(parents=True)
         pool.write_bytes(gzip.compress(json.dumps([{"name": n} for n in ("Ada", "Bea", "Fire // Ice")]).encode()))
         write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea"))
+        write(root, "Majik.Core.Tests/Cards/BeaTests.cs",
+              csfile("Majik.Core.Tests.Cards", "BeaTests") + '// plays "Bea"\n')
+        write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
         repo.commit("cards")
         repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
         repo.git("checkout", "-q", "-b", "work")
@@ -1003,6 +1037,7 @@ def card_run_cases():
         check(all(c[0][-2:] == ["--", "RunConfiguration.TreatNoTestsAsError=true"] and "--no-build" in c[0] for c in calls),
               "card run: a filter that matches no test fails")
         check("NOT COVERED" in out and "Zone.cs" in out, "card run: a shared change is reported as not covered")
+        check(f"{ct.REMOTE} -- dotnet test Majik.Core.Tests " in out, f"card run: the covering selection to run remotely ({out})")
         check("not playable: Ada" in out and "Some Token" in err, "card run: the report and the left-out name are printed")
         for statuses in ((1, 0), (0, 1)):
             status, calls, _, _ = card_run(statuses=statuses)
@@ -1011,6 +1046,14 @@ def card_run_cases():
         check(status != 0 and "did not run with the list" in err, "card run: no report from the test host fails")
         status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})
         check(status != 0 and not calls and "CI runs every card" in err, "card run: refused in CI")
+        check(any("FullyQualifiedName~Majik.Core.Tests.Cards.BeaTests." in c[0][5] for c in card_run()[1]),
+              "card run: a test that names a changed card is run")
+
+        borrower = "Majik.Core/CardData/Factories/AdaFactory.cs"
+        write(root, borrower, "class AdaFactory { public const string CardName = AdaCard.CardName; }\n")
+        _, calls, _, err = card_run()
+        check(calls and "Ada" in calls[0][1], f"card run: a factory that borrows its name runs its card ({calls}, {err})")
+        (root / borrower).unlink()
 
         write(root, "Majik.Core.Api.Tests/Families/OneFamilyTests.cs", csfile("Majik.Core.Api.Tests.Families", "Renamed"))
         status, calls, _, err = card_run()
@@ -1042,6 +1085,7 @@ def self_test():
     row_file_checks()
     card_name_cases()
     card_row_cases(rows)
+    card_selection_cases()
     card_run_cases()
     if failures:
         print(f"\n{len(failures)} of {checks} checks failed")

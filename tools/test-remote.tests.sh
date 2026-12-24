@@ -182,6 +182,14 @@ cd "$work" || exit 1
 check "a relative --lines file is read from where the caller stands" test "$CODE" == 0
 rm -rf elsewhere
 
+fresh
+result 42 0 0 0 1
+run --lines - <<<"tools/card-guards.sh
+tools/test-slot.sh -- dotnet test Majik.Bot.Tests --no-build --filter 'B.'"
+check "a card-guards line does not stop the other lines" test "$CODE" == 0
+check "and is named as not run, before and after the results" \
+    test "$(grep -c 'NOT RUN here, run it on this machine: tools/card-guards.sh' <<<"$OUT")" == 2
+
 # ---- failures ----------------------------------------------------------------------
 
 fresh

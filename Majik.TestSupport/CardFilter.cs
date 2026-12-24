@@ -20,6 +20,8 @@ public sealed class CardFilter
         System.Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
             .ToDictionary(e => (string)e.Key, e => (string?)e.Value ?? "", StringComparer.OrdinalIgnoreCase)));
 
+    private static readonly AsyncLocal<bool> Widened = new();
+
     private readonly IReadOnlySet<string>? _listed;
 
     private CardFilter() => Names = [];
@@ -33,8 +35,22 @@ public sealed class CardFilter
     /// <summary>The filter of a run with no list.</summary>
     public static CardFilter Unfiltered { get; } = new();
 
-    /// <summary>The filter of this process, read once.</summary>
-    public static CardFilter Current => FromEnvironment.Value;
+    /// <summary>The filter of this process, read once; none inside <see cref="EveryCard"/>.</summary>
+    public static CardFilter Current => Widened.Value ? Unfiltered : FromEnvironment.Value;
+
+    /// <summary>Until disposed, <see cref="Current"/> lists every card on this flow. For a guard that reads other
+    /// tests' theory rows to judge the whole pool (their games, their tables): filtered rows would fail it.</summary>
+    public static IDisposable EveryCard()
+    {
+        var before = Widened.Value;
+        Widened.Value = true;
+        return new Restore(before);
+    }
+
+    private sealed class Restore(bool before) : IDisposable
+    {
+        public void Dispose() => Widened.Value = before;
+    }
 
     public bool IsActive => _listed is not null;
 

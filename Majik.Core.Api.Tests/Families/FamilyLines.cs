@@ -173,10 +173,12 @@ public static class FamilyLines
     /// <summary>The family's lines on one card.</summary>
     public static IReadOnlyList<FoundLine> LinesOf(this WholeLineFamily family, string card) => family.All().Where(l => l.Card == card).ToList();
 
+    /// <summary>The theory rows of the family's proof: <see cref="PlayedCards"/>, or in a filtered run
+    /// (<c>tools/card-guards.sh</c>) the listed ones of them, else the first.</summary>
     public static TheoryData<string> Cards(this WholeLineFamily family)
     {
         var data = new TheoryData<string>();
-        foreach (var card in family.PlayedCards()) data.Add(card);
+        foreach (var card in CardFilter.Current.OfOrFirst(family.PlayedCards(), card => card)) data.Add(card);
         return data;
     }
 }
