@@ -32,6 +32,8 @@ public static class ProofCases
             throw new InvalidOperationException($"{test}: an async proof must return a task.");
         if (!method.IsStatic && Constructor(method.DeclaringType!) is null)
             throw new InvalidOperationException($"{test}: a proof's class needs no constructor argument but the output helper.");
+        // A filtered card run (tools/card-guards.sh) narrows the theory rows; a proof check needs every one.
+        using var everyCard = CardFilter.EveryCard();
         var cases = fact is TheoryAttribute
             ? (which is null ? method.GetCustomAttributes<DataAttribute>() : [which])
                 .Where(data => data.Skip is null).SelectMany(data => data.GetData(method)).ToArray()

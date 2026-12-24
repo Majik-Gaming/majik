@@ -71,7 +71,8 @@ NAMING_PROJECTS = ("Majik.Core.Tests", "Majik.Core.Api.Tests")
 GUARD_TRAIT = re.compile(r'\[\s*Trait\(\s*"Category"\s*,\s*"Guard"\s*\)')
 # Parts of a selected namespace that judge the families' readers, not cards: each takes minutes.
 NOT_PER_CARD = {"Majik.Core.Api.Tests": (
-    "Families.FamilyMutationLane", "Families.FamilyMutantCountTests", "Families.FamilyProofGuardTests")}
+    "Families.FamilyMutationLane", "Families.FamilyMutantCountTests", "Families.FamilyProofGuardTests",
+    "Families.Fixtures")}
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 # [CardName(Ident)] names the card of a const of the same file.
 NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
