@@ -11,6 +11,8 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
@@ -94,7 +96,7 @@ public sealed class DamageTriggersInAGameTests
 
         source.Zone.Should().Be(ZoneType.Graveyard);
         you.LifeTotal.Should().Be(keyword == "lifelink" ? 22 : 20);
-        foe.LifeTotal.Should().Be(keyword == "lifelink" ? 18 : keyword == "infect" ? 20 : 20);
+        foe.LifeTotal.Should().Be(keyword == "lifelink" ? 18 : 20);
         foe.PoisonCounters.Should().Be(keyword == "infect" ? 2 : 0);
         target.Zone.Should().Be(keyword == "deathtouch" ? ZoneType.Graveyard : ZoneType.Battlefield);
     }
@@ -204,6 +206,117 @@ public sealed class DamageTriggersInAGameTests
         you.LifeTotal.Should().Be(20);
     }
 
+    // CR 614.9, 702.15b: the source still deals the damage, to the new recipient, and its lifelink still sees it.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task RedirectedDamageIsDealtToTheNewRecipientOnly(int seats, bool toACreature)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var foe = Foe(game);
+        var shield = Bulwark(game, foe);
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) => ReferenceEquals(intent.TargetPlayer, foe),
+            (intent, _) => toACreature ? intent with { TargetPlayer = null, TargetCreature = shield }
+                : intent with { TargetPlayer = game.Bob }));
+        Offered(game, you, _ => foe);
+
+        game.Enter(you, Fixture(you, "this creature deals 2 damage to any target", "lifelink"));
+        await game.ResolveAsync();
+
+        foe.LifeTotal.Should().Be(20);
+        shield.MarkedDamage.Should().Be(toACreature ? 2 : 0);
+        if (!toACreature) game.Bob.LifeTotal.Should().Be(18);
+        you.LifeTotal.Should().Be(22);
+    }
+
+    // CR 113.7a, 109.5, 702.15b: "you" chose the target and the ability stays yours; the life goes to whoever controls the
+    // source as it deals the damage.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASourceStolenWithItsTriggerWaitingGivesTheLifeToItsNewController(int seats)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var foe = Foe(game);
+        var target = Bulwark(game, foe);
+        Offered(game, you, _ => target);
+        var source = (Permanent)game.Enter(you, Fixture(you, "this creature deals 2 damage to any target", "lifelink"));
+        using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(source, foe));
+
+        await game.ResolveAsync();
+
+        target.MarkedDamage.Should().Be(2);
+        foe.LifeTotal.Should().Be(22);
+        you.LifeTotal.Should().Be(20);
+    }
+
+    // CR 800.4a, 608.2b: the player is gone before the ability resolves; nobody else is damaged and the game goes on.
+    [Theory]
+    [InlineData("Whenever this creature deals combat damage to a player", "this creature deals 1 damage to that player")]
+    [InlineData("Whenever this creature attacks", "this creature deals 1 damage to defending player")]
+    [InlineData("Whenever this creature attacks", "this creature deals 1 damage to target opponent")]
+    public async Task APlayerWhoLeftIsDealtNothingAndNobodyIsInTheirPlace(string head, string words)
+    {
+        using var game = Table(4, alice: new TestSeat(Deck: ["Island", "Island"]));
+        var you = game.Alice;
+        var foe = Foe(game);
+        var source = (Creature)game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Creature("Fixture Source", "", 2, 8)
+            .WithKeyword("lifelink").WithAbility(TriggerProductGame.Frame(head, words)).Build(), you));
+        source.ClearSummoningSickness();
+        Offered(game, you, _ => foe);
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(source, foe)]));
+        var left = false;
+        var step = head.EndsWith("attacks", StringComparison.Ordinal) ? StepStateType.DeclareAttackers : StepStateType.CombatDamage;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            game.Services.Stack.Count.Should().Be(1, "the ability waits for the player it names");
+            game.Game.Leave(foe, LeaveReason.Conceded);
+            left = true;
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(you, turn: 2);
+
+        left.Should().BeTrue();
+        game.Players.Where(seat => seat != foe && seat != you).Should().OnlyContain(seat => seat.LifeTotal == 20);
+        you.LifeTotal.Should().Be(step == StepStateType.CombatDamage ? 22 : 20, "only the combat damage was dealt");
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    // CR 603.3b: the active player's abilities go on the stack first, each player's in the order that player chooses.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task SeveralDamageTriggersGoOnTheStackInApnapOrderAsEachControllerChooses(int seats, bool reversed)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var foe = Foe(game);
+        game.SetTurn(you);
+        foreach (var (owner, amount) in new[] { (foe, 1), (you, 2), (you, 3) })
+            game.Place(owner, (Card)DefinitionBuild.Build(CardDefinition.Creature("Fixture Source", "", 1, 8)
+                .WithAbility(TriggerProductGame.Frame("Whenever another creature dies", $"this creature deals {amount} damage to target opponent"))
+                .Build(), owner));
+        Offered(game, you, _ => foe);
+        Offered(game, foe, _ => you);
+        if (reversed) game.Script(you).QueueTriggerOrder(waiting => [.. waiting.Reverse()]);
+        var dealt = game.Record<DamageDealtEvent>();
+        var victim = Put(game, foe, "Grizzly Bears");
+
+        game.Leave(victim, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        dealt.Select(hit => hit.Amount).Should().Equal(reversed ? new[] { 1, 2, 3 } : new[] { 1, 3, 2 });
+        you.LifeTotal.Should().Be(19);
+        foe.LifeTotal.Should().Be(15);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -289,7 +402,6 @@ public sealed class DamageTriggersInAGameTests
 
         await game.RunTurnAsync(you, turn: 2);
 
-        walker.Counters.Count(CounterType.Loyalty).Should().Be(4, "the combat damage went to the planeswalker");
         defender.LifeTotal.Should().Be(19, "CR 508.5: the defending player is the planeswalker's controller");
         game.Players.Where(seat => seat != defender).Should().OnlyContain(seat => seat.LifeTotal == 20);
         walker.Counters.Count(CounterType.Loyalty).Should().Be(4, "the combat damage went to the planeswalker");

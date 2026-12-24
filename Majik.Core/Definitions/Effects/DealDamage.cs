@@ -73,6 +73,8 @@ public abstract partial record EffectDef
         internal override Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Dealer is null && Recipient is Affected.Target && targets is [{ Min: > 0 } aimed] ? aimed : null;
 
+        internal override int DamageToYou => Players == DamagedPlayers.You && Amount is QuantityDef.Fixed fixedAmount ? fixedAmount.Value : 0;
+
         // CR 603.5: "you may" before damage to a target; the target was chosen before.
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             Recipient is Affected.Target && Amount is QuantityDef.Fixed amount && targets is [var target]

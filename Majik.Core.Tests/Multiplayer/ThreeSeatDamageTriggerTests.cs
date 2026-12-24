@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -85,13 +86,15 @@ public class ThreeSeatDamageTriggerTests
             return [carols];
         };
         _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(crane, Bob)]));
+        var dealt = _game.Record<DamageDealtEvent>();
 
         await _game.RunTurnAsync(Alice);
 
         offered.Should().BeEquivalentTo(new object[] { bobs, carols });
         bobs.Zone.Should().Be(ZoneType.Battlefield);
         Carol.LifeTotal.Should().Be(20);
-        carols.MarkedDamage.Should().BeLessThanOrEqualTo(1);
+        dealt.Should().ContainSingle(hit => ReferenceEquals(hit.TargetCard, carols)).Which.Amount.Should().Be(1);
+        dealt.Should().NotContain(hit => ReferenceEquals(hit.TargetCard, bobs));
     }
 
     [Fact]

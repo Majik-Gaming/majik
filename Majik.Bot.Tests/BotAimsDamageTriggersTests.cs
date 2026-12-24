@@ -62,6 +62,26 @@ public sealed class BotAimsDamageTriggersTests
         Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(card, game.Alice, game.Context(game.Alice)).Should().BeTrue();
     }
 
+    // CR 704.5a: "it deals 4 damage to you" is not cast for the bot's last life.
+    [Theory]
+    [InlineData("heuristic", 4, false)]
+    [InlineData("mcts", 4, false)]
+    [InlineData("heuristic", 5, true)]
+    [InlineData("mcts", 9, true)]
+    public async Task ItDoesNotKillItselfWithItsOwnEntryDamage(string strategy, int life, bool casts)
+    {
+        using var game = new TestGame(new(Deck: ["Island", "Island"], Life: life), new(Deck: ["Island", "Island"]));
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, strategy));
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
+        var card = game.Place(game.Alice, "Lava Hounds", Majik.Core.Zones.ZoneType.Hand);
+
+        await game.RunTurnAsync(game.Alice);
+
+        card.Zone.Should().Be(casts ? Majik.Core.Zones.ZoneType.Battlefield : Majik.Core.Zones.ZoneType.Hand);
+        game.Alice.LifeTotal.Should().Be(casts ? life - 4 : life);
+    }
+
+    // The opponent has a library: with none, the search has already won by their next draw (CR 704.5b) and casts nothing.
     // CR 601.2: casting stays legal; the bot does not propose a creature whose mandatory entry damage could only hit its own
     // side (#7006's rule for entry returns).
     [Theory]
@@ -69,14 +89,17 @@ public sealed class BotAimsDamageTriggersTests
     [InlineData("mcts", "Flametongue Kavu", 4, false, false, false)]
     [InlineData("heuristic", "Flametongue Kavu", 4, false, true, false)]
     [InlineData("heuristic", "Flametongue Kavu", 4, true, false, true)]
+    [InlineData("mcts", "Flametongue Kavu", 4, true, false, true)]
+    [InlineData("mcts", "Flametongue Kavu", 4, true, true, true)]
     [InlineData("heuristic", "Skeleton Archer", 4, false, false, true)]
+    [InlineData("mcts", "Skeleton Archer", 4, false, false, true)]
     [InlineData("heuristic", "Whiptail Moloch", 5, false, false, false)]
     [InlineData("mcts", "Whiptail Moloch", 5, false, false, false)]
     [InlineData("heuristic", "Whiptail Moloch", 5, false, true, true)]
     public async Task ItDoesNotCastOneThatCouldOnlyHitItsOwnSide(string strategy, string name, int lands, bool theyHaveACreature,
         bool itHasAnother, bool casts)
     {
-        using var game = new TestGame(alice: new(Deck: ["Island", "Island"]));
+        using var game = new TestGame(new(Deck: ["Island", "Island"]), new(Deck: ["Island", "Island"]));
         game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, strategy));
         var land = name == "Skeleton Archer" ? "Swamp" : "Mountain";
         for (var i = 0; i < lands; i++) game.Place(game.Alice, land);
