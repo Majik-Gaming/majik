@@ -81,7 +81,11 @@ case "$1 $2" in
             echo "$method $path" >>"$FAKE_GH/calls"
             [[ $path != *'/actions/runs?branch=main&event='* ]] || id=runs kind=${path#*event=}
             kind=${kind%%\?*} kind=${kind%%&*}
-            if [[ -f $FAKE_GH/get/${id##*/}-$kind.err ]]; then cat "$FAKE_GH/get/${id##*/}-$kind.err" >&2; exit 1; fi
+            if [[ -f $FAKE_GH/get/${id##*/}-$kind.err ]]; then
+                cat "$FAKE_GH/get/${id##*/}-$kind" 2>/dev/null
+                cat "$FAKE_GH/get/${id##*/}-$kind.err" >&2
+                exit 1
+            fi
             if [[ -f $FAKE_GH/get/${id##*/}-$kind ]]; then cat "$FAKE_GH/get/${id##*/}-$kind"; exit 0; fi
             echo 'HTTP 502: bad gateway' >&2
             exit 1
@@ -3382,7 +3386,7 @@ fresh
 refused_response "$FAKE_GH/seq/1" 403 '{"message":"Resource not accessible by integration"}' "x-ratelimit-remaining: 4000"
 world "$EMPTY_WORLD"
 loop 2
-check "a 403 with quota left and no retry-after is not a refusal" test "$(event_count PAUSED) $(waits)" == "0 90 90"
+check "a 403 with quota left and no retry-after is not a refusal" test "$(event_count PAUSED) $(paste -sd' ' "$FAKE_GH/sleeps")" == "0 90 90"
 fresh
 refused_response "$FAKE_GH/seq/1" 429 '{"message":"Slow down"}' "x-ratelimit-remaining: 0" "x-ratelimit-reset: $((NOW + 30))"
 world "$EMPTY_WORLD"
@@ -5437,6 +5441,39 @@ due
 due
 due
 check "after it the red is said" test "$(event_count "SCHEDULED-RED nightly.yml")" == 1
+
+# A used-up hourly quota of the REST API stops only these reads: merges (GraphQL) go on.
+scheduled_world
+printf 'HTTP/2.0 403 Forbidden\r\nDate: %s\r\nX-Ratelimit-Remaining: 0\r\nX-Ratelimit-Reset: %s\r\nX-Ratelimit-Resource: core\r\n\r\n{"message":"API rate limit exceeded"}\n' \
+    "$(date -u -d "@$NOW" '+%a, %d %b %Y %H:%M:%S GMT')" "$((NOW + 3000))" >"$T/refusal"
+runs schedule 66 nightly.yml failure 1
+cp "$T/refusal" "$FAKE_GH/get/runs-schedule"
+echo 'gh: API rate limit exceeded (HTTP 403)' >"$FAKE_GH/get/runs-schedule.err"
+loop 2
+check "a used-up REST quota does not pause the watcher" test "$(event_count PAUSED) $(paste -sd' ' "$FAKE_GH/sleeps")" == "0 90 90"
+
+# An archive that is not one does not hold the red back.
+scheduled_world
+runs schedule 52 nightly.yml failure 1
+runs workflow_dispatch
+echo 'not a zip' >"$FAKE_GH/get/52-logs"
+loop 1
+due
+due
+check "a red whose log is no archive is said" events_are "SCHEDULED-RED nightly.yml $(url 52) (log not read)"
+
+# A workflow removed or renamed while red is dropped from the record.
+scheduled_world
+runs schedule 53 nightly.yml failure 1
+runs workflow_dispatch
+run_log 53 '##[error]Process completed with exit code 1.'
+loop 1
+due
+due
+rm "$SHEPHERD_WORKFLOWS/nightly.yml"
+due
+due
+check "a removed workflow says nothing more and keeps the loop quiet" test "$(event_count SCHEDULED) $(event_count ERROR)" == "1 0"
 
 # Reads that keep failing are reported.
 scheduled_world

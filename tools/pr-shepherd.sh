@@ -282,7 +282,7 @@
 # holds "schedule". A loop (not --once, not --dry-run) on the default repository reads
 # for all of them with at most one REST call in 15 minutes (tools/pr-shepherd-scheduled.py:
 # the scheduled runs; the runs started by hand, while something is red; the log of a run
-# that just went red), so a red is said up to 45 minutes after it is first read. The
+# that just went red), so a red is said up to 45 minutes after the run ends. The
 # record is DIR/scheduled.json.
 # A loop on the default repository, on a machine with the private deck fixtures
 # (MAJIK_COMMANDER_FIXTURES, default ~/.majik/commander-fixtures), also starts
@@ -632,7 +632,9 @@ check_commander() {
 # ---- the scheduled workflows of main --------------------------------------------
 
 # check_scheduled — the one read that is due (the helper says which), its events, and
-# the record. Returns 4 when GitHub refused it.
+# the record. Returns 4 (pause the loop) when GitHub refused it for a short while. A
+# used-up hourly quota of the REST API returns 0: merges use GraphQL and go on, and the
+# next of these reads is a quarter of an hour away.
 check_scheduled() {
     [[ $MODE == loop && $DRY_RUN == 0 && $REPO == "$DEFAULT_REPO" ]] || return 0
     local record=$DIR/scheduled.json what kind id workflow='' path answer=$JSON failed=0 lines line
@@ -644,7 +646,11 @@ check_scheduled() {
         *) return 0 ;;
     esac
     gh api -X GET -i "repos/$REPO/$path" </dev/null >"$JSON" 2>"$ERR" || failed=1
-    if refused scheduled core "$failed" "$ERR" "$JSON"; then return 4; fi
+    if refused scheduled core "$failed" "$ERR" "$JSON"; then
+        [[ $REFUSAL_KIND == quota ]] || return 4
+        say "the REST quota is used up: the scheduled runs are read later"
+        return 0
+    fi
     if ((failed)); then
         say "could not read the scheduled runs: $(clip "$(head -c 300 "$ERR" | tr '\n' ' ')")"
         answer=-
@@ -657,7 +663,8 @@ check_scheduled() {
             UNREAD) event_hourly scheduled ERROR "could not read the scheduled runs of main; still trying" ;;
         esac
     done <<<"$lines"
-    mv -f "$record.next" "$record"
+    mv -f "$record.next" "$record" || say "could not keep the record of the scheduled runs"
+    return 0 # never counted as a failed read of the pull requests
 }
 
 # ---- the state file: "<key> <epoch>" per line ---------------------------------

@@ -140,7 +140,7 @@ def unreadable(answer):
         with zipfile.ZipFile(answer) as archive:
             # The root files are the whole log of each job.
             jobs = [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
-    except (OSError, zipfile.BadZipFile):
+    except Exception:   # whatever is wrong with the archive, the red is still said
         return None
     failed = [j.splitlines() for j in jobs if '##[error]' in j]
     if not failed:

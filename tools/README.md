@@ -254,8 +254,9 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 `.github/workflows/` beside the script (read each time, so it is as current as that checkout) whose `on:` holds `schedule`.
 It makes at most one REST call in 15 minutes for all of them (`pr-shepherd-scheduled.py`): the scheduled runs of `main`; the runs
 started by hand, before a red is said and while one stands; and the log archive of a run that just went red. A red is
-therefore said up to 45 minutes after the first read. A refused read pauses the loop like any other. The record is
-`scheduled.json` in the watcher's folder.
+therefore said up to 45 minutes after the run ends (15 more for each other workflow that went red with it). A short
+refusal pauses the loop like any other; a used-up REST quota only puts these reads off, because merges use GraphQL. The
+record is `scheduled.json` in the watcher's folder.
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
 conflict with `main` (above).
