@@ -43,13 +43,10 @@ internal sealed class DamageRow : TriggerInstructionRow
         Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
     } damage
         && (damage.Amount == QuantityDef.AnnouncedX || damage.Amount is QuantityDef.Fixed { Value: > 0 })
-        && damage switch
-        {
-            { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None } => true,
-            { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None } => true,
-            { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer } => true,
-            _ => false,
-        };
+        && damage is
+            { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
+            or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None }
+            or { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         ((EffectDef.DealDamage)effect).Recipient is Affected.Target
@@ -126,14 +123,11 @@ internal sealed class DamageRow : TriggerInstructionRow
     {
         var damage = (EffectDef.DealDamage)effect;
         var amount = damage.Amount is QuantityDef.Fixed fixedAmount ? DefinitionLiterals.Number(fixedAmount.Value) : X;
-        var recipient = damage switch
-        {
-            { Players: DamagedPlayers.You } => You,
-            { Players: DamagedPlayers.DefendingPlayer } => DefendingPlayer,
-            { Recipient: Affected.TriggeringPlayer } => ThatPlayer,
-            { Recipient: Affected.Target chosen } => renderer.Target(chosen.Slot).Description,
-            _ => throw new InvalidOperationException("The damage does not have a supported printed form."),
-        };
+        var recipient = damage.Players == DamagedPlayers.You ? You
+            : damage.Players == DamagedPlayers.DefendingPlayer ? DefendingPlayer
+            : damage.Recipient is Affected.TriggeringPlayer ? ThatPlayer
+            : damage.Recipient is Affected.Target chosen ? renderer.Target(chosen.Slot).Description
+            : throw new InvalidOperationException("The damage does not have a supported printed form.");
         return damage.PrintedSource + Deals + amount + To + recipient;
     }
 }
