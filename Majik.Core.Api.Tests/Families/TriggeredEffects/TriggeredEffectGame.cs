@@ -1,0 +1,43 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The words of one new effect as the whole-card games of a triggered line must play them. A slice adds one in a file of
+/// its own in this folder, found by reflection, so that two slices never edit the same lines (project item
+/// 355260242). It is asked only for words the games do not read already, and two that read the same words are refused.
+/// </summary>
+internal abstract class TriggeredEffectGame : ITriggeredPartition
+{
+    internal static IReadOnlyList<TriggeredEffectGame> All { get; } = TriggeredLinePartition.Discover<TriggeredEffectGame>();
+
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+
+    /// <summary>The words of <paramref name="effect"/> after <paramref name="trigger"/>, with <c>Own = this</c> and what
+    /// they target in <c>Subject</c> ("~" when they target nothing); null when they are another effect's.</summary>
+    internal abstract TriggeredWords? Read(string trigger, string effect);
+
+    /// <summary>Asserts what these firings changed: every seat of <paramref name="now"/> against <paramref name="was"/>,
+    /// and the <paramref name="named"/> permanents. The games assert that every other permanent is as it was.</summary>
+    internal abstract void Check(TestGame game, Player you, IReadOnlyCollection<Permanent> named, Snapshot was,
+        Snapshot now, int firings);
+
+    internal static TriggeredWords? Reading(string trigger, string effect, IEnumerable<TriggeredEffectGame>? among = null)
+    {
+        var read = (among ?? All).Select(game => (game.Id, Words: game.Read(trigger, effect)))
+            .Where(found => found.Words is not null).ToList();
+        return read.Count > 1
+            ? throw new InvalidOperationException($"'{effect}' is read by {string.Join(" and ", read.Select(found => found.Id))}.")
+            : read.FirstOrDefault().Words;
+    }
+}
+
+internal sealed partial record TriggeredWords
+{
+    /// <summary>The effect of a slice's own file, which checks what these words did.</summary>
+    public TriggeredEffectGame? Own { get; init; }
+}
