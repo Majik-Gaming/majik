@@ -14,12 +14,12 @@
     }
   },
   "other": {
-    "revision": "8013b354088db5f08af34c6d107df2bcf00b5c3a",
-    "measured": "2026-12-24T01:36Z",
+    "revision": "bc2fe6239b40bcb63fc7a03d1de227c59288603f",
+    "measured": "2026-12-24T04:29Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":31,"deckProblems":0},"fourSeats":{"refusedCards":31,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
@@ -52,7 +52,7 @@
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":58,"deckProblems":0},"fourSeats":{"refusedCards":58,"deckProblems":0}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
-      {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":62,"deckProblems":0},"fourSeats":{"refusedCards":62,"deckProblems":0}}
+      {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":61,"deckProblems":0},"fourSeats":{"refusedCards":61,"deckProblems":0}}
     ]
   }
 }
