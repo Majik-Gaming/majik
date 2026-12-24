@@ -19,6 +19,8 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// What the tests of the hand-written land factories checked, on the definitions that replaced them, in real games:
 /// each land is played, tapped, cycled, animated or attacked with through the engine's own actions.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("each land's characteristics and exact mana, a pain land's damage as damage, "
+    + "two-basic conditions over several boards, refused and exact cycling costs")]
 public sealed class ReplacedLandsInAGameTests
 {
     // Name | subtypes | the mana of each of its mana abilities | enters tapped.
