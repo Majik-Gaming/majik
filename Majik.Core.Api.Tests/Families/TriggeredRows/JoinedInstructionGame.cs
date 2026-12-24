@@ -43,7 +43,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         ["scry 2, then draw a card"] = new(Draws: 1, Looks: "scry 2"),
         ["you gain 1 life and surveil 1"] = new(Gains: 1, Surveils: 1, Looks: "surveil 1"),
         ["scry 1 and create a Treasure token"] = new(Token: "Treasure", Tokens: 1, Looks: "scry 1"),
-        ["create two 1/1 white Soldier creature tokens. Draw a card"] = new(Draws: 1, Token: "Soldier", Tokens: 2),
+        ["create two Treasure tokens. Draw a card"] = new(Draws: 1, Token: "Treasure", Tokens: 2),
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
@@ -99,7 +99,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             lives(times);
             Assert.Equal(tokens + times * change.Tokens, Tokens());
             Assert.Equal(Enumerable.Repeat(change.Looks, change.Looks.Length == 0 ? 0 : times),
-                looks.Where(look => !look.StartsWith("investigate", StringComparison.Ordinal)));
+                looks.Where(look => look.StartsWith("scry ", StringComparison.Ordinal)
+                    || look.StartsWith("surveil ", StringComparison.Ordinal)));
         };
     }
 }

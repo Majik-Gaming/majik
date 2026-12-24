@@ -64,6 +64,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The cards the controller discards, or all they hold when fewer (CR 701.9, 609.3).</summary>
     public int Discards { get; init; }
 
+    /// <summary>The discard is printed before the draw, so an empty hand discards nothing (CR 608.2c, 609.3).</summary>
+    public bool DiscardsFirst { get; init; }
+
     /// <summary>The cards the controller mills (CR 701.17).</summary>
     public int Mills { get; init; }
 
@@ -104,12 +107,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
-    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk) tokens?$")]
+    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
     private static partial Regex Makes();
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
     // tokens.
-    [GeneratedRegex(@", and |, then |, |\. Then |\. | and ")]
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate))")]
     private static partial Regex Joins();
 
     [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
@@ -133,13 +136,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 continue;
             }
 
-            if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
+            if (TriggeredCreatureToken.ReadStep(lower) is { } token) { words = words with { Token = token }; continue; }
             if (Part().Match(part) is not { Success: true } m) return null;
             var theirs = m.Groups["who"].Value == "each opponent ";
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
             if (verb.StartsWith("draw", StringComparison.Ordinal)) words = words with { Draws = words.Draws + n };
-            else if (verb == "discard") words = words with { Discards = words.Discards + n };
+            else if (verb == "discard") words = words with { Discards = words.Discards + n, DiscardsFirst = words.Draws == 0 };
             else if (verb == "mill") words = words with { Mills = words.Mills + n };
             else if (m.Groups["look"].Success)
                 words = words with { Looks = [.. words.Looks, $"{m.Groups["look"].Value.ToLowerInvariant()} {n}"] };
@@ -927,7 +930,9 @@ internal static partial class TriggeredLineGames
             var label = $"{seats[i].Name}{(yours ? " (you)" : "")}, after '{words.Trigger}'";
             // Every line draws before it discards, or holds a card to discard already (CR 609.3).
             var hand = was[i].Hand.Count;
-            for (var time = 0; yours && time < firings; time++) hand = Math.Max(0, hand + words.Draws - words.Discards);
+            for (var time = 0; yours && time < firings; time++)
+                hand = words.DiscardsFirst ? Math.Max(0, hand - words.Discards) + words.Draws
+                    : Math.Max(0, hand + words.Draws - words.Discards);
             now[i].Hand.Count.Should().Be(hand
                 + returnedTo.Count(owner => ReferenceEquals(owner, seats[i])), $"{label}: cards in hand");
             var taken = words.Draws + words.Mills + words.Looks.Where(look => look.StartsWith("surveil", StringComparison.Ordinal))
@@ -970,7 +975,7 @@ internal static partial class TriggeredLineGames
             made.Should().OnlyContain(p => p.Controller == you && p.IsTapped == (tapped || slowed && p.IsEffectivelyCreature()));
         }
         if (words.Token is { } token)
-            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), token.Count * firings * (words.Doubler == you ? 2 : 1));
+            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p) && p.Name != words.Made?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)

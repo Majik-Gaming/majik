@@ -186,7 +186,7 @@ public sealed partial class LandfallCreatureTokenInAGameTests
     [Theory]
     [InlineData("a 2/2 red and green Worm creature token")]
     [InlineData("a 2/2 colorless Robot artifact creature token")]
-    [InlineData("a 1/1 green Insect creature token. Draw a card")]
+    [InlineData("a 1/1 green Insect creature token. Draw a card at random")]
     [InlineData("a 1/1 green Time Lord creature token")]
     [InlineData("a 1/1 green Elf Elf creature token")]
     [InlineData("a 1/1 green Elf Warrior Soldier creature token")]

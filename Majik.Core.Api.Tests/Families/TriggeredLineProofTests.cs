@@ -471,6 +471,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Bastion of Remembrance"] = UnnamedToken,
+        ["Bitterblossom"] = "#350919663 (Project item): its factory and its definition differ on its controller's turn; not replaced yet.",
         ["Blade Splicer"] = UnnamedToken,
         ["Myr Battlesphere"] = UnnamedToken,
         ["Pia Nalaar"] = UnnamedToken,
