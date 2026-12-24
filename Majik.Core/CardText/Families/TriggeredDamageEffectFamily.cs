@@ -35,7 +35,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
                 : null;
         }
 
-        if (phrase.Referent == Referent.None) return GroupDamageEffect.Read(text);
+        if (phrase.Referent is Referent.None or Referent.DepartedSource) return GroupDamageEffect.Read(text);
         if (phrase.Referent == Referent.Source) return ReadDefenderDamage(text, grammar);
         if (phrase.Referent != Referent.TriggeringPermanent) return null;
         if (ReadControllerDamage(text) is { } own) return own;

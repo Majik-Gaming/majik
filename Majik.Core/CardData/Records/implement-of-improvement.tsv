@@ -1,0 +1,5 @@
+card	line	proved by	text
+Implement of Improvement	hash	0eaf0bfe9360a4ab	
+Implement of Improvement	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Implement of Improvement	1	family:simple-activation(gain-life;{W}%2C Sacrifice this artifact: You gain 2 life.)	{W}, Sacrifice this artifact: You gain 2 life.
+Implement of Improvement	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this artifact is put into a graveyard from the battlefield, draw a card.

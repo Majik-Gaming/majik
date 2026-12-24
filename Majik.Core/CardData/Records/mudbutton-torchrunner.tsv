@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mudbutton Torchrunner	hash	caceb5a0b40130b9	
+Mudbutton Torchrunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warrior 1/1
+Mudbutton Torchrunner	1	family:triggered(watched-event;When ~ dies^ it deals 3 damage to any target.)	When this creature dies, it deals 3 damage to any target.

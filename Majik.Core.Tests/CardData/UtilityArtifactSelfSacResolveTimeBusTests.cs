@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// <para>
 /// These utility artifacts (Mindslaver, Lantern of Insight, Codex Shredder,
-/// Welding Jar, Implement of Combustion) perform the actual battlefield →
+/// Welding Jar) perform the actual battlefield →
 /// graveyard sacrifice INSIDE the RESOLVE closure of their activated ability —
 /// NOT (only) as the activation <see cref="AdditionalCost.Sacrifice"/>. The
 /// resolve closure historically hand-rolled the zone move directly, so when the
@@ -76,7 +76,6 @@ public class UtilityArtifactSelfSacResolveTimeBusTests
         new object[] { "Lantern of Insight" },
         new object[] { "Codex Shredder" },
         new object[] { "Welding Jar" },
-        new object[] { "Implement of Combustion" },
     };
 
     private static Artifact BuildWithEffects(string name, Player owner, ContinuousEffectsService effects) => name switch
@@ -85,7 +84,6 @@ public class UtilityArtifactSelfSacResolveTimeBusTests
         "Lantern of Insight" => LanternOfInsightFactory.Create(owner, effects),
         "Codex Shredder" => CodexShredderFactory.Create(owner, effects),
         "Welding Jar" => WeldingJarFactory.Create(owner, effects),
-        "Implement of Combustion" => ImplementOfCombustionFactory.Create(owner, effects),
         _ => throw new System.ArgumentOutOfRangeException(nameof(name), name, null),
     };
 

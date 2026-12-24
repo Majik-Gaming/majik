@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -101,6 +102,7 @@ public sealed partial class SelfPtTradeProofTests(ITestOutputHelper output)
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
     private static readonly SelfPtTradeFamily Family = new();
     private static readonly SelfPtTradeProof Proof = new();
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.ThreeSeats));
     private static readonly Lazy<(CardEntity Card, PrintedLine Line, LineReading Reading)[]> Inventory = new(() =>
         [.. FamilyCards.PoolLines().SelectMany(row => row.Lines.Select(line =>
             (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText))))

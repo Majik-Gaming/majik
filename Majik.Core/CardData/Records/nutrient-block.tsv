@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nutrient Block	hash	11e2389f6b396791	
+Nutrient Block	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Food
+Nutrient Block	1	family:indestructible(this)	Indestructible
+Nutrient Block	2	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{2}, {T}, Sacrifice this artifact: You gain 3 life.
+Nutrient Block	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this artifact is put into a graveyard from the battlefield, draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tibalt's Rager	hash	463ca9c46551bc28	
+Tibalt's Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil 1/2
+Tibalt's Rager	1	family:triggered(watched-event;When ~ dies^ it deals 1 damage to any target.)	When this creature dies, it deals 1 damage to any target.
+Tibalt's Rager	2	family:pump-until-end-of-turn(fixed-self-power;2;0;{1}{R})	{1}{R}: This creature gets +2/+0 until end of turn.

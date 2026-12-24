@@ -150,7 +150,7 @@ Seekers' Squire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteris
 Seekers' Squire	1	family:explore(it;1;this enters)	When this creature enters, it explores.
 Sentinel of the Nameless City	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Merfolk Warrior Scout 3/4
 Sentinel of the Nameless City	1	PredefinedTokenCardsInAGameTests.SentinelOfTheNamelessCity_MakesAMapEnteringAndAttacking_AndAttacksWithoutTapping, family:combat-keyword(vigilance)	Vigilance
-Sentinel of the Nameless City	2	PredefinedTokenCardsInAGameTests.SentinelOfTheNamelessCity_MakesAMapEnteringAndAttacking_AndAttacksWithoutTapping	Whenever this creature enters or attacks, create a Map token.
+Sentinel of the Nameless City	2	PredefinedTokenCardsInAGameTests.SentinelOfTheNamelessCity_MakesAMapEnteringAndAttacking_AndAttacksWithoutTapping, family:triggered(watched-event;Whenever ~ enters or attacks^ create a Map token.)	Whenever this creature enters or attacks, create a Map token.
 Sheoldred's Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
 Sheoldred's Edict	1	FactorySpellsInAGameTests.SheoldredsEdict_CreatureTokenMode_SacrificesATokenAndSparesTheCard, FactorySpellsInAGameTests.SheoldredsEdict_NontokenCreatureMode_BobChoosesAmongHisNontokenCreaturesOnly, FactorySpellsInAGameTests.SheoldredsEdict_PlaneswalkerMode_BobSacrificesThePlaneswalkerHeChooses	Choose one — • Each opponent sacrifices a nontoken creature of their choice. • Each opponent sacrifices a creature token of their choice. • Each opponent sacrifices a planeswalker of their choice.
 Sign in Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Sorcery
