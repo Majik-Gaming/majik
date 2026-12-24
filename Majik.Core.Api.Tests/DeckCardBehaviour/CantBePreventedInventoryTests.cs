@@ -35,8 +35,8 @@ public sealed class CantBePreventedInventoryTests
     [Fact]
     public void EveryImplementedCard_ThatSaysDamageCantBePrevented_IsWiredOrListed()
     {
-        var saying = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
-            .Where(c => c.IsImplemented && (c.OracleText ?? "").Contains("can't be prevented", StringComparison.OrdinalIgnoreCase))
+        var saying = Repo.SearchWithRules()
+            .Where(c => c.HasRules && (c.OracleText ?? "").Contains("can't be prevented", StringComparison.OrdinalIgnoreCase))
             .Select(c => c.Name)
             .ToHashSet(StringComparer.Ordinal);
 

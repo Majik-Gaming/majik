@@ -59,7 +59,7 @@ public sealed class CardCostChoiceInventoryGuardTests(ITestOutputHelper output)
     public static IReadOnlyList<(string Name, bool Activated, bool Spell)> Inventory()
     {
         var found = new List<(string, bool, bool)>();
-        foreach (var e in Repo.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var e in Repo.SearchWithRules())
         {
             if (e.OracleText is not { } oracle) continue;
             var text = Reminder.Replace(oracle.Replace("\r", ""), "");

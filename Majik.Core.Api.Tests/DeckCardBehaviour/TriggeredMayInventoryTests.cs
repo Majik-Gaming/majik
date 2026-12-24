@@ -124,7 +124,7 @@ public sealed class TriggeredMayInventoryTests
     public static IEnumerable<(string Name, string Line)> Candidates()
     {
         var repo = new EmbeddedCardRepository();
-        return repo.Search(null, implementedOnly: true, limit: 100_000)
+        return repo.SearchWithRules(limit: 100_000)
             .Where(e => !e.Name.Contains("//", StringComparison.Ordinal))
             .Select(e => (e.Name, Lines: MayLines(e.Name, e.OracleText), e.TypeLine))
             .Where(c => c.Lines.Count > 0)

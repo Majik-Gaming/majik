@@ -230,7 +230,7 @@ public static class AbilityCatalog
         {
             var record = records.GetValueOrDefault(card.Name);
             var valid = record is not null && string.Equals(record.TextHash, CardRecords.TextHash(card), StringComparison.Ordinal);
-            if (CardRecords.Judge(card, record) is null) cardsDone++;
+            if (!card.IsAnotherPrinting && CardRecords.Judge(card, record) is null) cardsDone++;
             var names = new[] { card.Name }.Concat(card.Name.Split(" // ")).Concat(card.Faces.Select(f => f.Name)).ToList();
             var spell = IsSpell(card.TypeLine);
             var wholly = true;
@@ -371,7 +371,7 @@ public static class AbilityCatalog
         {
             ("rows", built.Count(r => r.Done), built.Count),
             // The measure of 1.0 (9.4): every line proved on that card, against the whole pool.
-            (CardsPlayable, cardsDone, pool.Count),
+            (CardsPlayable, cardsDone, pool.Count(c => !c.IsAnotherPrinting)),
             ("lines", lineRows.Count(texts => texts.All(doneRows.Contains)), lineRows.Count),
             ("rows on 2 or more cards", built.Count(r => r.Done && r.Cards >= 2), built.Count(r => r.Cards >= 2)),
         };
@@ -390,7 +390,8 @@ public static class AbilityCatalog
         // L8, at the end so the history keeps its columns (catalog.sh --history): the gap between "cards playable" and a card
         // whose every row is done is per-card work; "wholly read" is the grammar's reach; rows on per-card games are the rows that
         // wait for a family's six scenarios; a one-off node is a reading on one card that no family reads.
-        summary.Add(("cards playable if checked", cardRows.Values.Count(rs => rs.All(doneRows.Contains)), pool.Count));
+        var printings = pool.Where(c => c.IsAnotherPrinting).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+        summary.Add(("cards playable if checked", cardRows.Count(c => !printings.Contains(c.Key) && c.Value.All(doneRows.Contains)), pool.Count - printings.Count));
         summary.Add(("cards wholly read", cardsRead, pool.Count));
         summary.Add(("rows on per-card games", built.Count(r => r.Status == PerCardGames), built.Count));
         var oneOff = nodeAcc.Values.Where(n => n.Cards.Count == 1 && n.ReadLines.Count == 0).ToList();

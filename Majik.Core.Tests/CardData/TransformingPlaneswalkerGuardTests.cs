@@ -39,7 +39,7 @@ public class TransformingPlaneswalkerGuardTests
         var cards = PlaneswalkerBackedCards();
 
         cards.Select(c => c.Name).Should().Contain(Playable.Keys);
-        cards.Where(c => c.IsImplemented && !UnimplementedCards.TryGetLine(c.Name, out _))
+        cards.Where(c => c.HasRules && !UnimplementedCards.TryGetLine(c.Name, out _))
             .Select(c => c.Name)
             .Should().BeEquivalentTo(Playable.Keys,
                 "a new one needs its loyalty abilities, a real-game test per printed line, and an entry here");

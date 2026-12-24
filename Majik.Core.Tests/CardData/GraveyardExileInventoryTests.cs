@@ -46,7 +46,7 @@ public sealed class GraveyardExileInventoryTests
     {
         var data = new TheoryData<string>();
         foreach (var (name, oracle) in WithWording())
-            if (Repo.IsImplemented(name) && GraveyardExileClause.Parse(oracle) is not null) data.Add(name);
+            if (Repo.HasRules(name) && GraveyardExileClause.Parse(oracle) is not null) data.Add(name);
         return data;
     }
 

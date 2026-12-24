@@ -42,7 +42,7 @@ public sealed class EveryVehicleInThePoolTests
         foreach (var entity in Vehicles)
         {
             var built = new List<(string Path, ICard Card)> { ("deck", DeckCardShellBuilder.Build(entity)) };
-            if (entity.IsImplemented && ImplementedCardNames.All.Contains(entity.Name))
+            if (entity.HasRules && ImplementedCardNames.All.Contains(entity.Name))
                 built.Add(("factory", NamedCardFactory.Create(entity.Name, owner)));
 
             foreach (var (path, card) in built)

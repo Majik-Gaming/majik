@@ -159,6 +159,8 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
         var newlyRefused = 0;
         foreach (var row in CardRecords.CardsWithADefinition())
         {
+            // A reversible printing is refused or played as its card (AReversiblePrintingAGamePlays_...).
+            if (row.IsAnotherPrinting) continue;
             var record = CardRecords.All.GetValueOrDefault(row.Name);
             var open = record?.Lines.Where(l => !l.IsProved).Select(l => l.Line).ToList();
             var verdict = CardImplementation.NotProved(row.Name);
@@ -231,8 +233,23 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
             + string.Join(", ", missingReasons.Take(20)));
         playable.Should().BePositive();
 
+        // One answer (355636855): the pool's flag, and so its search for
+        // implemented cards, and the rule by name say what the game says.
+        var flagged = repo.Search(null, implementedOnly: true, limit: int.MaxValue).Select(r => r.Name).ToList();
+        flagged.Except(playableNames).Should().BeEmpty("the flag is set for no card a game refuses");
+        playableNames.Except(flagged).Should().BeEmpty("the flag is set for every card a game plays");
+        repo.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(row => CardImplementation.RefusalOf(row.Name) is null).Select(row => row.Name)
+            .Should().BeEquivalentTo(playableNames, "a client marks cards by name");
+
+        // The published count (tools/catalog.sh, "cards playable") counts
+        // cards, so a reversible printing is not counted a second time.
+        var all = repo.Search(null, implementedOnly: false, limit: int.MaxValue);
+        flagged.Count(n => !repo.GetByName(n)!.IsAnotherPrinting).Should().Be(
+            all.Count(row => !row.IsAnotherPrinting && CardRecords.Judge(row, CardRecords.All.GetValueOrDefault(row.Name)) is null));
+
         // One verdict: the deck check refuses none of the cards a game plays,
-        // with a definition or without one (the pool's implemented flag is not a rule).
+        // with a definition or without one.
         DeckCheck.Problems(playableNames.Select(n => new Majik.Core.Rules.DeckListEntry(n, 1)).ToList(), [], Majik.Core.Rules.GameFormat.Vintage, repo)
             .Where(p => p.Kind is Majik.Core.Rules.DeckProblemKind.NotImplemented or Majik.Core.Rules.DeckProblemKind.NotPlayable)
             .Select(p => p.Message).Should().BeEmpty("the deck check asks the game's own verdict");

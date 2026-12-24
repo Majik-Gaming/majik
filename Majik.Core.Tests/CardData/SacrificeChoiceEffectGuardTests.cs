@@ -80,7 +80,7 @@ public sealed class SacrificeChoiceEffectGuardTests
     }
 
     public static IEnumerable<object[]> Inventory() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Where(e => Instruction(e.OracleText) is not null)
             .Select(e => e.Name)
             .Distinct(StringComparer.Ordinal)

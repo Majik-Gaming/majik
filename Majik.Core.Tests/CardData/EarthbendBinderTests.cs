@@ -198,7 +198,7 @@ public class EarthbendBinderTests
     public void BaSingSe_IsImplemented_InEmbeddedPool()
     {
         var entity = _repo.GetByName("Ba Sing Se");
-        entity!.IsImplemented.Should().BeTrue(
+        entity!.HasRules.Should().BeTrue(
             "the [CardName] factory flips IsImplemented at load time");
     }
 

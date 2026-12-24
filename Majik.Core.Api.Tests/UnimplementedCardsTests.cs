@@ -426,10 +426,10 @@ public class UnimplementedCardsTests
     [Fact]
     public void ARefusedCard_IsReportedAsNotImplemented_InTheCardPool()
     {
-        Repo.IsImplemented("Expressive Iteration").Should().BeFalse("bound in part (PartialTemplateBinds)");
-        Repo.IsImplemented("World Breaker").Should().BeFalse("a printed line is not run (#4021)");
-        Repo.IsImplemented("Lightning Bolt").Should().BeTrue();
-        Repo.IsImplemented("Ragavan, Nimble Pilferer").Should().BeFalse("dash is never offered (#4163; owner decision, 2026-12-07, #4825)");
+        Repo.HasRules("Expressive Iteration").Should().BeFalse("bound in part (PartialTemplateBinds)");
+        Repo.HasRules("World Breaker").Should().BeFalse("a printed line is not run (#4021)");
+        Repo.HasRules("Lightning Bolt").Should().BeTrue();
+        Repo.HasRules("Ragavan, Nimble Pilferer").Should().BeFalse("dash is never offered (#4163; owner decision, 2026-12-07, #4825)");
     }
 
     /// <summary>#4633 — an implemented card whose new Oracle text the factory
@@ -441,7 +441,7 @@ public class UnimplementedCardsTests
     {
         var refusal = CardPlayability.NotPlayableIn([name], Repo).Should().ContainSingle().Subject;
         refusal.Reason.Should().Contain($"#{item}");
-        Repo.IsImplemented(name).Should().BeFalse();
+        Repo.HasRules(name).Should().BeFalse();
         Repo.GetByName(name)!.OracleText.Should().Contain(UnimplementedCards.Lines[name].Text);
     }
 
@@ -475,7 +475,7 @@ public class UnimplementedCardsTests
         {
             CardImplementation.IsPlayable(name, out var reason).Should().BeFalse(name);
             reason.Should().Contain("additional cost not charged").And.Contain("#4147", name);
-            Repo.IsImplemented(name).Should().BeFalse(name);
+            Repo.HasRules(name).Should().BeFalse(name);
         }
     }
 

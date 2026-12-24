@@ -162,7 +162,7 @@ public sealed class TapCostClassGuardTests
     [Fact]
     public void EveryImplementedCardWithATapCostIsListed()
     {
-        var found = Repo.Search(null, implementedOnly: true, int.MaxValue)
+        var found = Repo.SearchWithRules()
             .Where(c => (c.OracleText ?? "").Split('\n').Any(IsTapCostLine))
             .Select(c => c.Name)
             .ToList();

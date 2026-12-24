@@ -189,7 +189,7 @@ public sealed class MeleeGuardTests(ITestOutputHelper output)
     public void EveryImplementedMeleeCard_HasItsPrintedTriggersAndAProvedShape()
     {
         var implemented = EmbeddedCardRepository.Shared
-            .Search(q: null, implementedOnly: true, limit: int.MaxValue)
+            .SearchWithRules()
             .Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
         var cards = MeleeLines().Where(l => implemented.Contains(l.Card)).ToLookup(l => l.Card, l => Classify(l.Line));
 

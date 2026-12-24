@@ -337,7 +337,7 @@ public sealed class NamedSpellBlockInAGameTests
     [Fact]
     public void EveryImplementedMultiFaceCard_HasOnlyNameableNames()
     {
-        var names = new EmbeddedCardRepository().Search(null, implementedOnly: true, limit: int.MaxValue)
+        var names = new EmbeddedCardRepository().SearchWithRules()
             .Select(e => e.Name).Where(n => n.Contains(" // ")).ToArray();
         var t = LiveTable.Create(new Seat(Library: names, Wastes: 10), new Seat());
 

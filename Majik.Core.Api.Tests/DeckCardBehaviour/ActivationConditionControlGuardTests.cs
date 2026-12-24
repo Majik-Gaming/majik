@@ -77,7 +77,7 @@ public sealed class ActivationConditionControlGuardTests
     public void EveryImplementedCatalogOccurrenceHasAScenario()
     {
         var cards = AbilityCatalog.Pool()
-            .Where(card => card.IsImplemented || CardRecords.All.ContainsKey(card.Name))
+            .Where(card => card.HasRules || CardRecords.All.ContainsKey(card.Name))
             .SelectMany(card => PrintedLines.Of(card)
                 .Where(line => ConditionalRestriction.IsMatch(line.Text) && !NotAboutAPlayer.Contains(card.Name))
                 .Select(_ => card.Name));

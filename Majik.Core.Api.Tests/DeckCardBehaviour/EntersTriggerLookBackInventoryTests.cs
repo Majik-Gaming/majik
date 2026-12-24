@@ -85,7 +85,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     public static IEnumerable<string> Candidates()
     {
         var repo = new EmbeddedCardRepository();
-        return repo.Search(null, implementedOnly: true, limit: 100_000)
+        return repo.SearchWithRules(limit: 100_000)
             .Where(e => !e.TypeLine.Contains("Instant", StringComparison.Ordinal)
                 && !e.TypeLine.Contains("Sorcery", StringComparison.Ordinal)
                 && !e.TypeLine.Contains("Land", StringComparison.Ordinal)

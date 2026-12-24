@@ -188,6 +188,6 @@ public class CrawlingBarrensBinderTests : System.IDisposable
     public void CrawlingBarrens_IsImplemented_InEmbeddedPool()
     {
         var entity = _repo.GetByName("Crawling Barrens");
-        entity!.IsImplemented.Should().BeTrue();
+        entity!.HasRules.Should().BeTrue();
     }
 }
