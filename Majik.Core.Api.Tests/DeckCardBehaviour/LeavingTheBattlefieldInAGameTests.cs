@@ -35,7 +35,7 @@ public class LeavingTheBattlefieldInAGameTests
         var t = LiveTable.Create(
             new Seat(
                 Hand: ["Shock", "Unsummon"],
-                Battlefield: ["Skullclamp", "Centaur Courser", "Mountain", "Island", "Forest", "Forest", "Forest"]),
+                Battlefield: ["Centaur Courser", "Mountain", "Island", "Forest", "Forest", "Forest"]),
             new Seat());
         var courser = OnBattlefield(t, t.Alice, "Centaur Courser");
         var shock = t.In(t.Alice, ZoneType.Hand, "Shock");
@@ -88,7 +88,7 @@ public class LeavingTheBattlefieldInAGameTests
         var t = LiveTable.Create(
             new Seat(
                 Hand: ["Shatter", "Lightning Bolt"],
-                Battlefield: ["Centaur Courser", "Mountain", "Mountain", "Mountain", "Mountain", "Wastes"]),
+                Battlefield: ["Skullclamp", "Centaur Courser", "Mountain", "Mountain", "Mountain", "Mountain", "Wastes"]),
             new Seat());
         var clamp = PlaceSkullclamp(t);
         var courser = OnBattlefield(t, t.Alice, "Centaur Courser");
@@ -255,7 +255,7 @@ public class LeavingTheBattlefieldInAGameTests
         var t = LiveTable.Create(
             new Seat(
                 Hand: ["Shock", "Cloudshift"],
-                Battlefield: ["Centaur Courser", "Mountain", "Plains"]),
+                Battlefield: ["Skullclamp", "Centaur Courser", "Mountain", "Plains"]),
             new Seat());
         var courser = OnBattlefield(t, t.Alice, "Centaur Courser");
         var shock = t.In(t.Alice, ZoneType.Hand, "Shock");

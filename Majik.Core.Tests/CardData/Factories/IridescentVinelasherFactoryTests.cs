@@ -50,7 +50,7 @@ public class IridescentVinelasherFactoryTests
     [Fact]
     public void IridescentVinelasher_Identity_LizardAssassin_1_2_AtCostB()
     {
-        var card = (Creature)NamedCardFactory.Create("Iridescent Vinelasher", _alice);
+        var card = IridescentVinelasherFactory.Create(_alice);
 
         card.Name.Should().Be("Iridescent Vinelasher");
         card.ManaCost.Should().Be("{B}");
@@ -67,6 +67,21 @@ public class IridescentVinelasherFactoryTests
     // Offspring {2} (CR 702.169)
     // -----------------------------------------------------------------------
 
+    [Fact]
+    public void IridescentVinelasher_HasOffspringKeyword_AndBuildsTheAdditionalCost()
+    {
+        var card = IridescentVinelasherFactory.Create(_alice);
+
+        card.Abilities.OfType<KeywordAbility>()
+            .Should().Contain(k => k.Keyword == "Offspring",
+                "CR 702.169 — Offspring is exposed on the keyword scan surface.");
+
+        // CR 702.169a — the optional additional cost the caller layers onto the
+        // cast is the {2} Offspring cost.
+        IridescentVinelasherFactory.OffspringCost.TotalValue.Should().Be(2);
+        IridescentVinelasherFactory.BuildOffspringCost(card).Should().NotBeNull();
+    }
+
     // -----------------------------------------------------------------------
     // Landfall — target opponent (CR 603.6a / 115.1)
     // -----------------------------------------------------------------------
@@ -74,7 +89,7 @@ public class IridescentVinelasherFactoryTests
     [Fact]
     public void IridescentVinelasher_LandfallTrigger_TargetsOneOpponent()
     {
-        var card = (Creature)NamedCardFactory.Create("Iridescent Vinelasher", _alice);
+        var card = IridescentVinelasherFactory.Create(_alice);
 
         var trigger = GetLandfallTrigger(card);
         trigger.Source.Should().BeSameAs(card);
@@ -85,6 +100,48 @@ public class IridescentVinelasherFactoryTests
         req.MinTargets.Should().Be(1);
         req.MaxTargets.Should().Be(1);
         req.Description.Should().Contain("opponent");
+    }
+
+    [Fact]
+    public void IridescentVinelasher_OwnersLandEnters_QueuesTrigger()
+    {
+        var (zones, _, triggers) = BuildEngine();
+
+        var card = IridescentVinelasherFactory.Create(_alice, triggers);
+        _alice.Zones.Battlefield.AddCard(card);
+        card.SetZone(ZoneType.Battlefield);
+        triggers.BindCard(card);
+
+        var swamp = new Land("Swamp");
+        swamp.SetOwner(_alice);
+        swamp.SetZone(ZoneType.Hand);
+        _alice.Zones.Hand.AddCard(swamp);
+
+        zones.MoveCardTo(swamp, ZoneType.Battlefield, controller: _alice);
+
+        triggers.PendingCount.Should().Be(1,
+            "landfall must queue when a land enters under the controller's control (CR 603.6a).");
+    }
+
+    [Fact]
+    public void IridescentVinelasher_OpponentsLandEnters_DoesNotFire()
+    {
+        var (zones, _, triggers) = BuildEngine();
+
+        var card = IridescentVinelasherFactory.Create(_alice, triggers);
+        _alice.Zones.Battlefield.AddCard(card);
+        card.SetZone(ZoneType.Battlefield);
+        triggers.BindCard(card);
+
+        var bobLand = new Land("Forest");
+        bobLand.SetOwner(_bob);
+        bobLand.SetZone(ZoneType.Hand);
+        _bob.Zones.Hand.AddCard(bobLand);
+
+        zones.MoveCardTo(bobLand, ZoneType.Battlefield, controller: _bob);
+
+        triggers.PendingCount.Should().Be(0,
+            "landfall only triggers on a land entering under YOUR control (CR 603.6a).");
     }
 
     // -----------------------------------------------------------------------

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Darksteel Forge	hash	5c9929a1ed4b947f	
-Darksteel Forge	0	-	{9} Artifact
-Darksteel Forge	1	-	Artifacts you control have indestructible.
+Darksteel Forge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{9} Artifact
+Darksteel Forge	1	family:static-bonus(of artifacts_you_control indestructible)	Artifacts you control have indestructible.

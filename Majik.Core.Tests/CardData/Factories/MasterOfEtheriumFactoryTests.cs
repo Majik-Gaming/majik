@@ -42,7 +42,7 @@ public class MasterOfEtheriumFactoryTests
     [Fact]
     public void MasterOfEtherium_IsArtifactCreature_VedalkenWizard_AtCost2U()
     {
-        var c = (Creature)NamedCardFactory.Create("Master of Etherium", _alice);
+        var c = MasterOfEtheriumFactory.Create(_alice);
 
         c.Name.Should().Be("Master of Etherium");
         c.ManaCost.Should().Be("{2}{U}");
@@ -69,4 +69,193 @@ public class MasterOfEtheriumFactoryTests
             "only Memnite is an artifact; the bear isn't");
     }
 
+    [Fact]
+    public void MasterOfEtherium_CdaPT_TracksArtifactCount_IncludingSelf()
+    {
+        var bus = new EventBus();
+        // Wire the service to the bus so the CR-613 memoization cache
+        // invalidates on the CardMovedEvent each artifact entry fires
+        // (matches the live ContinuousEffectsService bus wiring).
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+
+        // Drop the master onto the battlefield. Master is an artifact, so
+        // the CDA should count it: P/T = 1.
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        master.GetPower().Should().Be(1,
+            "the master itself is an artifact you control");
+        master.GetToughness().Should().Be(1);
+
+        // Add two more artifacts. Route through the zone service so each
+        // entry fires a CardMovedEvent (the production ETB path that
+        // invalidates the layer-system cache).
+        var memnite = new Artifact("Memnite", "0") { Owner = _alice };
+        memnite.SetController(_alice);
+        _alice.Zones.Library.AddCard(memnite);
+        zones.MoveCard(memnite, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        var orni = new Artifact("Ornithopter", "0",
+            subtypes: new[] { CardSubtype.Thopter }) { Owner = _alice };
+        orni.SetController(_alice);
+        _alice.Zones.Library.AddCard(orni);
+        zones.MoveCard(orni, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        // Master + Memnite + Ornithopter = 3 artifacts.
+        master.GetPower().Should().Be(3);
+        master.GetToughness().Should().Be(3);
+    }
+
+    [Fact]
+    public void MasterOfEtherium_InTheGraveyard_StillCountsArtifacts()
+    {
+        var bus = new EventBus();
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+
+        var memnite = new Artifact("Memnite", "0") { Owner = _alice };
+        memnite.SetController(_alice);
+        _alice.Zones.Battlefield.AddCard(memnite);
+
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+        master.GetPower().Should().Be(2);
+
+        zones.MoveCard(master, ZoneType.Battlefield, ZoneType.Graveyard, _alice);
+
+        // CR 604.3 — in the graveyard it still reads the artifacts you control.
+        master.GetPower().Should().Be(1);
+        master.GetToughness().Should().Be(1);
+    }
+
+    [Fact]
+    public void MasterOfEtherium_BuffsOtherArtifactCreaturesControllerControls()
+    {
+        var bus = new EventBus();
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        // Another artifact creature the master controls.
+        var memnite = new Creature("Memnite", "0", 1, 1,
+            subtypes: new[] { CardSubtype.Construct }) { Owner = _alice };
+        memnite.AddCardType(CardType.Artifact);
+        memnite.SetController(_alice);
+        memnite.SetZone(ZoneType.Battlefield);
+        _alice.Zones.Battlefield.AddCard(memnite);
+        memnite.ActiveEffects = svc;
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        memnite.GetPower().Should().Be(2,
+            "Master of Etherium grants +1/+1 to other artifact creatures you control");
+        memnite.GetToughness().Should().Be(2);
+    }
+
+    [Fact]
+    public void MasterOfEtherium_DoesNotBuffSelf_OnlyOthers()
+    {
+        var bus = new EventBus();
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        // With only the master on the field: CDA = 1 (counts self). The
+        // anthem is "Other", so it must NOT add another +1 on top.
+        master.GetPower().Should().Be(1,
+            "Other clause excludes self — the +1/+1 anthem does not stack on the master");
+        master.GetToughness().Should().Be(1);
+    }
+
+    [Fact]
+    public void MasterOfEtherium_DoesNotBuffNonArtifactCreatures()
+    {
+        var bus = new EventBus();
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        // A vanilla (non-artifact) creature.
+        var bear = new Creature("Grizzly Bears", "1G", 2, 2) { Owner = _alice };
+        bear.SetController(_alice);
+        bear.SetZone(ZoneType.Battlefield);
+        _alice.Zones.Battlefield.AddCard(bear);
+        bear.ActiveEffects = svc;
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        bear.GetPower().Should().Be(2,
+            "the bear is not an artifact creature; the anthem doesn't apply");
+        bear.GetToughness().Should().Be(2);
+    }
+
+    [Fact]
+    public void MasterOfEtherium_DoesNotBuffOpponentsArtifactCreatures()
+    {
+        var bus = new EventBus();
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        // Bob's artifact creature.
+        var bobMemnite = new Creature("Memnite (Bob's)", "0", 1, 1,
+            subtypes: new[] { CardSubtype.Construct }) { Owner = _bob };
+        bobMemnite.AddCardType(CardType.Artifact);
+        bobMemnite.SetController(_bob);
+        bobMemnite.SetZone(ZoneType.Battlefield);
+        _bob.Zones.Battlefield.AddCard(bobMemnite);
+        bobMemnite.ActiveEffects = svc;
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        bobMemnite.GetPower().Should().Be(1,
+            "anthem is controller-scoped ('you control'); Bob's Memnite is unaffected");
+        bobMemnite.GetToughness().Should().Be(1);
+    }
+
+    [Fact]
+    public void MasterOfEtherium_LeavingBattlefield_LiftsAnthem()
+    {
+        var bus = new EventBus();
+        var svc = new ContinuousEffectsService(bus);
+        var zones = new ZoneService(bus);
+
+        var memnite = new Creature("Memnite", "0", 1, 1,
+            subtypes: new[] { CardSubtype.Construct }) { Owner = _alice };
+        memnite.AddCardType(CardType.Artifact);
+        memnite.SetController(_alice);
+        memnite.SetZone(ZoneType.Battlefield);
+        _alice.Zones.Battlefield.AddCard(memnite);
+        memnite.ActiveEffects = svc;
+
+        var master = MasterOfEtheriumFactory.Create(_alice, svc).InGame(svc, _alice, _bob);
+        master.ActiveEffects = svc;
+        _alice.Zones.Library.AddCard(master);
+        zones.MoveCard(master, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        memnite.GetPower().Should().Be(2);
+
+        zones.MoveCard(master, ZoneType.Battlefield, ZoneType.Graveyard, _alice);
+
+        memnite.GetPower().Should().Be(1,
+            "Master leaving the battlefield deactivates the +1/+1 anthem");
+        memnite.GetToughness().Should().Be(1);
+    }
 }

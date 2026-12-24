@@ -32,9 +32,6 @@ public sealed class EntersTappedUnlessPlayerLifeLinesInAGameTests
     /// no check can read, and its factory tests call that factory (#4517).</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Peculiar Lighthouse"] = "#6489 step C: a legacy factory asks the condition by its own callback",
-        ["Razortrap Gorge"] = "#6489 step C: a legacy factory asks the condition by its own callback",
-        ["Strangled Cemetery"] = "#6489 step C: a legacy factory asks the condition by its own callback",
     };
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("enters-tapped-unless-a-player-life");

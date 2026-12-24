@@ -31,9 +31,6 @@ public sealed class EntersDamageTargetOpponentLinesInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Abraded Bluffs"] = "#6489 step D: legacy damage closure and direct factory tests",
-        ["Festering Gulch"] = "#6489 step D: legacy damage closure and direct factory tests",
-        ["Soured Springs"] = "#6489 step D: legacy damage closure and direct factory tests",
     };
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
@@ -127,11 +124,10 @@ public sealed class EntersDamageTargetOpponentLinesInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public void ThePlayerDeckGateAdmitsExactlyTheSevenClaimedLands(int seats)
+    public void ThePlayerDeckGateAdmitsExactlyTheTenClaimedLands(int seats)
     {
         var names = Family.PlayedCards();
-        names.Should().HaveCount(7);
+        names.Should().HaveCount(10);
         CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
-        CardPlayability.RefusedIn(NotYet.Keys, EmbeddedCardRepository.Shared, seats).Should().HaveCount(3);
     }
 }

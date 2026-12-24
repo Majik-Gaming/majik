@@ -45,7 +45,7 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        "Blur of Heroism", "Hypersonic Dragon", "Shimmer Myr", "Vivien, Champion of the Wilds",
+        "Blur of Heroism", "Hypersonic Dragon", "Rattlechains", "Shimmer Myr", "Vivien, Champion of the Wilds",
         "Whirlwing Stormbrood // Dynamic Soar", "Yeva, Nature's Herald");
 
     [Theory]
