@@ -167,8 +167,8 @@ internal sealed class ManaAvailability
             {
                 var abilities = RawAbilities(card)
                     .Where(a => ManaPaymentResolver.CouldActivateInSequence(a, _payer))
-                    // #4115 — a bot does not count a source that costs its last life.
-                    .Where(a => !_payer.DeclinesLastLifeFor(a))
+                    // #4115 — a bot does not count a source it would not activate.
+                    .Where(a => !_payer.DeclinesToActivate(a))
                     .Where(a => _abilities is null || _abilities(a))
                     .ToList();
                 if (abilities.Count > 0) list.Add(new Source(card, abilities));

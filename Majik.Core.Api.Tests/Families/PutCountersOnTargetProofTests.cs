@@ -98,7 +98,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Ornery Kudu", "Pileated Provisioner", "Pith Driller", "Rishkar, Peema Renegade", "Sanguine Glorifier", "Simian Simulacrum",
         "Skinrender", "Sterling Supplier", "Stromkirk Mentor", "Teyo's Lightshield", "Virtuous Variant",
         "Will Riker, Assuming Command", "Duskfang Mentor", "Frillscare Mentor", "Hornbash Mentor", "Keensight Mentor",
-        "Wingspan Mentor", "Plague Belcher",
+        "Wingspan Mentor", "Plague Belcher", "Hunter of Eyeblights",
     ];
 
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
@@ -106,7 +106,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
-        "Exemplar of Strength", "Fire Nation Salvagers", "Hunter of Eyeblights", "Jukai Preserver", "Merfolk Skydiver",
+        "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental",
         "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
@@ -978,7 +978,8 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         var tapped = Regex.IsMatch(words, @"\btapped\b");
         var attacking = Regex.IsMatch(words, @"\battacking\b");
         // Words that name what you don't control are answered by another player's creatures (CR 115.1).
-        var holder = words.EndsWith(" you don't control", StringComparison.Ordinal) ? game.Bob : you;
+        var holder = words.EndsWith(" you don't control", StringComparison.Ordinal)
+            ? game.Players.First(p => !ReferenceEquals(p, you)) : you;
         var target = (Permanent)game.Place(holder, "Craw Wurm");
         if (tapped) target.Tap();
         // An attacker exists only once combat has begun: the creature that is chosen then is a candidate as it attacks.

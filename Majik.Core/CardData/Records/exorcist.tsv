@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exorcist	hash	2c518cfe39447216	
+Exorcist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Cleric 1/1
+Exorcist	1	family:targeted-removal-activation(destroy;{1}{W}%2C {T}: Destroy target black creature.)	{1}{W}, {T}: Destroy target black creature.

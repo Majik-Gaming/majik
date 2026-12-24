@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Firebomb	hash	ca664f0516bd51be	
+Goblin Firebomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Goblin Firebomb	1	family:flash(this)	Flash
+Goblin Firebomb	2	family:targeted-removal-activation(destroy;{7}%2C {T}%2C Sacrifice this artifact: Destroy target permanent.)	{7}, {T}, Sacrifice this artifact: Destroy target permanent.

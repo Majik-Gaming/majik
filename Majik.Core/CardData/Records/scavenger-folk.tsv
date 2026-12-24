@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scavenger Folk	hash	61071b8e617501f1	
+Scavenger Folk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human 1/1
+Scavenger Folk	1	family:targeted-removal-activation(destroy;{G}%2C {T}%2C Sacrifice this creature: Destroy target artifact.)	{G}, {T}, Sacrifice this creature: Destroy target artifact.

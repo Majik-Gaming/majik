@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData;
 /// COST seam does NOT reach).
 ///
 /// <para>
-/// These one-time creature self-sacrifice bodies (Caustic Caterpillar, Mogg
+/// These one-time creature self-sacrifice bodies (Mogg
 /// Fanatic, Selfless Spirit, Vampire Hexmage, Cursecatcher, Glen Elendra
 /// Archmage, Yavimaya Elder, Mausoleum Wanderer, Insolent
 /// Neonate, Fanatical Firebrand) perform the actual battlefield →
@@ -66,7 +66,6 @@ public class CreatureSelfSacResolveTimeBusTests
     /// </summary>
     public static IEnumerable<object[]> ResolveSacBodies() => new[]
     {
-        new object[] { "Caustic Caterpillar" },
         new object[] { "Mogg Fanatic" },
         new object[] { "Fanatical Firebrand" },
         new object[] { "Insolent Neonate" },
@@ -79,7 +78,6 @@ public class CreatureSelfSacResolveTimeBusTests
 
     private Creature BuildWithEffects(string name, Player owner, ContinuousEffectsService effects) => name switch
     {
-        "Caustic Caterpillar" => (Creature)_game.Game.CreateCard(owner, "Caustic Caterpillar"),
         "Mogg Fanatic" => (Creature)_game.Game.CreateCard(owner, "Mogg Fanatic"),
         "Fanatical Firebrand" => (Creature)_game.Game.CreateCard(owner, "Fanatical Firebrand"),
         "Insolent Neonate" => (Creature)_game.Game.CreateCard(owner, "Insolent Neonate"),

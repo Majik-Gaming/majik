@@ -1,0 +1,4 @@
+card	line	proved by	text
+Universal Solvent	hash	e3ec3d22a240b0c6	
+Universal Solvent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Universal Solvent	1	family:targeted-removal-activation(destroy;{7}%2C {T}%2C Sacrifice this artifact: Destroy target permanent.)	{7}, {T}, Sacrifice this artifact: Destroy target permanent.

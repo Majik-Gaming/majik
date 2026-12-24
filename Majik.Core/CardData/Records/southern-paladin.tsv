@@ -1,0 +1,4 @@
+card	line	proved by	text
+Southern Paladin	hash	7df2853f4bdd529d	
+Southern Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Knight 3/3
+Southern Paladin	1	family:targeted-removal-activation(destroy;{W}{W}%2C {T}: Destroy target red permanent.)	{W}{W}, {T}: Destroy target red permanent.

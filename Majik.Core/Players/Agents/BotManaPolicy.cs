@@ -15,6 +15,19 @@ namespace Majik.Core.Players.Agents;
 public static class BotManaPolicy
 {
     /// <summary>
+    /// What a bot activates to pay a cost: nothing that sacrifices or discards,
+    /// except a source made to be spent (<see cref="MadeToBeSpent"/>). The one
+    /// judge for both ends: the offer to a bot seat counts only these
+    /// (<see cref="Player.DeclinesToActivate"/>), so it proposes no cast or
+    /// activation it would cancel at the mana prompt.
+    /// </summary>
+    public static bool WillActivate(IManaAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return !ability.CostSacrificesOrDiscards || MadeToBeSpent(ability);
+    }
+
+    /// <summary>
     /// A source a bot spends for mana: its cost sacrifices only itself and it
     /// is a token or not a creature (a Treasure, an Eldrazi Spawn or Scion,
     /// Lotus Bloom, Chromatic Sphere). A creature card that sacrifices itself

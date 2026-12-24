@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Skysweeper	hash	3ee09419685ee001	
+Elvish Skysweeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Warrior 1/1
+Elvish Skysweeper	1	family:targeted-removal-activation(destroy;{4}{G}%2C Sacrifice a creature: Destroy target creature with flying.)	{4}{G}, Sacrifice a creature: Destroy target creature with flying.

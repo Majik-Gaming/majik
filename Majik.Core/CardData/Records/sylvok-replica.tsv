@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sylvok Replica	hash	051a1c5f13644883	
+Sylvok Replica	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Shaman 1/3
+Sylvok Replica	1	family:targeted-removal-activation(destroy;{G}%2C Sacrifice this creature: Destroy target artifact or enchantment.)	{G}, Sacrifice this creature: Destroy target artifact or enchantment.

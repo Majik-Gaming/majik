@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boggart Arsonists	hash	3cb5d6f857d17ffd	
+Boggart Arsonists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Rogue 2/1
+Boggart Arsonists	1	family:landwalk(plainswalk)	Plainswalk
+Boggart Arsonists	2	family:targeted-removal-activation(destroy;{2}{R}%2C Sacrifice this creature: Destroy target Scarecrow or Plains.)	{2}{R}, Sacrifice this creature: Destroy target Scarecrow or Plains.

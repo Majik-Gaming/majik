@@ -8,6 +8,7 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Archon of Justice", DepartureFirings.Dies),
         new("Atsushi, the Blazing Sky", DepartureFirings.Dies),
         new("Chancellor Gorkon", DepartureFirings.Dies),
+        new("Curious Farm Animals", DepartureFirings.Dies),
         new("Death's-Head Buzzard", DepartureFirings.Dies),
         new("Destructor Dragon", DepartureFirings.Dies),
         new("Disease Carriers", DepartureFirings.Dies),

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ramses Overdark	hash	fd8add4d33cb0933	
+Ramses Overdark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{B}{B} Legendary Creature — Human Assassin 4/3
+Ramses Overdark	1	family:targeted-removal-activation(destroy;{T}: Destroy target enchanted creature.)	{T}: Destroy target enchanted creature.
