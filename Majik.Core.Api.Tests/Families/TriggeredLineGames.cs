@@ -69,6 +69,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>Whether the named permanents go to their owners' hands (CR 400.3).</summary>
     public bool Returns { get; init; }
 
+    /// <summary>Whether "you may" has nothing to offer as the ability resolves, so that it is not asked (CR 608.2d).</summary>
+    public bool NothingToAsk { get; init; }
+
     /// <summary>How many the controller chooses as the ability resolves (CR 608.2d); 0 when the words choose none.</summary>
     public int Chooses { get; init; }
 
@@ -600,6 +603,8 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false)
     {
+        // CR 400.7, 608.2d: "you may return this creature" offers nothing once it has left.
+        if (sourceLeaves && words is { Returns: true, Subject: "~" }) words = words with { NothingToAsk = true };
         if (words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
         {
             if (words.Optional)
@@ -898,7 +903,7 @@ internal static partial class TriggeredLineGames
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns)
-            game.Script(you).YesNoAsked.Any().Should().Be(words.Optional, "'you may' is asked and only then");
+            game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings,
             // CR 111.7: a token returned to a hand ceases to exist.
             words.Returns ? [.. moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!)] : []);
