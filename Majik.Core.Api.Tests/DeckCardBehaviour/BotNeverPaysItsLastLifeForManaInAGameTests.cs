@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
 using Majik.Bot;
@@ -24,9 +25,10 @@ public sealed class BotNeverPaysItsLastLifeForManaInAGameTests
     {
         var t = LiveTable.Create(new Seat(Hand: [spell], Battlefield: lands), new Seat());
         if (life < t.Alice.LifeTotal) t.Alice.LoseLife(t.Alice.LifeTotal - life);
-        var keeper = DispatchProxy.Create<IPlayerAgent, KeepsItsHand>();
+        var bot = new BotPlayerAgent(t.Alice, new BotConfig("Burn", Strategy: "heuristic", RandomSeed: 1));
+        var keeper = SeatProxies.Over<KeepsItsHand>(bot);
         ((KeepsItsHand)(object)keeper).AtPriority = atPriority;
-        ((KeepsItsHand)(object)keeper).Inner = new BotPlayerAgent(t.Alice, new BotConfig("Burn", Strategy: "heuristic", RandomSeed: 1));
+        ((KeepsItsHand)(object)keeper).Inner = bot;
         t.Facade.ReplaceAliceAgent(keeper);
         var bolt = t.In(t.Alice, ZoneType.Hand, spell);
         await t.RunAsync(_ => null);

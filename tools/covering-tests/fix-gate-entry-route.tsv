@@ -1,0 +1,2 @@
+# The optional roles of a seat (SeatRoleInventoryTests): a reflection scan with no game.
+@always	Majik.Bot.Tests	class	Invariants.SeatRoleInventoryTests	0.1	source/inventory

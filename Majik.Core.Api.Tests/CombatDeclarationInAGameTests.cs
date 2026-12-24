@@ -323,9 +323,10 @@ public partial class CombatDeclarationInAGameTests
         public static Majik.Core.Players.Agents.IPlayerAgent Create(
             Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, Majik.Core.Players.Agents.BlockPlan>? blocks)
         {
-            var proxy = Create<Majik.Core.Players.Agents.IPlayerAgent, BlockOverride>();
+            var bot = new Majik.Core.Players.Agents.HeuristicBotAgent();
+            var proxy = SeatProxies.Over<BlockOverride>(bot);
             var o = (BlockOverride)(object)proxy;
-            o.Inner = new Majik.Core.Players.Agents.HeuristicBotAgent();
+            o.Inner = bot;
             o.Blocks = blocks;
             return proxy;
         }

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api;
@@ -69,9 +70,10 @@ public sealed class OfferedActionsAreTheWholeOfferTests
             {
                 foreach (var (p, deck) in new[] { (facade.Alice, game.DeckA), (facade.Bob, game.DeckB) })
                 {
-                    var proxy = DispatchProxy.Create<IPlayerAgent, Audit>();
+                    var bot = new BotPlayerAgent(p, new BotConfig(deck, RandomSeed: game.Seed));
+                    var proxy = SeatProxies.Over<Audit>(bot);
                     var audit = (Audit)(object)proxy;
-                    audit.Inner = new BotPlayerAgent(p, new BotConfig(deck, RandomSeed: game.Seed));
+                    audit.Inner = bot;
                     audit.Mismatches = mismatches;
                     audit.Checked = checkedCount;
                     if (ReferenceEquals(p, facade.Alice)) facade.ReplaceAliceAgent(proxy); else facade.ReplaceBobAgent(proxy);

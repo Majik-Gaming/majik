@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Collections.Concurrent;
 using FluentAssertions;
 using Majik.Core.Domain.DomainEvents;
@@ -84,7 +85,7 @@ public sealed class BotRespectsCastingRestrictionsInAGameTests(ITestOutputHelper
 
         public static Majik.Core.Players.Agents.IPlayerAgent Wrap(Majik.Core.Players.Agents.IPlayerAgent inner)
         {
-            var proxy = Create<Majik.Core.Players.Agents.IPlayerAgent, KeepsItsHand>();
+            var proxy = SeatProxies.Over<KeepsItsHand>(inner);
             ((KeepsItsHand)(object)proxy)._inner = inner;
             return proxy;
         }

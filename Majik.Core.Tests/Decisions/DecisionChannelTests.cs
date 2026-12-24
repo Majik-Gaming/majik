@@ -169,7 +169,7 @@ public sealed class DecisionChannelTests
         // "Choose one of these counters" has no method on IPlayerAgent: an
         // agent is asked through the one declarative prompt it already has.
         using var game = new TestGame();
-        var agent = (RecordingAgent)(object)System.Reflection.DispatchProxy.Create<IPlayerAgent, RecordingAgent>();
+        var agent = (RecordingAgent)(object)SeatProxies.Over<RecordingAgent>(null);
         agent.AnswerFor = _ => new List<object> { "charge" };
         game.SetAgent(game.Alice, (IPlayerAgent)(object)agent);
         var view = game.Context(game.Alice);

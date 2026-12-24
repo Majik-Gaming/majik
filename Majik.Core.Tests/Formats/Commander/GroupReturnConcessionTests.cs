@@ -59,7 +59,7 @@ public class GroupReturnConcessionTests
 
         public static IPlayerAgent Around(IPlayerAgent inner, Action leave)
         {
-            var proxy = Create<IPlayerAgent, LeavingProxy>();
+            var proxy = SeatProxies.Over<LeavingProxy>(inner);
             var self = (LeavingProxy)(object)proxy;
             (self._inner, self._leave) = (inner, leave);
             return proxy;

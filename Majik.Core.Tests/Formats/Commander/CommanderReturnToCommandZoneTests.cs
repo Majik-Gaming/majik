@@ -733,7 +733,7 @@ public class CommanderReturnToCommandZoneTests
         public static Majik.Core.Players.Agents.IPlayerAgent Around(
             Majik.Core.Players.Agents.IPlayerAgent inner, string name, List<string> asked)
         {
-            var proxy = Create<Majik.Core.Players.Agents.IPlayerAgent, AskedProxy>();
+            var proxy = SeatProxies.Over<AskedProxy>(inner);
             var self = (AskedProxy)(object)proxy;
             (self._inner, self._name, self._asked) = (inner, name, asked);
             return proxy;
