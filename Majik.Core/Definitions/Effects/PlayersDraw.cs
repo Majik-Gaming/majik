@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
@@ -21,6 +22,14 @@ public abstract partial record EffectDef
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
         public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player)
+        {
+            var context = probe.Context();
+            if (!Who.Resolve(context).Contains(player)) return 0;
+            return Math.Max(0, Count.Evaluate(
+                (CountedByDrawer ? context.ForTargetlessPlayer(player) : context).WithChosenPlayer(player)));
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count

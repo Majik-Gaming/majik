@@ -94,6 +94,12 @@ public sealed class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
+    /// <summary>Whether a draw by <paramref name="player"/> from an empty library would be replaced by something that
+    /// keeps them in the game (CR 614.11, 704.5b).</summary>
+    public bool SavesFromEmptyLibrary(Player player) => _effects.Exists(e =>
+        (e is Definitions.FaceReplacement<DrawCardIntent> face ? face.Inner : e) is ISavesFromEmptyLibrary saves
+        && saves.Saves(player));
+
     internal IEnumerable<DamageReplacementScope> DamageScopes()
     {
         foreach (var effect in _effects.OfType<IReplacementEffect<DamageIntent>>())

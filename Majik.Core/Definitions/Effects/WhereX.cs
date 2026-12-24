@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
@@ -20,6 +21,9 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent => Then.Intent;
 
         internal override string? SelfWords => Then.SelfWords;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is { } amount && Then.SourceIn(writer) is { } effect

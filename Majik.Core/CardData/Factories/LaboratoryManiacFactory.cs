@@ -150,8 +150,12 @@ public static class LaboratoryManiacFactory
 /// <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> is never called
 /// (CR 704.5b loss suppressed).
 /// </summary>
-public sealed class LaboratoryManiacDrawReplacement : IReplacementEffect<DrawCardIntent>, IReplacementSource
+public sealed class LaboratoryManiacDrawReplacement : IReplacementEffect<DrawCardIntent>, IReplacementSource,
+    ISavesFromEmptyLibrary
 {
+    bool ISavesFromEmptyLibrary.Saves(Player player) =>
+        _source.Zone == ZoneType.Battlefield && ReferenceEquals(_source.Controller, player);
+
     Majik.Core.Cards.ICard? IReplacementSource.Source => _source;
 
     public DrawCardIntent? Preview(DrawCardIntent intent, IReadOnlyList<object> history) => null;

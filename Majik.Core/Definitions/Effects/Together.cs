@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
@@ -30,6 +31,9 @@ public abstract partial record EffectDef
         internal override bool ReadsCastSpellPower => Changes.Any(change => change.ReadsCastSpellPower);
 
         internal override bool ContainsModalChoice => Changes.Any(change => change.ContainsModalChoice);
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Changes.Sum(change => change.CardsTakenFromLibrary(probe, player));
 
         internal override IEnumerable<LinkDef> Links => Changes.SelectMany(change => change.Links);
 
