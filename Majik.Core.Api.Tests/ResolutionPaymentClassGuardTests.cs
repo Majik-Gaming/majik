@@ -70,7 +70,6 @@ public sealed class ResolutionPaymentClassGuardTests
         ["Majik.Core/CardData/Factories/FilterLandCycleFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/MagusOfTheCoffersFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/NykthosShrineToNyxFactory.cs"] = (1, ItsOwnCost),
-        ["Majik.Core/CardData/Factories/SignetCycleFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/ThreeTreeCityFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/ThreeTreeMascotFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/ManaPaymentResolver.cs"] = (2, "the payment rule itself"),

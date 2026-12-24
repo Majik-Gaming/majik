@@ -29,7 +29,6 @@ public sealed class StackProducerTests
         { typeof(ActivatedAbility), "Kessig Wolf Run", "2RG" },
         { typeof(EquipActivatedAbility), "Bonesplitter", "1" },
         { typeof(BurrentonForgeTenderAbility), "Burrenton Forge-Tender", "" },
-        { typeof(CarrionFeederAbility), "Carrion Feeder", "" },
         { typeof(ClawsOfGixAbility), "Claws of Gix", "1" },
         { typeof(GoblinBombardmentAbility), "Goblin Bombardment", "" },
         { typeof(PersistentPetitionersMillTwelveAbility), "Persistent Petitioners", "" },
