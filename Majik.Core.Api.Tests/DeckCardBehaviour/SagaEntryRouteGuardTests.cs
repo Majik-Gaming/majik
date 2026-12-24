@@ -42,6 +42,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     {
         ["Broodcaller Scourge"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Chaos Warp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Extravagant Replication"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAtUpkeep_AsksForItsChapter),
         ["Flicker"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Temporal Tribulation"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
