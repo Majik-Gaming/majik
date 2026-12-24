@@ -78,8 +78,10 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
             CurrentTypes.Types(permanent).Should().BeEquivalentTo(new CardType?[] { CardType.Creature, SecondType }.OfType<CardType>());
             permanent.GetEffectiveSubtypes().Should().BeEquivalentTo(Subtypes);
             permanent.GetEffectiveColors().Should().BeEquivalentTo(Colors);
-            permanent.GetEffectivePower().Should().Be(Power);
-            permanent.GetEffectiveToughness().Should().Be(Toughness);
+            // CR 111.3: the size the line gives is the token's own; its creator's static ability may still add to it.
+            permanent.PrintedPowerToughness.Should().Be((Power, Toughness));
+            permanent.GetEffectivePower().Should().BeGreaterThanOrEqualTo(Power);
+            permanent.GetEffectiveToughness().Should().BeGreaterThanOrEqualTo(Toughness);
             // A keyword the line does not print is not the token's own: another permanent may still give one.
             var own = permanent.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword).ToList();
             foreach (var keyword in Checked)

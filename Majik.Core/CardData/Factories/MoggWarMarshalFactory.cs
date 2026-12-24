@@ -36,15 +36,9 @@ namespace Majik.Core.CardData.Factories;
 ///   trigger primitive yet (no other shipped factory wires echo). Same
 ///   posture as Suspend / Cumulative Upkeep before they shipped.
 /// - <b>"When Mogg War Marshal enters or dies, create a 1/1 red Goblin
-///   creature token"</b> wired as TWO <see cref="TriggeredAbility"/>s
-///   sharing the same effect body:
-///   <list type="number">
-///     <item>ETB trigger via <see cref="Triggers.OnEnterBattlefieldSelf"/>
-///       (CR 603.6a) active in <see cref="ZoneType.Battlefield"/>.</item>
-///     <item>Dies trigger via <see cref="Triggers.OnDies"/> (CR 603.6c /
-///       CR 700.4) active on the battlefield.</item>
-///   </list>
-///   The shared effect creates one 1/1 red Goblin creature token under
+///   creature token"</b>: one <see cref="TriggeredAbility"/> for either
+///   event (CR 603.2, 603.6a, 603.6c, 700.4).
+///   Its effect creates one 1/1 red Goblin creature token under
 ///   the dying / entering card's controller via
 ///   <see cref="GoblinRabblemasterFactory.CreateGoblinToken"/> (same
 ///   <see cref="Majik.Core.Tokens.TokenFactory.TokenSpec"/> as Krenko /
@@ -146,47 +140,28 @@ public static class MoggWarMarshalFactory
         card.AddAbility(echoTrigger);
         triggers?.RegisterTriggeredAbility(echoTrigger);
 
-        // ----------------------------------------------------------------
-        // Shared "create a 1/1 red Goblin creature token" effect. Used by
-        // both the ETB trigger and the dies trigger so the resolution
-        // bodies are identical. CR 111 / 111.6 — token creation under the
-        // dying / entering card's controller (defaults to owner for v1 —
-        // same control-change caveat as Wurmcoil / Matter Reshaper).
-        // ----------------------------------------------------------------
-        IEffect MakeTokenEffect(string when) => Effect.WithContext(
-            $"{CardName} ({when}): create 1/1 red Goblin token",
-            rc =>
-            {
-                // CR 109.5, 603.3a, 603.10a — "you" is the controller of the ability
-                // as it resolves: for the dies trigger, the controller the card had as
-                // it died, not its owner or its controller in the graveyard.
-                var controller = rc.You(abilitySource);
-                GoblinRabblemasterFactory.CreateGoblinToken(controller, ResolvingGame.Zones(rc, zoneService));
-            });
-
-        // CR 603.6a — ETB trigger. "When Mogg War Marshal enters"
-        // matches a CardMovedEvent with this card transitioning to
-        // Battlefield. ActiveZones = Battlefield — standard ETB shape.
-        var etbTrigger = new TriggeredAbility(
+        // CR 603.2, 603.6a, 603.6c — "enters or dies": one ability that triggers on either event. The death looks back to the
+        // battlefield (CR 603.10a).
+        var tokenTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
-            effects: new IEffect[] { MakeTokenEffect("ETB") },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        card.AddAbility(etbTrigger);
-        triggers?.RegisterTriggeredAbility(etbTrigger);
-
-        // CR 603.6c / CR 700.4 — dies trigger. The ability triggers from the battlefield immediately before the move (CR 603.10a).
-        var diesTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnDies(card),
-            effects: new IEffect[] { MakeTokenEffect("dies") },
+            condition: new EitherSelfEvent(SelfEvent.Enters, SelfEvent.Dies),
+            effects:
+            [
+                Effect.WithContext(
+                    $"{CardName}: create 1/1 red Goblin token",
+                    rc =>
+                    {
+                        // CR 109.5, 603.3a, 603.10a — "you" is the controller of the ability as it resolves: after a death, the
+                        // controller the card had as it died, not its owner.
+                        var controller = rc.You(abilitySource);
+                        GoblinRabblemasterFactory.CreateGoblinToken(controller, ResolvingGame.Zones(rc, zoneService));
+                    }),
+            ],
             activeZones: [ZoneType.Battlefield]);
 
-        card.AddAbility(diesTrigger);
-        triggers?.RegisterTriggeredAbility(diesTrigger);
+        card.AddAbility(tokenTrigger);
+        triggers?.RegisterTriggeredAbility(tokenTrigger);
 
         return card;
     }
