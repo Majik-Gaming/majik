@@ -332,7 +332,7 @@ public sealed class YouAttackInAGameTests
         foreach (var card in new[]
         {
             "Bard, Heir of Girion", "Escarpment Fortress", "Meddling Youths", "Metropolis Angel", "Military Intelligence",
-            "Overwhelming Instinct", "Seasoned Consultant", "Tide Skimmer",
+            "Overwhelming Instinct", "Seasoned Consultant", "Tide Skimmer", "Boosted Sloop", "Jolene, Plundering Pugilist",
         })
         {
             data.Add(card, 2);
@@ -372,6 +372,8 @@ public sealed class YouAttackInAGameTests
         };
         keywords.Should().OnlyContain(keyword => source.HasEffectiveKeyword(keyword));
 
+        var crewer = name == "Boosted Sloop" ? Creature(game, alice) : null;
+
         // Three attackers that every noun counts: flying, and a +1/+1 counter. The source stays home.
         var attackers = Enumerable.Range(0, 3).Select(_ =>
         {
@@ -384,10 +386,22 @@ public sealed class YouAttackInAGameTests
         if (name == "Escarpment Fortress")
             attackers.Should().OnlyContain(c => c.GetEffectivePower() == 4, "other creatures get +1/+0");
 
-        var plan = new CombatPlan([
-            new AttackerDeclaration(attackers[0], bob), new AttackerDeclaration(attackers[1], last),
-            new AttackerDeclaration(attackers[2], walker),
-        ]);
+        var declared = new List<AttackerDeclaration> { new(attackers[0], bob), new(attackers[1], last), new(attackers[2], walker) };
+        if (name == "Jolene, Plundering Pugilist")
+            using (game.Game.EnterScope()) attackers[0].Counters.Add(CounterType.PlusOnePlusOne); // power 4
+        if (name == "Boosted Sloop")
+        {
+            // Crewed at the beginning of combat (CR 702.122a), the Vehicle attacks with the others.
+            var crew = source.Abilities.OfType<IActivatedAbility>().Single();
+            game.Script(alice).QueuePriorityAt(StepStateType.BeginningOfCombat,
+                _ => new PriorityAction.ActivateAbility(crew, []));
+            game.Script(alice).QueueChoice(_ => [crewer!]);
+            declared.Add(new AttackerDeclaration(source, bob));
+            source.HasEffectiveKeyword("Menace").Should().BeTrue();
+        }
+        var plan = new CombatPlan([.. declared]);
+        var graveyard = () => alice.Zones.Graveyard.GetCards().Count();
+        var buried = graveyard();
         var power = name == "Seasoned Consultant" ? source.GetEffectivePower() : 0;
         var during = 0;
         var clues = () => alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue");
@@ -397,11 +411,28 @@ public sealed class YouAttackInAGameTests
         var (draws, investigated, pump) = name switch
         {
             "Meddling Youths" => (0, 1, 0),
+            "Boosted Sloop" or "Jolene, Plundering Pugilist" => (0, 0, 0), // Sloop draws one and discards one
             "Seasoned Consultant" => (0, 0, 2),
             _ => (1, 0, 0),
         };
         drawn.Should().Be(draws);
         clues().Should().Be(investigated);
         if (name == "Seasoned Consultant") during.Should().Be(power + pump, "+2/+0 until end of turn");
+        if (name == "Boosted Sloop")
+        {
+            during.Should().Be(3, "the crewed Vehicle is a creature in combat");
+            (graveyard() - buried).Should().Be(1, "it draws a card, then discards a card");
+        }
+        if (name == "Jolene, Plundering Pugilist")
+        {
+            Permanent Treasure() => alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == "Treasure");
+            Treasure().Should().NotBeNull();
+            var life = bob.LifeTotal;
+            game.AddMana(alice, "RR");
+            (await game.ActivateAsync(alice, source.Abilities.OfType<IActivatedAbility>().Single(), bob)).Should().BeTrue();
+            await game.ResolveAsync();
+            bob.LifeTotal.Should().Be(life - 1);
+            alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure", "it is the cost");
+        }
     }
 }
