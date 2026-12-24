@@ -842,6 +842,9 @@ internal static partial class TriggeredLineGames
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys) game.Script(you).YesNoAsked.Any().Should().Be(words.Optional, "'you may' is asked and only then");
+        // CR 603.3d: a targeted recipient is asked for, so a line that never asked has not triggered.
+        if (firings > 0 && words.Dealt is { To: var to } && to is not ("you" or "that player" or "defending player"))
+            StruckBy(game, you, words).Should().NotBeNull($"a target is chosen after '{words.Trigger}'");
         var struck = words.Dealt is { Amount: > 0 } ? StruckBy(game, you, words) : null;
         // Damage to a permanent that left before the ability resolved is not dealt.
         if (struck is Permanent gone && !moment.States.ContainsKey(gone)) struck = null;

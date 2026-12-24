@@ -85,6 +85,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var you = Table.Of(game).You;
             var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
             var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
+            if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             DiesDrawProof.Kill(game, victim);
             game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);

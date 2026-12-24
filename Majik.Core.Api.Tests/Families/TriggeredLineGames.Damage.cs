@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.TestSupport;
 
@@ -26,7 +27,7 @@ internal static partial class TriggeredLineGames
 
     private static Player Foe(TestGame game, Player you) => game.Players.First(seat => seat != you);
 
-    private static void AimDamage(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    internal static void AimDamage(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
         var to = words.Dealt!.Value.To;
         if (to is "you" or "that player" or "defending player") return;
@@ -38,8 +39,16 @@ internal static partial class TriggeredLineGames
                 var walker = (Permanent)game.Place(seat, "Chandra Nalaar");
                 using var scope = game.Game.EnterScope();
                 walker.Counters.Add(CounterType.Loyalty, Walkers);
+                // No printed amount kills it, so each amount reads differently.
+                if (seat != you)
+                    game.Place(seat, (Card)DefinitionBuild.Build(
+                        CardDefinition.Creature("Fixture Colossus", "", 1, 40).Build(), seat));
                 if (to.Contains("tapped", StringComparison.Ordinal))
-                    seat.Zones.Battlefield.GetCards().OfType<Permanent>().FirstOrDefault(p => p.HasType(CardType.Creature))?.Tap();
+                    foreach (var creature in seat.Zones.Battlefield.GetCards().OfType<Permanent>()
+                        .Where(p => p.HasType(CardType.Creature) && seat != you && !p.IsTapped).ToList())
+                        creature.Tap();
+                if (seat != you && to.Contains("tapped", StringComparison.Ordinal))
+                    game.Place(seat, "Grizzly Bears"); // untapped, so "tapped" has one to leave out
             }
         }
 
