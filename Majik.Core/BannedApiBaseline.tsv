@@ -396,8 +396,6 @@ ICard.HasType(CardType)	CardData/Factories/CabarettiCourtyardFactory.cs	1
 non-static card lambda	CardData/Factories/CabarettiCourtyardFactory.cs	4
 ICard.HasSubtype(CardSubtype)	CardData/Factories/CacheGrabFactory.cs	2
 non-static card lambda	CardData/Factories/CacheGrabFactory.cs	1
-class test: Creature	CardData/Factories/CacklingCounterpartFactory.cs	1
-non-static card lambda	CardData/Factories/CacklingCounterpartFactory.cs	2
 non-static card lambda	CardData/Factories/CacklingProwlerFactory.cs	1
 non-static card lambda	CardData/Factories/CacklingSlasherFactory.cs	2
 class test: Creature	CardData/Factories/CadaverImpFactory.cs	1

@@ -51,7 +51,7 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #4625 flashback: Strangling Soot has a generated definition (-1).
     // The spell rows: Djeru's Renunciation, Downpour, Galestrike, Repel the Darkness and Terashi's Cry have one too (-5).
     // Plague Wind and Shatterstorm are read whole by the group removal families (-2).
-    private const int UnimplementedCount = 2213;
+    private const int UnimplementedCount = 2212;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
@@ -60,10 +60,12 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
     // #6569: the same template completes Big Score and Unexpected Windfall (-2).
     // #6670: Explore is a complete definition now (-1).
-    private const int ImplementedCount = 61;
+    // Ancient Stirrings, Anticipate and Peer Through Depths are definitions now (-3).
+    private const int ImplementedCount = 58;
     // #6518: Damnation and Wrath of God are definitions now (-2).
     // #3938: Supreme Verdict binds its entire spell text (-1).
-    private const int BuiltInDeckCount = 13;
+    // Stock Up is a definition now (-1).
+    private const int BuiltInDeckCount = 12;
     private const int KeptForTheBusCount = 36;
 
     [Fact]

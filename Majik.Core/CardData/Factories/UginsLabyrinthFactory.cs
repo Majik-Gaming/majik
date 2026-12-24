@@ -147,17 +147,9 @@ public static class UginsLabyrinthFactory
             {
                 // CR 607.2a / 608.2h — the cards exiled with the Labyrinth
                 // whose ability this is, which may have left in response.
-                foreach (var exiled in rc.ExiledWith(abilitySource))
-                {
-                    var cardOwner = exiled.Owner;
-                    if (cardOwner == null) continue;
-
-                    // A card that leaves exile is no longer one of them
-                    // (CR 400.7), so the mana ability reverts to {C} by itself.
-                    cardOwner.Zones.Exile.RemoveCard(exiled);
-                    cardOwner.Zones.Hand.AddCard(exiled);
-                    exiled.SetZone(ZoneType.Hand);
-                }
+                // A card that leaves exile is no longer one of them (CR 400.7), so the mana ability reverts to {C}.
+                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(
+                    [.. rc.ExiledWith(abilitySource).Where(exiled => exiled.Owner != null)], ZoneType.Hand);
             });
 
         land.AddAbility(new ActivatedAbility(

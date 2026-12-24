@@ -94,10 +94,10 @@ public static class OblivionSowerFactory
 
         // "exiles the top four cards of their library": fewer if it is short.
         if (ResolvingGame.Services(rc)?.Zones is not { } zones) return;
-        foreach (var top in opponent.Zones.Library.GetCards().Take(ExileCount).ToList())
-        {
-            await zones.MoveCardAsync(top, ZoneType.Library, ZoneType.Exile, rc).ConfigureAwait(false);
-        }
+        // CR 603.6a, 603.10a — the four cards are exiled together, and so do the chosen lands enter.
+        await zones.MoveCardsToAsync(
+            [.. opponent.Zones.Library.GetCards().Take(ExileCount).Select(top => new ZoneMove(top, ZoneType.Exile))], rc)
+            .ConfigureAwait(false);
 
         // "any number of land cards that player owns from exile": every land
         // card of theirs in exile, whatever exiled it.
@@ -121,10 +121,8 @@ public static class OblivionSowerFactory
                 Optional: true)),
             rc.Ct).ConfigureAwait(false);
 
-        foreach (var land in chosen.Cast<ICard>())
-        {
-            if (land.Zone != ZoneType.Exile) continue;
-            await ZoneService.PutOntoBattlefieldAsync(land, controller, rc, zones).ConfigureAwait(false);
-        }
+        await ZoneService.PutOntoBattlefieldAsync(
+            [.. chosen.Cast<ICard>().Where(land => land.Zone == ZoneType.Exile)
+                .Select(land => new ZoneMove(land, ZoneType.Battlefield, controller))], rc, zones).ConfigureAwait(false);
     }
 }

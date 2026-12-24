@@ -1,0 +1,5 @@
+card	line	proved by	text
+Self-Reflection	hash	54dd29cbe2ee3e21	
+Self-Reflection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Self-Reflection	1	family:spell-instruction(token-copy;create a token that's a copy of target creature you control)	Create a token that's a copy of target creature you control.
+Self-Reflection	2	family:flashback-keyword({3}{U})	Flashback {3}{U}

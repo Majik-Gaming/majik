@@ -58,8 +58,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>+1 target prompt</b>: <see cref="LoyaltyAbility"/> doesn't declare a
 ///   <see cref="Majik.Core.Targeting.TargetRequest"/>; the buffed creature is
 ///   picked from <paramref name="targetResolver"/>. Same gap Vivien Reid shares.
-/// - <b>−2 "in any order" re-bottom</b>: order-preserving (library order is
-///   hidden — cosmetic), same posture as the shared reveal-and-choose primitive.
 /// </summary>
 [CardName("Vivien, Champion of the Wilds")]
 public static class VivienChampionOfTheWildsFactory
@@ -176,7 +174,9 @@ public static class VivienChampionOfTheWildsFactory
                 sourceTag: Slug,
                 // CR 406.3 — exiled face down; its controller may look at it
                 // (they may cast it if it's a creature spell).
-                pickedFaceDownLookers: new[] { controller }).ConfigureAwait(false);
+                pickedFaceDownLookers: new[] { controller },
+                // CR 401.4 — "the rest on the bottom of your library in any order".
+                restInAnyOrder: true).ConfigureAwait(false);
 
             // CR 601.3e — "you may cast it if it's a creature spell." Stamp a
             // runtime exile-cast grant for the printed cost on a creature pick;

@@ -18,7 +18,6 @@ Pinnacle Monk	4074	a back-face mana line no mode binds (unresolved-mana-lines.ts
 Shadowspear	4913	built with an ability the card does not print (#4884, #4885)
 Skateboard	4790	built with less than its factory gives (UncalledOverloadLosses, #4885)
 Soul Spike	4236	a spell bound with part of its text dropped (PartialTemplateBinds)
-Stock Up	3941	a spell bound with part of its text dropped (PartialTemplateBinds)
 Subtlety	4913	built with an ability the card does not print (#4884, #4885)
 Tear Asunder	3946	a spell bound with part of its text dropped (PartialTemplateBinds)
 Thraben Charm	4233	a spell bound with part of its text dropped (PartialTemplateBinds)

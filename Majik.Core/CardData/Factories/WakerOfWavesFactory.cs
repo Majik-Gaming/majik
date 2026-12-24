@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -167,19 +168,7 @@ public static class WakerOfWavesFactory
                 .ConfigureAwait(false))!
             : top2[0];
 
-        foreach (var c in top2)
-        {
-            controller.Zones.Library.RemoveCard(c);
-            if (ReferenceEquals(c, pick))
-            {
-                controller.Zones.Hand.AddCard(c);
-                c.SetZone(ZoneType.Hand);
-            }
-            else
-            {
-                controller.Zones.Graveyard.AddCard(c);
-                c.SetZone(ZoneType.Graveyard);
-            }
-        }
+        ZoneService.MoveNonbattlefieldCards([.. top2.Select(c =>
+            new ZoneMove(c, ReferenceEquals(c, pick) ? ZoneType.Hand : ZoneType.Graveyard))]);
     }
 }

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -50,24 +51,6 @@ public class StockUpTests
     }
 
     [Fact]
-    public void StockUp_DefaultSelector_HandFirstTwoBottomRest()
-    {
-        // Pure selector test — no cast flow needed.
-        var peeked = Enumerable.Range(0, 5)
-            .Select(i => (ICard)new Card($"P{i}", ""))
-            .ToList();
-
-        var (toHand, toBottom) = StockUpFactory.DefaultSelector(peeked);
-
-        toHand.Should().HaveCount(2);
-        toBottom.Should().HaveCount(3);
-        toHand[0].Name.Should().Be("P0");
-        toHand[1].Name.Should().Be("P1");
-        toBottom[0].Name.Should().Be("P2");
-        toBottom[2].Name.Should().Be("P4");
-    }
-
-    [Fact]
     public void StockUp_Resolve_PeekFive_HandTwo_BottomThree()
     {
         // Library: [a, b, c, d, e, f]. Default selector sends the first two
@@ -80,8 +63,8 @@ public class StockUpTests
         var e = SeedLibraryCard("E");
         var f = SeedLibraryCard("F");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a, b });
         // f kept its position above the bottomed c/d/e.
@@ -91,36 +74,10 @@ public class StockUpTests
     }
 
     [Fact]
-    public void StockUp_Resolve_CustomSelector_ReordersBottom()
-    {
-        // Selector keeps c & a in hand and bottoms the rest in a chosen order
-        // (e, then b, then d) — exercises the "in any order" clause.
-        var a = SeedLibraryCard("A");
-        var b = SeedLibraryCard("B");
-        var c = SeedLibraryCard("C");
-        var d = SeedLibraryCard("D");
-        var e = SeedLibraryCard("E");
-
-        StockUpFactory.Selector pick = peeked =>
-        {
-            var byName = peeked.ToDictionary(x => x.Name);
-            return (
-                toHand: new[] { byName["C"], byName["A"] },
-                toBottom: new[] { byName["E"], byName["B"], byName["D"] });
-        };
-
-        var effect = StockUpFactory.BuildResolveEffect(_alice, pick).Single();
-        effect.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().Equal(new[] { c, a });
-        _alice.Zones.Library.GetCards().Should().Equal(new[] { e, b, d });
-    }
-
-    [Fact]
     public void StockUp_Resolve_EmptyLibrary_GracefulNoOp()
     {
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Action act = () => Run(effect);
 
         act.Should().NotThrow();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -136,8 +93,8 @@ public class StockUpTests
         var b = SeedLibraryCard("B");
         var c = SeedLibraryCard("C");
 
-        var effect = StockUpFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        var effect = StockUpFactory.BuildResolveEffect().Single();
+        Run(effect);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a, b });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { c });
@@ -153,4 +110,8 @@ public class StockUpTests
         card.SetZone(ZoneType.Library);
         return card;
     }
+
+    // The effect takes "you" from the context it resolves in.
+    private void Run(IEffect effect) =>
+        effect.ExecuteAsync(ResolutionContext.For(_alice, null, null, null)).AsTask().GetAwaiter().GetResult();
 }

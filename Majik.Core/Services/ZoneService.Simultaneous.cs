@@ -163,12 +163,16 @@ public partial class ZoneService
 
     /// <summary>CR 603.2c. Snapshot the members of one instruction before any replacements
     /// or zone changes, preserving their order (including a randomized library bottom).</summary>
-    internal static void MoveNonbattlefieldCards(IEnumerable<ICard> cards, ZoneType destination, ZoneService? zones = null)
+    internal static void MoveNonbattlefieldCards(IEnumerable<ICard> cards, ZoneType destination, ZoneService? zones = null) =>
+        MoveNonbattlefieldCards(cards.Select(card => new ZoneMove(card, destination)).ToArray(), zones);
+
+    /// <summary>The same when one instruction sends its cards to more than one zone ("one into your hand and the
+    /// rest into your graveyard"): one event (CR 603.10a).</summary>
+    internal static void MoveNonbattlefieldCards(IReadOnlyList<ZoneMove> moves, ZoneService? zones = null)
     {
-        var moves = cards.Select(card => new ZoneMove(card, destination)).ToArray();
-        if (moves.Length == 0) return;
-        if (destination == ZoneType.Battlefield || moves.Any(move => move.Card.Zone == ZoneType.Battlefield))
-            throw new ArgumentException("Battlefield moves require the awaited move operation.", nameof(cards));
+        if (moves.Count == 0) return;
+        if (moves.Any(move => move.To == ZoneType.Battlefield || move.Card.Zone == ZoneType.Battlefield))
+            throw new ArgumentException("Battlefield moves require the awaited move operation.", nameof(moves));
         var first = moves[0].Card;
         var player = first.Owner ?? ((first as Card)?.HeldBy as Zone)?.Player;
         zones ??= player?.Game?.Services.Zones ?? ZoneServiceRegistry.Get(player) ?? Game.GameBuilder.BuildDetached().Services.Zones;

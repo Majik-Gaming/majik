@@ -7,6 +7,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -187,12 +188,7 @@ public static class PiecesOfThePuzzleFactory
         await LibrarySearch.MoveToHandAsync(ctx, caster, toHand).ConfigureAwait(false);
 
         var toGraveyard = revealed.Where(card => !toHand.Contains(card)).ToList();
-        foreach (var card in toGraveyard)
-        {
-            library.RemoveCard(card);
-            caster.Zones.Graveyard.AddCard(card);
-            card.SetZone(ZoneType.Graveyard);
-        }
+        ZoneService.MoveNonbattlefieldCards(toGraveyard.ToList(), ZoneType.Graveyard);
 
         return new Result(revealed, eligible, toHand, toGraveyard);
     }

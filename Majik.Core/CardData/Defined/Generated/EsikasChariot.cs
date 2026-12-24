@@ -19,7 +19,7 @@ public static partial class EsikasChariot
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(CardName),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(2), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Cat), default)))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf(CardName),
-            new EffectDef.CreateTokenCopy(new Affected.Target(0)),
+            new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1)),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Token & ObjectFilter.YouControl)), 1, 1, new TargetRules())))))
         .WithCrew(4);
 }

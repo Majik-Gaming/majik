@@ -1691,7 +1691,6 @@ public static partial class PartialTemplateBinds
         @"Seized from Slumber",
         @"Select for Inspection",
         @"Selesnya Charm",
-        @"Self-Reflection",
         @"Send in the Pest",
         @"Send to Sleep",
         @"Serpentine Curve",
@@ -2226,8 +2225,6 @@ public static partial class PartialTemplateBinds
     private static readonly Dictionary<string, PartialBind> Implemented = new(StringComparer.Ordinal)
     {
         [@"Alms of the Vein"] = new(4237, @"and you gain 3 life."),
-        [@"Anticipate"] = new(3941, @"in any order."),
-        [@"Ancient Stirrings"] = new(3941, @"colorless … Then … in any order."),
         [@"Atarka's Command"] = new(4233, @"• Your opponents can't gain life this turn … • You may put a land card from your hand onto the battlefield … • Creatures you control get +1/+1 and gain reach until end of turn"),
         [@"Baleful Mastery"] = new(4236, @"You may pay {1}{B} rather than pay this spell's mana cost. If the {1}{B} cost was paid, an opponent draws a card. … or planeswalker."),
         [@"Bloodchief's Thirst"] = new(4232, @"If this spell was kicked, instead destroy target creature or planeswalker."),
@@ -2266,7 +2263,6 @@ public static partial class PartialTemplateBinds
         [@"Needle Drop"] = new(4237, @"~ deals 1 damage to any target that was dealt damage this turn."),
         [@"Open the Armory"] = new(4230, @"Aura or Equipment"),
         [@"Path of Peril"] = new(4237, @"Cleave {4}{W}{B} … [with mana value 2 or less]."),
-        [@"Peer Through Depths"] = new(3941, @"instant or sorcery … in any order."),
         [@"Play with Fire"] = new(4232, @"If a player is dealt damage this way, scry 1."),
         [@"Rabbit Response"] = new(4232, @"If you control a Rabbit, scry 2."),
         [@"Reckless Rage"] = new(4230, @"you don't control and 2 damage to target creature you control."),
@@ -2301,7 +2297,6 @@ public static partial class PartialTemplateBinds
         [@"March of Wretched Sorrow"] = new(4236, @"As an additional cost to cast this spell, you may exile any number of black cards from your hand. … This spell costs {2} less to cast for each card exiled this way. ~ … or planeswalker and you gain X life."),
         [@"Molten Rain"] = new(4237, @"If that land was nonbasic, ~ deals 2 damage to the land's controller."),
         [@"Soul Spike"] = new(4236, @"You may exile two black cards from your hand rather than pay this spell's mana cost. ~ … and you gain 4 life."),
-        [@"Stock Up"] = new(3941, @"in any order."),
         [@"Tear Asunder"] = new(3946, @"artifact or … If this spell was kicked, exile target nonland permanent instead."),
         [@"Thraben Charm"] = new(4233, @"• ~ deals damage equal to twice the number of creatures you control to target creature … • Exile any number of target players' graveyards"),
         [@"Veil of Summer"] = new(3947, @"if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn."),

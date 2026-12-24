@@ -61,6 +61,7 @@ public sealed class LibraryRevealInAGameTests
         ["Conduit of Ruin"] = new(How.Cast, ["Ulamog's Crusher"], ["Ulamog's Crusher"], ZoneType.Library),
         ["Sterling Grove"] = new(How.Activates, ["Pacifism"], ["Pacifism"], ZoneType.Library),
         ["Augur of Bolas"] = Search(How.Enters, "Lightning Bolt"),
+        ["Peer Through Depths"] = Search(How.Cast, "Lightning Bolt"),
         ["Glint-Nest Crane"] = Search(How.Enters, "Sol Ring"),
         ["Lupinflower Village"] = Search(How.Activates, "Suntail Hawk"),
         ["Monumental Henge"] = Search(How.Activates, "Isamaru, Hound of Konda"),

@@ -287,9 +287,6 @@ Majik.Core/CardText/Families/AttackerCountTokensAndPreventionFamily.cs	Majik.Cor
 Majik.Core/Combat/CombatState.cs	Majik.Core.Tests	class	Combat.CombatStateTests	-	live combat records and defenders
 Majik.Core/Definitions/Quantities/CreaturesAttackingYou.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	resolution counts direct attackers in the caster’s combat
 Majik.Core/Effects/PreventAllCombatDamageShield.cs	Majik.Core.Tests	class	CardData.SpellTemplates.Templates.Misc.FogTemplateTests	-	ordinary Fog still prevents combat damage and expires in cleanup
-Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed token copy data is in the definition case registry
-Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsInAGameTests	-	exact per-firing token targets and independent fork resolution
-Majik.Core/Definitions/Effects/CreateTokenCopy.cs	Majik.Core.Api.Tests	class	Families.SelfTokenActionsReplayTests	-	control and target identity survive a saved announcement and stack
 Majik.Core/Primitives/Fx.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	exact creatures share one fight damage batch
 Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Tests	class	Primitives.FightTogetherTests	-	paired fight marks and keywords through simultaneous damage
 Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PredationDepartureTests	-	later replacement choices reconsider released prevention in APNAP order
