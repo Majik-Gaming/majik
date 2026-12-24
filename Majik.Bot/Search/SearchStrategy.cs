@@ -718,7 +718,7 @@ internal sealed class SearchStrategy : IBotStrategy
         // Step 1 — enumerate legal actions.
         var legal = LegalActionEnumerator.ForPriority(ctx, self);
 
-        // A draw that wins now needs no search, and the simulated seat would aim it elsewhere.
+        // A draw that wins now needs no search.
         foreach (var action in legal)
             if (action is PriorityAction.CastSpell { AlternativeCost: null } cast
                 && DrawRule.CastFinishes(ctx, self, cast.Card))

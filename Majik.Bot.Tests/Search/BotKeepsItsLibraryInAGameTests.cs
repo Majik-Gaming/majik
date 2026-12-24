@@ -75,12 +75,16 @@ public sealed class BotKeepsItsLibraryInAGameTests
         Library(game.Alice).Should().Be(1);
     }
 
-    [Fact]
-    public async Task TheSearchBot_CastsDivination_FromAFullLibrary()
+    // Its simulated seat aims and sizes the draw as the real seat does.
+    [Theory]
+    [InlineData("Divination")]
+    [InlineData("Braingeyser")]
+    [InlineData("Ancestral Recall")]
+    public async Task TheSearchBot_Draws_FromAFullLibrary(string name)
     {
         var (game, bot) = NewGame(20, strategy: "mcts");
         using var open = game;
-        var spell = game.Place(game.Alice, "Divination", ZoneType.Hand);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
 
         (await BotCasts(game, bot, spell)).Should().BeTrue();
     }
@@ -135,11 +139,12 @@ public sealed class BotKeepsItsLibraryInAGameTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(3)]
-    public async Task AncestralRecall_GoesToTheOpponentItFinishes(int opponents)
+    [InlineData("heuristic", 1)]
+    [InlineData("heuristic", 3)]
+    [InlineData("mcts", 1)]
+    public async Task AncestralRecall_GoesToTheOpponentItFinishes(string strategy, int opponents)
     {
-        var (game, bot) = NewGame(20, opponents, bobLibrary: 2);
+        var (game, bot) = NewGame(20, opponents, bobLibrary: 2, strategy: strategy);
         using var open = game;
         var spell = game.Place(game.Alice, "Ancestral Recall", ZoneType.Hand);
 
@@ -233,14 +238,56 @@ public sealed class BotKeepsItsLibraryInAGameTests
         (await BotCasts(game, bot, creature)).Should().Be(casts);
     }
 
-    [Fact]
-    public async Task AHandWrittenDrawSpell_IsHeldByItsText()
+    // "Draw three", "you draw X" and "draw a card for each": a number the text does not print
+    // is held for from a short library.
+    [Theory]
+    [InlineData("Brainstorm", 2, false)]
+    [InlineData("Brainstorm", 20, true)]
+    [InlineData("Painful Truths", 3, false)]
+    [InlineData("Painful Truths", 20, true)]
+    [InlineData("Inspiring Call", 2, false)]
+    [InlineData("Inspiring Call", 20, true)]
+    public async Task AHandWrittenDrawSpell_IsHeldByItsText(string name, int library, bool casts)
     {
-        var (game, bot) = NewGame(2);
+        var (game, bot) = NewGame(library);
         using var open = game;
-        var spell = game.Place(game.Alice, "Brainstorm", ZoneType.Hand);
+        foreach (var land in new[] { "Swamp", "Mountain", "Forest" })
+            for (var i = 0; i < 3; i++) game.Place(game.Alice, land);
+        for (var i = 0; i < 2; i++)
+            game.Place(game.Alice, "Grizzly Bears").Should().BeAssignableTo<Permanent>().Subject.Counters
+                .Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
 
-        (await BotCasts(game, bot, spell)).Should().BeFalse();
+        (await BotCasts(game, bot, spell)).Should().Be(casts);
+
+        game.Alice.HasLost.Should().BeFalse();
+    }
+
+    // Milling an opponent's last cards wins nothing now (CR 701.17b, 704.5b): "each player mills two cards".
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(20, false)]
+    public void AMillOfEverybody_IsNoFinish(int library, bool refuses)
+    {
+        var (game, _) = NewGame(library, bobLibrary: 1);
+        using var open = game;
+        var mill = game.Place(game.Alice, "Whetstone").Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Single();
+
+        Majik.Bot.Search.DrawRule.RefusesActivation(game.Context(game.Alice), game.Alice, mill).Should().Be(refuses);
+    }
+
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public async Task AnOfferToDraw_CountsADrawThatWaits_AlsoOfTheSameCard(int library, bool declines)
+    {
+        var (game, _) = NewGame(library);
+        using var open = game;
+        var first = game.Place(game.Alice, "Ancestral Recall", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, first, game.Alice)).Should().BeTrue();
+
+        Majik.Bot.Heuristic.YesNoPolicy.Accepts(game.Alice, game.Context(game.Alice), "Draw a card?",
+            Majik.Core.Cards.BotIntent.Draw, "Ancestral Recall").Should().Be(!declines);
     }
 
     [Fact]

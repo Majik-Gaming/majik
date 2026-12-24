@@ -36,7 +36,7 @@ public abstract partial record EffectDef
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            Who == Millers.EachPlayer || ReferenceEquals(player, probe.Controller)
+            !probe.DrawsOnly && (Who == Millers.EachPlayer || ReferenceEquals(player, probe.Controller))
                 ? Math.Max(0, Count.Evaluate(probe.Context())) : 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

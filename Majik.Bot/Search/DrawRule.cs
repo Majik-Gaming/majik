@@ -31,17 +31,17 @@ internal static partial class DrawRule
 
     /// <summary>The cards <paramref name="self"/> can still take from its own library; may be negative.</summary>
     /// <remarks><paramref name="asking"/>: the card being cast, whose own draw is judged and is not also a waiting one.
-    /// <paramref name="offering"/>: the name of the card whose resolving spell or ability asks.</remarks>
-    public static int Spare(GameContext? ctx, Player self, ICard? asking = null, string? offering = null) =>
-        Saved(self) ? int.MaxValue : Library(self) - Pending(ctx, self, asking, offering) - NextDrawStep;
+    /// A spell or ability that asks as it resolves is off the stack already.</remarks>
+    public static int Spare(GameContext? ctx, Player self, ICard? asking = null) =>
+        Saved(self) ? int.MaxValue : Library(self) - Pending(ctx, self, asking) - NextDrawStep;
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
         IReadOnlyList<TargetRequest> Requests, int Printed = 0)
     {
-        public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x)
+        public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x, bool drawsOnly = false)
         {
-            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted);
+            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly);
             var taken = ReferenceEquals(player, Controller) ? Printed : 0;
             foreach (var effect in Effects) taken += effect.CardsTakenFromLibrary(probe, player);
             return taken;
@@ -114,8 +114,9 @@ internal static partial class DrawRule
         return opponents.Count > 0 && opponents.All(o => Decks(ctx, o, action, targeted, x) || Kills(o, action, targeted));
     }
 
+    // Milling the last card loses nobody the game (CR 701.17b, 704.5b).
     private static bool Decks(GameContext ctx, Player player, Action action, IReadOnlyList<Player> targeted, int x) =>
-        !Saved(player) && action.Takes(ctx, player, targeted, x) > Library(player);
+        !Saved(player) && action.Takes(ctx, player, targeted, x, drawsOnly: true) > Library(player);
 
     private static bool Kills(Player opponent, Action action, IReadOnlyList<Player> targeted) =>
         targeted.Contains(opponent) && action.Effects.SelectMany(Steps).Any(step =>
@@ -173,16 +174,13 @@ internal static partial class DrawRule
 
     // ---- What is already waiting ----------------------------------------
 
-    private static int Pending(GameContext? ctx, Player self, ICard? asking, string? offering)
+    private static int Pending(GameContext? ctx, Player self, ICard? asking)
     {
         if (ctx is null) return 0;
         var taken = 0;
-        // The one that asks is the topmost of its name: it is resolving.
-        var resolving = offering is null ? null : ctx.Stack.GetAll().LastOrDefault(o => SourceOf(o)?.Name == offering);
         foreach (var waiting in ctx.Stack.GetAll())
         {
-            if (ReferenceEquals(waiting, resolving) || (asking is not null && ReferenceEquals(SourceOf(waiting), asking)
-                    && waiting is Majik.Core.Spells.Spell)) continue;
+            if (asking is not null && waiting is Majik.Core.Spells.Spell cast && ReferenceEquals(cast.Card, asking)) continue;
             var (action, targets, x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell => (
@@ -200,14 +198,6 @@ internal static partial class DrawRule
         }
         return taken;
     }
-
-    private static ICard? SourceOf(IStackObject waiting) => waiting switch
-    {
-        Majik.Core.Spells.Spell spell => spell.Card,
-        TriggeredAbility trigger => trigger.Source as ICard,
-        ActivatedAbility activated => activated.Source as ICard,
-        _ => null,
-    };
 
     // ---- X, targets and offers ------------------------------------------
 
@@ -242,6 +232,9 @@ internal static partial class DrawRule
         var effect = request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, self)?.Effect);
         var source = casting?.Card ?? self.Zones.Battlefield.GetCards().FirstOrDefault();
         if (effect is null || source is null) return null;
+        var action = new Action(self, source, [effect], []);
+        // Most targets are not of a draw: no pool or X is read for them.
+        if (!CanTake(ctx, action)) return null;
         var players = (request.LegalCandidates.Count > 0 && !request.CandidatesSynthesized
                 ? request.LegalCandidates
                 : TargetEvaluator.Pool(request.Spec, ctx, new TargetChooser(self, source, SourceIsSpell: casting is not null)))
@@ -249,7 +242,6 @@ internal static partial class DrawRule
         if (players.Count == 0) return null;
 
         var x = effect.DrawsAnnouncedX() && casting is not null ? XCastRule.ChooseX(ctx, self, casting.Card) : 0;
-        var action = new Action(self, source, [effect], []);
         var drawn = players.ToDictionary(p => p, p => action.Takes(ctx, p, [p], x));
         // Only a slot whose players draw by being named.
         if (drawn.Values.All(n => n == 0)) return null;
@@ -269,43 +261,50 @@ internal static partial class DrawRule
     }
 
     /// <summary>Whether the bot says no to an offer to draw or mill ("draw two cards?", "mill three cards").</summary>
-    public static bool DeclinesOffer(GameContext? ctx, Player self, string question, string? sourceName)
+    public static bool DeclinesOffer(GameContext? ctx, Player self, string question)
     {
-        var taken = 0;
-        foreach (Match match in Offered().Matches(question))
-            taken += Number(match.Groups["count"].Value);
-        return taken > 0 && taken > Spare(ctx, self, offering: sourceName);
+        var taken = Read(Offered(), question);
+        return taken > 0 && taken > Spare(ctx, self);
     }
 
-    // A spell no definition reads (a hand-written one): the cards its own text tells its caster to draw.
-    private static int PrintedDraws(string? oracle)
+    // A spell no definition reads (a hand-written one): the cards its own text may have its caster draw.
+    private static int PrintedDraws(string? oracle) =>
+        oracle is null ? 0 : Read(Draws(), Reminder().Replace(oracle, ""));
+
+    // Everything the text could take is added up, conditions and modes included; only what it says of an opponent is not.
+    // A number it does not print ("that many", "for each") counts as more than a hand: held only from a short library.
+    private static int Read(Regex takes, string text)
     {
-        if (oracle is null) return 0;
         var taken = 0;
-        foreach (Match match in OwnDraw().Matches(Reminder().Replace(oracle, "")))
-            taken += Number(match.Groups["count"].Value);
+        foreach (Match match in takes.Matches(text))
+            if (!match.Groups["other"].Success)
+                taken += match.Groups["count"] is { Success: true, Value: var word } ? Number(word) : UnreadNumber;
         return taken;
     }
 
-    private static int Number(string word) => word switch
+    private const int UnreadNumber = 10;
+
+    private static int Number(string word) => word.ToLowerInvariant() switch
     {
-        "a" or "an" or "one" or "" => 1,
+        "a" or "an" or "one" => 1,
         "two" => 2,
         "three" => 3,
         "four" => 4,
         "five" => 5,
         "six" => 6,
         "seven" => 7,
-        _ => int.TryParse(word, out var n) ? n : 1,
+        _ => int.TryParse(word, out var n) ? n : UnreadNumber,
     };
 
-    [GeneratedRegex(@"\b(?:draw|mill)s? (?<count>a|an|one|two|three|four|five|six|seven|\d+)? ?(?:\w+ )?cards?\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private const string Other = @"(?<other>\b(?:opponents?(?: may)?|would|can't) )?";
+
+    private const string Count = @"\b(?! step)(?: (?<count>an?(?! number)|one|two|three|four|five|six|seven|\d+)\b(?! cards? (?:for each|equal)))?";
+
+    [GeneratedRegex(Other + @"\b(?:draws?|mills?)" + Count, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Offered();
 
-    [GeneratedRegex(@"(?:^|[.\n] |\n|, then |\bThen |\band )[Dd]raws? (?<count>a|one|two|three|four|five|six|seven|\d+) cards?\b",
-        RegexOptions.CultureInvariant)]
-    private static partial Regex OwnDraw();
+    [GeneratedRegex(Other + @"\bdraws?" + Count, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Draws();
 
     [GeneratedRegex(@"\s*\([^)]*\)", RegexOptions.CultureInvariant)]
     private static partial Regex Reminder();

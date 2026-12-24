@@ -6,9 +6,10 @@ using Majik.Core.Players;
 namespace Majik.Core.Definitions;
 
 /// <summary>A spell or ability that is not resolving, as far as it says how many cards leave a library by drawing or
-/// milling (CR 121.1, 701.17a): who controls it, its source, the announced X and the players its targets name.</summary>
+/// milling (CR 121.1, 701.17a): who controls it, its source, the announced X and the players its targets name. <paramref name="DrawsOnly"/> leaves the mills out: only a
+/// draw from an empty library loses the game (CR 704.5b).</summary>
 public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, GameContext? Game,
-    IReadOnlyList<Player> Targeted)
+    IReadOnlyList<Player> Targeted, bool DrawsOnly = false)
 {
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
