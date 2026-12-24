@@ -9,48 +9,59 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The characteristics a printed token instruction promises. The expected values come from the proof's words,
-/// independently of the effect reader and of the token creation path (CR 111.2, 111.3).</summary>
+/// independently of the effect reader and of the token creation path (CR 111.2, 111.3). The first colour, the first subtype
+/// and flying are what most lines print; <see cref="Colors"/>, <see cref="Subtypes"/> and <see cref="Keywords"/> hold all of
+/// them.</summary>
 internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, ManaColor Color, CardSubtype Subtype, bool Flying, int Count = 1)
 {
-    /// <summary>What a step of a joined instruction may also print (CR 111.3, 111.4).</summary>
-    public ManaColor? SecondColor { get; init; }
-    public CardSubtype? SecondSubtype { get; init; }
+    public ManaColor[] Colors { get; init; } = [Color];
+    public CardSubtype[] Subtypes { get; init; } = [Subtype];
     public CardType? SecondType { get; init; }
-    public bool Vigilance { get; init; }
+    public string[] Keywords { get; init; } = Flying ? ["Flying"] : [];
 
-    [GeneratedRegex(@"^create (?<n>a|two|three|four) (?<p>\d+)/(?<t>\d+) (?<c>\w+)(?: and (?<c2>\w+))? (?<s>[A-Z]\w+)(?: (?<s2>[A-Z]\w+))?"
-        + @"(?: (?<type>enchantment|artifact))? creature tokens?(?: with (?<kw>flying|vigilance))?$")]
-    private static partial Regex Step();
+    // CR 702: the keywords a token is checked for, so that one the line does not print is seen missing.
+    private static readonly string[] Checked =
+    [
+        "Flying", "Reach", "Vigilance", "Trample", "Haste", "First strike", "Double strike", "Deathtouch", "Lifelink",
+        "Menace", "Hexproof", "Indestructible", "Defender", "Prowess",
+    ];
 
-    internal static TriggeredCreatureToken? ReadStep(string text)
-    {
-        var m = Step().Match(text);
-        if (!m.Success) return null;
-        var count = m.Groups["n"].Value switch { "two" => 2, "three" => 3, "four" => 4, _ => 1 };
-        return new(int.Parse(m.Groups["p"].Value, CultureInfo.InvariantCulture),
-            int.Parse(m.Groups["t"].Value, CultureInfo.InvariantCulture),
-            Enum.Parse<ManaColor>(m.Groups["c"].Value, ignoreCase: true), Enum.Parse<CardSubtype>(m.Groups["s"].Value),
-            m.Groups["kw"].Value == "flying", count)
-        {
-            SecondColor = m.Groups["c2"].Success ? Enum.Parse<ManaColor>(m.Groups["c2"].Value, ignoreCase: true) : null,
-            SecondSubtype = m.Groups["s2"].Success ? Enum.Parse<CardSubtype>(m.Groups["s2"].Value) : null,
-            SecondType = m.Groups["type"].Success ? Enum.Parse<CardType>(m.Groups["type"].Value, ignoreCase: true) : null,
-            Vigilance = m.Groups["kw"].Value == "vigilance",
-        };
-    }
+    private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-    [GeneratedRegex(@"^create (a|two|three|four) (\d+)/(\d+) (\w+) (\w+) creature token(s)?( with flying)?$")]
+    [GeneratedRegex(@"^create (?<n>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<p>\d+)/(?<t>\d+) "
+        + @"(?<c>colorless|(?:white|blue|black|red|green)(?:(?:, and |, | and )(?:white|blue|black|red|green))*) "
+        + @"(?<s>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?"
+        + @"(?: with (?<kw>[a-z][a-z, ]*))?$")]
     private static partial Regex Effect();
+
+    private static string[] Listed(string list) => list.Split([", and ", ", ", " and "], StringSplitOptions.None);
 
     internal static TriggeredCreatureToken? Read(string text)
     {
-        var match = Effect().Match(text);
-        var count = match.Groups[1].Value switch { "two" => 2, "three" => 3, "four" => 4, _ => 1 };
-        return match.Success && (count > 1) == match.Groups[6].Success ? new(
-            int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
-            int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
-            Enum.Parse<ManaColor>(match.Groups[4].Value, ignoreCase: true),
-            Enum.Parse<CardSubtype>(match.Groups[5].Value), match.Groups[7].Success, count) : null;
+        var m = Effect().Match(text);
+        if (!m.Success) return null;
+        var number = m.Groups["n"].Value;
+        var count = number == "an" ? 1 : Array.IndexOf(Numbers, number) + 1;
+        if ((count > 1) != m.Groups["plural"].Success) return null;
+        var colors = m.Groups["c"].Value == "colorless"
+            ? []
+            : Listed(m.Groups["c"].Value).Select(c => Enum.Parse<ManaColor>(c, ignoreCase: true)).ToArray();
+        var subtypes = m.Groups["s"].Value.Replace("Time Lord", "TimeLord", StringComparison.Ordinal).Split(' ')
+            .Select(s => Enum.Parse<CardSubtype>(s.Replace("-", "", StringComparison.Ordinal).Replace("'", "", StringComparison.Ordinal)))
+            .ToArray();
+        var keywords = m.Groups["kw"].Success
+            ? Listed(m.Groups["kw"].Value).Select(k => char.ToUpperInvariant(k[0]) + k[1..]).ToArray()
+            : [];
+        if (keywords.Except(Checked).Any()) return null;
+        return new(int.Parse(m.Groups["p"].Value, CultureInfo.InvariantCulture),
+            int.Parse(m.Groups["t"].Value, CultureInfo.InvariantCulture),
+            colors.FirstOrDefault(), subtypes[0], keywords.Contains("Flying"), count)
+        {
+            Colors = colors,
+            Subtypes = subtypes,
+            SecondType = m.Groups["type"].Success ? Enum.Parse<CardType>(m.Groups["type"].Value, ignoreCase: true) : null,
+            Keywords = keywords,
+        };
     }
 
     internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)
@@ -60,16 +71,20 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
         foreach (var permanent in created)
         {
             permanent.IsToken.Should().BeTrue();
-            permanent.Name.Should().Be(SecondSubtype is { } second ? $"{Subtype} {second} Token" : $"{Subtype} Token", "CR 111.4: the line gives a subtype and no explicit name");
+            permanent.Name.Should().Be(string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token",
+                "CR 111.4: the line gives subtypes and no explicit name");
             permanent.Controller.Should().BeSameAs(creator);
             permanent.Owner.Should().BeSameAs(creator);
             CurrentTypes.Types(permanent).Should().BeEquivalentTo(new CardType?[] { CardType.Creature, SecondType }.OfType<CardType>());
-            permanent.GetEffectiveSubtypes().Should().BeEquivalentTo(new CardSubtype?[] { Subtype, SecondSubtype }.OfType<CardSubtype>());
-            permanent.GetEffectiveColors().Should().BeEquivalentTo(new ManaColor?[] { Color, SecondColor }.OfType<ManaColor>());
+            permanent.GetEffectiveSubtypes().Should().BeEquivalentTo(Subtypes);
+            permanent.GetEffectiveColors().Should().BeEquivalentTo(Colors);
             permanent.GetEffectivePower().Should().Be(Power);
             permanent.GetEffectiveToughness().Should().Be(Toughness);
-            permanent.HasEffectiveKeyword("Flying").Should().Be(Flying);
-            permanent.HasEffectiveKeyword("Vigilance").Should().Be(Vigilance);
+            // A keyword the line does not print is not the token's own: another permanent may still give one.
+            var own = permanent.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword).ToList();
+            foreach (var keyword in Checked)
+                if (Keywords.Contains(keyword)) permanent.HasEffectiveKeyword(keyword).Should().BeTrue(keyword);
+                else own.Should().NotContain(keyword);
         }
     }
 }

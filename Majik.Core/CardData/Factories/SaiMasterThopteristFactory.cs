@@ -93,7 +93,7 @@ public static class SaiMasterThopteristFactory
     public const string ActivationCost = "{1}{U}";
     public const int ThopterPower = 1;
     public const int ThopterToughness = 1;
-    public const string ThopterTokenName = "Thopter";
+    public const string ThopterTokenName = "Thopter Token";
 
     /// <summary>
     /// Construct Sai, Master Thopterist with no live wiring. The

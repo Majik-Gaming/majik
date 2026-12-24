@@ -15,6 +15,4 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken;
-
-    internal override bool Joins(EffectDef effect) => true;
 }
