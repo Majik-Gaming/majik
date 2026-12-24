@@ -206,7 +206,7 @@ public partial class CastOptionsInAGameTests
         option!.ManaCost.Should().Be("{0}");
         option.Label.Should().Be("Cast Hand of Emrakul: sacrifice four Eldrazi Spawn rather than pay this spell's mana cost");
         hand.Zone.Should().Be(ZoneType.Battlefield);
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Eldrazi Spawn", "all four are sacrificed");
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Eldrazi Spawn Token", "all four are sacrificed");
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public partial class CastOptionsInAGameTests
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, (_, _) => null);
 
         Offered(prompts, hand, "Alternative").Should().BeNull("three Spawn cannot pay for four");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Eldrazi Spawn").Should().Be(3);
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Eldrazi Spawn Token").Should().Be(3);
     }
 
     /// <summary>The permanents Alice's mana prompts offered as sources.</summary>
@@ -234,7 +234,7 @@ public partial class CastOptionsInAGameTests
     {
         var t = WithSpawn(4, new[] { CardSubtype.Forest, CardSubtype.Forest, CardSubtype.Forest }, trinisphere: true);
         var hand = t.Find(t.Alice, "Hand of Emrakul");
-        var spawn = t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Eldrazi Spawn").Select(c => c.InstanceId).ToList();
+        var spawn = t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Eldrazi Spawn Token").Select(c => c.InstanceId).ToList();
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, hand, Alternative));
 
@@ -242,7 +242,7 @@ public partial class CastOptionsInAGameTests
         OfferedAsMana(prompts, t).Should().NotBeEmpty().And.NotIntersectWith(spawn,
             "a Spawn sacrificed for mana could not be sacrificed to the cost");
         hand.Zone.Should().Be(ZoneType.Battlefield);
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Eldrazi Spawn");
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Eldrazi Spawn Token");
         t.Alice.Zones.Battlefield.GetCards().OfType<Land>().Should().HaveCount(3).And.OnlyContain(l => l.IsTapped);
     }
 
@@ -256,7 +256,7 @@ public partial class CastOptionsInAGameTests
 
         Offered(prompts, hand, "Alternative").Should().NotBeNull("three Spawn make {3} and four more pay the cost");
         hand.Zone.Should().Be(ZoneType.Battlefield);
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Eldrazi Spawn", "every Spawn was used, each once");
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Eldrazi Spawn Token", "every Spawn was used, each once");
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public partial class CastOptionsInAGameTests
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, (_, _) => null);
 
         Offered(prompts, hand, "Alternative").Should().BeNull("a Spawn cannot be sacrificed for mana and to the cost");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Eldrazi Spawn").Should().Be(6);
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Eldrazi Spawn Token").Should().Be(6);
     }
 
     // ---- Snapback ----------------------------------------------------------

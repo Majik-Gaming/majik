@@ -130,7 +130,6 @@ public static class CastleArdenvaleFactory
                 // shape-only factory, so CreateOnBattlefield falls back to a
                 // direct battlefield add.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Human",
                     Power: 1,
                     Toughness: 1,
                     Subtypes: new[] { CardSubtype.Human },

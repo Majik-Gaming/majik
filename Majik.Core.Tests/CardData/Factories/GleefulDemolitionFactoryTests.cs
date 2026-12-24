@@ -94,7 +94,7 @@ public class GleefulDemolitionFactoryTests
             "the caster controlled the artifact → three Goblins (CR 111)");
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Goblin");
+            t.Name.Should().Be("Phyrexian Goblin Token");
             t.BasePower.Should().Be(1);
             t.BaseToughness.Should().Be(1);
             t.HasSubtype(CardSubtype.Goblin).Should().BeTrue("CR 205.3m — Goblin subtype");

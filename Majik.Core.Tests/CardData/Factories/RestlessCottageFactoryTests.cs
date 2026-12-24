@@ -191,14 +191,14 @@ public class RestlessCottageFactoryTests
         land.SetZone(ZoneType.Battlefield);
 
         var beforeArtifacts = _alice.Zones.Battlefield.GetCards()
-            .Count(c => c.Name == "Food");
+            .Count(c => c.Name == "Food Token");
 
         var trigger = land.Abilities.OfType<TriggeredAbility>().Single();
         // No chosen target ("up to one" — zero chosen is legal).
         foreach (var e in trigger.Effects) e.Execute();
 
         var afterArtifacts = _alice.Zones.Battlefield.GetCards()
-            .Count(c => c.Name == "Food");
+            .Count(c => c.Name == "Food Token");
         afterArtifacts.Should().Be(beforeArtifacts + 1,
             "the trigger always creates a Food token even with no exile target");
     }
@@ -226,7 +226,7 @@ public class RestlessCottageFactoryTests
         _alice.Zones.Exile.GetCards().Should().Contain(victim);
         victim.Zone.Should().Be(ZoneType.Exile);
 
-        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food")
+        _alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Food Token")
             .Should().Be(1, "a Food token is also created");
     }
 }

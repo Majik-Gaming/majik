@@ -200,7 +200,6 @@ public static class LilianaTheLastHopeFactory
                         for (var i = 0; i < EmblemTokenCount; i++)
                         {
                             var spec = new TokenFactory.TokenSpec(
-                                Name: "Zombie",
                                 Power: ZombieTokenPower,
                                 Toughness: ZombieTokenToughness,
                                 Subtypes: new[] { CardSubtype.Zombie },

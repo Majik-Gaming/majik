@@ -42,7 +42,7 @@ public sealed class LandTypeGrantedAbilitiesInAGameTests
         }, maxTurns: 3);
         t.Problems.Should().BeEmpty();
         activated.Should().BeTrue();
-        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Construct");
+        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Construct Token");
     }
 
     [Fact]

@@ -13,9 +13,9 @@ namespace Majik.Core.Api.Tests;
 public sealed class TokenIdentityInAGameTests
 {
     [Theory]
-    [InlineData("Lingering Souls", "Plains", 3, "Spirit", 2)]
-    [InlineData("Orcish Bowmasters", "Swamp", 2, "Orc Army", 1)]
-    [InlineData("Strike It Rich", "Mountain", 1, "Treasure", 1)]
+    [InlineData("Lingering Souls", "Plains", 3, "Spirit Token", 2)]
+    [InlineData("Orcish Bowmasters", "Swamp", 2, "Orc Army Token", 1)]
+    [InlineData("Strike It Rich", "Mountain", 1, "Treasure Token", 1)]
     [InlineData("Cackling Counterpart", "Island", 3, "Ornithopter", 1)]
     public async Task PrintedTokenMakers_ExposeTokenIdentityInSnapshotsAndMoves(
         string maker, string land, int landCount, string tokenName, int tokenCount)
@@ -82,7 +82,7 @@ public sealed class TokenIdentityInAGameTests
             () => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Lingering Souls")),
             () =>
             {
-                spirit = table.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Spirit").InstanceId;
+                spirit = table.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Spirit Token").InstanceId;
                 table.PreferTargets.Add(spirit);
                 return LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Lightning Bolt"));
             }));
@@ -114,7 +114,7 @@ public sealed class TokenIdentityInAGameTests
             () => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Strike It Rich")),
             () =>
             {
-                treasure = table.In(table.Alice, ZoneType.Battlefield, "Treasure").InstanceId;
+                treasure = table.In(table.Alice, ZoneType.Battlefield, "Treasure Token").InstanceId;
                 return new ActivateManaAbilityCommand(treasure, "R");
             }));
 

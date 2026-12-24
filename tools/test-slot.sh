@@ -3,6 +3,9 @@
 #   tools/test-slot.sh [-Slots N] [-Timeout <n>[s|m|h]] -- dotnet test <args>
 #   tools/test-slot.sh --light [-Timeout ...] -- tools/<name>.tests.sh
 # --light is for a run that starts no testhost: its own class of slots (#6286).
+# "dotnet build" (publish, pack, msbuild) takes a build slot by itself:
+#   tools/test-slot.sh -- dotnet build <project>
+# In GitHub Actions and off Windows a build runs directly.
 # A mutation loop calls this once for each mutant, never once around the loop.
 # A Core or Api test run without --filter is refused unless the whole run is
 # deliberate: tools/test-slot.sh --full "<reason>" -- dotnet test ...
@@ -16,7 +19,7 @@
 # inventory classes ([Trait("Category", "Guard")]; Majik.TestSupport/GuardClasses.cs
 # says which those are) of each test project in turn. The run waits for a slot
 # once and holds that one slot for every project (#5245), so it never queues
-# again between projects; the build is outside the slot. The whole sweep may
+# again between projects; the build is outside the slot, in a build slot. The whole sweep may
 # hold it for 60 minutes (#5795; -Timeout changes that). In a GitHub Actions
 # job on Linux there is no slot: the runner is its own machine and the slot
 # wrapper is Windows only, so the same projects and filter run directly, and so
@@ -46,9 +49,38 @@ if [[ $guards && $light ]]; then
     exit 2
 fi
 
+# Whether the command after the wrapper's options is a .NET build.
+is_build() {
+    while (($#)); do
+        case ${1,,} in
+            --light | -light | -slots:* | -timeout:* | -full:* | --full:*) shift ;;
+            -slots | -timeout | -full | --full) shift; (($#)) && shift ;;
+            --) shift; break ;;
+            *) break ;;
+        esac
+    done
+    local program=${1-}
+    program=${program##*[/\\]}
+    program=${program,,}
+    [[ ${program%.exe} == dotnet ]] || return 1
+    shift
+    local argument verb=
+    for argument in "$@"; do
+        # A test target makes it a test run, which needs a test slot.
+        [[ ! ${argument,,} =~ ^(-|--|/)(t|target):(.*[;,])?(test|vstest)([;,]|$) ]] || return 1
+        [[ $verb || $argument == -* ]] || verb=${argument,,}
+    done
+    [[ $verb == build || $verb == publish || $verb == pack || $verb == msbuild ]]
+}
+
+# CI runners and non-Windows machines have no build slots: the build runs as is.
+direct=
+[[ ! $guards ]] && is_build "$@" &&
+    [[ ${GITHUB_ACTIONS-} == true || ($OSTYPE != msys* && $OSTYPE != cygwin*) ]] && direct=1
+
 unslotted=
 [[ ($guards || $light) && ${GITHUB_ACTIONS-} == true && $OSTYPE == linux* ]] && unslotted=1
-if [[ $unslotted && $light ]]; then
+if [[ $direct || ($unslotted && $light) ]]; then
     # The wrapper's own options go; what is left is the command.
     while (($#)); do
         case ${1,,} in
@@ -58,6 +90,7 @@ if [[ $unslotted && $light ]]; then
             *) break ;;
         esac
     done
+    [[ ! $direct ]] || exec "$@"
     if (($# == 0)) || [[ $1 == -* ]]; then
         echo 'test-slot: usage: test-slot.sh [--light] -- <command> [arguments]' >&2
         exit 2
@@ -170,10 +203,10 @@ if [[ $guards == --guards ]]; then
     if [[ $build ]]; then
         if ((${#projects[@]})); then
             for project in "${test_projects[@]}"; do
-                dotnet build "$project" --nologo -v quiet ${extra[@]+"${extra[@]}"}
+                "${wrapper[@]}" -- dotnet build "$project" --nologo -v quiet ${extra[@]+"${extra[@]}"}
             done
         else
-            dotnet build Majik.sln --nologo -v quiet ${extra[@]+"${extra[@]}"}
+            "${wrapper[@]}" -- dotnet build Majik.sln --nologo -v quiet ${extra[@]+"${extra[@]}"}
         fi
         echo "test-slot: built in ${SECONDS}s"
     fi

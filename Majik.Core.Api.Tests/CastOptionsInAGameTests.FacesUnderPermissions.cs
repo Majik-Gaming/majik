@@ -117,7 +117,7 @@ public partial class CastOptionsInAGameTests
         // The left half is cheap, and fuse is cast only from the hand (CR 702.102a).
         options.Select(o => o.Id).Should().Equal("split-right");
         card.Zone.Should().Be(ZoneType.Graveyard);
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Bird")).Should().Be(4);
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name.Contains("Bird Token")).Should().Be(4);
     }
 
     [Fact]

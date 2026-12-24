@@ -106,8 +106,7 @@ public abstract partial record EffectDef
         Seq<CardSubtype> subtypes, Seq<string> keywords = default,
         Func<Permanent, Players.Player, IEnumerable<IAbility>>? abilities = null, Seq<CardType> extraTypes = default)
     {
-        var name = string.Join(' ', subtypes.Select(SubtypeNames.Printed).Append("Token"));
-        return new TokenFactory.TokenSpec(name, power, toughness, [.. subtypes], [.. keywords],
+        return new TokenFactory.TokenSpec(power, toughness, [.. subtypes], [.. keywords],
             colors.Count == 1 ? [colors[0]] : [.. colors],
             ExtraTypes: extraTypes.Count == 0 ? null : [.. extraTypes], Abilities: abilities);
     }

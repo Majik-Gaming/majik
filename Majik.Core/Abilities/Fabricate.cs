@@ -16,7 +16,7 @@ internal static class Fabricate
 {
     internal const string Keyword = "Fabricate";
     private static readonly TokenFactory.TokenSpec Servo = new(
-        "Servo Token", 1, 1, Subtypes: [CardSubtype.Servo], Colors: [], ExtraTypes: [CardType.Artifact]);
+        1, 1, Subtypes: [CardSubtype.Servo], Colors: [], ExtraTypes: [CardType.Artifact]);
 
     internal static TriggeredAbility Build(Permanent bearer, Player controller, int value) =>
         Build(bearer, controller, value, restored: null);

@@ -92,7 +92,7 @@ public class StrikeItRichTests
             "Strike It Rich creates exactly one Treasure token (CR 111.10)");
 
         var token = battlefield[0];
-        token.Name.Should().Be("Treasure");
+        token.Name.Should().Be("Treasure Token");
         token.HasType(CardType.Artifact).Should().BeTrue(
             "Treasure is an artifact (CR 111.10)");
         token.Zone.Should().Be(ZoneType.Battlefield);

@@ -278,7 +278,6 @@ public static class KayasGuileFactory
         Effect.WithContext($"{CardName}: create a 1/1 white and black Spirit with flying", rc =>
         {
             var spec = new TokenFactory.TokenSpec(
-                Name: "Spirit",
                 Power: 1,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Spirit },

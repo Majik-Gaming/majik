@@ -51,8 +51,8 @@ public sealed class FactoryTriggersFollowControlMToZInAGameTests
 
         t.Problems.Should().BeEmpty();
         bolted.Should().BeTrue();
-        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Monk").Should().ContainSingle("Bob cast the spell, so the trigger is his");
-        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Monk").Should().BeEmpty();
+        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Monk Token").Should().ContainSingle("Bob cast the spell, so the trigger is his");
+        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Monk Token").Should().BeEmpty();
     }
 
     /// <summary>The other side of the same condition: "you cast" is not the
@@ -88,7 +88,7 @@ public sealed class FactoryTriggersFollowControlMToZInAGameTests
 
         t.Problems.Should().BeEmpty();
         bolted.Should().BeTrue();
-        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion").Should().BeEmpty("Alice cast the spell, not the thief");
-        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion").Should().BeEmpty();
+        t.Bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion Token").Should().BeEmpty("Alice cast the spell, not the thief");
+        t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Bird Illusion Token").Should().BeEmpty();
     }
 }

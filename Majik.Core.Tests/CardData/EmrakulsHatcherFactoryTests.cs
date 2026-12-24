@@ -85,7 +85,7 @@ public class EmrakulsHatcherFactoryTests
 
         var spawnOnBoard = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Eldrazi Spawn")
+            .Where(c => c.Name == "Eldrazi Spawn Token")
             .ToList();
 
         spawnOnBoard.Should().HaveCount(3,

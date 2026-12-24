@@ -283,7 +283,7 @@ public sealed partial class ModalTriggeredInAGameTests
         Name = Atsushi, TypeLine = "Legendary Creature — Dragon Spirit", OracleText = oracle, Layout = "normal",
     };
 
-    private static int TreasureCount(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure");
+    private static int TreasureCount(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure Token");
 
     private static SandboxGame Fork(Majik.Core.Game.Game game) =>
         SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },

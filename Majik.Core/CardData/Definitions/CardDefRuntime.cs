@@ -897,12 +897,13 @@ public static class CardDefRuntime
                         // SetTokenColors.
                         if (step.Payload is not TokenBlueprint blueprint) return;
                         var spec = new TokenFactory.TokenSpec(
-                            blueprint.Name,
                             blueprint.Power,
                             blueprint.Toughness,
                             blueprint.Subtypes,
                             blueprint.Keywords,
-                            blueprint.Colors);
+                            blueprint.Colors,
+                            // The builder's maker states the name it passes (CR 111.4).
+                            Named: blueprint.Name);
                         // CR 109.5, 111.2 — the token is created under "you": the resolving controller.
                         TokenFactory.CreateOnBattlefield(spec, resolving.YouOf(controller), ResolvingGame.Zones(resolving, zones));
                     });

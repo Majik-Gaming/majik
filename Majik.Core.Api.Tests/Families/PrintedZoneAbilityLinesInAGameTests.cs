@@ -484,7 +484,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                     var made = NewTokens(before);
                     if (!shape.Success)
                     {
-                        made.Should().ContainSingle(because).Which.Name.Should().Be("Treasure");
+                        made.Should().ContainSingle(because).Which.Name.Should().Be("Treasure Token");
                         return;
                     }
                     made.Should().HaveCount(shape.Groups["n"].Value == "two" ? 2 : 1, because);

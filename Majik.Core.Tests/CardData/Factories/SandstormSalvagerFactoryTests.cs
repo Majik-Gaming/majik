@@ -57,7 +57,7 @@ public class SandstormSalvagerFactoryTests
     {
         var golem = SandstormSalvagerFactory.CreateGolemToken(_alice);
 
-        golem.Name.Should().Be("Golem");
+        golem.Name.Should().Be("Golem Token");
         golem.Power.Should().Be(3);
         golem.Toughness.Should().Be(3);
         golem.IsToken.Should().BeTrue();
@@ -82,7 +82,7 @@ public class SandstormSalvagerFactoryTests
 
         var golems = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Golem")
+            .Where(c => c.Name == "Golem Token")
             .ToList();
 
         golems.Should().HaveCount(1, "the ETB effect creates one Golem token");

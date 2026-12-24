@@ -23,9 +23,17 @@ namespace Majik.Core.Tokens;
 public static class TokenFactory
 {
     /// <summary>
+    /// CR 111.4 — the name of a token whose maker states none: its subtypes plus
+    /// "Token" ("Human Soldier Token"). The one place that rule is written; every
+    /// token's maker leaves the name out unless the card prints one.
+    /// </summary>
+    public static string UnstatedName(IEnumerable<CardSubtype> subtypes) =>
+        string.Join(' ', subtypes.Select(SubtypeNames.Printed).Append("Token"));
+
+    /// <summary>
     /// Token characteristics shape. CR 111.4 — the effect that creates a
-    /// token enumerates its name, P/T, subtypes, colour, and any granted
-    /// keyword abilities. Token colour is carried explicitly (not derived
+    /// token enumerates its P/T, subtypes, colour, and any granted
+    /// keyword abilities, and its name only when it states one. Token colour is carried explicitly (not derived
     /// from a printed mana cost — tokens have none) and stamped on the
     /// resulting <see cref="Card.TokenColorsOverride"/> so
     /// <see cref="CardColors.GetColors"/> returns the correct colour set
@@ -39,8 +47,10 @@ public static class TokenFactory
     /// for Ocelot Pride's Cats); multi-colour tokens pass each colour
     /// (<c>[ManaColor.Blue, ManaColor.Red]</c> for Stormchaser's Talent's
     /// Mercenary).</param>
+    /// <param name="Named">The name the maker states ("named Ragavan"), or the
+    /// name a copy takes from what it copies (CR 707.2); null when it states
+    /// none, and <see cref="Name"/> is then derived (CR 111.4).</param>
     public sealed record TokenSpec(
-        string Name,
         int Power,
         int Toughness,
         IReadOnlyList<CardSubtype>? Subtypes = null,
@@ -60,7 +70,12 @@ public static class TokenFactory
         // token made, so a doubled token and a copy of the token have them too.
         Func<Permanent, Player, IEnumerable<IAbility>>? Abilities = null,
         // CR 111.4, 205.4 — "legendary" and the other supertypes.
-        IReadOnlyList<CardSupertype>? Supertypes = null);
+        IReadOnlyList<CardSupertype>? Supertypes = null,
+        string? Named = null)
+    {
+        /// <summary>The token object's name (CR 111.4).</summary>
+        public string Name => Named ?? UnstatedName(Subtypes ?? []);
+    }
 
     /// <summary>Create a creature token and put it onto the battlefield under
     /// the given controller. Uses <see cref="ZoneService"/> when supplied so
@@ -245,7 +260,7 @@ public static class TokenFactory
         var seen = numbered.Select(k => k.Keyword).ToHashSet(StringComparer.OrdinalIgnoreCase);
         seen.Add(BloodthirstReplacement.Keyword);
         return new TokenSpec(
-            Name: values.Name,
+            Named: values.Name,
             Power: values.Power ?? 0,
             Toughness: values.Toughness ?? 0,
             Subtypes: values.Subtypes.ToArray(),
@@ -464,7 +479,7 @@ public static class TokenFactory
         }
         // Card construction needs a display name. The layer 1 snapshot supplies the empty
         // rules name for a face-up copy of a face-down object (Rules 707.2, 708.2a).
-        var token = donor ?? BuildToken(spec.Name.Length == 0 ? spec with { Name = "Token" } : spec, controller);
+        var token = donor ?? BuildToken(spec.Name.Length == 0 ? spec with { Named = "Token" } : spec, controller);
         var otherFace = PrepareCopyFaces(token, copied);
         // CR 707.9b: the printed build has none of the exceptions' abilities.
         if (donor is not null)
@@ -609,7 +624,7 @@ public static class TokenFactory
 
         var intent = new TokenCreationIntent(
             controller,
-            new TokenSpec(token.TokenName, token.Size?.Power ?? 0, token.Size?.Toughness ?? 0, token.Subtypes, Colors: token.Colors),
+            new TokenSpec(token.Size?.Power ?? 0, token.Size?.Toughness ?? 0, token.Subtypes, Colors: token.Colors, Named: token.StatedName),
             count);
         var proposed = intent.Spec;
         if (controller.Replacements is { } bus)
@@ -776,7 +791,7 @@ public static class TokenFactory
         if (token.IsAura) return BuildRole(token, controller);
         // CR 111.10d — the Walker is a creature with no abilities.
         if (token.Size is { } size)
-            return BuildToken(new TokenSpec(token.TokenName, size.Power, size.Toughness, token.Subtypes, Colors: token.Colors), controller);
+            return BuildToken(new TokenSpec(size.Power, size.Toughness, token.Subtypes, Colors: token.Colors, Named: token.StatedName), controller);
 
         Permanent permanent = token.Type == CardType.Enchantment
             ? new Enchantment(token.TokenName, manaCost: "", subtypes: token.Subtypes)
@@ -822,10 +837,8 @@ public static class TokenFactory
         var subtypes = subtype == CardSubtype.Army
             ? new[] { CardSubtype.Army }
             : new[] { subtype, CardSubtype.Army };
-        // CR 111.4 — a token's name is its subtypes plus "Token" when the
-        // effect gives no other: "Zombie Army".
         var spec = new TokenSpec(
-            subtype == CardSubtype.Army ? "Army" : $"{subtype} Army", Power: 0, Toughness: 0,
+            Power: 0, Toughness: 0,
             Subtypes: subtypes, Colors: new[] { ManaColor.Black });
         return CreateOnBattlefield(spec, controller, count: 1, zones, replacements: null);
     }
@@ -879,9 +892,10 @@ public static class TokenFactory
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
 
-        var token = new Creature("Eldrazi Spawn", manaCost: "",
+        CardSubtype[] subtypes = [CardSubtype.Eldrazi, CardSubtype.Spawn];
+        var token = new Creature(UnstatedName(subtypes), manaCost: "",
             power: 0, toughness: 1,
-            subtypes: new[] { CardSubtype.Eldrazi, CardSubtype.Spawn })
+            subtypes: subtypes)
         {
             Owner = controller,
             Controller = controller,
@@ -1126,7 +1140,6 @@ public static class TokenFactory
         if (controller == null) throw new ArgumentNullException(nameof(controller));
 
         var spec = new TokenSpec(
-            Name: "Construct",
             Power: 0,
             Toughness: 0,
             Subtypes: new[] { CardSubtype.Construct },
@@ -1155,7 +1168,6 @@ public static class TokenFactory
 
         return CreateOnBattlefield(
             new TokenSpec(
-                Name: "Plant",
                 Power: 0,
                 Toughness: 1,
                 Subtypes: new[] { CardSubtype.Plant },

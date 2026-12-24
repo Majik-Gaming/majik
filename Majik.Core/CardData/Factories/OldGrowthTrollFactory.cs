@@ -197,7 +197,6 @@ public static class OldGrowthTrollFactory
                 // creature token with trample for the controller.
                 TokenFactory.CreateOnBattlefield(
                     new TokenFactory.TokenSpec(
-                        Name: "Troll Warrior",
                         Power: 4,
                         Toughness: 4,
                         Subtypes: new[] { CardSubtype.Troll, CardSubtype.Warrior },

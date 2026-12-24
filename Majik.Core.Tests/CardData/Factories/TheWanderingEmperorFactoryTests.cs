@@ -120,7 +120,7 @@ public class TheWanderingEmperorFactoryTests
             .OfType<Creature>()
             .SingleOrDefault(c => c.IsToken);
         token.Should().NotBeNull("the −1 mints a Samurai token");
-        token!.Name.Should().Be("Samurai");
+        token!.Name.Should().Be("Samurai Token");
         token.GetPower().Should().Be(2);
         token.GetToughness().Should().Be(2);
         token.HasSubtype(CardSubtype.Samurai).Should().BeTrue();

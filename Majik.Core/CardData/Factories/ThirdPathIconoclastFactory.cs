@@ -58,7 +58,7 @@ public static class ThirdPathIconoclastFactory
     public const string Slug = "third-path-iconoclast";
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
-    public const string TokenName = "Soldier";
+    public const string TokenName = "Soldier Token";
 
     /// <summary>
     /// Construct Third Path Iconoclast with no live bus / trigger-manager
@@ -138,7 +138,6 @@ public static class ThirdPathIconoclastFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Soldier },

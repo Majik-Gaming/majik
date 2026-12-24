@@ -53,7 +53,7 @@ public sealed class TriggerOccurrenceReportTests
         return live.Services.Triggers.WaitingOrDelayed.Last();
     }
 
-    private static int Spirits(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Spirit");
+    private static int Spirits(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Spirit Token");
 
     private static TriggerOccurrenceIssue Waiting(int ordinal, ITriggeredAbility firing,
         StackCopyReason reasons = StackCopyReason.UnsupportedTrigger) =>

@@ -413,7 +413,7 @@ public sealed class StackForkKnownGapsTests
         return (bear.GetEffectivePower(), CombatAbilities.HasKeyword(bear, "Trample"));
     }
 
-    private static int Spirits(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Spirit");
+    private static int Spirits(Player player) => player.Zones.Battlefield.GetCards().Count(card => card.Name == "Spirit Token");
 
     internal static SandboxGame Fork(Majik.Core.Game.Game game) => SandboxGame.From(game.Players, new GameRandom(1),
         _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState,

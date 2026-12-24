@@ -132,7 +132,7 @@ public static class AnimationModuleFactory
     public const int TriggerOptionalManaCost = 1;
     public const int ServoPower = 1;
     public const int ServoToughness = 1;
-    public const string ServoName = "Servo";
+    public const string ServoName = "Servo Token";
 
     /// <summary>
     /// Construct Animation Module with no live triggers / replacement /
@@ -209,7 +209,6 @@ public static class AnimationModuleFactory
                 // (CR 111.4) so colour-matters subscribers see "no
                 // colours" rather than probing the empty mana cost.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: ServoName,
                     Power: ServoPower,
                     Toughness: ServoToughness,
                     Subtypes: new[] { CardSubtype.Servo },

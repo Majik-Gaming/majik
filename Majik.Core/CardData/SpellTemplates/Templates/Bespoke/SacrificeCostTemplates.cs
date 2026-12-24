@@ -550,7 +550,6 @@ public sealed class KuldothaRebirthTemplate : ISpellTemplate
                 {
                     // CR 111 / CR 111.4 — three 1/1 red Goblin creature tokens.
                     var spec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
-                        Name: "Goblin",
                         Power: TokenPower,
                         Toughness: TokenToughness,
                         Subtypes: new[] { Majik.Core.Cards.Types.CardSubtype.Goblin },

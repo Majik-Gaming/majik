@@ -244,7 +244,6 @@ public static class WeddingAnnouncementFactory
                     // Otherwise create a 1/1 white Human creature token (CR 111).
                     TokenFactory.CreateOnBattlefield(
                         new TokenFactory.TokenSpec(
-                            Name: "Human",
                             Power: 1,
                             Toughness: 1,
                             Subtypes: new[] { CardSubtype.Human },

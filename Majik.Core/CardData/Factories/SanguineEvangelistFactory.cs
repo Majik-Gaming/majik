@@ -190,7 +190,6 @@ public static class SanguineEvangelistFactory
                 // CR 109.5, 603.3a, 603.10a — "you" is the controller of the ability as it resolves.
                 var controller = rc.You(abilitySource);
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Bat",
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Bat },

@@ -170,7 +170,6 @@ public static class HeroOfBladeholdFactory
     {
         // CR 111.4 — two 1/1 white Soldier creature tokens.
         var spec = new TokenFactory.TokenSpec(
-            Name: "Soldier",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Soldier },

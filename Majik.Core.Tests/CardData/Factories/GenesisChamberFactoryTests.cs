@@ -107,7 +107,7 @@ public class GenesisChamberFactoryTests
             .OfType<Creature>().FirstOrDefault(c => c.IsToken);
 
         myr.Should().NotBeNull("Bob, the entering creature's controller, creates the Myr");
-        myr!.Name.Should().Be("Myr");
+        myr!.Name.Should().Be("Myr Token");
         myr.GetPower().Should().Be(1);
         myr.GetToughness().Should().Be(1);
         myr.HasSubtype(CardSubtype.Myr).Should().BeTrue();

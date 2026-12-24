@@ -294,7 +294,7 @@ public sealed class SarkhanDragonAscendantInAGameTests
     public void OtherBeholdVariantsRemainRefused(string name) => CardImplementation.RefusalOf(name).Should().NotBeNull();
 
     private static IEnumerable<Permanent> Treasures(Player player) =>
-        player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsToken && c.Name == "Treasure");
+        player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsToken && c.Name == "Treasure Token");
 
     private static void Characteristics(Permanent sarkhan, int power, bool dragon)
     {

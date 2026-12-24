@@ -142,7 +142,7 @@ public class ResplendentAngelFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Angel")
+            .Where(c => c.IsToken && c.Name == "Angel Token")
             .ToList();
 
         tokens.Should().HaveCount(1,
@@ -181,7 +181,7 @@ public class ResplendentAngelFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Angel")
+            .Where(c => c.IsToken && c.Name == "Angel Token")
             .Should().BeEmpty("fewer than 5 life gained → no token (CR 603.4)");
     }
 
@@ -213,7 +213,7 @@ public class ResplendentAngelFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Angel")
+            .Where(c => c.IsToken && c.Name == "Angel Token")
             .Should().HaveCount(1,
                 "the token enters under the Angel's controller (Alice) even on Bob's end step");
     }
@@ -242,7 +242,7 @@ public class ResplendentAngelFactoryTests
 
         _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Angel")
+            .Where(c => c.IsToken && c.Name == "Angel Token")
             .Should().BeEmpty(
                 "the per-turn life-gained latch resets on TurnStartedEvent");
     }

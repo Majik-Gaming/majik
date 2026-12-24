@@ -113,7 +113,7 @@ public class TwinSilkSpiderFactoryTests
     {
         var token = TwinSilkSpiderFactory.CreateSpiderToken(_alice);
 
-        token.Name.Should().Be("Spider");
+        token.Name.Should().Be("Spider Token");
         token.Power.Should().Be(1);
         token.Toughness.Should().Be(2);
         token.IsToken.Should().BeTrue();
@@ -143,7 +143,7 @@ public class TwinSilkSpiderFactoryTests
 
         var tokensOnBoard = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Spider" && c.IsToken)
+            .Where(c => c.Name == "Spider Token" && c.IsToken)
             .ToList();
 
         tokensOnBoard.Should().HaveCount(1, "the ETB effect creates one Spider token.");

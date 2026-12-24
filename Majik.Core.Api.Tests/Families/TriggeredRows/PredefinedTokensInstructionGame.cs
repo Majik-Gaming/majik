@@ -13,8 +13,8 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var name = words.Contains("Treasure", StringComparison.Ordinal) ? "Treasure"
-            : words.Contains("Food", StringComparison.Ordinal) ? "Food" : "Clue";
+        var name = words.Contains("Treasure", StringComparison.Ordinal) ? "Treasure Token"
+            : words.Contains("Food", StringComparison.Ordinal) ? "Food Token" : "Clue Token";
         int Count(Player seat) => seat.Zones.Battlefield.CardsView.Count(card => card.Name == name);
         var before = game.Players.Select(seat => (seat, Count(seat))).ToArray();
         var each = Number(words);

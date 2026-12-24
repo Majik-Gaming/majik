@@ -120,7 +120,7 @@ public class FeloniousRageFactoryTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Detective")
+            .Where(c => c.IsToken && c.Name == "Detective Token")
             .ToList();
 
         tokens.Should().HaveCount(1,

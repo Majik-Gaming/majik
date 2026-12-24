@@ -125,7 +125,7 @@ public class SeverancePriestFactoryTests
 
         var token = _bob.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Spirit");
+            .Single(c => c.IsToken && c.Name == "Spirit Token");
 
         token.BasePower.Should().Be(2,
             "X is the mana value of the exiled card (CR 202.3 — {1}{G} = 2)");

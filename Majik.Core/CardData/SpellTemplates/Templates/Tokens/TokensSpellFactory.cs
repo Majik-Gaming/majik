@@ -79,7 +79,6 @@ internal static class TokensSpellFactory
             var colours = ParseTokenColours(colourRaw);
 
             var spec = new TokenFactory.TokenSpec(
-                Name: subtypeRaw,
                 Power: power,
                 Toughness: toughness,
                 Subtypes: subtypes,

@@ -277,7 +277,7 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
         (await game.ActAsync(game.Alice, Harmonize(card, "{5}{G}{U}{R}"))).Should().BeTrue();
         await game.ResolveAsync();
 
-        game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Elephant");
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Elephant Token");
         card.Zone.Should().Be(ZoneType.Exile);
     }
 
@@ -691,11 +691,11 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
     /// <summary>One bounded payment search for each creature, never one for sets of them, on boards where nothing
     /// pays: too little mana, no blue, or a Treasure too few beside an Aura that watches the board.</summary>
     [Theory]
-    [InlineData("Grizzly Bears", "Treasure", 45)]
-    [InlineData("Elvish Mystic", "Treasure", 45)]
+    [InlineData("Grizzly Bears", "Treasure Token", 45)]
+    [InlineData("Elvish Mystic", "Treasure Token", 45)]
     [InlineData("Elvish Mystic", "Forest", 0)]
-    [InlineData("Grizzly Bears", "Treasure", 9, true)]
-    [InlineData("Elvish Mystic", "Treasure", 50, true)]
+    [InlineData("Grizzly Bears", "Treasure Token", 9, true)]
+    [InlineData("Elvish Mystic", "Treasure Token", 50, true)]
     public void TheOffersPaymentSearch_StaysLinearInCreatures(string creature, string source, int taxes, bool glitters = false)
     {
         long States(int creatures)
@@ -704,7 +704,7 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
             var (card, _) = Whispering(game);
             for (var i = 0; i < creatures; i++) Creature(game, creature);
             for (var i = 0; i < 10; i++)
-                if (source == "Treasure") Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+                if (source == "Treasure Token") Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
                 else game.Place(game.Alice, source);
             for (var i = 0; i < taxes; i++) game.Place(game.Bob, "Sphere of Resistance");
             if (glitters)
