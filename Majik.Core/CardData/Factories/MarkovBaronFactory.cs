@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Lord static (CR 613.7c P/T + CR 613.1g controller scope)</b>:
 ///   "Other Vampires you control get +1/+1." Wired via
 ///   <see cref="Majik.Core.Effects.PtEffects.Lord"/> — identical shape to
-///   <see cref="LegionLieutenantFactory"/>'s Vampire anthem
+///   Legion Lieutenant's Vampire anthem
 ///   (<c>matchingSubtype: Vampire, +1/+1, includeSelf: false,
 ///   allPlayers: false</c> — controller-scoped, "Other" excludes the Baron
 ///   itself, CR 109.5). Registered only when a
@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   on the <see cref="ContinuousEffectsService"/> across zone changes;
 ///   <see cref="Majik.Core.Effects.PtEffects.Lord"/> short-circuits off the battlefield
 ///   so the bonus lifts correctly (same posture as
-///   <see cref="LegionLieutenantFactory"/>).
+///   Legion Lieutenant).
 /// </summary>
 [CardName("Markov Baron")]
 public static class MarkovBaronFactory

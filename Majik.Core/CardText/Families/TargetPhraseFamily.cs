@@ -128,6 +128,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" you don't control", ObjectFilter.OpponentControls),
         (" you control", ObjectFilter.YouControl),
         (" an opponent controls", ObjectFilter.AnOpponentControls),
+        // CR 108.3. The owner, whoever controls it.
+        (" you own", ObjectFilter.OwnedByYou),
     ];
 
     private static readonly ObjectFilter Colorless = !(ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
@@ -179,7 +181,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     private static bool IsController(ObjectFilter rider) =>
         rider == ObjectFilter.YouControl || rider == ObjectFilter.OpponentControls
-        || rider == ObjectFilter.AnOpponentControls;
+        || rider == ObjectFilter.AnOpponentControls || rider == ObjectFilter.OwnedByYou;
 
     private static readonly ObjectFilter CreatureOrPlaneswalker =
         ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker);

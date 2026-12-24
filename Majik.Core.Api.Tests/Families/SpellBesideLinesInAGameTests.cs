@@ -92,7 +92,9 @@ public sealed partial class SpellBesideLinesInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         foreach (var line in Lines(name))
         {
-            if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);
+            // CR 702.33a: the kicked paragraph's game casts the card both ways and pays the kicker.
+            if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
+            else if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);
             else if (line.Text.StartsWith("Wizardcycling {2}", StringComparison.Ordinal)) await Wizardcycles(name, seats);
             else if (Convoke().IsMatch(line.Text) && RowLine(row) is { } convoked) await RowConvokes(row, convoked, seats);
             else if (Convoke().IsMatch(line.Text)) await Convokes(row, seats);

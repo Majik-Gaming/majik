@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<c>wedding-announcement.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="IntangibleVirtueFactory"/> / <see cref="HonorOfThePureFactory"/>.
+/// Intangible Virtue / Honor of the Pure.
 /// The end-step trigger, the invitation-counter / transform sequencing, and
 /// the back-face anthem are layered on here because the JSON
 /// <c>AbilityDefinition</c> schema expresses none of them.
@@ -74,7 +74,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="MdfcState"/> to be back-face up — so it contributes nothing
 ///   while the front (Wedding Announcement) face is showing, and lifts if the
 ///   enchantment leaves the battlefield (CR 614). Same Layer-7c anthem shape
-///   as <see cref="HonorOfThePureFactory"/> / Glorious Anthem, minus the
+///   as Honor of the Pure / Glorious Anthem, minus the
 ///   colour filter.
 ///
 /// ## Deferred (v1 gaps — identical posture to the cited analogues)

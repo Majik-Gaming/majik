@@ -26,11 +26,13 @@ Arcane Sanctum
 Archangel
 Archmage of Runes
 Arctic Flats
+Ardent Recruit
 Assault Griffin
 Autochthon Wurm
 Avacyn's Pilgrim
 Avacyn, Angel of Hope
 Azorius Guildgate
+Azorius Signet
 Azure Drake
 Bant Panorama
 Baron, Airship Kingdom
@@ -39,6 +41,7 @@ Batterskull
 Battlefield Forge
 Bear Cub
 Birds of Paradise
+Bloodchief's Thirst
 Bloodfell Caves
 Bloodrage Vampire
 Blossoming Sands
@@ -56,11 +59,13 @@ Bountiful Landscape
 Breaker of Armies
 Brightblade Stoat
 Brushland
+Burrowguard Mentor
 Cackling Counterpart
 Canopy Spider
 Canopy Vista
 Canyon Minotaur
 Canyon Slough
+Carrion Feeder
 Cathedral of War
 Caustic Caterpillar
 Cave of Temptation
@@ -77,7 +82,9 @@ Cloudshift
 Coastal Tower
 Copper Myr
 Coral Merfolk
+Court Homunculus
 Craw Wurm
+Cruel Celebrant
 Crumbling Necropolis
 Danitha Capashen, Paragon
 Darkmoss Bridge
@@ -85,6 +92,7 @@ Darksteel Axe
 Darksteel Citadel
 Darksteel Ingot
 Dauntless Veteran
+Dead Weight
 Deadly Recluse
 Deadshot Minotaur
 Desert Cerodon
@@ -99,7 +107,9 @@ Dimir Signet
 Dismal Backwater
 Dragon Blood
 Dragonlord's Servant
+Dreamstone Hedron
 Drifting Meadow
+Drogskol Captain
 Drossforge Bridge
 Druid of the Cowl
 Dryad Arbor
@@ -111,15 +121,19 @@ Eldrazi Devastator
 Electrostatic Field
 Elfhame Palace
 Elite Vanguard
+Elvish Champion
 Elvish Mystic
+Elvish Visionary
 Elvish Warrior
 Emerald Medallion
 Empyrean Eagle
+Enigma Drake
 Enormous Baloth
 Esper Panorama
 Etherium Sculptor
 Expedition Map
 Fangren Hunter
+Felidar Guardian
 Festival Crasher
 Fetid Pools
 Fiery Hellhound
@@ -127,6 +141,8 @@ Fire Elemental
 Firebrand Archer
 Flame Javelin
 Flame Lash
+Flickerwisp
+Flinthoof Boar
 Foot Headquarters
 Foot Soldiers
 Forgotten Cave
@@ -137,6 +153,8 @@ Frontier Bivouac
 Fugitive Wizard
 Garruk's Companion
 Gavony Township
+Generous Ent
+Generous Stray
 Ghost Warden
 Giant Spider
 Gifted Aetherborn
@@ -144,31 +162,41 @@ Gigantosaurus
 Gladecover Scout
 Glory Seeker
 Goblin Anarchomancer
+Goblin Chieftain
 Goblin Electromancer
+Goblin King
 Goblin Piker
 Goblin Roughrider
+Goblin Tomb Raider
 Goblin Trashmaster
+Goblin Warchief
 Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
 Goldmeadow Harrier
 Goldmire Bridge
 Golgari Guildgate
+Golgari Signet
 Gongaga, Reactor Town
 Gorehorn Minotaurs
 Graypelt Refuge
 Grixis Panorama
 Gruul Guildgate
+Gruul Signet
 Guadosalam, Farplane Gateway
+Guardian Idol
 Guttersnipe
+Healer of the Glade
 Healer's Flock
 Hedron Archive
+Helpful Hunter
 Hibernation
 Highland Forest
 Highland Lake
 Highland Weald
 Hissing Quagmire
 Hitchclaw Recluse
+Honor of the Pure
 Honored Crop-Captain
 Horned Turtle
 Ice Tunnel
@@ -177,6 +205,7 @@ Illegitimate Business
 Indatha Crystal
 Indatha Triome
 Insomnia, Crown City
+Intangible Virtue
 Inventor's Apprentice
 Invisible Stalker
 Iron Myr
@@ -209,17 +238,22 @@ Kor Skyfisher
 Lathliss, Dragon Queen
 Leaden Myr
 Leatherback Baloth
+Legion Lieutenant
 Leonin Skyhunter
 Lightning Blast
 Lightning Elemental
 Lightning Strike
 Llanowar Elves
 Llanowar Tribe
+Llanowar Visionary
 Llanowar Wastes
 Loam Lion
 Lonely Sandbar
 Long Road Home
+Lord of the Unreal
 Lumbering Falls
+Lyra Dawnbringer
+Madcap Skills
 Mahamoti Djinn
 Man-o'-War
 Mana Cylix
@@ -227,6 +261,7 @@ Manalith
 Mantis Rider
 Maritime Guard
 Master Decoy
+Master of the Pearl Trident
 Meandering River
 Memnite
 Merchant of Secrets
@@ -235,6 +270,7 @@ Mind Stone
 Mistral Charger
 Mistvault Bridge
 Mogg Flunkies
+Monastery Swiftspear
 Monstrous Carabid
 Moss Viper
 Mutant Town
@@ -256,6 +292,7 @@ Opulent Palace
 Ornithopter
 Ornithopter of Paradise
 Orzhov Guildgate
+Orzhov Signet
 Otherworldly Journey
 Painted Bluffs
 Palladium Myr
@@ -267,6 +304,7 @@ Phyrexian Rager
 Phyrexian Walker
 Pillarfield Ox
 Pitiless Gorgon
+Plated Geopede
 Porcelain Legionnaire
 Prairie Stream
 Prey Upon
@@ -277,6 +315,7 @@ Radiant Fountain
 Raffine's Tower
 Rakdos Guildgate
 Rakdos Signet
+Rampaging Baloths
 Raugrin Crystal
 Raugrin Triome
 Ravenous Chupacabra
@@ -287,6 +326,7 @@ Reclamation Sage
 Remote Isle
 Renegade Map
 Restless Anchorage
+Restoration Angel
 Riptide Laboratory
 River Boa
 Ruby Medallion
@@ -302,6 +342,7 @@ Savai Triome
 Savannah Lions
 Scathe Zombies
 Scattered Groves
+Scion of Oona
 Scoured Barrens
 Seal of Cleansing
 Searing Spear
@@ -309,10 +350,13 @@ Seaside Citadel
 Secluded Steppe
 Sejiri Refuge
 Selesnya Guildgate
+Selesnya Signet
 Selfless Spirit
 Sentinel Spider
 Seraph of Dawn
+Serra Angel
 Severed Legion
+Shaman of Spring
 Shambling Vent
 Sharlayan, Nation of Scholars
 Sheltered Thicket
@@ -325,6 +369,7 @@ Silver Myr
 Silverbluff Bridge
 Silvercoat Lion
 Simic Guildgate
+Simic Signet
 Sky Terror
 Skyhunter Patrol
 Skyknight Legionnaire
@@ -335,6 +380,7 @@ Slippery Karst
 Smoldering Crater
 Smoldering Marsh
 Snapping Drake
+Snapping Gnarlid
 Snow-Covered Forest
 Snow-Covered Island
 Snow-Covered Mountain
@@ -345,16 +391,23 @@ Spara's Headquarters
 Spellgorger Weird
 Spined Wurm
 Spinning Wheel
+Spirited Companion
 Sprite Dragon
 Spyglass Siren
 Sram, Senior Edificer
 Standing Troops
+Steel Leaf Champion
 Steel Overseer
+Steppe Lynx
 Stirring Wildwood
 Stone Quarry
 Storm Crow
+Stormcatch Mentor
+Stormchaser Mage
 Stormfront Pegasus
+Strangleroot Geist
 Street Wraith
+Striking Sliver
 Strip Mine
 Striped Riverwinder
 Submerged Boneyard
@@ -363,13 +416,27 @@ Sulfurous Springs
 Sunken Hollow
 Sunscorched Desert
 Suntail Hawk
+Supreme Phantom
 Swiftwater Cliffs
+Sylvan Caryatid
 Sythis, Harvest's Hand
 TCRI Building
+Talisman of Conviction
+Talisman of Creativity
+Talisman of Curiosity
+Talisman of Dominance
+Talisman of Hierarchy
+Talisman of Impulse
+Talisman of Indulgence
+Talisman of Progress
+Talisman of Resilience
+Talisman of Unity
 Tangled Islet
 Tanglepool Bridge
 Tarfire
+Tear Asunder
 Teetering Peaks
+Tempered Steel
 Temporal Adept
 Terror
 Thornglint Bridge
@@ -401,6 +468,7 @@ Viashino Pyromancer
 Vizzerdrix
 Volatile Fjord
 Volcanic Hammer
+Vulshok Morningstar
 Walking Corpse
 Wall of Blossoms
 Wall of Fire
@@ -415,6 +483,7 @@ Wayward Giant
 Wee Dragonauts
 Welkin Tern
 Wild Griffin
+Wild Nacatl
 Wind Drake
 Wind-Scarred Crag
 Windurst, Federation Center
@@ -430,5 +499,7 @@ Yavimaya Wurm
 Yoked Ox
 Young Wolf
 Youthful Knight
+Zagoth Crystal
 Zagoth Triome
 Ziatora's Proving Ground
+Zulaport Cutthroat

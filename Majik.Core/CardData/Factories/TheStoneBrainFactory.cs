@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// is materialised from the embedded JSON definition (<c>the-stone-brain.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="RenegadeMapFactory"/> / <see cref="GuardianIdolFactory"/>. The
+/// <see cref="RenegadeMapFactory"/> / Guardian Idol. The
 /// {2}, {T}, Exile-self name-choose-and-search ability is layered on here
 /// because the JSON schema doesn't express search / exile / draw effects.
 ///

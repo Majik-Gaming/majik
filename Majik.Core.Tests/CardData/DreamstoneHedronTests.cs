@@ -14,7 +14,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="DreamstoneHedronFactory"/>.
+/// Unit tests for Dreamstone Hedron.
 ///
 /// Dreamstone Hedron — Artifact {6}.
 ///   "{T}: Add {C}{C}{C}.

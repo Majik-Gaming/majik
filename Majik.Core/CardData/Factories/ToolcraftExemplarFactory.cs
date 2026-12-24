@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the begin-combat self-pump
 /// trigger is layered on top (the JSON <c>AbilityDefinition</c> schema does
 /// not express begin-combat triggers — same posture as
-/// <see cref="LegionWarbossFactory"/> / <see cref="PlatedGeopedeFactory"/>).
+/// <see cref="LegionWarbossFactory"/> / Plated Geopede).
 ///
 /// ## Implemented (v1)
 /// - 1/1 Creature — Dwarf Artificer, mana cost {W}, owner / controller wired.
@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 514.2). When <see cref="Creature.ActiveEffects"/> is null (shape-only
 ///   tests with no live
 ///   <see cref="Majik.Core.Services.ContinuousEffectsService"/>) the
-///   registration is a no-op — mirrors <see cref="PlatedGeopedeFactory"/>.
+///   registration is a no-op — mirrors Plated Geopede.
 /// - <b>Conditional first strike</b> — "If you control three or more
 ///   artifacts, it also gains first strike until end of turn." (CR 702.7).
 ///   Read as a SEPARATE conditional within the same resolving ability, not a

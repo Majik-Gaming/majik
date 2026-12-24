@@ -702,6 +702,13 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     Set-Content -LiteralPath (Join-Path $large 'Majik.sln') 'Project("x") = "Majik.Core.Tests", "Majik.Core.Tests\Majik.Core.Tests.csproj", "y"'
     Set-Content -LiteralPath (Join-Path $large 'api.slnf') '{"solution":{"projects":["Majik.Core.Api.Tests\\Majik.Core.Api.Tests.csproj"]}}'
     Set-Content -LiteralPath (Join-Path $small 'Small.slnx') '<Solution><Project Path="Majik.Bot.Tests/Majik.Bot.Tests.csproj" /></Solution>'
+    # A filter too long for a command line goes in run settings (card-guards).
+    $narrowed = Join-Path $work 'narrowed (1).runsettings'
+    $wide = Join-Path $work 'wide.runsettings'
+    $blank = Join-Path $work 'blank.runsettings'
+    Set-Content -LiteralPath $narrowed '<RunSettings><RunConfiguration><TestCaseFilter>FullyQualifiedName~A</TestCaseFilter></RunConfiguration></RunSettings>'
+    Set-Content -LiteralPath $wide '<RunSettings><RunConfiguration><MaxCpuCount>1</MaxCpuCount></RunConfiguration></RunSettings>'
+    Set-Content -LiteralPath $blank '<RunSettings><RunConfiguration><TestCaseFilter> </TestCaseFilter></RunConfiguration></RunSettings>'
 
     function Invoke-InDirectory([string] $Directory, [string[]] $Arguments, [string[]] $Options = @()) {
         Push-Location -LiteralPath $Directory
@@ -725,7 +732,10 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
             @('a solution directory', $work, @('test', $large, '-m:1'), 'Majik\.Core\.Tests'),
             @('an empty filter', $work, @('test', $core, '--filter='), 'Majik\.Core\.Tests'),
             @('a filter only in the run settings', $work, @('test', $core, '--', '--filter', 'A'), 'Majik\.Core\.Tests'),
-            @('a logger named like a switch', $work, @('test', $core, '--logger', '--list-tests'), 'Majik\.Core\.Tests'))) {
+            @('a logger named like a switch', $work, @('test', $core, '--logger', '--list-tests'), 'Majik\.Core\.Tests'),
+            @('run settings with no filter', $work, @('test', $core, '--settings', $wide), 'Majik\.Core\.Tests'),
+            @('run settings with a blank filter', $work, @('test', $core, '-s', $blank), 'Majik\.Core\.Tests'),
+            @('run settings that are not there', $work, @('test', $core, '--settings', 'no-such.runsettings'), 'Majik\.Core\.Tests'))) {
         $run = Invoke-InDirectory $case[1] $case[2]
         Assert ($run.Code -eq 2 -and $run.Said -match $case[3] -and $run.Said -match '--filter' -and $run.Said -match '--full') `
             "$($case[0]) without a filter is refused: exit $($run.Code), $($run.Said)"
@@ -742,6 +752,9 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
             @('--filter=', $work, @('test', $api, '--filter=Category=Guard')),
             @('--filter:', $work, @('test', $api, '--filter:Category=Guard')),
             @('a filtered solution', $large, @('test', '-m:1', '--filter', 'A')),
+            @('a filter in run settings', $work, @('test', $core, '--settings', $narrowed)),
+            @('-s with a filter', $work, @('test', $api, '-s', $narrowed)),
+            @('--settings= with a filter', $work, @('test', $core, "--settings=$narrowed")),
             @('listing', $work, @('test', $core, '--list-tests')),
             @('listing with -t', $work, @('test', $core, '-t')),
             @('help', $work, @('test', $core, '--help')),

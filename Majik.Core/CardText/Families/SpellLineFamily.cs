@@ -51,6 +51,13 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     /// <summary>Whether the family also reads a paragraph printed on one face of a card of several.</summary>
     private protected virtual bool ReadsPrintedFaces => false;
 
+    /// <summary>A whole spell the family reads from the words as a unit, targets and all, or null. It checks that its own
+    /// records say those words.</summary>
+    private protected virtual (SpellDef Spell, string? Self)? ReadWhole(string words, CardEntity face) => null;
+
+    /// <summary>Whether the family reads this paragraph although it leans on how the spell was cast.</summary>
+    private protected virtual bool ReadsLeaning(string paragraph) => false;
+
     /// <summary>The words by which the paragraph names its own card (CR 201.5), or null: the ones its effect keeps. A family
     /// whose effect keeps none reads them from <paramref name="words"/>.</summary>
     private protected virtual string? SelfIn(SpellDef spell, string words) => spell.Effect.SelfWords;
@@ -70,10 +77,10 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         if (!Candidate(printed.Text) || FaceOf(printed, card) is not { } face
             || (!LineText.IsA(face, "Instant") && !LineText.IsA(face, "Sorcery"))) return null;
         var paragraph = LineText.Bare(printed.Text);
-        if (!paragraph.EndsWith('.') || LeansOnAnother(paragraph)) return null;
+        if (!paragraph.EndsWith('.') || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
         var words = Words(paragraph, face);
-        if (ReadSpell(words, face) is not { } spell || IsAnEarlierFamilys(card, printed)) return null;
-        var reading = Reading(spell, words, printed.Face);
+        if (ReadSpell(words, face) is not { } read || IsAnEarlierFamilys(card, printed)) return null;
+        var reading = Reading(read.Spell, words, read.Self, printed.Face);
         if (reading.Self is { } self && (self == OwnName || !SelfReference.IsWholeReference(self, face))) return null;
         return PrintLine(reading) is { } back
             && LineText.Prints(back, printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}", face) ? reading : null;
@@ -114,17 +121,20 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     }
 
     // The instruction read whole, when the family takes it.
-    private SpellDef? ReadSpell(string words, CardEntity face)
+    private (SpellDef Spell, string? Self)? ReadSpell(string words, CardEntity face)
     {
+        if (ReadWhole(words, face) is { } whole) return Accepts(whole.Spell) ? whole : null;
         var session = Grammar.Engine.Start(face);
         if (ReadInstruction(new Phrase(words, face), session) is not { } effect) return null;
         var spell = new SpellDef(new Seq<TargetSpec>(session.Targets), effect);
-        return Accepts(spell) && Says(spell, SelfIn(spell, words) ?? face.Name, words)
-            && (!effect.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) ? spell : null;
+        var self = SelfIn(spell, words);
+        return Accepts(spell) && Says(spell, self ?? face.Name, words)
+            && (!effect.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
+                ? (spell, self) : null;
     }
 
-    private LineReading Reading(SpellDef spell, string words, string? face) =>
-        new(Name, Parameters(PartitionOfFrame(spell), spell, words), SelfIn(spell, words), face);
+    private LineReading Reading(SpellDef spell, string words, string? self, string? face) =>
+        new(Name, Parameters(PartitionOfFrame(spell), spell, words), self, face);
 
     /// <summary>The spell a citation's reading stands for: only the canonical spelling, the one the reader writes.</summary>
     private protected SpellDef? SpellOf(LineReading reading)
@@ -132,7 +142,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         if (reading.Family != Name || (reading.Rest is { } label && !IsLineFragment(label))
             || Instruction(reading) is not { } words) return null;
         var fixture = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
-        return ReadSpell(words, fixture) is { } spell && Reading(spell, words, reading.Rest) == reading ? spell : null;
+        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest) == reading
+            ? read.Spell : null;
     }
 
     private protected static bool IsLineFragment(string? text)
@@ -175,7 +186,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
 
     // A spell whose citation would not read back as itself is never written: no record could cite it.
     private bool Cites(SpellDef spell) =>
-        Render(spell, Fixture) is { } words && SpellOf(Reading(spell, words, face: null)) == spell;
+        Render(spell, Fixture) is { } words && SpellOf(Reading(spell, words, SelfIn(spell, words), face: null)) == spell;
 
     /// <summary>Whether <paramref name="words"/> are words of <paramref name="spell"/>: the ones it is rendered as, or
     /// for a family that reads a second printed wording of the same instruction, that too.</summary>
@@ -223,12 +234,31 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         }
 
         if (spell.Effect.SourceIn(writer) is not { } effect) return null;
+        string? kickedSource = null;
+        if (spell.Kicked is { } kicked)
+        {
+            var kickedTargets = new List<string>(kicked.Targets.Count);
+            foreach (var target in kicked.Targets)
+            {
+                if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+                kickedTargets.Add(source);
+                writer.Namespaces.UnionWith(Imports(source));
+            }
+
+            if (kicked.Effect.SourceIn(writer) is not { } kickedEffect) return null;
+            var list = kickedTargets.Count == 0 ? "Seq<TargetSpec>.Empty" : $"Seq.Of({string.Join(", ", kickedTargets)})";
+            writer.Namespaces.Add("Majik.Core.Targeting");
+            kickedSource = $"kicked: new SpellDef({list},\n                {kickedEffect})"
+                + (spell.Wording == KickedWording.Extra ? "" : $",\n            wording: KickedWording.{spell.Wording}");
+        }
+
         var declare = targets switch
         {
             [] => "static _ => { }",
             [var one] => $"static targets => targets.Target({one})",
             _ => $"static targets => {{ {string.Concat(targets.Select(target => $"targets.Target({target}); "))}}}",
         };
-        return AbilitySourceCall.Needing(Call(declare, effect), [.. writer.Namespaces]);
+        var call = Call(declare, effect);
+        return AbilitySourceCall.Needing(kickedSource is null ? call : $"{call[..^1]},\n            {kickedSource})", [.. writer.Namespaces]);
     }
 }

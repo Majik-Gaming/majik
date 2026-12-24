@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grow from the Ashes	hash	4cf6b3dc6bcc7282	
+Grow from the Ashes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Grow from the Ashes	1	family:kicker-keyword({2})	Kicker {2}
+Grow from the Ashes	2	family:spell-instruction(kicked;search your library for a basic land card%2C put it onto the battlefield%2C then shuffle. If this spell was kicked%2C instead search your library for two basic land cards%2C put them onto the battlefield%2C then shuffle)	Search your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them onto the battlefield, then shuffle.

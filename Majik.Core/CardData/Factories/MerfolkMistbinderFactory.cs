@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>matchingSubtype: Merfolk, power: 1, toughness: 1, includeSelf:
 ///   false, allPlayers: false</c> — controller-scoped (opponents' Merfolk
 ///   are unaffected); <c>includeSelf: false</c> honours the printed "Other".
-///   Identical shape to <see cref="MasterOfThePearlTridentFactory"/>'s
+///   Identical shape to Master of the Pearl Trident's
 ///   Merfolk anthem, minus the Islandwalk grant. Registered only when a
 ///   <see cref="ContinuousEffectsService"/> is supplied.
 ///

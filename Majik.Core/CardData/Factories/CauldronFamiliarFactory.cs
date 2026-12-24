@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="Triggers.OnEnterBattlefieldSelf"/>). On resolution each
 ///   opponent loses 1 life and the controller gains 1 life. Opponents are
 ///   enumerated via the optional <paramref name="opponentResolver"/>
-///   (mirrors <see cref="ZulaportCutthroatFactory"/>'s resolver
+///   (mirrors Zulaport Cutthroat's resolver
 ///   convention — single-arg <c>Create(owner)</c> silently no-ops the
 ///   opponent-drain side; the lifegain side ALWAYS fires per the printed
 ///   "and you gain 1 life" clause). CR 119.3 — the loss and gain are

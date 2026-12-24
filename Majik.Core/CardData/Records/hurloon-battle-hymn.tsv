@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hurloon Battle Hymn	hash	9a465c8090178704	
+Hurloon Battle Hymn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Hurloon Battle Hymn	1	family:kicker-keyword({W})	Kicker {W}
+Hurloon Battle Hymn	2	family:spell-instruction(kicked;Hurloon Battle Hymn deals 4 damage to target creature or planeswalker. If this spell was kicked%2C you gain 4 life)	Hurloon Battle Hymn deals 4 damage to target creature or planeswalker. If this spell was kicked, you gain 4 life.

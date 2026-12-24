@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Insect creature token. If you control six or more lands, create a
 ///    token that's a copy of this creature instead."
 ///
-/// Same landfall trigger plumbing as <see cref="PlatedGeopedeFactory"/>
+/// Same landfall trigger plumbing as Plated Geopede
 /// (<see cref="Triggers.OnLandEntersUnderControl"/>, CR 603.6a). The unique
 /// behaviour exercised here is the resolve body's token mint: a vanilla 1/1
 /// green Insect below six lands, a self-copy token (CR 706.2) at six-or-more

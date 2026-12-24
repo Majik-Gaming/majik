@@ -1,0 +1,4 @@
+card	line	proved by	text
+Conjurer's Closet	hash	415549c7242beb92	
+Conjurer's Closet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Conjurer's Closet	1	family:triggered(watched-event;At the beginning of your end step^ you may exile target creature you control^ then return that card to the battlefield under your control.)	At the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control.

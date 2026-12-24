@@ -304,7 +304,7 @@ DomainZoo	sideboard	Force of Vigor	2	works
 DomainZoo	sideboard	Get Lost	2	works	
 DomainZoo	sideboard	Path to Exile	2	works	
 DomainZoo	sideboard	Solitude	2	works	
-DomainZoo	sideboard	Tear Asunder	1	cannot be cast	not playable: Tear Asunder is not implemented in full: bound by a template that drops "artifact or … If this spell was kicked, exile target nonland permanent instead." (#3946).
+DomainZoo	sideboard	Tear Asunder	1	works	
 DomainZoo	sideboard	Veil of Summer	2	cannot be cast	not playable: Veil of Summer is not implemented in full: bound by a template that drops "if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn." (#3947).
 DomainZoo	sideboard	Wear // Tear	2	cannot tell	line 1 (no oracle text in the card data)
 EldraziRamp	main	Bojuka Bog	1	works	

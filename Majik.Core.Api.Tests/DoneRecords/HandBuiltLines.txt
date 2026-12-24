@@ -43,7 +43,6 @@ Combat Celebrant: line 1
 Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
-Court Homunculus: line 1
 Crippling Blight: line 2
 Cryptcaller Chariot: line 2
 Cryptic Serpent: line 1
@@ -90,7 +89,6 @@ Field of the Dead: line 3
 Flare of Denial: line 2
 Flare of Duplication: line 2
 Fledgling Imp: line 1
-Flinthoof Boar: line 1
 Foil: line 2
 Force of Will: line 2
 Frost Lynx: line 1
@@ -108,7 +106,6 @@ Glorybringer: line 1
 Glorybringer: line 2
 Goblin Guide: line 2
 Goblin Sledder: line 1
-Goblin Tomb Raider: line 1
 Gratuitous Violence: line 1
 Grenzo's Ruffians: line 2
 Grim Flayer: line 2

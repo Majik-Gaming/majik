@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dismantling Blow	hash	50a3e0570189afcf	
+Dismantling Blow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Dismantling Blow	1	family:kicker-keyword({2}{U})	Kicker {2}{U}
+Dismantling Blow	2	family:spell-instruction(kicked;destroy target artifact or enchantment. If this spell was kicked%2C draw two cards)	Destroy target artifact or enchantment. If this spell was kicked, draw two cards.

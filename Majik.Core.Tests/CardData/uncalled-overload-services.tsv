@@ -153,7 +153,6 @@ Creeping Chill	TriggerManager	Factory:owner/name/args	-	-
 Creeping Chill	ZoneService	Factory:owner/name/args	-	-
 Crime Novelist	ReplacementBus	Factory:owner/name/args	-	-
 Crime Novelist	TriggerManager	Factory:owner/name/args	-	-
-Cruel Celebrant	TriggerManager	Factory:owner/name/args	-	-
 Cryptic Coat	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Cryptic Coat	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Cryptic Coat	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
@@ -195,7 +194,6 @@ Eldrazi Mimic	ContinuousEffectsService	Factory:owner/name/args	-	-
 Eldrazi Mimic	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
-Elvish Visionary	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
 Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -247,8 +245,6 @@ Fear of Lost Teeth	TriggerManager	Factory:owner/name/args	-	-
 Fear of Missing Out	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of the Dark	ContinuousEffectsService	Factory:owner/name/args	-	-
 Fear of the Dark	TriggerManager	Factory:owner/name/args	-	-
-Felidar Guardian	TriggerManager	Factory:owner/name/args	-	-
-Felidar Guardian	ZoneService	Factory:owner/name/args	-	-
 Felidar Retreat	TriggerManager	Factory:owner/name/args	-	-
 Felidar Retreat	ZoneService	Factory:owner/name/args	-	-
 Felothar, Dawn of the Abzan	ReplacementBus	Factory:owner/name/args	-	-
@@ -263,15 +259,12 @@ Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplace
 Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
-Flickerwisp	TriggerManager	Factory:owner/name/args	AzoriusBlink | EsperBlink	-
 Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Frost Lynx	TriggerManager	Factory:owner/name/args	-	-
 Geist of Saint Traft	TriggerManager	Factory:owner/name/args	-	-
 Geist of Saint Traft	ZoneService	Factory:owner/name/args	-	-
-Generous Ent	TriggerManager	Factory:owner/name/args	LivingEnd | Neobrand	-
-Generous Stray	TriggerManager	Factory:owner/name/args	-	-
 Generous Visitor	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
@@ -323,8 +316,6 @@ Gravedigger	ZoneService	Factory:owner/name/args	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
 Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
 Grist, the Hunger Tide	ZoneService	Factory:owner/name/args	Yawg	-
-Guardian Idol	ContinuousEffectsService	Factory:owner/name/args	-	-
-Guardian Idol	ReplacementBus	Factory:owner/name/args	-	-
 Hammer of Nazahn	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hammer of Nazahn	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hand That Feeds	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -336,7 +327,6 @@ Hanweir Garrison	TriggerManager	Factory:owner/name/args	-	-
 Hauntwoods Shrieker	TriggerManager	Factory:owner/name/args	-	-
 Hauntwoods Shrieker	ZoneService	Factory:owner/name/args	-	-
 Haywire Mite	TriggerManager	Factory:owner/name/args	-	-
-Healer of the Glade	TriggerManager	Factory:owner/name/args	-	-
 Heaped Harvest	TriggerManager	Factory:owner/name/args	-	-
 Hedron Crab	TriggerManager	Factory:owner/name/args	-	-
 Helga, Skittish Seer	TriggerManager	Factory:owner/name/args	-	-
@@ -344,7 +334,6 @@ Heliod's Pilgrim	TriggerManager	Factory:owner/name/args	-	-
 Hellrider	TriggerManager	Factory:owner/name/args	-	-
 Hellspark Elemental	TriggerManager	Factory:effects	-	-
 Hellspark Elemental	ZoneService	Factory:effects	-	-
-Helpful Hunter	TriggerManager	Factory:owner/name/args	-	-
 Hero of Bladehold	TriggerManager	Factory:owner/name/args	-	-
 Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
@@ -430,7 +419,6 @@ Lightning Skelemental	TriggerManager	Factory:effects	-	-
 Lightning Skelemental	ZoneService	Factory:effects	-	-
 Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Liliana, the Last Hope	TriggerManager	Factory:owner/name/args	-	-
-Llanowar Visionary	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	ZoneService	Factory:owner/name/args	-	-
 Loran of the Third Path	TriggerManager	Factory:owner/name/args	-	-
@@ -587,7 +575,6 @@ Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
 Pinnacle Emissary	ZoneService	Factory:owner/name/args	Affinity	-
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
-Plated Geopede	TriggerManager	Factory:owner/name/args	-	-
 Plumecreed Escort	ContinuousEffectsService	Factory:owner/name/args	-	-
 Plumecreed Escort	TriggerManager	Factory:owner/name/args	-	-
 Portable Hole	TriggerManager	Factory:owner/name/args	-	-
@@ -610,8 +597,6 @@ Quirion Beastcaller	TriggerManager	Factory:owner/name/args	-	-
 Raffine, Scheming Seer	TriggerManager	Factory:owner/name/args	-	-
 Ragavan, Nimble Pilferer	TriggerManager	Factory:owner/name/args	BorosEnergy | DomainZoo	-
 Ragavan, Nimble Pilferer	ZoneService	Factory:owner/name/args	BorosEnergy | DomainZoo	-
-Rampaging Baloths	TriggerManager	Factory:owner/name/args	-	-
-Rampaging Baloths	ZoneService	Factory:owner/name/args	-	-
 Ranger of Eos	TriggerManager	Factory:owner/name/args	-	-
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
@@ -638,8 +623,6 @@ Resplendent Angel	ZoneService	Factory:owner/name/args	-	handler:LifeChangedEvent
 Rest in Peace	ReplacementBus	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
 Rest in Peace	TriggerManager	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
 Rest in Peace	ZoneService	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
-Restoration Angel	TriggerManager	Factory:owner/name/args	-	-
-Restoration Angel	ZoneService	Factory:owner/name/args	-	-
 Reveillark	TriggerManager	Factory:owner/name/args	-	-
 Reveillark	ZoneService	Factory:owner/name/args	-	-
 Revolutionist	TriggerManager	Factory:owner/name/args	-	-
@@ -705,7 +688,6 @@ Servo Schematic	ZoneService	Factory:owner/name/args	-	-
 Setessan Champion	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
-Shaman of Spring	TriggerManager	Factory:owner/name/args	-	-
 Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
 Shardless Agent	TriggerManager	Factory:owner/name/args	LivingEnd | Rhinos | SultaiMidrange	-
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
@@ -734,7 +716,6 @@ Sliver Legion	Players	Factory:owner/name/args	-	effect:SliverLegionAnthemEffect
 Slogurk, the Overslime	TriggerManager	Factory:owner/name/args	-	-
 Slogurk, the Overslime	ZoneService	Factory:owner/name/args	-	-
 Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
-Snapping Gnarlid	TriggerManager	Factory:owner/name/args	-	-
 Sneak Attack	TriggerManager	Factory:owner/name/args	-	-
 Sneak Attack	ZoneService	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -757,7 +738,6 @@ Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Sphere of the Suns	TriggerManager	Factory:owner/name/args	-	-
 Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
-Spirited Companion	TriggerManager	Factory:owner/name/args	-	-
 Spiteful Prankster	ContinuousEffectsService	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Spiteful Prankster	TriggerManager	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
@@ -773,7 +753,6 @@ Star Pupil	TriggerManager	Factory:owner/name/args	-	-
 Stasis	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Static Prison	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Steamcore Scholar	TriggerManager	Factory:owner/name/args	-	-
-Steppe Lynx	TriggerManager	Factory:owner/name/args	-	-
 Stitcher's Supplier	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	ZoneService	Factory:owner/name/args	-	-
@@ -781,16 +760,10 @@ Stonecoil Serpent	ReplacementBus	Factory:owner/name/args	-	-
 Stonecoil Serpent	TriggerManager	Factory:owner/name/args	-	-
 Stoneforge Mystic	TriggerManager	Factory:owner/name/args	-	-
 Stoneforge Mystic	ZoneService	Factory:owner/name/args	-	-
-Stormcatch Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
-Stormcatch Mentor	TriggerManager	Factory:owner/name/args	-	-
-Stormchaser Mage	ContinuousEffectsService	Factory:owner/name/args	-	-
-Stormchaser Mage	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Strangleroot Geist	ReplacementBus	Factory:owner/name/args	Yawg	-
-Strangleroot Geist	TriggerManager	Factory:owner/name/args	Yawg	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Sulfuric Vortex	ReplacementBus	Factory:owner/name/args	-	replacement:CantGainLife
@@ -993,4 +966,3 @@ Yorion, Sky Nomad	TriggerManager	Factory:owner/name/args	-	-
 Yorion, Sky Nomad	ZoneService	Factory:owner/name/args	-	-
 Young Pyromancer	TriggerManager	Factory:owner/name/args	-	-
 Young Pyromancer	ZoneService	Factory:owner/name/args	-	-
-Zulaport Cutthroat	TriggerManager	Factory:owner/name/args	-	-

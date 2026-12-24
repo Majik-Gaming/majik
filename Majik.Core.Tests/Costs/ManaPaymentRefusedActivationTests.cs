@@ -26,8 +26,7 @@ public sealed class ManaPaymentRefusedActivationTests
     private (Player Alice, Artifact Signet) SignetWithItsCostFloating()
     {
         var alice = _game.Alice;
-        var signet = (Artifact)SignetCycleFactory.Create(alice, new[] { "Azorius Signet", "W", "U" });
-        _game.Place(alice, signet);
+        var signet = (Artifact)_game.Place(alice, "Azorius Signet");
         signet.SetController(alice);
         signet.HasSummoningSickness = false;
         alice.AddManaToPool(ManaCost.Parse("{1}"));

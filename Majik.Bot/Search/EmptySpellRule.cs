@@ -4,6 +4,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -39,9 +41,10 @@ internal static class EmptySpellRule
     /// <paramref name="pools"/>: target pools shared by one decision.
     /// </summary>
     public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null,
-        TargetPools? pools = null)
+        TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
-        if (ctx.SpellDefinitions?.Invoke(card, self) is not { } definition) return false;
+        // CR 702.33g — a kicked cast is judged by the spell it announces.
+        if (ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional) is not { } definition) return false;
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX
@@ -66,10 +69,14 @@ internal static class EmptySpellRule
     }
 
     /// <summary>Whether exiling <paramref name="candidate"/> and returning it gains <paramref name="self"/> something:
-    /// it is theirs, and it is under threat or has an ability for entering to use again (CR 400.7, 603.6a).</summary>
-    internal static bool WorthExiling(GameContext ctx, Player self, object candidate) =>
+    /// it is theirs and will be again, and it is under threat or has an ability for entering to use again (CR 400.7,
+    /// 603.6a) with no +1/+1 counter to lose.</summary>
+    internal static bool WorthExiling(GameContext ctx, Player self, object candidate, EffectDef.ExileThenReturn returns) =>
         IsOwnedOrControlledBy(candidate, self)
-        && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate) || HasAnEntersAbility(candidate));
+        && candidate is Permanent permanent && returns.ComesBackUnder(permanent, self)
+        && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate)
+            || (HasAnEntersAbility(candidate) && Majik.Core.Players.Agents.EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
+                && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
 
     private static bool IsOwnedOrControlledBy(object candidate, Player self) =>
         candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, self);
@@ -194,14 +201,14 @@ internal static class EmptySpellRule
                     return true;
                 // Exiled and returned: worth it to save one, or to use its entry again. A card drawn beside it is
                 // worth the cast on its own.
-                case EffectDef.CastNeed.ThreatenedOwnOrEnters when slot is { } asked:
+                case EffectDef.CastNeed.ThreatenedOwnOrEnters when slot is { } asked && effect is EffectDef.ExileThenReturn returns:
                 {
                     if (!alone) return false;
                     var any = false;
                     foreach (var candidate in Admitted(asked))
                     {
                         any = true;
-                        if (WorthExiling(Ctx, Self, candidate)) return false;
+                        if (WorthExiling(Ctx, Self, candidate, returns)) return false;
                     }
                     return any;
                 }

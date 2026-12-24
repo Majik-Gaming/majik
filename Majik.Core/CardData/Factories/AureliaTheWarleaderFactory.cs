@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The three keyword markers and the
 /// first-attack-each-turn trigger are layered on here (the JSON
 /// <c>AbilityDefinition</c> schema doesn't express attack triggers — same
-/// posture as <see cref="LyraDawnbringerFactory"/> /
+/// posture as Lyra Dawnbringer /
 /// <see cref="AdelineResplendentCatharFactory"/>).
 ///
 /// - <b>Flying (CR 702.9)</b>, <b>Vigilance (CR 702.21)</b>,

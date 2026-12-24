@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flickering Hound	hash	d45de828caf28dd6	
+Flickering Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dog 2/2
+Flickering Hound	1	family:triggered(watched-event;Whenever you cast a creature spell^ exile up to one other target creature you control^ then return that card to the battlefield under its owner's control.)	Whenever you cast a creature spell, exile up to one other target creature you control, then return that card to the battlefield under its owner's control.

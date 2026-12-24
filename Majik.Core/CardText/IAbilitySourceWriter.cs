@@ -49,3 +49,6 @@ internal interface IAbilitySourceWriter
     /// The stack composes costs and effect descriptions separately (CR 602.1).</summary>
     bool LabelOnly => false;
 }
+
+/// <summary>A spell writer that writes a spell's kicked form too (CR 702.33e).</summary>
+internal interface IKickedSpellWriter;
