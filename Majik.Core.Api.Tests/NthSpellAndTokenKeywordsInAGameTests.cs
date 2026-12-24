@@ -63,7 +63,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
     }
 
     private static List<Creature> Monks(Player player) =>
-        player.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.IsToken && c.Name == "Monk").ToList();
+        player.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.IsToken && c.Name is "Monk" or "Monk Token").ToList();
 
     private static (int, int) Pt(Permanent permanent) => (((Creature)permanent).Power, ((Creature)permanent).Toughness);
 

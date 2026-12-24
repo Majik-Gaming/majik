@@ -94,6 +94,8 @@ public sealed class TriggeredEffectReadersTests
     [Theory]
     [InlineData("create a 5/5 red Dragon creature token with flying")]
     [InlineData("create a 1/1 blue Fish creature token")]
+    [InlineData("create a 5/5 red and green Dragon creature token with flying")]
+    [InlineData("create a 5/5 red Dragon creature token with haste")]
     public void AFixedCreatureTokenKeepsItsPrintedCharacteristics(string instruction)
     {
         var line = $"Whenever another nontoken Dragon you control enters, {instruction}.";
@@ -105,9 +107,7 @@ public sealed class TriggeredEffectReadersTests
 
     [Theory]
     [InlineData("create a tapped 5/5 red Dragon creature token with flying")]
-    [InlineData("create a 5/5 red and green Dragon creature token with flying")]
     [InlineData("create a 5/5 red Dragon creature token named Dragon")]
-    [InlineData("create a 5/5 red Dragon creature token with haste")]
     [InlineData("create X 5/5 red Dragon creature tokens with flying")]
     public void OtherCreatureTokenShapesStayOutsideTheReader(string instruction) =>
         Read($"Whenever another nontoken Dragon you control enters, {instruction}.").Should().BeNull();

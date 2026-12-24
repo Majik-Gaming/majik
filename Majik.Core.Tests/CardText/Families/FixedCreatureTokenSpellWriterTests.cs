@@ -44,17 +44,17 @@ public sealed class FixedCreatureTokenSpellWriterTests
     [Theory]
     [InlineData("three")]
     [InlineData("four")]
-    public void ASpellCountAddsNoEntryOrDeathTriggerClaim(string count)
+    public void ASpellCountAddsNoEntryTriggerClaim(string count)
     {
         var text = $"Whenever another creature you control enters, create {count} 1/1 red Goblin creature tokens.";
         var row = new CardEntity { Name = "Fixture", TypeLine = "Creature — Goblin", OracleText = text };
         Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, row, out _));
         Assert.Null(new TriggeredLineFamily().Read(row, text));
 
+        // A death is no event the tokens make, so that line is the trigger product's (CR 104.4b).
         var death = text.Replace("you control enters", "you control dies", StringComparison.Ordinal);
         row.OracleText = death;
-        Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(death, row, out _));
-        Assert.Null(new TriggeredLineFamily().Read(row, death));
+        Assert.NotNull(new TriggeredLineFamily().Read(row, death));
     }
 
     private const string SpiderText = "Create a 1/2 green Spider creature token with reach.";
