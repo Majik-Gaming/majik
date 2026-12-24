@@ -21,6 +21,10 @@ public interface ITriggerCondition
     /// </summary>
     Type EventType { get; }
 
+    /// <summary>True when it fires only as its own permanent enters ("When this creature
+    /// enters", CR 603.6a): on the battlefield that has happened.</summary>
+    bool FiresOnlyOnOwnEntry => false;
+
     internal ZoneTriggerTiming ZoneTiming => DefaultTiming(EventType);
 
     internal static ZoneTriggerTiming DefaultTiming(Type eventType)

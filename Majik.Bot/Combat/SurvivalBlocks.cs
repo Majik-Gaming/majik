@@ -133,7 +133,7 @@ internal static class SurvivalBlocks
     {
         var completed = blocks.ToList();
         var left = spare
-            .OrderBy(c => c.GetEffectivePower() + c.GetEffectiveToughness())
+            .OrderBy(c => Evaluation.PermanentWorth.Points(c))
             .ToList();
         var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
         if (remaining is not null)

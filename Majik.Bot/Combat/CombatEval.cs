@@ -35,8 +35,8 @@ public static class CombatEval
     public static double Score(
         int botLifeLost,
         int oppLifeLost,
-        int botCreaturesKilledPowerSum,
-        int oppCreaturesKilledPowerSum,
+        double botCreaturesKilledPowerSum,
+        double oppCreaturesKilledPowerSum,
         ArchetypeWeights weights,
         int oppLifeBefore = 20)
     {
