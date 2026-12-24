@@ -289,7 +289,7 @@ internal static partial class TriggeredLineGames
                 for (var i = 0; i < firings; i++) script.QueueYesNo(true);
             }
             await game.ResolveAsync();
-            if (script is not null) script.YesNoAsked.Count.Should().Be(asked + firings);
+            if (script is not null) script.YesNoAsked.Count.Should().Be(asked + (words.NothingToAsk ? 0 : firings));
             Compare(game, you, words, moment, Capture(game, words), firings);
             if (sourceLeaves) return;
         }

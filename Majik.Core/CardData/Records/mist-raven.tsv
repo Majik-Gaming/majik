@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mist Raven	hash	6f58b05e565b3976	
+Mist Raven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Bird 2/2
+Mist Raven	1	family:combat-keyword(flying)	Flying
+Mist Raven	2	family:triggered(watched-event;When ~ enters^ return target creature to its owner's hand.)	When this creature enters, return target creature to its owner's hand.

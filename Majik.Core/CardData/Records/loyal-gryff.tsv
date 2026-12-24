@@ -1,0 +1,6 @@
+card	line	proved by	text
+Loyal Gryff	hash	3ab4db668ecfb83a	
+Loyal Gryff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Hippogriff 2/2
+Loyal Gryff	1	family:flash(this)	Flash
+Loyal Gryff	2	family:combat-keyword(flying)	Flying
+Loyal Gryff	3	family:triggered(watched-event;When ~ enters^ you may return another creature you control to its owner's hand.)	When this creature enters, you may return another creature you control to its owner's hand.

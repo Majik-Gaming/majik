@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Fogbringer	hash	b9fa3ee7183409b0	
+Aven Fogbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Wizard 2/1
+Aven Fogbringer	1	family:combat-keyword(flying)	Flying
+Aven Fogbringer	2	family:triggered(watched-event;When ~ enters^ return target land to its owner's hand.)	When this creature enters, return target land to its owner's hand.

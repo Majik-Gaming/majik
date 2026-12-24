@@ -311,6 +311,10 @@ jobs:
         id: passed
         run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
 
+  # The Api guard classes ([Trait("Category", "Guard")]) are not run here: they
+  # run once per head, in the guards-api-* legs of bot-server-gate (Debug), with
+  # the rules map and catalog evidence they write and the built-in deck coverage.
+  # `ci-shard.py --self-test` fails when a test class would run twice or nowhere.
   api-tests:
     name: api-tests (${{ matrix.shard }})
     outputs:
@@ -362,55 +366,15 @@ jobs:
         # took 222 s here on 2026-12-16; 420 s still names a hang inside the job limit.
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}')"
-          export MAJIK_RULES_MAP_EVIDENCE="$RUNNER_TEMP/rules-map"
-          if [[ ${{ matrix.shard }} == catalog ]]; then
-            export MAJIK_CATALOG_EVIDENCE="$RUNNER_TEMP/catalog-evidence"
-          fi
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
-            --filter "(Category!=DeckCoverage)&($SHARD_FILTER)" \
+            --filter "(Category!=Guard)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
-            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
-
-      - name: Rules map changes
-        if: always()
-        run: python3 scripts/ci-rules-map.py "$RUNNER_TEMP/rules-map/changes.tsv"
-
-      - name: Catalog evidence from the checked build
-        if: matrix.shard == 'catalog'
-        run: |
-          {
-            printf '## Catalog at %s\n\n' "$(git rev-parse HEAD)"
-            echo '### Summary'
-            echo
-            sed 's/^/    /' "$RUNNER_TEMP/catalog-evidence/summary.tsv"
-            echo
-            echo '### Top 20 units (rank, id, kind, unlocks, completes, share)'
-            echo
-            head -n 21 "$RUNNER_TEMP/catalog-evidence/next.tsv" | cut -f1-6 | sed 's/^/    /'
-            echo
-            echo '### Families (family, status, cells, partitions, reader, games)'
-            echo
-            cut -f1,6,10,15-17 "$RUNNER_TEMP/catalog-evidence/families.tsv" | sed 's/^/    /'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Built-in deck coverage
-        if: matrix.shard == 'catalog'
-        # Every card of every built-in deck (main deck and sideboard) played in
-        # a real game through GameFacade, against the checked-in tables in
-        # Majik.Core.Api.Tests/DeckCoverage (deck-coverage.tsv, card-lines.tsv).
-        # The per-deck summary goes to the job summary. Fails when a card's status or an ability line's
-        # verdict differs in either direction (~5 s on 4 cores). Its own step so
-        # the differing rows (detailed logger) are readable in the log.
-        run: |
-          dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
-            --filter "Category=DeckCoverage" --logger "console;verbosity=detailed" \
-            --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
         if: failure()
         run: |
-          FILTER="(Category!=DeckCoverage)&($(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}'))"
+          FILTER="(Category!=Guard)&($(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}'))"
           python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload blame sequences and results files
@@ -606,6 +570,9 @@ jobs:
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
+      # Debug, for `#if DEBUG` code (an event handler's unsunk exception is
+      # rethrown there), but optimized: the guards are the only run of the Api
+      # guard classes, and unoptimized code took them past 70% of the limit.
       - name: Build and run guards
         id: guards
         if: startsWith(matrix.leg, 'guards')
@@ -616,13 +583,18 @@ jobs:
           # Leave two minutes for the summary, blame files and runner cleanup.
           # #6414: 420 s of inactivity, as the api-tests legs: an Api theory is one
           # test case to --blame-hang, its rows together.
+          # #5370 and the catalog: written by guard classes, published below.
+          export MAJIK_RULES_MAP_EVIDENCE="$RUNNER_TEMP/rules-map"
+          if [[ ${{ matrix.leg }} == guards-api-catalog ]]; then
+            export MAJIK_CATALOG_EVIDENCE="$RUNNER_TEMP/catalog-evidence"
+          fi
           left=$(( JOB_LIMIT_MIN * 60 - ($(date +%s) - JOB_START) - 120 ))
           status=0
           if (( left <= 0 )); then
             status=124
           else
             timeout --kill-after=20s "${left}s" bash -c '
-              env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug --nologo -v quiet || exit 1
+              env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug -p:Optimize=true --nologo -v quiet || exit 1
               shift
               tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
                 --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
@@ -639,6 +611,28 @@ jobs:
           fi
           if (( status != 0 )); then exit "$status"; fi
           echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
+
+      - name: Rules map changes
+        if: always() && startsWith(matrix.leg, 'guards-api-')
+        run: python3 scripts/ci-rules-map.py "$RUNNER_TEMP/rules-map/changes.tsv"
+
+      - name: Catalog evidence from the checked build
+        if: matrix.leg == 'guards-api-catalog'
+        run: |
+          {
+            printf '## Catalog at %s\n\n' "$(git rev-parse HEAD)"
+            echo '### Summary'
+            echo
+            sed 's/^/    /' "$RUNNER_TEMP/catalog-evidence/summary.tsv"
+            echo
+            echo '### Top 20 units (rank, id, kind, unlocks, completes, share)'
+            echo
+            head -n 21 "$RUNNER_TEMP/catalog-evidence/next.tsv" | cut -f1-6 | sed 's/^/    /'
+            echo
+            echo '### Families (family, status, cells, partitions, reader, games)'
+            echo
+            cut -f1,6,10,15-17 "$RUNNER_TEMP/catalog-evidence/families.tsv" | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Summarize unfinished tests
         if: failure()

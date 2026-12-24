@@ -1,0 +1,55 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"return target ... to its owner's hand" (CR 400.3, 603.3d, 608.2b). Words about your own permanents take victims
+/// of yours; the others take the side <see cref="DestroyTargetInstructionGame.Victims"/> picks.</summary>
+internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
+{
+    private const int Spares = 4;
+
+    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+
+    internal override string Id => "return-target";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "return target creature to its owner's hand", "return target artifact to its owner's hand",
+        "return up to one target artifact to its owner's hand", "return another target artifact to its owner's hand",
+        "return target artifact an opponent controls to its owner's hand",
+        "return another target artifact you control to its owner's hand",
+        "return up to one other target artifact you control to its owner's hand",
+        "you may return target creature to its owner's hand",
+        "return two target creatures to their owners' hands", "you may return up to two target creatures to their owners' hands",
+    ];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        if (!words.Contains(" you control", StringComparison.Ordinal))
+        {
+            _victims[game] = DestroyTargetInstructionGame.Victims(game, you, head, words);
+            return;
+        }
+
+        var victims = Enumerable.Range(0, Spares).Select(_ => DestroyTargetInstructionGame.Trinket(game, you)).ToArray();
+        foreach (var chosen in victims) game.Script(you).QueueTargets([chosen]);
+        _victims[game] = victims;
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var victims = _victims[game];
+        var stays = source.Zone;
+        return times =>
+        {
+            var returned = times * DestroyTargetInstructionGame.Picks(words);
+            Assert.All(victims.Take(returned), victim => Assert.Contains(victim, victim.Owner!.Zones.Hand.GetCards()));
+            Assert.All(victims.Skip(returned), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
+            Assert.Equal(stays, source.Zone);
+        };
+    }
+}
