@@ -37,10 +37,12 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
             foreach (var line in (card.OracleText ?? "").Split('\n'))
             {
                 if (line.StartsWith(card.Name, StringComparison.Ordinal)) continue;
-                // "Echo of the First Murder — When ..." is a name for the ability, not the keyword (CR 207.2d).
+                // "Echo of the First Murder — When ..." is a name for the ability, not the keyword (CR 207.2d). A keyword's
+                // cost may stand before a dash too ("Prototype {1}{U}{U} — 2/1"): a name goes on with a word.
                 var named = line.IndexOf(" — ", StringComparison.Ordinal);
-                var begins = keywords.Where(k => !read.Contains(k) && line.StartsWith(k, StringComparison.Ordinal) && named <= k.Length
-                    && (line.Length == k.Length || !char.IsLetter(line[k.Length]))).ToList();
+                var begins = keywords.Where(k => !read.Contains(k) && line.StartsWith(k, StringComparison.Ordinal)
+                    && (line.Length == k.Length || !char.IsLetter(line[k.Length]))
+                    && !(named > k.Length && char.IsLetter(line[k.Length + 1]))).ToList();
                 if (begins.Count > 0 && FamilyRegistry.LineFamilies.Any(family => family.Read(card, line) is not null))
                     read.UnionWith(begins);
             }
