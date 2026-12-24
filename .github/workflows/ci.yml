@@ -599,7 +599,7 @@ jobs:
   main-caches:
     name: main-caches (${{ matrix.cache }})
     needs: plan
-    if: always() # TEMPORARY proof commit
+    if: needs.plan.outputs.suite == 'covered'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -628,7 +628,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: proof-nuget-${{ matrix.cache }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          key: nuget-${{ matrix.cache }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
           lookup-only: true
 
       - name: Setup .NET
