@@ -53,7 +53,7 @@ public sealed class ResolutionPaymentRoutingGuardTests
         new(() => new HashSet<string>(ImplementedWithPaymentWording(), StringComparer.Ordinal));
 
     public static IReadOnlyList<string> ImplementedWithPaymentWording() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Where(e => e.OracleText is { } o && PaymentWording.IsMatch(Reminder.Replace(o.Replace("\r", ""), "")))
             .Select(e => e.Name)
             .Distinct(StringComparer.Ordinal)

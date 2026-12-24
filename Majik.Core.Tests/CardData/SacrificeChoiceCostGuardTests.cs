@@ -94,7 +94,7 @@ public sealed class SacrificeChoiceCostGuardTests
     private static readonly Regex Reminder = new(@"\([^)]*\)", RegexOptions.CultureInvariant);
 
     public static IEnumerable<string> ImplementedWithCostWording() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Where(e => e.OracleText is { } o && CostWording.IsMatch(Reminder.Replace(o.Replace("\r", ""), "")))
             .Select(e => e.Name)
             .Distinct(StringComparer.Ordinal)
@@ -164,7 +164,7 @@ public sealed class SacrificeChoiceCostGuardTests
         var checkedAnother = 0;
         foreach (var name in ImplementedWithCostWording())
         {
-            var entry = Repo.Search(null, implementedOnly: true, limit: int.MaxValue).First(e => e.Name == name);
+            var entry = Repo.SearchWithRules().First(e => e.Name == name);
             var text = Reminder.Replace(entry.OracleText!.Replace("\r", ""), "");
             var another = AnotherWording.IsMatch(text);
             var kinds = AWording.Matches(text).Select(m => m.Groups[1].Value).ToList();

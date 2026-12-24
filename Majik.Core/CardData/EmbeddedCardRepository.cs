@@ -13,10 +13,9 @@ namespace Majik.Core.CardData;
 ///
 /// Replaces the previous <c>DbCardRepository</c> / <c>HttpCardRepository</c>
 /// chain — no SQLite, no out-of-process HTTP hop. The <c>IsImplemented</c>
-/// flag is <b>computed at load time</b> from the <c>[CardName]</c> factory
-/// registry (see <see cref="ImplementedCardNames"/>) and is not in
-/// the seed, so adding a factory flips it without regenerating the binary
-/// seed, and runtime mutation stays intentionally unsupported.
+/// flag is <b>worked out from the card's rules and done record</b>, the first
+/// time it is asked (<see cref="CardEntity.IsImplemented"/>), and is not in the
+/// seed; runtime mutation stays intentionally unsupported.
 /// Thread-safe via <see cref="Lazy{T}"/> with
 /// <see cref="LazyThreadSafetyMode.ExecutionAndPublication"/>.
 /// </summary>
@@ -218,19 +217,17 @@ public sealed class EmbeddedCardRepository : ICardRepository
 
     public void SetImplemented(string name, bool value)
     {
-        // The implemented flag is derived from the [CardName] factory
-        // registry at load time, not stored mutable state. Add (or remove)
-        // a factory to change it. Throwing here surfaces the mistake
+        // The implemented flag is derived from the card's rules and its done
+        // record, not stored mutable state. Throwing here surfaces the mistake
         // immediately instead of silently dropping the write (which the
         // old DbCardRepository would have persisted).
         _log.Warn(
             "EmbeddedCardRepository.SetImplemented({Name}, {Value}) is a no-op; " +
-            "the implemented flag is derived from the [CardName] factory " +
-            "registry. Add or remove a factory to change it.", name, value);
+            "the implemented flag is derived from the card's rules and done " +
+            "record.", name, value);
         throw new NotSupportedException(
             "EmbeddedCardRepository is read-only. IsImplemented is derived " +
-            "from the [CardName] factory registry; add or remove a factory " +
-            "to change it.");
+            "from the card's rules and done record.");
     }
 
     public BotIntent IntentFor(string cardName) => BotIntent.None;
@@ -253,33 +250,28 @@ public sealed class EmbeddedCardRepository : ICardRepository
         return CardSeed.ToEntities(CardSeed.Read(stream));
     }
 
-    /// <summary>Sets <paramref name="entity"/>'s <c>IsImplemented</c> from
-    /// the <c>[CardName]</c> factory registry. The seed stores no such flag,
-    /// so a card PR adds a factory without regenerating
-    /// <c>modern-cards.json.gz</c> (the binary seed was otherwise the source
-    /// of a perpetual merge-conflict treadmill).
+    /// <summary>Marks <paramref name="entity"/> as a row of the pool and sets
+    /// its <see cref="CardEntity.HasRules"/> from the <c>[CardName]</c>
+    /// factory registry and the lists that refuse by name. The seed stores no
+    /// such flag, so a card PR adds a factory without regenerating
+    /// <c>modern-cards.json.gz</c>. <see cref="CardEntity.IsImplemented"/> is
+    /// worked out when it is first asked, so the load does not read the done
+    /// records.</summary>
     ///
-    /// For double-faced, adventure, and split cards (CR 712) the seed stores
+    /// <para>For double-faced, adventure, and split cards (CR 712) the seed stores
     /// the full composite name <c>"Front // Back"</c>, but factories register
-    /// only the front-face name via <c>[CardName("Front")]</c>. A secondary
-    /// front-face check (<see cref="HasFactory"/>) ensures those
-    /// cards are not incorrectly flagged <c>IsImplemented=false</c>.</summary>
-    ///
-    /// <para>A card <see cref="CardImplementation"/> refuses by name (an
-    /// instant or sorcery in <see cref="UnsupportedSpells"/>, a spell bound in
-    /// part, a card with a printed line not run) is not implemented even with
-    /// a factory, so a deck list shows it will not work (#4156).</para>
+    /// only the front-face name via <c>[CardName("Front")]</c>
+    /// (<see cref="HasFactory"/>).</para>
     internal static CardEntity DeriveImplemented(CardEntity entity)
     {
-        entity.IsImplemented =
+        entity.LoadedFromPool(
             HasFactory(entity.Name)
             // #4156 — a card on a list of text the engine does not run
-            // (UnsupportedSpells, PartialTemplateBinds, UnimplementedCards)
-            // is not playable, so it is not implemented.
+            // (UnsupportedSpells, PartialTemplateBinds, UnimplementedCards).
             // A rule that reads the card data (a keyword for a way to cast
             // that is never offered, #4847) reads this row: the pool is
             // still loading.
-            && CardImplementation.IsPlayable(entity, out _);
+            && CardImplementation.IsPlayable(entity, out _));
         return entity;
     }
 

@@ -53,7 +53,7 @@ public sealed class AttackTriggerGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryAttackKeywordCard_HasItsTrigger()
     {
-        var cards = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        var cards = Repo.SearchWithRules()
             .Select(e => (e.Name, Keywords: AttackKeywords
                 .Where(k => (e.OracleText ?? "").Split('\n').Any(l => Regex.IsMatch(l.Trim(), "^" + k + @"\b")))
                 .ToList()))

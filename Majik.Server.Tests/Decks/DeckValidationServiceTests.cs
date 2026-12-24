@@ -78,7 +78,7 @@ public class DeckValidationServiceTests
     public void Validate_ACardTheGameRefuses_IsAnError_WithTheReason()
     {
         var repo = new EmbeddedCardRepository();
-        repo.IsImplemented("Fertile Ground").Should().BeTrue("the name-level flag cannot see the Aura rule");
+        repo.HasRules("Fertile Ground").Should().BeTrue("the engine has rules for it, so the check must ask the game");
         var deck = DeckOf(new List<DeckCardEntry>
         {
             new() { Name = "Forest", Count = 56 },

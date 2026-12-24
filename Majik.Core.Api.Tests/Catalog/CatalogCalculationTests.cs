@@ -106,6 +106,7 @@ public sealed class CatalogCalculationTests
         var pool = AbilityCatalog.Pool();
         var done = Catalog.Rows.Where(r => r.Done).Select(r => r.Text).ToHashSet(StringComparer.Ordinal);
         var lines = Catalog.Index.Lines.SelectMany(c => c.Value.GroupBy(l => l.Line)).ToList();
+        var Cards = pool.Where(c => !c.IsAnotherPrinting).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
         var read = FamilyRegistry.LineFamilies.SelectMany(f => f.All()).Select(f => (f.Card, f.Line)).ToHashSet();
         static CardRecord? Record(CardEntity card) =>
             CardRecords.All.TryGetValue(card.Name, out var record) && record.TextHash == CardRecords.TextHash(card) ? record : null;
@@ -116,11 +117,11 @@ public sealed class CatalogCalculationTests
         {
             ["rows"] = (done.Count, Catalog.Rows.Count),
             // A current record that proves every printed line of the card, its characteristics (line 0) included.
-            [AbilityCatalog.CardsPlayable] = (pool.Count(c => Record(c) is { } record
-                && PrintedLines.Of(c).All(l => record.Lines.Any(p => p.Line == l.Number && p.IsProved))), pool.Count),
+            [AbilityCatalog.CardsPlayable] = (pool.Count(c => !c.IsAnotherPrinting && Record(c) is { } record
+                && PrintedLines.Of(c).All(l => record.Lines.Any(p => p.Line == l.Number && p.IsProved))), Cards.Count),
             ["lines"] = (lines.Count(l => l.All(r => done.Contains(r.Row))), lines.Count),
             ["rows on 2 or more cards"] = (Catalog.Rows.Count(r => r.Done && r.Cards >= 2), Catalog.Rows.Count(r => r.Cards >= 2)),
-            ["cards playable if checked"] = (Catalog.Index.Lines.Count(c => c.Value.All(l => done.Contains(l.Row))), pool.Count),
+            ["cards playable if checked"] = (Catalog.Index.Lines.Count(c => Cards.Contains(c.Key) && c.Value.All(l => done.Contains(l.Row))), Cards.Count),
             ["cards wholly read"] = (pool.Count(c => PrintedLines.Of(c).Where(l => l.Number > 0).All(l => Read(c, l.Number))), pool.Count),
             ["rows on per-card games"] = (Catalog.Rows.Count(r => r.Status == AbilityCatalog.PerCardGames), Catalog.Rows.Count),
         };

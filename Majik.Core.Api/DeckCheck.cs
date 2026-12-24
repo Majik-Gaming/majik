@@ -44,10 +44,10 @@ public static class DeckCheck
             .Distinct(StringComparer.Ordinal);
         foreach (var name in names)
         {
-            // The pool's flag is not the verdict (#4937): a card with no
-            // definition that is proved from its text alone is refused by no
-            // rule, so it is judged below as a game builds it, like the rest.
-            if (cards.IsImplemented(name) || CardImplementation.RefusalOf(name) is null)
+            // A card the engine has rules for is judged below as a game builds
+            // it, so that its problem says what a game would say (not proved,
+            // an Aura); so is one the flag or the name rules let through.
+            if (cards.IsImplemented(name) || cards.GetByName(name)!.HasRules || CardImplementation.RefusalOf(name) is null)
             {
                 implemented.Add(name);
                 continue;

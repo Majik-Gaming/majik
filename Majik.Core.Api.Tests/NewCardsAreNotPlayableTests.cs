@@ -42,7 +42,7 @@ public class NewCardsAreNotPlayableTests
         undefined.Where(n => !refused.Contains(n)).Should().BeEmpty();
         // By the new-card rule itself, not only as unproved (#4937).
         undefined.Where(n => CardImplementation.IsImplementedInFull(n, out _)).Should().BeEmpty();
-        undefined.Where(Repo.IsImplemented).Should().BeEmpty();
+        undefined.Where(Repo.HasRules).Should().BeEmpty();
     }
 
     /// <summary>A built card can carry a face's name, so each face of a new

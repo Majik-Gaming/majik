@@ -34,7 +34,7 @@ public sealed class ManaIsOneOfSixTypesGuardTests(ITestOutputHelper output)
         var repo = new EmbeddedCardRepository();
         var numbered = new SortedSet<string>(StringComparer.Ordinal);
         int cards = 0, abilities = 0;
-        foreach (var entity in repo.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var entity in repo.SearchWithRules())
         {
             ICard card;
             using var game = new TestGame();

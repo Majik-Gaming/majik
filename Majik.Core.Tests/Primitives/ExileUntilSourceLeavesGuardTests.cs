@@ -46,7 +46,7 @@ public sealed class ExileUntilSourceLeavesGuardTests
     public static IReadOnlyList<string> Class()
     {
         var repo = new EmbeddedCardRepository();
-        var implemented = repo.Search(null, implementedOnly: true, limit: 100_000);
+        var implemented = repo.SearchWithRules(limit: 100_000);
         var fromPool = implemented
             .Where(e => e.OracleText is { } text && UntilThisLeaves.IsMatch(SelfAsTilde(e.Name, text)))
             .Select(e => e.Name);
