@@ -23,10 +23,25 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who.SourceIn(writer) is not { } who) return null;
-            var to = To is ReturnTo.Battlefield battlefield
-                ? $"new ReturnTo.Battlefield({(battlefield.Tapped ? "Tapped: true" : "")})" : "new ReturnTo.Hand()";
+            var to = To switch
+            {
+                ReturnTo.Battlefield { Tapped: true } => "new ReturnTo.Battlefield(Tapped: true)",
+                ReturnTo.Battlefield => "new ReturnTo.Battlefield()",
+                ReturnTo.LibraryTop => "new ReturnTo.LibraryTop()",
+                _ => "new ReturnTo.Hand()",
+            };
             return $"new EffectDef.ReturnFromGraveyard({who}, {to})";
         }
+
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target && targets is [var target]
+                ? To switch
+                {
+                    ReturnTo.Hand => $"return {target.Description} to your hand",
+                    ReturnTo.LibraryTop => $"put {target.Description} on top of your library",
+                    _ => $"return {target.Description} to the battlefield",
+                }
+                : null;
 
         internal override ValueTask Resolve(EffectContext context) => Return(context, Who.Resolve(context), To);
     }
@@ -40,9 +55,13 @@ public abstract partial record EffectDef
         foreach (var pick in picks)
         {
             if (pick is not ICard { Zone: ZoneType.Graveyard, Owner: { } owner } card) continue;
-            (moves ??= new(picks.Count)).Add(to is ReturnTo.Battlefield battlefield
-                ? new ZoneMove(card, ZoneType.Battlefield, you, battlefield.Tapped)
-                : new ZoneMove(card, ZoneType.Hand, owner));
+            (moves ??= new(picks.Count)).Add(to switch
+            {
+                ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield, you, battlefield.Tapped),
+                // CR 401.7: 0 is the top.
+                ReturnTo.LibraryTop => new ZoneMove(card, ZoneType.Library, owner) { LibraryIndex = 0 },
+                _ => new ZoneMove(card, ZoneType.Hand, owner),
+            });
         }
 
         if (moves is null) return ValueTask.CompletedTask;

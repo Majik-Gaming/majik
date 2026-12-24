@@ -17,6 +17,7 @@ internal static class GraveyardTargetPhrase
     private const string Suffix = " creature card or Ugin planeswalker card from your graveyard";
     private const string UpToOnePermanentText = "up to one target permanent card from your graveyard";
     private static readonly TargetRules NoRules = new();
+    private static readonly TargetRules Another = new(NotItsSource: true);
     private static readonly Selector PermanentCards = Selector.CardsIn(ZoneType.Graveyard,
         ObjectFilter.OwnedByYou & PermanentTypes());
 
@@ -46,7 +47,7 @@ internal static class GraveyardTargetPhrase
         if (!phrase.EndsWith(FromYourGraveyard, StringComparison.Ordinal)) return null;
         var text = phrase[..^FromYourGraveyard.Length];
         var at = text.IndexOf(Target, StringComparison.Ordinal);
-        if (at < 0 || CountOf(text[..at]) is not var (min, max)) return null;
+        if (at < 0 || CountOf(text[..at]) is not var (min, max, other)) return null;
         text = text[(at + Target.Length)..];
         int? bound = null;
         var rider = text.IndexOf(ManaValue, StringComparison.Ordinal);
@@ -64,16 +65,19 @@ internal static class GraveyardTargetPhrase
         if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;
         if (ReadNoun(text == noun ? "" : text[..^(noun.Length + 1)]) is not { } filter) return null;
         var cards = bound is { } most ? filter & ObjectFilter.CardManaValueAtMost(most) : filter;
-        var spec = new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou & cards), min, max, NoRules);
+        var spec = new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou & cards), min, max,
+            other ? Another : NoRules);
         return PrintCards(spec) == phrase ? spec with { Description = phrase } : null;
     }
 
-    private static (int Min, int Max)? CountOf(string prefix)
+    // "another target" (CR 115.1): the one card the words leave out is the source.
+    private static (int Min, int Max, bool Other)? CountOf(string prefix)
     {
-        if (prefix == "") return (1, 1);
-        if (prefix == "any number of ") return (0, int.MaxValue);
+        if (prefix == "") return (1, 1, false);
+        if (prefix == "another ") return (1, 1, true);
+        if (prefix == "any number of ") return (0, int.MaxValue, false);
         return prefix.StartsWith("up to ", StringComparison.Ordinal) && prefix.EndsWith(' ')
-            && LineText.NumberOf(prefix["up to ".Length..^1]) is var n and > 0 ? (0, n) : null;
+            && LineText.NumberOf(prefix["up to ".Length..^1]) is var n and > 0 ? (0, n, false) : null;
     }
 
     private static readonly CardType[] NounTypes =
@@ -136,14 +140,15 @@ internal static class GraveyardTargetPhrase
 
     private static string? PrintCards(TargetSpec spec)
     {
-        if (spec.Rules != NoRules || spec.Filter is not ZoneSelector
+        if (spec.Rules != NoRules && spec.Rules != Another || spec.Filter is not ZoneSelector
             {
                 Zone: ZoneType.Graveyard,
                 Filter: ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var described },
             }) return null;
         var count = spec switch
         {
-            { Min: 1, Max: 1 } => "",
+            { Min: 1, Max: 1 } => spec.Rules == Another ? "another " : "",
+            _ when spec.Rules == Another => null,
             { Min: 0, Max: int.MaxValue } => "any number of ",
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
             _ => null,

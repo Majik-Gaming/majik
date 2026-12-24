@@ -44,7 +44,7 @@ public sealed class GraveyardReturnSpellFamily : SpellLineFamily
         grammar.Read<EffectDef>(NodeKind.Effect, words);
 
     private protected override bool Accepts(SpellDef spell) =>
-        spell is { Targets.Count: 1, Effect: EffectDef.ReturnFromGraveyard };
+        spell is { Targets.Count: 1, Effect: EffectDef.ReturnFromGraveyard { To: not ReturnTo.LibraryTop } };
 
     private protected override string PartitionOfFrame(SpellDef spell) =>
         ((EffectDef.ReturnFromGraveyard)spell.Effect).To is ReturnTo.Hand ? ToHand : ToBattlefield;

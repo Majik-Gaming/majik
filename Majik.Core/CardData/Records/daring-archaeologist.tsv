@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daring Archaeologist	hash	28409f7c48bf124d	
+Daring Archaeologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Artificer 3/3
+Daring Archaeologist	1	family:triggered(watched-event;When ~ enters^ you may return target artifact card from your graveyard to your hand.)	When this creature enters, you may return target artifact card from your graveyard to your hand.
+Daring Archaeologist	2	family:triggered(watched-event;Whenever you cast a historic spell^ put a +1/+1 counter on ~.)	Whenever you cast a historic spell, put a +1/+1 counter on this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quarry Beetle	hash	2614d43088130fe8	
+Quarry Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Insect 4/5
+Quarry Beetle	1	family:triggered(watched-event;When ~ enters^ you may return target land card from your graveyard to the battlefield.)	When this creature enters, you may return target land card from your graveyard to the battlefield.

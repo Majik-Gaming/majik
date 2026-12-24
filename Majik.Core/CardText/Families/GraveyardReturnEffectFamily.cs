@@ -14,6 +14,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     private const string ToHand = " to your hand";
     private const string ToBattlefield = " to the battlefield";
     private const string Tapped = " to the battlefield tapped";
+    private const string Put = "put ";
+    private const string OnTop = " on top of your library";
 
     public string Id => "effect.return-from-graveyard";
 
@@ -32,14 +34,17 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     public EffectDef.ReturnFromGraveyard? Read(Phrase phrase, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
-        if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
-        var (suffix, to) = text.EndsWith(Tapped, StringComparison.Ordinal) ? (Tapped, (ReturnTo)new ReturnTo.Battlefield(Tapped: true))
+        var verb = text.StartsWith(Put, StringComparison.Ordinal) ? Put : Verb;
+        if (!text.StartsWith(verb, StringComparison.Ordinal)) return null;
+        var (suffix, to) = verb == Put
+            ? text.EndsWith(OnTop, StringComparison.Ordinal) ? (OnTop, (ReturnTo)new ReturnTo.LibraryTop()) : ("", null!)
+            : text.EndsWith(Tapped, StringComparison.Ordinal) ? (Tapped, new ReturnTo.Battlefield(Tapped: true))
             : text.EndsWith(ToBattlefield, StringComparison.Ordinal) ? (ToBattlefield, new ReturnTo.Battlefield())
             : text.EndsWith(ToHand, StringComparison.Ordinal) ? (ToHand, new ReturnTo.Hand())
             : ("", null!);
         // The words between are read with their own case: a creature type is capitalised.
-        if (to is null || phrase.Text.Length <= Verb.Length + suffix.Length
-            || GraveyardTargetPhrase.Read(phrase.Text[Verb.Length..^suffix.Length]) is not { } spec
+        if (to is null || phrase.Text.Length <= verb.Length + suffix.Length
+            || GraveyardTargetPhrase.Read(phrase.Text[verb.Length..^suffix.Length]) is not { } spec
             || to is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec)) return null;
         return new EffectDef.ReturnFromGraveyard(
             new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1), to);
@@ -52,9 +57,10 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
             || GraveyardTargetPhrase.Print(spec) is not { } words
             || node.To is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec))
             throw new InvalidOperationException($"\"Return\" names chosen graveyard targets, not {node}.");
-        return Verb + words + node.To switch
+        return (node.To is ReturnTo.LibraryTop ? Put : Verb) + words + node.To switch
         {
             ReturnTo.Hand => ToHand,
+            ReturnTo.LibraryTop => OnTop,
             ReturnTo.Battlefield { Tapped: true } => Tapped,
             _ => ToBattlefield,
         };

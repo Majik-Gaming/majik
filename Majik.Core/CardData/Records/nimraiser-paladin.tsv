@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nimraiser Paladin	hash	3b075d80b9db9de3	
+Nimraiser Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Phyrexian Knight 4/4
+Nimraiser Paladin	1	family:toxic(2)	Toxic 2
+Nimraiser Paladin	2	family:triggered(watched-event;When ~ enters^ return target creature card with mana value 3 or less from your graveyard to your hand.)	When this creature enters, return target creature card with mana value 3 or less from your graveyard to your hand.

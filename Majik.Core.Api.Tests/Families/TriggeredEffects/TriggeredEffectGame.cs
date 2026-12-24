@@ -24,6 +24,10 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// they target in <c>Subject</c> ("~" when they target nothing); null when they are another effect's.</summary>
     internal abstract TriggeredWords? Read(string trigger, string effect);
 
+    /// <summary>Puts out what the words act on beside the board and queues the choices, before the source's event.
+    /// <paramref name="source"/> is the source once it is there.</summary>
+    internal virtual void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) { }
+
     /// <summary>Asserts what these firings changed: every seat of <paramref name="now"/> against <paramref name="was"/>,
     /// and the <paramref name="named"/> permanents. The games assert that every other permanent is as it was.</summary>
     internal abstract void Check(TestGame game, Player you, IReadOnlyCollection<Permanent> named, Snapshot was,
@@ -43,4 +47,7 @@ internal sealed partial record TriggeredWords
 {
     /// <summary>The effect of a slice's own file, which checks what these words did.</summary>
     public TriggeredEffectGame? Own { get; init; }
+
+    /// <summary>The effect's words, where <see cref="Own"/> reads them again as it arranges.</summary>
+    public string? OwnWords { get; init; }
 }

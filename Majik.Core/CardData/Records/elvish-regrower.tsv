@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Regrower	hash	4913a39379b76d97	
+Elvish Regrower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elf Druid 4/3
+Elvish Regrower	1	family:triggered(watched-event;When ~ enters^ return target permanent card from your graveyard to your hand.)	When this creature enters, return target permanent card from your graveyard to your hand.

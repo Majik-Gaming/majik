@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cartographer	hash	45bc08e13a734b8e	
+Cartographer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human 2/2
+Cartographer	1	family:triggered(watched-event;When ~ enters^ you may return target land card from your graveyard to your hand.)	When this creature enters, you may return target land card from your graveyard to your hand.

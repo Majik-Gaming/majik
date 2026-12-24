@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teshar, Ancestor's Apostle	hash	cb786b5dd0c40191	
+Teshar, Ancestor's Apostle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Bird Cleric 2/2
+Teshar, Ancestor's Apostle	1	family:combat-keyword(flying)	Flying
+Teshar, Ancestor's Apostle	2	family:triggered(watched-event;Whenever you cast a historic spell^ return target creature card with mana value 3 or less from your graveyard to the battlefield.)	Whenever you cast a historic spell, return target creature card with mana value 3 or less from your graveyard to the battlefield.

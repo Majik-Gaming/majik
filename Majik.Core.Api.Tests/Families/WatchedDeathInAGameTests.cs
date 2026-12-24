@@ -171,9 +171,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         // CR 301.5, 303.4m: an attachment names its host by either word.
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
-            // "power 2 or less" is one the source meets, so that "another" has it to leave out.
+            // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : CardDefinition.Creature("Fixture Source", "",
-                Regex.Match(words.Trigger, @"with power (\d+) or less") is { Success: true } most
+                Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
         var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
             .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)

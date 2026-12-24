@@ -112,8 +112,6 @@ Cabal Therapist	TriggerManager	Factory:owner/name/args	-	-
 Cackling Prowler	ReplacementBus	Factory:owner/name/args	-	-
 Cackling Prowler	TriggerManager	Factory:owner/name/args	-	-
 Cackling Prowler	TurnState	Factory:owner/name/args	-	-
-Cadaver Imp	TriggerManager	Factory:owner/name/args	-	-
-Cadaver Imp	ZoneService	Factory:owner/name/args	-	-
 Call to the Netherworld	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	-
 Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
@@ -218,8 +216,6 @@ Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
 Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
-Eternal Witness	TriggerManager	Factory:owner/name/args	-	-
-Eternal Witness	ZoneService	Factory:owner/name/args	-	-
 Evolution Sage	TriggerManager	Factory:owner/name/args	-	-
 Experiment One	ReplacementBus	Factory:owner/name/args	-	-
 Experiment One	TriggerManager	Factory:owner/name/args	-	-
@@ -308,8 +304,6 @@ Golgari Grave-Troll	TriggerManager	Factory:owner/name/args	-	replacement:LambdaR
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grapeshot	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
-Gravedigger	TriggerManager	Factory:owner/name/args	-	-
-Gravedigger	ZoneService	Factory:owner/name/args	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
 Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
 Grist, the Hunger Tide	ZoneService	Factory:owner/name/args	Yawg	-
@@ -334,8 +328,6 @@ Hellspark Elemental	ZoneService	Factory:effects	-	-
 Hero of Bladehold	TriggerManager	Factory:owner/name/args	-	-
 Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
-Honest Rutstein	TriggerManager	Factory:owner/name/args	-	-
-Honest Rutstein	ZoneService	Factory:owner/name/args	-	-
 Horizon Spellbomb	TriggerManager	Factory:effects	-	-
 Horror of the Broken Lands	ContinuousEffectsService	Factory:owner/name/args	-	-
 Horror of the Broken Lands	TriggerManager	Factory:owner/name/args	-	-

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dutiful Attendant	hash	b3e2fe3fb92c9c45	
+Dutiful Attendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warrior 1/2
+Dutiful Attendant	1	family:triggered(watched-event;When ~ dies^ return another target creature card from your graveyard to your hand.)	When this creature dies, return another target creature card from your graveyard to your hand.

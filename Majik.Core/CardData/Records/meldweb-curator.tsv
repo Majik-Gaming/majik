@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meldweb Curator	hash	e8b8de29387828a7	
+Meldweb Curator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Phyrexian Wizard 3/4
+Meldweb Curator	1	family:triggered(watched-event;When ~ enters^ put up to one target instant or sorcery card from your graveyard on top of your library.)	When this creature enters, put up to one target instant or sorcery card from your graveyard on top of your library.
