@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -23,6 +24,8 @@ namespace Majik.Core.Api.Tests;
 /// shadow below, at and above each number and with its abilities lost before and after; a printed ship stationed twice
 /// and attacking; a copy; a commander that is a Spacecraft; and its controller leaving with the ability on the stack.
 /// </summary>
+[Trait("Category", "Guard")]
+[OwnCardRows("layers, a copy, a commander and a player leaving")]
 public sealed class StationCardsWholeInAGameTests
 {
     private static IEnumerable<string> Cards() => 

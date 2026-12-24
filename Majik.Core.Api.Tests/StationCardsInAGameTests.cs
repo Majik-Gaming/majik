@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests;
 /// two and four seats: the ability its entry makes, what it has under each symbol at one counter below the number and at
 /// it, the creature it becomes, and the station that gets it there.
 /// </summary>
+[OwnCardRows("every line of a station card at two and four seats: the payer one short, then at its number")]
 public sealed class StationCardsInAGameTests
 {
     /// <summary>One card: the number its creature symbol prints, its box, the keywords it has from there, and what its

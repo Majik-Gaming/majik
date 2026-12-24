@@ -1,0 +1,6 @@
+Majik.Core/CardText/StationSections.cs	Majik.Core.Tests	class	StationSectionsTests	-	Which paragraph is under which station symbol
+Majik.Core/CardText/StationSections.cs	Majik.Core.Api.Tests	class	StationCardsInAGameTests	-	Printed station cards, every line
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Api.Tests	class	StationCardsInAGameTests	-	Printed station cards, every line
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Api.Tests	class	StationSymbolLinesInAGameTests	-	The family on every claimed card
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Api.Tests	class	StationCardsWholeInAGameTests	-	Layers, copy, commander, leaving
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Bot.Tests	class	BotsStationTests	-	Seeded bot games with the printed cards

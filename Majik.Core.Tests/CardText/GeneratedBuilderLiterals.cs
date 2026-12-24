@@ -85,7 +85,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private static readonly FrozenSet<string> FluentMethods = typeof(CardDefinitionBuilder)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CardDefinitionBuilder)).Select(method => method.Name)
-        .Append(nameof(CrewDefinitions.WithCrew)).ToFrozenSet(StringComparer.Ordinal);
+        .Append(nameof(CrewDefinitions.WithCrew))
+        .Append(nameof(StationDefinitions.WithStation)).Append(nameof(StationSymbolDefinitions.WithStationSymbol)).ToFrozenSet(StringComparer.Ordinal);
     private static readonly FrozenSet<string> CostMethods = typeof(CostListBuilder)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CostListBuilder)).Select(method => method.Name).ToFrozenSet(StringComparer.Ordinal);
@@ -257,8 +258,18 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             if (!FluentMethods.Contains(member.Name.Identifier.ValueText)) return false;
             expression = member.Expression;
         }
-        return false;
+        return IsSymbolBuilder(expression);
     }
+
+    // CR 721.2 — the lambda of WithStationSymbol writes what the permanent has under that symbol on a card builder.
+    private static bool IsSymbolBuilder(ExpressionSyntax expression) =>
+        expression is IdentifierNameSyntax identifier
+        && expression.FirstAncestorOrSelf<LambdaExpressionSyntax>() is SimpleLambdaExpressionSyntax lambda
+        && lambda.Parameter.Identifier.ValueText == identifier.Identifier.ValueText
+        && lambda.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
+            { Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax
+                { Identifier.ValueText: nameof(StationSymbolDefinitions.WithStationSymbol) } } method } } }
+        && IsCardBuilder(method.Expression);
 
     private static bool IsLambdaBuilder(ExpressionSyntax expression, Rule role)
     {
