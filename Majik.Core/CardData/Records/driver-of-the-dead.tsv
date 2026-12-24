@@ -1,0 +1,4 @@
+card	line	proved by	text
+Driver of the Dead	hash	3b7a360430216604	
+Driver of the Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Vampire 3/2
+Driver of the Dead	1	family:triggered(watched-event;When ~ dies^ return target creature card with mana value 2 or less from your graveyard to the battlefield.)	When this creature dies, return target creature card with mana value 2 or less from your graveyard to the battlefield.

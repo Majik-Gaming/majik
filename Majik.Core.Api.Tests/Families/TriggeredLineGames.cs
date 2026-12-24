@@ -736,6 +736,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         var board = Board.Of(game, you, foe);
+        words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
         {
             await PlayEntry(game, you, foe, words, entry, enter, source, board, sourceLeaves);

@@ -214,7 +214,8 @@ public sealed class TriggeredMayInventoryTests
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
                     ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food] : [.. Lands, "Grizzly Bears", "Mind Stone"],
-                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: library);
+                Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
+                Library: library);
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
         var bob = new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
             Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]);

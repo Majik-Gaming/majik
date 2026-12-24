@@ -64,11 +64,13 @@ public sealed class EveryVehicleInThePoolTests
         var wrong = new List<string>();
         var withoutCrew = new List<string>();
 
-        // A row a data refresh added with no definition is refused: no game uses it.
+        // A row a data refresh added with no definition is refused: no game uses it. A Vehicle that changes the others'
+        // power and toughness (Salvation Engine) has a table of its own.
         foreach (var batch in Vehicles
             .Where(v => !v.Name.Contains(" // ", StringComparison.Ordinal))
             .Where(v => v.JoinedPool is null || CardImplementation.IsImplementedInFull(v.Name, out _))
-            .Chunk(6))
+            .GroupBy(v => v.OracleText?.Contains("creatures you control get ", StringComparison.Ordinal) == true)
+            .SelectMany(group => group.Chunk(group.Key ? 1 : 6)))
         {
             var t = LiveTable.Create(
                 new Seat(Battlefield: [.. batch.Select(v => v.Name), .. Look.Of("Colossal Dreadmaw", 18)]),

@@ -61,9 +61,9 @@ public sealed class TapCostClassGuardTests
         {
             var label = $"{keyword} {number}";
 
-            // Unpayable: one power short.
+            // Unpayable: one power short. No artifact creatures: Salvation Engine gives those +2/+2.
             var shortTable = LiveTable.Create(
-                new Seat(Battlefield: [name, .. Enumerable.Repeat("Memnite", number - 1)]), new Seat());
+                new Seat(Battlefield: [name, .. Enumerable.Repeat("Eager Cadet", number - 1)]), new Seat());
             var shortCard = (Permanent)shortTable.In(shortTable.Alice, ZoneType.Battlefield, name);
             var shortAbility = shortCard.Abilities.OfType<ActivatedAbility>().FirstOrDefault(a => a.Label == label);
             if (shortAbility is null) { failures.Add($"{name}: no {label} ability"); continue; }

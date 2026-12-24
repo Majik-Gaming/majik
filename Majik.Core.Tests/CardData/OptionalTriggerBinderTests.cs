@@ -104,14 +104,14 @@ public sealed class OptionalTriggerBinderTests
             .Should().Be("Mortician Beetle: put a +1/+1 counter on this creature?");
     }
 
-    // A prompt the factory declared is kept (Sun Titan asks its own question).
+    // A prompt the factory declared is kept (Emeria asks its own question).
     [Fact]
     public void AFactorysOwnPrompt_IsKept()
     {
-        var (card, _) = Build("Sun Titan");
+        var (card, _) = Build("Emeria, the Sky Ruin");
         card.Abilities.OfType<TriggeredAbility>()
             .Select(t => t.OptionalPrompt?.Question)
-            .Should().OnlyContain(q => q != null && !q.StartsWith("Sun Titan: "));
+            .Should().NotBeEmpty().And.OnlyContain(q => q != null && !q.StartsWith("Emeria, the Sky Ruin: "));
     }
 
     // A card with two trigger lines is wired by hand: Solemn Simulacrum asks

@@ -493,7 +493,8 @@ public sealed class TextTriggersInAForkTests
         live.Enter(live.Alice, Mire);
         var firing = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
         firing.OptionalPrompt.Should().NotBeNull("the line says \"you may\"");
-        firing.Program.Should().BeOfType<TriggerProgram.TextProgram>().Which.Prompt.Should().Be(firing.OptionalPrompt);
+        // The grammar reads this line: its firing is a frame's, and its question is carried the same way.
+        firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Optional.Should().Be(firing.OptionalPrompt);
         await StackAsync(live);
         var before = Fingerprint(live.Game);
 

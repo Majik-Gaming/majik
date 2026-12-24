@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treasure Hunter	hash	1900dc05829eb80b	
+Treasure Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human 2/2
+Treasure Hunter	1	family:triggered(watched-event;When ~ enters^ you may return target artifact card from your graveyard to your hand.)	When this creature enters, you may return target artifact card from your graveyard to your hand.

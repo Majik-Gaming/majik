@@ -26,8 +26,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// chosen are tapped as the cost, before the ability resolves, and the Vehicle
 /// is not yet a creature then; it resolves into an artifact creature that keeps
 /// its types and has its printed power and toughness (CR 301.7a), and it is no
-/// longer a creature on the next turn (CR 514.2). The crewmates are Memnites
-/// (power 1), so the total power is the number of creatures tapped. The choice
+/// longer a creature on the next turn (CR 514.2). The crewmates are vanilla
+/// 1/1 creatures, so the total power is the number of creatures tapped. The choice
 /// of crew, the refusals of an illegal choice and the other rules of the cost
 /// are <see cref="CrewAdversarialInAGameTests"/>; a creature that just arrived
 /// and a tapped creature are <c>CrewInAGameTests</c>.
@@ -53,7 +53,8 @@ public sealed class CrewLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    private const string Crewmate = "Memnite";
+    // No artifact: a Vehicle that raises "other artifact creatures you control" (Salvation Engine) would raise its crew.
+    private const string Crewmate = "Eager Cadet";
 
     [Theory]
     [MemberData(nameof(Cards))]
