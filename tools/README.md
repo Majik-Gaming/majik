@@ -86,8 +86,8 @@ tools/card-guards.sh <base>   # or against another base
   In WSL it refuses: the test limit is the machine's and the wrapper does not run there, so use Git Bash.
   The filter goes in a run settings file (`TestCaseFilter`), so it has no length limit: on a command line, Git Bash
   started by a Windows program cuts an argument with a space, `(` or `*` at 8,186 characters.
-- **It checks that the classes ran.** It lists the tests of each built assembly and fails when a selected class or
-  namespace that holds a test has no result in the run's report. That list is one more short slot run a project.
+- **It checks that the classes ran.** It lists the tests of each built assembly and fails when a class of the
+  selection that holds a test has no result in the run's report. That list is one more short slot run a project.
   `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep`,
   `ExceptionInventory` and `FamilyLines.Cards()` then look at those cards alone. A family none of them uses plays its first card.
 - **It refuses an out-of-date build**, since `--no-build` would pass on the old assemblies. `Directory.Build.targets`

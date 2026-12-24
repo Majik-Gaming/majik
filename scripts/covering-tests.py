@@ -1070,31 +1070,26 @@ def built_assembly(root, project):
     return newest.read_text(encoding="utf-8-sig").splitlines()[0].strip()
 
 
-def tests_run(results):
-    """The fully qualified names of the tests that have a result in the trx files of a folder."""
-    names = []
+def classes_run(results):
+    """The classes of the tests that have a result (a skip is one) in the trx files of a folder."""
+    names = set()
     for path in pathlib.Path(results).glob("**/*.trx"):
         for element in xml.etree.ElementTree.parse(path).getroot().iter():
             if element.tag.rsplit("}", 1)[-1] == "TestMethod":
-                names.append(f"{element.get('className', '')}.{element.get('name', '')}")
+                names.add(element.get("className", ""))
     return names
 
 
 def unrun(project, targets, listed, ran):
-    """The selected targets that hold a test (`listed`: every test of the assembly) of which `ran`
-    has none. A target of helpers only holds none, and neither does a reader lane left out."""
+    """The classes of the selected targets that hold a test (`listed`: every test of the assembly) and
+    are not in `ran`, without the project's name. Each class of a namespace target counts on its own. A
+    target of helpers only holds no test, and neither does a reader lane left out."""
     left_out = [f"{project}.{name}" for name in NOT_PER_CARD.get(project, ())]
-    listed = [n for n in listed if not any(part in n for part in left_out)]
-    missing = []
-    for _, target in collapse(targets):
-        marks = (f"{project}.{target}.", f"{project}.{target}+")  # its own tests and a nested class's
-
-        def holds(names):
-            return any(mark in name for name in names for mark in marks)
-
-        if holds(listed) and not holds(ran):
-            missing.append(target)
-    return missing
+    # A target's own tests and a nested class's.
+    marks = [f"{project}.{target}{end}" for _, target in collapse(targets) for end in (".", "+")]
+    selected = {name.rsplit(".", 1)[0] for name in listed
+                if any(mark in name for mark in marks) and not any(part in name for part in left_out)}
+    return sorted(name.removeprefix(f"{project}.") for name in selected - set(ran))
 
 
 def card_project_run(root, project, targets, folder, env, runner):
@@ -1108,7 +1103,7 @@ def card_project_run(root, project, targets, folder, env, runner):
         return [f"{project}: could not list the tests of the assembly (exit {status})"]
     status = runner(root, card_command(project, targets, folder / f"{project}.runsettings", results), env)
     failed = [f"{project} (exit {status})"] if status != 0 else []
-    ran = tests_run(results)
+    ran = classes_run(results)
     if not ran:
         failed.append(f"{project}: no test ran: vstest rejected the filter (see 'Incorrect format for TestCaseFilter' "
                       "above), it matched nothing, or the run stopped before its first test")

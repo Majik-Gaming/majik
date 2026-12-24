@@ -96,13 +96,13 @@ On Windows, either wrapper runs a `.sh` command with Git Bash and returns the sc
 
 ### Whole runs of the large suites
 
-A filter too long for a command line goes in a run settings file (`<RunConfiguration><TestCaseFilter>`, passed with `--settings`), which counts as a filter here; Git Bash started by a Windows program cuts a `--filter` with a space, `(` or `*` in it at 8,186 characters. A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `Majik.Core.Api.Tests` is refused with exit **2** before it joins the slot queue: an accidental full run holds a shared slot for a long time. This covers a project, its directory or assembly, a solution or solution filter that lists one, and the current directory when no input is named. CI is the full run, so a local one is for diagnosis. A deliberate one gives its reason before `--`, and the wrapper prints it on stderr:
+A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `Majik.Core.Api.Tests` is refused with exit **2** before it joins the slot queue: an accidental full run holds a shared slot for a long time. This covers a project, its directory or assembly, a solution or solution filter that lists one, and the current directory when no input is named. CI is the full run, so a local one is for diagnosis. A deliberate one gives its reason before `--`, and the wrapper prints it on stderr:
 
 ```bash
 tools/test-slot.sh --full "guards-api leg fails only as a whole suite" -- dotnet test Majik.Core.Api.Tests --no-build
 ```
 
-In PowerShell, `tools/test-slot.ps1` takes `--full "<reason>"` or `-Full:"<reason>"`. An empty reason is refused. Filtered runs, `--list-tests`, `--guards` and its shards, and the other test projects need nothing. The filter must be `dotnet test`'s own `--filter`: one in a run settings file or after `--` is not read. `dotnet vstest` and a `dotnet test` handed to a shell are not checked. A checkout whose wrapper has no `--full` fails on the option; merge `main` into it.
+In PowerShell, `tools/test-slot.ps1` takes `--full "<reason>"` or `-Full:"<reason>"`. An empty reason is refused. Filtered runs, `--list-tests`, `--guards` and its shards, and the other test projects need nothing. The filter is `dotnet test`'s own `--filter`, or the `<RunConfiguration><TestCaseFilter>` of a run settings file passed with `--settings` (for one too long for a command line: Git Bash started by a Windows program cuts a `--filter` with a space, `(` or `*` in it at 8,186 characters); one after `--` is not read. `dotnet vstest` and a `dotnet test` handed to a shell are not checked. A checkout whose wrapper has no `--full` fails on the option; merge `main` into it.
 
 ### Light runs
 

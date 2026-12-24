@@ -956,13 +956,15 @@ def card_selection_cases():
               f"card run: no part of the command grows with the classes ({max(len(a) for a in command)})")
 
     targets = {("class", "A.RanTests"), ("class", "A.CutTests"), ("class", "A.Helper"), ("class", "A.NestedOnly"),
-               ("namespace", "Families")}
+               ("namespace", "Families"), ("namespace", "Ns")}
     api = "Majik.Core.Api.Tests"
     listed = [f"{api}.A.RanTests.One", f"{api}.A.CutTests.One", f"{api}.A.NestedOnly+Inner.One",
-              f"{api}.Families.FamilyMutationLane.One", f"{api}.A.RanTestsToo.One"]
-    ran = [f"{api}.A.RanTests.One(x: 1)", f"{api}.A.RanTestsToo.One"]
-    check(ct.unrun(api, targets, listed, ran) == ["A.CutTests", "A.NestedOnly"],
-          f"card run: a class with tests and no result did not run; a helper and a left-out reader did not have to "
+              f"{api}.Families.FamilyMutationLane.One", f"{api}.A.RanTestsToo.One",
+              f"{api}.Ns.FirstTests.One", f"{api}.Ns.SecondTests.One"]
+    ran = [f"{api}.A.RanTests", f"{api}.A.RanTestsToo", f"{api}.Ns.FirstTests"]
+    check(ct.unrun(api, targets, listed, ran) == ["A.CutTests", "A.NestedOnly+Inner", "Ns.SecondTests"],
+          f"card run: each class with tests and no result did not run, one of a namespace too; a helper and a "
+              f"left-out reader did not have to "
           f"({ct.unrun(api, targets, listed, ran)})")
 
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
@@ -1221,6 +1223,7 @@ def card_run_cases():
             if build:
                 fake_build(root)
             calls, out, err = [], io.StringIO(), io.StringIO()
+            listed_names = {}
 
             def runner(_, command, environment):
                 listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
@@ -1232,6 +1235,7 @@ def card_run_cases():
                                                  f"{project}.Families.OneFamilyTests.One"]
                     if project == "Majik.Core.Api.Tests":
                         names = [n for n in names if ".Families." in n]
+                    listed_names[project] = names
                     target = next(a for a in command if a.startswith("--ListTestsTargetPath:")).split(":", 1)[1]
                     pathlib.Path(target).write_text("".join(f"{n}\n" for n in names), encoding="utf-8")
                     return 0
@@ -1240,7 +1244,8 @@ def card_run_cases():
                 calls.append((command, cards, text))
                 if report and command[2] == "Majik.Core.Api.Tests":
                     pathlib.Path(f"{listing}.seen").write_text(f"listed {len(cards)}\nnot playable: Ada\n", encoding="utf-8")
-                classes = [] if none else [c.rstrip(".") for c in re.findall(r"FullyQualifiedName~([\w.]+)", text)]
+                clauses = [] if none else re.findall(r"FullyQualifiedName~([\w.]+)", text)
+                classes = sorted({n.rsplit(".", 1)[0] for n in listed_names[command[2]] if any(c in n for c in clauses)})
                 units = "".join(f'<UnitTest><TestMethod className="{c}" name="One" /></UnitTest>'
                                 for c in classes if not c.endswith(tuple(cut) or ("\0",)))
                 folder = pathlib.Path(command[command.index("--results-directory") + 1])
