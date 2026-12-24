@@ -126,7 +126,9 @@ internal static class TargetedRemovalSpellGame
             }
         }
 
-        var parts = text.Split(" or ");
+        // "nonartifact, nonblack creature" is one noun with two adjectives; "artifact, enchantment, or land" is three nouns.
+        text = Regex.Replace(text, @"\b(non\w+), (?=non)", "$1 ");
+        var parts = Regex.Split(text, ", or |, | or ");
         var noun = "";
         var any = false;
         for (var i = parts.Length - 1; i >= 0; i--)

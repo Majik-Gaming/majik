@@ -1,4 +1,5 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
+Acid Web Spider	unmeasured
 Aegis Angel	no-effect
 Ampryn Tactician	no-effect
 Angel of the Dawn	no-effect
@@ -8,6 +9,7 @@ Arashin Foremost	unmeasured
 Arborea Pegasus	no-effect
 Architects of Will	no-effect
 Asmoranomardicadaistinaculdacar	unmeasured
+Bala Ged Scorpion	unmeasured
 Banishing Light	duration
 Battleflight Eagle	no-effect
 Beza, the Bounding Spring	no-effect
@@ -42,6 +44,7 @@ Daybreak Combatants	no-effect
 Deadshot Minotaur	unmeasured
 Deep-Cavern Bat	duration
 Depthshaker Titan	no-effect
+Devout Lightcaster	unmeasured
 Dinotomaton	no-effect
 Dominator Drone	unmeasured
 Dragonhawk, Fate's Tempest	lost
@@ -77,6 +80,7 @@ Grave Scrabbler	unmeasured
 Gray Merchant of Asphodel	lost
 Guardian of Pilgrims	no-effect
 Haazda Officer	no-effect
+Halo Hunter	unmeasured
 Harbinger of the Tides	no-effect
 Heliod's Pilgrim	no-effect
 Hellkite Courser	no-effect
@@ -97,6 +101,7 @@ Knight of the White Orchid	no-effect
 Knight-Errant of Eos	no-effect
 Kor Outfitter	no-effect
 Krang, Master Mind	unmeasured
+Kraul Whipcracker	unmeasured
 Kutzil's Flanker	no-effect
 Kyodai, Soul of Kamigawa	no-effect
 Leonin Armorguard	no-effect
@@ -131,15 +136,18 @@ Rank and File	no-effect
 Restoration Angel	no-effect
 Rubblebelt Boar	no-effect
 Rumbling Sentry	no-effect
+Rustspore Ram	unmeasured
 Saru, Unthreatened	no-effect
 Scourge of the Undercity	no-effect
 Sea Gate Stormcaller	no-effect
 Seal Away	unmeasured
 Sentinel Totem	no-effect
+Setessan Starbreaker	unmeasured
 Shaman of the Pack	lost
 Sheltered by Ghosts	duration
 Simulacrum Synthesizer	no-effect
 Skyline Despot	no-effect
+Slayer of the Wicked	unmeasured
 Snapcaster Mage	no-effect
 Solitary Sanctuary	differs
 Sower of Temptation	no-effect
@@ -149,6 +157,7 @@ Spider-Man, Hometown Hero	no-effect
 Spiderwig Boggart	no-effect
 Starling, Aerial Ally	no-effect
 Static Prison	duration
+Stingerfling Spider	unmeasured
 Stoneforge Mystic	no-effect
 Stormwing Entity	no-effect
 Subterranean Scout	no-effect
