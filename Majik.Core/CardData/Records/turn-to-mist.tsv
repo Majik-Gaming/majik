@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turn to Mist	hash	d349e19e09a00552	
+Turn to Mist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/U} Instant
+Turn to Mist	1	family:spell-instruction(exile-return;exile target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step)	Exile target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.

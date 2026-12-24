@@ -86,14 +86,14 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return spec.Rules.NotItsSource ? $"{count} other " : $"{count} ";
     }
 
-    // The counted readings are creature nouns; other plural noun forms have their own readings.
-    private static readonly Regex CreatureNoun = new(@"\bcreature\b", RegexOptions.CultureInvariant);
-    private static readonly Regex CreaturePlural = new(@"\bcreatures\b", RegexOptions.CultureInvariant);
+    // The counted readings are creature and permanent nouns; other plural noun forms have their own readings.
+    private static readonly Regex CountedNoun = new(@"\b(creature|permanent)\b", RegexOptions.CultureInvariant);
+    private static readonly Regex CountedPlural = new(@"\b(creature|permanent)s\b", RegexOptions.CultureInvariant);
 
     private static string? ReadPlural(string body) =>
-        CreaturePlural.IsMatch(body) ? CreaturePlural.Replace(body, "creature", 1) : null;
+        CountedPlural.IsMatch(body) ? CountedPlural.Replace(body, "$1", 1) : null;
 
-    private static string WritePlural(string body) => CreatureNoun.Replace(body, "creatures", 1);
+    private static string WritePlural(string body) => CountedNoun.Replace(body, "$1s", 1);
 
     public string Render(TargetSpec node, IRenderer renderer) => Print(node);
 

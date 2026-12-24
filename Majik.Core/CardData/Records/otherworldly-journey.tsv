@@ -1,4 +1,4 @@
 card	line	proved by	text
 Otherworldly Journey	hash	aefcb2bf9d0d27c7	
-Otherworldly Journey	0	-	{1}{W} Instant — Arcane
-Otherworldly Journey	1	-	Exile target creature. At the beginning of the next end step, return that card to the battlefield under its owner's control with a +1/+1 counter on it.
+Otherworldly Journey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant — Arcane
+Otherworldly Journey	1	family:spell-instruction(exile-return;exile target creature. At the beginning of the next end step%2C return that card to the battlefield under its owner's control with a +1/+1 counter on it)	Exile target creature. At the beginning of the next end step, return that card to the battlefield under its owner's control with a +1/+1 counter on it.

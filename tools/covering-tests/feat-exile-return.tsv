@@ -1,0 +1,7 @@
+Majik.Core/Primitives/ExileAndReturn.cs	Majik.Core.Api.Tests	class	ExileReturnInAGameTests	10	Project item 348708826: exile and return in real games
+Majik.Core/Definitions/Effects/ExileThenReturn.cs	Majik.Core.Api.Tests	class	ExileReturnInAGameTests	10	Project item 348708826: exile and return in real games
+Majik.Core/CardText/Families/ExileReturnPhrase.cs	Majik.Core.Api.Tests	class	ExileReturnInAGameTests	10	Project item 348708826: the reader of the cards these games play
+Majik.Bot/Search/EmptySpellRule.cs	Majik.Bot.Tests	class	Heuristic.ExileAndReturnIsJudgedTests	5	Project item 348708826: when the bot casts an exile and return
+Majik.Bot/Heuristic/TargetPolicy.cs	Majik.Bot.Tests	class	Heuristic.ExileAndReturnIsJudgedTests	5	Project item 348708826: which creature the bot exiles and returns
+Majik.Core/Primitives/ExileAndReturn.cs	Majik.Core.Api.Tests	class	ExileReturnCardsInAGameTests	10	Project item 348708826: each whole card at two and four seats
+Majik.Core/Services/ZoneService.cs	Majik.Core.Api.Tests	class	ExileReturnInAGameTests	10	CR 304.4, 712.14b: no move puts an instant or sorcery card onto the battlefield

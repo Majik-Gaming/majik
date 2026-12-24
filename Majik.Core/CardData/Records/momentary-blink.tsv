@@ -1,0 +1,5 @@
+card	line	proved by	text
+Momentary Blink	hash	fbb8b15e409e1984	
+Momentary Blink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Momentary Blink	1	family:spell-instruction(exile-return;exile target creature you control%2C then return it to the battlefield under its owner's control)	Exile target creature you control, then return it to the battlefield under its owner's control.
+Momentary Blink	2	family:flashback-keyword({3}{U})	Flashback {3}{U}

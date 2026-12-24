@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planar Incision	hash	3645b8f874ea5808	
+Planar Incision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Planar Incision	1	family:spell-instruction(exile-return;exile target artifact or creature%2C then return it to the battlefield under its owner's control with a +1/+1 counter on it)	Exile target artifact or creature, then return it to the battlefield under its owner's control with a +1/+1 counter on it.

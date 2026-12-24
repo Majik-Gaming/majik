@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flicker of Fate	hash	fe8a0ae7b31b13a0	
+Flicker of Fate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Flicker of Fate	1	family:spell-instruction(exile-return;exile target creature or enchantment%2C then return it to the battlefield under its owner's control)	Exile target creature or enchantment, then return it to the battlefield under its owner's control.

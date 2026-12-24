@@ -102,6 +102,7 @@ public sealed class GroupDamageLinesInAGameTests
         ["3 damage to each creature with flying and each player."] = new(3, (e, _) => Flier(e), Players: true),
         ["3 damage to each creature."] = new(3, (e, _) => Creature(e)),
         ["3 damage to each nontoken creature."] = new(3, (e, _) => Creature(e) && !e.Member.With("token")),
+        ["4 damage to each creature."] = new(4, (e, _) => Creature(e)),
         ["4 damage to each creature and each planeswalker."] = new(4, (e, _) => Creature(e) || e.Member.Planeswalker),
         ["4 damage to each creature with flying."] = new(4, (e, _) => Flier(e)),
         ["5 damage to each creature with flying."] = new(5, (e, _) => Flier(e)),
@@ -158,6 +159,8 @@ public sealed class GroupDamageLinesInAGameTests
             .Replace("{X}", hasX ? $"{{{X}}}" : "", StringComparison.Ordinal)));
         if (hasX) game.Script(game.Alice).QueueX(X);
         var hits = game.Record<DamageDealtEvent>();
+        // Another paragraph's "up to one target": none is chosen, so the damage is all the spell does.
+        if (row.OracleText!.Contains("up to one target", StringComparison.Ordinal)) game.Script(game.Alice).QueueTargets([]);
         (await game.CastAsync(game.Alice, card)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
         await game.ResolveAsync();
 
