@@ -682,6 +682,28 @@ public sealed class PoolWideningCardsInAGameTests
         land.Zone.Should().Be(legal ? ZoneType.Graveyard : ZoneType.Battlefield);
     }
 
+    // CR 601.2c, 601.2h, 608.2b: the land is still there as the target is chosen, so it may be its own; once it has paid
+    // the cost the ability does nothing, a search included.
+    [Theory]
+    [InlineData("Wasteland")]
+    [InlineData("Ghost Quarter")]
+    [InlineData("Tectonic Edge")]
+    public async Task ALandSacrificedToDestroyALand_MayBeItsOwnTarget(string name)
+    {
+        var g = new TestGame();
+        var source = g.Place(g.Alice, name);
+        for (var i = 0; i < 4; i++) g.Place(g.Bob, "Forest");
+        var basic = g.Place(g.Alice, "Forest", ZoneType.Library);
+        g.AddMana(g.Alice, "1");
+
+        (await g.ActivateAsync(g.Alice, NonMana(source), source)).Should().BeTrue();
+        await g.ResolveAsync();
+
+        source.Zone.Should().Be(ZoneType.Graveyard);
+        basic.Zone.Should().Be(ZoneType.Library);
+        g.Bob.Zones.Battlefield.GetCards().Should().HaveCount(4);
+    }
+
     [Fact]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Strip Mine", 1)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Wasteland", 1)]
