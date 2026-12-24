@@ -27,7 +27,6 @@ namespace Majik.Core.Api.Tests;
 /// (CR 111.7), a delayed return is the ability's, not its source's (CR 603.7, 113.7a), and what left exile does not
 /// return (CR 603.7c).
 /// </summary>
-[OwnCardRows("the rules a returned card is judged by: tokens, commanders, Auras, a source gone, saves and forks")]
 public sealed class ExileReturnTriggerRulesInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name)

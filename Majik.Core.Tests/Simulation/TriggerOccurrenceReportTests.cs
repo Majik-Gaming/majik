@@ -552,15 +552,11 @@ public sealed class TriggerOccurrenceReportTests
     [Theory] // CR 603.7 — a delayed trigger that has triggered is an occurrence like any other.
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AWaitingDelayedTriggerIsReported(bool supplied)
+    public void AWaitingDelayedTriggerIsReported(bool supplied)
     {
         using var live = Table();
         var bear = live.Place(live.Bob, "Grizzly Bears");
-        var spell = live.Place(live.Alice, "Flickerwisp", ZoneType.Hand);
-        live.AddMana(live.Alice, "1WW");
-        (await live.CastAsync(live.Alice, spell)).Should().BeTrue();
-        live.Script(live.Alice).QueueTargets([bear]);
-        await live.ResolveAsync();
+        OpaqueDelayedReturn.Exile(live, (Card)bear);
         live.Services.Triggers.EvaluateTriggers(new StepStartedEvent(StepStateType.End, live.Alice));
         live.Services.Triggers.PendingCount.Should().Be(1);
         var delayed = live.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>().Single();

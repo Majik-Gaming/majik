@@ -20,7 +20,6 @@ namespace Majik.Core.Api.Tests;
 /// Every card the exile-and-return trigger row made playable, each printed line of it, at two and four seats. What must
 /// happen is written out here from the printed card, apart from the engine's readers.
 /// </summary>
-[OwnCardRows("each whole card's result is written by hand here, from its printed text")]
 public sealed class ExileReturnTriggerCardsInAGameTests
 {
     private static TestGame Seats(int seats)
