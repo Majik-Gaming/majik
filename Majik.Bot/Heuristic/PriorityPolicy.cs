@@ -334,7 +334,10 @@ public class PriorityPolicy
                 // CR 305.2 — playing a land is a free special action. Credit
                 // the mana-source gain without deducting hand size since the
                 // card converts into a long-term battlefield asset.
-                current + _weights.ManaSources * 1,
+                // The drop is free and comes first: a cast that only what the
+                // permanent does would put ahead of it waits, so the land's
+                // mana is there to cast it with.
+                current + _weights.ManaSources * 1 + _weights.Abilities * _weights.HandSize * PermanentWorth.Most,
 
             PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.SuspendAlternativeCost suspend } cs =>
                 current + ProjectSuspendDelta(cs.Card, suspend),

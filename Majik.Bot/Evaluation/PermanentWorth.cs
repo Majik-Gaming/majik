@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -22,11 +23,12 @@ internal static class PermanentWorth
 
     private const double MoreThanAKeyword = 0.5;
 
+    /// <summary>The most <see cref="Of"/> gives.</summary>
+    internal const double Most = DoesSomething + MoreThanAKeyword + WantedMana;
+
     // Keywords that only change how the spell is cast (CR 702): nothing once it is on the battlefield.
-    private static readonly HashSet<string> CastingOnly = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Affinity", "Convoke", "Delve", "Flash", "Kicker", "Partner",
-    };
+    private static readonly FrozenSet<string> CastingOnly = FrozenSet.ToFrozenSet(
+        ["Affinity", "Convoke", "Delve", "Flash", "Kicker", "Partner"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>What <paramref name="card"/> does, in cards. 0 for a land (the mana-source term
     /// counts it), for a card that is not a permanent or has no abilities, and for one that would
@@ -35,6 +37,7 @@ internal static class PermanentWorth
     {
         if (card is not Permanent || card is Land) return 0;
         if (card is Creature creature && creature.Toughness <= 0) return 0;
+        if (CopiesAnExiledCard(card)) return 0;
 
         var does = false;
         var mana = false;
@@ -74,6 +77,12 @@ internal static class PermanentWorth
         return total;
     }
 
+    // The engine runs such a copy's effects with no cast, target or player (CR 707.12, board item
+    // 348739922), so it mostly does nothing and imprinting only loses the card. Remove with the item.
+    private static bool CopiesAnExiledCard(ICard card)
+        => card.Abilities.OfType<ActivatedAbility>().Any(a => a.Effects.Any(
+            e => e.Description?.Contains("copy the exiled card", StringComparison.OrdinalIgnoreCase) == true));
+
     private static bool IsSecondLegend(ICard card, Player controller)
         => card.HasSupertype(CardSupertype.Legendary)
             && controller.Zones.Battlefield.CardsView.Any(c => !ReferenceEquals(c, card) && c.Name == card.Name);
@@ -91,6 +100,6 @@ internal static class PermanentWorth
 
         bool Costs(IReadOnlyList<ICard> cards)
             => cards.Any(c => !ReferenceEquals(c, source) && c is not Land
-                && ManaCost.Parse(c.ManaCost ?? string.Empty).TotalValue > sources);
+                && ManaCost.Parse(c.ManaCost ?? string.Empty).CheapestTotal > sources);
     }
 }

@@ -5,6 +5,8 @@ using Majik.Bot.Tests.BotPlay;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
@@ -19,12 +21,6 @@ namespace Majik.Bot.Tests;
 /// </summary>
 public class BotValuesWhatAPermanentDoesTests
 {
-    private static readonly (string Name, ArchetypeWeights Weights)[] Profiles =
-    [
-        ("Default", ArchetypeWeights.Default), ("Burn", ArchetypeWeights.Burn), ("Prowess", ArchetypeWeights.Prowess),
-        ("BorosEnergy", ArchetypeWeights.BorosEnergy), ("AzoriusControl", ArchetypeWeights.AzoriusControl),
-    ];
-
     [Theory]
     [InlineData("Birds of Paradise", "Forest")] // a mana ability
     [InlineData("Noble Hierarch", "Forest")]
@@ -45,36 +41,32 @@ public class BotValuesWhatAPermanentDoesTests
         creature.Zone.Should().Be(ZoneType.Battlefield, $"{card} does something");
     }
 
-    // Unkicked, or cast at sorcery speed, these are only their size.
-    private static readonly string[] OnlyHowTheyAreCast = ["Duskwalker", "Faerie Squadron", "Zealous Guardian"];
+    [Fact]
+    public async Task ABotSeat_PlaysItsLandBeforeWhatOnlyItsAbilitiesPutAhead()
+    {
+        using var game = new TestGame(
+            alice: new(Deck: Enumerable.Repeat("Forest", 10).ToArray()),
+            bob: new(Deck: Enumerable.Repeat("Forest", 10).ToArray()));
+        var chalice = game.Place(game.Alice, "Chalice of the Void", ZoneType.Hand);
+        var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Forest");
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        casts.Should().ContainSingle();
+        land.Zone.Should().Be(ZoneType.Battlefield);
+        chalice.Zone.Should().Be(ZoneType.Battlefield);
+        ((Permanent)chalice).Counters.Count(CounterType.Charge).Should().Be(1, "three lands pay X = 1");
+    }
 
     [Fact]
-    public void NoPlayableCreatureThatDoesSomething_IsWorthLessCastThanKept()
+    public void APermanentWhoseCopyDoesNothingYet_IsWorthNothingForIt()
     {
-        var repo = new EmbeddedCardRepository();
-        var names = DeckGenerator.PlayablePool(repo)
-            .Where(c => (c.TypeLine ?? "").Split("//")[0].Contains("Creature", StringComparison.Ordinal)
-                && !(c.TypeLine ?? "").Contains("Token", StringComparison.Ordinal))
-            .Select(c => c.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
-        var atOrBelowPassing = Profiles.ToDictionary(p => p.Name, _ => new List<string>());
+        using var game = new TestGame();
 
-        foreach (var chunk in names.Chunk(100))
-        {
-            var list = chunk.Select(n => new DeckListEntry(n, 1)).ToArray();
-            var facade = GameFacade.Create(new GameSetup(
-                [SeatSetup.FromDeckList("a", list, repo), SeatSetup.FromDeckList("b", list, repo)], repo, new GameOptions()));
-            var seat = facade.Seats[0];
-            foreach (var creature in seat.Zones.Library.GetCards().Concat(seat.Zones.Hand.GetCards()).OfType<Creature>())
-            {
-                if (creature.Abilities.Count == 0 || creature.Toughness <= 0
-                    || OnlyHowTheyAreCast.Contains(creature.Name)) continue;
-                foreach (var (profile, weights) in Profiles)
-                    if (new Projection(weights).Of(creature) <= 0) atOrBelowPassing[profile].Add(creature.Name);
-            }
-        }
-
-        foreach (var (profile, _) in Profiles)
-            atOrBelowPassing[profile].Should().BeEmpty($"under the {profile} weights each does something");
+        PermanentWorth.Of(game.Place(game.Alice, "Isochron Scepter", ZoneType.Hand)).Should().Be(0);
     }
 
     [Fact]
@@ -123,6 +115,50 @@ public class BotValuesWhatAPermanentDoesTests
 
         TargetPolicy.ScoreForEffect(hierarch, game.Alice, effect)
             .Should().BeGreaterThan(TargetPolicy.ScoreForEffect(vanilla, game.Alice, effect));
+    }
+}
+
+/// <summary>The class, over the whole pool: no playable creature that does something is worth
+/// less cast than kept, under any weight profile.</summary>
+[Trait("Category", "Guard")]
+public class BotCastsEveryCreatureThatDoesSomethingGuardTests
+{
+    private static readonly (string Name, ArchetypeWeights Weights)[] Profiles =
+    [
+        ("Default", ArchetypeWeights.Default), ("Burn", ArchetypeWeights.Burn), ("Prowess", ArchetypeWeights.Prowess),
+        ("BorosEnergy", ArchetypeWeights.BorosEnergy), ("AzoriusControl", ArchetypeWeights.AzoriusControl),
+    ];
+
+    // Unkicked, or cast at sorcery speed, these are only their size.
+    private static readonly string[] OnlyHowTheyAreCast = ["Duskwalker", "Faerie Squadron", "Zealous Guardian"];
+
+    [Fact]
+    public void NoPlayableCreatureThatDoesSomething_IsWorthLessCastThanKept()
+    {
+        var repo = new EmbeddedCardRepository();
+        var names = DeckGenerator.PlayablePool(repo)
+            .Where(c => (c.TypeLine ?? "").Split("//")[0].Contains("Creature", StringComparison.Ordinal)
+                && !(c.TypeLine ?? "").Contains("Token", StringComparison.Ordinal))
+            .Select(c => c.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+        var atOrBelowPassing = Profiles.ToDictionary(p => p.Name, _ => new List<string>());
+
+        foreach (var chunk in names.Chunk(100))
+        {
+            var list = chunk.Select(n => new DeckListEntry(n, 1)).ToArray();
+            var facade = GameFacade.Create(new GameSetup(
+                [SeatSetup.FromDeckList("a", list, repo), SeatSetup.FromDeckList("b", list, repo)], repo, new GameOptions()));
+            var seat = facade.Seats[0];
+            foreach (var creature in seat.Zones.Library.GetCards().Concat(seat.Zones.Hand.GetCards()).OfType<Creature>())
+            {
+                if (creature.Abilities.Count == 0 || creature.Toughness <= 0
+                    || OnlyHowTheyAreCast.Contains(creature.Name)) continue;
+                foreach (var (profile, weights) in Profiles)
+                    if (new Projection(weights).Of(creature) <= 0) atOrBelowPassing[profile].Add(creature.Name);
+            }
+        }
+
+        foreach (var (profile, _) in Profiles)
+            atOrBelowPassing[profile].Should().BeEmpty($"under the {profile} weights each does something");
     }
 
     private sealed class Projection(ArchetypeWeights weights) : PriorityPolicy(weights)
