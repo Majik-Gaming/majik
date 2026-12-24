@@ -1,0 +1,4 @@
+card	line	proved by	text
+Part the Veil	hash	a0c79181e8486e2b	
+Part the Veil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant — Arcane
+Part the Veil	1	family:spell-instruction(return-group;return all creatures you control to their owner's hand)	Return all creatures you control to their owner's hand.

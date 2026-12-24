@@ -433,7 +433,6 @@ Lightning Skelemental	ZoneService	Factory:effects	-	-
 Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
 Liliana, the Last Hope	TriggerManager	Factory:owner/name/args	-	-
 Llanowar Visionary	TriggerManager	Factory:owner/name/args	-	-
-Long Road Home	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	TriggerManager	Factory:owner/name/args	-	-
 Lonis, Cryptozoologist	ZoneService	Factory:owner/name/args	-	-
 Loran of the Third Path	TriggerManager	Factory:owner/name/args	-	-

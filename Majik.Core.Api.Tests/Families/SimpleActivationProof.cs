@@ -34,7 +34,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         Name = node.Self ?? "Activation fixture",
         // Not a land for a surveil line: a land's "{mana}, {T}: Surveil N" is another family's.
         TypeLine = Family.PartitionOf(node) == SimpleInstructionRows.Surveil && !Line(node).Contains("this land", StringComparison.Ordinal)
-            ? "Artifact Enchantment Creature — Aura" : "Artifact Enchantment Land Creature — Aura",
+            ? "Artifact Enchantment Creature — Aura Equipment" : "Artifact Enchantment Land Creature — Aura Equipment",
         OracleText = Family.TryRender(node),
     };
 
@@ -80,6 +80,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))
             yield return With(costs + Regex.Replace(effect, "Draw [a-z]+ cards", "Draw a card"));
+        else if (effect.StartsWith(": Return this ", StringComparison.Ordinal))
+            yield return With(costs + ": Return target creature to its owner's hand.", SimpleInstructionRows.ReturnTarget);
+        else if (effect.StartsWith(": Return ", StringComparison.Ordinal))
+            yield return With(costs + (effect.StartsWith(": Return target creature ", StringComparison.Ordinal)
+                    ? ": Return target artifact to its owner's hand." : ": Return target creature to its owner's hand."),
+                SimpleInstructionRows.ReturnTarget);
         else if (Numbered().IsMatch(effect))
             yield return With(costs + Numbered().Replace(effect, m => $"{m.Groups["verb"].Value} {int.Parse(m.Groups["n"].Value) + 1}"));
         else if (Removed().Match(effect) is { Success: true } removed)

@@ -13,5 +13,5 @@ public static partial class Regress
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{U}")
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

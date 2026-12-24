@@ -15,14 +15,14 @@ internal sealed class CastManaValueBouncePartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ReturnTargetToOwnersHand;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null },
-        Effect: EffectDef.ReturnTargetToOwnersHand { Slot: 0 },
+        Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
         Targets: [var target],
         Optional: false, If: null, Word: null, RequiredAnchor: null, FunctionsIn: ZoneType.Battlefield,
     } && target == TargetSpec.OpposingNonlandPermanentWithinCastManaValue;
@@ -32,7 +32,7 @@ internal sealed class CastManaValueBouncePartition : TriggeredLinePartition
     {
         if (effect != Instruction) return null;
         var target = TargetSpec.OpposingNonlandPermanentWithinCastManaValue;
-        var node = new TriggeredAbilityDef(trigger, new EffectDef.ReturnTargetToOwnersHand(0), Seq.Of(target))
+        var node = new TriggeredAbilityDef(trigger, new EffectDef.ReturnToOwnersHand(new Affected.Target(0)), Seq.Of(target))
         {
             Word = word,
             If = condition,

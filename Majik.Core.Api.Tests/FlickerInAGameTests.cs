@@ -12,6 +12,7 @@ namespace Majik.Core.Api.Tests;
 /// to bind them before their own definitions, so the creature was exiled for
 /// good.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a flicker resolves against what is there then, and its enters ability triggers again")]
 public sealed class FlickerInAGameTests
 {
     private static async Task<(LiveTable Table, Creature Bears, int ZoneChangesBefore)> Cast(string spell)

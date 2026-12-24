@@ -1,7 +1,10 @@
+using System.Diagnostics;
 using Majik.Core.Rules;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -11,6 +14,9 @@ namespace Majik.Bot.Heuristic;
 
 internal static class EntryDecisionPolicy
 {
+    /// <summary>Starts the warning for a question no policy here answers. The Bot tests fail on it.</summary>
+    internal const string NoPolicyMarker = "[bot-no-policy]";
+
     public static async Task<T> AnswerAsync<T>(IPlayerAgent agent, Decision<T> decision, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -29,8 +35,8 @@ internal static class EntryDecisionPolicy
             YesNo yes => YesNoPolicy.Accepts(yes.For, view, yes.Context.Prompt, yes.Context.Intent, yes.Context.SourceName),
             ChooseOption { Context.Reason: DecisionReason.ReadAhead } chapter => new[] { chapter.Options.Count - 1 },
             ChooseOption { Context.Reason: DecisionReason.ReplacementOrder } order => OrderReplacements(order),
-            DeclarativeChoice choice => ChooseDeclared(choice.Request),
-            _ => throw new InvalidOperationException($"No bot policy for entry decision {decision.Context.Reason} ({decision.GetType().Name})."),
+            DeclarativeChoice choice => ChooseDeclared(choice) ?? Unpoliced(choice),
+            _ => Unpoliced(decision),
         };
         return (T)answer!;
     }
@@ -76,14 +82,58 @@ internal static class EntryDecisionPolicy
         Enumerable.Range(0, order.Options.Count)
             .OrderBy(i => order.Options[i], StringComparer.Ordinal).Take(order.Min).ToArray();
 
-    private static IReadOnlyList<object> ChooseDeclared(ChoiceRequest request)
+    // A bot never stops a game over a question it has no policy for: it takes the decision's own
+    // legal default and says so.
+    private static object? Unpoliced(Decision decision)
     {
-        if (request.Candidates is { Count: > 0 } candidates)
+        var kind = decision is DeclarativeChoice { Request.Candidates: [var first, ..] } ? first.GetType().Name : decision.GetType().Name;
+        Trace.TraceWarning($"{NoPolicyMarker} {decision.Context.Reason} ({kind}): \"{decision.Context.Prompt}\" answered with the default.");
+        return decision.FallbackAnswer;
+    }
+
+    // What a permanent chooses as it enters (CR 614.12), by what is offered. Null: no policy.
+    private static IReadOnlyList<object>? ChooseDeclared(DeclarativeChoice choice)
+    {
+        if (choice.Request.Candidates is not { Count: > 0 } candidates) return null;
+        // The replacement ranks types by the controller's or opponents' board.
+        if (candidates.All(candidate => candidate is CreatureTypeOption)) return [candidates[0]];
+        if (candidates.All(candidate => candidate is int)) return [candidates.Cast<int>().Max()];
+        if (candidates.All(candidate => candidate is EntryAnchor))
+            return [ChooseAnchor(choice.For, choice.Context.Entering, candidates.Cast<EntryAnchor>().ToList())];
+        if (candidates.All(candidate => candidate is CardType))
+            return [ChooseCardType(choice.For, candidates.Cast<CardType>().ToList())];
+        // "Choose another creature you control", to protect it: the most expensive one, then the biggest.
+        if (choice.Request.Intent.HasAny(BotIntent.Protection) && candidates.All(candidate => candidate is Permanent))
         {
-            // The replacement ranks types by the controller's or opponents' board.
-            if (candidates.All(candidate => candidate is CreatureTypeOption)) return [candidates[0]];
-            if (candidates.All(candidate => candidate is int)) return [candidates.Cast<int>().Max()];
+            return [candidates.Cast<Permanent>()
+                .OrderByDescending(SpellManaValue.Of)
+                .ThenByDescending(permanent => permanent is Creature creature ? creature.Power : 0)
+                .First()];
         }
-        throw new InvalidOperationException($"No bot policy for entry choice {request.Kind}.");
+        return null;
+    }
+
+    // Anchor words (CR 614.12c). The first printed word is the steady mode of each siege (a card
+    // or mana every turn). Dragons only pays off with the permanents its trigger watches, read from
+    // the card's definition: two of those it watches enter (more follow), four of those it watches
+    // leave. A copy has no anchored definition of its own and takes the first word.
+    private static EntryAnchor ChooseAnchor(Player chooser, ICard? entering, IReadOnlyList<EntryAnchor> words)
+    {
+        if (!words.Contains(EntryAnchor.Dragons)
+            || (entering as Card)?.Definition?.Faces[0].Abilities.OfType<LinkedAnchorTriggersDef>().FirstOrDefault()
+                is not { } anchored)
+        {
+            return words[0];
+        }
+        var (watched, onEntering) = anchored.Watched(EntryAnchor.Dragons, chooser, entering);
+        return watched >= (onEntering ? 2 : 4) ? EntryAnchor.Dragons : words[0];
+    }
+
+    // The offered card type the chooser owns most of in hand and library, so the most later cards
+    // share it; the printed order breaks a tie.
+    private static CardType ChooseCardType(Player chooser, IReadOnlyList<CardType> types)
+    {
+        var owned = chooser.Zones.Hand.GetCards().Concat(chooser.Zones.Library.GetCards()).ToList();
+        return types.MaxBy(type => owned.Count(card => card.HasType(type)));
     }
 }

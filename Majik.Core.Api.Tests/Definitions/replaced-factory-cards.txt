@@ -1,8 +1,11 @@
 Abbey Griffin
 Acidic Slime
+Acrobatic Maneuver
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
+Aether Spellbomb
+Aetherize
 Air Elemental
 Akoum Hellhound
 Akoum Refuge
@@ -29,6 +32,7 @@ Azorius Guildgate
 Azure Drake
 Bant Panorama
 Baron, Airship Kingdom
+Batterskull
 Bear Cub
 Birds of Paradise
 Bloodfell Caves
@@ -54,6 +58,7 @@ Charging Monstrosaur
 Charity Extractor
 Child of Night
 Cloudkin Seer
+Cloudshift
 Copper Myr
 Coral Merfolk
 Craw Wurm
@@ -77,6 +82,7 @@ Dryad Arbor
 Dusk Imp
 Dusk Legion Zealot
 Earth Elemental
+Eerie Interlude
 Eldrazi Devastator
 Electrostatic Field
 Elfhame Palace
@@ -127,6 +133,7 @@ Guadosalam, Farplane Gateway
 Guttersnipe
 Healer's Flock
 Hedron Archive
+Hibernation
 Highland Weald
 Hitchclaw Recluse
 Honored Crop-Captain
@@ -152,6 +159,7 @@ Jungle Shrine
 Jwar Isle Refuge
 Kabira Crossroads
 Kalonian Tusker
+Karakas
 Kazandu Refuge
 Kessig Flamebreather
 Ketria Crystal
@@ -169,6 +177,7 @@ Lightning Strike
 Llanowar Elves
 Llanowar Tribe
 Loam Lion
+Long Road Home
 Mahamoti Djinn
 Mana Cylix
 Manalith
@@ -198,6 +207,7 @@ Open Fire
 Ornithopter
 Ornithopter of Paradise
 Orzhov Guildgate
+Otherworldly Journey
 Palladium Myr
 Pearl Medallion
 Phantom Warrior
@@ -224,6 +234,7 @@ Razortooth Rats
 Reclamation Sage
 Remote Isle
 Renegade Map
+Riptide Laboratory
 River Boa
 Ruby Medallion
 Rugged Highlands
@@ -283,6 +294,7 @@ TCRI Building
 Tangled Islet
 Tarfire
 Teetering Peaks
+Temporal Adept
 Thornwood Falls
 Timber Gorge
 Tinker's Tote

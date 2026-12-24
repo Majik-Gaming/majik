@@ -168,7 +168,7 @@ public sealed class SweeperInventoryInAGameTests
         foreach (var name in AnySweepers())
         {
             var text = repo.GetByName(name)!.OracleText!;
-            if (Regex.IsMatch(text, @"planeswalker|(?:destroy|exile)\s+all\s+(?:(?:nonland|white)\s+)?permanents", RegexOptions.IgnoreCase))
+            if (Regex.IsMatch(text, @"planeswalker|(?:destroy|exile|return)\s+all\s+(?:(?:nonland|white)\s+)?permanents", RegexOptions.IgnoreCase))
                 continue;
             var t = LiveTable.Create(
                 new Seat(Hand: [name], Battlefield: Lands, Library: ["Ajani, Nacatl Pariah"]),

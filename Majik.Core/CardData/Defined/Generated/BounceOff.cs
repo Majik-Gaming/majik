@@ -13,5 +13,5 @@ public static partial class BounceOff
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{U}")
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardSubtype.Vehicle))), 1, 1, new TargetRules()))),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Mastermind	hash	913305a3fb628bf5	
+Vedalken Mastermind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Vedalken Wizard 1/2
+Vedalken Mastermind	1	family:simple-activation(return-target;{U}%2C {T}: Return target permanent you control to its owner's hand.)	{U}, {T}: Return target permanent you control to its owner's hand.

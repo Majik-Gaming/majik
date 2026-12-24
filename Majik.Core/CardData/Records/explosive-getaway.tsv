@@ -1,0 +1,5 @@
+card	line	proved by	text
+Explosive Getaway	hash	c6cf835b91218623	
+Explosive Getaway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Sorcery
+Explosive Getaway	1	family:spell-instruction(exile-return;exile up to one target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step)	Exile up to one target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
+Explosive Getaway	2	family:group-damage(fixed;4;each creature)	Explosive Getaway deals 4 damage to each creature.

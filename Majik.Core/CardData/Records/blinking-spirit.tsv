@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blinking Spirit	hash	02d657c860ea8b21	
+Blinking Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 2/2
+Blinking Spirit	1	family:simple-activation(return-self;{0}: Return this creature to its owner's hand.)	{0}: Return this creature to its owner's hand.

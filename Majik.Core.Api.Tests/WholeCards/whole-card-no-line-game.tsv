@@ -88,7 +88,6 @@ library-top-look
 linked-anchor-trigger
 linked-creature-type-copy
 linked-creature-type-library
-living-weapon
 look-take-activation
 mana-from-tapped-opponent-lands
 melee
@@ -118,7 +117,6 @@ reveal-or-enters-tapped
 riot
 sacrifice-for-a-basic-land
 sacrifice-for-creature-haste
-sacrifice-source-fixed-draw
 sacrificed-power-draw
 self-pt-trade
 self-token-actions

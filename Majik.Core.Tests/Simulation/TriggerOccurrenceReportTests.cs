@@ -556,9 +556,10 @@ public sealed class TriggerOccurrenceReportTests
     {
         using var live = Table();
         var bear = live.Place(live.Bob, "Grizzly Bears");
-        var spell = live.Place(live.Alice, "Otherworldly Journey", ZoneType.Hand);
-        live.AddMana(live.Alice, "1W");
-        (await live.CastAsync(live.Alice, spell, bear)).Should().BeTrue();
+        var spell = live.Place(live.Alice, "Flickerwisp", ZoneType.Hand);
+        live.AddMana(live.Alice, "1WW");
+        (await live.CastAsync(live.Alice, spell)).Should().BeTrue();
+        live.Script(live.Alice).QueueTargets([bear]);
         await live.ResolveAsync();
         live.Services.Triggers.EvaluateTriggers(new StepStartedEvent(StepStateType.End, live.Alice));
         live.Services.Triggers.PendingCount.Should().Be(1);

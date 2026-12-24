@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -64,6 +65,52 @@ internal static class EmptySpellRule
         return (impact & Impact.WrongSide) != 0 || !HasCastTrigger(self);
     }
 
+    /// <summary>Whether exiling <paramref name="candidate"/> and returning it gains <paramref name="self"/> something:
+    /// it is theirs, and it is under threat or has an ability for entering to use again (CR 400.7, 603.6a).</summary>
+    internal static bool WorthExiling(GameContext ctx, Player self, object candidate) =>
+        IsOwnedOrControlledBy(candidate, self)
+        && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate) || HasAnEntersAbility(candidate));
+
+    private static bool IsOwnedOrControlledBy(object candidate, Player self) =>
+        candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, self);
+
+    // A trigger's condition is a predicate, so the printed line is what says a permanent has one.
+    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
+
+    private static bool HasAnEntersAbility(object candidate)
+    {
+        if (candidate is not Permanent { IsToken: false } permanent) return false;
+        var name = permanent.Name;
+        foreach (Match line in EntersLine.Matches(SharedCardData.Repo.GetByName(name)?.OracleText ?? ""))
+        {
+            var who = line.Groups["who"].Value;
+            if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
+        }
+        return false;
+    }
+
+    // An opposing ability, an opposing spell with no target (a sweeper), or one that targets it.
+    private static bool Threatened(GameContext ctx, Player self, object candidate)
+    {
+        foreach (var waiting in ctx.Stack.GetAll())
+        {
+            if (ReferenceEquals(waiting.Controller, self)) continue;
+            if (waiting is not Majik.Core.Spells.Spell spell || spell.ChosenTargets.Count == 0
+                || spell.ChosenTargets.IndexOf(candidate) >= 0) return true;
+        }
+        return false;
+    }
+
+    // Blocking or blocked, before the damage: something may deal lethal damage to it.
+    private static bool InCombat(GameContext ctx, object candidate)
+    {
+        if (candidate is not Creature creature
+            || ctx.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat) return false;
+        foreach (var block in combat.Blocks)
+            if (block.Blocker == creature.Ref || block.Attacker == creature.Ref) return true;
+        return false;
+    }
+
     private static bool HasProwess(Player self) =>
         self.Zones.Battlefield.GetCards().OfType<Permanent>()
             .Any(p => CombatAbilities.HasKeyword(p, "Prowess"));
@@ -95,7 +142,7 @@ internal static class EmptySpellRule
                 return impact;
             }
             // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
-            if (effect is EffectDef.ReturnTargetToOwnersHand) return Impact.CouldHelp;
+            if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>
@@ -126,7 +173,7 @@ internal static class EmptySpellRule
                     var mine = false;
                     foreach (var candidate in Admitted(asked))
                     {
-                        if (!IsMine(candidate) || Threatened(candidate)) return false;
+                        if (!IsMine(candidate) || Threatened(Ctx, Self, candidate)) return false;
                         mine = true;
                     }
                     return mine;
@@ -137,14 +184,27 @@ internal static class EmptySpellRule
                     foreach (var candidate in Admitted(asked))
                     {
                         any = true;
-                        if (IsMine(candidate) && (Threatened(candidate) || InCombat(candidate))) return false;
+                        if (IsMine(candidate) && (Threatened(Ctx, Self, candidate) || InCombat(Ctx, candidate))) return false;
                     }
                     return any;
                 }
                 case EffectDef.CastNeed.ThreatenedOwn:
                     foreach (var mine in Self.Zones.Battlefield.GetCards())
-                        if (mine is Creature && (Threatened(mine) || InCombat(mine))) return false;
+                        if (mine is Creature && (Threatened(Ctx, Self, mine) || InCombat(Ctx, mine))) return false;
                     return true;
+                // Exiled and returned: worth it to save one, or to use its entry again. A card drawn beside it is
+                // worth the cast on its own.
+                case EffectDef.CastNeed.ThreatenedOwnOrEnters when slot is { } asked:
+                {
+                    if (!alone) return false;
+                    var any = false;
+                    foreach (var candidate in Admitted(asked))
+                    {
+                        any = true;
+                        if (WorthExiling(Ctx, Self, candidate)) return false;
+                    }
+                    return any;
+                }
                 case EffectDef.CastNeed.OpposingAttack:
                     return alone && !(Ctx.Combat is { CombatDamageDealt: false } combat
                         && !ReferenceEquals(combat.AttackingPlayer, Self) && combat.Attacks.Count > 0);
@@ -170,33 +230,7 @@ internal static class EmptySpellRule
             return admitted;
         }
 
-        private bool IsMine(object candidate) =>
-            candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, Self);
-
-        // An opposing ability, an opposing spell with no target (a sweeper), or one that targets it.
-        private bool Threatened(object candidate)
-        {
-            foreach (var waiting in Ctx.Stack.GetAll())
-            {
-                if (ReferenceEquals(waiting.Controller, Self)) continue;
-                if (waiting is not Majik.Core.Spells.Spell spell || spell.ChosenTargets.Count == 0
-                    || spell.ChosenTargets.IndexOf(candidate) >= 0) return true;
-            }
-            return false;
-        }
-
-        // Blocking or blocked, before the damage: something may deal lethal damage to it.
-        private bool InCombat(object candidate) =>
-            candidate is Creature creature
-            && Ctx.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat
-            && InABlock(combat, creature);
-
-        private static bool InABlock(CombatState combat, Creature creature)
-        {
-            foreach (var block in combat.Blocks)
-                if (block.Blocker == creature.Ref || block.Attacker == creature.Ref) return true;
-            return false;
-        }
+        private bool IsMine(object candidate) => IsOwnedOrControlledBy(candidate, Self);
 
         private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;

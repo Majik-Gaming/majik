@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shi'ar Soldier	hash	4d71f6216ffaa328	
+Shi'ar Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Shi'ar Soldier 1/3
+Shi'ar Soldier	1	family:combat-keyword(flying)	Flying
+Shi'ar Soldier	2	family:simple-activation(return-target;{U}%2C {T}: Return another target permanent you control to its owner's hand. Activate only during your turn.)	{U}, {T}: Return another target permanent you control to its owner's hand. Activate only during your turn.

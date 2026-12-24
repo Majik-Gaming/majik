@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fleeting Image	hash	c8a34a5219190814	
+Fleeting Image	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Illusion 2/1
+Fleeting Image	1	family:combat-keyword(flying)	Flying
+Fleeting Image	2	family:simple-activation(return-self;{1}{U}: Return this creature to its owner's hand.)	{1}{U}: Return this creature to its owner's hand.

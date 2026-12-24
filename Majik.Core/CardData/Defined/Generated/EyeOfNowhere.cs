@@ -14,5 +14,5 @@ public static partial class EyeOfNowhere
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{U}{U}")
         .WithSubtypes(CardSubtype.Arcane)
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

@@ -148,7 +148,6 @@ Joraga Treespeaker: line 6
 Joraga Treespeaker: line 7
 Kabuto Moth: line 2
 Kaldra Compleat: line 3
-Karakas: line 2
 Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3

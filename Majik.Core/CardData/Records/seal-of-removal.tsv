@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seal of Removal	hash	de54e1f84f876175	
+Seal of Removal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment
+Seal of Removal	1	family:simple-activation(return-target;Sacrifice this enchantment: Return target creature to its owner's hand.)	Sacrifice this enchantment: Return target creature to its owner's hand.

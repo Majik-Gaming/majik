@@ -16,10 +16,12 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string GainLife = "gain-life";
     private const string DrawDiscard = "draw-discard";
     private const string ReturnToHand = "return-to-hand";
+    private const string ReturnGroup = "return-group";
     private const string Tap = "tap";
     private const string Regenerate = "regenerate";
     private const string Fog = "prevent-combat-damage";
     private const string TargetDraws = "target-draws";
+    private const string ExileReturn = "exile-return";
 
     private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
 
@@ -73,6 +75,19 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ReturnToHand)]
     public Task ReturnToHand_RestInPeace() => RestInPeace(ReturnToHand);
 
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = ReturnGroup)]
+    public Task ReturnGroup_Baseline() => Baseline(ReturnGroup);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = ReturnGroup)]
+    public Task ReturnGroup_ControlChange() => Sweep(ReturnGroup, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = ReturnGroup)]
+    public Task ReturnGroup_ThreeSeats() => Sweep(ReturnGroup, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = ReturnGroup)]
+    public Task ReturnGroup_Copy() => Sweep(ReturnGroup, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = ReturnGroup)]
+    public Task ReturnGroup_Countered() => Countered(ReturnGroup);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ReturnGroup)]
+    public Task ReturnGroup_RestInPeace() => RestInPeace(ReturnGroup);
+
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Tap)]
     public Task Tap_Baseline() => Baseline(Tap);
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Tap)]
@@ -124,4 +139,17 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task TargetDraws_Countered() => Countered(TargetDraws);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TargetDraws)]
     public Task TargetDraws_RestInPeace() => RestInPeace(TargetDraws);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = ExileReturn)]
+    public Task ExileReturn_Baseline() => Baseline(ExileReturn);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = ExileReturn)]
+    public Task ExileReturn_ControlChange() => Sweep(ExileReturn, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = ExileReturn)]
+    public Task ExileReturn_ThreeSeats() => Sweep(ExileReturn, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = ExileReturn)]
+    public Task ExileReturn_Copy() => Sweep(ExileReturn, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = ExileReturn)]
+    public Task ExileReturn_Countered() => Countered(ExileReturn);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ExileReturn)]
+    public Task ExileReturn_RestInPeace() => RestInPeace(ExileReturn);
 }

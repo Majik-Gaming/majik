@@ -14,5 +14,5 @@ public static partial class CutTheEarthlyBond
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{U}")
         .WithSubtypes(CardSubtype.Arcane)
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura)) & ObjectFilter.Any)), 1, 1, new TargetRules()))),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

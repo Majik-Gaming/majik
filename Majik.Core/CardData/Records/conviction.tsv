@@ -1,0 +1,6 @@
+card	line	proved by	text
+Conviction	hash	ae5e88140465f800	
+Conviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Conviction	1	family:enchant-creature(creature)	Enchant creature
+Conviction	2	family:static-bonus(enchanted +1/+3)	Enchanted creature gets +1/+3.
+Conviction	3	family:simple-activation(return-self;{W}: Return this Aura to its owner's hand.)	{W}: Return this Aura to its owner's hand.

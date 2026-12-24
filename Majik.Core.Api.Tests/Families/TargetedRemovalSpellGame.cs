@@ -82,11 +82,12 @@ internal static class TargetedRemovalSpellGame
         [.. Permanents(game).Where(p => Words(words, p, you))];
 
     /// <summary>How many permanents the games pick for the words: two where they ask for several.</summary>
-    internal static int Picks(string words) => words.StartsWith("target ", StringComparison.Ordinal) ? 1 : 2;
+    internal static int Picks(string words) => words.StartsWith("target ", StringComparison.Ordinal) ? 1
+        : words.StartsWith("three ", StringComparison.Ordinal) ? 3 : 2;
 
     // "two target creatures", "any number of target creatures": each permanent picked is one the singular words name.
     private static string Singular(string words) =>
-        Regex.Match(words, @"^(two |any number of )target (?<noun>[a-z]+)s$") is { Success: true } m
+        Regex.Match(words, @"^(two |three |any number of )target (?<noun>[a-z]+)s$") is { Success: true } m
             ? "target " + m.Groups["noun"].Value : words;
 
     // The words read as a person reads them: the closing qualifiers, then nouns joined by "or", an adjective before "or"

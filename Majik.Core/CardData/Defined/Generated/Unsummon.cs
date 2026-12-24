@@ -11,5 +11,5 @@ public static partial class Unsummon
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{U}")
         .Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),
-            new EffectDef.ReturnTargetToOwnersHand(0));
+            new EffectDef.ReturnToOwnersHand(new Affected.Target(0)));
 }

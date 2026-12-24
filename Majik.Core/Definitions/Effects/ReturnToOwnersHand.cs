@@ -1,0 +1,39 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.Primitives;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>"Return [who] to its owner's hand": each permanent named that is still on the battlefield goes to its owner's
+    /// hand, all of them at the same time (CR 400.3, 603.10a). The targets are rechecked before this reads them (CR 608.2b);
+    /// a group is picked as the effect resolves (CR 608.2c, 611.2c). A token ceases to exist (CR 111.7).</summary>
+    public sealed record ReturnToOwnersHand(Affected Who) : EffectDef
+    {
+        internal override string? SelfWords => Who.SelfWords;
+
+        internal override IEnumerable<LinkDef> Links => Who.Links;
+
+        internal override Affected.Each? Removes => Who as Affected.Each;
+
+        internal override BotIntent Intent => BotIntent.Bounce;
+
+        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
+
+        public override CastMoment? DescribeCastMoment() => new(CastNeed.OpposingOrThreatened, Who);
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Who.SourceIn(writer) is { } who ? $"new EffectDef.ReturnToOwnersHand({who})" : null;
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var permanents = OnTheBattlefield(Who, context);
+            return permanents.Count == 0 ? ValueTask.CompletedTask
+                : Fx.BounceToHandAsync([.. permanents.Where(permanent => permanent.Owner is not null)], context.Resolution,
+                    ResolvingGame.Zones(context.Resolution, null));
+        }
+    }
+}
