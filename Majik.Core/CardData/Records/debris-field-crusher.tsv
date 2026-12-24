@@ -1,0 +1,7 @@
+card	line	proved by	text
+Debris Field Crusher	hash	7f713fdf699cb3ee	
+Debris Field Crusher	0	-	{4}{R} Artifact — Spacecraft 1/5
+Debris Field Crusher	1	family:triggered(watched-event;When ~ enters^ it deals 3 damage to any target.)	When this Spacecraft enters, it deals 3 damage to any target.
+Debris Field Crusher	2	family:station()	Station
+Debris Field Crusher	3	-	8+ | Flying
+Debris Field Crusher	4	-	{1}{R}: This Spacecraft gets +2/+0 until end of turn.

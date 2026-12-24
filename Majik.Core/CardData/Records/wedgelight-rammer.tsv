@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wedgelight Rammer	hash	069b49adc92e62a3	
+Wedgelight Rammer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Spacecraft 3/4
+Wedgelight Rammer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 colorless Robot artifact creature token.)	When this Spacecraft enters, create a 2/2 colorless Robot artifact creature token.
+Wedgelight Rammer	2	family:station()	Station
+Wedgelight Rammer	3	family:station-symbol(9|3/4|1|family:combat-keyword(flying;first strike))	9+ | Flying, first strike

@@ -429,7 +429,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (FrameOf(bare, card) is not { } frame || printed.IsModal != (frame.Effect is EffectDef.Modal)
             || ProofOf(frame) is not { } proof || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        if (proof.CreatureOnly && !LineText.IsA(card, "Creature")) return null;
+        if (proof.CreatureOnly && !LineText.CanBeCreature(card)) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
