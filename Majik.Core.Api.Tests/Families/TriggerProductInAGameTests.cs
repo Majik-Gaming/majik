@@ -26,7 +26,7 @@ public sealed class TriggerProductInAGameTests
         foreach (var words in then.Words)
             // A copy the product refuses may have no frame at all: a departure, and "you may" after an entry, have no other reader.
             if (!(then.Id == "token-copy" && !TriggerProductGame.Reads(head, words))
-                && TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words))) data.Add(on.Id, head, then.Id, words);
+                && TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
         return data;
     }
 
@@ -34,12 +34,12 @@ public sealed class TriggerProductInAGameTests
     [Fact]
     public void OnlyWhatADeadSourceCannotTakeIsLeftOut()
     {
-        string[] changesTheSource = ["source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
+        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
         var left = (from at in TriggerEventGame.All
                     from head in at.Heads
                     from then in TriggerInstructionGame.All
                     from words in then.Words
-                    where then.Id != "token-copy" && !TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words))
+                    where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
         Assert.Equal(TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id)).Sum(then => then.Words.Count),

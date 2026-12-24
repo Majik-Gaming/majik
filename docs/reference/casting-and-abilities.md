@@ -122,6 +122,8 @@ casting and their fork coverage are tracked in #4868 and #4859.
 
 A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
 
+An instant or sorcery that reads differently when kicked holds that reading as a second whole spell, `SpellDef.Kicked`, with its own targets and effect. `SpellDefinition.AsAnnounced` chooses between the two from the announced costs, before modes and targets, and is the only place that does (CR 601.2b, 601.2c, 702.33g): the cast, its dry run, a bound `SpellProgram` (a copy, a fork, a saved game) and the bot's offer ask it, and nothing asks again as the spell resolves. Another choice made at announcement that rewrites the spell (a second kicker, bargain, a promised gift, cleave, overload) extends that one method and replaces `Kicked` with a list of spells keyed by the choice; it does not add a second field beside it. A choice that only counts (multikicker) is a quantity of the effect, and a permanent's kick is a condition on the object it becomes.
+
 An Offspring trigger checks the paid choice for its own printed instance at
 entry and again at resolution (CR 603.4, 607.2i, 702.175). It can read that
 incarnation's last known payment and copy its last known copiable values

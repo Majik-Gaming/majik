@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fleeting Effigy	hash	3ac7307eb474a6a8	
+Fleeting Effigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Elemental 2/2
+Fleeting Effigy	1	family:combat-keyword(haste)	Haste
+Fleeting Effigy	2	family:triggered(watched-event;At the beginning of your end step^ return ~ to its owner's hand.)	At the beginning of your end step, return this creature to its owner's hand.
+Fleeting Effigy	3	family:pump-until-end-of-turn(fixed-self-power;2;0;{2}{R})	{2}{R}: This creature gets +2/+0 until end of turn.

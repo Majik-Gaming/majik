@@ -1,5 +1,5 @@
 card	line	proved by	text
 Khalni Gem	hash	7722303eb7d3a2fe	
-Khalni Gem	0	-	{4} Artifact
-Khalni Gem	1	-	When this artifact enters, return two lands you control to their owner's hand.
+Khalni Gem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Khalni Gem	1	family:triggered(watched-event;When ~ enters^ return two lands you control to their owner's hand.)	When this artifact enters, return two lands you control to their owner's hand.
 Khalni Gem	2	family:tap-for-mana(2 of any one color)	{T}: Add two mana of any one color.

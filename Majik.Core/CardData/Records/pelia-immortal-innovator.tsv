@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pelia, Immortal Innovator	hash	990394270f2c66be	
+Pelia, Immortal Innovator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Lanthanite Artificer 3/3
+Pelia, Immortal Innovator	1	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When Pelia enters, return target creature an opponent controls to its owner's hand.

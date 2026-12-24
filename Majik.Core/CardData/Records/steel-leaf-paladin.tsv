@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steel Leaf Paladin	hash	3c047375784d6298	
+Steel Leaf Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W} Creature — Elf Knight 4/4
+Steel Leaf Paladin	1	family:combat-keyword(first strike)	First strike
+Steel Leaf Paladin	2	family:triggered(watched-event;When ~ enters^ return a green or white creature you control to its owner's hand.)	When this creature enters, return a green or white creature you control to its owner's hand.

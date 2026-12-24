@@ -1,0 +1,5 @@
+card	line	proved by	text
+Air-Cult Elemental	hash	40e1267a283f0380	
+Air-Cult Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Elemental 2/5
+Air-Cult Elemental	1	family:combat-keyword(flying)	Flying
+Air-Cult Elemental	2	family:triggered(watched-event;Whirlwind — When ~ enters^ return up to one other target creature to its owner's hand.)	Whirlwind — When this creature enters, return up to one other target creature to its owner's hand.

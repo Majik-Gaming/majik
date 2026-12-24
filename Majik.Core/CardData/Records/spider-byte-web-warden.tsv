@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spider-Byte, Web Warden	hash	12615623dbcedd94	
+Spider-Byte, Web Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Spider Avatar Hero 2/2
+Spider-Byte, Web Warden	1	family:triggered(watched-event;When ~ enters^ return up to one target nonland permanent to its owner's hand.)	When Spider-Byte enters, return up to one target nonland permanent to its owner's hand.

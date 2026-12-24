@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -11,6 +12,11 @@ public abstract partial record EffectDef
     public sealed record ReturnSelfToOwnersHand(string PrintedReference) : EffectDef
     {
         internal override string SelfWords => PrintedReference;
+
+        internal override BotIntent Intent => BotIntent.Bounce;
+
+        internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            $"return {PrintedReference} to its owner's hand";
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new EffectDef.ReturnSelfToOwnersHand({writer.Self(PrintedReference)})";

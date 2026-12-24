@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cache Raiders	hash	16e519654a6cf754	
+Cache Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Merfolk Rogue 4/4
+Cache Raiders	1	family:triggered(watched-event;At the beginning of your upkeep^ return a permanent you control to its owner's hand.)	At the beginning of your upkeep, return a permanent you control to its owner's hand.

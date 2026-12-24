@@ -91,7 +91,7 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
             "Akoum Hellhound", "Canopy Baloth", "Geyserfield Stalker", "Grove Rumbler", "Hedron Rover", "Hedron Scrabbler", "Icecave Crasher",
             "Makindi Sliderunner", "Ondu Greathorn", "Plated Geopede", "Remnant Elemental", "Scythe Leopard", "Skyclave Geopede",
             "Snapping Gnarlid", "Steppe Lynx", "Territorial Baloth", "Valakut Predator", "Wave-Wing Elemental", "Windrider Eel",
-            "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley", "Brushfire Elemental",
+            "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley", "Brushfire Elemental", "Ambrosia Whiteheart",
         ]);
         output.WriteLine($"{family.PlayedCards().Count} cards: {string.Join(", ", family.PlayedCards())}");
     }
@@ -120,7 +120,6 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
             ("Boughside Wanderers", 1, $"line 1 {NoFamily}"),
             ("Saurian Explorer", 2, $"line 2 {NoFamily}"),
             ("Sunstar Expansionist", 1, $"line 1 {NoFamily}"),
-            ("Ambrosia Whiteheart", 2, $"line 2 {NoFamily}"),
             ("Choco, Seeker of Paradise", 1, $"line 1 {NoFamily}"),
         ];
         foreach (var (name, _, refusal) in unread)

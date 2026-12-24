@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dispersal Technician	hash	6ec05edf83087b3a	
+Dispersal Technician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Vedalken Artificer 3/2
+Dispersal Technician	1	family:triggered(watched-event;When ~ enters^ you may return target artifact to its owner's hand.)	When this creature enters, you may return target artifact to its owner's hand.

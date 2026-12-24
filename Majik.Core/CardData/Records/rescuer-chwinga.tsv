@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rescuer Chwinga	hash	8d7833c717cb036b	
+Rescuer Chwinga	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Elemental Spirit 2/2
+Rescuer Chwinga	1	family:flash(this)	Flash
+Rescuer Chwinga	2	family:triggered(watched-event;Natural Shelter — When ~ enters^ you may return another permanent you control to its owner's hand.)	Natural Shelter — When this creature enters, you may return another permanent you control to its owner's hand.
