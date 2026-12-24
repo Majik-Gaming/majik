@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnray Archer	hash	de111106ffed7df3	
+Dawnray Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Archer 1/1
+Dawnray Archer	1	family:exalted(1)	Exalted
+Dawnray Archer	2	family:targeted-damage-activation(permanent;{W}%2C {T}: This creature deals 1 damage to target attacking or blocking creature.)	{W}, {T}: This creature deals 1 damage to target attacking or blocking creature.

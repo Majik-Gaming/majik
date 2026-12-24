@@ -1,0 +1,4 @@
+card	line	proved by	text
+Font of Ire	hash	ef1b0821814c244e	
+Font of Ire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Font of Ire	1	family:targeted-damage-activation(player;{3}{R}%2C Sacrifice this enchantment: It deals 5 damage to target player or planeswalker.)	{3}{R}, Sacrifice this enchantment: It deals 5 damage to target player or planeswalker.

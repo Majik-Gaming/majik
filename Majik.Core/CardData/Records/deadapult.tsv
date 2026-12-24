@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadapult	hash	a99ab13cbb7e1e31	
+Deadapult	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Deadapult	1	family:targeted-damage-activation(any-target;{R}%2C Sacrifice a Zombie: This enchantment deals 2 damage to any target.)	{R}, Sacrifice a Zombie: This enchantment deals 2 damage to any target.

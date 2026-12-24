@@ -1,0 +1,4 @@
+card	line	proved by	text
+Makeshift Munitions	hash	b947272a834230f9	
+Makeshift Munitions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Makeshift Munitions	1	family:targeted-damage-activation(any-target;{1}%2C Sacrifice an artifact or creature: This enchantment deals 1 damage to any target.)	{1}, Sacrifice an artifact or creature: This enchantment deals 1 damage to any target.

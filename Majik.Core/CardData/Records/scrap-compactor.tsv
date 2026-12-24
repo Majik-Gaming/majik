@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scrap Compactor	hash	93617c975ec27a3d	
+Scrap Compactor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Scrap Compactor	1	family:targeted-damage-activation(permanent;{3}%2C {T}%2C Sacrifice this artifact: It deals 3 damage to target creature.)	{3}, {T}, Sacrifice this artifact: It deals 3 damage to target creature.
+Scrap Compactor	2	family:targeted-removal-activation(destroy;{6}%2C {T}%2C Sacrifice this artifact: Destroy target creature or Vehicle.)	{6}, {T}, Sacrifice this artifact: Destroy target creature or Vehicle.

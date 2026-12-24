@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cinder Elemental	hash	f4dda8f7c45c3fcf	
+Cinder Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 2/2
+Cinder Elemental	1	family:targeted-damage-activation(any-target;{X}{R}%2C {T}%2C Sacrifice this creature: It deals X damage to any target.)	{X}{R}, {T}, Sacrifice this creature: It deals X damage to any target.

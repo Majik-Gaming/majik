@@ -6032,48 +6032,20 @@ public class AgathasSoulCauldronTests
                 && c.Description.Contains(bearer.Name),
                 "the self-sacrifice cost re-homes to the bearer (RebindTo Stage 1)");
 
-        // A creature to absorb the ping; resolving sacrifices the BEARER and deals
+        // A creature to absorb the ping; activating sacrifices the BEARER and deals
         // 1 damage to the chosen target — the exiled Firebrand is untouched.
         var victim = new Creature("Victim", "1G", 4, 4);
         _game.Place(alice, victim, ZoneType.Library);
         zones.MoveCard(victim, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        ping.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { victim } });
-        await ping.ResolveAsync(agent: null, game: null);
+        (await _game.ActivateAsync(alice, ping, victim)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         victim.Damage.Should().Be(1, "the re-homed sac-ping deals 1 damage to the chosen target");
         bearer.Zone.Should().Be(ZoneType.Graveyard,
             "the re-homed ability sacrifices the BEARER (RebindTo Stage 1), not the exiled Firebrand");
         firebrand.Zone.Should().Be(ZoneType.Exile,
             "the imprinted Fanatical Firebrand stays untouched in exile under the Cauldron");
-    }
-
-    [Fact]
-    public async Task BespokeSacPing_ResolvesOnOwnSourceWhenNotRebound()
-    {
-        // Sanity: the migrated effect sacrifices its OWN source on the normal
-        // (un-rebound) resolution path — ResolutionContext.Source = the card.
-        var alice = _game.Alice;
-        var zones = _game.Services.Zones;
-
-        var firebrand = (Creature)_game.Game.CreateCard(alice, "Fanatical Firebrand");
-        _game.Place(alice, firebrand, ZoneType.Library);
-        zones.MoveCard(firebrand, ZoneType.Library, ZoneType.Battlefield, alice);
-
-        var ping = firebrand.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a is not IManaAbility);
-
-        var victim = new Creature("Victim", "1G", 4, 4);
-        _game.Place(alice, victim, ZoneType.Library);
-        zones.MoveCard(victim, ZoneType.Library, ZoneType.Battlefield, alice);
-
-        ping.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { victim } });
-        await ping.ResolveAsync(agent: null, game: null);
-
-        victim.Damage.Should().Be(1,
-            "the un-rebound sac-ping deals 1 damage to the chosen target");
-        firebrand.Zone.Should().Be(ZoneType.Graveyard,
-            "resolving the un-rebound ability sacrifices its own source");
     }
 
     [Fact]

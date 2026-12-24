@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kamahl, Pit Fighter	hash	7eea1a0333690188	
+Kamahl, Pit Fighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Legendary Creature — Human Barbarian 6/1
+Kamahl, Pit Fighter	1	family:combat-keyword(haste)	Haste
+Kamahl, Pit Fighter	2	family:targeted-damage-activation(any-target;{T}: Kamahl deals 3 damage to any target.)	{T}: Kamahl deals 3 damage to any target.

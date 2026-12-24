@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nahiri's Machinations	hash	284292a80bbcc05a	
+Nahiri's Machinations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Nahiri's Machinations	1	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control gains indestructible until end of turn.)	At the beginning of combat on your turn, target creature you control gains indestructible until end of turn.
+Nahiri's Machinations	2	family:targeted-damage-activation(permanent;{1}{R}: This enchantment deals 1 damage to target blocking creature.)	{1}{R}: This enchantment deals 1 damage to target blocking creature.

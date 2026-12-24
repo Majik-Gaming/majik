@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pain Kami	hash	cd18d792a4f06955	
+Pain Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Spirit 2/2
+Pain Kami	1	family:targeted-damage-activation(permanent;{X}{R}%2C Sacrifice this creature: It deals X damage to target creature.)	{X}{R}, Sacrifice this creature: It deals X damage to target creature.

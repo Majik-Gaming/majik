@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData;
 /// fallback (the historic "sacrifice payment is a stub, the closure does the
 /// move" posture). Seal of Cleansing / Cindervines / Omen of the Sea routed
 /// that fallback through the bus-aware <see cref="Primitives.Fx.Sacrifice(ICard)"/>;
-/// Seal of Fire and Aura of Silence were the two stragglers that still did a
+/// Aura of Silence was a straggler that still did a
 /// raw bus-less battlefield→graveyard move, so a sacrifice performed by the
 /// resolve closure fired no event.
 /// </para>
@@ -47,7 +47,6 @@ public class EnchantmentSealResolveClosureSacBusTests
 
     public static IEnumerable<object[]> ResolveClosureSelfSacFactories => new[]
     {
-        new object[] { "Seal of Fire" },
         new object[] { "Aura of Silence" },
     };
 

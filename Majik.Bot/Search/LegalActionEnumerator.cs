@@ -107,6 +107,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: var removing }
                     when !TargetedRemovalActivationPolicy.WorthActivating(removing, ctx):
                     continue;
+                // Nor damage that could only hit its own, or a source sacrificed for nothing.
+                case PriorityAction.ActivateAbility { Ability: var damaging }
+                    when !TargetedDamageActivationPolicy.WorthActivating(damaging, ctx):
+                    continue;
                 // #3895 — nor an equip or other attach it would aim at the
                 // permanent already wearing the Equipment: nothing happens
                 // (CR 701.3b) and the cost is paid.

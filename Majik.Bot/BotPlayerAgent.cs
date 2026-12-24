@@ -153,7 +153,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             _sacrificedByActivation = action is PriorityAction.ActivateAbility a
                 ? [.. TargetPoolDefaults.SacrificedByCosts(a.Ability, _self), .. CreatureSacrificeActivationPolicy.NoTargetFor(a.Ability, ctx)]
                 : Array.Empty<Permanent>();
-            _aim = CreatureSacrificeActivationPolicy.AimOf(action, ctx);
+            _aim = CreatureSacrificeActivationPolicy.AimOf(action, ctx)
+                ?? TargetedDamageActivationPolicy.AimOf(action, ctx);
             return action;
         }, ct);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cunning Sparkmage	hash	6c797e9d6983033d	
+Cunning Sparkmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Shaman 0/1
+Cunning Sparkmage	1	family:combat-keyword(haste)	Haste
+Cunning Sparkmage	2	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

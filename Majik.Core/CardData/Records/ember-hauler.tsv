@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ember Hauler	hash	9be9ed27ddf1840b	
+Ember Hauler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Goblin 2/2
+Ember Hauler	1	family:targeted-damage-activation(any-target;{1}%2C Sacrifice this creature: It deals 2 damage to any target.)	{1}, Sacrifice this creature: It deals 2 damage to any target.

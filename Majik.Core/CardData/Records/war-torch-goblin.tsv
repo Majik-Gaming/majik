@@ -1,0 +1,4 @@
+card	line	proved by	text
+War-Torch Goblin	hash	55d235e6acbade79	
+War-Torch Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+War-Torch Goblin	1	family:targeted-damage-activation(permanent;{R}%2C Sacrifice this creature: It deals 2 damage to target blocking creature.)	{R}, Sacrifice this creature: It deals 2 damage to target blocking creature.

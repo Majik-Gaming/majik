@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zealot of the God-Pharaoh	hash	223157471eaa3798	
+Zealot of the God-Pharaoh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Minotaur Archer 4/3
+Zealot of the God-Pharaoh	1	family:targeted-damage-activation(player;{4}{R}: This creature deals 2 damage to target opponent or planeswalker.)	{4}{R}: This creature deals 2 damage to target opponent or planeswalker.
