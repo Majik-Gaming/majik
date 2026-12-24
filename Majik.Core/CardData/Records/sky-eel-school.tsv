@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky-Eel School	hash	b16ad86a8379a92a	
+Sky-Eel School	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Fish 3/3
+Sky-Eel School	1	family:combat-keyword(flying)	Flying
+Sky-Eel School	2	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

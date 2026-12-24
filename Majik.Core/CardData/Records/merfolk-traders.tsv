@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merfolk Traders	hash	e7b6e812a5ba5b97	
+Merfolk Traders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk 1/2
+Merfolk Traders	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

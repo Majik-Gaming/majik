@@ -1,0 +1,5 @@
+card	line	proved by	text
+Icewind Elemental	hash	342c2fdd0e3a0798	
+Icewind Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental 3/4
+Icewind Elemental	1	family:combat-keyword(flying)	Flying
+Icewind Elemental	2	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

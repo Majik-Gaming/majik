@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diresight	hash	a13f487b2d145d28	
+Diresight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Diresight	1	family:ordered-steps-spell(surveil 2; then draw two cards. You lose 2 life)	Surveil 2, then draw two cards. You lose 2 life.

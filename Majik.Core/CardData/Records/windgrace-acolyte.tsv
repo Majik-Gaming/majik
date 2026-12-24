@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windgrace Acolyte	hash	cae5faf19af8d83c	
+Windgrace Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Cat Warrior 3/2
+Windgrace Acolyte	1	family:combat-keyword(flying)	Flying
+Windgrace Acolyte	2	family:triggered(watched-event;When ~ enters^ mill three cards and you gain 3 life.)	When this creature enters, mill three cards and you gain 3 life.

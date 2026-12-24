@@ -1,0 +1,4 @@
+card	line	proved by	text
+Funeral Rites	hash	6f7acc00c399664a	
+Funeral Rites	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Funeral Rites	1	family:ordered-steps-spell(you draw two cards; lose 2 life; then mill two cards)	You draw two cards, lose 2 life, then mill two cards.

@@ -136,7 +136,7 @@ public static class FaebloomTrickFactory
     /// <see cref="TokenFactory.CreateOnBattlefield"/> so CardMovedEvent fires
     /// (token-tribal / ETB triggers see the Faeries). Flying (CR 702.9) is
     /// attached via the TokenSpec keyword list — same shape as
-    /// <see cref="BitterblossomFactory"/>'s Faerie token. Returns whether the
+    /// Bitterblossom's Faerie token. Returns whether the
     /// tokens were created, which gates the reflexive trigger (CR 603.12).
     /// </summary>
     private static bool CreateFaeries(Player? caster, ZoneService? zones)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pirate's Prize	hash	8084670107720781	
+Pirate's Prize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Pirate's Prize	1	family:ordered-steps-spell(draw two cards. Create a Treasure token)	Draw two cards. Create a Treasure token.

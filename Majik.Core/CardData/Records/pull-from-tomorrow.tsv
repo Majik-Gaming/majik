@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pull from Tomorrow	hash	3e367247c3819cf7	
+Pull from Tomorrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Instant
+Pull from Tomorrow	1	family:spell-instruction(draw-discard;draw X cards%2C then discard a card)	Draw X cards, then discard a card.

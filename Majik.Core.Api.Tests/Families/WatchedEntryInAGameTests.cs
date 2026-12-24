@@ -40,7 +40,7 @@ public sealed class WatchedEntryInAGameTests
     [InlineData("Whenever a creature you control of the chosen type enters, investigate.", false)]
     [InlineData("Whenever a face-down creature you control enters, investigate.", false)]
     [InlineData("Whenever one or more creatures you control enter, put a +1/+1 counter on it.", false)]
-    [InlineData("Whenever an artifact you control enters, draw a card, then discard a card.", false)]
+    [InlineData("Whenever an artifact you control enters, draw a card, then discard a card at random.", false)]
     [InlineData("Whenever an artifact you control enters, put a charge counter on ~.", false)]
     [InlineData("Whenever an artifact you control enters, ~ deals 0 damage to each opponent.", false)]
     [InlineData("Whenever an artifact you control enters, draw four cards.", false)]

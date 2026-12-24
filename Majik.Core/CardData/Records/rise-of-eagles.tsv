@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rise of Eagles	hash	728f8ff3cd4a5b6c	
+Rise of Eagles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Rise of Eagles	1	family:ordered-steps-spell(create two 2/2 blue Bird enchantment creature tokens with flying. Scry 1)	Create two 2/2 blue Bird enchantment creature tokens with flying. Scry 1.
