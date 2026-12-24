@@ -1,7 +1,6 @@
 # kind	file	count (#5293; shrink-only; MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES=1)
 loop	CardData/Factories/AmpedRaptorFactory.cs	1
 loop	CardData/Factories/AncientStirringsFactory.cs	1
-loop	CardData/Factories/AtraxaGrandUnifierFactory.cs	1
 loop	CardData/Factories/BirgiGodOfStorytellingFactory.cs	1
 loop	CardData/Factories/BomatCourierFactory.cs	1
 loop	CardData/Factories/BonehoardDracosaurFactory.cs	1
@@ -15,8 +14,6 @@ loop	CardData/Factories/DigThroughTimeFactory.cs	1
 loop	CardData/Factories/FactOrFictionFactory.cs	1
 loop	CardData/Factories/FallenShinobiFactory.cs	1
 loop	CardData/Factories/GalvanicRelayFactory.cs	1
-loop	CardData/Factories/GenesisWaveFactory.cs	2
-loop	CardData/Factories/GiftsUngivenFactory.cs	1
 loop	CardData/Factories/GlimpseTheImpossibleFactory.cs	2
 loop	CardData/Factories/GoblinLoreFactory.cs	1
 loop	CardData/Factories/GoblinRingleaderFactory.cs	1
@@ -25,15 +22,12 @@ loop	CardData/Factories/JaceTheMindSculptorFactory.cs	1
 loop	CardData/Factories/KnightErrantOfEosFactory.cs	1
 loop	CardData/Factories/LeadTheStampedeFactory.cs	1
 loop	CardData/Factories/LightUpTheStageFactory.cs	1
-loop	CardData/Factories/LupinflowerVillageFactory.cs	1
 loop	CardData/Factories/MarchOfRecklessJoyFactory.cs	1
 loop	CardData/Factories/MishrasResearchDeskFactory.cs	1
-loop	CardData/Factories/MonumentalHengeFactory.cs	1
 loop	CardData/Factories/MuxusGoblinGrandeeFactory.cs	1
 loop	CardData/Factories/OblivionSowerFactory.cs	2
-loop	CardData/Factories/PiecesOfThePuzzleFactory.cs	2
+loop	CardData/Factories/PiecesOfThePuzzleFactory.cs	1
 loop	CardData/Factories/RalMonsoonMageFactory.cs	1
-loop	CardData/Factories/RecruitmentOfficerFactory.cs	1
 loop	CardData/Factories/SettleTheWreckageFactory.cs	1
 loop	CardData/Factories/ShowAndTellFactory.cs	1
 loop	CardData/Factories/SilundiVisionFactory.cs	1
@@ -51,14 +45,11 @@ loop	CardData/Factories/ValakutAwakeningFactory.cs	1
 loop	CardData/Factories/VeteranExplorerFactory.cs	1
 loop	CardData/Factories/WakerOfWavesFactory.cs	1
 loop	CardData/Factories/WrennAndRealmbreakerFactory.cs	1
-loop	CardData/Factories/WrennAndSevenFactory.cs	2
-loop	CardData/Factories/YavimayaElderFactory.cs	1
 loop	CardData/OracleActivatedAbilityBinder.cs	1
 loop	CardData/SagaBinder.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/BrainstormTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealNPutAnyNumberOntoBattlefieldTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilArtifactToBattlefieldTemplate.cs	1
-loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilLandToBattlefieldTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Library/LibrarySpellFactory.cs	2
 loop	Costs/PrintedAlternativeCost.cs	1
 loop	Definitions/Effects/ExileUntilNonlandCastOrHand.cs	1

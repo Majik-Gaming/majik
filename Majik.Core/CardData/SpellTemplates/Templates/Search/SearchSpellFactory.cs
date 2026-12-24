@@ -1,3 +1,4 @@
+using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -13,6 +14,10 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Search;
 
 internal static class SearchSpellFactory
 {
+    /// <summary>Rule 701.20a: the search reveals what it finds when the card says so.</summary>
+    internal static string? RevealReason(SpellBindContext ctx) =>
+        ctx.RawText.Contains("reveal", StringComparison.OrdinalIgnoreCase) ? ctx.Entity.Name : null;
+
     /// <summary>
     /// "Search your library for [kind], put it into your hand, then shuffle"
     /// (Diabolic/Demonic-style tutors that deliver to hand).
@@ -35,7 +40,7 @@ internal static class SearchSpellFactory
             // Returning null = decline to find (legal under 701.19a).
             bool Pred(ICard c) => kindRaw.ToLowerInvariant() switch
             {
-                "basic land" => c.HasType(CardType.Land),
+                "basic land" => c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic),
                 "land" => c.HasType(CardType.Land),
                 "creature" => c.HasType(CardType.Creature),
                 "artifact" => c.HasType(CardType.Artifact),

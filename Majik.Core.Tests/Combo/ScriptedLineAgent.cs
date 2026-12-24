@@ -113,6 +113,8 @@ public class ScriptedLineAgent : Majik.Core.Tests.Helpers.DelegatingAgent
     {
         var picked = OnChoose?.Invoke(ctx, req);
         if (picked != null) return Task.FromResult(picked);
+        // The order of cards put on the bottom of a library is mechanical here: as revealed.
+        if (req.Intent == BotIntent.LibraryReorder) return Task.FromResult(req.Candidates);
         // Fall through to the base (throws NotSupportedException) — unscripted.
         return base.ChooseAsync(ctx, req, ct);
     }

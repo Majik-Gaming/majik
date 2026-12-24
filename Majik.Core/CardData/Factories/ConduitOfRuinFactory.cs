@@ -121,29 +121,8 @@ public static class ConduitOfRuinFactory
                 var caster = capturedCaster ?? ctx.You(abilitySource);
                 if (caster == null) return;
 
-                var candidates = caster.Zones.Library.GetCards()
-                    .Where(IsTutorCandidate)
-                    .ToList();
-
-                // CR 701.19a — "may" search permits declining; agent
-                // returns null = no-op. Empty candidate list also no-ops
-                // (still permitted to "search"; deferred shuffle/empty-
-                // search wiring is consistent with WorldlyTutorFactory).
-                if (candidates.Count == 0) return;
-
-                ICard? pick = ctx.Decisions.IsSeated(caster)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        caster, ctx.Game, candidates,
-                        "colorless creature card with mana value 7 or greater", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-                if (pick == null) return;
-
-                caster.Zones.Library.RemoveCard(pick);
-                // CR 701.20a — shuffle BEFORE the place-on-top so the
-                // tutored card ends up on top of an otherwise-randomized
-                // library (Worldly Tutor / Mystical Tutor sequencing).
-                LibraryShuffle.ShuffleLibrary(caster, "conduit-of-ruin");
-                caster.Zones.Library.InsertCardAt(0, pick);
+                await LibrarySearch.RevealShuffleAndPutOnTopAsync(ctx, caster, IsTutorCandidate,
+                    "colorless creature card with mana value 7 or greater", "conduit-of-ruin").ConfigureAwait(false);
             });
 
         var castTrigger = new TriggeredAbility(

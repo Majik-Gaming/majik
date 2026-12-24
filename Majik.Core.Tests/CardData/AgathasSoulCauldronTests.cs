@@ -4279,8 +4279,7 @@ public class AgathasSoulCauldronTests
             "the re-homed ability put the bearer-controller's hand Equipment onto the battlefield");
         alice.Zones.Hand.GetCards().Should().NotContain(equipment,
             "the Equipment left the hand");
-        equipment.AttachedTo.Should().BeSameAs(bearer,
-            "the Equipment is attached to a creature the bearer-controller controls (CR 701.3a)");
+        equipment.AttachedTo.Should().BeNull("the ability attaches nothing");
     }
 
     [Fact]
@@ -4309,8 +4308,7 @@ public class AgathasSoulCauldronTests
 
         alice.Zones.Battlefield.GetCards().Should().Contain(equipment,
             "resolving the un-rebound ability puts its own source's controller's hand Equipment onto the battlefield");
-        equipment.AttachedTo.Should().NotBeNull(
-            "the Equipment is attached to a creature the source's controller controls");
+        equipment.AttachedTo.Should().BeNull("the ability attaches nothing");
     }
 
     // -----------------------------------------------------------------------

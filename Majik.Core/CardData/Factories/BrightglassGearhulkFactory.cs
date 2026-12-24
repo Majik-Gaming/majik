@@ -95,22 +95,15 @@ public static class BrightglassGearhulkFactory
         // library. CR 701.20a shuffle is wired via LibraryShuffle. Reveal-event
         // emission is the only outstanding gap (see class xmldoc).
         // ----------------------------------------------------------------
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var etbEffect = new Effect(
             $"{CardName}: tutor up to two artifact/creature/enchantment cards (mana value 1 or less) to hand",
-            () =>
+            async ctx =>
             {
-                var picks = owner.Zones.Library.GetCards()
-                    .OfType<Card>()
-                    .Where(IsEligible)
-                    .Take(2) // CR 701.19a — "up to two": the v1 picker takes the first two.
-                    .ToList();
-
-                // CR 701.19a — declining or no candidates is a legal no-op.
-                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(picks, Majik.Core.Zones.ZoneType.Hand);
-
-                // CR 701.20a — shuffle after the search resolves, whether or
-                // not any card was found.
-                LibraryShuffle.ShuffleLibrary(owner, "brightglass-gearhulk");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    found => found is Card c && IsEligible(c),
+                    "artifact, creature or enchantment card with mana value 1 or less", CardName, "brightglass-gearhulk", count: 2).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

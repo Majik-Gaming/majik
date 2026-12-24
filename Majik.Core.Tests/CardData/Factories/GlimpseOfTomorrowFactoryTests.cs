@@ -69,19 +69,14 @@ public class GlimpseOfTomorrowFactoryTests
         mox.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(mox);
 
-        // Library already has 2 nonland permanents + 1 land + 1 instant.
-        // After the shuffle in, all of {bear, mox, plus library cards} are
-        // randomised. The reveal-until-N will yield 2 nonland permanent
-        // hits (any of the 4 nonland permanents will do).
+        // The library holds only permanent cards, so both cards revealed (as many as were shuffled in) come back.
         var libCreature = new Creature("Hill Giant", "{3}{R}", 3, 3);
         libCreature.SetOwner(_alice);
         var libArtifact = new Artifact("Sol Ring", "{1}");
         libArtifact.SetOwner(_alice);
         var libLand = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain })
             { Owner = _alice };
-        var libInstant = new Instant("Bolt", "{R}");
-        libInstant.SetOwner(_alice);
-        foreach (var c in new ICard[] { libCreature, libArtifact, libLand, libInstant })
+        foreach (var c in new ICard[] { libCreature, libArtifact, libLand })
         {
             _alice.Zones.Library.AddCard(c);
             c.SetZone(ZoneType.Library);
@@ -93,12 +88,12 @@ public class GlimpseOfTomorrowFactoryTests
         result.ShuffledIn.Should().HaveCount(2);
         result.ShuffledIn.Should().Contain(new Permanent[] { bear, mox });
 
-        // Step 2/3 — exactly 2 nonland permanent hits re-entered.
+        // Step 2/3 — exactly 2 permanent cards re-entered.
         result.RevealedHits.Should().HaveCount(2);
         result.RevealedHits.Should().AllSatisfy(c =>
         {
             c.Zone.Should().Be(ZoneType.Battlefield);
-            IndomitableCreativityFactory.IsNonlandPermanentCard(c).Should().BeTrue();
+            Majik.Core.Cards.CurrentTypes.IsPermanentCard(c).Should().BeTrue();
         });
 
         // Battlefield count = 2 (the hits).
@@ -133,10 +128,9 @@ public class GlimpseOfTomorrowFactoryTests
 
         var result = await GlimpseOfTomorrowFactory.ResolveAsync(_alice, Majik.Core.Abilities.ResolutionContext.For(_alice, null, null, chosenTargets: null));
 
-        // 3 in. 2 nonland permanents come back. Land returns to library.
+        // 3 in, 3 revealed, and a land card is a permanent card (Rule 110.4a): all three come back.
         result.ShuffledIn.Should().HaveCount(3);
-        result.RevealedHits.Should().HaveCount(2);
-        result.RevealedNonHits.Should().HaveCount(1);
-        result.RevealedNonHits.Single().Should().BeOfType<Land>();
+        result.RevealedHits.Should().HaveCount(3);
+        result.RevealedNonHits.Should().BeEmpty();
     }
 }

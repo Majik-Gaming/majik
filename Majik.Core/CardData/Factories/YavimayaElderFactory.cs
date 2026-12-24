@@ -196,57 +196,8 @@ public static class YavimayaElderFactory
     /// </summary>
     private static async ValueTask TutorUpToTwoBasicsToHandAsync(Player player, ResolutionContext ctx)
     {
-        bool IsBasicLand(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic);
-
-        var picks = new List<ICard>(capacity: 2);
-
-        // First pick.
-        var firstCandidates = player.Zones.Library.GetCards()
-            .Where(IsBasicLand).ToList();
-        if (firstCandidates.Count > 0)
-        {
-            ICard? first = ctx.Decisions.IsSeated(player)
-                ? await ctx.Decisions.SearchLibraryAsync(
-                    player, ctx.Game, firstCandidates,
-                    "basic land card to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false)
-                : firstCandidates[0];
-            if (first != null) picks.Add(first);
-        }
-
-        // Second pick (excluding the first).
-        var secondCandidates = player.Zones.Library.GetCards()
-            .Where(c => IsBasicLand(c) && (picks.Count == 0 || !ReferenceEquals(c, picks[0])))
-            .ToList();
-        if (secondCandidates.Count > 0)
-        {
-            ICard? second = ctx.Decisions.IsSeated(player)
-                ? await ctx.Decisions.SearchLibraryAsync(
-                    player, ctx.Game, secondCandidates,
-                    "basic land card to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false)
-                : secondCandidates[0];
-            if (second != null) picks.Add(second);
-        }
-
-        var zones = ZoneServiceRegistry.Get(player);
-        foreach (var pick in picks)
-        {
-            if (zones != null)
-            {
-                zones.MoveCard(pick, ZoneType.Library, ZoneType.Hand, player);
-            }
-            else
-            {
-                player.Zones.Library.RemoveCard(pick);
-                player.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-            }
-        }
-
-        // CR 701.20a — shuffle once after the search, even when zero cards
-        // were found (the search still happened).
-        LibraryShuffle.ShuffleLibrary(player, "yavimaya-elder");
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
+            card => card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic),
+            "basic land card", CardName, "yavimaya-elder", count: 2).ConfigureAwait(false);
     }
 }

@@ -57,6 +57,6 @@ public static class FabricateFactory
     public static SpellDefinition BuildSpellDefinition(Player caster)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        return SearchSpellFactory.SearchLibrarySpell(caster, "artifact");
+        return SearchSpellFactory.SearchLibrarySpell(caster, "artifact", revealReason: CardName);
     }
 }

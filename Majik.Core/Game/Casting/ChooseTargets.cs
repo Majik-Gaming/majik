@@ -23,6 +23,12 @@ internal sealed class ChooseTargets : ICastStage
             inProgress is null ? null : slots => inProgress.Targets = slots;
         var (requests, count) = ModalTargetLayout.ChosenRequirements(
             proposal.Definition.Modes.Count, proposal.Definition.TargetRequests, proposal.Modes);
+        if (requests.Any(static request => request?.CountIsX == true))
+        {
+            var x = proposal.X ?? 0;
+            requests = [.. requests.Select(request => request?.CountIsX == true
+                ? request with { MinTargets = x, MaxTargets = x } : request)];
+        }
         var (payable, pricing) = PayableTargets(proposal, context);
         var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,

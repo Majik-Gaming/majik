@@ -104,21 +104,15 @@ public static class TributeMageFactory
         // when an EventBus is registered). Reveal-event emission is
         // the only outstanding gap (see class xmldoc).
         // ----------------------------------------------------------------
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var etbEffect = new Effect(
             $"{CardName}: tutor an artifact with mana value {TutorManaValue} to hand",
-            () =>
+            async ctx =>
             {
-                var pick = owner.Zones.Library.GetCards()
-                    .OfType<Card>()
-                    .FirstOrDefault(c => c.HasType(CardType.Artifact)
-                        && c.ManaCostValue.TotalValue == TutorManaValue);
-                if (pick == null) return; // CR 701.19a — declined / no candidate is legal.
-
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                // CR 701.20a — shuffle after the search resolves.
-                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(owner, "tribute-mage");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    found => found is Card c && Majik.Core.Cards.CurrentTypes.HasType(found, CardType.Artifact) && c.ManaCostValue.TotalValue == TutorManaValue,
+                    "artifact card with mana value 2", CardName, "tribute-mage").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

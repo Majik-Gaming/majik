@@ -87,7 +87,6 @@ custom	CardData/Factories/MagmaticSinkholeFactory.cs	1
 custom	CardData/Factories/MarchOfOtherworldlyLightFactory.cs	1
 custom	CardData/Factories/MarchOfWretchedSorrowFactory.cs	1
 custom	CardData/Factories/MaulOfTheSkyclavesFactory.cs	1
-custom	CardData/Factories/MeteorGolemFactory.cs	1
 custom	CardData/Factories/MightOfTheMeekFactory.cs	1
 custom	CardData/Factories/MimeoplasmReveredOneFactory.cs	1
 custom	CardData/Factories/MoltenRainFactory.cs	1
@@ -172,14 +171,12 @@ own-pool	CardData/Definitions/TargetFilters.cs	1
 own-pool	CardData/Factories/AbolethSpawnFactory.cs	1
 own-pool	CardData/Factories/AbradeFactory.cs	1
 own-pool	CardData/Factories/AcidicSlimeFactory.cs	1
-own-pool	CardData/Factories/AcrobaticManeuverFactory.cs	1
 own-pool	CardData/Factories/BalaGedRecoveryFactory.cs	1
 own-pool	CardData/Factories/BileBlightFactory.cs	1
 own-pool	CardData/Factories/BituminousBlastFactory.cs	1
 own-pool	CardData/Factories/BloodArtistFactory.cs	1
 own-pool	CardData/Factories/CephalidColiseumFactory.cs	1
 own-pool	CardData/Factories/ChannelLandCycleFactory.cs	1
-own-pool	CardData/Factories/CloudshiftFactory.cs	1
 own-pool	CardData/Factories/CoilingRebirthFactory.cs	1
 own-pool	CardData/Factories/ColossalSkyturtleFactory.cs	2
 own-pool	CardData/Factories/CondemnFactory.cs	1
@@ -234,7 +231,6 @@ own-pool	CardData/Factories/KorSkyfisherFactory.cs	1
 own-pool	CardData/Factories/KutzilsFlankerFactory.cs	1
 own-pool	CardData/Factories/LastGaspFactory.cs	1
 own-pool	CardData/Factories/LiveOrDieFactory.cs	1
-own-pool	CardData/Factories/LongRoadHomeFactory.cs	1
 own-pool	CardData/Factories/LoranOfTheThirdPathFactory.cs	2
 own-pool	CardData/Factories/MausoleumWandererFactory.cs	1
 own-pool	CardData/Factories/MistbindCliqueFactory.cs	1
@@ -244,14 +240,11 @@ own-pool	CardData/Factories/MurderFactory.cs	1
 own-pool	CardData/Factories/NamelessInversionFactory.cs	1
 own-pool	CardData/Factories/NikoLightOfHopeFactory.cs	1
 own-pool	CardData/Factories/NoxiousRevivalFactory.cs	1
-own-pool	CardData/Factories/OtherworldlyJourneyFactory.cs	1
 own-pool	CardData/Factories/PersistCardFactory.cs	2
 own-pool	CardData/Factories/PulseOfMurasaFactory.cs	1
 own-pool	CardData/Factories/PushFactory.cs	1
 own-pool	CardData/Factories/QuirionBeastcallerFactory.cs	1
-own-pool	CardData/Factories/RavenousChupacabraFactory.cs	1
 own-pool	CardData/Factories/RazorgrassAmbushFactory.cs	1
-own-pool	CardData/Factories/ReclamationSageFactory.cs	1
 own-pool	CardData/Factories/RedElementalBlastFactory.cs	2
 own-pool	CardData/Factories/ReflectorMageFactory.cs	1
 own-pool	CardData/Factories/RestorationAngelFactory.cs	1
