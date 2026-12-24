@@ -1,0 +1,5 @@
+card	line	proved by	text
+D'Vana Tendi, Optimistic Ensign	hash	d7d21b171a6f8e4b	
+D'Vana Tendi, Optimistic Ensign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U}{G/U} Legendary Creature — Orion Scientist 2/4
+D'Vana Tendi, Optimistic Ensign	1	family:simple-activation(untap-target;{T}: Untap another target permanent.)	{T}: Untap another target permanent.
+D'Vana Tendi, Optimistic Ensign	2	family:simple-activation(surveil;{3}: Surveil 1.)	{3}: Surveil 1.

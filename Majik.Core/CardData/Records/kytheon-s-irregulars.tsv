@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kytheon's Irregulars	hash	330e5d81e1daa110	
+Kytheon's Irregulars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Soldier 4/3
+Kytheon's Irregulars	1	family:renown(1)	Renown 1
+Kytheon's Irregulars	2	family:simple-activation(tap-target;{W}{W}: Tap target creature.)	{W}{W}: Tap target creature.

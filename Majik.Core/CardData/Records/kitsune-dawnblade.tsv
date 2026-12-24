@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kitsune Dawnblade	hash	d934038006fe57bb	
+Kitsune Dawnblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Fox Samurai 2/3
+Kitsune Dawnblade	1	family:bushido(1)	Bushido 1
+Kitsune Dawnblade	2	family:triggered(watched-event;When ~ enters^ you may tap target creature.)	When this creature enters, you may tap target creature.

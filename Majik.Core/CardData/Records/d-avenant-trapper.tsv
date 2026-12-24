@@ -1,0 +1,4 @@
+card	line	proved by	text
+D'Avenant Trapper	hash	888ea38b62312e21	
+D'Avenant Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Archer 3/2
+D'Avenant Trapper	1	family:triggered(watched-event;Whenever you cast a historic spell^ tap target creature an opponent controls.)	Whenever you cast a historic spell, tap target creature an opponent controls.

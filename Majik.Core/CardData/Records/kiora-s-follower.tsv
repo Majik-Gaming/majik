@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kiora's Follower	hash	dce2a73c3477eb8d	
+Kiora's Follower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Merfolk 2/2
+Kiora's Follower	1	family:simple-activation(untap-target;{T}: Untap another target permanent.)	{T}: Untap another target permanent.

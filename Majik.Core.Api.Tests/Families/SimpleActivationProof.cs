@@ -76,7 +76,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
             ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
             : line + " Activate only as a sorcery.");
-        if (effect.Contains("Draw a card", StringComparison.Ordinal))
+        if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
+        {
+            var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);
+            yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),
+                taps ? SimpleInstructionRows.UntapTarget : SimpleInstructionRows.TapTarget);
+        }
+        else if (effect.Contains("Draw a card", StringComparison.Ordinal))
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))
             yield return With(costs + Regex.Replace(effect, "Draw [a-z]+ cards", "Draw a card"));

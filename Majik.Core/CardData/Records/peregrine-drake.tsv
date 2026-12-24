@@ -1,0 +1,5 @@
+card	line	proved by	text
+Peregrine Drake	hash	d536d4a5c719199d	
+Peregrine Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Drake 2/3
+Peregrine Drake	1	family:combat-keyword(flying)	Flying
+Peregrine Drake	2	family:triggered(watched-event;When ~ enters^ untap up to five lands.)	When this creature enters, untap up to five lands.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Touchstone	hash	1b25aa8e573fc690	
+Touchstone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Touchstone	1	family:simple-activation(tap-target;{T}: Tap target artifact you don't control.)	{T}: Tap target artifact you don't control.

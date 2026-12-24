@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fleet Captain Christopher Pike	hash	726fc3915f098311	
+Fleet Captain Christopher Pike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Officer 0/6
+Fleet Captain Christopher Pike	1	family:simple-activation(untap-target;Yes — {1}%2C {T}: Untap two other target creatures.)	Yes — {1}, {T}: Untap two other target creatures.
+Fleet Captain Christopher Pike	2	family:simple-activation(tap-target;No — {2}%2C {T}: Tap two other target creatures.)	No — {2}, {T}: Tap two other target creatures.

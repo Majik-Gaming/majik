@@ -21,6 +21,8 @@ internal static class SimpleInstructionRows
 
     internal const string ReturnSelf = "return-self";
     internal const string ReturnTarget = "return-target";
+    internal const string TapTarget = "tap-target";
+    internal const string UntapTarget = "untap-target";
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
@@ -45,6 +47,15 @@ internal static class SimpleInstructionRows
             Targets.Count: 1,
             Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
         }),
+        // CR 115.1, 701.26a, 701.26b, 608.2b: the chosen permanents.
+        new(TapTarget, ": Tap ", static frame => frame is
+        {
+            Targets: [var target], Effect: EffectDef.Tap { Who: Affected.Target { Slot: 0, JoinedSource: null } },
+        } && TapWords.Proved(target)),
+        new(UntapTarget, ": Untap ", static frame => frame is
+        {
+            Targets: [var target], Effect: EffectDef.Untap { Who: Affected.Target { Slot: 0, JoinedSource: null } },
+        } && TapWords.Proved(target)),
         // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
         Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),

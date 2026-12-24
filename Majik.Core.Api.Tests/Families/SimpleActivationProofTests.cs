@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
@@ -34,6 +35,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string ReturnTarget = SimpleInstructionRows.ReturnTarget;
     private const string Destroy = SimpleInstructionRows.DestroyGroup;
     private const string Exile = SimpleInstructionRows.ExileGroup;
+    private const string TapTarget = SimpleInstructionRows.TapTarget;
+    private const string UntapTarget = SimpleInstructionRows.UntapTarget;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
 
@@ -85,6 +88,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Destroy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Exile)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = TapTarget)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapTarget)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -175,6 +180,30 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EachPlayerMillsAsATokenCopy() => Sweep(EachMills, Variant.Copy);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TapTarget)]
+    public Task TapTargetUnderAnotherControllersControl() => Sweep(TapTarget, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = TapTarget)]
+    public Task TapTargetAtThreeSeats() => Sweep(TapTarget, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = TapTarget)]
+    public Task TapTargetAsATokenCopy() => Sweep(TapTarget, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = UntapTarget)]
+    public Task UntapTargetUnderAnotherControllersControl() => Sweep(UntapTarget, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = UntapTarget)]
+    public Task UntapTargetAtThreeSeats() => Sweep(UntapTarget, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = UntapTarget)]
+    public Task UntapTargetAsATokenCopy() => Sweep(UntapTarget, Variant.Copy);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ReturnSelf)]
     public Task ReturnSelfUnderAnotherControllersControl() => Sweep(ReturnSelf, Variant.ControlChange);
 
@@ -205,6 +234,10 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ReturnTarget)]
     public Task EveryReturnTargetCardWithTheReturnReplaced() => Proof.Sweep(ReturnTarget, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = UntapTarget)]
+    public Task EveryUntapTargetCardWithAStunCounterOnItsTargets() => Proof.Sweep(UntapTarget, Variant.Plain, Stunned, output);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Scry)]
@@ -279,6 +312,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnSelf)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Destroy)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = TapTarget)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
@@ -375,6 +410,28 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             replaced.Should().Be(printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns ? 1 : 0);
             run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills, redirected: removes,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
+        }
+    }
+
+    // CR 122.1d, 614.6: the untap removes a stun counter instead.
+    private static async Task Stunned(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name).Where(line => PrintedActivation.Of(line).Taps is { Untaps: true }))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            run.Chosen.Should().NotBeEmpty(line);
+            using (game.Game.EnterScope())
+                foreach (var permanent in run.Chosen) permanent.Counters.Add(CounterType.Stun, 1);
+            await game.ResolveAsync();
+            foreach (var permanent in run.Chosen)
+            {
+                permanent.IsTapped.Should().BeTrue(line);
+                permanent.Counters.Count(CounterType.Stun).Should().Be(0, line);
+            }
         }
     }
 
