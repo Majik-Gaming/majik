@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elite Instructor	hash	886476e73d0cab61	
+Elite Instructor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Elite Instructor	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

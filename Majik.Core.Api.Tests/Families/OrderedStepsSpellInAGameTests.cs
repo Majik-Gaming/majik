@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -29,7 +30,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         new OrderedStepsSpellInAGameTests().EveryCard_DoesItsInstructionsInThePrintedOrder(name));
 
     private const string FamilyName = "ordered-steps-spell";
-    private const string Mana = "BBBBBBBBBBWU";
+    private const string Mana = "BBBBBBBBBBWWWUUUURRRGGG";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -39,30 +40,48 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Night's Whisper", "Soul Feast", "Sovereign's Bite",
-            "Succumb to Temptation", "Tendrils of Agony", "Voyage Home"]);
+        ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Big Score", "Cruel Truths", "Deadly Dispute", "Deduce",
+            "Deliberate", "Demon's Due", "Diresight", "Dreams of Laguna", "Fallaji Excavation", "Faithful Mending", "Faithless Salvaging",
+            "Foresee", "Funeral Rites", "Glimmerburst", "Imperial Oath", "Introduction to Prophecy", "Night's Whisper",
+            "Pirate's Prize", "Pointed Discussion", "Preordain", "Read the Bones", "Rise of Eagles", "Rise of the Ants", "Risky Research",
+            "Romantic Rendezvous", "Sami's Curiosity", "Scour All Possibilities", "Seize the Spoils", "Serum Visions", "Soul Feast",
+            "Sovereign's Bite", "Spectral Reserves", "Stern Lesson", "Succumb to Temptation", "Tamiyo's Epiphany",
+            "Tendrils of Agony", "Unexpected Windfall", "Vampire's Kiss", "Voyage Home"]);
 
-    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$")]
+    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$"
+        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$"
+        + @"|^create (?<q>a|two|three) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
-    // What the printed words say happens to whom, in order: a drawn card, or a change of a life total.
+    private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
+
+    // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
+    // created, or a change of a life total.
     private static List<string> Expected(string printed, TestGame game)
     {
         var (caster, target) = (game.Alice, game.Bob);
         var text = printed.TrimEnd('.').ToLowerInvariant();
         var events = new List<string>();
-        foreach (var words in text.Split([" and ", ". "], StringSplitOptions.None))
+        foreach (var words in text.Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None))
         {
             var clause = Clause().Match(words);
             clause.Success.Should().BeTrue("\"{0}\" is a clause these games play", words);
+            string Group(string name) => clause.Groups[name].Value;
             if (clause.Groups["d"].Success)
-                events.AddRange(Enumerable.Repeat($"draw {caster.Name}",
-                    clause.Groups["d"].Value switch { "a" => 1, "two" => 2, _ => 3 }));
+                events.AddRange(Enumerable.Repeat($"draw {caster.Name}", Count(Group("d"))));
             else if (clause.Groups["t"].Success)
-                events.AddRange((clause.Groups["t"].Value == "each" ? game.Players.Skip(1) : [target])
-                    .Select(player => $"life {player.Name} -{clause.Groups["l"].Value}"));
+                events.AddRange((Group("t") == "each" ? game.Players.Skip(1) : [target])
+                    .Select(player => $"life {player.Name} -{Group("l")}"));
+            else if (Group("k") is "discard" or "mill")
+                events.AddRange(Enumerable.Repeat($"{Group("k")} {caster.Name}", Count(Group("x"))));
+            else if (Group("k") is "scry" or "surveil")
+                events.Add($"{Group("k")} {caster.Name} {Count(Group("x"))}");
+            else if (clause.Groups["i"].Success)
+                events.Add($"token {caster.Name} clue");
+            else if (clause.Groups["q"].Success)
+                events.AddRange(Enumerable.Repeat($"token {caster.Name} {Group("token")}", Count(Group("q"))));
             else
-                events.Add($"life {caster.Name} {(clause.Groups["v"].Value == "gain" ? "+" : "-")}{clause.Groups["n"].Value}");
+                events.Add($"life {caster.Name} {(Group("v") == "gain" ? "+" : "-")}{Group("n")}");
         }
 
         return events;
@@ -80,6 +99,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var events = Watch(game);
             var damage = game.Record<DamageDealtEvent>();
             var card = await Cast(game, name, Targets(name) ? game.Bob : null);
+            // What a cost did is no part of the line.
+            events.Clear();
             await game.ResolveAsync();
 
             events.Should().Equal(Expected(Family.LinesOf(name).Should().ContainSingle().Subject.Text, game));
@@ -102,6 +123,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             {
                 using var game = NewGame(seats);
                 var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
+                game.Place(game.Alice, "Plains", ZoneType.Hand);
+                KeepSurveilledCards(game, line);
                 if (line.Contains("arget ")) game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
                 var events = Watch(game);
@@ -282,6 +305,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    // A surveilled card is kept on top, so it is told apart from a milled one (CR 701.25a).
+    private static void KeepSurveilledCards(TestGame game, string line)
+    {
+        if (Regex.Match(line, @"urveil (\d)") is not { Success: true } surveil) return;
+        var seen = game.Alice.Zones.Library.GetCards().Take(int.Parse(surveil.Groups[1].Value)).ToList();
+        game.Script(game.Alice).QueueSurveilDecision(new SurveilAction.SurveilDecision([], seen));
+    }
+
     private static TestGame NewGame(int seats = 2)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 10)]);
@@ -293,13 +324,31 @@ public sealed partial class OrderedStepsSpellInAGameTests
         var events = new List<string>();
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => events.Add($"draw {e.Player.Name}"));
         game.Services.EventBus.Subscribe<LifeChangedEvent>(e => events.Add($"life {e.Player.Name} {e.NewLife - e.PreviousLife:+0;-0}"));
+        game.Services.EventBus.Subscribe<DiscardedEvent>(e => events.Add($"discard {e.Player.Name}"));
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(e =>
+        {
+            // Investigating is shown by the Clue it makes.
+            var action = e.Action.ToLowerInvariant();
+            if (action is "scry" or "surveil") events.Add($"{action} {e.Player.Name} {e.Amount}");
+        });
+        game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
+            if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
+            if (e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent { IsToken: true } token)
+                events.Add($"token {token.Controller!.Name} {token.Name.ToLowerInvariant().Replace(" token", "")}");
+        });
         return events;
     }
 
     private static async Task<Card> Cast(TestGame game, string name, Player? target)
     {
         var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+        // A card to discard and an artifact to sacrifice, for a printed cost or instruction that needs one.
+        game.Place(game.Alice, "Plains", ZoneType.Hand);
+        game.Place(game.Alice, "Ornithopter");
         game.AddMana(game.Alice, Mana);
+        KeepSurveilledCards(game, Family.LinesOf(name)[0].Text);
         if (target is not null) game.Script(game.Alice).QueueTargets([target]);
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
         return card;

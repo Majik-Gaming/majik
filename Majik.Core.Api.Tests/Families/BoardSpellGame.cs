@@ -23,7 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal abstract class BoardSpellGame : SpellRowGame
 {
     private const string Fixture = "Instruction Fixture";
-    private const int X = 3;
+    private protected const int X = 3;
 
     /// <summary>One arrangement: what is chosen, what the spell may choose when it asks, and what is true afterwards.</summary>
     internal sealed record Board(Func<string> Observe, string Expected)

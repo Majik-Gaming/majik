@@ -1,0 +1,5 @@
+card	line	proved by	text
+Owl Familiar	hash	1c669c5c83e71e2c	
+Owl Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/1
+Owl Familiar	1	family:combat-keyword(flying)	Flying
+Owl Familiar	2	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.

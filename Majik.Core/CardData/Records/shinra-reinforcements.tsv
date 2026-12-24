@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shinra Reinforcements	hash	aeb3fd4300d6e702	
+Shinra Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Soldier 2/3
+Shinra Reinforcements	1	family:triggered(watched-event;When ~ enters^ mill three cards and you gain 3 life.)	When this creature enters, mill three cards and you gain 3 life.

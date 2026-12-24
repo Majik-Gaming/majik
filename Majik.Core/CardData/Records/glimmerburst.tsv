@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glimmerburst	hash	25542d18a74a74e3	
+Glimmerburst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Glimmerburst	1	family:ordered-steps-spell(draw two cards. Create a 1/1 white Glimmer enchantment creature token)	Draw two cards. Create a 1/1 white Glimmer enchantment creature token.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Omen of the Sun	hash	391e93ac95baa0d7	
+Omen of the Sun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Omen of the Sun	1	family:flash(this)	Flash
+Omen of the Sun	2	family:triggered(watched-event;When ~ enters^ create two 1/1 white Human Soldier creature tokens and you gain 2 life.)	When this enchantment enters, create two 1/1 white Human Soldier creature tokens and you gain 2 life.
+Omen of the Sun	3	family:simple-activation(scry;{2}{W}%2C Sacrifice this enchantment: Scry 2.)	{2}{W}, Sacrifice this enchantment: Scry 2.

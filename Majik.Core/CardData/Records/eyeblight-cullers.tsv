@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eyeblight Cullers	hash	5e17987a8afdf59a	
+Eyeblight Cullers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Elf Warrior 3/3
+Eyeblight Cullers	1	family:triggered(watched-event;When ~ dies^ create three 1/1 green Elf Warrior creature tokens^ then mill three cards.)	When this creature dies, create three 1/1 green Elf Warrior creature tokens, then mill three cards.

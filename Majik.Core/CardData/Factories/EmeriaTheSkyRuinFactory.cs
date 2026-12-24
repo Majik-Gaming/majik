@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   you may return target creature card from your graveyard to the
 ///   battlefield." Wired via <see cref="Triggers.OnStepBegin"/> filtered to
 ///   the controller's own Upkeep step (CR 500.4 — same posture as
-///   <see cref="PhyrexianArenaFactory"/> / <see cref="BitterblossomFactory"/>).
+///   <see cref="PhyrexianArenaFactory"/>).
 ///   The intervening-if counts permanents with the
 ///   <see cref="CardSubtype.Plains"/> subtype on the controller's battlefield
 ///   and gates the trigger at ≥ 7 (CR 603.4 — checked at stack-push time; the

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dreams of Laguna	hash	e30f03e5578406eb	
+Dreams of Laguna	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Dreams of Laguna	1	family:ordered-steps-spell(surveil 1; then draw a card)	Surveil 1, then draw a card.
+Dreams of Laguna	2	family:flashback-keyword({3}{U})	Flashback {3}{U}
