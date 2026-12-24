@@ -47,6 +47,6 @@ internal sealed partial class TurnChangeThatRow : TurnChangeInstructionRow
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(text, phrase.Card, phrase.Referent));
         if (read is null || TurnChangeRows.Of(read) is not { } change) return null;
         if (noun is null) return read;
-        return change.Who is Affected.TriggeringPermanent ? About(read, new Affected.TriggeringPermanent(noun)) : null;
+        return change.Who is Affected.TriggeringPermanent ? read.ChangeAbout(new Affected.TriggeringPermanent(noun)) : null;
     }
 }

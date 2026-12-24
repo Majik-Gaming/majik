@@ -48,14 +48,7 @@ internal static class TurnChangeRows
     internal static string? Question(EffectDef effect, IReadOnlyList<Targeting.TargetSpec> targets)
     {
         if (Of(effect) is not { } change) return null;
-        var who = change.Who switch
-        {
-            Affected.Target when targets is [var target] => target.Description,
-            Affected.Target => null,
-            Affected.TriggeringPermanent => "that creature",
-            Affected.ThisObject => "this permanent",
-            _ => "those creatures",
-        };
+        var who = change.Who.AskedAbout(targets);
         if (who is null) return null;
         var pt = change.Power == 0 && change.Toughness == 0 ? null : $"{change.Power:+0;-0;+0}/{change.Toughness:+0;-0;+0}";
         var keywords = change.Keywords.Length == 0 ? null : string.Join(" and ", change.Keywords).ToLowerInvariant();

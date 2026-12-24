@@ -28,18 +28,10 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
         if (TurnChangeRows.Of(effect)!.Who is not Affected.TriggeringPermanent { PrintedReference: { } words })
             return renderer.Render(NodeKind.Effect, effect);
         // The pronoun family writes "it"; the noun is this row's to write.
-        var printed = renderer.Render(NodeKind.Effect, About(effect, new Affected.TriggeringPermanent()));
+        var printed = renderer.Render(NodeKind.Effect, effect.ChangeAbout(new Affected.TriggeringPermanent()));
         return words + printed["it".Length..];
     }
 
     internal override string OptionalWords(string words) => Have + words.Replace(" gets ", " get ", StringComparison.Ordinal)
         .Replace(" gains ", " gain ", StringComparison.Ordinal);
-
-    protected static EffectDef About(EffectDef effect, Affected who) => effect switch
-    {
-        EffectDef.ModifyPt pump => new EffectDef.ModifyPt(who, pump.Power, pump.Toughness, pump.Duration),
-        EffectDef.GrantKeywords grant => new EffectDef.GrantKeywords(who, grant.Keywords, grant.Duration),
-        EffectDef.Sequence sequence => new EffectDef.Sequence(Seq.Of([.. sequence.Steps.Select(step => About(step, who))])),
-        _ => throw new InvalidOperationException($"{effect} is not a change of this turn."),
-    };
 }
