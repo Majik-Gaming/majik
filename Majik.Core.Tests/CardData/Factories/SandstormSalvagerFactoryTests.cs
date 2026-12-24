@@ -10,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -121,7 +122,7 @@ public class SandstormSalvagerFactoryTests
         var golemB = SandstormSalvagerFactory.CreateGolemToken(_alice);
 
         // A non-token creature the controller controls must NOT be affected.
-        var nonToken = BladeSplicerFactory.Create(_alice);
+        var nonToken = (Creature)NamedCardFactory.Create("Blade Splicer", _alice);
         _alice.Zones.Battlefield.AddCard(nonToken);
         nonToken.SetZone(ZoneType.Battlefield);
 

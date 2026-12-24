@@ -105,7 +105,6 @@ Glory to the Empire!: line 2
 Glorybringer: line 1
 Glorybringer: line 2
 Goblin Guide: line 2
-Goblin Sledder: line 1
 Gratuitous Violence: line 1
 Grenzo's Ruffians: line 2
 Grim Flayer: line 2
@@ -152,10 +151,7 @@ Kavu Predator: line 2
 Kessig Wolf Run: line 2
 Klothys, God of Destiny: line 2
 Klothys, God of Destiny: line 3
-Knight of the Reliquary: line 1
-Knight of the Reliquary: line 2
 Kodama's Reach: line 1
-Kor Spiritdancer: line 1
 Krosan Archer: line 2
 Ledger Shredder: line 2
 Leyline of Sanctity: line 1

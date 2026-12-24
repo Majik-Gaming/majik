@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Activated ability (CR 602)</b>: <c>{3}{R}, Sacrifice a Goblin:
 ///   Create two 1/1 red Goblin creature tokens.</c> Cost = a
 ///   <see cref="ManaCostCost"/> for the <c>{3}{R}</c> mana plus a
-///   <see cref="SacrificeAGoblinCost"/>. At resolution the effect mints
+///   <see cref="SacrificeFilteredCost"/>. At resolution the effect mints
 ///   exactly two 1/1 red Goblin tokens via
 ///   <see cref="TokenFactory.CreateOnBattlefield"/> (CR 111 / 111.4) —
 ///   identical token shape to Dragon Fodder / Krenko's Command.
@@ -177,7 +177,7 @@ public static class PashalikMonsFactory
         // {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature
         // tokens (CR 602 — activated ability; CR 701.16 — sacrifice cost).
         // Mana portion ({3}{R}) is a ManaCostCost; the sacrifice is a
-        // SacrificeAGoblinCost (Mons itself is eligible — no "another").
+        // SacrificeFilteredCost (Mons itself is eligible — no "another").
         //
         // RE-SOURCE-SAFE (pashalik-mons-sac-cost-token-maker-rebind): the
         // effect reads the token controller off the live
@@ -185,7 +185,7 @@ public static class PashalikMonsFactory
         // CR 113.7) and ITS controller, rather than capturing `card`, falling
         // back to `card` / `owner` only on the context-less legacy sync path.
         // The {3}{R} ManaCostCost has no captured source and the
-        // SacrificeAGoblinCost is re-homed to the new source by RebindTo
+        // SacrificeFilteredCost is re-homed to the new source by RebindTo
         // (Stage 1), so the whole ability is marked RebindSafe: Agatha's Soul
         // Cauldron re-homes this REAL token-maker to a counter-bearing bearer
         // via ActivatedAbility.RebindTo (CR 707.2 / 613.1f) — minting tokens
@@ -213,7 +213,7 @@ public static class PashalikMonsFactory
             costs: new ICost[]
             {
                 new ManaCostCost(ActivatedManaCost),
-                new SacrificeAGoblinCost(card, owner),
+                new SacrificeFilteredCost(ObjectFilter.Is(CardSubtype.Goblin), 1, "Sacrifice a Goblin", card),
             },
             effects: new IEffect[] { tokenEffect },
             rebindSafe: true);

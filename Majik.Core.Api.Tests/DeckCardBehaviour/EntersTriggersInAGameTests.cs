@@ -41,7 +41,7 @@ public sealed class EntersTriggersInAGameTests
         await t.RunAsync(t.InMain(
             () => LiveTable.Cast(first),
             () => LiveTable.Cast(second),
-            () => { after = (first.Zone, second.Zone, Count(t.Alice, "Thopter")); return null; }));
+            () => { after = (first.Zone, second.Zone, Count(t.Alice, "Thopter Token")); return null; }));
 
         t.Problems.Should().BeEmpty();
         after.Should().NotBeNull("both Pias resolved and the main phase went on");

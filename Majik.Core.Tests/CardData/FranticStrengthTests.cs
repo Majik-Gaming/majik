@@ -106,27 +106,6 @@ public class FranticStrengthTests
     // "Enchant creature" target predicate (CR 702.5b / 303.4c)
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void BuildSpellDefinition_FiltersToCreatures()
-    {
-        var aura = (Enchantment)_game.Game.CreateCard(_alice, "Frantic Strength");
-
-        var bear = NewCreatureOnBattlefield("Bear");
-        var land = new Land("Forest");
-        var pacifism = new Enchantment("Pacifism", "{1}{W}",
-            supertypes: null, subtypes: new[] { CardSubtype.Aura });
-
-        var battlefield = new Permanent[] { bear, land, pacifism };
-        var def = FranticStrengthFactory.BuildSpellDefinition(aura, battlefield);
-
-        def.TargetRequests.Should().HaveCount(1);
-        var candidates = def.TargetRequests[0].LegalCandidates.Cast<Permanent>().ToList();
-
-        candidates.Should().Contain(bear);
-        candidates.Should().NotContain(land);
-        candidates.Should().NotContain(pacifism);
-    }
-
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------

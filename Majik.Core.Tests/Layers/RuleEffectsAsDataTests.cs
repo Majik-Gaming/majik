@@ -280,7 +280,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
     {
         public ICard Build(Majik.Core.Players.Player owner, Majik.Core.Game.GameServices services)
         {
-            var aura = PacifismFactory.Create(owner);
+            var aura = (Enchantment)NamedCardFactory.Create("Pacifism", owner);
             aura.PrintedBuild = this;
             var context = new CardBuildContext(owner, null, services);
             context.ContinuousEffectWhileOnBattlefield(aura, CombatRestriction.CannotAttack, Selector.AttachedTo);

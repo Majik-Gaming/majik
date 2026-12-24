@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// here — the JSON <c>AbilityDefinition</c> schema doesn't express
 /// token-creation effects or sacrifice-cost activated abilities, so those
 /// live in the factory (same posture as <see cref="TwinSilkSpiderFactory"/>
-/// for the ETB token half and <see cref="GoblinSledderFactory"/> /
+/// for the ETB token half and Goblin Sledder /
 /// <see cref="ClawsOfGixFactory"/> for the sacrifice-cost activated half).
 ///
 /// ## Implemented (v1)
@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///   non-self Goblin available, falling back to self. Optimal play
 ///   ("save the Lieutenant for last") is approximated, not agent-driven.
 ///   Same gap as <see cref="SkirkProspectorFactory"/> /
-///   <see cref="GoblinSledderFactory"/>.
+///   Goblin Sledder.
 /// - <b>Target-player prompt</b>: the drain target is a mutable slot
 ///   (<see cref="SlingGangLieutenantAbility.DrainTarget"/>) set by the
 ///   caller/bot before activation; null no-ops the drain side (the
@@ -301,7 +301,7 @@ public sealed class SlingGangLieutenantAbility : ActivatedAbility
 /// "another" qualifier). Pays by sacrificing one Goblin, preferring another
 /// Goblin first and falling back to self when self is the only candidate.
 /// Mirrors the deterministic v1 picker used by
-/// <see cref="GoblinSledderFactory"/> / <see cref="SkirkProspectorFactory"/>.
+/// Goblin Sledder / <see cref="SkirkProspectorFactory"/>.
 /// </summary>
 public sealed class SlingGangSacrificeAGoblinCost : SacrificeFilteredCost
 {

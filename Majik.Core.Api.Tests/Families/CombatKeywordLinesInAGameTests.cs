@@ -57,7 +57,6 @@ public sealed class CombatKeywordLinesInAGameTests
     {
         ["Arcbound Stinger"] = "#4964 placed, it has no toughness: it enters with its counters only when cast",
         ["Archon of Cruelty"] = "#4964 another line of the card asks for targets",
-        ["Aven Fisher"] = "#4964 another line of the card asks a yes/no",
         ["Bristlebud Farmer"] = "#4964 another line of the card asks a yes/no",
         ["Cabal Therapist"] = "#4964 another line of the card asks a yes/no",
         ["Dragon's Eye Sentry"] = "#4964 a defender's first strike shows only when it blocks, and the game attacks with it",
