@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -147,12 +148,15 @@ public sealed class TokenCopySpellInAGameTests
     }
 
     [Theory]
-    [InlineData("Cackling Counterpart", "5UU", "1UU")]
-    [InlineData("Self-Reflection", "3U", "4UU")]
-    [InlineData("Multiversal Recruitment", "5UU", "3U")]
-    public async Task Flashback_MakesAnotherToken_AndExilesTheCard(string spell, string flashback, string printed)
+    [InlineData("Cackling Counterpart", "5UU", "1UU", 2)]
+    [InlineData("Cackling Counterpart", "5UU", "1UU", 4)]
+    [InlineData("Self-Reflection", "3U", "4UU", 2)]
+    [InlineData("Self-Reflection", "3U", "4UU", 4)]
+    [InlineData("Multiversal Recruitment", "5UU", "3U", 2)]
+    [InlineData("Multiversal Recruitment", "5UU", "3U", 4)]
+    public async Task Flashback_MakesAnotherToken_AndExilesTheCard(string spell, string flashback, string printed, int seats)
     {
-        using var game = Game();
+        using var game = Game(seats);
         var bears = Put(game, game.Alice, "Grizzly Bears");
         var card = await ScenarioKit.Cast(game, game.Alice, spell, printed, bears);
         await game.ResolveAsync();
@@ -200,6 +204,24 @@ public sealed class TokenCopySpellInAGameTests
 
         game.Script(game.Alice).ReplacementOrdersAsked.Should().ContainSingle().Which.Should().HaveCount(2);
         Tokens(game.Alice).Should().HaveCount(3, "she chose doubling first, then one more (CR 616.1)");
+    }
+
+    // CR 616.1: a bot answers the same question.
+    [Fact]
+    public async Task ABot_ChoosesTheOrderOfTwoTokenReplacements()
+    {
+        using var game = Game();
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            (_, _) => true, (intent, _) => intent with { Count = intent.Count * 2 }));
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            (_, _) => true, (intent, _) => intent with { Count = intent.Count + 1 }));
+        await ScenarioKit.Cast(game, game.Alice, "Cackling Counterpart", "1UU", bears);
+        game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false)));
+
+        await game.ResolveAsync();
+
+        Tokens(game.Alice).Should().HaveCount(4, "it takes the first offered, one more and then double");
     }
 
     // CR 800.4a: the tokens of a player who leaves go with them, and their spell on the stack makes none.

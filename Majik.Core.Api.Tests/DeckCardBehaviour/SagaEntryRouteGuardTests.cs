@@ -46,7 +46,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Temporal Tribulation"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Esika's Chariot"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
-        ["Irenicus's Vile Duplication"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
+        ["Irenicus's Vile Duplication"] = nameof(Families.TokenCopyOriginalsInAGameTests.AnAnimatedSaga_IsCopiedAsASaga_WhichAsksForItsChapter),
         ["Kodama of the East Tree"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Matter Reshaper"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Obzedat's Aid"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
@@ -9,6 +10,10 @@ public abstract partial record EffectDef
     /// instruction's exceptions (CR 707.9). The tokens are created at once (CR 111.1, 614.16).</summary>
     internal sealed record CreateTokenCopies(CopiedObject Of, QuantityDef Count, CopyExceptionsDef? Except = null) : EffectDef
     {
+        internal override BotIntent Intent => BotIntent.Token;
+
+        internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => Count.SourceIn(writer) is { } count
             ? $"new EffectDef.CreateTokenCopies({Of.SourceIn(writer)}, {count}"
                 + $"{(Except is null ? "" : $", {Except.SourceIn(writer)}")})"
