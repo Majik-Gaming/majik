@@ -16,7 +16,7 @@ windows  whether the Windows test-slot legs run. Always in the merge queue and o
 
 Environment: GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, GITHUB_REPOSITORY, GH_TOKEN,
 and CI_PLAN_BASE (what a pull request's files are compared with; HEAD^1, main's tip
-under its merge commit).
+under its merge commit; a full commit id is fetched when the checkout lacks it).
 """
 import json
 import os
@@ -108,6 +108,9 @@ def git(*args):
 def pull_request_windows(base):
     """(whether the Windows legs run, why); run when the change cannot be read."""
     try:
+        if re.fullmatch(r"[0-9a-f]{40}", base) and subprocess.run(
+                ["git", "-C", str(ROOT), "cat-file", "-e", base + "^{commit}"], capture_output=True).returncode:
+            git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", base)  # beyond the checkout's depth
         # --no-renames: a renamed file is named at its old path too.
         changed = git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines()
         reason = windows_reason(changed, git("show", f"{base}:{CI}"), git("show", f"HEAD:{CI}"))

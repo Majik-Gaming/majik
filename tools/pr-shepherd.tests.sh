@@ -5385,7 +5385,7 @@ sed -i '1i # pr-shepherd: say every red run' "$SHEPHERD_WORKFLOWS/nightly.yml"
 runs schedule 61 nightly.yml failure 1
 runs workflow_dispatch
 run_log 61 '##[error]Process completed with exit code 1.'
-loop
+loop 1
 due
 due
 check "its first red is said" events_are "SCHEDULED-RED nightly.yml $(url 61)"
