@@ -143,7 +143,6 @@ Esper Panorama
 Etherium Sculptor
 Expedition Map
 Faithless Looting
-Fanatical Firebrand
 Fangren Hunter
 Felidar Guardian
 Fell
@@ -177,7 +176,6 @@ Gigantosaurus
 Gladecover Scout
 Glory Seeker
 Goblin Anarchomancer
-Goblin Bombardment
 Goblin Chieftain
 Goblin Electromancer
 Goblin King
@@ -296,7 +294,6 @@ Might of Oaks
 Mind Stone
 Mistral Charger
 Mistvault Bridge
-Mogg Fanatic
 Mogg Flunkies
 Monastery Swiftspear
 Monstrous Carabid
@@ -335,7 +332,6 @@ Pharika's Chosen
 Phyrexian Arena
 Phyrexian Rager
 Phyrexian Walker
-Pia and Kiran Nalaar
 Pillarfield Ox
 Pitiless Gorgon
 Plated Geopede
@@ -344,7 +340,6 @@ Prairie Stream
 Prey Upon
 Primordial Wurm
 Prophetic Prism
-Pyrite Spellbomb
 Quick Study
 Rabanastre, Royal City
 Radiant Fountain
@@ -383,7 +378,6 @@ Scattered Groves
 Scion of Oona
 Scoured Barrens
 Seal of Cleansing
-Seal of Fire
 Searing Spear
 Seaside Citadel
 Secluded Steppe
@@ -405,7 +399,6 @@ Shivan Oasis
 Shivan Reef
 Shock
 Show of Valor
-Siege-Gang Commander
 Signal Pest
 Silver Myr
 Silverbluff Bridge
@@ -461,7 +454,6 @@ Sulfurous Mire
 Sulfurous Springs
 Sunken Hollow
 Sunscorched Desert
-Sunset Strikemaster
 Suntail Hawk
 Supreme Phantom
 Swiftwater Cliffs
