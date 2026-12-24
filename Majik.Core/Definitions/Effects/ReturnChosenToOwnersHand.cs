@@ -25,6 +25,9 @@ public abstract partial record EffectDef
         internal override (ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<TargetSpec> targets) =>
             !UpTo && From.Filter is ZoneSelector chosen ? (chosen.Filter, Count) : null;
 
+        /// <summary>Whether there is a permanent to choose now (CR 608.2d).</summary>
+        internal bool HasACandidate(EffectContext context) => OnTheBattlefield(From, context).Count > 0;
+
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             ReturnYouControlWords.Write(this);
 
@@ -48,7 +51,9 @@ public abstract partial record EffectDef
             {
                 while (chosen.Count < Count && !you.HasLost && (mine = Candidates(context, chosen)).Count > 0)
                 {
-                    var question = new DecisionContext(DecisionReason.FromBattlefield) { Intent = Intent, Chooser = you };
+                    // "Up to" may be none, and only your own can come back: a bot takes none.
+                    var question = new DecisionContext(DecisionReason.FromBattlefield)
+                        { Intent = UpTo ? BotIntent.BenefitsOpponent : Intent, Chooser = you };
                     var offered = chosen.ToArray();
                     var answer = await resolution.Decisions.Ask(new ChooseOne<ICard>(you, question, mine, UpTo)
                     {

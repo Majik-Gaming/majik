@@ -403,6 +403,8 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromBattlefieldAsync(
         IPlayerAgent agent, Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default)
     {
+        // A pick that may be none and does the chooser only harm is none.
+        if (optional && intent.HasAny(BotIntent.BenefitsOpponent)) return null;
         // PLAN 01 (Slice C) shim — declarative PickOne, first-candidate default.
         var req = new ChoiceRequest(
             ChoiceKind.PickOne, "choose from battlefield", Min: 1, Max: 1,

@@ -1484,9 +1484,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        // Only the controller's own can come back: a bot declines, so it never repeats a free return (CR 603.5).
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand or Definitions.EffectDef.ReturnChosenToOwnersHand)
-            return offered with { Intent = BotIntent.BenefitsOpponent };
+        // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
+        // bot declines, so it never repeats a free return (CR 603.5).
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
+            return Source is Permanent returning && context.SourceIsStillThatPermanent(returning)
+                ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
+            return Source is Majik.Core.Cards.ICard chooser && own.HasACandidate(new(context, chooser))
+                ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.

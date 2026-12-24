@@ -38,8 +38,10 @@ public sealed class CountedAmountsInAGameTests
         ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
 
-    // Zell Dincht's extra-land line has no proof, so the card has no definition and is refused: nothing builds its bonus.
-    public static bool Plays(CardEntity card, PrintedLine line) => card.Name != "Zell Dincht";
+    // Zell Dincht is refused while its extra-land line has no proof, so nothing builds its bonus. Once that family's proof plays
+    // the line, the card is played here too and fails until it has its row in Sizes.
+    public static bool Plays(CardEntity card, PrintedLine line) => card.Name != "Zell Dincht"
+        || FamilyRegistry.LineFamily(AdditionalLandPlayStaticFamily.FamilyName).WouldClaim(card, PrintedLines.Of(card).Single(l => l.Number == 1));
 
     public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play);
 
