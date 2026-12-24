@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seal of Doom	hash	477b310797007648	
+Seal of Doom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Seal of Doom	1	family:targeted-removal-activation(destroy;Sacrifice this enchantment: Destroy target nonblack creature. It can't be regenerated.)	Sacrifice this enchantment: Destroy target nonblack creature. It can't be regenerated.

@@ -541,6 +541,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
             // A group destroyed or exiled: not at more cost to the bot than to its opponents.
             .Where(a => GroupRemovalPolicy.WorthActivating(a, ctx))
+            // Nor a removal that could only take the bot's own.
+            .Where(a => TargetedRemovalActivationPolicy.WorthActivating(a, ctx))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first

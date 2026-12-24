@@ -247,9 +247,19 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
 | `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
 | `QUOTA <n> GraphQL points left until <UTC time> ...` | Under 1,000 of the account's hourly points are left: find what is spending them. Once for each quota window |
+| `SCHEDULED-RED <workflow> <run url>[ (...)]` | The latest scheduled run of that workflow on `main` failed: [what to do](../docs/reference/ci-and-merging.md#red-scheduled-runs). Once, also across restarts |
+| `SCHEDULED-OK <workflow> <run url>` | A newer scheduled run, or one started by hand on `main`, passed. Nothing to do |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
+
+**Scheduled workflows of `main`.** A loop on the default repository (not `--once` or `--dry-run`) covers the workflows in
+`.github/workflows/` beside the script (read each time, so it is as current as that checkout) whose `on:` holds `schedule`.
+It makes at most one REST call in 15 minutes for all of them (`pr-shepherd-scheduled.py`): the scheduled runs of `main`; the runs
+started by hand, before a red is said and while one stands; and the log archive of a run that just went red. A red is
+therefore said up to 45 minutes after the run ends (15 more for each other workflow that went red with it). A short
+refusal pauses the loop like any other; a used-up REST quota only puts these reads off, because merges use GraphQL. The
+record is `scheduled.json` in the watcher's folder.
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
 conflict with `main` (above).

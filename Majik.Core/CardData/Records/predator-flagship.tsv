@@ -1,0 +1,5 @@
+card	line	proved by	text
+Predator, Flagship	hash	7cdc5141029e699a	
+Predator, Flagship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact
+Predator, Flagship	1	family:pump-activation(target;{2}: Target creature gains flying until end of turn.)	{2}: Target creature gains flying until end of turn.
+Predator, Flagship	2	family:targeted-removal-activation(destroy;{5}%2C {T}: Destroy target creature with flying.)	{5}, {T}: Destroy target creature with flying.

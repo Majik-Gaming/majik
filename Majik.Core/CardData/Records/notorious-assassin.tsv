@@ -1,0 +1,4 @@
+card	line	proved by	text
+Notorious Assassin	hash	b84e97a019d4ee51	
+Notorious Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Spellshaper Assassin 2/2
+Notorious Assassin	1	family:targeted-removal-activation(destroy;{2}{B}%2C {T}%2C Discard a card: Destroy target nonblack creature. It can't be regenerated.)	{2}{B}, {T}, Discard a card: Destroy target nonblack creature. It can't be regenerated.

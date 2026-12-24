@@ -1,0 +1,4 @@
+card	line	proved by	text
+Western Paladin	hash	90e866d53b9ecd3d	
+Western Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Phyrexian Zombie Knight 3/3
+Western Paladin	1	family:targeted-removal-activation(destroy;{B}{B}%2C {T}: Destroy target white creature.)	{B}{B}, {T}: Destroy target white creature.

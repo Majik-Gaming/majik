@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spinal Villain	hash	d37f6529bf85885f	
+Spinal Villain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Beast 1/2
+Spinal Villain	1	family:targeted-removal-activation(destroy;{T}: Destroy target blue creature.)	{T}: Destroy target blue creature.

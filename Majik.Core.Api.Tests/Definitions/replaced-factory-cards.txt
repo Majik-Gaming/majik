@@ -65,6 +65,7 @@ Canyon Minotaur
 Canyon Slough
 Carrion Feeder
 Cathedral of War
+Caustic Caterpillar
 Cave of Temptation
 Caves of Koilos
 Celestial Colonnade
@@ -162,6 +163,7 @@ Goblin King
 Goblin Piker
 Goblin Roughrider
 Goblin Tomb Raider
+Goblin Trashmaster
 Goblin Warchief
 Goblin Wardriver
 Gohn, Town of Ruin
@@ -333,6 +335,7 @@ Scathe Zombies
 Scattered Groves
 Scion of Oona
 Scoured Barrens
+Seal of Cleansing
 Searing Spear
 Seaside Citadel
 Secluded Steppe
@@ -396,6 +399,7 @@ Stormfront Pegasus
 Strangleroot Geist
 Street Wraith
 Striking Sliver
+Strip Mine
 Striped Riverwinder
 Submerged Boneyard
 Sulfurous Mire

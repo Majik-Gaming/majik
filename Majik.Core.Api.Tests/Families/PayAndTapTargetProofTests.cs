@@ -17,6 +17,7 @@ using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -38,14 +39,14 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         "Checkpoint Officer", "Clockwork Drawbridge", "Dazzling Ramparts", "Elite Arrester", "Fan Bearer",
         "Frostbridge Guard", "Gavony Trapper", "Gideon's Lawkeeper", "Goldmeadow Harrier", "Loxodon Mystic",
         "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
-        "Spinning Wheel", "Squall Drifter", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
+        "Spinning Wheel", "Squall Drifter", "Stalking Assassin", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
     ];
 
     private static readonly string[] Refused =
     [
         "Arashin Sunshield", "Blinding Drone", "Collector's Case", "Giant Killer // Chop Down",
         "Innocence Kami", "Nomad Decoy", "Proud Mentor", "Sinew Dancer",
-        "Staff of Domination", "Stalking Assassin", "Stormscape Apprentice", "Whipcorder",
+        "Staff of Domination", "Stormscape Apprentice", "Whipcorder",
     ];
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
@@ -90,6 +91,8 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
     public void NeighboringLinesAreNotRead(string text) => Family.Read(null, text).Should().BeNull();
 
     public static TheoryData<string> Cards => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats));
 
     [Theory]
     [MemberData(nameof(Cards))]
@@ -154,11 +157,15 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
     private static bool IsPump(ActivatedAbility ability) =>
         ability.Definition is ActivatedAbilityDef frame && TurnChangeRows.Of(frame.Effect) is not null;
 
+    // Stalking Assassin also prints a targeted destroy, which is targeted-removal-activation's.
+    private static bool Removes(ActivatedAbility ability) =>
+        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy };
+
     internal static ActivatedAbility Ability(Permanent source) =>
         source.Abilities.OfType<ActivatedAbility>().Should()
             // A Battlemage also prints a targeted pump, which is pump-activation's.
             .ContainSingle(ability => ability.TargetRequests.Count == 1
-                    && !IsPump(ability),
+                    && !IsPump(ability) && !Removes(ability),
                 "the printed line gives the source a targeted ability").Which;
 
     internal static async Task Play(TestGame game, Player player, Permanent source, Permanent target, Permanent bystander, string mana)

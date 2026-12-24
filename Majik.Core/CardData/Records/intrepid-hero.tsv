@@ -1,0 +1,4 @@
+card	line	proved by	text
+Intrepid Hero	hash	0eab75d7711a4abe	
+Intrepid Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/1
+Intrepid Hero	1	family:targeted-removal-activation(destroy;{T}: Destroy target creature with power 4 or greater.)	{T}: Destroy target creature with power 4 or greater.

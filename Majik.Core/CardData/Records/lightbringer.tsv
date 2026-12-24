@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightbringer	hash	a47dfdda372f2dde	
+Lightbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Rebel 2/2
+Lightbringer	1	family:targeted-removal-activation(exile;{T}%2C Sacrifice this creature: Exile target black creature.)	{T}, Sacrifice this creature: Exile target black creature.

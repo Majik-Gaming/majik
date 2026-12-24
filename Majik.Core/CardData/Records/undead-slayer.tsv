@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undead Slayer	hash	3c247ba8a96ae407	
+Undead Slayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 2/2
+Undead Slayer	1	family:targeted-removal-activation(exile;{W}%2C {T}: Exile target Skeleton%2C Vampire%2C or Zombie.)	{W}, {T}: Exile target Skeleton, Vampire, or Zombie.

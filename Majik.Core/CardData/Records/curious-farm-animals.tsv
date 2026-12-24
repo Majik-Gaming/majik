@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curious Farm Animals	hash	1e7305851973e1cf	
+Curious Farm Animals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Boar Elk Bird Ox 1/1
+Curious Farm Animals	1	family:triggered(dies;When ~ dies^ you gain 3 life.)	When this creature dies, you gain 3 life.
+Curious Farm Animals	2	family:targeted-removal-activation(destroy;{2}%2C Sacrifice this creature: Destroy up to one target artifact or enchantment.)	{2}, Sacrifice this creature: Destroy up to one target artifact or enchantment.

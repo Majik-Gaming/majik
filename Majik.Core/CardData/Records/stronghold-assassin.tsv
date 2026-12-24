@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stronghold Assassin	hash	fe4e8ae800f5efc0	
+Stronghold Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Phyrexian Zombie Assassin 2/1
+Stronghold Assassin	1	family:targeted-removal-activation(destroy;{T}%2C Sacrifice a creature: Destroy target nonblack creature.)	{T}, Sacrifice a creature: Destroy target nonblack creature.

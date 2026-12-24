@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruinous Gremlin	hash	1077130e3907c943	
+Ruinous Gremlin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Gremlin 1/1
+Ruinous Gremlin	1	family:targeted-removal-activation(destroy;{2}{R}%2C Sacrifice this creature: Destroy target artifact.)	{2}{R}, Sacrifice this creature: Destroy target artifact.

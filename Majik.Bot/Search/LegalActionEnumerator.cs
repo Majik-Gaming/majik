@@ -97,6 +97,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
                     when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):
                     continue;
+                // Nor a removal that could only take its own permanents, or nothing.
+                case PriorityAction.ActivateAbility { Ability: var removing }
+                    when !TargetedRemovalActivationPolicy.WorthActivating(removing, ctx):
+                    continue;
                 // #3895 — nor an equip or other attach it would aim at the
                 // permanent already wearing the Equipment: nothing happens
                 // (CR 701.3b) and the cost is paid.

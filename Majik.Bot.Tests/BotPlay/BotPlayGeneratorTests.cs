@@ -179,17 +179,17 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
         BotPlayReport.Failures(Game(0, "Serra Angel"), result).Select(f => f.Key).Should().Contain("Invariant|601.2|cast|<card>");
     }
 
-    /// <summary>A known row for a fault that needs a circumstance hides no other case of it.</summary>
+    /// <summary>A fault that needs a circumstance has its own key, so a known
+    /// row for it hides no other case of the fault.</summary>
     [Fact]
     public void AKnownRow_HidesOnlyItsCircumstance()
     {
         var violation = new InvariantViolation("601.2", "cast|Serra Angel", 3, "PreCombatMain", "nothing happened");
-        var known = ExceptionList.Texts(BotPlayReport.KnownFile);
         string Key(InvariantViolation v) => BotPlayReport.Failures(Game(0, "Serra Angel"),
             Result("x", "", null) with { Violations = [v] }).Select(f => f.Key).Single(k => k != "x");
 
-        known.Should().NotContainKey(Key(violation));
-        known.Should().ContainKey(Key(violation with { Circumstance = OfferedIsExecutableInvariant.SacrificeForMana }));
+        Key(violation with { Circumstance = OfferedIsExecutableInvariant.SacrificeForMana })
+            .Should().Be($"{Key(violation)}|{OfferedIsExecutableInvariant.SacrificeForMana}");
     }
 
     [Fact]
