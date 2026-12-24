@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roaring Primadox	hash	4ebc7fe1ecdd0062	
+Roaring Primadox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 4/4
+Roaring Primadox	1	family:triggered(watched-event;At the beginning of your upkeep^ return a creature you control to its owner's hand.)	At the beginning of your upkeep, return a creature you control to its owner's hand.

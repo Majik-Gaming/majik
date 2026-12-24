@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -53,11 +55,14 @@ public sealed class ExileReturnTriggersAreJudgedTests
     }
 
     [Theory]
-    [InlineData("Teleportation Circle")] // up to one
-    [InlineData("Conjurer's Closet")]    // a target, and "may"
-    public async Task ItKeepsItsOnlyToken(string name)
+    [InlineData("Teleportation Circle", false)] // up to one
+    [InlineData("Conjurer's Closet", false)]    // a target, and "may"
+    [InlineData("Teleportation Circle", true)]
+    [InlineData("Conjurer's Closet", true)]
+    public async Task ItKeepsItsOnlyToken(string name, bool engineBot)
     {
         using var game = Table();
+        if (engineBot) game.SetAgent(game.Alice, new HeuristicBotAgent());
         var token = await Token(game, game.Alice);
         Put(game, game.Alice, name);
 
@@ -197,5 +202,64 @@ public sealed class ExileReturnTriggersAreJudgedTests
 
         entries.Count(moved => moved.ToZone == ZoneType.Battlefield).Should().BeLessThan(4);
         game.Alice.HasLost.Should().BeFalse();
+    }
+
+    // CR 603.3d: with an opposing creature Man-o'-War's entry is worth using again; without one it could only take the bot's own.
+    [Theory]
+    [InlineData("Conjurer's Closet", true)]
+    [InlineData("Conjurer's Closet", false)]
+    [InlineData("Teleportation Circle", true)]
+    [InlineData("Teleportation Circle", false)]
+    public async Task AReturnToHandEntryIsUsedAgainOnlyOnAnOpponents(string name, bool opposing)
+    {
+        using var game = Table();
+        var war = Put(game, game.Alice, "Man-o'-War");
+        var bear = Put(game, game.Alice, "Hill Giant");
+        var theirs = opposing ? Put(game, game.Bob, "Hill Giant") : null;
+        var was = war.Ref;
+        Put(game, game.Alice, name);
+
+        await EndStep(game);
+
+        (war.Ref != was).Should().Be(opposing);
+        (war.Zone, bear.Zone).Should().Be((ZoneType.Battlefield, ZoneType.Battlefield));
+        theirs?.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // CR 732.2: a return to hand and an exile and return, each an entry ability, do not keep a turn going, in either bot.
+    [Theory]
+    [CombinatorialTurns]
+    public async Task ATurnWithBothKindsOfEntryEnds(bool engineBot, bool opposing, string inPlay, string[] hand)
+    {
+        using var game = Table();
+        if (engineBot) game.SetAgent(game.Alice, new HeuristicBotAgent());
+        Put(game, game.Alice, inPlay);
+        foreach (var land in Enumerable.Repeat("Plains", 6).Concat(Enumerable.Repeat("Island", 6))) Put(game, game.Alice, land);
+        foreach (var name in hand) game.Place(game.Alice, name, ZoneType.Hand);
+        if (opposing) Put(game, game.Bob, "Hill Giant");
+        var entries = game.Record<CardMovedEvent>();
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        casts.Count.Should().BeInRange(1, 8);
+        entries.Count(moved => moved.ToZone == ZoneType.Battlefield).Should().BeLessThan(20);
+        game.Players.Should().OnlyContain(player => !player.HasLost);
+    }
+
+    private sealed class CombinatorialTurnsAttribute : Xunit.Sdk.DataAttribute
+    {
+        public override IEnumerable<object[]> GetData(System.Reflection.MethodInfo testMethod) =>
+            from engineBot in new[] { false, true }
+            from opposing in new[] { false, true }
+            from cards in new[]
+            {
+                ("Man-o'-War", new[] { "Felidar Guardian", "Restoration Angel" }),
+                ("Felidar Guardian", new[] { "Man-o'-War", "Icewind Stalwart" }),
+                ("Kor Skyfisher", new[] { "Felidar Guardian", "Man-o'-War" }),
+                ("Wispweaver Angel", new[] { "Aether Adept", "Flickerwisp" }),
+                ("Displacer Kitten", new[] { "Mind Stone", "Man-o'-War", "Felidar Guardian" }),
+            }
+            select new object[] { engineBot, opposing, cards.Item1, cards.Item2 };
     }
 }

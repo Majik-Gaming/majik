@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noggle Bridgebreaker	hash	987430e45de2e16a	
+Noggle Bridgebreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/R}{U/R} Creature — Noggle Rogue 4/3
+Noggle Bridgebreaker	1	family:triggered(watched-event;When ~ enters^ return a land you control to its owner's hand.)	When this creature enters, return a land you control to its owner's hand.

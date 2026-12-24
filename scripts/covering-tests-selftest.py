@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -951,6 +952,7 @@ def card_selection_cases():
         factory = "Majik.Core/CardData/Factories/AdaFactory.cs"
         write(root, factory, "class AdaFactory { public const string CardName = AdaCard.CardName; }\n")
         write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
+        projects_of(root)
         repo.commit("cards")
         named = ct.naming_tests(root, ["Ada"], [factory], PROJECTS)
         check(named == {tests: {("class", "Cards.AdaTests"), ("class", "Cards.BuildsTests")}},
@@ -977,6 +979,198 @@ def card_row_cases(real_rows):
     check(not errors and any(r.path == ct.CARDS for r in real_rows), f"the card run of the tables is inside its bound ({errors})")
 
 
+# ---- the builds the card run needs ------------------------------------------------------
+
+CORE_PROJECT = """<Project><ItemGroup>
+  <EmbeddedResource Include="CardData/Cards/*.json" />
+  <EmbeddedResource Include="CardData/Records/*.tsv" />
+  <EmbeddedResource Include="CardData/listed.tsv" />
+</ItemGroup></Project>"""
+TEST_PROJECT = """<Project><ItemGroup>
+  <ProjectReference Include="..\\Majik.Core\\Majik.Core.csproj" />
+  <None Include="Data/*.txt" CopyToOutputDirectory="PreserveNewest" />
+  <None Include="Notes/*.md" />
+</ItemGroup></Project>"""
+BUILT = ("Majik.Core", "Majik.Core.Tests", "Majik.Core.Api.Tests")
+
+
+def projects_of(root):
+    write(root, ".gitignore", "bin/\nobj/\n")
+    write(root, "Majik.Core/Majik.Core.csproj", CORE_PROJECT)
+    for project in ("Majik.Core.Tests", "Majik.Core.Api.Tests"):
+        write(root, f"{project}/{project}.csproj", TEST_PROJECT)
+
+
+def output(root, project, suffix):
+    return root / project / "bin" / "Debug" / "net10.0" / f"{project}{suffix}"
+
+
+def set_time(path, ns):
+    os.utime(path, ns=(ns, ns))
+
+
+def fake_build(root, *projects):
+    """What Directory.Build.targets leaves after a build: an assembly and, newer than every input,
+    the list of the inputs. The inputs are dated a minute back."""
+    now = time.time_ns()
+    for project in projects or BUILT:
+        folder = root / project
+        inputs = [f for f in folder.rglob("*") if f.is_file() and f.suffix in (".cs", ".csproj", ".json", ".tsv", ".txt")
+                  and not {"bin", "obj"} & set(f.relative_to(folder).parts)]
+        for f in inputs:
+            set_time(f, now - 60 * 10**9)
+        if project != "Majik.Core":
+            inputs.append(output(root, "Majik.Core", ".dll"))
+        target = write(root, output(root, project, ".dll").relative_to(root).as_posix(), "dll")
+        set_time(target, now - 30 * 10**9)
+        listing = write(root, output(root, project, ".build-inputs").relative_to(root).as_posix(),
+                        "".join(f"{f}\n" for f in [target, *inputs]))
+        set_time(listing, now)
+
+
+def later(path):
+    """Dated after every build so far."""
+    set_time(path, time.time_ns() + 60 * 10**9)
+    return path
+
+
+def stale_cases():
+    tests = ["Majik.Core.Tests"]
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        root = pathlib.Path(tmp).resolve()
+        projects_of(root)
+        source = write(root, "Majik.Core/Zones/Zone.cs", "class Z {}\n")
+        record_file = write(root, "Majik.Core/CardData/Records/a.tsv", "a\n")
+        listed = write(root, "Majik.Core/CardData/listed.tsv", "x\n")
+        data = write(root, "Majik.Core.Tests/Data/d.txt", "d\n")
+        test = write(root, "Majik.Core.Tests/ZTests.cs", "class Z {}\n")
+
+        def stale():
+            return "\n".join(ct.stale_builds(root, tests))
+
+        check("Majik.Core.Tests is not built" in stale() and "Majik.Core is not built" in stale(),
+              f"stale: no list of inputs means not built, referenced projects included ({stale()})")
+        fake_build(root)
+        check(stale() == "", f"stale: nothing after a build ({stale()})")
+        for path, what in ((source, "a source of a referenced project"), (record_file, "an embedded file"),
+                           (listed, "an explicit embedded file"), (data, "a copied file"), (test, "a test source"),
+                           (root / "Majik.Core/Majik.Core.csproj", "a project file")):
+            fake_build(root)
+            later(path)
+            check(f"changed: {path.relative_to(root).as_posix()}" in stale(), f"stale: {what} changed ({stale()})")
+        for path, what in ((source, "a source"), (record_file, "an embedded file")):
+            fake_build(root)
+            text = path.read_bytes()
+            path.unlink()
+            check(f"deleted: {path.relative_to(root).as_posix()}" in stale(), f"stale: {what} deleted ({stale()})")
+            path.write_bytes(text)
+        for rel, what in (("Majik.Core/Zones/New.cs", "a new source"), ("Majik.Core/CardData/Records/new.tsv", "a new record file"),
+                          ("Majik.Core/CardData/Cards/new.json", "a new card file"), ("Majik.Core.Tests/Data/new.txt", "a new copied file")):
+            fake_build(root)
+            path = write(root, rel, "n\n")
+            set_time(path, 10**18)  # a moved file keeps an old time
+            check(f"new: {rel}" in stale(), f"stale: {what}, however old its time ({stale()})")
+            path.unlink()
+        fake_build(root)
+        for rel in ("Majik.Core/bin/x.cs", "Majik.Core/obj/Debug/y.cs", "Majik.Core/.hidden/z.cs",
+                    "Majik.Core/README.md", "Majik.Core/CardData/other.tsv", "Majik.Core.Tests/Notes/n.md", "docs/a.md"):
+            later(write(root, rel, "n\n"))
+        check(stale() == "", f"stale: what no build reads is not looked at ({stale()})")
+        fake_build(root)
+        later(source)
+        fake_build(root)
+        check(stale() == "", f"stale: a touched file that was built again is current ({stale()})")
+        later(output(root, "Majik.Core", ".dll"))
+        check("changed: Majik.Core/bin/" in stale(), f"stale: a referenced project built without the tests ({stale()})")
+        fake_build(root)
+        output(root, "Majik.Core.Tests", ".dll").unlink()
+        check("missing" in stale(), f"stale: a missing assembly ({stale()})")
+        fake_build(root)
+        outside = write(root, "outside.dll", "x")
+        listing = output(root, "Majik.Core.Tests", ".build-inputs")
+        with listing.open("a", encoding="utf-8") as stream:
+            stream.write(f"{pathlib.Path(tempfile.gettempdir()) / 'no-such-package' / 'p.dll'}\n")
+        set_time(listing, time.time_ns())
+        outside.unlink()
+        check(stale() == "", f"stale: a file outside the checkout is not looked at ({stale()})")
+
+
+def build_target_cases():
+    """The real Directory.Build.targets, on two small projects: what it lists is what is looked at."""
+    if shutil.which("dotnet") is None:
+        check(os.environ.get("GITHUB_ACTIONS") != "true", "build target: CI has dotnet, so the targets file is checked")
+        print("note: no dotnet here: Directory.Build.targets is not checked")
+        return
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        root = pathlib.Path(tmp).resolve()
+        shutil.copy(ROOT / "Directory.Build.targets", root)
+        head = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>'
+        write(root, "Lib/Lib.csproj", head + '<EmbeddedResource Include="Res/listed.tsv" /><AdditionalFiles Include="Res/extra.txt" />'
+              '<ProjectReference Include="../Gen/Gen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />'
+              '</ItemGroup></Project>')
+        write(root, "Gen/Gen.csproj", head + "</ItemGroup></Project>")
+        write(root, "Tests/Tests.csproj", head + '<ProjectReference Include="../Lib/Lib.csproj" />'
+              '<None Include="data.txt" CopyToOutputDirectory="PreserveNewest" />'
+              '<Content Include="page.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup></Project>')
+        files = [write(root, rel, text) for rel, text in (
+            ("Lib/A.cs", "public class A {}\n"), ("Lib/Res/listed.tsv", "x\n"), ("Lib/Res/extra.txt", "x\n"),
+            ("Gen/G.cs", "public class G {}\n"), ("Tests/B.cs", "public class B {}\n"), ("Tests/data.txt", "x\n"),
+            ("Tests/page.txt", "x\n"), ("Directory.Build.props", "<Project/>"), ("Directory.Packages.props", "<Project/>"))]
+        files += [root / "Lib/Lib.csproj", root / "Directory.Build.targets"]
+        def dotnet_build():
+            return subprocess.run(["dotnet", "build", "Tests/Tests.csproj", "-nodeReuse:false"], cwd=root,
+                                  capture_output=True, stdin=subprocess.DEVNULL)
+
+        def build():
+            done = dotnet_build()
+            return check(done.returncode == 0, f"build target: the small projects build ({done.stdout[-2000:]})")
+        if not build():
+            return
+        check(ct.stale_builds(root, ["Tests"]) == [], f"build target: current after a build ({ct.stale_builds(root, ['Tests'])})")
+        for path in files:
+            before = path.stat().st_mtime_ns
+            later(path)
+            found = ct.stale_builds(root, ["Tests"])
+            check(f"changed: {path.relative_to(root).as_posix()}" in found, f"build target: {path.name} is listed ({found})")
+            set_time(path, before)
+        # What another build of the referenced project or of the generator alone leaves: a newer
+        # assembly and a newer list of its own, so that only the lists of those that use it show it.
+        for name in ("Lib", "Gen"):
+            dll, listing = (root / name / "bin/Debug/net10.0" / f"{name}{s}" for s in (".dll", ".build-inputs"))
+            before = [(p, p.stat().st_mtime_ns) for p in (dll, listing)]
+            later(dll)
+            set_time(listing, dll.stat().st_mtime_ns + 10**9)
+            found = ct.stale_builds(root, ["Tests"])
+            check(found == [f"changed: {name}/bin/Debug/net10.0/{name}.dll"], f"build target: {name} built alone ({found})")
+            for path, ns in before:
+                set_time(path, ns)
+        set_time(files[0], time.time_ns())
+        build()
+        check(ct.stale_builds(root, ["Tests"]) == [],
+              f"build target: current after a touched file was built again ({ct.stale_builds(root, ['Tests'])})")
+        # A build that fails after the compiler, here at the copy to the output folder, leaves the
+        # old list: what it did not copy stays out of date.
+        copy = root / "Tests/bin/Debug/net10.0/data.txt"
+        copy.unlink()
+        copy.mkdir()
+        set_time(root / "Tests/data.txt", time.time_ns())  # not later(): a new list must be able to hide it
+        failed = dotnet_build()
+        found = ct.stale_builds(root, ["Tests"])
+        check(failed.returncode != 0 and "changed: Tests/data.txt" in found,
+              f"build target: a build that fails half-way leaves the old list ({failed.returncode}, {found})")
+
+
+def wsl_cases():
+    for release, env, expected, what in (
+            ("5.15.153.1-microsoft-standard-WSL2", {}, True, "WSL 2"),
+            ("4.4.0-19041-Microsoft", {}, True, "WSL 1"),
+            ("6.6.0-custom", {"WSL_DISTRO_NAME": "Ubuntu"}, True, "a custom WSL kernel"),
+            ("6.8.0-1014-azure", {}, False, "a CI runner"),
+            ("", {}, False, "no release file")):
+        check(ct.is_wsl(env, "linux", release) is expected, f"wsl: {what}")
+    check(not ct.is_wsl({"WSL_DISTRO_NAME": "Ubuntu"}, "win32", ""), "wsl: Git Bash is not WSL")
+
+
 def card_run_cases():
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
         repo = make_repo(tmp)
@@ -991,11 +1185,14 @@ def card_run_cases():
         write(root, "Majik.Core.Tests/Cards/BeaTests.cs",
               csfile("Majik.Core.Tests.Cards", "BeaTests") + '// plays "Bea"\n')
         write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
+        projects_of(root)
         repo.commit("cards")
         repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
         repo.git("checkout", "-q", "-b", "work")
 
-        def card_run(statuses=(0, 0), report=True, env=None):
+        def card_run(statuses=(0, 0), report=True, env=None, build=True, wsl=False):
+            if build:
+                fake_build(root)
             calls, out, err = [], io.StringIO(), io.StringIO()
 
             def runner(_, command, environment):
@@ -1007,7 +1204,8 @@ def card_run_cases():
                     pathlib.Path(f"{listing}.seen").write_text(f"listed {len(cards)}\nnot playable: Ada\n", encoding="utf-8")
                 return statuses[len(calls) - 1]
 
-            status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner)
+            status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner,
+                                        wsl=wsl)
             return status, calls, out.getvalue(), err.getvalue()
 
         write(root, "Majik.Core/Zones/Zone.cs", "class Z2 {}\n")
@@ -1055,6 +1253,14 @@ def card_run_cases():
         check(calls and "Ada" in calls[0][1], f"card run: a factory that borrows its name runs its card ({calls}, {err})")
         (root / borrower).unlink()
 
+        card_run()
+        later(root / "Majik.Core/CardData/Records/bea.tsv")
+        status, calls, _, err = card_run(build=False)
+        check(status != 0 and not calls and "changed: Majik.Core/CardData/Records/bea.tsv" in err and "dotnet build Majik.sln" in err,
+              f"card run: a build older than the change runs nothing ({status}, {err})")
+        status, calls, _, err = card_run(wsl=True)
+        check(status != 0 and not calls and "Git Bash" in err, f"card run: refused in WSL, which has no test slot ({err})")
+
         write(root, "Majik.Core.Api.Tests/Families/OneFamilyTests.cs", csfile("Majik.Core.Api.Tests.Families", "Renamed"))
         status, calls, _, err = card_run()
         check(status != 0 and not calls and "stale target" in err, "card run: a renamed @cards class fails")
@@ -1086,6 +1292,9 @@ def self_test():
     card_name_cases()
     card_row_cases(rows)
     card_selection_cases()
+    stale_cases()
+    build_target_cases()
+    wsl_cases()
     card_run_cases()
     if failures:
         print(f"\n{len(failures)} of {checks} checks failed")

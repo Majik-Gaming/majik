@@ -195,7 +195,9 @@ public sealed class PerCardGames(ITestOutputHelper output)
     public async Task EveryCard_OnTheOldRoute_AsACopy()
     {
         var failed = new List<string>();
-        foreach (var (game, index) in OnTheOldRoute)
+        // CR 707.2, 603.6a: a copy enters, and Lava Zombie's own entry then has only the copy to return: there is no permanent left to
+        // activate. Its other scenarios play it.
+        foreach (var (game, index) in OnTheOldRoute.Where(o => o.Game.Card != "Lava Zombie"))
             if (await Run(game, Variant.Copy, byName: true, index) is { } failure) failed.Add($"{game.Card} line {game.Number}: {Cut(failure)}");
         output.WriteLine($"Copy: {OnTheOldRoute.Count} games on the old route, {failed.Count} failed");
         foreach (var failure in failed) output.WriteLine(failure);

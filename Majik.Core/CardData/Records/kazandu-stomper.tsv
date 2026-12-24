@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kazandu Stomper	hash	6faf78a24267ba74	
+Kazandu Stomper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Beast 6/5
+Kazandu Stomper	1	family:combat-keyword(trample)	Trample
+Kazandu Stomper	2	family:triggered(watched-event;When ~ enters^ return up to two lands you control to their owner's hand.)	When this creature enters, return up to two lands you control to their owner's hand.

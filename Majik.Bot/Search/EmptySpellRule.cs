@@ -73,15 +73,14 @@ internal static class EmptySpellRule
         IsOwnedOrControlledBy(candidate, self)
         && candidate is Permanent permanent && returns.ComesBackUnder(permanent, self)
         && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate)
-            || (HasAnEntersAbility(candidate) && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
+            || (HasAnEntersAbility(candidate) && Majik.Core.Players.Agents.EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
+                && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
 
     private static bool IsOwnedOrControlledBy(object candidate, Player self) =>
         candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, self);
 
-    // A trigger's condition is a predicate, so the printed line is what says a permanent has one. One that itself exiles
-    // and returns gains nothing of its own: two of them would answer each other for ever (CR 732.2).
-    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b(?<does>[^\n]*)", RegexOptions.CultureInvariant);
-    private static readonly Regex ExilesAndReturns = new(@"\bexile\b.*\breturn (?:it|that card)\b", RegexOptions.CultureInvariant);
+    // A trigger's condition is a predicate, so the printed line is what says a permanent has one.
+    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
 
     private static bool HasAnEntersAbility(object candidate)
     {
@@ -89,7 +88,6 @@ internal static class EmptySpellRule
         var name = permanent.Name;
         foreach (Match line in EntersLine.Matches(SharedCardData.Repo.GetByName(name)?.OracleText ?? ""))
         {
-            if (ExilesAndReturns.IsMatch(line.Groups["does"].Value)) continue;
             var who = line.Groups["who"].Value;
             if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
         }

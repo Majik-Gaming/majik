@@ -93,6 +93,11 @@ internal static class TriggerProductGame
         return frame!;
     }
 
+    /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may": the grammar reads no optional
+    /// line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
+    internal static bool Allowed(string head, string words) =>
+        Allowed(Frame(head, words.StartsWith(May, StringComparison.Ordinal) ? words[May.Length..] : words));
+
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>
         TriggerProduct.EventOf(frame.When) is { } on && TriggerProduct.InstructionOf(frame.Effect) is { } then

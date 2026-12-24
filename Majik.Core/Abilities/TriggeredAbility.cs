@@ -1481,11 +1481,20 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // A removal the controller may decline, with nothing but their own permanents chosen, helps only an opponent: the
         // answer a bot reads (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
+                or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
         if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns
             && ReturnGainsNothing(context, controller, program.Frame, returns))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
+        // bot declines, so it never repeats a free return (CR 603.5).
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
+            return Source is Permanent returning && context.SourceIsStillThatPermanent(returning)
+                ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
+            return Source is Majik.Core.Cards.ICard chooser && own.HasACandidate(new(context, chooser))
+                ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
@@ -1500,27 +1509,25 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     // Exiling and returning the controller's own permanent only costs them when it is a token (CR 111.7), goes to
-    // another player (CR 110.2a) or loses its +1/+1 counters with nothing to save it from; and one entry ability of
-    // this kind that answers another could go on for ever (CR 732.2).
+    // another player (CR 110.2a), or, with nothing to save it from, loses its +1/+1 counters or has an entry not worth using
+    // again; and one entry ability of this kind that answers another could go on for ever (CR 732.2).
     private static bool ReturnGainsNothing(ResolutionContext context, Player controller,
         Definitions.TriggeredAbilityDef frame, Definitions.EffectDef.ExileThenReturn returns)
     {
         if (!ChoosesOnlyOwn(context, controller)) return false;
+        var saves = controller.Game?.Services.Stack is { IsEmpty: false };
         foreach (var slot in context.ChosenTargets)
         foreach (var chosen in slot)
         {
             var permanent = (Permanent)chosen;
             if (returns.ComesBackUnder(permanent, controller)
-                && (permanent.Counters.Count(Counters.CounterType.PlusOnePlusOne) == 0 || controller.Game?.Services.Stack is { IsEmpty: false })
-                && !(ReturnsAsItEnters(frame) && permanent.EffectiveAbilities.Any(static ability => ability is TriggeredAbility
-                    { Program: Simulation.TriggerProgram.FrameProgram { Frame: var other } } && ReturnsAsItEnters(other))))
+                && (saves || permanent.Counters.Count(Counters.CounterType.PlusOnePlusOne) == 0
+                    && (controller.Game is not { } game || EntryReturnPolicy.WorthEnteringAgain(permanent, controller, game.Players)))
+                && !(EntryReturnPolicy.ReturnsAsItEnters(frame) && EntryReturnPolicy.ReturnsAsItEnters(permanent)))
                 return false;
         }
         return true;
     }
-
-    private static bool ReturnsAsItEnters(Definitions.TriggeredAbilityDef frame) => frame is
-        { When: Definitions.TriggerDef.EntersSelf, Effect: Definitions.EffectDef.ExileThenReturn { When: Definitions.ReturnTime.Now } };
 
     private static bool ChoosesOnlyOwn(ResolutionContext context, Player controller)
     {

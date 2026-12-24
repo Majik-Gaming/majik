@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riddlemaster Sphinx	hash	8c19974c6e9f7b86	
+Riddlemaster Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Sphinx 5/5
+Riddlemaster Sphinx	1	family:combat-keyword(flying)	Flying
+Riddlemaster Sphinx	2	family:triggered(watched-event;When ~ enters^ you may return target creature an opponent controls to its owner's hand.)	When this creature enters, you may return target creature an opponent controls to its owner's hand.

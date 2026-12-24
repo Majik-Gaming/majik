@@ -1,0 +1,96 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>
+/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, as it is cast and as it
+/// is exiled and returned. Cast, for an entry that must return a permanent to hand (CR 603.6a, 400.3): with
+/// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
+/// (CR 115.1) is held too while it could only take the bot's own, as <see cref="TargetedRemovalActivationPolicy"/> holds an
+/// activation. Not a rule of the game: the cast stays legal (CR 601.2), only the bot does not propose it.
+/// </summary>
+public static class EntryReturnPolicy
+{
+    /// <summary>Whether <paramref name="self"/> should cast <paramref name="card"/> now. Cards this policy does not judge
+    /// return true.</summary>
+    public static bool WorthCasting(ICard card, Player self, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(self);
+        ArgumentNullException.ThrowIfNull(ctx);
+        return WorthEntry(card, self, ctx.AllPlayers);
+    }
+
+    /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
+    /// one that exiles and returns: two of them would answer each other for ever (CR 732.2). Nor one that can only take the
+    /// bot's own to hand. An entry this policy does not judge returns true.</summary>
+    public static bool WorthEnteringAgain(Permanent permanent, Player self, IEnumerable<Player> players)
+    {
+        ArgumentNullException.ThrowIfNull(permanent);
+        ArgumentNullException.ThrowIfNull(self);
+        ArgumentNullException.ThrowIfNull(players);
+        foreach (var ability in permanent.EffectiveAbilities)
+            if (EntryOf(ability) is { } entry && (entry.Effect is EffectDef.ExileThenReturn
+                || entry.Effect.MustReturn(entry.Targets) is var (filter, _) && OnlyYours(filter))) return false;
+        return WorthEntry(permanent, self, players);
+    }
+
+    /// <summary>Whether <paramref name="permanent"/> exiles and returns something at once as it enters.</summary>
+    internal static bool ReturnsAsItEnters(Permanent permanent)
+    {
+        foreach (var ability in permanent.EffectiveAbilities)
+            if (EntryOf(ability) is { } entry && ReturnsAsItEnters(entry)) return true;
+        return false;
+    }
+
+    internal static bool ReturnsAsItEnters(TriggeredAbilityDef frame) => frame is
+        { When: TriggerDef.EntersSelf, Effect: EffectDef.ExileThenReturn { When: ReturnTime.Now } };
+
+    private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
+        { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
+
+    private static bool WorthEntry(ICard card, Player self, IEnumerable<Player> players)
+    {
+        foreach (var ability in card.Abilities)
+        {
+            if (EntryOf(ability) is not { } frame || frame.Optional || frame.If is not null) continue;
+            if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
+            if (self.Game?.Services.Effects is not { } effects) continue;
+            var scope = new LiveScope(null, self, effects);
+            var (own, opposing) = (CouldPick(filter, card) ? 1 : 0, 0);
+            foreach (var player in players)
+                foreach (var held in player.Zones.Battlefield.CardsView)
+                {
+                    if (held is not Permanent permanent || !LiveDefinition.Picks(Selector.Permanents(filter), scope, permanent)) continue;
+                    if (ReferenceEquals(player, self)) own++;
+                    else if (SacrificeGain.CanTarget(permanent, self, card)) opposing++;
+                }
+            // "You control" takes one of the bot's own whatever happens: enough for that without the card itself.
+            if (OnlyYours(filter) ? CouldPick(filter, card) && own <= needed : own > 0 && opposing < needed) return false;
+        }
+        return true;
+    }
+
+    private static bool OnlyYours(ObjectFilter filter) =>
+        filter == ObjectFilter.YouControl || filter is ObjectFilter.And(var a, var b) && (OnlyYours(a) || OnlyYours(b));
+
+    // Whether the card, once on the battlefield under its caster, could be one of the picks. A term not judged here counts as
+    // one it meets, so the bot holds the card rather than return it.
+    private static bool CouldPick(ObjectFilter filter, ICard card) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => CouldPick(a, card) && CouldPick(b, card),
+        ObjectFilter.Or(var a, var b) => CouldPick(a, card) || CouldPick(b, card),
+        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => !CurrentTypes.HasType(card, type.Type),
+        ObjectFilter.Not { A: ObjectFilter.HasColor color } => !CardColors.GetColors(card).Contains(color.Color),
+        ObjectFilter.HasCardType type => CurrentTypes.HasType(card, type.Type),
+        ObjectFilter.HasCardSubtype subtype => CurrentTypes.HasSubtype(card, subtype.Subtype),
+        ObjectFilter.HasColor color => CardColors.GetColors(card).Contains(color.Color),
+        _ => filter != ObjectFilter.Other && filter != ObjectFilter.OpponentControls && filter != ObjectFilter.AnOpponentControls,
+    };
+}

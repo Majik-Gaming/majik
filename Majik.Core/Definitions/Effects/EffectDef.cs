@@ -92,6 +92,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// target artifact"; null for an instruction no trigger offers.</summary>
     internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>What this must return to hand when it is a permanent's own entry, and how many; null when it returns nothing it
+    /// must. A bot holds a cast that would only take the permanent itself back.</summary>
+    internal virtual (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) => null;
+
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
 

@@ -68,7 +68,16 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>The named permanents are exiled and their cards return (CR 400.7), at once or at the next end step
     /// (CR 603.7a), under your control or their owner's.</summary>
-    public (bool Later, bool Yours)? Returns { get; init; }
+    public (bool Later, bool Yours)? Blinks { get; init; }
+
+    /// <summary>Whether the named permanents go to their owners' hands (CR 400.3).</summary>
+    public bool Returns { get; init; }
+
+    /// <summary>Whether "you may" has nothing to offer as the ability resolves, so that it is not asked (CR 608.2d).</summary>
+    public bool NothingToAsk { get; init; }
+
+    /// <summary>How many the controller chooses as the ability resolves (CR 608.2d); 0 when the words choose none.</summary>
+    public int Chooses { get; init; }
 
     /// <summary>The life each opponent of the controller loses (CR 119.3).</summary>
     public int Loses { get; init; }
@@ -126,6 +135,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"(?:it|that card) to the battlefield under (?<under>its owner's|your) control(?<later> at the beginning of the next end step)?$")]
     private static partial Regex ExileAndReturn();
 
+    [GeneratedRegex(@"^(?<may>you may )?return (?<subject>(?!.*\bcards?\b).+?) to (?:its|their) owner(?:'s|s') hands?$")]
+    private static partial Regex Return();
+
+    // "a creature you control", "another permanent you control", "two lands you control": chosen and not targeted.
+    [GeneratedRegex(@"^(?:up to )?(?<count>a|an|another|two|three) (?<noun>(?!.*\btarget).+ you control)$")]
+    private static partial Regex Choice();
+
     private static int Number(Match match) =>
         int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -177,7 +193,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (Joined(trigger, effect) is { } joined) return joined;
         if (ExileAndReturn().Match(effect) is { Success: true } blink)
             return new(trigger, blink.Groups["subject"].Value, 0, 0, [], null, 0, [])
-                { Returns = (blink.Groups["later"].Success, blink.Groups["under"].Value == "your"), Optional = blink.Groups["may"].Success };
+                { Blinks = (blink.Groups["later"].Success, blink.Groups["under"].Value == "your"), Optional = blink.Groups["may"].Success };
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (Destroy().Match(effect) is { Success: true } destroy)
         {
@@ -185,6 +201,19 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var life = Regex.Match(subject, @"(?: and you gain|\. You gain) (?<n>\d+) life$");
             return new(trigger, life.Success ? subject[..life.Index] : subject, 0, 0, [], null, 0, [])
                 { Destroys = true, Exiles = destroy.Groups["verb"].Value == "exile", Optional = destroy.Groups["may"].Success, Gains = life.Success ? Number(life) : 0 };
+        }
+        if (Return().Match(effect) is { Success: true } back)
+        {
+            var subject = back.Groups["subject"].Value;
+            var may = back.Groups["may"].Success;
+            if (Choice().Match(subject) is { Success: true } chosen)
+            {
+                var count = chosen.Groups["count"].Value;
+                var noun = count == "another" ? "other " + chosen.Groups["noun"].Value : chosen.Groups["noun"].Value;
+                return new(trigger, noun, 0, 0, [], null, 0, [])
+                    { Returns = true, Optional = may, Chooses = count switch { "two" => 2, "three" => 3, _ => 1 } };
+            }
+            return new(trigger, subject, 0, 0, [], null, 0, []) { Returns = true, Optional = may };
         }
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
@@ -341,7 +370,8 @@ internal static partial class TriggeredLineGames
             ok &= hues.Groups.Values.Skip(1).Any(hue => p.GetEffectiveColors().Contains(Enum.Parse<ManaColor>(hue.Value, ignoreCase: true)));
             Take(@"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b");
         }
-        if (Take(@"\bgreen\b")) ok &= p.GetEffectiveColors().Contains(ManaColor.Green);
+        foreach (var hue in new[] { "white", "blue", "red", "green" })
+            if (Take($@"\b{hue}\b")) ok &= p.GetEffectiveColors().Contains(Enum.Parse<ManaColor>(hue, ignoreCase: true));
         if (Regex.Match(rest, @"\bnon-(\w+)\b") is { Success: true } non)
         {
             ok &= !p.GetEffectiveSubtypes().Contains(Subtype(non.Groups[1].Value));
@@ -430,14 +460,14 @@ internal static partial class TriggeredLineGames
     private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you)
     {
         var subject = words.Subject;
-        if (!IsTargeted(subject)) return null;
+        if (words.Chooses > 0 || !IsTargeted(subject)) return null;
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou (control|own)\b|\battacking\b")
             || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys || words.Returns is not null)
+        if (words.Destroys || words.Returns || words.Blinks is not null)
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
@@ -452,8 +482,13 @@ internal static partial class TriggeredLineGames
     // tell apart, and the candidates offered are compared with the words' pick as the choice is made.
     private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source)
     {
+        if (words.Chooses > 0)
+        {
+            Choose(game, you, words, source);
+            return;
+        }
         if (targets is null) return;
-        if (!words.Destroys && words.Returns is null)
+        if (!words.Destroys && !words.Returns && words.Blinks is null)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -474,6 +509,40 @@ internal static partial class TriggeredLineGames
     }
 
     private static readonly ConditionalWeakTable<TestGame, List<string>> Offers = [];
+
+    private static readonly ConditionalWeakTable<TestGame, List<Permanent>> Picked = [];
+
+    // CR 608.2d: as the ability resolves the controller is offered exactly what the words pick, and takes those of Picked. A
+    // source that is one of them is offered too, and is taken only when nothing else is left.
+    private static void Choose(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    {
+        var wrong = Offers.GetOrCreateValue(game);
+        var picked = Picked.GetOrCreateValue(game);
+        // More than the words take, so that a choice is asked: exactly as many as they take are returned without one.
+        Gallery(game, you);
+        foreach (var cost in new[] { "{W}", "{U}", "{B}", "{R}", "{G}" })
+        {
+            var hue = CardDefinition.Creature("Fixture Hue " + cost[1], cost, 1, 1).Build();
+            game.Place(you, (Card)DefinitionBuild.Build(hue, you));
+            game.Place(you, (Card)DefinitionBuild.Build(hue, you));
+        }
+        // "a red or green enchantment you control": one of each colour.
+        if (words.Subject.Contains("enchantment", StringComparison.Ordinal))
+            foreach (var cost in new[] { "{W}", "{U}", "{B}", "{R}", "{G}" })
+                game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Enchantment("Fixture Hex " + cost[1], cost).Build(), you));
+        for (var i = 0; i < words.Chooses; i++)
+            game.Script(you).QueueFromBattlefield(offered =>
+            {
+                var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>()).ToList();
+                var expected = board.Where(p => Picks(words.Subject, p, source(), you, board) && !picked.Contains(p)).ToList();
+                var shown = offered.OfType<Permanent>().ToList();
+                if (!shown.ToHashSet().SetEquals(expected))
+                    wrong.Add($"'{words.Subject}' offered {Names(shown)} and may return exactly {Names(expected)}");
+                var one = shown.OrderBy(p => ReferenceEquals(p, source())).First();
+                picked.Add(one);
+                return one;
+            });
+    }
 
     private static string Names(IEnumerable<Permanent> permanents) =>
         string.Join(", ", permanents.Select(p => p.Name).Order(StringComparer.Ordinal));
@@ -496,7 +565,7 @@ internal static partial class TriggeredLineGames
         Put(Creature("Sleeper", "{2}{R}", 3, 3).Build()).Tap();
         Put(Creature("Token", "", 1, 1).Build()).IsToken = true;
         Put(Creature("Golem", "{3}", 3, 3).WithType(CardType.Artifact).Build());
-        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin" })
+        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin", "Sliver" })
             Put(Creature(kind, "{2}{W}", 2, 2).WithSubtype(Enum.Parse<CardSubtype>(kind)).Build());
         Put(CardDefinition.Artifact("Fixture Trinket", "{1}").Build());
         Put(CardDefinition.Artifact("Fixture Engine", "{6}").Build());
@@ -519,7 +588,8 @@ internal static partial class TriggeredLineGames
         IReadOnlyCollection<Permanent> attackers, Board board, Permanent? entrant = null)
     {
         var snap = Capture(game, words);
-        if (words.Token is not null || words.Made is not null) return new(snap, []);
+        // A choice is made as the ability resolves: Compare reads what was picked.
+        if (words.Token is not null || words.Made is not null || words.Chooses > 0) return new(snap, []);
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : []);
@@ -546,6 +616,8 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false)
     {
+        // CR 400.7, 608.2d: "you may return this creature" offers nothing once it has left.
+        if (sourceLeaves && words is { Returns: true, Subject: "~" }) words = words with { NothingToAsk = true };
         if (words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
         {
             if (words.Optional)
@@ -816,14 +888,16 @@ internal static partial class TriggeredLineGames
     }
 
     // CR 121.1, 119.3: the controller of the ability draws and gains what the words say, and no other seat is touched.
-    private static void CompareSeats(TestGame game, Player you, TriggeredWords words, Snapshot was, Snapshot now, int firings)
+    private static void CompareSeats(TestGame game, Player you, TriggeredWords words, Snapshot was, Snapshot now, int firings,
+        IReadOnlyList<Player> returnedTo)
     {
         var seats = game.Players.ToList();
         for (var i = 0; i < seats.Count; i++)
         {
             var yours = ReferenceEquals(seats[i], you);
             var label = $"{seats[i].Name}{(yours ? " (you)" : "")}, after '{words.Trigger}'";
-            now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws * firings : 0), $"{label}: cards in hand");
+            now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws * firings : 0)
+                + returnedTo.Count(owner => ReferenceEquals(owner, seats[i])), $"{label}: cards in hand");
             now[i].Library.Should().Be(was[i].Library - (yours ? words.Draws * firings : 0), $"{label}: cards in library");
             var change = yours ? words.Gains - words.YouLose : -(words.Loses + words.Damage);
             now[i].Life.Should().Be(was[i].Life + change * firings, $"{label}: life");
@@ -833,10 +907,19 @@ internal static partial class TriggeredLineGames
     private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
         var after = snap.States;
+        if (words.Chooses > 0)
+        {
+            var picked = Picked.GetOrCreateValue(game);
+            picked.Should().HaveCount(words.Chooses * firings, $"'{words.Subject}' is chosen as the ability resolves");
+            moment = moment with { Named = [.. picked] };
+        }
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
-        if (words.Destroys || words.Returns is not null) game.Script(you).YesNoAsked.Any().Should().Be(words.Optional, "'you may' is asked and only then");
-        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings);
+        if (words.Destroys || words.Returns || words.Blinks is not null)
+            game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");
+        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings,
+            // CR 111.7: a token returned to a hand ceases to exist.
+            words.Returns ? [.. moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!)] : []);
         var seat = game.Players.ToList().IndexOf(you);
         (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1),
             $"damage to each opponent after '{words.Trigger}'");
@@ -858,13 +941,19 @@ internal static partial class TriggeredLineGames
         {
             var named = moment.Named.Contains(permanent);
             var label = $"{permanent.Name} under {permanent.Controller?.Name}, named by '{words.Subject}': {named}";
+            if (named && words.Returns)
+            {
+                after.Should().NotContainKey(permanent, label);
+                permanent.Zone.Should().Be(ZoneType.Hand, label);
+                continue;
+            }
             if (named && words.Destroys)
             {
                 after.Should().NotContainKey(permanent, label);
                 permanent.Zone.Should().Be(words.Exiles ? ZoneType.Exile : ZoneType.Graveyard, label);
                 continue;
             }
-            if (named && words.Returns is var (later, mine))
+            if (named && words.Blinks is var (later, mine))
             {
                 if (later)
                 {
