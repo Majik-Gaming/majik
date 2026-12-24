@@ -269,6 +269,9 @@ def analyzer_errors(ci_text):
         errors.append("ci.yml: MajikSkipAnalyzers is set for a job, never for the workflow or a command")
     if ci_text.count("dotnet build Majik.sln --configuration Release") != 1 or ANALYZED_LEGS not in ci_text:
         errors.append("ci.yml: the bot-server-gate `tests` leg must build the solution with the analyzers")
+    # Debug-only code is analyzed by this leg alone.
+    if not re.search(r"^ +- leg: guards-other\n(?: {12}.*\n)*? +build: Majik\.sln$", ci_text, re.M):
+        errors.append("ci.yml: the bot-server-gate `guards-other` leg must build the solution")
     return errors
 
 
@@ -277,6 +280,8 @@ def analyzer_self_test(ci_text):
     if errors:
         return errors
     for why, old, new in (("the solution legs skipping them", ANALYZED_LEGS, "MajikSkipAnalyzers: 'true'"),
+                          ("guards-other building less than the solution", "build: Majik.sln\n",
+                           "build: Majik.Bot.Tests/Majik.Bot.Tests.csproj\n"),
                           ("another job skipping them", "  build-test:\n", "  build-test:\n      MajikSkipAnalyzers: 'true'\n")):
         if not analyzer_errors(ci_text.replace(old, new)):
             errors.append(f"analyzer check missed {why}")

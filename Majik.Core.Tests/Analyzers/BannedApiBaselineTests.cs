@@ -424,7 +424,8 @@ public sealed class BannedApiBaselineTests
     /// legs that build the solution keep them, which <c>scripts/ci-shard.py
     /// --self-test</c> checks), while the report builds and
     /// <c>tools/full-check.sh</c> keep them. It is matched whole, so another
-    /// condition or another property in it is refused.
+    /// condition or another property in it is refused, and so is a build file that
+    /// sets <c>MajikSkipAnalyzers</c>.
     /// </summary>
     private const string LocalBuildsSkipAnalyzers = """
           <PropertyGroup Condition="('$(MajikSkipAnalyzers)' == 'true' Or ('$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(MajikFullBuild)' != 'true')) And '$(BannedApiReport)' != 'true' And '$(EntryBaselineReport)' != 'true'">
@@ -443,7 +444,7 @@ public sealed class BannedApiBaselineTests
 
         return Regex.IsMatch(
             text,
-            @"<(RunAnalyzers|RunAnalyzersDuringBuild|TreatWarningsAsErrors)\b[^>]*>\s*false|<WarningsNotAsErrors>|<NoWarn>[^<]*(RS0030|MJKB)",
+            @"<(RunAnalyzers|RunAnalyzersDuringBuild|TreatWarningsAsErrors)\b[^>]*>\s*false|<WarningsNotAsErrors>|<NoWarn>[^<]*(RS0030|MJKB)|<MajikSkipAnalyzers\b",
             RegexOptions.IgnoreCase);
     }
 
@@ -456,6 +457,12 @@ public sealed class BannedApiBaselineTests
             .Should().BeTrue("CI must keep the analyzers");
         SwitchesAnalysisOff("Directory.Build.props", LocalBuildsSkipAnalyzers.Replace("MajikSkipAnalyzers)' == 'true'", "MajikSkipAnalyzers)' != 'false'"))
             .Should().BeTrue("a CI leg skips them only by asking");
+        foreach (var file in new[] { "Directory.Build.props", "Majik.Core/Directory.Build.props" })
+        {
+            SwitchesAnalysisOff(file, "<MajikSkipAnalyzers>true</MajikSkipAnalyzers>")
+                .Should().BeTrue("only a CI job's environment may ask, never a file of the build");
+        }
+
         SwitchesAnalysisOff(
             "Directory.Build.props",
             LocalBuildsSkipAnalyzers + "<RunAnalyzersDuringBuild Condition=\"true\">false</RunAnalyzersDuringBuild>")

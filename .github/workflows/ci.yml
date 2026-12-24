@@ -559,26 +559,17 @@ jobs:
         if: failure()
         run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" 'Category=FullGameGate' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload blame sequences and results files
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-blame-full-game-gate
-          path: |
-            ${{ runner.temp }}/trx/**/Sequence_*.xml
-            ${{ runner.temp }}/trx/**/*.trx
-          if-no-files-found: ignore
-          retention-days: 7
-
       # #6111: here, and not in the bot leg, which they took past 70% of its
-      # limit. Not on a push that does not repeat the suite.
+      # limit. Not on a push that does not repeat the suite. They run also when
+      # the gate failed, so one run names both failures.
       - name: Build (server tests)
-        if: needs.plan.outputs.suite == 'run'
+        id: server-build
+        if: ${{ !cancelled() && needs.plan.outputs.suite == 'run' }}
         run: dotnet build Majik.Server.Tests/Majik.Server.Tests.csproj --configuration Release
 
       - name: Test Majik.Server.Tests
         id: server
-        if: needs.plan.outputs.suite == 'run'
+        if: ${{ !cancelled() && steps.server-build.outcome == 'success' }}
         run: |
           dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
@@ -587,6 +578,19 @@ jobs:
       - name: Summarize unfinished server tests
         if: failure() && steps.server.outcome == 'failure'
         run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx-server" '' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload blame sequences and results files
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-blame-full-game-gate
+          path: |
+            ${{ runner.temp }}/trx/**/Sequence_*.xml
+            ${{ runner.temp }}/trx/**/*.trx
+            ${{ runner.temp }}/trx-server/**/Sequence_*.xml
+            ${{ runner.temp }}/trx-server/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Job time
         if: always()
