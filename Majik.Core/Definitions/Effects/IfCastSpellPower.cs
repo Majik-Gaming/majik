@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Targeting;
 

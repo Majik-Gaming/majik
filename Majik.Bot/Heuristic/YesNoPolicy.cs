@@ -24,6 +24,7 @@ internal static class YesNoPolicy
         // CR 119.4 / 704.5a — a "pay N life" offer that would take the bot to
         // 0 or less loses the game.
         !BotLifePolicy.RefusesOffer(self, question)
+        && !Search.DrawRule.DeclinesOffer(view, self, question, sourceName)
         && !DeclinesEmptyCascade(self, view, question, sourceName)
         && BaselineAnswers.YesByIntent(intent);
 

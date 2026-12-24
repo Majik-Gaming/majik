@@ -1,3 +1,4 @@
+using Majik.Core.Players;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
