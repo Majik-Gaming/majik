@@ -20,12 +20,12 @@ internal static class ActivationCostRows
     ];
 
     /// <summary>The further costs of <see cref="TargetedRemovalActivationFamily"/>, whose games pay them. A family takes
-    /// them by naming this list: the other activated families claim no line for it.</summary>
+    /// them by naming this list: the others' games do not pay these costs yet, so they claim no line for them. Paying life
+    /// has no row: no line the family reads pays it.</summary>
     internal static readonly IReadOnlyList<ActivationCostRow> Further =
     [
         // One card of the payer's choice; a card of a named kind has no row (CR 701.9a).
         new("discard", static cost => cost is CostDef.Discard { Count: 1, Filter: null, Group: null }),
-        new("life", static cost => cost is CostDef.Life),
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 

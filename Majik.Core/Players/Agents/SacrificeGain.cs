@@ -12,7 +12,6 @@ using Majik.Core.Effects;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -130,8 +129,14 @@ public static class SacrificeGain
                 return CreatureSacrificeActivationPolicy.CounterBonus * put.Count * recipients;
 
             // CR 115.1: what a targeted removal buys is read from its own target filter, not its words.
-            if (definition is { Effect: EffectDef.Destroy or EffectDef.Exile, Targets: [{ Filter: ZoneSelector { Zone: ZoneType.Battlefield } picks }] })
-                return Removal(picks.Filter, definition.Effect is EffectDef.Destroy, source, self, players, out aim);
+            if (TargetedRemovalActivationPolicy.PicksOf(definition) is { } picks)
+            {
+                var best = TargetedRemovalActivationPolicy.Removable(definition, picks, source, self, players)
+                    .MaxBy(SacrificeTradePolicy.Value);
+                aim = best;
+                // Only an opponent's permanent is worth removing: with none, nothing is bought.
+                return best is null ? 0 : SacrificeTradePolicy.Value(best);
+            }
         }
 
         if (concrete.Definition is ActivatedAbilityDef { Effect: var effect } && TurnChangeRows.Of(effect) is { } change)
@@ -141,20 +146,6 @@ public static class SacrificeGain
         var line = PrintedEffect(source, (cost as ICost)?.Description ?? (cost as IAdditionalCost)?.Description);
         return Read(line ?? described, source, self, players, payment, out aim)
             ?? (line is null ? null : Read(described, source, self, players, payment, out aim));
-    }
-
-    // Only an opponent's permanent is worth removing: with none, nothing is bought. What is leaving anyway buys nothing.
-    private static int Removal(ObjectFilter filter, bool destroys, ICard source, Player self,
-        IReadOnlyList<Player> players, out object? aim)
-    {
-        var scope = new LiveScope(source as Permanent, self, self.Game?.Services.Effects);
-        var best = players.Where(p => !ReferenceEquals(p, self) && !p.HasLost)
-            .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .Where(p => LiveDefinition.Matches(filter, scope, p) && CanTarget(p, self, source)
-                && !SacrificeSituation.IsDoomed(p) && !(destroys && CombatAbilities.HasIndestructible(p)))
-            .MaxBy(SacrificeTradePolicy.Value);
-        aim = best;
-        return best is null ? 0 : SacrificeTradePolicy.Value(best);
     }
 
     /// <summary>What the spell <paramref name="card"/> buys, its sacrifice sentence aside.</summary>
@@ -357,7 +348,7 @@ public static class SacrificeGain
             : 0;
 
     // CR 115.4: hexproof, shroud and protection, as the engine asks it.
-    private static bool CanTarget(object target, Player self, ICard source) =>
+    internal static bool CanTarget(object target, Player self, ICard source) =>
         TargetEvaluator.CanTarget(target, new TargetChooser(self, source));
 
     private static List<Permanent> Helped(ICard source, Player self, bool anyOfThem) =>

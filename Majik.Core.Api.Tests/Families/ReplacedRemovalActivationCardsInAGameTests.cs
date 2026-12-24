@@ -63,6 +63,22 @@ public sealed class ReplacedRemovalActivationCardsInAGameTests
             e.SacrificedCard == caterpillar && e.SacrificingPlayer == game.Alice && !e.WasToken);
     }
 
+    // CR 601.2c, 601.2h, 608.2b: it is a land until it is sacrificed to pay, so it may be its own target; nothing else goes.
+    [Fact]
+    public async Task StripMine_MayTargetItself_AndThenDoesNothing()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var mine = Put(game, game.Alice, "Strip Mine");
+        var forest = Put(game, game.Bob, "Forest");
+        (await game.ActivateAsync(game.Alice, Removal(mine), mine)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        mine.Zone.Should().Be(ZoneType.Graveyard);
+        forest.Zone.Should().Be(ZoneType.Battlefield);
+        game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
     // CR 605.1a: Strip Mine still taps for colorless.
     [Fact]
     public async Task StripMine_TapsForColorless()
