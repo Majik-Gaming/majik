@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -32,7 +33,7 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TargetedDamageActivationFamily.FamilyName);
 
     public static IPlaysLine LineGame =>
-        CardLineGame.OfCard(name => TargetedDamageActivationGame.Plays(name, Variant.ThreeSeats));
+        CardLineGame.OfCard(name => TargetedDamageActivationGame.Plays(name, Variant.Plain));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -62,6 +63,15 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
         using var seats = Table.SeatAtLeast(4);
         await TargetedDamageActivationGame.AtAPermanent(name, Variant.Plain);
     }
+
+    /// <summary>The cards of the family the kit plays whole: <see cref="WholeCardInAGame"/> does at two seats.</summary>
+    public static TheoryData<string> WholeCardNames() =>
+        [.. WholeCards.WholeCards.Cards.Where(card => Family.LinesOf(card).Any())];
+
+    [Theory]
+    [MemberData(nameof(WholeCardNames))]
+    [ExpectsContainedFault]
+    public Task EveryPrintedLineOfACardDoesWhatItSaysAtFourSeats(string name) => WholeCards.WholeCards.PlayAtFourSeats(name);
 
     [Theory]
     [MemberData(nameof(Readings))]

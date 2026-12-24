@@ -6,6 +6,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -82,6 +83,31 @@ public sealed class TargetedDamageActivationIsJudgedTests
         game.Bob.LifeTotal = 1;
 
         await Judged(game, fanatic, true, "one damage takes the opponent out");
+    }
+
+    /// <summary>A card discarded for damage must take something with it, unless it is a land the hand does not need.</summary>
+    [Fact]
+    public async Task ADiscardedCard_IsNotGivenUpForOneDamage()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var mage = Put(game, game.Alice, "Kris Mage");
+        game.AddMana(game.Alice, "R");
+        var spell = game.Place(game.Alice, "Serra Angel", ZoneType.Hand);
+        Put(game, game.Bob, "Hill Giant");
+
+        await Judged(game, mage, false, "one damage takes nothing with it");
+
+        var elves = Put(game, game.Bob, "Llanowar Elves");
+
+        await Judged(game, mage, true, "one damage fells the Elves");
+
+        game.Leave(elves, ZoneType.Exile);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Hand, ZoneType.Exile);
+        for (var i = 0; i < 6; i++) Put(game, game.Alice, "Mountain");
+        game.Place(game.Alice, "Mountain", ZoneType.Hand);
+
+        Searches(game, mage).Should().BeTrue("the hand does not need the land");
     }
 
     /// <summary>The bot aims at an opponent, never at itself.</summary>

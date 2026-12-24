@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -13,7 +14,8 @@ namespace Majik.Core.Players.Agents;
 /// When a bot activates an ability whose whole effect is damage to one chosen target (CR 115.4, 120), and what it aims it at,
 /// shared by every bot. Only an opponent or an opponent's permanent is worth it: the bot's own are legal targets too (CR
 /// 115.1), so with nothing else there it would have to hit itself. An ability that sacrifices its source is used only when
-/// it takes an opponent out or fells a permanent worth at least what is given up, unless the source is leaving anyway. A
+/// it takes an opponent out or fells a permanent worth at least what is given up, unless the source is leaving anyway; one
+/// that discards a card, likewise, unless the card is a land the hand does not need (<see cref="DiscardCostPolicy"/>). A
 /// cost that sacrifices a chosen permanent is weighed by <see cref="CreatureSacrificeActivationPolicy"/>. Not a rule of the
 /// game: activating stays legal (CR 602.2), only the bot does not propose it.
 /// </summary>
@@ -24,7 +26,17 @@ public static class TargetedDamageActivationPolicy
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(game);
-        return Judged(ability) is not { } judged || Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
+        if (Judged(ability) is not { } judged) return true;
+        // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
+        var aimed = judged.Frame.Targets[0];
+        if (TargetedDamageActivationFamily.MayBeAPlayer(aimed) && GivenUp(judged.Frame, judged.Ability, judged.Source, game.Self) is null)
+        {
+            var chooser = new TargetChooser(game.Self, judged.Source);
+            foreach (var player in game.AllPlayers)
+                if (!ReferenceEquals(player, game.Self) && !player.HasLost && TargetEvaluator.Admits(aimed, player, chooser)) return true;
+        }
+
+        return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
     }
 
     /// <summary>What the bot must target for <paramref name="action"/> to buy what it was judged by, or null.</summary>
@@ -48,8 +60,7 @@ public static class TargetedDamageActivationPolicy
     private static object? Choice(ActivatedAbilityDef frame, ActivatedAbility ability, ICard source, GameContext game)
     {
         var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
-        var sacrifices = frame.Costs.Any(c => c is CostDef.SacrificeSelf)
-            && source is Permanent leaving && !SacrificeSituation.IsDoomed(leaving);
+        var givenUp = GivenUp(frame, ability, source, game.Self);
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
         var theirs = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source))
             .Where(o => o switch
@@ -67,16 +78,27 @@ public static class TargetedDamageActivationPolicy
         {
             if (opponents.Where(p => p.LifeTotal <= n).ToList() is [var out_, ..]) return out_;
             var felled = theirs.OfType<Permanent>().Where(p => Fells(p, n, lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
-            if (felled is not null
-                && (!sacrifices || SacrificeTradePolicy.Value(felled) >= SacrificeTradePolicy.CostOfGivingUp((Permanent)source)))
-                return felled;
+            if (felled is not null && (givenUp is not { } price || SacrificeTradePolicy.Value(felled) >= price)) return felled;
         }
 
-        // The source is worth more than damage that takes nothing with it. An X is chosen after the judgement, so a
+        // The source, or the card, is worth more than damage that takes nothing with it. An X is chosen after the judgement, so a
         // sacrificing X ability is held until the source is leaving.
-        if (sacrifices) return null;
+        if (givenUp is not null) return null;
         if (opponents is [var greatest, ..]) return greatest;
         return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentTypes.HasType(p, CardType.Planeswalker));
+    }
+
+    // What the costs give up beside mana, a tap and counters, in SacrificeTradePolicy points; null for nothing: the source,
+    // unless it is leaving anyway, and a card, unless it is a land the hand does not need.
+    private static int? GivenUp(ActivatedAbilityDef frame, ActivatedAbility ability, ICard source, Player self)
+    {
+        int? price = null;
+        if (frame.Costs.Any(c => c is CostDef.SacrificeSelf) && source is Permanent leaving && !SacrificeSituation.IsDoomed(leaving))
+            price = SacrificeTradePolicy.CostOfGivingUp(leaving);
+        if (ability.Costs.OfType<Costs.IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(self) is { Count: > 0 } hand
+            && !DiscardCostPolicy.IsSurplusLand(self, DiscardCostPolicy.Choose(self, hand)))
+            price = (price ?? 0) + CreatureSacrificeActivationPolicy.PointsPerCard;
+        return price;
     }
 
     // CR 704.5g, 704.5h, 704.5i: what that much damage from this source puts into a graveyard.

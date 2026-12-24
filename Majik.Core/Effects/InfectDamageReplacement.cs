@@ -55,8 +55,7 @@ public sealed class InfectDamageReplacement : IReplacementEffect<DamageIntent>
         // A creature that is also a planeswalker or a battle loses its loyalty or defense as well (CR 120.3c, 120.3h):
         // the damage is dealt, and the funnel gives the creature part its counters (CR 120.3d).
         if (HasLoyaltyOrDefenseResult(intent)) return false;
-        // CR 608.2h: the funnel reads a source that has left as it last existed.
-        return intent.SourceInfo is { } info ? info.PoisonToPlayers : SourceHasInfect(intent.Source);
+        return SourceHasInfect(intent.Source);
     }
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)

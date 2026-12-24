@@ -44,6 +44,8 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
         // Where the words also name a player, a permanent is dealt it too.
         if (words.MayBeAPlayer && words.MayBeAPermanent)
             await Again(card, Line(original), TargetedDamageActivationGame.Twist.AtAPermanent);
+        if (words.Words == "any target")
+            await Again(card, Line(original), TargetedDamageActivationGame.Twist.AtABattle);
         // Where a foe attacks, "attacking creature" and its narrowings offer the same ones.
         if (words.Words.Contains("attacking", StringComparison.Ordinal))
             await Again(card, Line(original), TargetedDamageActivationGame.Twist.YouAttack);

@@ -429,15 +429,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [Theory]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]
-    public async Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name)
-    {
-        using var four = Table.SeatAtLeast(4);
-        var games = Table.CountGames();
-
-        await WholeCards.WholeCards.Play(name);
-
-        games.Value.Should().BePositive();
-    }
+    public Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name) =>
+        WholeCards.WholeCards.PlayAtFourSeats(name);
 
     private const string F = "line." + TriggeredLineFamily.FamilyName;
     private const string Enters = TriggeredLineFamily.Enters;

@@ -93,6 +93,9 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
             && (target.Description.Contains("creature", StringComparison.Ordinal)
                 || target.Description.Contains("planeswalker", StringComparison.Ordinal));
 
+    /// <summary>Whether the words may name a player (CR 115.4): "any target", or a player or opponent.</summary>
+    internal static bool MayBeAPlayer(TargetSpec target) => PartitionOfTarget(target) != PermanentPartition;
+
     private static string PartitionOfTarget(TargetSpec target) =>
         target == TargetSpec.AnyTarget() ? AnyTargetPartition
         : target == TargetSpec.Player() || target == TargetSpec.Opponent() || target == TargetSpec.PlayerOrPlaneswalker()

@@ -27,6 +27,9 @@ internal static partial class TargetedDamageActivationGame
     [GeneratedRegex(@"^(?<costs>[^:]+): (?<source>[^:]+?) deals (?<amount>\d+|X) damage to (?<words>[^.]+)\.(?<timing> Activate only [^.]+\.)?$")]
     private static partial Regex Line();
 
+    /// <summary>A battle of the board (CR 310), named by "any target" only.</summary>
+    private const string Battle = "Invasion of Zendikar // Awakened Skyclave";
+
     /// <summary>The doubling enchantment of the replacement scenario (CR 614, 120.4b).</summary>
     private const string Doubler = "Furnace of Rath";
 
@@ -91,6 +94,8 @@ internal static partial class TargetedDamageActivationGame
         SourceLeaves,
         /// <summary>A permanent is picked where the words also name a player.</summary>
         AtAPermanent,
+        /// <summary>The battle is picked where the words name one (CR 120.3h).</summary>
+        AtABattle,
         /// <summary>The creatures of the activating player are the attackers, not a foe's.</summary>
         YouAttack,
     }
@@ -114,6 +119,10 @@ internal static partial class TargetedDamageActivationGame
         var foe = game.Players.First(p => !ReferenceEquals(p, you));
         game.SetTurn(you);
         await TargetedRemovalSpellGame.Board(game, twist == Twist.YouAttack ? foe : you, foeTurn || printed.Combat);
+        // CR 115.4: "any target" is a battle too, and no other words here are.
+        var battle = (Permanent)await game.EnterAsync(foe, Battle);
+        await game.ResolveAsync();
+        battle.Counters.Count(CounterType.Defense).Should().BePositive();
         if (twist == Twist.Doubled) await ScenarioKit.PutReplacement(game, foe, Doubler);
         source.ClearSummoningSickness();
         if (source.IsTapped) source.Untap();
@@ -129,7 +138,7 @@ internal static partial class TargetedDamageActivationGame
         var theirs = permanents.Where(p => !ReferenceEquals(p.Controller, you)).ToList();
         var opponent = named.OfType<Player>().FirstOrDefault(p => !ReferenceEquals(p, you));
         var wantPermanent = twist is Twist.AtAPermanent or Twist.TargetBlinks || opponent is null;
-        object picked = wantPermanent && permanents.Count > 0
+        object picked = twist == Twist.AtABattle ? battle : wantPermanent && permanents.Count > 0
             ? theirs.FirstOrDefault(p => p.IsEffectivelyCreature()) ?? theirs.FirstOrDefault() ?? permanents[0]
             : opponent ?? (object)named[0];
         var ability = Ability(source, line);
@@ -182,6 +191,7 @@ internal static partial class TargetedDamageActivationGame
         hits.Should().BeEmpty("nothing is dealt until the ability resolves (CR 608.2)");
 
         var target = picked as Permanent;
+        var defense = battle.Counters.Count(CounterType.Defense);
         var toughness = target?.IsEffectivelyCreature() == true ? target.GetEffectiveToughness() - target.MarkedDamage : 0;
         var walker = target?.HasType(CardType.Planeswalker) == true;
         var loyalty = walker ? target!.Counters.Count(CounterType.Loyalty) : 0;
@@ -202,9 +212,11 @@ internal static partial class TargetedDamageActivationGame
         if (twist == Twist.SourceLeaves && source.Zone == ZoneType.Battlefield)
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard((Card)source, ZoneType.Battlefield, ZoneType.Hand);
 
+        var dealt = twist == Twist.Doubled ? printed.Amount * 2 : printed.Amount;
+        // CR 310.11b: a defeated Siege's controller may cast its back face, and does not here.
+        if (twist == Twist.AtABattle && dealt >= defense) game.Script(foe).QueueYesNo(false);
         await game.ResolveAsync();
 
-        var dealt = twist == Twist.Doubled ? printed.Amount * 2 : printed.Amount;
         var hit = hits.Should().ContainSingle($"{line} deals its damage once").Subject;
         hit.Amount.Should().Be(dealt, line);
         ReferenceEquals(hit.SourceCard, source).Should().BeTrue("the source deals the damage (CR 120.7)");
@@ -217,6 +229,12 @@ internal static partial class TargetedDamageActivationGame
         else
         {
             hit.TargetCard.Should().BeSameAs(target);
+            if (twist == Twist.AtABattle)
+            {
+                battle.Counters.Count(CounterType.Defense).Should().Be(Math.Max(0, defense - dealt), "CR 120.3h");
+                return;
+            }
+
             var lethal = toughness > 0 && dealt >= toughness || walker && dealt >= loyalty;
             if (lethal) target!.Zone.Should().NotBe(ZoneType.Battlefield, $"{dealt} damage fells {target.Name} (CR 704.5g, 704.5i)");
             else if (walker) target!.Counters.Count(CounterType.Loyalty).Should().Be(loyalty - dealt, "CR 120.3c");

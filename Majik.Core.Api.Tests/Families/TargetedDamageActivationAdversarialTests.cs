@@ -12,6 +12,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -89,6 +90,80 @@ public sealed class TargetedDamageActivationAdversarialTests
 
         game.Bob.LifeTotal.Should().Be(life);
         game.Bob.PoisonCounters.Should().Be(1);
+    }
+
+    // CR 608.2h, 702.90c: infect of a source that left puts counters on a creature.
+    [Fact]
+    public async Task ASourceThatLeftInResponse_KeepsItsInfectAgainstACreature()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var sorcerer = Put(game, game.Alice, "Prodigal Sorcerer");
+        Equip(game, game.Alice, "Phyresis", sorcerer);
+        var giant = Put(game, game.Bob, "Hill Giant");
+
+        (await game.ActivateAsync(game.Alice, Only(sorcerer), giant)).Should().BeTrue();
+        Move(game, sorcerer);
+        await game.ResolveAsync();
+
+        giant.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(1);
+        giant.MarkedDamage.Should().Be(0);
+    }
+
+    // CR 608.2h, 702.16e: protection reads the colour of a sacrificed source.
+    [Fact]
+    public async Task ASourceSacrificedAsACost_KeepsItsColour()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var fanatic = Put(game, game.Alice, "Mogg Fanatic");
+        var keeper = Put(game, game.Bob, "Keeper of Kookus");
+
+        (await game.ActivateAsync(game.Alice, Only(fanatic), keeper)).Should().BeTrue();
+        fanatic.Zone.Should().Be(ZoneType.Graveyard);
+        game.AddMana(game.Bob, "R");
+        (await game.ActivateAsync(game.Bob, Only(keeper))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        keeper.Zone.Should().Be(ZoneType.Battlefield);
+        keeper.MarkedDamage.Should().Be(0);
+    }
+
+    // CR 903.10a: only combat damage by a commander counts, and an ability's is not (CR 120.2b).
+    [Fact]
+    public async Task ACommandersAbility_DealsNoCommanderDamage()
+    {
+        using var game = new TestGame(new TestSeat(Commanders: ["Jeska, Warrior Adept"]), new TestSeat(Commanders: ["Isamaru, Hound of Konda"]),
+            format: GameFormat.Commander);
+        game.SetTurn(game.Alice);
+        var jeska = (Permanent)game.Alice.Zones.Command.GetCards().Single(c => c.Name == "Jeska, Warrior Adept");
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard((Card)jeska, ZoneType.Command, ZoneType.Battlefield, game.Alice);
+        jeska.ClearSummoningSickness();
+        var life = game.Bob.LifeTotal;
+
+        (await game.ActivateAsync(game.Alice, Only(jeska), game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(life - 1);
+        game.Game.Commanders!.CountedPairs.Should().BeEmpty();
+    }
+
+    // CR 601.2g, 602.2b: a land that is tapped or sacrificed for the cost does not also pay its mana, and {S} is snow mana.
+    [Theory]
+    [InlineData("Blighted Gorge", 4, "Mountain", false)]
+    [InlineData("Blighted Gorge", 5, "Mountain", true)]
+    [InlineData("Mouth of Ronom", 5, "Mountain", false)]
+    [InlineData("Mouth of Ronom", 5, "Snow-Covered Mountain", true)]
+    public async Task ALandDoesNotPayForItself(string name, int lands, string last, bool activated)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var land = Put(game, game.Alice, name);
+        for (var i = 1; i < lands; i++) game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, last);
+        var elves = Put(game, game.Bob, "Llanowar Elves");
+
+        (await game.ActivateAsync(game.Alice, Only(land), elves)).Should().Be(activated);
     }
 
     // CR 608.2h: what the source had as it last existed, not before.
@@ -192,7 +267,9 @@ public sealed class TargetedDamageActivationAdversarialTests
         var defense = battle.Counters.Count(CounterType.Defense);
 
         (await game.ActivateAsync(game.Alice, Only(sorcerer), battle)).Should().BeTrue();
-                await game.ResolveAsync();
+        game.Script(game.Alice).TargetRequestsSeen[^1].LegalCandidates.Should()
+            .BeEquivalentTo(new object[] { game.Alice, game.Bob, sorcerer, bears, jace, battle });
+        await game.ResolveAsync();
 
         battle.Counters.Count(CounterType.Defense).Should().Be(defense - 1);
     }

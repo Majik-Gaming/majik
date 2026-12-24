@@ -1,5 +1,6 @@
 using System.Reflection;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -98,6 +99,15 @@ public static class WholeCards
     /// <summary>Plays every printed line of the card. Fails on a line nobody can play, and on a game that built no such
     /// card: a line is never counted as played when nothing was.</summary>
     public static Task<Played> Play(string card) => Play(card, LineGames);
+
+    /// <summary>Plays every printed line of the card in games of at least four seats (CR 102.2, 102.3).</summary>
+    public static async Task PlayAtFourSeats(string card)
+    {
+        using var four = Table.SeatAtLeast(4);
+        var games = Table.CountGames();
+        await Play(card);
+        if (games.Value <= 0) throw new WholeCardFailure($"{card}: no game was opened at four seats.");
+    }
 
     /// <param name="made">Told of each such card as it is built for a game, before anything is played: a test takes an ability
     /// off a card that has no definition to alter.</param>
