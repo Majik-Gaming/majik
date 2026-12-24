@@ -57,7 +57,13 @@ public static class TargetPolicy
         // Score every candidate so we can both rank-pick and emit alternatives.
         var threat = Threat(ctx, self);
         var scored = request.LegalCandidates
-            .Select(c => (candidate: c, score: Score(c, self, effect, threat)))
+            .Select(c =>
+            {
+                var score = Score(c, self, effect, threat);
+                // Of its own, a spell that exiles and returns takes the one that gains by it before the biggest one.
+                if (effect.Reenters && score > 0 && Search.EmptySpellRule.WorthExiling(ctx, self, c)) score += 1000;
+                return (candidate: c, score);
+            })
             .OrderByDescending(s => s.score)
             .ToList();
 

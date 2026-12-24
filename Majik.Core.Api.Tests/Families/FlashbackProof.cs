@@ -272,6 +272,7 @@ public sealed class FlashbackProofTests(ITestOutputHelper output)
         foreach (var other in new[] { "Grizzly Bears", "Serra Angel", "Sol Ring", "Glorious Anthem", "Forest" })
             game.Place(table.Foe, other);
         game.Place(caster, "Grizzly Bears");
+        game.Place(caster, "Sol Ring"); // a spell may name two permanents of its caster's
         foreach (var dead in new[] { "Craw Wurm", "Lightning Bolt", "Island" })
             game.Place(caster, dead, ZoneType.Graveyard);
         if (card.HasType(CardType.Instant))

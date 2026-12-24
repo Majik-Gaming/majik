@@ -1,0 +1,4 @@
+card	line	proved by	text
+Displace	hash	07203947055da97e	
+Displace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Displace	1	family:spell-instruction(exile-return;exile up to two target creatures you control%2C then return those cards to the battlefield under their owner's control)	Exile up to two target creatures you control, then return those cards to the battlefield under their owner's control.

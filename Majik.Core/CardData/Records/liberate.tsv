@@ -1,0 +1,4 @@
+card	line	proved by	text
+Liberate	hash	db06555e1727cd3a	
+Liberate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Liberate	1	family:spell-instruction(exile-return;exile target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step)	Exile target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.

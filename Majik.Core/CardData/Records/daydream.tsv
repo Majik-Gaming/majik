@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daydream	hash	956b9b5e38b15482	
+Daydream	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Daydream	1	family:spell-instruction(exile-return;exile target creature you control%2C then return that card to the battlefield under its owner's control with a +1/+1 counter on it)	Exile target creature you control, then return that card to the battlefield under its owner's control with a +1/+1 counter on it.
+Daydream	2	family:flashback-keyword({2}{W})	Flashback {2}{W}
