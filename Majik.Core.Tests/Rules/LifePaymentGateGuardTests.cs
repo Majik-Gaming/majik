@@ -47,11 +47,8 @@ public sealed class LifePaymentGateGuardTests
     {
         "CardData/Factories/BloodghastFactory.cs",                 // an opponent has 10 or less life
         "CardData/Factories/GatherTheTownsfolkFactory.cs",         // fateful hour (5 or less)
-        "CardData/Factories/PeculiarLighthouseFactory.cs",         // life threshold
         "CardData/Factories/PreacherOfTheSchismFactory.cs",        // most life
-        "CardData/Factories/RazortrapGorgeFactory.cs",             // life threshold
         "CardData/Factories/SerraAscendantFactory.cs",             // 30 or more life
-        "CardData/Factories/StrangledCemeteryFactory.cs",          // life threshold
         "CardData/Factories/TimelyReinforcementsFactory.cs",       // less life than an opponent
         "Costs/ManaPaymentCostedSources.cs",                       // #4023: auto-pay declines the last life; payable is CanActivate's
         "Definitions/PrintedFlipFaces.cs",                         // state trigger life threshold

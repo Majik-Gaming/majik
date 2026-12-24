@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Krosan Grip is the split-second-stapled cousin of Disenchant: the same
 /// "destroy target artifact or enchantment" body
-/// (<see cref="DisenchantFactory.BuildDefinition"/>) plus the printed Split
+/// (as Disenchant) plus the printed Split
 /// second keyword — exactly the assembly pattern <see cref="SuddenEdictFactory"/>
 /// uses (embedded-JSON card shape + Split second marker + a shared destroy/edict
 /// body). Both primitives already ship, so no new engine mechanic is introduced.
@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the marker; this factory declares the keyword on the card, matching the
 ///   project-wide convention for keyword markers.
 /// - <see cref="BuildDefinition"/> delegates to
-///   <see cref="DisenchantFactory.BuildDefinition"/>: one 1..1 "target artifact
+///   the <c>destroy_target</c> verb: one 1..1 "target artifact
 ///   or enchantment" request; on resolution the chosen permanent is destroyed
 ///   via the Destroy-reason gate (CR 701.7), so Indestructible (CR 702.12) and
 ///   regeneration (CR 701.15) shields are honoured. Illegal target at
@@ -94,5 +94,10 @@ public static class KrosanGripFactory
     /// permanents directly.</param>
     public static SpellDefinition BuildDefinition(
         Func<object, object> targetResolver) =>
-        DisenchantFactory.BuildDefinition(targetResolver);
+        CardDefRuntime.BuildSpellDefinitionFromEffects(
+            CardName,
+            new EffectDefinition[]
+            {
+                new DestroyTargetEffectDef { TargetFilter = "artifact_or_enchantment" },
+            });
 }

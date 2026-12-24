@@ -50,7 +50,6 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Frantic Strength"] = "#4895 its text as an Aura is not proved in a real game, so the card is refused in any zone",
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("flash");

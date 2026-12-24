@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// Models the same two building blocks as the suggested analogues:
 ///   - Metalcraft gate, identical to <see cref="GalvanicBlastFactory"/> /
 ///     <see cref="EtchedChampionFactory"/> — delegated to
-///     <see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/>, the
+///     <see cref="CardCounts.CountArtifactsControlled"/>, the
 ///     shared "artifacts you control" helper.
 ///   - Exile-target-creature resolve body, identical in shape to
 ///     <see cref="PathToExileFactory"/> / <see cref="FellFactory"/>.
@@ -129,11 +129,11 @@ public static class DispatchFactory
     /// <paramref name="controller"/> controls
     /// <see cref="MetalcraftThreshold"/> (3) or more artifacts on the
     /// battlefield. Delegates to
-    /// <see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/>
+    /// <see cref="CardCounts.CountArtifactsControlled"/>
     /// (the shared "artifacts you control" helper used by Galvanic Blast /
     /// Etched Champion / Mox Opal / Ardent Recruit).
     /// </summary>
     public static bool MetalcraftActive(Player controller)
-        => MasterOfEtheriumFactory.CountArtifactsControlled(controller)
+        => CardCounts.CountArtifactsControlled(controller)
             >= MetalcraftThreshold;
 }
