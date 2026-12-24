@@ -243,12 +243,8 @@ internal static class TriggerProduct
             ? optional ? row.OptionalWords(words) : words : null;
 
     /// <summary>The words of an effect after "you may" or with it, as a row that says its own may reads them.</summary>
-    internal static EffectDef? ReadOwnMay(Phrase phrase, Grammar.Session session)
-    {
-        foreach (var row in Instructions)
-            if (row.SaysItsOwnMay && row.Read(phrase, session) is { } read) return read;
-        return null;
-    }
+    internal static EffectDef? ReadOwnMay(Phrase phrase, Grammar.Session session) =>
+        ReadOwnWords(phrase, session, OwnMayRows);
 
     /// <summary>The words a row reads for itself, or null for any other words.</summary>
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session) =>
@@ -256,6 +252,7 @@ internal static class TriggerProduct
 
     // Boxed once: the list is the key the rows' reading is held under.
     private static readonly IReadOnlyList<TriggerInstructionRow> AllInstructions = Instructions;
+    private static readonly IReadOnlyList<TriggerInstructionRow> OwnMayRows = [.. Instructions.Where(row => row.SaysItsOwnMay)];
 
     // Each event row's trigger asks for the same words: the rows are asked once a card.
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session,
