@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
@@ -17,6 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>"Create a token that's a copy of ..." as a spell instruction, in real games (CR 707.2, 707.9, 608.2b, 704.5j,
 /// 614.16): what the token takes from the original, what it does as it enters, and what an illegal or gone target makes.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("flashback, the legend rule and concession of a token copy, judged by the rules and not by each card's line game")]
 public sealed class TokenCopySpellInAGameTests
 {
     private static TestGame Game(int seats = 2)
