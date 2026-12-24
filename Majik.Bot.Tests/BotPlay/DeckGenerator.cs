@@ -11,8 +11,8 @@ public sealed record BotPlayDeck(string Name, GameFormat Format, IReadOnlyList<D
 
 /// <summary>The decks of one cycle.</summary>
 /// <param name="Refused">"card: refused at N seats: why", for a card the deck check refuses.</param>
-/// <param name="Missing">"card: why" for a card that no deck holds although nothing refuses it. Any
-/// entry fails the run.</param>
+/// <param name="Missing">"card: why" for a playable card that no deck holds. Any entry fails the
+/// run.</param>
 public sealed record BotPlayDecks(
     IReadOnlyList<BotPlayDeck> Commander,
     IReadOnlyList<BotPlayDeck> TwoPlayer,
@@ -81,6 +81,10 @@ public static class DeckGenerator
         var two = new Cycle(sorted.Where(c => Allows(c, GameFormat.Legacy) || Allows(c, GameFormat.Vintage)).ToList(),
             unchecked(cycleSeed * 31 + 1));
         var twoDecks = two.Run(TwoPlayer, check, seats: 2, refused, missing);
+
+        // Refused at one seat count and dealt at another is reported; dealt at none fails the run.
+        var dealt = commanderDecks.Concat(twoDecks).SelectMany(d => d.List).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        missing.AddRange(refused.Where(r => !dealt.Contains(r[..r.IndexOf(": refused at", StringComparison.Ordinal)])));
 
         missing.AddRange(sorted
             .Where(c => !Allows(c, GameFormat.Commander) && !Allows(c, GameFormat.Legacy) && !Allows(c, GameFormat.Vintage))

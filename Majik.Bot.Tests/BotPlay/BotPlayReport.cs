@@ -55,7 +55,8 @@ public static class BotPlayReport
         found.AddRange(result.Violations
             .Where(v => !InvariantAllowList.TryGetIssue(v.Key, out _))
             .DistinctBy(v => v.Key)
-            .Select(v => (Unnamed($"Invariant|{v.Key}", names), $"Invariant|{v.Key}", v.ToString())));
+            .Select(v => (Unnamed($"Invariant|{v.Key}", names) + (v.Circumstance is { } c ? $"|{c}" : ""),
+                $"Invariant|{v.Key}", v.ToString())));
         return found.OrderBy(f => f.Key, StringComparer.Ordinal).ToList();
     }
 
@@ -129,6 +130,9 @@ public static class BotPlayReport
     {
         var problems = new List<string>();
         if (run.Played.Count == 0) problems.Add("no game was played");
+        // A bot that stops acting faults nothing: a cycle casts or plays about nine cards in ten.
+        else if (CardsPlayed(decks, run) * 2 < decks.Dealt.Count)
+            problems.Add($"only {CardsPlayed(decks, run)} of {decks.Dealt.Count} dealt cards were cast or played from hand");
         if (decks.Missing.Count > 0)
             problems.Add($"{decks.Missing.Count} playable cards are in no deck: {string.Join("; ", decks.Missing.Take(20))}");
         if (run.NotPlayed.Count > 0)
@@ -138,11 +142,17 @@ public static class BotPlayReport
         return problems;
     }
 
+    private static int CardsPlayed(BotPlayDecks decks, BotPlayRun run)
+    {
+        var dealt = decks.Dealt;
+        return run.Played.SelectMany(p => p.Result.Played).Where(dealt.Contains).Distinct(StringComparer.Ordinal).Count();
+    }
+
     public static string Markdown(BotPlayDecks decks, BotPlayRun run, IReadOnlyList<BotPlayFinding> findings,
         IReadOnlyDictionary<string, string> known, IReadOnlyList<string> header)
     {
         var dealt = decks.Dealt;
-        var played = run.Played.SelectMany(p => p.Result.Played).Where(dealt.Contains).Distinct(StringComparer.Ordinal).Count();
+        var played = CardsPlayed(decks, run);
         var text = new StringBuilder("## Bot games over the card pool\n\n");
         foreach (var line in header) text.AppendLine($"- {line}");
         text.AppendLine($"- decks: {decks.Commander.Count} Commander (four seats), {decks.TwoPlayer.Count} two-player");

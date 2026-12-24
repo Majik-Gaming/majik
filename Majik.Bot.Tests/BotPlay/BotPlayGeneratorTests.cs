@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot.Tests.FullGameGate;
+using Majik.Bot.Tests.Invariants;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Rules;
@@ -115,7 +116,23 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
         decks.Refused.Should().ContainSingle().Which.Should().StartWith("Serra Angel: refused at 4 seats");
         decks.Commander.SelectMany(d => d.List).Should().NotContain(e => e.Name == "Serra Angel");
         decks.TwoPlayer.SelectMany(d => d.List).Should().Contain(e => e.Name == "Serra Angel");
+        decks.Missing.Should().BeEmpty();
     }
+
+    [Fact]
+    public void ACardRefusedAtEverySeatCount_FailsTheRun()
+    {
+        var decks = DeckGenerator.Generate(SmallPool("Serra Angel"), Cards, 1, (list, _, _) =>
+            list.Any(e => e.Name == "Serra Angel")
+                ? [new DeckProblem(DeckProblemKind.NotPlayable, "Serra Angel", "refused")]
+                : []);
+        decks.Missing.Should().Contain(m => m.StartsWith("Serra Angel: refused at", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARunThatPlaysAlmostNothing_Fails() =>
+        BotPlayReport.Verdict(cycle.Decks, new BotPlayRun([(Game(0, "Shock"), Result("x", "", null))], []), [])
+            .Should().ContainSingle().Which.Should().Contain("cast or played");
 
     private static BotPlayGame Game(int index, params string[] cards) => new(index, GameFormat.Legacy,
         [
@@ -162,10 +179,24 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
         BotPlayReport.Failures(Game(0, "Serra Angel"), result).Select(f => f.Key).Should().Contain("Invariant|601.2|cast|<card>");
     }
 
+    /// <summary>A known row for a fault that needs a circumstance hides no other case of it.</summary>
+    [Fact]
+    public void AKnownRow_HidesOnlyItsCircumstance()
+    {
+        var violation = new InvariantViolation("601.2", "cast|Serra Angel", 3, "PreCombatMain", "nothing happened");
+        var known = ExceptionList.Texts(BotPlayReport.KnownFile);
+        string Key(InvariantViolation v) => BotPlayReport.Failures(Game(0, "Serra Angel"),
+            Result("x", "", null) with { Violations = [v] }).Select(f => f.Key).Single(k => k != "x");
+
+        known.Should().NotContainKey(Key(violation));
+        known.Should().ContainKey(Key(violation with { Circumstance = OfferedIsExecutableInvariant.SacrificeForMana }));
+    }
+
     [Fact]
     public void AKnownFinding_DoesNotFailTheRun_AndANewOneDoes()
     {
-        var run = new BotPlayRun([(Game(0, "Shock"), Result("GameFault|X|Y", "boom", "Shock"))], []);
+        var run = new BotPlayRun(
+            [(Game(0, "Shock"), Result("GameFault|X|Y", "boom", "Shock") with { Played = cycle.Decks.Dealt })], []);
         var known = new Dictionary<string, string> { ["GameFault|X|Y"] = "https://example.test/1" };
         ExceptionList.Texts(BotPlayReport.KnownFile).Values.Should()
             .OnlyContain(item => item.StartsWith("https://github.com/users/", StringComparison.Ordinal), "a known class names its item");
@@ -184,7 +215,10 @@ public sealed class BotPlayGeneratorTests(BotPlayPoolFixture cycle) : IClassFixt
         var run = await BotPlayRunner.RunAsync(games, parallel: 1, () => started >= 1, game =>
         {
             started++;
-            return Task.FromResult(Result("x", "", null) with { Signatures = new Dictionary<string, string>() });
+            return Task.FromResult(Result("x", "", null) with
+            {
+                Signatures = new Dictionary<string, string>(), Played = cycle.Decks.Dealt,
+            });
         });
 
         run.Played.Should().ContainSingle();
