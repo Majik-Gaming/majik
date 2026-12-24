@@ -14,6 +14,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -185,6 +186,87 @@ public sealed class KickedSpellPathsInAGameTests
             .WaitAsync(HangGuard.Bound);
         replay.LiveStack.GetAll().Should().ContainSingle()
             .Which.Should().BeOfType<Majik.Core.Spells.Spell>().Which.WasKicked.Should().BeTrue();
+    }
+
+    // CR 707.10c: the copy's new target is one the kicked words name, and for a copy of an unkicked spell one the printed do.
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(true, 4)]
+    [InlineData(false, 2)]
+    public async Task ACopyChoosesNewTargetsAmongThoseOfTheWayItWasCast(bool kicked, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var giant = game.Place(game.Bob, "Hill Giant", ZoneType.Battlefield);
+        var bears = game.Place(game.Bob, "Grizzly Bears", ZoneType.Battlefield);
+        var ring = game.Place(game.Bob, "Sol Ring", ZoneType.Battlefield);
+        var stone = game.Place(game.Bob, "Mind Stone", ZoneType.Battlefield);
+        var card = (Card)game.Place(game.Alice, Tear, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "GG");
+        if (kicked) game.AddMana(game.Alice, "BB");
+        var (first, second) = kicked ? (giant, bears) : (ring, stone);
+        game.Script(game.Alice).QueueTargets([first]);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(
+            card, [], AdditionalCosts: kicked ? [PrintedCastCosts.Kicker(card)!] : []))).Should().BeTrue();
+
+        // Bob could pay the kicker: his copy is still kicked only if the spell was.
+        game.AddMana(game.Bob, "BBRR");
+        var copier = game.Place(game.Bob, ScenarioKit.SpellCopier, ZoneType.Hand);
+        game.Script(game.Bob).QueueTargets([game.Services.Stack.GetAll().Single()]);
+        game.Script(game.Bob).QueueTargets([second]);
+        (await game.CastAsync(game.Bob, copier)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        object[] named = kicked ? [giant, bears, ring, stone] : [ring, stone];
+        game.Script(game.Bob).TargetRequestsSeen[^1].LegalCandidates.Should().BeSubsetOf(named).And.Contain(second);
+        new[] { giant, bears, ring, stone }.Where(permanent => permanent.Zone == ZoneType.Exile)
+            .Should().BeEquivalentTo([first, second]);
+    }
+
+    // CR 115.7a: the target is changed to another that the kicked words name.
+    [Fact]
+    public async Task ATargetChangedWhileItIsOnTheStackIsJudgedByTheKickedWords()
+    {
+        using var game = new TestGame();
+        var giant = game.Place(game.Bob, "Hill Giant", ZoneType.Battlefield);
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Battlefield);
+        var card = (Card)game.Place(game.Alice, Tear, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "GGBB");
+        (await CastKicked(game, card, giant)).Should().BeTrue();
+
+        var forest = game.Place(game.Bob, "Forest", ZoneType.Battlefield);
+        var change = new TargetChange(game.Services.Stack.GetAll().Single(), game.Context(game.Bob));
+        change.TryApply([forest], TargetChangeKind.All).Should().BeFalse("a land is no nonland permanent");
+        change.TryApply([bears], TargetChangeKind.All).Should().BeTrue("a creature is one, and the unkicked words name none");
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(ZoneType.Exile);
+        giant.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 702.33a, 702.34a: flashback is paid with the kicker, and the kicked words choose the target.
+    [Fact]
+    public async Task CastWithAGrantedFlashback_ItIsKickedAndExiled()
+    {
+        using var game = new TestGame();
+        var giant = game.Place(game.Bob, "Hill Giant", ZoneType.Battlefield);
+        var card = (Card)game.Place(game.Alice, Tear, ZoneType.Graveyard);
+        game.SetTurn(game.Alice);
+        var mage = game.Place(game.Alice, "Snapcaster Mage", ZoneType.Hand);
+        game.AddMana(game.Alice, "UU");
+        game.Script(game.Alice).QueueTargets([card]);
+        (await game.CastAsync(game.Alice, mage)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.AddMana(game.Alice, "GGBB");
+        (await CastKicked(game, card, giant, new FlashbackAlternativeCost(card.RuntimeFlashbackCost!))).Should().BeTrue();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        await game.ResolveAsync();
+
+        giant.Zone.Should().Be(ZoneType.Exile);
+        card.Zone.Should().Be(ZoneType.Exile);
     }
 
     private const int Seed = 33;

@@ -25,4 +25,23 @@ public sealed class KickedOnlyTargetBotTests
         cast.Card.Should().BeSameAs(card);
         cast.AdditionalCosts.Should().ContainSingle(cost => cost is KickerAdditionalCost);
     }
+
+    // CR 702.33a: the kicker is optional; without the mana for it the bot casts the printed spell.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task TheBotKicksWhenItCanPayTheKicker_AndCastsItUnkickedWhenItCannot(int lands, bool kicked)
+    {
+        var s = new BotTestScenario();
+        foreach (var land in new[] { "Forest", "Forest", "Swamp", "Swamp" }.Take(lands))
+            s.Game.Place(s.Self, land, ZoneType.Battlefield);
+        s.Game.Place(s.Opponent, "Glorious Anthem", ZoneType.Battlefield);
+        s.Game.Place(s.Opponent, "Hill Giant", ZoneType.Battlefield);
+        s.Game.Place(s.Self, "Tear Asunder", ZoneType.Hand);
+        var bot = new BotPlayerAgent(s.Self, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+
+        var chosen = await bot.ChoosePriorityActionAsync(s.Game.Context(s.Self));
+
+        (chosen.Should().BeOfType<PriorityAction.CastSpell>().Subject.AdditionalCosts?.Count ?? 0).Should().Be(kicked ? 1 : 0);
+    }
 }
