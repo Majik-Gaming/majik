@@ -20,7 +20,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(AdditionalLandPlayStaticFamily.FamilyName, LandCountCreatureSelectionFamily.FamilyName)]
+[PlaysFamily(LandCountCreatureSelectionFamily.FamilyName)]
 public sealed class LootExplorerInAGameTests
 {
     private const string Loot = "Loot, Exuberant Explorer";

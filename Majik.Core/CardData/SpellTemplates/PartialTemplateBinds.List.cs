@@ -453,7 +453,6 @@ public static partial class PartialTemplateBinds
         @"Decorum Dissertation",
         @"Decree of Justice",
         @"Deem Worthy",
-        @"Deep Analysis",
         @"Defabricate",
         @"Deface",
         @"Defend the Campus",
