@@ -165,7 +165,6 @@ public static class UnimplementedCards
         ["Mox Diamond"] = new(4796, "If this artifact would enter, you may discard a land card instead."),
         ["Nadu, Winged Wisdom"] = new(4796, "This ability triggers only twice each turn."),
         ["Null Rod"] = new(4796, "Activated abilities of artifacts can't be activated."),
-        ["Skullclamp"] = new(4796, "Equipped creature gets +1/-1."),
         ["Smoke"] = new(4796, "Players can't untap more than one creature during their untap steps."),
         ["Spiteful Prankster"] = new(4796, "During your turn, this creature has first strike."),
         ["Stasis"] = new(4796, "Players skip their untap steps."),

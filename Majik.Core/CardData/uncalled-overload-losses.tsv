@@ -12,14 +12,12 @@ Borborygmos Enraged	handler:CombatDamageDealtEvent
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
-Darksteel Forge	handler:CardMovedEvent
 Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen, Gilt-Leaf Daen	effect:DefinedStaticEffect
 Endbringer	handler:CardMovedEvent
 Esper Sentinel	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
-Glimmerlight	effect:DefinedStaticEffect
 Goblin Rabblemaster	effect:DefinedStaticEffect
 Goldvein Pick	effect:DefinedStaticEffect
 Golgari Grave-Troll	replacement:LambdaReplacement`1
@@ -44,7 +42,6 @@ Ruination Guide	effect:ColorlessCreatureAnthemEffect
 Sengir Vampire	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Sigarda's Aid	handler:CardMovedEvent
 Skateboard	effect:DefinedStaticEffectx2
-Skullclamp	effect:DefinedStaticEffect
 Sliver Legion	effect:SliverLegionAnthemEffect
 Smoke	handler:CardMovedEvent
 Soaring Thought-Thief	effect:DefinedStaticEffect

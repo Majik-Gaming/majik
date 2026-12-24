@@ -1,6 +1,6 @@
 card	line	proved by	text
 Frantic Strength	hash	7c1f894b8fc78f6c	
-Frantic Strength	0	-	{2}{G} Enchantment — Aura
-Frantic Strength	1	-	Flash
-Frantic Strength	2	-	Enchant creature
+Frantic Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Frantic Strength	1	family:flash(this)	Flash
+Frantic Strength	2	family:enchant-creature(creature)	Enchant creature
 Frantic Strength	3	family:static-bonus(enchanted +2/+2 trample)	Enchanted creature gets +2/+2 and has trample.

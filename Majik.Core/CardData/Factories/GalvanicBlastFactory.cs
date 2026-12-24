@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Plain "any target" burn at {R} with a Metalcraft (CR 702.95)
 /// conditional upgrade. Resolve body counts the controller's
 /// battlefield-artifact total at resolution time
-/// (<see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/> —
+/// (<see cref="CardCounts.CountArtifactsControlled"/> —
 /// the canonical artifact-count helper shared with Master of Etherium /
 /// Ardent Recruit / Mox Opal / Etched Champion) and picks
 /// <see cref="KickedDamage"/> (4) when the controller controls
@@ -121,11 +121,11 @@ public static class GalvanicBlastFactory
     /// <paramref name="controller"/> controls
     /// <see cref="MetalcraftThreshold"/> (3) or more artifacts on the
     /// battlefield. Delegates to
-    /// <see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/>
+    /// <see cref="CardCounts.CountArtifactsControlled"/>
     /// (the shared "artifacts you control" helper used by Master of
     /// Etherium / Ardent Recruit / Mox Opal / Etched Champion).
     /// </summary>
     public static bool MetalcraftActive(Player controller)
-        => MasterOfEtheriumFactory.CountArtifactsControlled(controller)
+        => CardCounts.CountArtifactsControlled(controller)
             >= MetalcraftThreshold;
 }

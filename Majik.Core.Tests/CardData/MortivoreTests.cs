@@ -44,7 +44,7 @@ public class MortivoreTests
 
     private Creature WireMortivore(Player owner)
     {
-        var morti = MortivoreFactory.Create(owner).InGame(_effects, _alice, _bob);
+        var morti = ((Creature)NamedCardFactory.Create("Mortivore", owner)).InGame(_effects, _alice, _bob);
         morti.ActiveEffects = _effects;
         return morti;
     }
@@ -56,7 +56,7 @@ public class MortivoreTests
     [Fact]
     public void Mortivore_IsLhurgoyfCreature_AtCost3BB()
     {
-        var morti = MortivoreFactory.Create(_alice);
+        var morti = (Creature)NamedCardFactory.Create("Mortivore", _alice);
 
         morti.Name.Should().Be("Mortivore");
         morti.HasType(CardType.Creature).Should().BeTrue();
@@ -144,9 +144,9 @@ public class MortivoreTests
         var bolt = new Card("Lightning Bolt", "R", new[] { CardType.Instant });
         var giant = new Card("Hill Giant", "3R", new[] { CardType.Creature });
 
-        MortivoreFactory.CountCreatureCards(new ICard[] { bear, bolt, giant })
+        CardCounts.CountCreatureCards(new ICard[] { bear, bolt, giant })
             .Should().Be(2);
-        MortivoreFactory.CountCreatureCards(Array.Empty<ICard>())
+        CardCounts.CountCreatureCards(Array.Empty<ICard>())
             .Should().Be(0);
     }
 
@@ -157,7 +157,7 @@ public class MortivoreTests
     [Fact]
     public void Mortivore_HasExactlyOneRegenerateActivatedAbility()
     {
-        var morti = MortivoreFactory.Create(_alice);
+        var morti = (Creature)NamedCardFactory.Create("Mortivore", _alice);
 
         morti.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "Mortivore prints one activated ability: {B}: regenerate self");
@@ -166,7 +166,7 @@ public class MortivoreTests
     [Fact]
     public void Mortivore_RegenerateActivatedAbility_CostIsSingleBlack()
     {
-        var morti = MortivoreFactory.Create(_alice);
+        var morti = (Creature)NamedCardFactory.Create("Mortivore", _alice);
         var regen = morti.Abilities.OfType<ActivatedAbility>().Single();
 
         regen.Costs.Should().HaveCount(1);
@@ -178,7 +178,7 @@ public class MortivoreTests
     [Fact]
     public void Mortivore_RegenerateAbility_Resolve_AddsRegenerationShield()
     {
-        var morti = MortivoreFactory.Create(_alice);
+        var morti = (Creature)NamedCardFactory.Create("Mortivore", _alice);
         morti.SetZone(ZoneType.Battlefield);
 
         morti.HasRegenerationShield.Should().BeFalse();
@@ -194,14 +194,14 @@ public class MortivoreTests
     [Fact]
     public void Mortivore_RegenerateAbility_StacksAcrossMultipleActivations()
     {
-        var morti = MortivoreFactory.Create(_alice);
+        var morti = (Creature)NamedCardFactory.Create("Mortivore", _alice);
         morti.SetZone(ZoneType.Battlefield);
 
         var regen = morti.Abilities.OfType<ActivatedAbility>().Single();
 
         // CR 701.15a — multiple regeneration effects stack as separate
         // shields. Three activations = three shields.
-        var morti2 = MortivoreFactory.Create(_alice);
+        var morti2 = (Creature)NamedCardFactory.Create("Mortivore", _alice);
         morti2.SetZone(ZoneType.Battlefield);
         var regen2 = morti2.Abilities.OfType<ActivatedAbility>().Single();
         regen2.Resolve();

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Glimmerlight	hash	45c2fd8a5c7b810a	
-Glimmerlight	0	-	{2} Artifact — Equipment
-Glimmerlight	1	-	When this Equipment enters, create a 1/1 white Glimmer enchantment creature token.
-Glimmerlight	2	-	Equipped creature gets +1/+1.
-Glimmerlight	3	-	Equip {1}
+Glimmerlight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Glimmerlight	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Glimmer enchantment creature token.)	When this Equipment enters, create a 1/1 white Glimmer enchantment creature token.
+Glimmerlight	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Glimmerlight	3	family:equip({1})	Equip {1}
