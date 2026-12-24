@@ -40,7 +40,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         {
             var made = game.Players.SelectMany(Tokens).Where(token => !before.Contains(token)).ToArray();
             Assert.All(made, token => Assert.Same(you, token.Controller));
-            Assert.All(made, token => Assert.False(token.Supertypes.Contains(Majik.Core.Cards.Types.CardSupertype.Legendary)));
+            Assert.All(made, token => Assert.DoesNotContain(Majik.Core.Cards.Types.CardSupertype.Legendary, token.Supertypes));
             if (times == 0) Assert.Empty(made);
             else
             {
