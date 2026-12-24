@@ -199,7 +199,7 @@ public class EarthbendBinderTests
     {
         var entity = _repo.GetByName("Ba Sing Se");
         entity!.HasRules.Should().BeTrue(
-            "the [CardName] factory flips IsImplemented at load time");
+            "the [CardName] factory gives the card its rules");
     }
 
     [Fact]

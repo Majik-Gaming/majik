@@ -25,7 +25,7 @@ The card pool (every card Commander, Modern, Vintage, Standard, Pioneer, Pauper 
 
 A card is refused until every printed line of it is proved in a real game ([proofs](./docs/reference/proofs.md)).
 
-`IsImplemented` is computed at load time, so **do not regenerate `modern-cards.json.gz` for a card pull request**. It changes only on a Scryfall data refresh (new cards or errata):
+`IsImplemented` is computed, not stored, so **do not regenerate `modern-cards.json.gz` for a card pull request**. It changes only on a Scryfall data refresh (new cards or errata):
 
 ```bash
 dotnet run --project Majik.Console -- export-modern-cards <path-to-scryfall-bulk-file>

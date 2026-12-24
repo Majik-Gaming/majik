@@ -121,7 +121,7 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 
 ## Card data
 
-- The pool is a gzipped JSON resource in `Majik.Core` (the total for `cards playable` in `tools/catalog.sh`). A card pull request does not regenerate it: `IsImplemented` is
+- The pool is a gzipped JSON resource in `Majik.Core` (its size: the total for `cards playable` in `tools/catalog.sh`, which counts each card once). A card pull request does not regenerate it: `IsImplemented` is
   computed. Regenerate only for a Scryfall data refresh. [card-data](docs/reference/card-data.md)
 - A card first released after 2026-06-23 is not playable without a definition. Legality is per format: add a
   format's `DeckRules`, never a second deck check. [card-data](docs/reference/card-data.md)
