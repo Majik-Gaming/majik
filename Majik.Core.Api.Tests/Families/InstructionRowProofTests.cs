@@ -22,6 +22,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string Fog = "prevent-combat-damage";
     private const string TargetDraws = "target-draws";
     private const string ExileReturn = "exile-return";
+    private const string TokenCopy = "token-copy";
 
     private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
 
@@ -152,4 +153,17 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task ExileReturn_Countered() => Countered(ExileReturn);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ExileReturn)]
     public Task ExileReturn_RestInPeace() => RestInPeace(ExileReturn);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TokenCopy)]
+    public Task TokenCopy_Baseline() => Baseline(TokenCopy);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = TokenCopy)]
+    public Task TokenCopy_ControlChange() => Sweep(TokenCopy, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = TokenCopy)]
+    public Task TokenCopy_ThreeSeats() => Sweep(TokenCopy, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = TokenCopy)]
+    public Task TokenCopy_Copy() => Sweep(TokenCopy, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = TokenCopy)]
+    public Task TokenCopy_Countered() => Countered(TokenCopy);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TokenCopy)]
+    public Task TokenCopy_RestInPeace() => RestInPeace(TokenCopy);
 }

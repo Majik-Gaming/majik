@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Fx.ReturnFromGraveyardToBattlefield"/> (CR 701.20 / CR 110.2;
 ///   ETB triggers fire when a ZoneService is wired — CR 603.6a).
 /// - The gift-mode rider — "create a token that's a copy of that creature,
-///   except it's 1/1" — is the <see cref="CacklingCounterpartFactory"/>
+///   except it's 1/1" — is the Cackling Counterpart's definition
 ///   copy-token mechanism (CR 706.2 snapshot of the source's copiable values),
 ///   with the printed P/T override applied (CR 706.2 / CR 706.10 — "except"
 ///   modifies the copiable values, so the token is created as a 1/1).
@@ -93,7 +93,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Faithful full-copy token</b>: the v1 copy token snapshots name / P/T /
 ///   subtypes / keyword abilities / colour via <see cref="TokenFactory.TokenSpec"/>
 ///   (the same lossy snapshot every "token that's a copy" factory uses — e.g.
-///   <see cref="CacklingCounterpartFactory"/>). Triggered/activated/static
+///   Cackling Counterpart's definition). Triggered/activated/static
 ///   abilities and other printed characteristics are not carried (v1 limitation).
 /// - <b>Prod resolve path</b>: like every gift factory, the live cast-flow
 ///   resolve body for Coiling Rebirth is provided by the data-driven oracle
@@ -227,7 +227,7 @@ public static class CoilingRebirthFactory
     /// <paramref name="source"/>, except its P/T is 1/1. The token snapshots
     /// the source's printed name, subtypes, keyword abilities, and colour
     /// identity (the v1 lossy copy snapshot shared with
-    /// <see cref="CacklingCounterpartFactory"/>); the printed P/T is replaced
+    /// Cackling Counterpart's definition); the printed P/T is replaced
     /// by 1/1 per the "except it's 1/1" clause. CR 707.2 — the token's
     /// controller is <paramref name="caster"/>.
     /// </summary>

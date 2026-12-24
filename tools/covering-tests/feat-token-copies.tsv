@@ -1,0 +1,16 @@
+# Project 352984886 slice 1: tokens that are copies, the spell row
+Majik.Core/Definitions/Effects/CreateTokenCopies.cs	Majik.Core.Api.Tests	class	Families.TokenCopySpellInAGameTests	-	Project 352984886 slice 1
+Majik.Core/Definitions/Effects/CreateTokenCopies.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984886 slice 1
+Majik.Core/Definitions/Effects/CreateTokenCopies.cs	Majik.Core.Api.Tests	class	FlashbackCardsInAGameTests	-	Project 352984886 slice 1
+Majik.Core/Definitions/CopiedObject.cs	Majik.Core.Api.Tests	class	Families.TokenCopySpellInAGameTests	-	Project 352984886 slice 1
+Majik.Core/Definitions/CopiedObject.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984886 slice 1
+Majik.Core/Definitions/CopiedObject.cs	Majik.Core.Api.Tests	class	FlashbackCardsInAGameTests	-	Project 352984886 slice 1
+Majik.Core/CardText/Families/TokenCopyPhrase.cs	Majik.Core.Api.Tests	class	Families.TokenCopySpellInAGameTests	-	Project 352984886 slice 1
+Majik.Core/CardText/Families/TokenCopyPhrase.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984886 slice 1
+Majik.Core/CardText/Families/TokenCopyPhrase.cs	Majik.Core.Api.Tests	class	FlashbackCardsInAGameTests	-	Project 352984886 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/TokenCopySpellRow.cs	Majik.Core.Api.Tests	class	Families.TokenCopySpellInAGameTests	-	Project 352984886 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/TokenCopySpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project 352984886 slice 1
+Majik.Core/CardText/Families/SpellInstructionRows/TokenCopySpellRow.cs	Majik.Core.Api.Tests	class	FlashbackCardsInAGameTests	-	Project 352984886 slice 1
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.TokenCopySpellInAGameTests	-	Project 352984886 slice 1
+Majik.Core/CardText/CopyExceptionPhrase.cs	Majik.Core.Tests	class	CardText.CopyExceptionPhraseTests	-	Project 352984886 slice 1
+Majik.Core/CardText/CopyExceptionPhrase.cs	Majik.Core.Api.Tests	class	Families.TokenCopySpellInAGameTests	-	Project 352984886 slice 1

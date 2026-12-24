@@ -43,7 +43,10 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
         if (targets is not [var target]) return null;
         if (effect is EffectDef.PlayersDraw draw)
             return draw == Draw && target == TargetSpec.Player() ? DrawWords : null;
-        return effect is EffectDef.CreateTokenCopy { Of: { Slot: 0, Distributive: false, JoinedSource: null }, Except: { Name: null } except }
+        return effect is EffectDef.CreateTokenCopies
+            {
+                Of: CopiedObject.Target { Slot: 0 }, Count: QuantityDef.Fixed { Value: 1 }, Except: { Name: null } except,
+            }
             && target == AnyPermanent && CopyExceptionPhrase.Write(except, OwnName) is { } words
             ? $"{CopyWords}{words}." : null;
     }
@@ -90,7 +93,7 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
         if (!parameter.StartsWith(CopyMode, StringComparison.Ordinal)
             || Exceptions(parameter[CopyMode.Length..]) is not { } except) return null;
         return EffectDef.Modal.CreateMode(Seq.Of(AnyPermanent),
-            new EffectDef.CreateTokenCopy(new Affected.Target(0), except));
+            new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1), except));
     }
 
     private static EffectDef.Modal? Frame(LineReading reading)

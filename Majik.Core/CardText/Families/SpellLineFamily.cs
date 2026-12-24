@@ -119,7 +119,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         var session = Grammar.Engine.Start(face);
         if (ReadInstruction(new Phrase(words, face), session) is not { } effect) return null;
         var spell = new SpellDef(new Seq<TargetSpec>(session.Targets), effect);
-        return Accepts(spell) && Render(spell, SelfIn(spell, words) ?? face.Name) == words
+        return Accepts(spell) && Says(spell, SelfIn(spell, words) ?? face.Name, words)
             && (!effect.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) ? spell : null;
     }
 
@@ -176,6 +176,10 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     // A spell whose citation would not read back as itself is never written: no record could cite it.
     private bool Cites(SpellDef spell) =>
         Render(spell, Fixture) is { } words && SpellOf(Reading(spell, words, face: null)) == spell;
+
+    /// <summary>Whether <paramref name="words"/> are words of <paramref name="spell"/>: the ones it is rendered as, or
+    /// for a family that reads a second printed wording of the same instruction, that too.</summary>
+    private protected virtual bool Says(SpellDef spell, string self, string words) => Render(spell, self) == words;
 
     /// <summary>The words <paramref name="spell"/> prints as, from its records alone, or null when they have no wording: a
     /// paragraph is read only when they are its words, so no word of it is dropped. <paramref name="self"/> is the card's name
