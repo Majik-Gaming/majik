@@ -42,9 +42,7 @@ discard-then-draw-spell
 discover-treasure-shortfall
 dragon-spend-haste
 end-step-nontoken-death-treasure
-enters-damage-target-opponent
 enters-divided-damage
-enters-tapped-unless-a-player-life
 enters-tapped-unless-basic-lands
 enters-tapped-unless-fewer-other-lands
 enters-tapped-unless-more-other-lands

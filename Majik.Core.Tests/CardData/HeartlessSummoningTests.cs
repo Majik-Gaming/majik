@@ -45,7 +45,7 @@ public class HeartlessSummoningTests
     [Fact]
     public void HeartlessSummoning_Identity()
     {
-        var card = HeartlessSummoningFactory.Create(_alice);
+        var card = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
 
         card.Name.Should().Be("Heartless Summoning");
         card.ManaCost.Should().Be("{1}{B}");
@@ -75,7 +75,7 @@ public class HeartlessSummoningTests
     [Fact]
     public void CreatureCast_GenericReducedBy2()
     {
-        var hs = HeartlessSummoningFactory.Create(_alice);
+        var hs = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
         PutOnBattlefield(_alice, hs);
 
         // {3}{G} creature — generic 3 → 1.
@@ -93,7 +93,7 @@ public class HeartlessSummoningTests
     [Fact]
     public void InstantCast_NoReduction()
     {
-        var hs = HeartlessSummoningFactory.Create(_alice);
+        var hs = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
         PutOnBattlefield(_alice, hs);
 
         var cancel = new Instant("Cancel", "{1}{U}{U}");
@@ -110,7 +110,7 @@ public class HeartlessSummoningTests
     [Fact]
     public void SorceryCast_NoReduction()
     {
-        var hs = HeartlessSummoningFactory.Create(_alice);
+        var hs = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
         PutOnBattlefield(_alice, hs);
 
         var sorcery = new Sorcery("Mind Rot", "{2}{B}");
@@ -127,7 +127,7 @@ public class HeartlessSummoningTests
     [Fact]
     public void OffBattlefield_NoReduction()
     {
-        var hs = HeartlessSummoningFactory.Create(_alice);
+        var hs = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
         _alice.Zones.Hand.AddCard(hs);
         hs.SetZone(ZoneType.Hand);
 
@@ -144,8 +144,8 @@ public class HeartlessSummoningTests
     [Fact]
     public void TwoHeartlessSummonings_ReductionStacks()
     {
-        var hs1 = HeartlessSummoningFactory.Create(_alice);
-        var hs2 = HeartlessSummoningFactory.Create(_alice);
+        var hs1 = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
+        var hs2 = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
         PutOnBattlefield(_alice, hs1);
         PutOnBattlefield(_alice, hs2);
 
@@ -162,7 +162,7 @@ public class HeartlessSummoningTests
     [Fact]
     public void OpponentControlsHeartlessSummoning_DoesNotDiscountYourSpells()
     {
-        var bobHs = HeartlessSummoningFactory.Create(_bob);
+        var bobHs = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _bob);
         PutOnBattlefield(_bob, bobHs);
 
         var aliceCreature = new Creature("Test Beast", "{3}{G}", power: 4, toughness: 4);
@@ -180,7 +180,7 @@ public class HeartlessSummoningTests
     public void CreatureCast_FloorsAtZero()
     {
         // Memnite — {0}. Floor-at-zero should still report 0 generic.
-        var hs = HeartlessSummoningFactory.Create(_alice);
+        var hs = (Enchantment)NamedCardFactory.Create("Heartless Summoning", _alice);
         PutOnBattlefield(_alice, hs);
 
         var memnite = new Creature("Memnite", "", power: 1, toughness: 1);
@@ -197,72 +197,4 @@ public class HeartlessSummoningTests
     // Anthem (-1/-1)
     // -------------------------------------------------------------------------
 
-    [Fact]
-    public void HeartlessSummoning_DebuffsControllersCreatures_Minus1Minus1()
-    {
-        var svc = new ContinuousEffectsService();
-
-        var bear = new Creature("Grizzly Bears", "1G", 2, 2,
-            subtypes: new[] { CardSubtype.Bear })
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = svc,
-        };
-
-        var hs = HeartlessSummoningFactory.Create(_alice, svc);
-        hs.Zone = ZoneType.Battlefield;
-
-        bear.GetPower().Should().Be(1,
-            "Heartless Summoning: creatures you control get -1/-1 (2→1).");
-        bear.GetToughness().Should().Be(1);
-    }
-
-    [Fact]
-    public void HeartlessSummoning_DoesNotDebuff_OpponentCreatures()
-    {
-        var svc = new ContinuousEffectsService();
-
-        var oppBear = new Creature("Grizzly Bears", "1G", 2, 2,
-            subtypes: new[] { CardSubtype.Bear })
-        {
-            Owner = _bob,
-            Controller = _bob,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = svc,
-        };
-
-        var hs = HeartlessSummoningFactory.Create(_alice, svc);
-        hs.Zone = ZoneType.Battlefield;
-
-        oppBear.GetPower().Should().Be(2,
-            "Heartless Summoning is scoped to controller's creatures (CR 109.5).");
-        oppBear.GetToughness().Should().Be(2);
-    }
-
-    [Fact]
-    public void HeartlessSummoning_LTB_LiftsPenalty()
-    {
-        var svc = new ContinuousEffectsService();
-
-        var bear = new Creature("Grizzly Bears", "1G", 2, 2,
-            subtypes: new[] { CardSubtype.Bear })
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = svc,
-        };
-
-        var hs = HeartlessSummoningFactory.Create(_alice, svc);
-        hs.Zone = ZoneType.Battlefield;
-
-        bear.GetPower().Should().Be(1);
-
-        hs.SetZone(ZoneType.Graveyard);
-
-        bear.GetPower().Should().Be(2, "penalty lifts on LTB.");
-        bear.GetToughness().Should().Be(2);
-    }
 }

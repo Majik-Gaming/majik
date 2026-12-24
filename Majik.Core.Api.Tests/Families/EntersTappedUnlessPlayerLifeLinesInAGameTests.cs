@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -32,10 +33,9 @@ public sealed class EntersTappedUnlessPlayerLifeLinesInAGameTests
     /// no check can read, and its factory tests call that factory (#4517).</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Peculiar Lighthouse"] = "#6489 step C: a legacy factory asks the condition by its own callback",
-        ["Razortrap Gorge"] = "#6489 step C: a legacy factory asks the condition by its own callback",
-        ["Strangled Cemetery"] = "#6489 step C: a legacy factory asks the condition by its own callback",
     };
+
+    public static IPlaysLine LineGame { get; } = CardLineGame.OfCard(card => Plays(card, Variant.Plain));
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("enters-tapped-unless-a-player-life");
 

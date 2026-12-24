@@ -46,10 +46,11 @@ public sealed class HandWrittenCopyGuardTests
     [Fact]
     public void ALegacyFactory_DoesNotHideAReplacementTheGeneratorCanWrite()
     {
-        var row = EmbeddedCardRepository.Shared.GetByName("Aven Fisher")!;
+        // Grizzly Bears keeps its factory: the inline fallback names it (NamedCardFactory).
+        var row = EmbeddedCardRepository.Shared.GetByName("Grizzly Bears")!;
 
         DefinitionGenerator.Generate(row).Card.Should().BeNull();
-        DefinitionGenerator.CanGenerateReplacing(row, typeof(AvenFisherFactory)).Should().BeTrue();
+        DefinitionGenerator.CanGenerateReplacing(row, typeof(GrizzlyBearsFactory)).Should().BeTrue();
     }
 
     [Theory]
@@ -62,7 +63,7 @@ public sealed class HandWrittenCopyGuardTests
         {
             Name = name, TypeLine = "Creature — Bird", OracleText = text, ManaCost = "{W}",
             Power = power, Toughness = "1", Layout = "normal",
-        }, typeof(AvenFisherFactory)).Should().Be(writable);
+        }, typeof(GrizzlyBearsFactory)).Should().Be(writable);
 
     [Fact]
     public void ANewHandWrittenCopy_IsNamedByTheRatchet() =>

@@ -286,7 +286,13 @@ internal sealed class SearchStrategy : IBotStrategy
         _prioritySearchEnabled = config.PrioritySearchEnabled;
         _rootBlockSearch = config.RootBlockSearch ?? true;
         var mctsConfig = ConfigFrom(config);
-        var sim = new EngineSimulator(_weights, deck: deckStrategy);
+        // The searched seat of a simulated game answers as this one does, and
+        // records nothing: its choices are not the bot's.
+        var sim = new EngineSimulator(_weights, deck: deckStrategy)
+        {
+            SeatStrategy = new HeuristicStrategy(
+                config with { DecisionSink = null, VanillaShellTracker = null }, deckStrategy),
+        };
         _mcts = new Mcts(sim, mctsConfig);
 
         // OpponentArchetype: resolve the decklist ONCE up front. A known archetype

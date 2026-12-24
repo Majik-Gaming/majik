@@ -8,6 +8,7 @@ using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.Rules;
 
@@ -159,7 +160,7 @@ public class NewObjectOnBattlefieldEntryTests
         // Pacifism was attached to the old object and is now attached to
         // nothing, so it is put into its owner's graveyard.
         var bear = OnBattlefield();
-        var pacifism = Put(Majik.Core.CardData.Factories.PacifismFactory.Create(_alice));
+        var pacifism = Put((Enchantment)NamedCardFactory.Create("Pacifism", _alice));
         pacifism.AttachTo(bear);
 
         _zones.MoveCard(bear, ZoneType.Battlefield, ZoneType.Exile);
