@@ -17,3 +17,4 @@ Majik.Core.Tests/Definitions/Cases/EffectDefReturnToOwnersHandCase.cs	Majik.Core
 Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.ReturnToHandCardsInAGameTests	-	Project 352984824 slice 1: every card's return line at two and four seats
 Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.ReturnToHandCardsInAGameTests	-	Project 352984824 slice 1
 Majik.Core/Definitions/Effects/ReturnSelfToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.ReturnToHandCardsInAGameTests	-	Project 352984824 slice 1
+Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Tests	class	Formats.Commander.GroupReturnConcessionTests	-	Project 352984824 slice 1: a commander's owner leaves during a group return
