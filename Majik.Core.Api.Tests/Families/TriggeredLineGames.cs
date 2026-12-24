@@ -421,7 +421,7 @@ internal static partial class TriggeredLineGames
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b")
-            || words.Doubler == you && !filter.Contains(" an opponent controls", StringComparison.Ordinal);
+            || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
         if (words.Destroys)
