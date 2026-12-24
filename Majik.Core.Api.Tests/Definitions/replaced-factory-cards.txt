@@ -39,6 +39,7 @@ Batterskull
 Battlefield Forge
 Bear Cub
 Birds of Paradise
+Bloodchief's Thirst
 Bloodfell Caves
 Bloodrage Vampire
 Blossoming Sands
@@ -367,6 +368,7 @@ TCRI Building
 Tangled Islet
 Tanglepool Bridge
 Tarfire
+Tear Asunder
 Teetering Peaks
 Temporal Adept
 Terror

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scout the Wilderness	hash	c3a894622c775c1f	
+Scout the Wilderness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Scout the Wilderness	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Scout the Wilderness	2	family:spell-instruction(kicked;search your library for a basic land card%2C put it onto the battlefield tapped%2C then shuffle. If this spell was kicked%2C create two 1/1 white Soldier creature tokens)	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. If this spell was kicked, create two 1/1 white Soldier creature tokens.
