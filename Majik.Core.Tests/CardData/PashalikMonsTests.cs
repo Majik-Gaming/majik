@@ -255,13 +255,26 @@ public class PashalikMonsTests
         ability.Costs.OfType<ManaCostCost>().Should().ContainSingle(
             c => c.Cost.Equals(Majik.Core.ValueObjects.ManaCost.Parse("{3}{R}")),
             "the activated ability costs {3}{R} plus a sacrifice");
-        ability.Costs.OfType<SacrificeAGoblinCost>().Should().ContainSingle(
+        ability.Costs.OfType<SacrificeFilteredCost>().Should().ContainSingle(
             "the activated ability requires sacrificing a Goblin");
     }
 
     // -----------------------------------------------------------------------
     // Activated ability resolution
     // -----------------------------------------------------------------------
+
+    /// <summary>CR 109.2, 308.1: "a Goblin" is any permanent with the subtype, a kindred enchantment included.</summary>
+    [Fact]
+    public void PashalikMons_SacrificesAGoblinThatIsNoCreature()
+    {
+        using var game = new Majik.TestSupport.TestGame();
+        var mons = (Creature)game.Place(game.Alice, "Pashalik Mons");
+        var shenanigans = game.Place(game.Alice, "Boggart Shenanigans");
+
+        var cost = mons.Abilities.OfType<ActivatedAbility>().Single().Costs.OfType<SacrificeFilteredCost>().Single();
+
+        cost.EligiblePermanents(game.Alice).Should().BeEquivalentTo([mons, shenanigans]);
+    }
 
     [Fact]
     public void PashalikMons_ActivatedAbility_CreatesTwoGoblinTokens()

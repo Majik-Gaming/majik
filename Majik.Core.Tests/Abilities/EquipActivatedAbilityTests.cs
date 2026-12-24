@@ -11,6 +11,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.Abilities;
 
@@ -67,7 +68,7 @@ public class EquipActivatedAbilityTests
             .Abilities.OfType<EquipActivatedAbility>().Single()
             .EquipCost.Generic.Should().Be(8);
 
-        SkullclampFactory.Create(_alice)
+        ((Artifact)NamedCardFactory.Create("Skullclamp", _alice))
             .Abilities.OfType<EquipActivatedAbility>().Single()
             .EquipCost.Generic.Should().Be(1);
 

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Boosted Sloop	hash	9fa04be5ea0d9f9c	
+Boosted Sloop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Artifact — Vehicle 3/3
+Boosted Sloop	1	family:combat-keyword(menace)	Menace
+Boosted Sloop	2	family:triggered(watched-event;Whenever you attack^ draw a card^ then discard a card.)	Whenever you attack, draw a card, then discard a card.
+Boosted Sloop	3	family:crew(1)	Crew 1

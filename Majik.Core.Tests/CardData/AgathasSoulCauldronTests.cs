@@ -5924,11 +5924,11 @@ public class AgathasSoulCauldronTests
         // A REAL bespoke [CardName]-factory creature in the graveyard. Its
         // {3}{R}, Sacrifice a Goblin: create two 1/1 red Goblin tokens ability is
         // RebindSafe (the effect reads ResolutionContext.Source's controller; the
-        // SacrificeAGoblinCost re-homes via IRebindableCost).
+        // SacrificeFilteredCost re-homes via IRebindableCost).
         var mons = (Creature)_game.Game.CreateCard(alice, "Pashalik Mons");
         mons.Abilities.OfType<ActivatedAbility>()
             .Single(a => a is not IManaAbility
-                && a.Costs.OfType<SacrificeAGoblinCost>().Any())
+                && a.Costs.OfType<SacrificeFilteredCost>().Any())
             .RebindSafe.Should().BeTrue(
                 "the migrated Pashalik Mons token-maker reads ResolutionContext.Source and is RebindSafe");
         _game.Place(alice, mons, ZoneType.Graveyard);
@@ -5942,13 +5942,13 @@ public class AgathasSoulCauldronTests
         Resolve(TapAbility(cauldron), mons);
 
         var tokenMaker = GrantedActivated(bearer).Single(a =>
-            a.Costs.OfType<SacrificeAGoblinCost>().Any());
+            a.Costs.OfType<SacrificeFilteredCost>().Any());
         tokenMaker.Source.Should().BeSameAs(bearer, "the ability is re-homed to the BEARER (CR 707.2)");
         tokenMaker.RebindSafe.Should().BeTrue("RebindTo preserves the re-source-safe provenance");
 
-        // STAGE 1 — the SacrificeAGoblinCost re-homes to the BEARER (IRebindableCost).
-        tokenMaker.Costs.OfType<SacrificeAGoblinCost>()
-            .Single().Self.Should().BeSameAs(bearer,
+        // STAGE 1 — the SacrificeFilteredCost re-homes to the BEARER (IRebindableCost).
+        tokenMaker.Costs.OfType<SacrificeFilteredCost>()
+            .Single().Source.Should().BeSameAs(bearer,
                 "the sacrifice-a-Goblin cost re-homes to the bearer (IRebindableCost.RebindTo)");
 
         // Resolving the re-homed token-maker mints two 1/1 red Goblin tokens under
@@ -5978,7 +5978,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(mons, ZoneType.Library, ZoneType.Battlefield, alice);
 
         var tokenMaker = mons.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a is not IManaAbility && a.Costs.OfType<SacrificeAGoblinCost>().Any());
+            .Single(a => a is not IManaAbility && a.Costs.OfType<SacrificeFilteredCost>().Any());
 
         var goblinsBefore = alice.Zones.Battlefield.GetCards()
             .Count(c => c.HasSubtype(CardSubtype.Goblin));

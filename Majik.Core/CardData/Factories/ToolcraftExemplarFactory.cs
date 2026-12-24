@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   condition is re-checked on resolution: the +2/+1 only registers when
 ///   the controller controls at least one artifact (mirrors the begin-combat
 ///   intervening-if gate posture; artifact count read via the shared
-///   <see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/> helper,
+///   <see cref="CardCounts.CountArtifactsControlled"/> helper,
 ///   CR 109.5 "you control").
 /// - <b>Resolve — +2/+1 until end of turn</b>: registers a
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+2, +1) on the Exemplar's own
@@ -138,7 +138,7 @@ public static class ToolcraftExemplarFactory
                 // count: Toolcraft Exemplar is a creature, not an artifact.
                 // CR 603.3a (#4225) — "you" is the resolving ability's controller.
                 var controller = rc.You(abilitySource);
-                var artifacts = MasterOfEtheriumFactory.CountArtifactsControlled(controller);
+                var artifacts = CardCounts.CountArtifactsControlled(controller);
 
                 // "if you control an artifact" — at least one.
                 if (artifacts < 1) return;

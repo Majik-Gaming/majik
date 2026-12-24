@@ -65,7 +65,7 @@ public class MasterOfEtheriumFactoryTests
         bear.SetController(_alice);
         _alice.Zones.Battlefield.AddCard(bear);
 
-        MasterOfEtheriumFactory.CountArtifactsControlled(_alice).Should().Be(1,
+        CardCounts.CountArtifactsControlled(_alice).Should().Be(1,
             "only Memnite is an artifact; the bear isn't");
     }
 

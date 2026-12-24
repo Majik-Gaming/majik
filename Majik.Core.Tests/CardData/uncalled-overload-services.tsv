@@ -44,15 +44,12 @@ Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessRepla
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
 Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
 Auriok Champion	TriggerManager	Factory:owner/name/args	-	-
-Aven Fisher	TriggerManager	Factory:owner/name/args	-	-
 Badgermole Cub	TriggerManager	Factory:owner/name/args	Yawg	-
 Ball Lightning	TriggerManager	Factory:effects	-	-
 Ball Lightning	ZoneService	Factory:effects	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Banishing Light	TriggerManager	Factory:owner/name/args	-	-
-Bastion of Remembrance	TriggerManager	Factory:owner/name/args	-	-
-Bastion of Remembrance	ZoneService	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
 Bedlam Reveler	ContinuousEffectsService	Factory:owner/name/args	-	-
 Bedlam Reveler	TriggerManager	Factory:owner/name/args	-	-
@@ -270,9 +267,6 @@ Glaring Fleshraker	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	ZoneService	Factory:owner/name/args	-	-
 Glass Casket	TriggerManager	Factory:owner/name/args	-	-
 Glen Elendra Archmage	Stack	Factory:effects	-	-
-Glimmerlight	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Glimmerlight	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Glimmerlight	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
 Glint Hawk	ZoneService	Factory:owner/name/args	-	-
 Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
@@ -691,8 +685,6 @@ Simulacrum Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Skateboard	ContinuousEffectsService	Factory:owner/name/args	Affinity	effect:DefinedStaticEffectx2
 Skateboard	TriggerManager	Factory:owner/name/args	Affinity	effect:DefinedStaticEffectx2
 Skullcap Snail	TriggerManager	Factory:owner/name/args	-	-
-Skullclamp	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Skullclamp	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Skyclave Apparition	TriggerManager	Factory:owner/name/args	-	-
 Slickshot Show-Off	ContinuousEffectsService	Factory:owner/name/args	Prowess	-
 Slickshot Show-Off	TriggerManager	Factory:owner/name/args	Prowess	-

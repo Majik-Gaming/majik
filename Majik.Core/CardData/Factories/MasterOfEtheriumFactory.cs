@@ -122,23 +122,6 @@ public static class MasterOfEtheriumFactory
     }
 
     /// <summary>
-    /// Count artifacts controlled by <paramref name="controller"/> on the
-    /// battlefield (CR 109.5 — "you control" reads each card's current
-    /// controller). Includes token artifacts and the master itself.
-    /// Pure helper exposed for tests.
-    /// </summary>
-    public static int CountArtifactsControlled(Player controller)
-    {
-        ArgumentNullException.ThrowIfNull(controller);
-        var count = 0;
-        foreach (var c in controller.Zones.Battlefield.GetCards())
-        {
-            if (c.HasType(CardType.Artifact)) count++;
-        }
-        return count;
-    }
-
-    /// <summary>
     /// ETB/LTB lifecycle binder for Master of Etherium. Subscribes to
     /// <see cref="CardMovedEvent"/>; registers the anthem when the master
     /// enters the battlefield and unregisters it when it leaves.

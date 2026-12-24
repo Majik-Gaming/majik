@@ -5,7 +5,6 @@ Borborygmos Enraged	IEventBus	Factory:owner/name/args	-	handler:CombatDamageDeal
 Caretaker's Talent	IEventBus	Factory:owner/name/args	-	-
 Choke	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Darksteel Forge	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Emberheart Challenger	IEventBus	Factory:owner/name/args	-	-
 Endbringer	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

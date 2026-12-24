@@ -104,7 +104,7 @@ public static class DeadOfWinterFactory
     /// sweep; CR 205.4 — "nonsnow" restriction). EOT cleanup is handled by the
     /// shared layer-system expiry (CR 514.2). Same shape every -N/-N sweep uses
     /// (mirrors <see cref="BitingRainFactory.BuildResolveEffect"/> and
-    /// <see cref="ToxicDelugeFactory.BuildResolveEffect"/>).
+    /// <see cref="ToxicDelugeFactory.Definition"/>).
     /// </summary>
     /// <param name="allPlayers">All players whose battlefields should be swept.
     /// Typically <c>Game.Players</c>.</param>

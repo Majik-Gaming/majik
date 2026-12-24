@@ -70,11 +70,11 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         Assert.Contains(Flight, names);
         Assert.Contains(Grasp, names);
         Assert.Contains("Buoyancy", names);
+        Assert.Contains("Frantic Strength", names);
         Assert.Empty(CardPlayability.RefusedIn(names, Repository, seats));
     }
 
     [Theory]
-    [InlineData("Frantic Strength")]
     [InlineData("Pin to the Earth")]
     [InlineData("Holy Mantle")]
     [InlineData("Luminous Bonds")]

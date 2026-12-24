@@ -65,7 +65,7 @@ public sealed class StaticCantConcessionMainReproduction
             new Seat(Battlefield: ["Grizzly Bears", "Runeclaw Bear"]),
             new Seat(), new Seat());
         using var facade = table.Facade;
-        var aura = PacifismFactory.Create(table.Carol);
+        var aura = (Enchantment)NamedCardFactory.Create("Pacifism", table.Carol);
         var effects = facade.Game.Services.Effects;
         var context = new CardBuildContext(table.Carol, null, facade.Game.Services);
         context.ContinuousEffectWhileOnBattlefield(aura, CombatRestriction.CannotAttack, Selector.AttachedTo);
