@@ -82,7 +82,6 @@ public static class DragonFodderFactory
                 rc =>
                 {
                     var spec = new TokenFactory.TokenSpec(
-                        Name: "Goblin",
                         Power: TokenPower,
                         Toughness: TokenToughness,
                         Subtypes: new[] { CardSubtype.Goblin },

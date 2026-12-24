@@ -45,12 +45,12 @@ public sealed class PredefinedTokenFamilyInAGameTests
     /// many it makes; null where the token is made by the family's creator.</summary>
     private static (string Card, string[] Lands, int Count)? Maker(string token) => token switch
     {
-        "Treasure" => ("Strike It Rich", ["Mountain"], 1),
-        "Food" => ("Gilded Goose", ["Forest"], 1),
-        "Clue" => ("Thraben Inspector", ["Plains"], 1),
-        "Blood" => ("Voldaren Epicure", ["Mountain"], 1),
-        "Map" => ("Spyglass Siren", ["Island"], 1),
-        "Shard" => ("Niko, Light of Hope", ["Plains", "Island", "Wastes", "Wastes"], 2),
+        "Treasure Token" => ("Strike It Rich", ["Mountain"], 1),
+        "Food Token" => ("Gilded Goose", ["Forest"], 1),
+        "Clue Token" => ("Thraben Inspector", ["Plains"], 1),
+        "Blood Token" => ("Voldaren Epicure", ["Mountain"], 1),
+        "Map Token" => ("Spyglass Siren", ["Island"], 1),
+        "Shard Token" => ("Niko, Light of Hope", ["Plains", "Island", "Wastes", "Wastes"], 2),
         _ => null,
     };
 
@@ -459,7 +459,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
         made.Controller.Should().Be(carol);
         made.Owner.Should().Be(carol, "the player who creates a token is its owner (CR 111.2)");
         var creature = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Bear", 2, 2, Colors: [ManaColor.Green]), carol, game.Services.Zones);
+            new TokenFactory.TokenSpec(2, 2, Colors: [ManaColor.Green], Named: "Bear"), carol, game.Services.Zones);
         game.AddMana(carol, "2");
         var card = game.Place(carol, "Mountain", ZoneType.Hand);
         var hand = carol.Zones.Hand.GetCards().Count();
@@ -933,7 +933,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
             }));
 
         t.Problems.Should().BeEmpty();
-        copiedName.Should().Be("Incubator");
+        copiedName.Should().Be("Incubator Token");
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.Name == "Wastes" && p.IsTapped)
             .Should().Be(2, "the copy's ability was activated and paid for");
         copy!.Zone.Should().Be(ZoneType.Battlefield);
@@ -1020,7 +1020,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
 
     private static Permanent MakeCreature(LiveTable t, Player player) =>
         TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Bear", 2, 2, Colors: [ManaColor.Green]), player, t.Facade.Zones);
+            new TokenFactory.TokenSpec(2, 2, Colors: [ManaColor.Green], Named: "Bear"), player, t.Facade.Zones);
 
     private static void PutOnTop(Player player, string name)
     {

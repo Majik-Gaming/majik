@@ -83,12 +83,12 @@ public sealed class PutAttackingInAGameTests
 
         seen.Attacking.Should().BeEquivalentTo(new[]
         {
-            ("Hero of Bladehold", true), ("Soldier", true), ("Soldier", true),
+            ("Hero of Bladehold", true), ("Soldier Token", true), ("Soldier Token", true),
         });
         t.Bob.LifeTotal.Should().Be(bobLife);
         seen.AttackEvents.Should().Be(1, "the Soldiers were never declared as attackers (CR 508.4)");
         seen.StillAttacking.Should().BeEmpty("combat is over (CR 511.3)");
-        Names(t, ZoneType.Battlefield).Count(n => n == "Soldier").Should().Be(2);
+        Names(t, ZoneType.Battlefield).Count(n => n == "Soldier Token").Should().Be(2);
     }
 
     // Voice of Victory (1/3), Mobilize 2 (CR 702.181): two tapped and attacking
@@ -100,11 +100,11 @@ public sealed class PutAttackingInAGameTests
 
         seen.Attacking.Should().BeEquivalentTo(new[]
         {
-            ("Voice of Victory", true), ("Warrior", true), ("Warrior", true),
+            ("Voice of Victory", true), ("Warrior Token", true), ("Warrior Token", true),
         });
         t.Bob.LifeTotal.Should().Be(17);
-        seen.AfterCombat.Count(n => n == "Warrior").Should().Be(2, "they last until the end step");
-        Names(t, ZoneType.Battlefield).Should().NotContain("Warrior");
+        seen.AfterCombat.Count(n => n == "Warrior Token").Should().Be(2, "they last until the end step");
+        Names(t, ZoneType.Battlefield).Should().NotContain("Warrior Token");
     }
 
     // The Warrior that attacks can be blocked (CR 509.1): Grizzly Bears block
@@ -118,7 +118,7 @@ public sealed class PutAttackingInAGameTests
         var blocked = false;
         t.Observe = _ =>
         {
-            var warrior = t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Warrior");
+            var warrior = t.Alice.Zones.Battlefield.GetCards().FirstOrDefault(c => c.Name == "Warrior Token");
             if (!blocked && warrior != null)
             {
                 blocked = true;
@@ -129,7 +129,7 @@ public sealed class PutAttackingInAGameTests
         t.Problems.Should().BeEmpty();
         blocked.Should().BeTrue();
         t.Bob.LifeTotal.Should().Be(18);
-        Names(t, ZoneType.Battlefield).Should().NotContain("Warrior");
+        Names(t, ZoneType.Battlefield).Should().NotContain("Warrior Token");
     }
 
     // "Whenever you attack" (CR 508.1m, #3953): the declaration is announced
@@ -144,11 +144,11 @@ public sealed class PutAttackingInAGameTests
 
         seen.Attacking.Should().BeEquivalentTo(new[]
         {
-            ("Adeline, Resplendent Cathar", false), ("Human", true),
+            ("Adeline, Resplendent Cathar", false), ("Human Token", true),
         });
         t.Bob.LifeTotal.Should().Be(17);
         seen.AttackEvents.Should().Be(1, "the Human was never declared as an attacker (CR 508.4)");
-        Names(t, ZoneType.Battlefield).Count(n => n == "Human").Should().Be(1);
+        Names(t, ZoneType.Battlefield).Count(n => n == "Human Token").Should().Be(1);
     }
 
     // Anim Pakal (1/2): a +1/+1 counter, then X Gnomes tapped and attacking,
@@ -160,7 +160,7 @@ public sealed class PutAttackingInAGameTests
 
         seen.Attacking.Should().BeEquivalentTo(new[]
         {
-            ("Anim Pakal, Thousandth Moon", true), ("Gnome", true),
+            ("Anim Pakal, Thousandth Moon", true), ("Gnome Token", true),
         });
         t.Bob.LifeTotal.Should().Be(17);
         seen.AttackEvents.Should().Be(1, "the Gnome was never declared as an attacker (CR 508.4)");
@@ -176,8 +176,8 @@ public sealed class PutAttackingInAGameTests
         var (t, seen) = await Attack(["Warren Warleader"], "Warren Warleader", arrange: t => t.ModeAnswer = mode);
 
         seen.Attacking.Select(a => a.Name).Should().BeEquivalentTo(
-            rabbit ? new[] { "Warren Warleader", "Rabbit" } : new[] { "Warren Warleader" });
-        if (rabbit) seen.Attacking.Should().Contain(("Rabbit", true));
+            rabbit ? new[] { "Warren Warleader", "Rabbit Token" } : new[] { "Warren Warleader" });
+        if (rabbit) seen.Attacking.Should().Contain(("Rabbit Token", true));
         t.Bob.LifeTotal.Should().Be(15);
         seen.AttackEvents.Should().Be(1);
     }
@@ -187,7 +187,7 @@ public sealed class PutAttackingInAGameTests
     public async Task Brimaz_CatAttacksUntapped()
     {
         var (t, seen) = await Attack(["Brimaz, King of Oreskos"], "Brimaz, King of Oreskos");
-        seen.Attacking.Should().Contain(("Cat Soldier", false));
+        seen.Attacking.Should().Contain(("Cat Soldier Token", false));
         t.Bob.LifeTotal.Should().Be(16);
     }
 
@@ -213,7 +213,7 @@ public sealed class PutAttackingInAGameTests
     /// the token that must not be left after combat (null: it stays).</summary>
     [Theory]
     [InlineData("Hanweir Garrison", 16, null)]            // 2 + 1 + 1
-    [InlineData("Geist of Saint Traft", 14, "Angel")]     // 2 + 4, exiled at end of combat
+    [InlineData("Geist of Saint Traft", 14, "Angel Token")]     // 2 + 4, exiled at end of combat
     [InlineData("Kari Zev, Skyship Raider", 17, "Ragavan")] // 1 + 2, exiled at end of combat
     [InlineData("Squee, Dubious Monarch", 17, null)]      // 2 + 1
     [InlineData("Dragonback Lancer", 16, null)]           // 3 + 1
@@ -242,7 +242,7 @@ public sealed class PutAttackingInAGameTests
         var animate = den.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Single();
         await t.RunAsync(t.InMain(() => new ActivateAbilityCommand(den.InstanceId, animate.Id)), maxTurns: 1);
         t.Problems.Should().BeEmpty();
-        seen.Attacking.Should().Contain(("Goblin", true));
+        seen.Attacking.Should().Contain(("Goblin Token", true));
         t.Bob.LifeTotal.Should().Be(16);
     }
 
@@ -260,9 +260,9 @@ public sealed class PutAttackingInAGameTests
         var grant = camp.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Single();
         await t.RunAsync(t.InMain(() => new ActivateAbilityCommand(camp.InstanceId, grant.Id)), maxTurns: 1);
         t.Problems.Should().BeEmpty();
-        seen.Attacking.Count(a => a == ("Warrior", true)).Should().Be(2);
+        seen.Attacking.Count(a => a == ("Warrior Token", true)).Should().Be(2);
         t.Bob.LifeTotal.Should().Be(17);
-        Names(t, ZoneType.Battlefield).Should().NotContain("Warrior");
+        Names(t, ZoneType.Battlefield).Should().NotContain("Warrior Token");
     }
 
     // CR 508.4 — the controller chooses what each creature attacks: both Human
@@ -307,7 +307,7 @@ public sealed class PutAttackingInAGameTests
             if (!t.AliceTurn) return;
             steps.Add(e.StepType);
             if (e.StepType == StepStateType.BeginningOfCombat && steps.Count(s => s == e.StepType) == 2)
-                angelsAtSecondCombat = t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Angel");
+                angelsAtSecondCombat = t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Angel Token");
         });
         t.Observe = _ =>
         {

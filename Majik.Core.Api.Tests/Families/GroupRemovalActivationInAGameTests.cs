@@ -178,7 +178,7 @@ public sealed class GroupRemovalActivationInAGameTests
         var disk = Put(game, game.Alice, Disk);
         var bears = Put(game, game.Bob, "Grizzly Bears");
         using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(bears, game.Carol));
-        var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec("Bear", 2, 2,
+        var token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2,
             Subtypes: [CardSubtype.Bear], Colors: [ManaColor.Green]), game.Carol, game.Services.Zones);
         var moved = game.Record<CardMovedEvent>();
 

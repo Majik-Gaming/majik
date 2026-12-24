@@ -154,7 +154,7 @@ public class CoriSteelCutterFactoryTests
 
         var token = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should()
             .ContainSingle("Flurry spawns exactly one Monk token").Subject;
-        token.Name.Should().Be("Monk");
+        token.Name.Should().Be("Monk Token");
         token.IsToken.Should().BeTrue("CR 111 — Flurry creates a token");
         token.HasSubtype(CardSubtype.Monk).Should().BeTrue("the spawned token carries the Monk creature subtype");
         token.BasePower.Should().Be(1);
@@ -175,7 +175,7 @@ public class CoriSteelCutterFactoryTests
         game.Place(game.Alice, "Cori-Steel Cutter");
         game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Alice).QueueYesNo(true);
-        int Monks() => game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Monk");
+        int Monks() => game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Monk Token");
 
         await CastFog(game, game.Alice);
         await CastFog(game, game.Alice);

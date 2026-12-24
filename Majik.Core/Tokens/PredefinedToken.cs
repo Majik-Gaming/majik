@@ -54,8 +54,8 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
     public string? StatedName { get; }
 
     /// <summary>The name of the token object: the one its rule states, else
-    /// the name it is created by.</summary>
-    public string TokenName => StatedName ?? Name;
+    /// the one CR 111.4 gives it ("Treasure Token").</summary>
+    public string TokenName => StatedName ?? TokenFactory.UnstatedName(Subtypes);
 
     /// <summary>Its power and toughness, when it is a creature.</summary>
     public (int Power, int Toughness)? Size { get; }

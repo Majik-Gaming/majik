@@ -583,7 +583,7 @@ public sealed class LinesBesideArmyTokenAndExertInAGameTests
         await game.ResolveAsync();
 
         var treasure = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should()
-            .ContainSingle(p => p.IsToken && p.Name == "Treasure").Subject;
+            .ContainSingle(p => p.IsToken && p.Name == "Treasure Token").Subject;
         game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
         // The predefined token (CR 111.10a): a Treasure artifact with
         // "{T}, Sacrifice this token: Add one mana of any color."
@@ -619,7 +619,7 @@ public sealed class LinesBesideArmyTokenAndExertInAGameTests
         var done = actions.Should().ContainSingle(e => e.Action == F.Amass).Subject;
         (done.Player, done.Amount).Should().Be((game.Alice, 1));
         var army = (Permanent)done.Objects.Single();
-        (army.Name, army.IsToken, army.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne)).Should().Be(("Zombie Army", true, 1));
+        (army.Name, army.IsToken, army.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne)).Should().Be(("Zombie Army Token", true, 1));
         game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
     }
 

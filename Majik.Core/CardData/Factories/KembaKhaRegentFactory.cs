@@ -75,7 +75,7 @@ public static class KembaKhaRegentFactory
     /// <summary>Token characteristics — 2/2 white Cat (CR 111.4).</summary>
     public const int TokenPower = 2;
     public const int TokenToughness = 2;
-    private const string TokenName = "Cat";
+    private const string TokenName = "Cat Token";
 
     /// <summary>
     /// Construct Kemba with no live runtime wiring (the dispatcher / shape
@@ -132,7 +132,6 @@ public static class KembaKhaRegentFactory
 
                 // CR 111.4 — 2/2 white Cat creature token.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: TokenName,
                     Power: TokenPower,
                     Toughness: TokenToughness,
                     Subtypes: new[] { CardSubtype.Cat },

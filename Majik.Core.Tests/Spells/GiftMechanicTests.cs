@@ -78,7 +78,7 @@ public class GiftMechanicTests
         card.HasGiftPromised.Should().BeFalse();
 
         // Bob's board is unchanged before resolution (no token on Bob).
-        _bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Fish");
+        _bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Fish Token");
 
         _resolver.ResolveTop(_stack);
 
@@ -117,7 +117,7 @@ public class GiftMechanicTests
 
         // Fish delivered at cast time on Bob's battlefield, tapped.
         var fish = _bob.Zones.Battlefield.GetCards().OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Fish");
+            .FirstOrDefault(c => c.Name == "Fish Token");
         fish.Should().NotBeNull("the gift Fish token is delivered at cast time");
         fish!.IsToken.Should().BeTrue();
         fish.IsTapped.Should().BeTrue("CR 701.59c — gift Fish enters tapped");
@@ -173,7 +173,7 @@ public class GiftMechanicTests
         // Fish remains on Bob's battlefield because gift delivery
         // happened at cast time, before the (now-cancelled) resolution.
         var fish = _bob.Zones.Battlefield.GetCards().OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Fish");
+            .FirstOrDefault(c => c.Name == "Fish Token");
         fish.Should().NotBeNull(
             "engine v1 delivers the gift at cast time, so it survives a counter");
         fish!.IsToken.Should().BeTrue();

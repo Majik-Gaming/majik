@@ -286,7 +286,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         var investigator = Put(game, alice, "Hostile Investigator");
         var cards = Enumerable.Range(0, 3).Select(_ => game.Place(bob, "Grizzly Bears", ZoneType.Hand)).ToList();
         game.SetTurn(alice);
-        static int Clues(Player p) => p.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue");
+        static int Clues(Player p) => p.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue Token");
 
         await Discard(game, cards[0]);
         Clues(alice).Should().Be(1);
@@ -327,7 +327,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Put(game, alice, "Hostile Investigator");
         var cards = Enumerable.Range(0, 3).Select(_ => game.Place(bob, "Grizzly Bears", ZoneType.Hand)).ToList();
         game.SetTurn(alice);
-        static int Clues(Player p) => p.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue");
+        static int Clues(Player p) => p.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue Token");
         var triggers = game.Services.Triggers;
 
         // The checkpoint a cancelled cast or activation returns to (PaidCosts).

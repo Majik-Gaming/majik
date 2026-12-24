@@ -59,7 +59,7 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
     public const int TokenCount = 3;
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
-    public const string GoblinTokenName = "Goblin";
+    public const string GoblinTokenName = "Phyrexian Goblin Token";
 
     // Anchor on the full oracle: destroy target artifact + the
     // own-artifact Phyrexian Goblin rider. Distinctive enough that no other
@@ -156,7 +156,6 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
         ArgumentNullException.ThrowIfNull(caster);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: GoblinTokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Goblin },

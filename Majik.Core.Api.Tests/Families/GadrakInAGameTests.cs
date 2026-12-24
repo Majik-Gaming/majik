@@ -175,5 +175,5 @@ public sealed partial class GadrakInAGameTests
         game.Services.Zones.MoveCard(card, card.Zone, to);
 
     private static int Treasures(Player player) =>
-        player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken && card.Name == "Treasure");
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken && card.Name == "Treasure Token");
 }

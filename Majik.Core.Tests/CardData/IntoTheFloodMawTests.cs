@@ -155,7 +155,7 @@ public class IntoTheFloodMawTests
         // Bob controls a 1/1 Fish creature token (the kind Into the Flood
         // Maw's gift clause itself would create — fitting test fixture).
         var fish = TokenFactory.CreateOnBattlefield(
-            new TokenFactory.TokenSpec("Fish", 1, 1, new[] { CardSubtype.Fish }),
+            new TokenFactory.TokenSpec(1, 1, new[] { CardSubtype.Fish }),
             _bob,
             _zones);
         fish.IsToken.Should().BeTrue();

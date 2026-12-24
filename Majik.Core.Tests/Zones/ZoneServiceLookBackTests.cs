@@ -107,8 +107,8 @@ public sealed class ZoneServiceLookBackTests
         fired.Condition.ZoneTiming.Should().Be(ZoneTriggerTiming.LookBack);
         fired.Controller.Should().BeSameAs(_game.Bob);
         await fired.ResolveAsync(null, _game.Context(_game.Bob));
-        _game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Plant");
-        Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Plant");
+        _game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Plant Token");
+        Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Plant Token");
     }
 
     [Theory]

@@ -247,7 +247,7 @@ public sealed class AnnouncedXInAGameTests
         vault.Zone.Should().Be(ZoneType.Graveyard);
         game.Alice.ManaPool.Total.Should().Be(0);
         await game.ResolveAsync();
-        game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(2).And.OnlyContain(c => c.Name == "Treasure");
+        game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(2).And.OnlyContain(c => c.Name == "Treasure Token");
     }
 
     [Fact]

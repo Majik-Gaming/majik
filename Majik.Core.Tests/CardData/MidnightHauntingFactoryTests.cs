@@ -112,7 +112,7 @@ public class MidnightHauntingFactoryTests
 
         tokens.Should().AllSatisfy(t =>
         {
-            t.Name.Should().Be("Spirit");
+            t.Name.Should().Be("Spirit Token");
             t.BasePower.Should().Be(MidnightHauntingFactory.TokenPower);
             t.BaseToughness.Should().Be(MidnightHauntingFactory.TokenToughness);
             t.HasSubtype(CardSubtype.Spirit).Should().BeTrue();

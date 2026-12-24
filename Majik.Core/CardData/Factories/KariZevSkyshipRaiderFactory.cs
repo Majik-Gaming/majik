@@ -127,12 +127,11 @@ public static class KariZevSkyshipRaiderFactory
 
         // CR 111.4 — one 2/1 red Monkey creature token named "Ragavan".
         var spec = new TokenFactory.TokenSpec(
-            Name: TokenName,
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Monkey },
             Keywords: null,
-            Colors: new[] { ManaColor.Red });
+            Colors: new[] { ManaColor.Red }, Named: TokenName);
 
         var tokens = await EntersAttacking.CreateTokensAsync(ctx, controller, spec).ConfigureAwait(false);
 

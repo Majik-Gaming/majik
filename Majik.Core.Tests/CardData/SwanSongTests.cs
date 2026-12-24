@@ -102,7 +102,7 @@ public class SwanSongTests
 
         // The countered spell's controller (Bob) gets a 2/2 flying Bird.
         var bird = _bob.Zones.Battlefield.GetCards().OfType<Creature>()
-            .SingleOrDefault(c => c.Name == "Bird");
+            .SingleOrDefault(c => c.Name == "Bird Token");
         bird.Should().NotBeNull();
         bird!.Power.Should().Be(2);
         bird.Toughness.Should().Be(2);
@@ -132,6 +132,6 @@ public class SwanSongTests
 
         bobBear.Zone.Should().NotBe(ZoneType.Graveyard, because: "creature spell is not a legal target");
         _bob.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Any(c => c.Name == "Bird").Should().BeFalse(because: "no counter → no compensation Bird");
+            .Any(c => c.Name == "Bird Token").Should().BeFalse(because: "no counter → no compensation Bird");
     }
 }

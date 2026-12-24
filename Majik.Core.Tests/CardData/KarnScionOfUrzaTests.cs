@@ -124,7 +124,7 @@ public class KarnScionOfUrzaTests
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Construct")
+            .Where(c => c.IsToken && c.Name == "Construct Token")
             .ToList();
         tokens.Should().HaveCount(1, "the -2 creates a single Construct token");
 
@@ -162,7 +162,7 @@ public class KarnScionOfUrzaTests
 
         var token = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Single(c => c.IsToken && c.Name == "Construct");
+            .Single(c => c.IsToken && c.Name == "Construct Token");
 
         // Karn himself is a Planeswalker — not an Artifact — so he
         // doesn't count. The token itself IS an Artifact (per its

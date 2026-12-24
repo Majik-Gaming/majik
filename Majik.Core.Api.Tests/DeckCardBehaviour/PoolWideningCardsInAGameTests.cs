@@ -792,7 +792,7 @@ public sealed class PoolWideningCardsInAGameTests
         (await Tap(g, g.Alice, field)).Should().BeTrue();
         g.Alice.ManaPool.Colorless.Should().Be(1);
 
-        int Zombies() => g.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Zombie");
+        int Zombies() => g.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Zombie Token");
     }
 
     [Fact]
@@ -872,7 +872,7 @@ public sealed class PoolWideningCardsInAGameTests
 
         (await g.CastAsync(g.Alice, bolts[0], mine)).Should().BeTrue();
         await g.ResolveAsync();
-        g.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Zombie").Should().Be(1);
+        g.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Zombie Token").Should().Be(1);
         bridge.Zone.Should().Be(ZoneType.Graveyard);
 
         (await g.CastAsync(g.Alice, bolts[1], theirs)).Should().BeTrue();
@@ -916,7 +916,7 @@ public sealed class PoolWideningCardsInAGameTests
         (await g.CastAsync(g.Alice, bolt, theirs)).Should().BeTrue();
         await g.ResolveAsync();
 
-        g.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Zombie");
+        g.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Zombie Token");
         bridge.Zone.Should().Be(ZoneType.Exile, "it went to an opponent's graveyard");
     }
 

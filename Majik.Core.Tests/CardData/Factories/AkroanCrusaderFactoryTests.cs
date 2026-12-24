@@ -86,7 +86,7 @@ public class AkroanCrusaderFactoryTests
 
         var token = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>().Single(c => c.IsToken);
-        token.Name.Should().Be("Soldier");
+        token.Name.Should().Be("Soldier Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Soldier).Should().BeTrue();
@@ -149,7 +149,7 @@ public class AkroanCrusaderFactoryTests
         var token = AkroanCrusaderFactory.CreateSoldierToken(_alice, _zones);
 
         token.IsToken.Should().BeTrue();
-        token.Name.Should().Be("Soldier");
+        token.Name.Should().Be("Soldier Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Soldier).Should().BeTrue();

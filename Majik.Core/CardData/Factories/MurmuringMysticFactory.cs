@@ -124,7 +124,6 @@ public static class MurmuringMysticFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Bird Illusion",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Bird, CardSubtype.Illusion },

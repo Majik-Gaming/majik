@@ -20,8 +20,8 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            var token = new TokenFactory.TokenSpec(Name, Power, Toughness, [Subtype], ["Flying"], [Color],
-                Supertypes: [CardSupertype.Legendary]);
+            var token = new TokenFactory.TokenSpec(Power, Toughness, [Subtype], ["Flying"], [Color],
+                Supertypes: [CardSupertype.Legendary], Named: Name);
             await TokenFactory.CreateOnBattlefieldAsync(token, context.Controller, 1, context.Resolution).ConfigureAwait(false);
         }
     }

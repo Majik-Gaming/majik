@@ -139,7 +139,7 @@ public sealed class BusRowCardsInAGameTests
         table.In(thopter).Zone.Should().Be(ZoneType.Graveyard);
         foreach (var goblin in new[] { table.In(krenko), table.In(guide) })
             ((Permanent)goblin).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
-        table.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Goblin");
+        table.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Goblin Token");
     }
 
     [Theory]

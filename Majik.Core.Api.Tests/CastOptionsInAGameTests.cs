@@ -644,7 +644,7 @@ public partial class CastOptionsInAGameTests
         screech.Zone.Should().Be(ZoneType.Exile);
         var lions = t.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Savannah Lions").ToList();
         lions.Count(c => c.IsTapped).Should().Be(3);
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Bird").Should().Be(2);
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Bird Token").Should().Be(2);
     }
 
     [Fact]

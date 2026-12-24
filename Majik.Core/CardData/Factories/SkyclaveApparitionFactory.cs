@@ -167,7 +167,6 @@ public static class SkyclaveApparitionFactory
                 // CR 111.6 — tokens are created on the battlefield.
                 // CR 105 / CR 903.4 — blue is stamped via TokenSpec.Colors.
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Illusion",
                     Power: x,
                     Toughness: x,
                     Subtypes: new[] { CardSubtype.Illusion },

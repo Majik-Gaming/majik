@@ -190,7 +190,7 @@ public class MirrexFactoryTests
 
         tokens.Should().HaveCount(1, "one Mite token is created");
         var token = tokens.Single();
-        token.Name.Should().Be("Phyrexian Mite");
+        token.Name.Should().Be("Phyrexian Mite Token");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasType(CardType.Artifact).Should().BeTrue("the Mite is an artifact creature");

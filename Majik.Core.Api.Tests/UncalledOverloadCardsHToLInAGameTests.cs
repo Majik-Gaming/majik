@@ -267,7 +267,7 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
 
         chosen.Zone.Should().Be(ZoneType.Graveyard);
         kept.Zone.Should().Be(ZoneType.Hand);
-        Count(game.Alice, "Clue").Should().Be(1, "its own discard is a discard");
+        Count(game.Alice, "Clue Token").Should().Be(1, "its own discard is a discard");
     }
 
     [Fact]
@@ -286,14 +286,14 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         }
 
         await MindRot();
-        Count(game.Alice, "Clue").Should().Be(1, "two cards, one investigate");
+        Count(game.Alice, "Clue Token").Should().Be(1, "two cards, one investigate");
         await MindRot();
-        Count(game.Alice, "Clue").Should().Be(1, "once each turn");
+        Count(game.Alice, "Clue Token").Should().Be(1, "once each turn");
 
         await game.RunTurnAsync(game.Alice);
         game.SetTurn(game.Alice, turn: 3);
         await MindRot();
-        Count(game.Alice, "Clue").Should().Be(2, "a new turn");
+        Count(game.Alice, "Clue Token").Should().Be(2, "a new turn");
     }
 
     // ---------------------------------------------------------------- Imperious Perfect
@@ -329,7 +329,7 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await game.ResolveAsync();
 
         perfect.IsTapped.Should().BeTrue();
-        var token = game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Elf Warrior")
+        var token = game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Elf Warrior Token")
             .Which.Should().BeOfType<Creature>().Subject;
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
         token.IsToken.Should().BeTrue();
@@ -531,8 +531,8 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
 
         await game.ResolveAsync();
 
-        (game.Bob.Zones.Hand.GetCards().Count() - hand + Count(game.Bob, "Elf Warrior")).Should().Be(1);
-        (game.Alice.Zones.Hand.GetCards().Count() + Count(game.Alice, "Elf Warrior")).Should().Be(0);
+        (game.Bob.Zones.Hand.GetCards().Count() - hand + Count(game.Bob, "Elf Warrior Token")).Should().Be(1);
+        (game.Alice.Zones.Hand.GetCards().Count() + Count(game.Alice, "Elf Warrior Token")).Should().Be(0);
     }
 
     // ---------------------------------------------------------------- Kor Spiritdancer
@@ -709,15 +709,15 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await Cast(game, game.Alice, "Chaplain's Blessing", "W");
         await game.BeginStepAsync(StepStateType.End);
         game.Bob.LifeTotal.Should().Be(19);
-        Count(game.Alice, "Bat").Should().Be(0, "no life lost");
+        Count(game.Alice, "Bat Token").Should().Be(0, "no life lost");
 
         game.SetTurn(game.Alice, turn: 5);
         await Cast(game, game.Alice, "Lightning Bolt", "R", game.Alice);
         await game.BeginStepAsync(StepStateType.End);
 
         game.Bob.LifeTotal.Should().Be(18);
-        Count(game.Alice, "Bat").Should().Be(1);
-        ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat"))
+        Count(game.Alice, "Bat Token").Should().Be(1);
+        ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat Token"))
             .HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 
@@ -731,14 +731,14 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
             Put(loss, loss.Alice, "Lunar Convocation");
             await Cast(loss, loss.Alice, "Lightning Bolt", "R", loss.Alice);
             await loss.BeginStepAsync(StepStateType.End);
-            Count(loss.Alice, "Bat").Should().Be(0, "life lost and none gained");
+            Count(loss.Alice, "Bat Token").Should().Be(0, "life lost and none gained");
         }
         using (var gain = NewGame())
         {
             Put(gain, gain.Alice, "Lunar Convocation");
             await Cast(gain, gain.Alice, "Chaplain's Blessing", "W");
             await gain.BeginStepAsync(StepStateType.End);
-            Count(gain.Alice, "Bat").Should().Be(0, "life gained and none lost");
+            Count(gain.Alice, "Bat Token").Should().Be(0, "life gained and none lost");
         }
 
         using var game = NewGame();
@@ -747,8 +747,8 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         await Cast(game, game.Alice, "Chaplain's Blessing", "W");
         await game.BeginStepAsync(StepStateType.End);
 
-        Count(game.Alice, "Bat").Should().Be(1);
-        ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat"))
+        Count(game.Alice, "Bat Token").Should().Be(1);
+        ((Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Bat Token"))
             .HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 

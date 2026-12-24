@@ -55,7 +55,7 @@ public sealed class BuildTimeTriggersInAGameTests
         t.Problems.Should().BeEmpty();
         AskedOf(t, "Basking Broodscale").Should().Be(1, "its controller is asked");
         ((Permanent)broodscale).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1, "Adapt 1");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Eldrazi Spawn").Should().Be(yes ? 1 : 0,
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Eldrazi Spawn Token").Should().Be(yes ? 1 : 0,
             "the counter Adapt puts on it triggers \"you may create\" (CR 603.5)");
     }
 

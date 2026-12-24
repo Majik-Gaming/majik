@@ -39,7 +39,7 @@ public sealed class TriggeredManaBindingGuardTests
         await game.ResolveAsync();
         alice.ManaPool.Should().Be(before);
         game.Bob.ManaPool.IsEmpty.Should().BeTrue();
-        if (orchard) game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Spirit");
+        if (orchard) game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Spirit Token");
         else alice.LifeTotal.Should().Be(19);
     }
 

@@ -492,7 +492,7 @@ public sealed class EquipmentEntryInAGameTests
                 var yes = await ctx.Decisions.MayAsync(intent.Controller, ctx.Game, "Change the token?",
                     BotIntent.None, null, ctx.Ct);
                 Assert.True(yes);
-                return intent with { Spec = intent.Spec with { Name = "Changed Germ", Power = 2, Toughness = 3 },
+                return intent with { Spec = intent.Spec with { Named = "Changed Germ", Power = 2, Toughness = 3 },
                     Controller = table.Bob };
             }, oneShot: true));
 

@@ -29,10 +29,13 @@ public sealed record TokenCreationIntent(
     Player? IReplaceableEvent.AffectedPlayer => Controller;
 
     string IReplaceableEvent.Outcome => Count > 0
-        ? $"{Count} {Spec.Name} token{(Count == 1 ? " is" : "s are")} created"
-        : $"no {Spec.Name} tokens are created";
+        ? $"{Count} {(Count == 1 ? Tokens + " is" : Tokens + "s are")} created"
+        : $"no {Tokens}s are created";
 
-    string IReplaceableEvent.CancelledOutcome => $"no {Spec.Name} tokens are created";
+    string IReplaceableEvent.CancelledOutcome => $"no {Tokens}s are created";
+
+    // CR 111.4 — an unstated name already ends in "Token", and a copy of such a token states it (CR 707.2).
+    private string Tokens => Spec.Name.EndsWith("Token", StringComparison.Ordinal) ? Spec.Name : $"{Spec.Name} token";
 
     int IReplaceableEvent.Preference => Count;
 }

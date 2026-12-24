@@ -815,7 +815,6 @@ public static class LandActivatedAbilityBinder
                     {
                         TokenFactory.CreateOnBattlefield(
                             new TokenFactory.TokenSpec(
-                                Name: "Spirit",
                                 Power: 1,
                                 Toughness: 1,
                                 Subtypes: new[] { CardSubtype.Spirit },
@@ -1544,7 +1543,7 @@ public static class LandActivatedAbilityBinder
     {
         var costs = BuildCosts(land, cost, out _, eventBus);
         var effect = Effect.WithContext(
-            $"{land.Name}: create a {spec.Power}/{spec.Toughness} {spec.Name} token",
+            $"{land.Name}: create a {spec.Power}/{spec.Toughness} {spec.Name}",
             rc =>
             {
                 var ctrl = rc.You(land);
@@ -1630,7 +1629,6 @@ public static class LandActivatedAbilityBinder
             {
                 var ctrl = rc.You(land);
                 var spec = new TokenFactory.TokenSpec(
-                    Name: "Phyrexian Mite",
                     Power: power, Toughness: toughness,
                     Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
                     Keywords: null,
@@ -1688,7 +1686,6 @@ public static class LandActivatedAbilityBinder
         Enum.TryParse<CardSubtype>(m.Groups["subtype"].Value, ignoreCase: true, out var subtype);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: subtype.ToString(),
             Power: power, Toughness: toughness,
             Subtypes: new[] { subtype },
             Keywords: null,
@@ -2014,9 +2011,8 @@ public static class LandActivatedAbilityBinder
 
         if (subtypes.Count == 0) return false;
 
-        var name = string.Join(" ", subtypes);
         spec = new TokenFactory.TokenSpec(
-            Name: name, Power: power, Toughness: toughness,
+            Power: power, Toughness: toughness,
             Subtypes: subtypes, Keywords: null, Colors: colors);
         return true;
     }

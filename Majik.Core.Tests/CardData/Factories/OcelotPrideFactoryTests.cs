@@ -96,7 +96,7 @@ public class OcelotPrideFactoryTests
 
         var cats = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Cat")
+            .Where(c => c.IsToken && c.Name == "Cat Token")
             .ToList();
 
         cats.Should().HaveCount(1,
@@ -133,7 +133,7 @@ public class OcelotPrideFactoryTests
 
         var cats = alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Cat")
+            .Where(c => c.IsToken && c.Name == "Cat Token")
             .ToList();
 
         cats.Should().HaveCount(2,

@@ -165,7 +165,6 @@ public static class DwynensEliteFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
-            Name: "Elf Warrior",
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Elf, CardSubtype.Warrior },

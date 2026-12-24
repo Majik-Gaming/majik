@@ -116,7 +116,7 @@ public class FatefulAbsenceTests
         BobClues().Should().HaveCount(1,
             "the destroyed permanent's controller investigates (CR 701.39)");
         _alice.Zones.Battlefield.GetCards().Should().NotContain(
-            c => c.Name == "Clue", "only the target's controller investigates");
+            c => c.Name == "Clue Token", "only the target's controller investigates");
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public class FatefulAbsenceTests
     // -----------------------------------------------------------------------
 
     private System.Collections.Generic.IEnumerable<ICard> BobClues() =>
-        _bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Clue");
+        _bob.Zones.Battlefield.GetCards().Where(c => c.Name == "Clue Token");
 
     private static void Resolve(object targetToken)
     {

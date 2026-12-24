@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 public static class OriginSpellbombFactory
 {
     public const string CardName = "Origin Spellbomb";
-    public const string MyrTokenName = "Myr";
+    public const string MyrTokenName = "Myr Token";
     public const int MyrPower = 1;
     public const int MyrToughness = 1;
 
@@ -197,7 +197,6 @@ public static class OriginSpellbombFactory
     private static void CreateMyrToken(Player controller, ZoneService? zones)
     {
         var spec = new TokenFactory.TokenSpec(
-            Name: MyrTokenName,
             Power: MyrPower,
             Toughness: MyrToughness,
             Subtypes: new[] { CardSubtype.Myr },

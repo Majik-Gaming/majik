@@ -1038,7 +1038,7 @@ public partial class FactorySpellsInAGameTests
 
         t.Cast.Should().Contain("Crashing Footfalls");
         t.Cast.Should().NotContain("Lightning Bolt", "Crashing Footfalls has no cascade");
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Rhino").Should().Be(2);
+        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Rhino Token").Should().Be(2);
         t.Find(t.Alice, "Lightning Bolt", ZoneType.Library).Should().NotBeNull();
     }
 

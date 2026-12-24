@@ -31,7 +31,7 @@ public sealed class FaceRecoveryGameTests
         var saved = await Drive(original, p =>
             p.LegalActions?.CastableCardIds.Contains(fable.InstanceId) == true ? LiveTable.Cast(fable) : Default(p),
             p => p.LegalActions != null && original.LiveStack.Count == 0 &&
-                original.Alice.Zones.Battlefield.GetCards().Any(c => c.Name == "Goblin Shaman"));
+                original.Alice.Zones.Battlefield.GetCards().Any(c => c.Name == "Goblin Shaman Token"));
         var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(saved);
         var snapshot = System.Text.Json.JsonSerializer.Deserialize<GameSnapshot>(bytes)!;
         snapshot.EngineBuildId.Should().Be(GameSnapshot.CurrentEngineBuildId);
@@ -41,7 +41,7 @@ public sealed class FaceRecoveryGameTests
         restored.RemoteAgentOf(restored.Seats[prioritySlot].Id).ExpectedCommandKinds.Should().Contain(typeof(PassPriorityCommand));
         restored.Log.Count.Should().Be(snapshot.Log.Count);
         restored.LiveStack.Count.Should().Be(0);
-        restored.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Goblin Shaman");
+        restored.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Goblin Shaman Token");
         restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == name)
             .SagaState!.LoreCounters.Should().Be(1);
         restored.GetState().Phase.Should().Be(saved.State.Phase);
