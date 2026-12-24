@@ -45,6 +45,16 @@ internal static class EmptySpellRule
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         if (ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional) is not { } definition) return false;
+        // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
+        // permanents against it; a free cast has its X already.
+        if (definition.HasVariableX && definition.Effect?.DescribeXGroup() is { } group)
+        {
+            // An X paid in something other than mana is announced for a free cast too (CR 118.9d, 601.2f).
+            var x = definition.XInManaCost && (free || !XCastRule.HasX(card))
+                ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card);
+            return XSweep.Worth(ctx, self, group, x, paysLife: XCastRule.PaysXLife(definition)) is not > 0;
+        }
+
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX

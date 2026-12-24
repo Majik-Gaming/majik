@@ -84,7 +84,7 @@ public static class BitingRainFactory
     /// supplied player's battlefield (CR 109.5 — symmetric sweep). EOT cleanup
     /// is handled by the shared layer-system expiry (CR 514.2). Same shape every
     /// -N/-N sweep uses (mirrors <see cref="LanguishFactory.BuildResolveEffect"/>
-    /// and <see cref="ToxicDelugeFactory.BuildResolveEffect"/>).
+    /// and <see cref="ToxicDelugeFactory.Definition"/>).
     /// </summary>
     /// <param name="allPlayers">All players whose battlefields should be swept.
     /// Typically <c>Game.Players</c>; pass <c>new[] { caster }</c> for a

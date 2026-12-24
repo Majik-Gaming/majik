@@ -43,7 +43,8 @@ public static class GroupRemovalPolicy
         return theirs > paid + leaving.Where(p => p.Controller == game.Self).Sum(SacrificeTradePolicy.GiveUpValue);
     }
 
-    // The record says which group it removes; a sequence that only holds a removal is not judged here.
+    // The record says which group it removes; a sequence that only holds a removal is not judged here, nor a group the
+    // announced X sizes, which is not known before it is announced (EffectDef.DescribeXGroup).
     private static Affected.Each? GroupOf(EffectDef effect) =>
-        effect is EffectDef.Destroy or EffectDef.Exile ? effect.Removes : null;
+        effect is EffectDef.Destroy or EffectDef.Exile && effect.DescribeXGroup() is null ? effect.Removes : null;
 }
