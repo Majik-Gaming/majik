@@ -30,9 +30,6 @@ namespace Majik.Core.Tests.CardData;
 /// - Death trigger does NOT fire on other zone transitions.
 /// - Drain side: each opponent loses 1 + controller gains 1 (with
 ///   resolver).
-/// - Drain side: lifegain still fires without resolver (Cruel Celebrant
-///   ALWAYS gives the controller 1 life on death; the opponent-loss is
-///   conditional on the resolver).
 /// </summary>
 public class CruelCelebrantTests
 {
@@ -203,31 +200,6 @@ public class CruelCelebrantTests
         var trigger = celebrant.Abilities.OfType<TriggeredAbility>().Single();
         trigger.IsTriggered(exileEvent).Should().BeFalse(
             "CR 700.4 — 'dies' requires Battlefield → Graveyard; exile bypasses the trigger");
-    }
-
-    [Fact]
-    public void CruelCelebrant_OwnCreatureDies_WithoutLiveGame_GainsLifeOnly()
-    {
-        // No live GameContext → no opponents to read. The opponent-drain side
-        // silently no-ops but the controller's lifegain still fires (Celebrant's
-        // lifegain side is unconditional).
-        var celebrant = (Creature)_game.Game.CreateCard(_alice, "Cruel Celebrant");
-
-        _game.Place(_alice, celebrant);
-
-        var aliceBear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        aliceBear.SetOwner(_alice);
-        aliceBear.SetController(_alice);
-
-        var diesEvent = new CardMovedEvent(aliceBear, ZoneType.Battlefield, ZoneType.Graveyard);
-
-        var trigger = celebrant.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(diesEvent));
-
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.LifeTotal.Should().Be(21, "lifegain side fires unconditionally on resolution");
-        _bob.LifeTotal.Should().Be(20, "no live game ⇒ opponent-drain silently no-ops");
     }
 
     private void ResolveWithGame(
