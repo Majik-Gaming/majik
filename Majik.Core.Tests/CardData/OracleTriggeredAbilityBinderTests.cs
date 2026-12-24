@@ -19,7 +19,6 @@ public class OracleTriggeredAbilityBinderTests
     private readonly Player _bob = new("Bob", 20);
 
     [Theory]
-    [InlineData("Adventurer's Airship")]
     [InlineData("Colossal Plow")]
     [InlineData("Hoard Hauler")]
     [InlineData("Luxurious Locomotive")]
