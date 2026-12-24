@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -261,5 +263,82 @@ public sealed class BotKeepsItsLibraryInAGameTests
         using var open = game;
 
         (await bot.ChooseYesNoAsync("Draw a card?", Majik.Core.Cards.BotIntent.Draw)).Should().Be(accepts);
+    }
+
+    private static async Task<PriorityAction> Choice(TestGame game, BotPlayerAgent bot) =>
+        await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+    private static bool Activates(PriorityAction action, ICard source) =>
+        action is PriorityAction.ActivateAbility activate && ReferenceEquals(activate.Ability.Source, source);
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, true)]
+    public async Task ATapToDraw_IsNotActivatedOnTheLastCard(int library, bool activates)
+    {
+        var (game, bot) = NewGame(library);
+        using var open = game;
+        var archivist = (Creature)game.Place(game.Alice, "Archivist");
+        archivist.ClearSummoningSickness();
+
+        Activates(await Choice(game, bot), archivist).Should().Be(activates);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, true)]
+    public async Task Cycling_IsNotActivatedOnTheLastCard(int library, bool activates)
+    {
+        // Two lands: enough to cycle, not to cast it.
+        using var game = new TestGame(alice: new(Deck: Cards(library)));
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+        game.SetAgent(game.Alice, bot);
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Forest");
+        var mauler = game.Place(game.Alice, "Barkhide Mauler", ZoneType.Hand);
+
+        Activates(await Choice(game, bot), mauler).Should().Be(activates);
+    }
+
+    // No printed planeswalker is defined with a draw yet: one is defined here under a printed name.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, true)]
+    public async Task ALoyaltyDraw_IsNotActivatedOnTheLastCard(int library, bool activates)
+    {
+        const string walker = "Arlinn, Voice of the Pack";
+        var definition = CardDefinition.Planeswalker(walker, "{4}{G}{G}", 7).WithAbility(new LoyaltyAbilityDef(
+            1, Seq<TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.Fixed(1))));
+        using var game = new TestGame(alice: new(Deck: Cards(library)),
+            definitions: new Dictionary<string, CardDefinition> { [walker] = definition });
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+        game.SetAgent(game.Alice, bot);
+        game.Place(game.Alice, walker);
+
+        (await Choice(game, bot) is PriorityAction.ActivateLoyaltyAbility).Should().Be(activates);
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(20, true)]
+    public async Task ADrawAlreadyOnTheStack_IsCountedBeforeAnother(int library, bool casts)
+    {
+        var (game, bot) = NewGame(library);
+        using var open = game;
+        var first = game.Place(game.Alice, "Ancestral Recall", ZoneType.Hand);
+        var second = game.Place(game.Alice, "Ancestral Recall", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, first, game.Alice)).Should().BeTrue();
+
+        var action = await Choice(game, bot);
+
+        // With 5 cards the waiting three leave two; the second may still be aimed at the opponent, so it is the
+        // target that must not be the bot.
+        if (action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, second))
+        {
+            (await game.ActAsync(game.Alice, action)).Should().BeTrue();
+            await game.ResolveAsync();
+            game.Alice.HasLost.Should().BeFalse();
+            Library(game.Alice).Should().Be(casts ? library - 6 : library - 3);
+        }
+        else casts.Should().BeFalse();
     }
 }

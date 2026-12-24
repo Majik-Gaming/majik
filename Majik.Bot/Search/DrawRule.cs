@@ -30,9 +30,10 @@ internal static partial class DrawRule
     private static bool Saved(Player player) => player.Replacements?.SavesFromEmptyLibrary(player) == true;
 
     /// <summary>The cards <paramref name="self"/> can still take from its own library; may be negative.</summary>
-    /// <remarks><paramref name="asking"/>: the card whose own draw is being judged, which is not also a waiting one.</remarks>
-    public static int Spare(GameContext? ctx, Player self, string? asking = null) =>
-        Saved(self) ? int.MaxValue : Library(self) - Pending(ctx, self, asking) - NextDrawStep;
+    /// <remarks><paramref name="asking"/>: the card being cast, whose own draw is judged and is not also a waiting one.
+    /// <paramref name="offering"/>: the name of the card whose resolving spell or ability asks.</remarks>
+    public static int Spare(GameContext? ctx, Player self, ICard? asking = null, string? offering = null) =>
+        Saved(self) ? int.MaxValue : Library(self) - Pending(ctx, self, asking, offering) - NextDrawStep;
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
@@ -91,7 +92,7 @@ internal static partial class DrawRule
 
     private static bool Refuses(GameContext ctx, Player self, Action action, int x, bool nothingElse)
     {
-        var spare = Spare(ctx, self, action.Source.Name);
+        var spare = Spare(ctx, self, action.Source);
         var gains = false;
         var allowed = false;
         foreach (var targeted in Choices(ctx, self, action))
@@ -172,13 +173,16 @@ internal static partial class DrawRule
 
     // ---- What is already waiting ----------------------------------------
 
-    private static int Pending(GameContext? ctx, Player self, string? asking)
+    private static int Pending(GameContext? ctx, Player self, ICard? asking, string? offering)
     {
         if (ctx is null) return 0;
         var taken = 0;
+        // The one that asks is the topmost of its name: it is resolving.
+        var resolving = offering is null ? null : ctx.Stack.GetAll().LastOrDefault(o => SourceOf(o)?.Name == offering);
         foreach (var waiting in ctx.Stack.GetAll())
         {
-            if (asking is not null && SourceName(waiting) == asking) continue;
+            if (ReferenceEquals(waiting, resolving) || (asking is not null && ReferenceEquals(SourceOf(waiting), asking)
+                    && waiting is Majik.Core.Spells.Spell)) continue;
             var (action, targets, x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell => (
@@ -197,11 +201,11 @@ internal static partial class DrawRule
         return taken;
     }
 
-    private static string? SourceName(IStackObject waiting) => waiting switch
+    private static ICard? SourceOf(IStackObject waiting) => waiting switch
     {
-        Majik.Core.Spells.Spell spell => spell.Card.Name,
-        TriggeredAbility { Source: ICard source } => source.Name,
-        ActivatedAbility { Source: ICard source } => source.Name,
+        Majik.Core.Spells.Spell spell => spell.Card,
+        TriggeredAbility trigger => trigger.Source as ICard,
+        ActivatedAbility activated => activated.Source as ICard,
         _ => null,
     };
 
@@ -218,7 +222,7 @@ internal static partial class DrawRule
         foreach (var x in opponents.Select(p => Library(p) + 1).Distinct().Order())
             if (x <= largest && allowed(x) && choices.Any(t => Finishes(ctx, self, action, t, x))) return x;
         // At a table, one opponent finished is worth it while the bot keeps its own library.
-        var spare = Spare(ctx, self, card.Name);
+        var spare = Spare(ctx, self, card);
         foreach (var x in opponents.Select(p => Library(p) + 1).Distinct().Order())
             if (x <= largest && allowed(x) && choices.Any(t =>
                     action.Takes(ctx, self, t, x) <= spare && opponents.Any(o => Decks(ctx, o, action, t, x))))
@@ -258,7 +262,7 @@ internal static partial class DrawRule
         // What else it does to the player named decides otherwise (a card and the life it costs).
         if (Heuristic.TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
 
-        if (players.Contains(self) && drawn[self] <= Spare(ctx, self, source.Name)) return [self];
+        if (players.Contains(self) && drawn[self] <= Spare(ctx, self, casting?.Card)) return [self];
         if (request.MinTargets == 0) return [];
         // The card is a gift: the opponent who can use it least.
         return ranked.Count > 0 ? [ranked[^1]] : null;
@@ -270,7 +274,7 @@ internal static partial class DrawRule
         var taken = 0;
         foreach (Match match in Offered().Matches(question))
             taken += Number(match.Groups["count"].Value);
-        return taken > 0 && taken > Spare(ctx, self, sourceName);
+        return taken > 0 && taken > Spare(ctx, self, offering: sourceName);
     }
 
     // A spell no definition reads (a hand-written one): the cards its own text tells its caster to draw.

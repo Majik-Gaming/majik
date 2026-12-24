@@ -108,7 +108,7 @@ internal static class XCastRule
 
         // CR 704.5b — never an X that draws the bot out.
         if (ability.Definition is ActivatedAbilityDef { Effect: var drawn } && drawn.DrawsAnnouncedX())
-            largest = Math.Max(0, Math.Min(largest, DrawRule.Spare(ctx, self, source.Name)));
+            largest = Math.Max(0, Math.Min(largest, DrawRule.Spare(ctx, self)));
         else if (ctx.SuggestedActivationX is { } suggested) return suggested;
 
         // Tameshi — aim X at the best reanimation target's mana value.
