@@ -74,12 +74,12 @@ internal static class LegalActionEnumerator
                     break;
                 case PriorityAction.CastSpell cast when GivenUp(cast) is not null:
                     if (!cheapestGiveUp.Contains(cast)) continue;
-                    if (!BotAimsIt(cast.Card, self, ctx)) continue;
+                    if (!BotAimsIt(cast, self, ctx)) continue;
                     // #4318 — nor a free cast whose effect is empty now.
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
                 case PriorityAction.CastSpell cast when cast.MdfcBackFace != true:
-                    if (!BotAimsIt(cast.Card, self, ctx)) continue;
+                    if (!BotAimsIt(cast, self, ctx)) continue;
                     // #3961 — not for an X that does nothing (a Walking
                     // Ballista at X = 0 dies; a Chalice at 0 locks nothing).
                     if (cast.AlternativeCost is null && XCastRule.WastesTheCard(ctx, self, cast.Card)) continue;
@@ -159,7 +159,7 @@ internal static class LegalActionEnumerator
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
                     printed, cast.Card, ctx.SpellDefinitions?.Invoke(cast.Card, self), ctx, self)
-                : null, pools: pools);
+                : null, pools: pools, additional: cast.AdditionalCosts);
 
     /// <summary>The card an evoke or pitch cost exiles from hand, if any.</summary>
     private static string OffspringSelection(PriorityAction.CastSpell cast) =>
@@ -179,8 +179,8 @@ internal static class LegalActionEnumerator
     /// the stack are its own side's is not proposed (a counterspell with no
     /// opposing spell to aim at).
     /// </summary>
-    private static bool BotAimsIt(ICard card, Player self, GameContext ctx) =>
-        ctx.SpellDefinitions?.Invoke(card, self) is not { } definition
+    private static bool BotAimsIt(PriorityAction.CastSpell cast, Player self, GameContext ctx) =>
+        ctx.SpellDefinitions?.Invoke(cast.Card, self)?.AsAnnounced(cast.AdditionalCosts) is not { } definition
         || TargetPoolDefaults.HasOpposingStackTarget(definition, ctx);
 
     /// <summary>

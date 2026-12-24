@@ -34,7 +34,6 @@ Anchor to the Aether
 Ancient Vendetta
 Angel's Grace
 Angelic Intervention
-Angelsong
 Animist's Awakening
 Animist's Might
 Another Chance
@@ -223,7 +222,6 @@ Cryoclasm
 Crypsis
 Culling Mark
 Culling Ritual
-Culling Sun
 Curse of the Cabal
 Curse of the Swine
 Curse of the Werefox
@@ -283,8 +281,6 @@ Discontinuity
 Discover the Impossible
 Discovery // Dispersal
 Dispense Justice
-Displace
-Displacement Wave
 Display of Power
 Dispossess
 Distress
@@ -365,7 +361,6 @@ Eternal Dominion
 Eternal Isolation
 Ethereal Ambush
 Ethereal Haze
-Evacuation
 Even the Score
 Excommunicate
 Executioner's Swing
@@ -420,7 +415,6 @@ Flames of the Raze-Boar
 Flare of Fortitude
 Flesh // Blood
 Flood of Tears
-Floodwaters
 Flotsam // Jetsam
 Flower // Flourish
 Flowstone Slide
@@ -481,7 +475,6 @@ Goblin Gathering
 Gods Willing
 Graceful Reprieve
 Graceful Takedown
-Granulate
 Grasp of Phantoms
 Grasping Current
 Grave Strength
@@ -517,7 +510,6 @@ Harsh Sustenance
 Haunting Echoes
 Haunting Voyage
 Hazardous Conditions
-Haze of Pollen
 Hazoret's Undying Fury
 Head Games
 Heal the Scars
@@ -583,7 +575,6 @@ Into the Fire
 Into the Fray
 Into the Night
 Into the North
-Inundate
 Invade the City
 Invert // Invent
 Invert Polarity
@@ -765,7 +756,6 @@ Ovinize
 Pain 101
 Pain's Reward
 Parallectric Feedback
-Part the Veil
 Past in Flames
 Patriarch's Bidding
 Pay No Heed
@@ -846,7 +836,6 @@ Reanimate
 Reap Intellect
 Reap the Past
 Reason // Believe
-Rebuild
 Rebuild the City
 Rebuking Ceremony
 Reclaim
@@ -858,13 +847,11 @@ Redeem the Lost
 Redirect
 Redirect Lightning
 Reduce // Rubble
-Reduce to Dreams
 Reenact the Crime
 Reforge the Soul
 Refraction Trap
 Refuse // Cooperate
 Regenerate
-Reknit
 Relentless Assault
 Relic's Roar
 Relive the Past
@@ -884,7 +871,6 @@ Restore Balance
 Restore the Peace
 Retaliate
 Retether
-Retract
 Return the Favor
 Return to Action
 Return to the Ranks
@@ -1062,7 +1048,6 @@ Status // Statue
 Stave Off
 Steam Augury
 Step Between Worlds
-Step Through
 Stew the Coneys
 Stolen Goods
 Stolen Uniform
@@ -1210,7 +1195,6 @@ Unmoored Ego
 Unnerving Grasp
 Unravel the Aether
 Unstable Experiment
-Upheaval
 Uproot
 Urgent Necropsy
 Urza's Ruinous Blast
@@ -1227,7 +1211,6 @@ Viewpoint Synchronization
 Vigean Intuition
 Villainous Wealth
 Vincent's Limit Break
-Violent Ultimatum
 Virtue of Courage // Embereth Blaze
 Virtue of Knowledge // Vantress Visions
 Virtue of Loyalty // Ardenvale Fealty
@@ -1265,7 +1248,6 @@ White Sun's Twilight
 Wicked Slumber
 Widespread Brutality
 Widow's Bite
-Wild Onslaught
 Wild Ricochet
 Wild Shape
 Wild Swing
@@ -1290,7 +1272,6 @@ Worldpurge
 Worlds Within Worlds
 Worst Fears
 Wrap in Flames
-Wrap in Vigor
 Write into Being
 Yawgmoth's Will
 Zealous Persecution

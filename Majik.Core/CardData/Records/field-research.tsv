@@ -1,0 +1,5 @@
+card	line	proved by	text
+Field Research	hash	252b547b695c37dd	
+Field Research	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Field Research	1	family:kicker-keyword({2}{U})	Kicker {2}{U}
+Field Research	2	family:spell-instruction(kicked;draw two cards. If this spell was kicked%2C draw three cards instead)	Draw two cards. If this spell was kicked, draw three cards instead.

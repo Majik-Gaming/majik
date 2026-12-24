@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -39,9 +40,10 @@ internal static class EmptySpellRule
     /// <paramref name="pools"/>: target pools shared by one decision.
     /// </summary>
     public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null,
-        TargetPools? pools = null)
+        TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
-        if (ctx.SpellDefinitions?.Invoke(card, self) is not { } definition) return false;
+        // CR 702.33g — a kicked cast is judged by the spell it announces.
+        if (ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional) is not { } definition) return false;
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX

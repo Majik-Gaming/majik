@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -37,8 +38,24 @@ public sealed class InstructionSpellFamily : SpellLineFamily
         return null;
     }
 
+    private protected override (SpellDef Spell, string? Self)? ReadWhole(string words, CardEntity face)
+    {
+        foreach (var row in SpellInstructionRow.All)
+            if (row.ReadSpell(words, face) is { } read) return read;
+        return null;
+    }
+
+    // A paragraph that says how it was cast is read only by the row that reads both ways of casting it.
+    private protected override bool ReadsLeaning(string paragraph)
+    {
+        foreach (var row in SpellInstructionRow.All)
+            if (row.ReadsKicked && row.Candidate(paragraph)) return true;
+        return false;
+    }
+
     private static SpellInstructionRow? RowOf(SpellDef spell) =>
-        SpellInstructionRow.All.Where(row => row.Accepts(spell)).Take(2).ToArray() is [var one] ? one : null;
+        SpellInstructionRow.All.Where(row => row.ReadsKicked == (spell.Kicked is not null) && row.Accepts(spell))
+            .Take(2).ToArray() is [var one] ? one : null;
 
     private protected override bool Accepts(SpellDef spell) => RowOf(spell) is not null;
 
@@ -48,8 +65,9 @@ public sealed class InstructionSpellFamily : SpellLineFamily
         RowOf(spell) is { } row ? row.Render(spell) ?? base.Render(spell, self) : null;
 
     private protected override bool Says(SpellDef spell, string self, string words) =>
-        base.Says(spell, self, RowOf(spell) is { } row ? row.Canonical(words) : words);
+        spell.Kicked is not null || base.Says(spell, self, RowOf(spell) is { } row ? row.Canonical(words) : words);
 
     private protected override bool Writes(SpellDef spell, string cardName) =>
-        SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);
+        // A kicked spell's two halves were read from their own words, which its records do not all hold.
+        spell.Kicked is not null ? Accepts(spell) : SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);
 }

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Tear Asunder	hash	ad3f0ac777dac525	
-Tear Asunder	0	-	{1}{G} Instant
-Tear Asunder	1	-	Kicker {1}{B}
-Tear Asunder	2	-	Exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead.
+Tear Asunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tear Asunder	1	family:kicker-keyword({1}{B})	Kicker {1}{B}
+Tear Asunder	2	family:spell-instruction(kicked;exile target artifact or enchantment. If this spell was kicked%2C exile target nonland permanent instead)	Exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead.

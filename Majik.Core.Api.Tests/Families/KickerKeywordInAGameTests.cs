@@ -24,9 +24,14 @@ public sealed class KickerKeywordInAGameTests
 
     public static IPlaysLine LineGame { get; } = new CardLineGame(async (card, lines) =>
     {
+        var spell = EmbeddedCardRepository.Shared.GetByName(card)!.TypeLine is var type
+            && (type.Contains("Instant", StringComparison.Ordinal) || type.Contains("Sorcery", StringComparison.Ordinal));
         foreach (var line in lines)
             foreach (var seats in new[] { 2, 4 })
-                await CastBothWays(card, line.Parameters, seats);
+                // An instant or sorcery needs targets for both ways of casting it, which the games of its kicked
+                // paragraph hold: they pay the printed cost and the kicker.
+                if (spell) await SpellRowGame.For("kicked").PlayCard(card, NodePilot.Variant.Plain, seats);
+                else await CastBothWays(card, line.Parameters, seats);
     });
 
     [Theory]

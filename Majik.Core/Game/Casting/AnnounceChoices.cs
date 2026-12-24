@@ -45,6 +45,8 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         }
         var additional = EveryAdditionalCost(definition, announced);
         if (WhyCantPay(additional, caster, card) is { } unpayable) throw new InvalidOperationException(unpayable);
+        // CR 601.2b, 702.33g — kicker is announced before modes and targets, so it chooses the spell they are asked of.
+        definition = definition.AsAnnounced(additional);
 
         if (additional.Exists(c => c is IChooseCostOption))
         {
@@ -113,6 +115,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 
         var announced601 = proposal with
         {
+            Definition = definition,
             Additional = additional.ToImmutableList(),
             GiftRecipient = giftRecipient,
             Modes = modes,
@@ -218,12 +221,14 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         if (CastCosts.WhyNot(proposal, context.Game, out var announced) is { } notItsCost) return new(proposal, notItsCost);
         var additional = EveryAdditionalCost(definition, announced);
         if (WhyCantPay(additional, caster, card) is { } unpayable) return new(proposal, unpayable);
+        definition = definition.AsAnnounced(additional);
         if (WhyNoMode(definition, card, context.Game, out _) is { } modeless) return new(proposal, modeless);
         var least = CostReduction.LeastAllowedX(card, caster, alternative) ?? 0;
         var cost = CostReduction.TotalCost(card, caster, context.Game.AllPlayers, alternative, additional,
             activePlayer: context.Game.ActivePlayer);
         return proposal with
         {
+            Definition = definition,
             Additional = additional.ToImmutableList(),
             X = proposal.FixedX ?? (alternative as IAlternativeCostWithX)?.X ?? (least > 0 ? least
                 : SpellX.IsAnnounced(definition, cost) ? null : SpellX.Unannounced(definition, card, alternative)),

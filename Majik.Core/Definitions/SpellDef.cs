@@ -17,7 +17,8 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public sealed record SpellDef : IDefinitionData
 {
-    public SpellDef(Seq<TargetSpec> targets, EffectDef effect)
+    public SpellDef(Seq<TargetSpec> targets, EffectDef effect, SpellDef? kicked = null,
+        KickedWording wording = KickedWording.Extra)
     {
         ArgumentNullException.ThrowIfNull(effect);
         DefinitionTargets.RefuseRuntimeBound(targets);
@@ -26,9 +27,23 @@ public sealed record SpellDef : IDefinitionData
         if (effect is EffectDef.DivideDamage { TargetSlot: var slot }
             && (slot < 0 || slot >= targets.Count || targets[slot].Min != 0))
             throw new ArgumentException("An announced damage amount requires an optional target slot (CR 601.2d).", nameof(targets));
+        if (kicked is { Kicked: not null })
+            throw new ArgumentException("A kicked spell has no kicked spell of its own.", nameof(kicked));
+        if (kicked is null && wording != KickedWording.Extra)
+            throw new ArgumentException("Only a spell with a kicked form has a wording for it.", nameof(wording));
         Targets = targets;
         Effect = effect;
+        Kicked = kicked;
+        Wording = wording;
     }
+
+    /// <summary>CR 601.2b, 601.2c, 702.33g: the spell as it reads when it was kicked, with its own targets and effect.
+    /// Null for a spell no kicker changes. The choice between the two is made once, as the cast announces its costs
+    /// (<see cref="SpellDefinition.AsAnnounced"/>), so no condition is asked as the spell resolves.</summary>
+    public SpellDef? Kicked { get; }
+
+    /// <summary>How the card prints the kicked part. Printed words only.</summary>
+    public KickedWording Wording { get; }
 
     public Seq<TargetSpec> Targets { get; }
 
@@ -40,6 +55,12 @@ public sealed record SpellDef : IDefinitionData
         ToSpellDefinition(card, printed.Name, printed.ManaCost);
 
     internal SpellDefinition ToSpellDefinition(ICard? card, string name, string? manaCost, Player? builtFor = null)
+    {
+        var printed = Printed(card, name, manaCost, builtFor);
+        return Kicked is { } kicked ? printed with { Kicked = kicked.Printed(card, name, manaCost, builtFor) } : printed;
+    }
+
+    private SpellDefinition Printed(ICard? card, string name, string? manaCost, Player? builtFor)
     {
         var effect = Effect;
         // What was chosen as the spell was cast (CR 601.2b-c, 700.2) is the cast's parameters: the
@@ -86,4 +107,17 @@ public sealed record SpellDef : IDefinitionData
             MaxModes: modal.Max)
             { ModeLimit = modal.Limit };
     }
+}
+
+/// <summary>The printed form of a spell's kicked part.</summary>
+public enum KickedWording
+{
+    /// <summary>"B. If this spell was kicked, K.": K is done after B.</summary>
+    Extra,
+
+    /// <summary>"B. If this spell was kicked, instead K.": K replaces B (CR 608.2c).</summary>
+    InsteadBefore,
+
+    /// <summary>"B. If this spell was kicked, K instead.": K replaces B.</summary>
+    InsteadAfter,
 }

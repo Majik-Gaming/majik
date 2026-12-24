@@ -32,6 +32,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         if (Game(node) is BoardSpellGame board) board.Check(scene);
+        else if (Game(node) is KickedSpellGame kicked) kicked.Check(scene);
         else Game(node).Check(before, after);
     }
 

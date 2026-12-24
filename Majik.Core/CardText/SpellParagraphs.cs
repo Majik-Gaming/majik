@@ -36,6 +36,8 @@ internal static class SpellParagraphs
             // A sequence inside a sequence would hide its own steps' paragraphs.
             if (family?.TryRender(reading) is not { } words || SpellLineFamily.LeansOnAnother(words)
                 || spell.Effect is EffectDef.Sequence
+                // A kicked form beside another paragraph has no composition yet (CR 702.33g).
+                || spell.Kicked is not null
                 // "Another target creature" is one no earlier paragraph chose (CR 601.2c), which no target slot says; on a
                 // permanent's ability the same words leave out only its source.
                 || spell.Targets.Any(target => target.Rules.NotItsSource)) return null;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vastwood Surge	hash	96930c0773af32af	
+Vastwood Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Vastwood Surge	1	family:kicker-keyword({4})	Kicker {4}
+Vastwood Surge	2	family:spell-instruction(kicked;search your library for up to two basic land cards%2C put them onto the battlefield tapped%2C then shuffle. If this spell was kicked%2C put two +1/+1 counters on each creature you control)	Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If this spell was kicked, put two +1/+1 counters on each creature you control.
