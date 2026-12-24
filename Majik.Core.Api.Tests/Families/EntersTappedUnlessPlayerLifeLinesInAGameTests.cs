@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -33,6 +34,8 @@ public sealed class EntersTappedUnlessPlayerLifeLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };
+
+    public static IPlaysLine LineGame { get; } = CardLineGame.OfCard(card => Plays(card, Variant.Plain));
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("enters-tapped-unless-a-player-life");
 
