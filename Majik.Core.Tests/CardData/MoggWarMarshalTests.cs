@@ -28,8 +28,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - One trigger for "enters or dies", beside Echo.
 ///   - ETB trigger condition matches CardMovedEvent into the battlefield.
 ///   - Dies trigger condition matches CardMovedEvent Battlefield → Graveyard.
-///   - Resolving each trigger creates exactly one 1/1 red Goblin creature
-///     token under the card's controller.
+/// The token itself is played in real games: WatchedDeathInAGameTests and TriggeredLineProofTests claim the card's line.
 /// </summary>
 public class MoggWarMarshalTests
 {
@@ -220,70 +219,6 @@ public class MoggWarMarshalTests
         var died = new CardMovedEvent(mwm, ZoneType.Battlefield, ZoneType.Graveyard);
         dies.IsTriggered(died).Should().BeTrue(
             "dies trigger fires Battlefield → Graveyard (CR 603.6c / CR 700.4).");
-    }
-
-    // -----------------------------------------------------------------------
-    // Token creation — ETB trigger
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void MoggWarMarshal_EtbResolve_CreatesOneOneRedGoblinToken()
-    {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
-        mwm.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(mwm);
-
-        var goblinsBefore = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken);
-
-        var etb = GetTokenTrigger(mwm);
-        foreach (var e in etb.Effects) e.Execute();
-
-        var tokens = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken)
-            .ToList();
-        tokens.Should().HaveCount(goblinsBefore + 1,
-            "ETB trigger creates exactly one 1/1 Goblin token.");
-
-        var token = tokens.Last();
-        token.BasePower.Should().Be(1);
-        token.BaseToughness.Should().Be(1);
-        token.HasSubtype(CardSubtype.Goblin).Should().BeTrue();
-        token.Controller.Should().BeSameAs(_alice);
-    }
-
-    // -----------------------------------------------------------------------
-    // Token creation — dies trigger
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void MoggWarMarshal_DiesResolve_CreatesOneOneRedGoblinToken()
-    {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
-        mwm.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(mwm);
-
-        var goblinsBefore = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken);
-
-        var dies = GetTokenTrigger(mwm);
-        foreach (var e in dies.Effects) e.Execute();
-
-        var tokens = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken)
-            .ToList();
-        tokens.Should().HaveCount(goblinsBefore + 1,
-            "dies trigger creates exactly one 1/1 Goblin token.");
-
-        var token = tokens.Last();
-        token.BasePower.Should().Be(1);
-        token.BaseToughness.Should().Be(1);
-        token.HasSubtype(CardSubtype.Goblin).Should().BeTrue();
-        token.Controller.Should().BeSameAs(_alice);
     }
 
     // -----------------------------------------------------------------------
