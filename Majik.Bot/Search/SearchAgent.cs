@@ -42,9 +42,9 @@ namespace Majik.Bot.Search;
 ///   </item>
 /// </list>
 ///
-/// All non-searched prompts (mulligan, targets, scry, …) delegate to an
-/// internal <see cref="DeterministicBotAgent"/> so games still run to
-/// completion.
+/// Every other prompt (mulligan, targets, modes, X, payment, choices, …) is
+/// answered as the real seat's bot answers it, by a <see cref="BotPlayerAgent"/>
+/// over the same player, so the search plays the game that will be played.
 ///
 /// <para>
 /// NOTE — Priority enumeration (Task A3 scope): <see cref="ChoosePriorityActionAsync"/>
@@ -60,10 +60,10 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     private readonly Player _seat;
 
     /// <summary>
-    /// Fallback for non-searched prompts (mulligan, targets, scry, …).
-    /// Built over the SAME cloned player so it can inspect hand / library.
+    /// Answers every prompt that is not searched, over the SAME cloned player,
+    /// with the real seat's policies.
     /// </summary>
-    private readonly IPlayerAgent _fallback;
+    private readonly BotPlayerAgent _policies;
 
     /// <summary>
     /// Pre-loaded moves that replay a known tree path without pausing.
@@ -152,8 +152,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
 
     /// <summary>
     /// Construct a <see cref="SearchAgent"/> for the given cloned seat.
-    /// The fallback is built internally; optionally supply a pre-loaded
-    /// script for tree-path replay.
+    /// Optionally supply a pre-loaded script for tree-path replay.
     /// </summary>
     public SearchAgent(Player seat, IEnumerable<SimMove>? script = null)
         : this(seat, script, rolloutStrategy: null)
@@ -169,10 +168,11 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         Player seat,
         IEnumerable<SimMove>? script,
         IBotStrategy? rolloutStrategy,
-        SimState? root = null)
+        SimState? root = null,
+        IBotStrategy? seatStrategy = null)
     {
         _seat = seat ?? throw new ArgumentNullException(nameof(seat));
-        _fallback = new DeterministicBotAgent();
+        _policies = new BotPlayerAgent(_seat, seatStrategy ?? new Heuristic.HeuristicStrategy(new BotConfig("Default")));
         _script = script != null ? new Queue<SimMove>(script) : new Queue<SimMove>();
         _rolloutStrategy = rolloutStrategy;
         _root = root;
@@ -478,6 +478,13 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         GameContext ctx,
         CancellationToken ct = default)
     {
+        var action = await NextPriorityActionAsync(ctx, ct).ConfigureAwait(false);
+        _policies.Committed(ctx, action);
+        return action;
+    }
+
+    private async Task<PriorityAction> NextPriorityActionAsync(GameContext ctx, CancellationToken ct)
+    {
         _windows++;
 
         // If the script is non-empty:
@@ -540,117 +547,49 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     private bool IsSubstantivePriorityWindow(GameContext ctx) =>
         LegalActionEnumerator.ForPriority(ctx, _seat).Count > 1;
 
-    // ── Declarative choice sink — face policy + fallback ──────────────────────
+    // ── Prompts that are not searched: the real seat's answers ────────────────
 
-    /// <summary>
-    /// CR 712.3 — the MDFC face prompt is NOT a searched decision (it fires
-    /// mid-cast, inside the CastSpell the search already chose), so it flows
-    /// through this declarative sink rather than <see cref="ChoosePriorityActionAsync"/>.
-    /// SearchAgent does not override the interface-default <c>ChooseAsync</c>
-    /// otherwise, which picks the first candidate — the front face — and leaves
-    /// MDFC-land hands mana-locked in BOTH capture and rollout modes (the searched
-    /// seat is a SearchAgent in both). Route MDFC face prompts through
-    /// <see cref="Heuristic.MdfcFacePolicy"/> (same policy as BotPlayerAgent / the
-    /// sandbox opponent) so the deadlock case resolves to the land face; every
-    /// other prompt delegates to the deterministic fallback unchanged.
-    /// </summary>
-    public Task<IReadOnlyList<object>> ChooseAsync(
-        GameContext ctx, ChoiceRequest req, CancellationToken ct = default)
-    {
-        var candidates = req.Candidates ?? Array.Empty<object>();
-        if (Heuristic.MdfcFacePolicy.TryPick(ctx, _seat, candidates, out var face))
-            return Task.FromResult<IReadOnlyList<object>>(new object[] { face });
-        if (req.Kind == ChoiceKind.YesNo)
-            return Task.FromResult(Heuristic.YesNoPolicy.Answer(_seat, ctx, req));
-        return _fallback.ChooseAsync(ctx, req, ct);
-    }
+    public Task<IReadOnlyList<object>> ChooseAsync(GameContext ctx, ChoiceRequest req, CancellationToken ct = default) =>
+        _policies.ChooseAsync(ctx, req, ct);
 
-    // ── Non-searched prompts — delegate to fallback ───────────────────────────
+    public Task<MulliganDecision> ChooseMulliganAsync(GameContext ctx, IReadOnlyList<ICard> hand, int mulligansTaken, CancellationToken ct = default) =>
+        _policies.ChooseMulliganAsync(ctx, hand, mulligansTaken, ct);
 
-    public Task<MulliganDecision> ChooseMulliganAsync(
-        GameContext ctx, IReadOnlyList<ICard> hand, int mulligansTaken,
-        CancellationToken ct = default)
-        => _fallback.ChooseMulliganAsync(ctx, hand, mulligansTaken, ct);
+    public Task<bool> ChooseToPayAsync(GameContext? ctx, PaymentOffer offer, CancellationToken ct = default) =>
+        _policies.ChooseToPayAsync(ctx, offer, ct);
 
-    public Task<bool> ChooseToPayAsync(GameContext? ctx, PaymentOffer offer, CancellationToken ct = default)
-        => Task.FromResult(PaymentOfferPolicy.ShouldPay(offer));
+    public Task<IReadOnlyList<ICard>> ChooseCardsToBottomAsync(GameContext ctx, IReadOnlyList<ICard> hand, int countToBottom, CancellationToken ct = default) =>
+        _policies.ChooseCardsToBottomAsync(ctx, hand, countToBottom, ct);
 
-    public Task<IReadOnlyList<ICard>> ChooseCardsToBottomAsync(
-        GameContext ctx, IReadOnlyList<ICard> hand, int countToBottom,
-        CancellationToken ct = default)
-        => _fallback.ChooseCardsToBottomAsync(ctx, hand, countToBottom, ct);
+    public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default) =>
+        _policies.ChooseTargetsAsync(ctx, request, ct);
 
-    /// <summary>
-    /// Target choice is NOT a searched decision (it happens inside a cast the
-    /// search already chose). Non-empty candidate pools keep the deterministic
-    /// fallback (first-N pick — stable across identical sims). An EMPTY pool
-    /// with a required target goes through <see cref="Heuristic.TargetPolicy"/>,
-    /// whose label-driven synthesis (burn → opponent face, removal → biggest
-    /// enemy creature, …) is what lets in-sim targeted instants/sorceries
-    /// actually complete now that the sandbox carries a spell-definition
-    /// resolver — the deterministic fallback would supply zero targets and
-    /// CR 601.2c would reject every such cast.
-    /// </summary>
-    public Task<IReadOnlyList<object>> ChooseTargetsAsync(
-        GameContext ctx, TargetRequest request, CancellationToken ct = default)
-        => (request.LegalCandidates.Count == 0 || request.CandidatesSynthesized) && request.MinTargets > 0
-            ? Task.FromResult(Heuristic.TargetPolicy.Pick(ctx, _seat, request))
-            : _fallback.ChooseTargetsAsync(ctx, request, ct);
+    public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default) =>
+        _policies.ChooseXAsync(ctx, source, ct);
 
-    public Task<int> ChooseXAsync(
-        GameContext ctx, ICard source, CancellationToken ct = default)
-        => _fallback.ChooseXAsync(ctx, source, ct);
+    public Task<int> ChooseModeAsync(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<BotIntent>? modeIntents = null, CancellationToken ct = default) =>
+        _policies.ChooseModeAsync(ctx, modes, modeIntents, ct);
 
-    public Task<int> ChooseModeAsync(
-        GameContext ctx,
-        IReadOnlyList<string> modes,
-        IReadOnlyList<BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
-        => _fallback.ChooseModeAsync(ctx, modes, modeIntents, ct);
+    public Task<IReadOnlyList<int>> ChooseModesAsync(GameContext ctx, IReadOnlyList<string> modes, int minModes, int maxModes, IReadOnlyList<BotIntent>? modeIntents = null, CancellationToken ct = default) =>
+        _policies.ChooseModesAsync(ctx, modes, minModes, maxModes, modeIntents, ct);
 
-    public Task<IReadOnlyList<int>> ChooseModesAsync(
-        GameContext ctx,
-        IReadOnlyList<string> modes,
-        int minModes,
-        int maxModes,
-        IReadOnlyList<BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
-        => _fallback.ChooseModesAsync(ctx, modes, minModes, maxModes, modeIntents, ct);
+    public Task<int> ChooseModeAmongAsync(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<string?> unavailableReasons, IReadOnlyList<BotIntent>? modeIntents = null, CancellationToken ct = default) =>
+        _policies.ChooseModeAmongAsync(ctx, modes, unavailableReasons, modeIntents, ct);
 
-    public Task<int> ChooseModeAmongAsync(
-        GameContext ctx,
-        IReadOnlyList<string> modes,
-        IReadOnlyList<string?> unavailableReasons,
-        IReadOnlyList<BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
-        => _fallback.ChooseModeAmongAsync(ctx, modes, unavailableReasons, modeIntents, ct);
+    public Task<IReadOnlyList<int>> ChooseModesAmongAsync(GameContext ctx, IReadOnlyList<string> modes, int minModes, int maxModes, IReadOnlyList<string?> unavailableReasons, IReadOnlyList<BotIntent>? modeIntents = null, CancellationToken ct = default) =>
+        _policies.ChooseModesAmongAsync(ctx, modes, minModes, maxModes, unavailableReasons, modeIntents, ct);
 
-    public Task<IReadOnlyList<int>> ChooseModesAmongAsync(
-        GameContext ctx,
-        IReadOnlyList<string> modes,
-        int minModes,
-        int maxModes,
-        IReadOnlyList<string?> unavailableReasons,
-        IReadOnlyList<BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
-        => _fallback.ChooseModesAmongAsync(ctx, modes, minModes, maxModes, unavailableReasons, modeIntents, ct);
+    public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default) =>
+        _policies.OrderTriggersAsync(ctx, mine, ct);
 
-    public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(
-        GameContext ctx, IReadOnlyList<ITriggeredAbility> mine,
-        CancellationToken ct = default)
-        => _fallback.OrderTriggersAsync(ctx, mine, ct);
+    public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default) =>
+        _policies.ChoosePaymentAsync(ctx, request, ct);
 
-    public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
-        GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
-        => _fallback.ChoosePaymentAsync(ctx, request, ct);
+    public Task<ScryAction.ScryDecision> ChooseScryDecisionAsync(GameContext? ctx, IReadOnlyList<ICard> peeked, CancellationToken ct = default) =>
+        _policies.ChooseScryDecisionAsync(ctx, peeked, ct);
 
-    public Task<ScryAction.ScryDecision> ChooseScryDecisionAsync(
-        GameContext? ctx, IReadOnlyList<ICard> peeked, CancellationToken ct = default)
-        => _fallback.ChooseScryDecisionAsync(ctx, peeked, ct);
-
-    public Task<SurveilAction.SurveilDecision> ChooseSurveilDecisionAsync(
-        GameContext? ctx, IReadOnlyList<ICard> peeked, CancellationToken ct = default)
-        => _fallback.ChooseSurveilDecisionAsync(ctx, peeked, ct);
+    public Task<SurveilAction.SurveilDecision> ChooseSurveilDecisionAsync(GameContext? ctx, IReadOnlyList<ICard> peeked, CancellationToken ct = default) =>
+        _policies.ChooseSurveilDecisionAsync(ctx, peeked, ct);
 
     // ── Priority action sandbox remap ─────────────────────────────────────────
 
@@ -774,80 +713,73 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
                 lifeAttackers: attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList())
             .Select(SimMove.FromBlockPlan).ToList();
 
-    // #4610: IPlayerAgent has no default implementations. SearchAgent answers these
-    // prompts as the interface used to answer for it (BaselineAnswers).
-
     public void NotifyActionReversed(string reason) { }
 
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
+        _policies.ChoosePlayerAsync(ctx, candidates, label, intent, ct);
 
     public Task<IReadOnlyList<int>> ChooseDamageDivisionAsync(GameContext? ctx, ICard source, int totalDamage, IReadOnlyList<object> targets, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseDamageDivisionAsync(this, ctx, source, totalDamage, targets, ct);
+        _policies.ChooseDamageDivisionAsync(ctx, source, totalDamage, targets, ct);
 
     public Task<IReadOnlyList<int>> ChooseCombatDamageAssignmentAsync(GameContext? ctx, Majik.Core.Combat.CombatDamageChoice choice, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseCombatDamageAssignmentAsync(this, ctx, choice, ct);
+        _policies.ChooseCombatDamageAssignmentAsync(ctx, choice, ct);
 
     public Task<ManaColor> ChooseColorAsync(GameContext? ctx, string sourceLabel, ManaColor fallback = ManaColor.White, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseColorAsync(this, ctx, sourceLabel, fallback, ct);
+        _policies.ChooseColorAsync(ctx, sourceLabel, fallback, ct);
 
     public Task<ICard?> ChooseRevealCardFromHandAsync(GameContext? ctx, IReadOnlyList<ICard> matching, string matchLabel, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseRevealCardFromHandAsync(this, ctx, matching, matchLabel, ct);
+        _policies.ChooseRevealCardFromHandAsync(ctx, matching, matchLabel, ct);
 
     public Task<string> ChooseCardNameAsync(GameContext? ctx, CardNameRequest request, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseCardNameAsync(this, ctx, request, ct);
+        _policies.ChooseCardNameAsync(ctx, request, ct);
 
     public Task<string> ChooseCardNameAsync(GameContext? ctx, IReadOnlyList<string> suggested, string constraintLabel, string fallback = "", CancellationToken ct = default) =>
-        BaselineAnswers.ChooseCardNameAsync(this, ctx, suggested, constraintLabel, fallback, ct);
+        _policies.ChooseCardNameAsync(ctx, suggested, constraintLabel, fallback, ct);
 
     public Task<int> ChooseReplacementOrderAsync(GameContext ctx, IReadOnlyList<string> orders, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseReplacementOrderAsync(this, ctx, orders, ct);
+        _policies.ChooseReplacementOrderAsync(ctx, orders, ct);
 
     public Task<bool> ChooseExploreKeepOnTopAsync(GameContext? ctx, ICard exploringCreature, ICard revealedCard, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseExploreKeepOnTopAsync(this, ctx, exploringCreature, revealedCard, ct);
+        _policies.ChooseExploreKeepOnTopAsync(ctx, exploringCreature, revealedCard, ct);
 
     public Task<bool> ChooseClashTopOrBottomAsync(GameContext? ctx, ICard revealedCard, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
+        _policies.ChooseClashTopOrBottomAsync(ctx, revealedCard, ct);
 
     public Task<ICard?> ChooseLibraryPickAsync(GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseLibraryPickAsync(this, ctx, candidates, kindLabel, optional, ct);
+        _policies.ChooseLibraryPickAsync(ctx, candidates, kindLabel, optional, ct);
 
-    // #5179 — a yes or no is answered as the seat's bot answers it, so the
-    // search plays the game that will be played.
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        Task.FromResult(Heuristic.YesNoPolicy.Accepts(_seat, ctx, question, BotIntent.None, sourceCardName));
+        _policies.ChooseYesNoAsync(ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseYesNoAsync(string question, BotIntent intent, CancellationToken ct = default) =>
-        Task.FromResult(Heuristic.YesNoPolicy.Accepts(_seat, view: null, question, intent, sourceName: null));
+        _policies.ChooseYesNoAsync(question, intent, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>
-        Task.FromResult(Heuristic.YesNoPolicy.Accepts(_seat, view: null, question, intent, sourceCardName));
+        _policies.ChooseOptionalAsync(question, intent, sourceCardName, ct);
 
     public Task<ICard?> ChooseFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
-        DiscardForDrawPolicy.Asks(optional, intent)
-            ? Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates))
-            : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
+        _policies.ChooseFromHandAsync(chooser, candidates, optional, intent, ct);
 
     public Task<IReadOnlyList<ICard>> ChooseAndOrderFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, int count, BotIntent intent, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseAndOrderFromHandAsync(this, chooser, candidates, count, intent, ct);
+        _policies.ChooseAndOrderFromHandAsync(chooser, candidates, count, intent, ct);
 
     public Task<ICard?> ChooseFromBattlefieldAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseFromBattlefieldAsync(this, chooser, candidates, optional, intent, ct);
+        _policies.ChooseFromBattlefieldAsync(chooser, candidates, optional, intent, ct);
 
     public Task<IReadOnlyList<ICard>> ChooseSubsetToSacrificeAsync(GameContext? ctx, IReadOnlyList<ICard> candidates, int minCount, int maxCount, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseSubsetToSacrificeAsync(this, ctx, candidates, minCount, maxCount, intent, ct);
+        _policies.ChooseSubsetToSacrificeAsync(ctx, candidates, minCount, maxCount, intent, ct);
 
     public Task<(IReadOnlyList<ICard> PileOne, IReadOnlyList<ICard> PileTwo)> SplitIntoPilesAsync(GameContext? ctx, IReadOnlyList<ICard> objects, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.SplitIntoPilesAsync(this, ctx, objects, intent, ct);
+        _policies.SplitIntoPilesAsync(ctx, objects, intent, ct);
 
     public Task<int> ChoosePileAsync(GameContext? ctx, IReadOnlyList<ICard> pileOne, IReadOnlyList<ICard> pileTwo, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChoosePileAsync(this, ctx, pileOne, pileTwo, label, intent, ct);
+        _policies.ChoosePileAsync(ctx, pileOne, pileTwo, label, intent, ct);
 
     public Task<ICard?> ChooseFromPileAsync(Player chooser, IReadOnlyList<ICard> candidates, string pileLabel, bool optional, BotIntent intent, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseFromPileAsync(this, chooser, candidates, pileLabel, optional, intent, ct);
+        _policies.ChooseFromPileAsync(chooser, candidates, pileLabel, optional, intent, ct);
 
     public Task<ICard?> ChooseFromRevealedAsync(GameContext? ctx, IReadOnlyList<ICard> revealed, IReadOnlyList<ICard> eligible, bool optional, string label, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseFromRevealedAsync(this, ctx, revealed, eligible, optional, label, ct);
+        _policies.ChooseFromRevealedAsync(ctx, revealed, eligible, optional, label, ct);
 
     public bool WantsSynthesizedTargetCandidates => false;
 

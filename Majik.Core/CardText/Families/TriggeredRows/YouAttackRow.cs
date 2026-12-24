@@ -1,0 +1,14 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>"Whenever you attack" and "with one or more [creatures]" (CR 508.3): the declaration as a whole, so it names no
+/// one creature and no one defending player.</summary>
+internal sealed class YouAttackRow : TriggerEventRow
+{
+    internal override string Id => "you-attack";
+
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once;
+
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerAttacks;
+}

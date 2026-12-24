@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seasoned Consultant	hash	76d5e733eb62450e	
+Seasoned Consultant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Detective 1/3
+Seasoned Consultant	1	family:triggered(watched-event;Whenever you attack with three or more creatures^ ~ gets +2/+0 until end of turn.)	Whenever you attack with three or more creatures, this creature gets +2/+0 until end of turn.

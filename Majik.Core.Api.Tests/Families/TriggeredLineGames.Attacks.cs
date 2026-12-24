@@ -1,0 +1,86 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"Whenever you attack" and its kin (CR 508.1, 508.3): one declaration, split between the opponents, and the
+/// attacks the words do not count.</summary>
+internal static partial class TriggeredLineGames
+{
+    [GeneratedRegex(@"^Whenever (?:you attack(?: with (?<n>one|two|three|four|five) or more (?<noun>[^,]+))?"
+        + @"|one or more (?<noun>[^,]+) you control attack)$")]
+    private static partial Regex Declarations();
+
+    private static async Task Declare(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
+        Board board, bool sourceLeaves)
+    {
+        var said = Declarations().Match(words.Trigger);
+        var atLeast = said.Groups["n"].Success ? Majik.Core.CardText.LineText.NumberOf(said.Groups["n"].Value) : 1;
+        var noun = said.Groups["noun"].Value;
+        var foes = game.Players.Where(seat => seat != you).ToArray();
+
+        // One fewer of those the words count attack, and creatures they do not count: nothing triggers.
+        if (atLeast > 1 || noun is not ("" or "creatures"))
+        {
+            var short_ = Enumerable.Range(0, atLeast - 1).Select(_ => Attacker(game, you, noun, counted: true))
+                .Concat(noun is "" or "creatures" ? [] : [Attacker(game, you, noun, counted: false)]).ToArray();
+            using (game.Game.EnterScope())
+                LiveAttack.Announce(LiveAttack.Declare(you, foe, short_));
+            game.Services.Triggers.PendingCount.Should().Be(0, $"too few of those '{words.Trigger}' counts attack");
+        }
+
+        var attacks = Enumerable.Range(0, atLeast + 1)
+            .Select(i => new AttackerDeclaration(Attacker(game, you, noun, counted: true), foes[i % foes.Length]))
+            .ToArray();
+        game.SetTurn(you);
+        var targets = Chosen(words, board, source, you);
+        Target(game, you, words, targets, () => source);
+        if (words.Optional) game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueAttackers(new CombatPlan(attacks));
+        const StepStateType step = StepStateType.DeclareAttackers;
+        Moment? before = null;
+        Snap? after = null;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            if (sourceLeaves) Leave(game, source);
+            before = Look(game, words, source, you, targets, [], board);
+            return PriorityAction.Pass;
+        });
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            after = Capture(game, words);
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(you);
+        before.Should().NotBeNull($"'{words.Trigger}' triggers on the declaration");
+        after.Should().NotBeNull("priority comes back once the ability has resolved");
+        Compare(game, you, words, before!, after!);
+    }
+
+    // A creature of the plural noun, or one that lacks what the noun asks beside "creature".
+    private static Permanent Attacker(TestGame game, Player owner, string noun, bool counted)
+    {
+        var power = Regex.Match(noun, @"^creatures with power (\d+) or greater$") is { Success: true } least
+            ? int.Parse(least.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        var definition = CardDefinition.Creature("Fixture Attacker", "", counted && power > 0 ? power : 1, 4);
+        if (counted && noun == "creatures with flying") definition.WithKeyword("Flying");
+        var plain = noun is "" or "creatures" || noun.StartsWith("creatures with ", StringComparison.Ordinal);
+        if (counted && !plain) definition.WithSubtypes(Subtype(noun.EndsWith('s') ? noun[..^1] : noun));
+        var creature = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
+        creature.ClearSummoningSickness();
+        if (counted && noun == "creatures with counters on them")
+            using (game.Game.EnterScope())
+                creature.Counters.Add(CounterType.PlusOnePlusOne);
+        else if (noun.StartsWith("creatures with ", StringComparison.Ordinal)
+            && noun != "creatures with flying" && noun != "creatures with counters on them" && power == 0)
+            throw new NotSupportedException($"The games have no attacker for '{noun}'.");
+        return creature;
+    }
+}

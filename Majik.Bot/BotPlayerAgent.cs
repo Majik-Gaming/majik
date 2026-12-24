@@ -150,13 +150,20 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var action = _strategy.PickPriorityAction(ctx, _self);
-            _sacrificedByActivation = action is PriorityAction.ActivateAbility a
-                ? [.. TargetPoolDefaults.SacrificedByCosts(a.Ability, _self), .. CreatureSacrificeActivationPolicy.NoTargetFor(a.Ability, ctx)]
-                : Array.Empty<Permanent>();
-            _aim = CreatureSacrificeActivationPolicy.AimOf(action, ctx)
-                ?? TargetedDamageActivationPolicy.AimOf(action, ctx);
+            Committed(ctx, action);
             return action;
         }, ct);
+
+    /// <summary>What the answers that follow <paramref name="action"/> are judged by.
+    /// The search's seat, which chooses the action itself, says it here too.</summary>
+    internal void Committed(GameContext ctx, PriorityAction action)
+    {
+        _sacrificedByActivation = action is PriorityAction.ActivateAbility a
+            ? [.. TargetPoolDefaults.SacrificedByCosts(a.Ability, _self), .. CreatureSacrificeActivationPolicy.NoTargetFor(a.Ability, ctx)]
+            : Array.Empty<Permanent>();
+        _aim = CreatureSacrificeActivationPolicy.AimOf(action, ctx)
+            ?? TargetedDamageActivationPolicy.AimOf(action, ctx);
+    }
 
     public Task<MulliganDecision> ChooseMulliganAsync(GameContext ctx, IReadOnlyList<ICard> hand, int mulligansTaken, CancellationToken ct = default)
         => WrapAsync(() => _strategy.PickMulligan(hand, mulligansTaken), ct);
