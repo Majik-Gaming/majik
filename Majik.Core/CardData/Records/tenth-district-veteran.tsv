@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tenth District Veteran	hash	2c8bd281562ee0e9	
+Tenth District Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/3
+Tenth District Veteran	1	family:combat-keyword(vigilance)	Vigilance
+Tenth District Veteran	2	family:triggered(watched-event;Whenever ~ attacks^ untap another target creature you control.)	Whenever this creature attacks, untap another target creature you control.

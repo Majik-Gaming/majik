@@ -1,0 +1,5 @@
+card	line	proved by	text
+Breaching Hippocamp	hash	a57bf6932dbb8c25	
+Breaching Hippocamp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Horse Fish 3/2
+Breaching Hippocamp	1	family:flash(this)	Flash
+Breaching Hippocamp	2	family:triggered(watched-event;When ~ enters^ untap another target creature you control.)	When this creature enters, untap another target creature you control.

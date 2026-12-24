@@ -20,6 +20,12 @@ namespace Majik.Core.Effects;
 /// unchanged in the unwired posture (the intent is only constructed when
 /// <see cref="Player.Replacements"/> is non-null).
 /// </summary>
+/// <summary>A draw replacement under which an empty library does not lose its player the game.</summary>
+public interface ISavesFromEmptyLibrary
+{
+    bool Saves(Player player);
+}
+
 public sealed record DrawCardIntent(Player Player) : IReplaceableEvent
 {
     Player? IReplaceableEvent.AffectedPlayer => Player;

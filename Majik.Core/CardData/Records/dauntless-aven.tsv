@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauntless Aven	hash	0b3c721b200ac08d	
+Dauntless Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Warrior 2/1
+Dauntless Aven	1	family:combat-keyword(flying)	Flying
+Dauntless Aven	2	family:triggered(watched-event;Whenever ~ attacks^ untap target creature you control.)	Whenever this creature attacks, untap target creature you control.

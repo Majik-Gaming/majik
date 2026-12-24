@@ -1,0 +1,5 @@
+card	line	proved by	text
+Half-Elf Monk	hash	38ae16558f1854ff	
+Half-Elf Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Elf Monk 1/4
+Half-Elf Monk	1	family:combat-keyword(vigilance)	Vigilance
+Half-Elf Monk	2	family:simple-activation(tap-target;Stunning Strike — {1}{W}%2C {T}: Tap target creature.)	Stunning Strike — {1}{W}, {T}: Tap target creature.

@@ -29,7 +29,7 @@ public sealed class OrderedStepsSpellFamily : SpellLineFamily
         return false;
     }
 
-    private static readonly string[] Verbs = [" life", "discard ", "mill", "scry ", "surveil ", "investigate", "create "];
+    private static readonly string[] Verbs = [" life", "discard ", "mill", "scry ", "surveil ", "investigate", "create ", "untap up to "];
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) => OrderedSteps.Read(words, grammar);
 

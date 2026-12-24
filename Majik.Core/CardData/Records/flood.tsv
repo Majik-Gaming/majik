@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flood	hash	1867a3f545dc3f34	
+Flood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment
+Flood	1	family:simple-activation(tap-target;{U}{U}: Tap target creature without flying.)	{U}{U}: Tap target creature without flying.

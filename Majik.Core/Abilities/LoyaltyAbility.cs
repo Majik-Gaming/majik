@@ -82,6 +82,9 @@ public sealed class LoyaltyAbility : IAbility
     /// </summary>
     public IReadOnlyList<TargetRequest> TargetRequests { get; }
 
+    /// <summary>The instruction of a defined ability; null for one built by hand.</summary>
+    public Definitions.EffectDef? DefinedEffect { get; init; }
+
     /// <summary>
     /// CR 606.3 — loyalty abilities are always sorcery-speed. Always true.
     /// </summary>

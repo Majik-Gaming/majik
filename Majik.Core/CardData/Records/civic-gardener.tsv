@@ -1,0 +1,4 @@
+card	line	proved by	text
+Civic Gardener	hash	5f9e36b37247acf1	
+Civic Gardener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Citizen 2/2
+Civic Gardener	1	family:triggered(watched-event;Whenever ~ attacks^ untap target creature or land.)	Whenever this creature attacks, untap target creature or land.

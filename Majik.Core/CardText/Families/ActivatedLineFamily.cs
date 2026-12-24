@@ -12,8 +12,8 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="PartitionOfFrame"/>, and names in <see cref="Earlier"/> the writers whose frames are theirs.
 /// </summary>
 /// <remarks>
-/// A whole unconditional paragraph of a one-face permanent is read. Refused: a word before a dash, flavor included
-/// (CR 207.2c, 207.2d), "Activate only if" (CR 602.5b), an ability of another zone, a quoted ability and a cost with no
+/// A whole unconditional paragraph of a one-face permanent is read. A flavor word before a dash is kept and has no rules
+/// meaning (CR 207.2d). Refused: a keyword or ability word there (CR 207.2c, <see cref="ActivatedFrameFamily.IsRulesWord"/>), "Activate only if" (CR 602.5b), an ability of another zone, a quoted ability and a cost with no
 /// row. Sorcery timing, once each turn and your turn are read (CR 602.5b, 602.5d).
 /// <para>Citation: <c>partition;line</c>, the commas of the line written <c>%2C</c>, since card records separate citations
 /// with commas. A family that keeps an older citation overrides <see cref="Parameters"/> and <see cref="Split"/>.</para>
@@ -110,7 +110,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     private bool Reads(ActivatedAbilityDef frame)
     {
-        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null, Timing.If: null }
+        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null, Timing.If: null }
             || frame.Costs.Count == 0) return false;
         foreach (var cost in frame.Costs)
             if (!AcceptsCost(cost)) return false;
@@ -181,9 +181,11 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             : frame.Timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
             : frame.Timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
             : $"TimingDef.Of(ActivationWindow.{frame.Timing.Window}, ActivationLimit.{frame.Timing.Limit})";
+        // CR 207.2d: a flavor word has no rules meaning, and is printed.
+        var word = frame.FlavorWord is null ? "" : $", {DefinitionLiterals.Literal(frame.FlavorWord)}";
         return AbilitySourceCall.Needing(
             $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
             + $"            {(targets.Count == 0 ? "default" : $"Seq.Of({string.Join(", ", targets)})")},\n"
-            + $"            {effect}, {timing}))", [.. writer.Namespaces]);
+            + $"            {effect}, {timing}{word}))", [.. writer.Namespaces]);
     }
 }

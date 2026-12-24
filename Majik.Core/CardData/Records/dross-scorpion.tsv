@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dross Scorpion	hash	7fc1a04bff7167c2	
+Dross Scorpion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Scorpion 3/1
+Dross Scorpion	1	family:triggered(watched-event;Whenever ~ or another artifact creature dies^ you may untap target artifact.)	Whenever this creature or another artifact creature dies, you may untap target artifact.

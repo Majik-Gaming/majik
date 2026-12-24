@@ -28,6 +28,9 @@ public static class TargetPolicy
         if (request.CopyRetarget is { } copy)
             return PickNewTargets(ctx, self, request, copy, sink);
 
+        // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
+        if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;
+
         var effect = TargetEffect.OfRequest(ctx, self, request);
         // A synthesized pool's label defaults all aim at the opponent: a spell
         // that helps its target is ranked within the pool instead.
@@ -318,6 +321,8 @@ public static class TargetPolicy
             harmful = ReferenceEquals(controller, self) ? !back : back || permanent.IsToken;
         }
         if (ReferenceEquals(controller, self) == harmful) return -100;
+        // CR 701.26a: tapping a tapped permanent does nothing, and neither does untapping an untapped one.
+        if (effect.LeavesTapped is { } tapped && target is Permanent already && already.IsTapped == tapped) return 0;
 
         return target switch
         {

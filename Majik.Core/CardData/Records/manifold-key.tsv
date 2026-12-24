@@ -1,0 +1,5 @@
+card	line	proved by	text
+Manifold Key	hash	4e1d73e2df39c597	
+Manifold Key	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Manifold Key	1	family:simple-activation(untap-target;{1}%2C {T}: Untap another target artifact.)	{1}, {T}: Untap another target artifact.
+Manifold Key	2	family:combat-restriction-this-turn(activated;{3}+ {T};target creature;can't be blocked)	{3}, {T}: Target creature can't be blocked this turn.

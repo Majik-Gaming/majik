@@ -99,6 +99,13 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility sizing }
                     when !XCastRule.WorthActivating(ctx, self, sizing):
                     continue;
+                // Nor one that would draw or mill the bot out (CR 704.5b).
+                case PriorityAction.ActivateAbility { Ability: var emptying }
+                    when DrawRule.RefusesActivation(ctx, self, emptying):
+                    continue;
+                case PriorityAction.ActivateLoyaltyAbility { Ability: var walker }
+                    when DrawRule.RefusesActivation(ctx, self, walker):
+                    continue;
                 // Nor a return to hand that could only take back its own permanents for nothing.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
                     when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):

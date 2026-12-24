@@ -22,11 +22,13 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
-        "CR 701.25", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1") => Info = Info with
+        "CR 701.25", "CR 701.26a", "CR 701.26b", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
         Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition)],
+        // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
+        Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget)],
     };
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line);
@@ -44,6 +46,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => Draws;
 
-    // A land's "{mana}, {T}: Surveil N" is the older family's, which writes nothing and so is not among the writers above.
-    private protected override bool Leaves(CardEntity card, string line) => PayAndTapToSurveilFamily.Claims(card, line);
+    // A land's "{mana}, {T}: Surveil N" and "{M}, {T}: Tap target creature." are older families' lines.
+    private protected override bool Leaves(CardEntity card, string line) =>
+        PayAndTapToSurveilFamily.Claims(card, line) || PayAndTapTargetFamily.Claims(line);
 }

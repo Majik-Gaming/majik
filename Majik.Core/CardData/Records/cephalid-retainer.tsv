@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cephalid Retainer	hash	3659ed5f1391f7e1	
+Cephalid Retainer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Octopus 2/3
+Cephalid Retainer	1	family:simple-activation(tap-target;{U}{U}: Tap target creature without flying.)	{U}{U}: Tap target creature without flying.
