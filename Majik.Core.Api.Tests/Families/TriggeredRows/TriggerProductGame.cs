@@ -1,6 +1,7 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -20,6 +21,9 @@ internal abstract class TriggerEventGame : ITriggeredPartition
 
     /// <summary>The words before the comma, each a shape the row holds.</summary>
     internal abstract IReadOnlyList<string> Heads { get; }
+
+    /// <summary>The heads of an Aura's own event, played with the words that name its host only.</summary>
+    internal virtual IReadOnlyList<string> HostedHeads => [];
 
     /// <summary>Where the source is before the event: on the battlefield, or in its owner's hand for its own entry, which
     /// <see cref="Cause"/> then makes under "you".</summary>
@@ -58,6 +62,9 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     string ITriggeredPartition.Id => Id;
 
     internal abstract IReadOnlyList<string> Words { get; }
+
+    /// <summary>Whether the words name the source's host, so they are played after <see cref="TriggerEventGame.HostedHeads"/>.</summary>
+    internal virtual bool Hosted(string words) => false;
 
     /// <summary>Puts out what the words act on and queues the choices, before the event happens: targets are chosen as the
     /// ability is put on the stack (CR 603.3d).</summary>
@@ -105,7 +112,9 @@ internal static class TriggerProductGame
 
     /// <summary>Null where the words are not read after this head: a departure reads only what the product holds.</summary>
     internal static TriggeredAbilityDef? TryFrame(string head, string words) => Grammar.Engine
-        .ReadAbilitySyntax<TriggeredAbilityDef>($"{head}, {words}.", TriggeredLineFamily.Host("this creature"), out _);
+        .ReadAbilitySyntax<TriggeredAbilityDef>($"{head}, {words}.", TriggeredLineFamily.Host(Self(head)), out _);
+
+    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal) ? "this Aura" : "this creature";
 
     /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
     /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
@@ -124,7 +133,12 @@ internal static class TriggerProductGame
     internal static async Task Play(TestGame game, Player owner, Player you, TriggerEventGame on, string head,
         TriggerInstructionGame then, string words, bool accepts = true, int half = 0)
     {
-        var card = CardDefinition.Creature(SourceName, "", 2, 8).WithAbility(Frame(head, words));
+        // An Aura's source is a fixture Aura the event game attaches as it enters.
+        var card = (Self(head) == "this Aura"
+                ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                : CardDefinition.Creature(SourceName, "", 2, 8))
+            .WithAbility(Frame(head, words));
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
         if (words.StartsWith(May, StringComparison.Ordinal))

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Encase in Ice	hash	76111365c325e3de	
+Encase in Ice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Encase in Ice	1	family:flash(this)	Flash
+Encase in Ice	2	family:enchant-creature(red or green creature)	Enchant red or green creature
+Encase in Ice	3	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Encase in Ice	4	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

@@ -96,6 +96,28 @@ public sealed class BotCastJudgeTests
         }
     }
 
+    // The deck-built Auras that tap what they enter on: cast on an opposing creature, never on the bot's own.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnAuraThatTapsItsHostIsCastOnAnOpposingCreature(bool clientBot, int seats)
+    {
+        foreach (var name in new[] { "Claustrophobia", "Fall from Favor" })
+        foreach (var hasEnemy in new[] { true, false })
+        {
+            using var game = Seated(clientBot, seats);
+            game.Place(game.Alice, "Craw Wurm");
+            var enemy = hasEnemy ? (Permanent)game.Place(game.Players[^1], "Hill Giant") : null;
+            Lands(game, "Island", 3);
+            var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+
+            await game.ResolveAsync();
+
+            Assert.Equal(hasEnemy ? ZoneType.Battlefield : ZoneType.Hand, aura.Zone);
+            Assert.Same(enemy, aura.AttachedTo);
+            if (enemy is not null) Assert.True(enemy.IsTapped);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Bots))]
     public async Task Murder_IsNotCast_WhenOnlyItsOwnCreatureCouldDie(bool clientBot, int seats)

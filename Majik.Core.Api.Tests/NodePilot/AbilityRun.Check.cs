@@ -95,7 +95,7 @@ public sealed partial class AbilityRun
             {
                 CostDef.SacrificeSelf cost => cost.PrintedReference,
                 Affected.ThisObject subject => subject.PrintedReference,
-                Affected.AttachedHost attached => attached.Attachment.ToString(),
+                Affected.AttachedHost attached => attached.Attachment + (attached.AnyPermanent ? " permanent" : " creature"),
                 DurationDef.Conditional duration => duration.SourceWords,
                 _ => throw new InvalidOperationException(),
             });

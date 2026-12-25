@@ -1,0 +1,6 @@
+card	line	proved by	text
+Containment Protocol	hash	207f2950130806ef	
+Containment Protocol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Containment Protocol	1	family:enchant-creature(creature)	Enchant creature
+Containment Protocol	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Containment Protocol	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

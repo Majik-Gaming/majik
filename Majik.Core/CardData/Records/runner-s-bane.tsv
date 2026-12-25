@@ -1,0 +1,6 @@
+card	line	proved by	text
+Runner's Bane	hash	d25cbb7b37e56660	
+Runner's Bane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Runner's Bane	1	family:enchant-creature(creature with power 3 or less)	Enchant creature with power 3 or less
+Runner's Bane	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Runner's Bane	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

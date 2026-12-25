@@ -25,10 +25,8 @@ public sealed class SkylineDespotReaderTests
     }
 
     [Theory]
-    [InlineData("When this creature dies, you become the monarch.")]
     [InlineData("When this creature enters, you may become the monarch.")]
     [InlineData("When this creature enters, target player becomes the monarch.")]
-    [InlineData("At the beginning of your upkeep, if you're the monarch, you become the monarch.")]
     [InlineData("At the beginning of each upkeep, if you're the monarch, create a 5/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create a 4/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create a 5/5 green Beast creature token.")]
@@ -43,16 +41,17 @@ public sealed class SkylineDespotReaderTests
         Assert.Contains(generated.Refusals, refusal => refusal.Contains("line 1", StringComparison.Ordinal));
     }
 
+    // The Dragon partition's trigger and condition with another effect is the product's, written as that effect.
     [Fact]
-    public void AnUnsupportedCrownTriggerCannotFallThroughToTheTokenPartitionOrWriter()
+    public void AnotherCrownEffectIsNeverTakenForTheTokenPartition()
     {
         var frame = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.BecomeMonarch())
         {
             If = new ConditionDef.YouAreTheMonarch(),
         };
-        var owner = Assert.IsType<EntryBecomeMonarchPartition>(TriggeredLinePartition.OwnerOf(frame));
-        Assert.False(owner.Accepts(frame));
-        Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Monarch fixture"));
+        var written = ((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Monarch fixture");
+        Assert.Contains("new EffectDef.BecomeMonarch()", written!.Value.Call, StringComparison.Ordinal);
+        Assert.DoesNotContain("CreateToken", written!.Value.Call, StringComparison.Ordinal);
     }
 
     [Theory]

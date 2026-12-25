@@ -9,7 +9,9 @@ internal sealed class EntryBecomeMonarchPartition : TriggeredLinePartition
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.BecomeMonarch;
+    // A creature's own entry is this partition's; every other frame of the instruction is the product's row.
+    internal override bool Owns(TriggeredAbilityDef frame) => frame is
+        { When: TriggerDef.EntersSelf { PrintedReference: "this creature" }, Effect: EffectDef.BecomeMonarch };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
