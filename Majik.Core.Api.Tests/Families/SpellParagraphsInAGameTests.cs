@@ -288,10 +288,11 @@ public sealed class SpellParagraphsInAGameTests
         });
         await game.ResolveAsync();
 
+        // A return to the top supplies the draw even with a library that started empty.
         // Nothing more is played by a player with no card left: a shield is seen as it is.
         doneAsItResolved.Should().BeTrue($"{Lines(name)[0].Text} is done");
         game.CheckStateBasedActions();
-        you.HasLost.Should().BeTrue();
+        you.HasLost.Should().Be(!done.SuppliesDraw);
         game.Bob.HasLost.Should().BeFalse();
     }
 
@@ -304,6 +305,7 @@ public sealed class SpellParagraphsInAGameTests
 
         // A copy's draw comes before the original's instruction.
         public bool SeenOnlyAfterwards { get; init; }
+        public bool SuppliesDraw { get; init; }
     }
 
     private static async Task<Arranged> Arrange(
@@ -379,6 +381,16 @@ public sealed class SpellParagraphsInAGameTests
             var named = GraveyardReturnSpellGame.Named(you, words);
             var picked = GraveyardReturnSpellGame.Pick(named, words);
             var others = GraveyardReturnSpellGame.Others(game, picked);
+            if (GraveyardReturnSpellFamily.PartitionOf(returned) == GraveyardReturnSpellFamily.ToLibrary)
+            {
+                // CR 401.4, 608.2c: choose the last target as the next draw. The others stay on top in that order.
+                var ordered = picked.AsEnumerable().Reverse().ToList();
+                game.Script(you).QueueChoice(_ => [.. ordered]);
+                return new([.. picked], [.. named], () => ordered[0].Zone == ZoneType.Hand
+                    && you.Zones.Library.GetCards().Take(ordered.Count - 1).SequenceEqual(ordered.Skip(1)),
+                    _ => others.Should().OnlyContain(c => c.Zone == ZoneType.Graveyard), TargetsAreTheCasters: true)
+                    { SuppliesDraw = true };
+            }
             return new([.. picked], [.. named], () => picked.All(c => c.Zone == ZoneType.Hand),
                 _ => GraveyardReturnSpellGame.Returned(picked, others, you, returned), TargetsAreTheCasters: true);
         }

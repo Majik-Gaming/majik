@@ -1,0 +1,4 @@
+card	line	proved by	text
+False Mourning	hash	8c27f4e56e52e3fc	
+False Mourning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+False Mourning	1	family:graveyard-return-spell(library;target card)	Put target card from your graveyard on top of your library.

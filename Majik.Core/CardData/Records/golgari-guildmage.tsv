@@ -1,0 +1,5 @@
+card	line	proved by	text
+Golgari Guildmage	hash	971ac6d46e4f15cd	
+Golgari Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/G}{B/G} Creature — Elf Shaman 2/2
+Golgari Guildmage	1	family:simple-activation(graveyard-return;{4}{B}%2C Sacrifice a creature: Return target creature card from your graveyard to your hand.)	{4}{B}, Sacrifice a creature: Return target creature card from your graveyard to your hand.
+Golgari Guildmage	2	family:put-counters-activation({4}{G};1;target creature)	{4}{G}: Put a +1/+1 counter on target creature.

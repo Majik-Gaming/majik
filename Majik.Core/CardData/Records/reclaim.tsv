@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reclaim	hash	c9863b292b14eee4	
+Reclaim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Reclaim	1	family:graveyard-return-spell(library;target card)	Put target card from your graveyard on top of your library.

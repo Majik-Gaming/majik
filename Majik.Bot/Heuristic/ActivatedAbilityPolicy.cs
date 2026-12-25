@@ -118,6 +118,9 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        if (GraveyardReturnPolicy.Gain(ability, ctx) is { } gain)
+            return weights.HandSize * gain / CreatureSacrificeActivationPolicy.PointsPerCard;
+
         var costDelta = CostDelta(ability, self, weights);
         var effectDelta = EffectDelta(ability, ctx, self, weights);
         return costDelta + effectDelta;

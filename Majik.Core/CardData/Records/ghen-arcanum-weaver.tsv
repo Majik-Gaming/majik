@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghen, Arcanum Weaver	hash	96b29cced1af80cb	
+Ghen, Arcanum Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W}{B} Legendary Creature — Human Wizard 2/3
+Ghen, Arcanum Weaver	1	family:simple-activation(graveyard-return;{R}{W}{B}%2C {T}%2C Sacrifice an enchantment: Return target enchantment card from your graveyard to the battlefield.)	{R}{W}{B}, {T}, Sacrifice an enchantment: Return target enchantment card from your graveyard to the battlefield.

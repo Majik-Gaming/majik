@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bonecaller Cleric	hash	58c45897d2b09f0b	
+Bonecaller Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 2/1
+Bonecaller Cleric	1	family:simple-activation(graveyard-return;{3}{B}%2C Sacrifice this creature: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.)	{3}{B}, Sacrifice this creature: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravewaker	hash	b318140832089f1e	
+Gravewaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Bird Spirit 5/5
+Gravewaker	1	family:combat-keyword(flying)	Flying
+Gravewaker	2	family:simple-activation(graveyard-return;{5}{B}{B}: Return target creature card from your graveyard to the battlefield tapped.)	{5}{B}{B}: Return target creature card from your graveyard to the battlefield tapped.

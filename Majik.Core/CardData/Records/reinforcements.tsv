@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reinforcements	hash	6294695ca7b14671	
+Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Reinforcements	1	family:graveyard-return-spell(library;up to three target creature cards)	Put up to three target creature cards from your graveyard on top of your library.

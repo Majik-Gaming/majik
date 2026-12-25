@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spellkeeper Weird	hash	dec0c3a9a76258dc	
+Spellkeeper Weird	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Weird 1/4
+Spellkeeper Weird	1	family:simple-activation(graveyard-return;{2}%2C {T}%2C Sacrifice this creature: Return target instant or sorcery card from your graveyard to your hand.)	{2}, {T}, Sacrifice this creature: Return target instant or sorcery card from your graveyard to your hand.
