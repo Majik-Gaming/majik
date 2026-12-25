@@ -1,0 +1,4 @@
+# A copy of a spell keeps the face it was cast as (CR 707.10).
+Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	SpellCopyKeepsCastFaceInAGameTests	-	Copies of faced spells through real casts
+Majik.Core/Spells/SpellCopyValues.cs	Majik.Core.Api.Tests	class	SpellCopyKeepsCastFaceInAGameTests	-	Copies of faced spells through real casts
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	SpellCopyKeepsCastFaceInAGameTests	-	The cast keeps its faces

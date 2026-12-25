@@ -38,6 +38,8 @@ public static class AbilityCatalog
     public const string ProvedOwnTest = "proved (own test)";
 
     public const string CardsPlayable = "cards playable";
+    /// <summary>The cards still to do that hold a node reading no other card holds: the status page's estimate takes them as the slow part.</summary>
+    public const string OpenOneOffCards = "cards not yet playable with a reading of one card only";
     public const string FamiliesMetric = "families proved / cited (not progress)";
 
     public const string Unique = "unique";
@@ -217,6 +219,7 @@ public static class AbilityCatalog
         var rows = new Dictionary<string, Acc>(StringComparer.Ordinal);
         var cardsDone = 0;
         var cardsRead = 0;
+        var openCards = new List<string>(); // the names of the cards that are not playable
         var lineRows = new List<List<string>>(); // the row texts of each printed line
         var cardRows = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal); // row texts of each card with rules text
         var nodeSplits = new Dictionary<(string Text, string Kind), IReadOnlyList<(string Kind, string Reading)>>();
@@ -230,7 +233,11 @@ public static class AbilityCatalog
         {
             var record = records.GetValueOrDefault(card.Name);
             var valid = record is not null && string.Equals(record.TextHash, CardRecords.TextHash(card), StringComparison.Ordinal);
-            if (!card.IsAnotherPrinting && CardRecords.Judge(card, record) is null) cardsDone++;
+            if (!card.IsAnotherPrinting)
+            {
+                if (CardRecords.Judge(card, record) is null) cardsDone++;
+                else openCards.Add(card.Name);
+            }
             var names = new[] { card.Name }.Concat(card.Name.Split(" // ")).Concat(card.Faces.Select(f => f.Name)).ToList();
             var spell = IsSpell(card.TypeLine);
             var wholly = true;
@@ -396,6 +403,9 @@ public static class AbilityCatalog
         summary.Add(("rows on per-card games", built.Count(r => r.Status == PerCardGames), built.Count));
         var oneOff = nodeAcc.Values.Where(n => n.Cards.Count == 1 && n.ReadLines.Count == 0).ToList();
         summary.Add(("one-off nodes", oneOff.Count(n => n.OwnProvedLines.Count == n.Lines.Count), oneOff.Count));
+
+        summary.Add((OpenOneOffCards, openCards.Count(name => cardNodes.TryGetValue(name, out var held)
+            && held.Any(n => nodeAcc[n].Cards.Count == 1)), openCards.Count));
 
         var next = BuildNext(built, rows, cardRows, cardNodes, nodeAcc, owners, doneRows);
         var needs = Needs(refused, built, gate);
