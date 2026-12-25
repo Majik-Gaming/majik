@@ -1798,7 +1798,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             return Task.FromResult<ICard?>(pick);
         }
 
-        // A card cast free or put into play: the policy shared by both bots.
+        // The biggest creature or permanent: the policy shared by both bots.
+        if (HandEntryPolicy.Asks(intent)) return Task.FromResult(HandEntryPolicy.Best(candidates));
+        // A card cast free, a land or an Equipment: the policy shared by both bots.
         if (HandPickPolicy.Judges(intent))
             return Task.FromResult(HandPickPolicy.Pick(chooser, candidates, optional, intent, HandPickPolicy.WouldCast));
 

@@ -560,8 +560,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     //   card name           the most threatening suggested name
     //   yes or no, "may"    by the intent: yes to an upside, no to a cost
     //   card from hand, battlefield, pile or revealed cards
-    //                       the first, taken also where it is optional; a hand card to cast free
-    //                       or put into play, HandPickPolicy
+    //                       the first, taken also where it is optional; a hand card to put
+    //                       onto the battlefield, HandEntryPolicy; one to cast free, a land or
+    //                       an Equipment to put in, HandPickPolicy
     //   order from hand     as offered
     //   sacrifice subset    the fewest required, at least one
     //   split into piles    one card, then the rest
@@ -605,6 +606,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     public Task<ICard?> ChooseFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
         DiscardForDrawPolicy.Asks(optional, intent)
             ? Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates))
+            : HandEntryPolicy.Asks(intent) ? Task.FromResult(HandEntryPolicy.Best(candidates))
             : HandPickPolicy.Judges(intent)
                 ? WrapAsync(() => HandPickPolicy.Pick(chooser, candidates, optional, intent, WouldCastFree), ct)
                 : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);

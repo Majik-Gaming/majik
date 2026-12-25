@@ -1,0 +1,4 @@
+card	line	proved by	text
+Walking Atlas	hash	b2c52ecf58f1b876	
+Walking Atlas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 1/1
+Walking Atlas	1	family:simple-activation(hand-entry;{T}: You may put a land card from your hand onto the battlefield.)	{T}: You may put a land card from your hand onto the battlefield.

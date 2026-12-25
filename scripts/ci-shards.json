@@ -13,5 +13,15 @@
     "catalog": ["Catalog", "DoneRecords", "NodePilot", "Families.FamilyMutationLane3"],
     "families": ["Families"],
     "rest": []
+  },
+  "_guard_splits": {
+    "_comment": "Guards legs only: a shard above that takes several legs. Each part takes its prefixes among that shard's guard tests; the part with an empty list takes the rest, so a new class lands there. api-tests runs the shard whole. Balanced by test time (#6058).",
+    "Majik.Core.Api.Tests": {
+      "families": {
+        "families-audit": ["Families.FamilyMutationLane0", "Families.FamilyMutationLane1", "Families.FamilyMutationLane2", "Families.FamilyProofGuardTests", "Families.InstructionSpellInAGameTests", "Families.CombatKeywordCells", "Families.KickedSpellProofTests"],
+        "families-products": ["Families.TriggerProductInAGameTests", "Families.WatchedDeathInAGameTests", "Families.InstructionRowProofTests", "Families.TriggeredLineProofTests", "Families.TargetedDamageActivationProofTests"],
+        "families-other": []
+      }
+    }
   }
 }

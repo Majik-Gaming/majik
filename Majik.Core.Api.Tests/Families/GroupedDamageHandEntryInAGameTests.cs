@@ -32,7 +32,7 @@ public sealed class GroupedDamageHandEntryInAGameTests
 {
     internal const string Scourge = "Broodcaller Scourge";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = GroupedDamageHandEntryPartition.Name;
+    private const string Partition = GroupedDamageHandEntryRow.Name;
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 

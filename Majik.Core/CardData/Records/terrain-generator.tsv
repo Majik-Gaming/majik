@@ -1,0 +1,5 @@
+card	line	proved by	text
+Terrain Generator	hash	486b32baacfc5dd5	
+Terrain Generator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Terrain Generator	1	family:tap-for-mana(C)	{T}: Add {C}.
+Terrain Generator	2	family:simple-activation(hand-entry;{2}%2C {T}: You may put a basic land card from your hand onto the battlefield tapped.)	{2}, {T}: You may put a basic land card from your hand onto the battlefield tapped.

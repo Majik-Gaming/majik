@@ -209,6 +209,45 @@ public sealed class BotHandPickTests
             move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Battlefield);
     }
 
+    /// <summary>No rule prefers one land over another, so the first is put in.</summary>
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task GrowthSpiral_PutsInTheFirstLand(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var first = game.Place(game.Alice, "Island", ZoneType.Hand);
+        var second = game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        var spiral = game.Place(game.Alice, "Growth Spiral", ZoneType.Hand);
+        game.AddMana(game.Alice, "GU");
+        var moves = game.Record<CardMovedEvent>();
+
+        (await game.CastAsync(game.Alice, spiral)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        // The other may be played as the turn's land afterwards.
+        moves.First(move => (move.Card == first || move.Card == second) && move.ToZone == ZoneType.Battlefield)
+            .Card.Should().Be(first);
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task StoneforgeMystic_PutsInTheCostlierEquipment_NotTheFirst(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var cheap = game.Place(game.Alice, "Bonesplitter", ZoneType.Hand);
+        var strong = game.Place(game.Alice, "Sword of Fire and Ice", ZoneType.Hand);
+        var mystic = game.Place(game.Alice, "Stoneforge Mystic", ZoneType.Battlefield);
+        game.AddMana(game.Alice, "1W");
+        var moves = game.Record<CardMovedEvent>();
+
+        (await game.ActivateAsync(game.Alice, mystic.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        moves.Should().Contain(move => move.Card == strong && move.ToZone == ZoneType.Battlefield);
+        moves.Should().NotContain(move => move.Card == cheap && move.ToZone == ZoneType.Battlefield
+            && move.FromZone == ZoneType.Hand);
+    }
+
     /// <summary>Whole games at the start of which every deck holds the free cast, a removal and creatures.</summary>
     [Theory]
     [MemberData(nameof(Bots))]
