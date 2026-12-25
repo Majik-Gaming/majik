@@ -74,57 +74,46 @@ public static class ModeJudge
         if (mode.Effect.CardsTakenFromLibrary(probe, self) > self.Zones.Library.Count) return Fatal;
         var life = mode.Effect.TakesLife() ? mode.Effect.LifeChange(probe, self) : 0;
         if (life < 0 && self.LifeTotal + life <= 0) return Fatal;
-        return Of(ctx, self, mode.Effect, mode.Targets, pools) + life * 0.05;
+        return mode.Effect.ModeWorth(new View(ctx, self, mode.Targets, pools)) + life * 0.05;
     }
 
-    private static double Of(GameContext ctx, Player self, EffectDef effect, Seq<TargetSpec> specs,
-        List<IReadOnlyList<object>> pools)
+    /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
+    internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools)
     {
-        if (effect is EffectDef.Sequence sequence)
-            return sequence.Steps.Sum(step => Of(ctx, self, step, specs, pools));
-        if (effect is EffectDef.Instructions instructions)
-            return instructions.Steps.Sum(step => Of(ctx, self, step, specs, pools));
-        switch (effect)
-        {
-            case EffectDef.Draw draw:
-                return draw.Count is QuantityDef.Fixed cards ? cards.Value : 1;
-            case EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens:
-                return 1;
-            case EffectDef.GainLife:
-                return self.LifeTotal <= 8 ? 1 : 0.3;
-        }
+        /// <summary>The worth of an effect the judge does not read.</summary>
+        public double Unread => ModeJudge.Unread;
 
-        var change = effect.DescribeRecipientChange();
-        if (change is { Who: Affected.Each each, Helps: var helpsAll })
-        {
-            var total = 0.0;
-            foreach (var player in ctx.AllPlayers)
-                foreach (var held in player.Zones.Battlefield.CardsView)
-                    if (held is Permanent permanent && each.Includes(permanent, self))
-                        total += Signed(permanent, self, helpsAll);
-            return total + Players(ctx, self, effect);
-        }
+        /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
+        public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
 
-        if (change is { Who: Affected.Target target, Helps: var helps } && target.Slot < pools.Count)
+        /// <summary>The worth of what <paramref name="effect"/> does to the permanents it reaches; null when it names no
+        /// group and no target.</summary>
+        public double? Recipients(EffectDef effect)
         {
-            var best = pools[target.Slot].Count == 0 ? 0
-                : pools[target.Slot].Max(candidate => Signed(candidate, self, helps));
+            var change = effect.DescribeRecipientChange();
+            if (change is { Who: Affected.Each each, Helps: var helpsAll })
+            {
+                var total = 0.0;
+                foreach (var player in ctx.AllPlayers)
+                    foreach (var held in player.Zones.Battlefield.CardsView)
+                        if (held is Permanent permanent && each.Includes(permanent, self))
+                            total += Signed(permanent, self, helpsAll);
+                return total;
+            }
+
+            if (change is not { Who: Affected.Target target, Helps: var helps } || target.Slot >= pools.Count) return null;
+            var best = pools[target.Slot].Count == 0 ? 0 : pools[target.Slot].Max(candidate => Signed(candidate, self, helps));
             return specs[target.Slot].Min == 0 ? Math.Max(0, best) : best;
         }
 
-        if (effect is EffectDef.DealDamage) return Players(ctx, self, effect);
-        return Unread;
-    }
-
-    // Damage to players beside or instead of permanents (CR 120.1).
-    private static double Players(GameContext ctx, Player self, EffectDef effect) => effect is not EffectDef.DealDamage damage
-        ? 0
-        : damage.Players switch
+        /// <summary>Damage to players beside or instead of permanents (CR 120.1).</summary>
+        public double Players(DamagedPlayers players) => players switch
         {
             DamagedPlayers.Opponents => 0.5 * (ctx.AllPlayers.Count - 1),
             DamagedPlayers.Each => 0.5 * (ctx.AllPlayers.Count - 2),
             _ => 0,
         };
+    }
 
     // Good when an effect that helps reaches the bot's own, or one that harms reaches another's.
     private static double Signed(object candidate, Player self, bool helps)

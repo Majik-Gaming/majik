@@ -108,14 +108,13 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (spell is not { Targets.Count: 0, Effect: EffectDef.DealDamage { Recipient: Affected.Each group } damage }
             || GroupDamagePhrase.Print(group, damage.Players) is not { } to) return null;
-        string? parameters = damage.Amount switch
-        {
-            _ when damage.Amount == QuantityDef.AnnouncedX => $"{Announced};{to}",
-            QuantityDef.Fixed { Value: > 0 } number => $"{Fixed};{DefinitionLiterals.Number(number.Value)};{to}",
-            QuantityDef.CountOf { Group: var counted } when AffectedGroupFamily.PrintBattlefieldCount(counted) is { } words =>
-                $"{Counted};{to};{words}",
-            _ => null,
-        };
+        string? parameters = null;
+        if (damage.Amount == QuantityDef.AnnouncedX) parameters = $"{Announced};{to}";
+        else if (damage.Amount.Printed is > 0 and var number && damage.Amount == QuantityDef.Of(number))
+            parameters = $"{Fixed};{DefinitionLiterals.Number(number)};{to}";
+        else if (damage.Amount is QuantityDef.CountOf { Group: var counted }
+            && AffectedGroupFamily.PrintBattlefieldCount(counted) is { } words)
+            parameters = $"{Counted};{to};{words}";
         return parameters is null ? null : PrintLine(new LineReading(FamilyName, parameters, self)) is { } line
             && FrameOf(new LineReading(FamilyName, parameters, self)) == spell ? line : null;
     }
