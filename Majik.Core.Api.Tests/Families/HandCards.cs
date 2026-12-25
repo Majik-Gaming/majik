@@ -15,6 +15,7 @@ internal static class HandCards
         ["basic Forest"] = ("Forest", "Island"),
         ["basic land"] = ("Forest", "Lotus Field"),
         ["creature"] = ("Grizzly Bears", "Forest"),
+        ["cheap creature"] = ("Grizzly Bears", "Serra Angel"),
         ["green creature"] = ("Grizzly Bears", "Walking Corpse"),
         ["red creature"] = ("Raging Goblin", "Grizzly Bears"),
         ["blue or red creature"] = ("Raging Goblin", "Grizzly Bears"),

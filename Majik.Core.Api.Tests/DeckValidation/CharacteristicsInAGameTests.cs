@@ -551,7 +551,7 @@ public sealed partial class CharacteristicsInAGameTests
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
-        string[] counted = printed.Name is "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
+        string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         var t = LiveTable.Create(new Seat(Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
