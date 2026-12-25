@@ -141,16 +141,12 @@ public static class UntapStepRestrictions
     internal readonly record struct NextUntapSkip(
         long Seq, Permanent? Target, ObjectRef Object, Player? Of, ImmutableArray<CardType> Types)
     {
-        internal bool Holds(Permanent permanent, Player untappingPlayer)
+        internal bool Names(Player active) => ReferenceEquals(Of ?? Target!.Controller, active);
+
+        internal bool Covers(Permanent permanent, Player untappingPlayer)
         {
-            if (Target is not null)
-            {
-                return ReferenceEquals(Target, permanent)
-                    && Object == permanent.Ref
-                    && ReferenceEquals(Of ?? permanent.Controller, untappingPlayer);
-            }
-            if (!ReferenceEquals(Of, untappingPlayer) || !ReferenceEquals(permanent.Controller, untappingPlayer))
-                return false;
+            if (Target is not null) return ReferenceEquals(Target, permanent) && Object == permanent.Ref;
+            if (!ReferenceEquals(permanent.Controller, untappingPlayer)) return false;
             // The types it has now, in this step (CR 613.1d).
             foreach (var type in Types)
             {
@@ -159,11 +155,7 @@ public static class UntapStepRestrictions
             return false;
         }
 
-        /// <summary>Whether <paramref name="active"/>'s untap step ends it: the
-        /// step it names, or its object being gone (CR 400.7).</summary>
-        internal bool EndsWith(Player active) =>
-            (Target is not null && Object != Target.Ref)
-            || ReferenceEquals(Of ?? Target!.Controller, active);
+        internal bool Gone => Target is not null && Object != Target.Ref;
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();
@@ -315,7 +307,10 @@ public static class UntapStepRestrictions
     /// step is handled by the normal pass). Filtering by current tap state
     /// at call time keeps the extra pass idempotent.
     /// </summary>
-    public static IReadOnlyList<Permanent> ExtraUntapsDuring(Player untappingPlayer)
+    public static IReadOnlyList<Permanent> ExtraUntapsDuring(Player untappingPlayer) =>
+        ExtraUntapsDuring(untappingPlayer, null);
+
+    private static IReadOnlyList<Permanent> ExtraUntapsDuring(Player untappingPlayer, UntapStep? step)
     {
         ArgumentNullException.ThrowIfNull(untappingPlayer);
         var store = Current;
@@ -334,7 +329,7 @@ public static class UntapStepRestrictions
                 // only the "each OTHER player" steps add the extra untap.
                 if (ReferenceEquals(p.Controller, untappingPlayer)) continue;
                 // It does not untap in a step it was kept from by name.
-                if (HeldByNextUntap(store, p, untappingPlayer)) continue;
+                if (HeldByNextUntap(store, p, untappingPlayer, step)) continue;
                 if (!result.Contains(p)) result.Add(p);
             }
             return result;
@@ -366,7 +361,10 @@ public static class UntapStepRestrictions
     /// restriction holds only in the step it names; the others hold in every
     /// player's.
     /// </summary>
-    public static bool ShouldSkipUntap(Permanent permanent, Player untappingPlayer)
+    public static bool ShouldSkipUntap(Permanent permanent, Player untappingPlayer) =>
+        ShouldSkipUntap(permanent, untappingPlayer, null);
+
+    private static bool ShouldSkipUntap(Permanent permanent, Player untappingPlayer, UntapStep? step)
     {
         if (permanent == null) return false;
         var store = Current;
@@ -376,7 +374,7 @@ public static class UntapStepRestrictions
             {
                 if (ReferenceEquals(entry.Target, permanent) && !StandingSource.IsLost(entry.Source)) return true;
             }
-            if (HeldByNextUntap(store, permanent, untappingPlayer)) return true;
+            if (HeldByNextUntap(store, permanent, untappingPlayer, step)) return true;
             foreach (var entry in store.SubtypeSkips)
             {
                 if (!StandingSource.IsLost(entry.Source) && CurrentTypes.HasSubtype(permanent, entry.Subtype)) return true;
@@ -385,11 +383,13 @@ public static class UntapStepRestrictions
         }
     }
 
-    private static bool HeldByNextUntap(Store store, Permanent permanent, Player untappingPlayer)
+    private static bool HeldByNextUntap(Store store, Permanent permanent, Player untappingPlayer, UntapStep? step)
     {
+        if (step is { HasEndings: false }) return false;
         foreach (var skip in store.NextUntapSkips)
         {
-            if (skip.Holds(permanent, untappingPlayer)) return true;
+            if (skip.Covers(permanent, untappingPlayer) && (step?.Ends(skip) ?? skip.Names(untappingPlayer)))
+                return true;
         }
         return false;
     }
@@ -566,22 +566,43 @@ public static class UntapStepRestrictions
         }
     }
 
-    /// <summary>
-    /// <paramref name="active"/>'s untap step has untapped (CR 502.3): every
-    /// "next untap step" restriction made before <paramref name="mark"/> that
-    /// named this step ends, as does one whose object is gone (CR 400.7).
-    /// </summary>
-    internal static void UntapStepHappened(Player active, long mark)
+    // CR 502.3, 611.2a-b. Use the same selection to forbid the untap and to
+    // end its restriction. Untapping other permanents can change controllers.
+    // An entry names a step even when its target is already untapped.
+    internal readonly struct UntapStep(Player active, HashSet<long>? ending)
     {
-        ArgumentNullException.ThrowIfNull(active);
+        internal bool ShouldSkipUntap(Permanent permanent) =>
+            UntapStepRestrictions.ShouldSkipUntap(permanent, active, this);
+
+        internal IReadOnlyList<Permanent> ExtraUntaps() => ExtraUntapsDuring(active, this);
+
+        internal bool HasEndings => ending is not null;
+        internal bool Ends(NextUntapSkip skip) => ending?.Contains(skip.Seq) == true;
+    }
+
+    internal static UntapStep DetermineUntapStep(Player active, long mark)
+    {
+        var store = Current;
+        lock (store.Gate)
+        {
+            HashSet<long>? ending = null;
+            foreach (var skip in store.NextUntapSkips)
+            {
+                if (skip.Seq >= mark) break;
+                if (skip.Gone || skip.Names(active)) (ending ??= []).Add(skip.Seq);
+            }
+            return new(active, ending);
+        }
+    }
+
+    internal static void UntapStepHappened(UntapStep step)
+    {
+        if (!step.HasEndings) return;
         var store = Current;
         lock (store.Gate)
         {
             for (var i = store.NextUntapSkips.Count - 1; i >= 0; i--)
-            {
-                var skip = store.NextUntapSkips[i];
-                if (skip.Seq < mark && skip.EndsWith(active)) store.NextUntapSkips.RemoveAt(i);
-            }
+                if (step.Ends(store.NextUntapSkips[i])) store.NextUntapSkips.RemoveAt(i);
         }
     }
 

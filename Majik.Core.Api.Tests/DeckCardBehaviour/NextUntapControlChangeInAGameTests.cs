@@ -73,7 +73,19 @@ public sealed class NextUntapControlChangeInAGameTests
 
         Assert.True(source.IsTapped);
         Assert.Same(game.Alice, bears.Controller);
+        // The controller changes before the Ring's untap is announced. A
+        // separate restriction on Alice's own permanent must still be live.
+        var witness = (Permanent)game.Place(game.Alice, "Hill Giant");
+        UntapStepRestrictions.TapAndSkipNextUntapStep(witness);
+        bool? heldDuringAction = null;
+        game.Services.EventBus.Subscribe<PermanentUntappedEvent>(untap =>
+        {
+            if (untap.Permanent == source)
+                heldDuringAction = UntapStepRestrictions.ShouldSkipUntap(witness, game.Alice);
+        });
         await game.RunTurnAsync(game.Alice, 2);
+        Assert.True(heldDuringAction);
+        Assert.False(UntapStepRestrictions.ShouldSkipUntap(witness, game.Alice));
         Assert.False(source.IsTapped);
         Assert.True(bears.IsTapped);
         Assert.Same(game.Bob, bears.Controller);
@@ -240,6 +252,19 @@ public sealed class NextUntapControlChangeInAGameTests
             var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved[turn]))!;
             using var replay = await GameFacade.FromSnapshot(snapshot, () => Position(seats).Facade).WaitAsync(HangGuard.Bound);
             CheckStep(replay.Alice, replay.Bob, turn, seats);
+            if (turn != 1) continue;
+
+            // Resuming after the untap action runs no untap step of its own.
+            // The Giant came back during the action and is still owed a step.
+            var resumed = SandboxGame.From(replay.Seats, new GameRandom(502), _ => new ScriptedAgent { PlainAnswers = true },
+                replay.LiveStack, replay.Services.TurnState, replay.Services.Cards);
+            using var scope = resumed.Driver.Open();
+            var alice = resumed.State.PlayerFor(replay.Alice);
+            await resumed.ResumeAsync(PhaseStateType.PreCombatMain, alice, turnNumber: 1, maxTurns: 1);
+            await resumed.Driver.RunTurnAsync(alice, seats + 1);
+            Assert.True(On(alice, "Hill Giant").IsTapped);
+            await resumed.Driver.RunTurnAsync(alice, 2 * seats + 1);
+            Assert.False(On(alice, "Hill Giant").IsTapped);
         }
     }
 
