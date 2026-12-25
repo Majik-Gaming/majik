@@ -62,12 +62,7 @@ public static class GemstoneMineFactory
 
     private const int EntersWithMiningCounters = 3;
 
-    /// <summary>
-    /// Construct Gemstone Mine with no live trigger-manager wiring. The
-    /// ETB mining-counter trigger is attached for shape inspection; tests
-    /// fire it by invoking the effect directly. Suitable for dispatcher /
-    /// shape tests.
-    /// </summary>
+    /// <summary>Construct Gemstone Mine with no live trigger-manager wiring.</summary>
     public static Land Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>

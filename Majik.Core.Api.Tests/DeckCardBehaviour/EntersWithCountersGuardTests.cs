@@ -270,6 +270,50 @@ public sealed class EntersWithCountersGuardTests
     }
 
     /// <summary>
+    /// One implementation for each printed line: the replacement puts the
+    /// counters on (CR 614.1c), so once every entry trigger has resolved
+    /// (CR 603.6a) the permanent has no more of that kind than it entered
+    /// with. A trigger left beside the replacement — in card JSON, a factory
+    /// or a binder — would add them a second time.
+    /// </summary>
+    [Fact]
+    public async Task EveryCard_ThatEntersWithCounters_HasNoMoreOfThem_AfterItsEntryTriggersResolve()
+    {
+        var failures = new List<string>();
+        foreach (var (name, m) in Inventory())
+        {
+            if (OtherPermanents.ContainsKey(name) || StillATrigger.ContainsKey(name)) continue;
+            var e = ExpectedFor(name, m);
+            var (entry, after) = await CountersBeforeAndAfterEntryTriggers(e);
+            if (after > entry) failures.Add($"{name}: entered with {entry} {e.Kind.Name} counter(s), had {after} once its entry triggers resolved");
+        }
+        failures.Should().BeEmpty("a printed \"enters with\" line has one implementation, the replacement (CR 122.6, 614.1c)");
+    }
+
+    private async Task<(int Entry, int After)> CountersBeforeAndAfterEntryTriggers(Expected e)
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Game.CreateCard(game.Alice, e.Name);
+        card.SetWasCast(true);
+        card.SetWasCastFromHand(true);
+        card.SetPendingCastColors(SpentColors);
+        game.Place(game.Alice, card, ZoneType.Stack);
+        // What an "as it enters" choice asks (Unleash, Riot, read ahead).
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueMode(0);
+        using (game.Game.EnterScope()) game.Services.Zones.EnterFromSpell(card, game.Alice, CastX);
+        var permanent = (Permanent)card;
+        var entry = permanent.Counters.Count(e.Kind);
+        try { await game.ResolveAsync(); }
+        catch (InvalidOperationException ex)
+        {
+            // Another of its triggers asks what no answer is queued for.
+            _out.WriteLine($"{e.Name}: {ex.Message}");
+        }
+        return (entry, permanent.Counters.Count(e.Kind));
+    }
+
+    /// <summary>
     /// #4429 guard: entry counters are "put" on the permanent (CR 122.6), so
     /// each card in the inventory announces them with one
     /// <see cref="Majik.Core.Events.CounterAddedEvent"/> per kind, carrying the
