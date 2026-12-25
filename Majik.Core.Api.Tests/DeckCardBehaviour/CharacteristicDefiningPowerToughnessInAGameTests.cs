@@ -38,6 +38,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         {
             // The counted sizes of #6936, each worked from the board above.
             ["Battle Squadron"] = ((4, 4), (3, 3), (3, 3)),
+            ["Braulios of Pheres Band"] = ((5, 5), (5, 5), (5, 5)),
             ["Cantivore"] = ((0, 0), (0, 0), (0, 0)),
             ["Cephalopod Sentry"] = ((3, 5), (2, 5), (2, 5)),
             ["Cognivore"] = ((1, 1), (1, 1), (1, 1)),

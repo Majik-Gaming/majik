@@ -48,6 +48,7 @@ public sealed class CountedAmountsInAGameTests
     {
         ["Akiri, Line-Slinger"] = (2, 3),           // Alice's artifacts: Ornithopter, Sol Ring
         ["Battle Squadron"] = (8, 8),               // Alice's seven creatures and itself
+        ["Braulios of Pheres Band"] = (3, 3),       // Alice's three lands
         ["Cantivore"] = (2, 2),                     // a Pacifism in two graveyards
         ["Cognivore"] = (2, 2),                     // a Shock in two graveyards
         ["Coiling Woodworm"] = (3, 1),              // Alice's two Forests and Bob's one

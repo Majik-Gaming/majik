@@ -14,8 +14,9 @@ internal sealed class HandEntrySpellGame : BoardSpellGame
 
     internal override IEnumerable<string> OtherWords =>
     [
-        "you may put a land card from your hand onto the battlefield",
-        "you may put a green creature card from your hand onto the battlefield tapped",
+        "you may put a green creature card from your graveyard onto the battlefield",
+        "you may put a green creature card from your hand onto the battlefield attacking",
+        "put a green creature card from your hand onto the battlefield",
     ];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
