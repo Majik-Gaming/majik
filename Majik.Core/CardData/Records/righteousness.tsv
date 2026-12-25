@@ -1,0 +1,4 @@
+card	line	proved by	text
+Righteousness	hash	272a2dd52549f146	
+Righteousness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Righteousness	1	family:spell-instruction(turn-change;target blocking creature gets +7/+7 until end of turn)	Target blocking creature gets +7/+7 until end of turn.

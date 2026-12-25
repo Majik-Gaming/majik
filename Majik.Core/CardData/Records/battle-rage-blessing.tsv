@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battle-Rage Blessing	hash	afc2db7642483efb	
+Battle-Rage Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Battle-Rage Blessing	1	family:spell-instruction(turn-change;target creature gains deathtouch and indestructible until end of turn)	Target creature gains deathtouch and indestructible until end of turn.

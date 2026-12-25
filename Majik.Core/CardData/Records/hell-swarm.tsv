@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hell Swarm	hash	0cd3d9fc1385923d	
+Hell Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Hell Swarm	1	family:spell-instruction(turn-change;all creatures get -1/-0 until end of turn)	All creatures get -1/-0 until end of turn.

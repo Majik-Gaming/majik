@@ -1,0 +1,5 @@
+card	line	proved by	text
+Predictive Preparations	hash	90b8a9bbf9eb6ed1	
+Predictive Preparations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Predictive Preparations	1	family:put-counters-spell(1;each of one or two target creatures)	Put a +1/+1 counter on each of one or two target creatures.
+Predictive Preparations	2	family:flashback-keyword({3}{W})	Flashback {3}{W}

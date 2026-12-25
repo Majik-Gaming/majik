@@ -1,0 +1,4 @@
+card	line	proved by	text
+Professor's Warning	hash	ccdedfb48c22efe0	
+Professor's Warning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Professor's Warning	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;put-counters-spell~Put a +1/+1 counter on target creature|spell-instruction~Target creature gains indestructible until end of turn)	Choose one — • Put a +1/+1 counter on target creature. • Target creature gains indestructible until end of turn.

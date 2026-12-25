@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   player's exile zone. Empty graveyard is a clean no-op (CR 608.2b).
 ///   Mirrors <see cref="TormodsCryptFactory"/> graveyard-exile model.
 ///
-/// Pattern mirrors <see cref="BorosCharmFactory"/> / <see cref="IzzetCharmFactory"/>
+/// Pattern mirrors the BorosCharm spell / <see cref="IzzetCharmFactory"/>
 /// for the choose-one modal shape.
 /// </summary>
 [CardName("Thraben Charm")]
@@ -101,7 +101,7 @@ public static class ThrabenCharmFactory
 
         // CR 601.2c — target requests per mode. MinTargets=0 so unchosen
         // modes don't gate the cast (mirrors IzzetCharmFactory /
-        // BorosCharmFactory / ArchmagesCharmFactory).
+        // BorosCharm / ArchmagesCharmFactory).
         var targetRequests = new[]
         {
             // Mode 0 — target creature for dynamic damage.

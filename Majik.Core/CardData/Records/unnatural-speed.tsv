@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unnatural Speed	hash	be1714e840575428	
+Unnatural Speed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant — Arcane
+Unnatural Speed	1	family:spell-instruction(turn-change;target creature gains haste until end of turn)	Target creature gains haste until end of turn.

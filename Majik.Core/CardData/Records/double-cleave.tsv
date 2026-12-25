@@ -1,0 +1,4 @@
+card	line	proved by	text
+Double Cleave	hash	57eca77472cc4f16	
+Double Cleave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W} Instant
+Double Cleave	1	family:spell-instruction(turn-change;target creature gains double strike until end of turn)	Target creature gains double strike until end of turn.

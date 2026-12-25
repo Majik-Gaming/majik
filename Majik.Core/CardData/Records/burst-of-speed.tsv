@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burst of Speed	hash	01b9c95e59be75ca	
+Burst of Speed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Burst of Speed	1	family:spell-instruction(turn-change;creatures you control gain haste until end of turn)	Creatures you control gain haste until end of turn.

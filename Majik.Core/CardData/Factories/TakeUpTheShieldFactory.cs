@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///      "Indestructible" (CR 702.12) until end of turn, each registered as a
 ///      <see cref="AbilityEffects.GrantUntilEndOfTurn"/> on the target's
 ///      <see cref="Creature.ActiveEffects"/>, expiring at cleanup (CR 514.2).
-///      Same grant path as <see cref="BorosCharmFactory"/> (indestructible)
+///      Same grant path as the BorosCharm spell (indestructible)
 ///      and <see cref="JeskaiCharmFactory"/> (lifelink).
 ///
 /// CR 608.2b — at resolution the target must still be a creature on the

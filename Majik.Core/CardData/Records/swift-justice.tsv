@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swift Justice	hash	9d2d824cb65d9ff8	
+Swift Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Swift Justice	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +1/+0 and gains first strike and lifelink)	Until end of turn, target creature gets +1/+0 and gains first strike and lifelink.

@@ -42,7 +42,7 @@ public sealed class ModalSpellInAGameTests
     private static readonly string[] Battlefield =
         ["Grizzly Bears", "Wind Drake", "Craw Wurm", "Shivan Dragon", "Walking Corpse", "Ornithopter",
          "Glorious Anthem", "Jace Beleren",
-         "Child of Night", "Sky Skiff"];
+         "Child of Night", "Sky Skiff", "Wall of Wood", "Swab Goblin"];
     private static readonly string[] Graveyard = ["Hill Giant", "Walking Corpse", "Lightning Bolt", "Forest"];
     private static readonly string[] Hand = ["Forest", "Lightning Bolt", "Grizzly Bears"];
 
@@ -119,6 +119,10 @@ public sealed class ModalSpellInAGameTests
                             + $" damage={(permanent is Creature creature ? creature.Damage : 0)} loyalty={permanent.Counters.Count(CounterType.Loyalty)}"
                             + $" trample={permanent.HasEffectiveKeyword("Trample")} flying={permanent.HasEffectiveKeyword("Flying")}"
                             + $" indestructible={permanent.HasEffectiveKeyword("Indestructible")} hexproof={permanent.HasEffectiveKeyword("Hexproof")}"
+                            + $" haste={permanent.HasEffectiveKeyword("Haste")} first={permanent.HasEffectiveKeyword("First strike")}"
+                            + $" double={permanent.HasEffectiveKeyword("Double strike")} death={permanent.HasEffectiveKeyword("Deathtouch")}"
+                            + $" link={permanent.HasEffectiveKeyword("Lifelink")} vigil={permanent.HasEffectiveKeyword("Vigilance")}"
+                            + $" unblockable={CurrentTypes.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
                         : card.Name)
                     .Order(StringComparer.Ordinal)));
         }
@@ -132,7 +136,7 @@ public sealed class ModalSpellInAGameTests
         var spell = game.Place(game.Alice, card, ZoneType.Hand);
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
         // "target attacking creature" needs an attack on.
-        if (chosen.Text.Contains("attacking", StringComparison.Ordinal))
+        if (chosen.Text.Contains("attacking", StringComparison.OrdinalIgnoreCase))
         {
             using var scope = game.Game.EnterScope();
             LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice,

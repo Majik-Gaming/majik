@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hideous Visage	hash	dec6ed3dc3f715b3	
+Hideous Visage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Hideous Visage	1	family:spell-instruction(turn-change;creatures you control gain intimidate until end of turn)	Creatures you control gain intimidate until end of turn.

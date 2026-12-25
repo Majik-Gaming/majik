@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   filtered at resolution. Uses <see cref="ZoneService"/> when supplied
 ///   for replacement-bus-aware moves, otherwise raw zone manipulation.
 ///
-/// Pattern mirrors <see cref="IzzetCharmFactory"/> / <see cref="BorosCharmFactory"/>
+/// Pattern mirrors <see cref="IzzetCharmFactory"/> / the BorosCharm spell
 /// / <see cref="ThrabenCharmFactory"/> for the choose-one modal shape.
 /// </summary>
 [CardName("Prismari Charm")]
@@ -123,7 +123,7 @@ public static class PrismariCharmFactory
 
         // CR 601.2c — target requests per mode. MinTargets=0 so unchosen
         // modes don't gate the cast (mirrors IzzetCharmFactory /
-        // BorosCharmFactory / ThrabenCharmFactory).
+        // BorosCharm / ThrabenCharmFactory).
         var targetRequests = new[]
         {
             // Mode 0 — no target (self-only surveil + draw).

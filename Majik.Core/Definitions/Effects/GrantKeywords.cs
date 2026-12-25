@@ -29,10 +29,13 @@ public abstract partial record EffectDef
 
         public DurationDef Duration { get; }
 
+        /// <inheritdoc cref="ModifyPt.DurationFirst"/>
+        public bool DurationFirst { get; init; }
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 
-        internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration);
+        internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration) { DurationFirst = DurationFirst };
 
         internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
 
@@ -40,7 +43,7 @@ public abstract partial record EffectDef
             writer.Duration(Duration) is { } lasts && Who.SourceIn(writer) is { } who
                 ? writer.Using("Majik.Core.Layers", $"new EffectDef.GrantKeywords({who}, Seq.Of("
                     + string.Join(", ", Keywords.Select(k => $"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})"))
-                    + $"), {lasts})")
+                    + $"), {lasts})" + (DurationFirst ? " { DurationFirst = true }" : ""))
                 : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

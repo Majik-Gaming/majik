@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Tests exercise the EffectFactory directly with crafted
 /// <see cref="ChosenSpellParams"/>, mirroring BantCharmTests /
-/// BorosCharmFactoryTests.
+/// BorosCharm.
 /// </summary>
 [Trait("Color", "M")]
 public class JeskaiCharmFactoryTests

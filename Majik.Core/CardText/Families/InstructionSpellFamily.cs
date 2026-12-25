@@ -23,9 +23,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     };
 
     // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record. The
-    // other's cast line, with the draw paragraph before it, is its own (CR 608.2c).
+    // other's cast line, with the draw paragraph before it, is its own (CR 608.2c). The last two print the older
+    // until-end-of-turn spells, which the turn-change row leaves to them.
     private static readonly IReadOnlyList<WholeLineFamily> Narrower =
-        [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily()];
+        [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily(), new TargetCreatureGetsFamily(),
+            new PumpUntilEndOfTurnFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
 

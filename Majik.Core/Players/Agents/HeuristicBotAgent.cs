@@ -1021,7 +1021,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
-            && (CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition))
+            && (CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition)
+                || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
         || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
         || DiesAtZero(ctx, card, alternative);

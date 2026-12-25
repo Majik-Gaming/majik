@@ -1,5 +1,5 @@
 card	line	proved by	text
 Warlord's Fury	hash	3726b1b61684175e	
-Warlord's Fury	0	-	{R} Sorcery
-Warlord's Fury	1	-	Creatures you control gain first strike until end of turn.
-Warlord's Fury	2	-	Draw a card.
+Warlord's Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Warlord's Fury	1	family:spell-instruction(turn-change;creatures you control gain first strike until end of turn)	Creatures you control gain first strike until end of turn.
+Warlord's Fury	2	family:draw-cards(1)	Draw a card.

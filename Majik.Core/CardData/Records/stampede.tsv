@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stampede	hash	80b2beab4b863a7d	
+Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Instant
+Stampede	1	family:spell-instruction(turn-change;attacking creatures get +1/+0 and gain trample until end of turn)	Attacking creatures get +1/+0 and gain trample until end of turn.

@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// not express an untargeted all-creatures sweep, so the resolve behaviour is
 /// layered on here via <see cref="BuildResolveEffect"/>).
 ///
-/// The sweep is the fixed-magnitude sibling of <see cref="LanguishFactory"/>
+/// The sweep is the fixed-magnitude sibling of the Languish spell
 /// (-4/-4) and <see cref="ToxicDelugeFactory"/> (-X/-X): on resolve, register a
 /// <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(c, -2, -2) per <see cref="Creature"/>
 /// on every supplied player's battlefield (CR 109.5 — symmetric sweep) against
@@ -83,7 +83,7 @@ public static class BitingRainFactory
     /// <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(c, -2, -2) per creature on every
     /// supplied player's battlefield (CR 109.5 — symmetric sweep). EOT cleanup
     /// is handled by the shared layer-system expiry (CR 514.2). Same shape every
-    /// -N/-N sweep uses (mirrors <see cref="LanguishFactory.BuildResolveEffect"/>
+    /// -N/-N sweep uses (mirrors the Languish spell
     /// and <see cref="ToxicDelugeFactory.Definition"/>).
     /// </summary>
     /// <param name="allPlayers">All players whose battlefields should be swept.

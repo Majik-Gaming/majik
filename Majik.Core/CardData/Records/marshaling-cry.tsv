@@ -1,6 +1,6 @@
 card	line	proved by	text
 Marshaling Cry	hash	669c6f1f6be3ceb8	
-Marshaling Cry	0	-	{1}{W}{W} Sorcery
-Marshaling Cry	1	-	Creatures you control get +1/+1 and gain vigilance until end of turn.
+Marshaling Cry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+Marshaling Cry	1	family:spell-instruction(turn-change;creatures you control get +1/+1 and gain vigilance until end of turn)	Creatures you control get +1/+1 and gain vigilance until end of turn.
 Marshaling Cry	2	family:cycling({2})	Cycling {2}
-Marshaling Cry	3	-	Flashback {3}{W}
+Marshaling Cry	3	family:flashback-keyword({3}{W})	Flashback {3}{W}

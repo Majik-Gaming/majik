@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marsh Gas	hash	24c80e0341d34fb0	
+Marsh Gas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Marsh Gas	1	family:spell-instruction(turn-change;all creatures get -2/-0 until end of turn)	All creatures get -2/-0 until end of turn.

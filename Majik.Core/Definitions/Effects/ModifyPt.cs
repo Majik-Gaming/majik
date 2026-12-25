@@ -41,17 +41,21 @@ public abstract partial record EffectDef
 
         public DurationDef Duration { get; }
 
+        /// <summary>A printed fact: "Until end of turn, ..." stands before the instruction. Nothing that resolves reads it.</summary>
+        public bool DurationFirst { get; init; }
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 
-        internal override EffectDef ChangeAbout(Affected who) => new ModifyPt(who, Power, Toughness, Duration);
+        internal override EffectDef ChangeAbout(Affected who) =>
+            new ModifyPt(who, Power, Toughness, Duration) { DurationFirst = DurationFirst };
 
         internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             writer.Duration(Duration) is { } lasts && Who.SourceIn(writer) is { } who
             && Power.SourceIn(writer) is { } power && Toughness.SourceIn(writer) is { } toughness
-                ? $"new EffectDef.ModifyPt({who}, {power}, {toughness}, {lasts})" : null;
+                ? $"new EffectDef.ModifyPt({who}, {power}, {toughness}, {lasts})" + (DurationFirst ? " { DurationFirst = true }" : "") : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

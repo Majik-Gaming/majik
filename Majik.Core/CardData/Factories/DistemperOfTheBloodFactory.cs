@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///   embedded JSON (<c>distemper-of-the-blood.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/> (same load path as
-///   <see cref="BlossomingDefenseFactory"/>). The resolve-time body lives in
+///   the BlossomingDefense spell). The resolve-time body lives in
 ///   <see cref="BuildDefinition"/> because a <see cref="SpellDefinition"/>
 ///   carries a target request not expressible in the data-only JSON schema.
 /// - <see cref="BuildDefinition"/> wires the resolve effect: a 1..1
@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///      "Trample" (CR 702.19). Layer-6 keyword grant with EOT expiry
 ///      (CR 514.2).
 ///
-/// Mirrors <see cref="BlossomingDefenseFactory"/>'s +2/+2 + keyword-grant
+/// Mirrors the BlossomingDefense spell's +2/+2 + keyword-grant
 /// resolve shape; the only differences are the spell type (Sorcery), the
 /// granted keyword (Trample rather than Hexproof), and that the target is
 /// any creature (not "you control").

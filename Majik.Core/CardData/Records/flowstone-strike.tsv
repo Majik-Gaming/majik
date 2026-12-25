@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Strike	hash	1d9a79b65deb5bcc	
+Flowstone Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Flowstone Strike	1	family:spell-instruction(turn-change;target creature gets +1/-1 and gains haste until end of turn)	Target creature gets +1/-1 and gains haste until end of turn.
