@@ -25,6 +25,10 @@ public abstract partial record CostDef
 
         internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.CreatureSacrificeActivationPolicy.PointsPerCard * Count;
 
+        // A card for a life is a bad trade until the life matters.
+        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.Effect is EffectDef.GainLife
+            && question.Self.LifeTotal > Players.Agents.CreatureSacrificeActivationPolicy.LifeFloor;
+
         internal override ICost Bind(CostContext context) =>
             Filter is null && Group is null
                 ? Count == 1 ? new DiscardACardCost() : new DiscardCardsCost(Count)

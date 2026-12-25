@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rummaging Goblin	hash	5be4b8246fe5b131	
+Rummaging Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Rogue 1/1
+Rummaging Goblin	1	family:simple-activation(draw;{T}%2C Discard a card: Draw a card.)	{T}, Discard a card: Draw a card.

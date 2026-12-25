@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opposition	hash	86543b247ded82d1	
+Opposition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment
+Opposition	1	family:simple-activation(tap-target;Tap an untapped creature you control: Tap target artifact%2C creature%2C or land.)	Tap an untapped creature you control: Tap target artifact, creature, or land.

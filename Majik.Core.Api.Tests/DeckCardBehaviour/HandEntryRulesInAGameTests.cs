@@ -169,6 +169,35 @@ public sealed class HandEntryRulesInAGameTests
         return (asked, events, others);
     }
 
+    // Akul: three other creatures pay for one card (CR 118.3), at sorcery speed and once each turn (CR 602.5b, 602.5d).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Akul_SacrificesThreeOthers_AndPutsACreature_OnceATurnAsASorcery(int seats)
+    {
+        using var game = NewGame(seats);
+        var akul = (Permanent)game.Place(game.Alice, "Akul the Unrepentant");
+        var ability = akul.Abilities.OfType<ActivatedAbility>().Single();
+        var put = game.Place(game.Alice, "Craw Wurm", ZoneType.Hand);
+        var fodder = Enumerable.Range(0, 2).Select(_ => game.Place(game.Alice, "Grizzly Bears")).ToList();
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse("two other creatures and Akul are not three others");
+        fodder.Add(game.Place(game.Alice, "Grizzly Bears"));
+
+        game.SetTurn(game.Bob);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse("it is not Alice's turn");
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueChoice(_ => [.. fodder.Cast<object>()]);
+        game.Script(game.Alice).QueueFromHand(put);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        fodder.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
+        akul.Zone.Should().Be(ZoneType.Battlefield);
+        await game.ResolveAsync();
+
+        put.Zone.Should().Be(ZoneType.Battlefield);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Grizzly Bears");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse("once each turn");
+    }
+
     // 4. CR 608.2d: a decline puts nothing in, and a card that is not of the kind is not offered.
     [Theory]
     [InlineData(2)]

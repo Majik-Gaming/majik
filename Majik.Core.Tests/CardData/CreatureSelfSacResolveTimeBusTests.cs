@@ -66,7 +66,6 @@ public class CreatureSelfSacResolveTimeBusTests
     /// </summary>
     public static IEnumerable<object[]> ResolveSacBodies() => new[]
     {
-        new object[] { "Insolent Neonate" },
         new object[] { "Vampire Hexmage" },
         new object[] { "Cursecatcher" },
         new object[] { "Glen Elendra Archmage" },

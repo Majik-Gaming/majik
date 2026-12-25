@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Picker	hash	71aa6b042b41f579	
+Goblin Picker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/2
+Goblin Picker	1	family:simple-activation(draw;{R}%2C {T}%2C Discard a card: Draw a card.)	{R}, {T}, Discard a card: Draw a card.

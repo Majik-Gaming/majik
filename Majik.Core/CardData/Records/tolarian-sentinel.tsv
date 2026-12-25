@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tolarian Sentinel	hash	33834560b4455aa9	
+Tolarian Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Spellshaper 1/3
+Tolarian Sentinel	1	family:combat-keyword(flying)	Flying
+Tolarian Sentinel	2	family:simple-activation(return-target;{U}%2C {T}%2C Discard a card: Return target permanent you control to its owner's hand.)	{U}, {T}, Discard a card: Return target permanent you control to its owner's hand.

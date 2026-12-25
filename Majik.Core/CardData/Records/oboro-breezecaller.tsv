@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oboro Breezecaller	hash	938d792fa0924ea0	
+Oboro Breezecaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Moonfolk Wizard 1/1
+Oboro Breezecaller	1	family:combat-keyword(flying)	Flying
+Oboro Breezecaller	2	family:simple-activation(untap-target;{2}%2C Return a land you control to its owner's hand: Untap target land.)	{2}, Return a land you control to its owner's hand: Untap target land.

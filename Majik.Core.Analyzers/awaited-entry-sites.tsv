@@ -234,7 +234,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 7E2D3A55A53914FB3829FB41F8CE06E01982303C42E403D4C884BF8D67BDF051.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Game/OpeningHandLeylineAlternativeCost.cs)
 7E96E9F33CBF7F8C16EA3379A88847C23761A1619086DBBB31AC85CB14805254.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/LandActivatedAbilityBinder.cs)
 80305B4147BC1F3911FB17D6E6E9B820B53F7B5AB708DDDD8D80E8B4C48CE022.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/SpiderFoodFactory.cs)
-803727E92FA5D9E17ECC7492D5FAE9588F8CE973C5B22D923AC9BF85F99EFA5D.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/SaiMasterThopteristFactory.cs)
 804FC688D9B3A1B789E7C1761E358D919A5228F1A661882736828812FD8B321D.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/DigThroughTimeFactory.cs)
 81173D3864CD483926BE5AE2CB1D81B60D931C2104303A6C140E912B8FAD2E8E.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/OcelotPrideFactory.cs)
 824410A5261E22E0703B3B89F1451534505AE42BEECA720432C22C19FE37C47E.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/SpellTemplates/Templates/Tokens/TokensSpellFactory.cs)

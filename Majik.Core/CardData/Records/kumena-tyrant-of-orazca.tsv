@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kumena, Tyrant of Orazca	hash	c05d0c46c05268cc	
+Kumena, Tyrant of Orazca	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Legendary Creature — Merfolk Shaman 2/4
+Kumena, Tyrant of Orazca	1	family:combat-restriction-this-turn(activated;Tap another untapped Merfolk you control;this;can't be blocked)	Tap another untapped Merfolk you control: Kumena can't be blocked this turn.
+Kumena, Tyrant of Orazca	2	family:simple-activation(draw;Tap three untapped Merfolk you control: Draw a card.)	Tap three untapped Merfolk you control: Draw a card.
+Kumena, Tyrant of Orazca	3	family:put-counters-activation(Tap five untapped Merfolk you control;1;each Merfolk you control)	Tap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control.

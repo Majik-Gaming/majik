@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mental Discipline	hash	9cd15a5eb853194f	
+Mental Discipline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment
+Mental Discipline	1	family:simple-activation(draw;{1}{U}%2C Discard a card: Draw a card.)	{1}{U}, Discard a card: Draw a card.

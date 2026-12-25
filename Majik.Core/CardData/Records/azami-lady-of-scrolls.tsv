@@ -1,0 +1,4 @@
+card	line	proved by	text
+Azami, Lady of Scrolls	hash	814fe2ce4b512ecd	
+Azami, Lady of Scrolls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{U} Legendary Creature — Human Wizard 0/2
+Azami, Lady of Scrolls	1	family:simple-activation(draw;Tap an untapped Wizard you control: Draw a card.)	Tap an untapped Wizard you control: Draw a card.

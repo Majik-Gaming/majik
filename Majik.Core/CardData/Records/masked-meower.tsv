@@ -1,0 +1,5 @@
+card	line	proved by	text
+Masked Meower	hash	16f891aa4a00472d	
+Masked Meower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Spider Cat Hero 1/1
+Masked Meower	1	family:combat-keyword(haste)	Haste
+Masked Meower	2	family:simple-activation(draw;Discard a card%2C Sacrifice this creature: Draw a card.)	Discard a card, Sacrifice this creature: Draw a card.

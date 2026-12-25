@@ -1,0 +1,5 @@
+card	line	proved by	text
+Balshan Griffin	hash	ae4254fca3a9587b	
+Balshan Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Griffin 3/2
+Balshan Griffin	1	family:combat-keyword(flying)	Flying
+Balshan Griffin	2	family:simple-activation(return-self;{1}{U}%2C Discard a card: Return this creature to its owner's hand.)	{1}{U}, Discard a card: Return this creature to its owner's hand.

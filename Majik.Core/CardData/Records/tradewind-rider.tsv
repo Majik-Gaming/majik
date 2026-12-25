@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tradewind Rider	hash	0efdf4e329250008	
+Tradewind Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Spirit 1/4
+Tradewind Rider	1	family:combat-keyword(flying)	Flying
+Tradewind Rider	2	family:simple-activation(return-target;{T}%2C Tap two untapped creatures you control: Return target permanent to its owner's hand.)	{T}, Tap two untapped creatures you control: Return target permanent to its owner's hand.

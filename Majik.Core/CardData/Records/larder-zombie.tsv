@@ -1,0 +1,5 @@
+card	line	proved by	text
+Larder Zombie	hash	0a8659c63ce0d255	
+Larder Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Zombie 1/3
+Larder Zombie	1	family:combat-keyword(defender)	Defender
+Larder Zombie	2	family:simple-activation(surveil;Tap three untapped creatures you control: Surveil 1.)	Tap three untapped creatures you control: Surveil 1.

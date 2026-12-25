@@ -616,8 +616,6 @@ Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ZoneService	Factory:owner/name/args	-	-
 Sai of the Shinobi	TriggerManager	Factory:owner/name/args	-	-
-Sai, Master Thopterist	TriggerManager	Factory:owner/name/args	-	-
-Sai, Master Thopterist	ZoneService	Factory:owner/name/args	-	-
 Samwise Gamgee	TriggerManager	Factory:owner/name/args	-	-
 Samwise Gamgee	ZoneService	Factory:owner/name/args	-	-
 Sanctifier en-Vec	ReplacementBus	Factory:owner/name/args	BorosEnergy	-

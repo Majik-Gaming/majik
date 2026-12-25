@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shimmer Dragon	hash	d6e302ab78a73e04	
+Shimmer Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Dragon 5/6
+Shimmer Dragon	1	family:combat-keyword(flying)	Flying
+Shimmer Dragon	2	family:conditional-self-static(first;;hexproof;you control four or more artifacts;)	As long as you control four or more artifacts, this creature has hexproof.
+Shimmer Dragon	3	family:simple-activation(draw;Tap two untapped artifacts you control: Draw a card.)	Tap two untapped artifacts you control: Draw a card.
