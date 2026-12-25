@@ -1652,11 +1652,11 @@ background() {
     trap 'exit 130' INT TERM
     ((interrupted == 0)) || exit 130
 }
-# A loop in the background with a real 90 s wait, which a signal ends.
+# A loop in the background with the real 90 s wait, which a signal ends.
 start_loop() { # start_loop <log> <args>
     local log=$1
     shift
-    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP=sleep background bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1
+    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP='' background bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1
 }
 # A missing prerequisite ends the test here. In particular, never send
 # --stop until the new loop has actually taken over the directory.
@@ -1703,36 +1703,15 @@ check "and removes its pid file" test ! -e "$T/dir/pid"
 shep --stop
 check "--stop with no loop says so" grep -q "no loop is running" "$T/stderr"
 
-# Force the old loop to handle TERM after starting its 90 s timer but
-# before entering the wait builtin. A trap cannot interrupt a future wait.
-cat >"$T/before-wait" <<'EOF'
-unset BASH_ENV
-wait() {
-    if [[ " ${FUNCNAME[*]} " == *" nap "* ]]; then
-        : >"$SHEPHERD_DIR/before-wait"
-        local deadline=$((SECONDS + 15))
-        while ((STOP == 0 && SECONDS < deadline)); do sleep 0.05; done
-        ((STOP)) || exit 1
-        : >"$SHEPHERD_DIR/stop-seen"
-    fi
-    builtin wait "$@"
-}
-EOF
 restart() {
     local first second
     fresh
     world '[]'
-    BASH_ENV=$1 start_loop "$T/loop1" --loop
+    start_loop "$T/loop1" --loop
     first=$LOOP_PID
     until_ok "the original loop owns the directory" pid_is "$first"
-    if [[ -n $1 ]]; then
-        until_ok "the poll timer has started before --restart" test -f "$T/dir/before-wait"
-    fi
     start_loop "$T/loop2" --restart
     second=$LOOP_PID
-    if [[ -n $1 ]]; then
-        until_ok "the old loop handles TERM before wait" test -f "$T/dir/stop-seen"
-    fi
     until_ok "--restart takes over" pid_is "$second"
     reap "$first"
     check "the old loop has ended" test "$CODE" == 130
@@ -1740,22 +1719,78 @@ restart() {
     reap "$second"
     check "the replacement loop has ended" test "$CODE" == 130
 }
-restart ''
-restart "$T/before-wait"
+restart
 
-# On Git Bash a kill during the switch from bash to sleep can report
-# success and leave sleep running. Lose just the first timer signal.
-cat >>"$T/before-wait" <<'EOF'
-kill() {
-    if [[ ${!#} == "${NAP_PID-}" && ! -e $SHEPHERD_DIR/missed ]]; then
-        : >"$SHEPHERD_DIR/missed"
+# TERM at each point where it could be lost. A function put in through BASH_ENV sends it
+# from inside the loop, so that the order does not depend on the machine's speed.
+term_at() { # term_at <when> <functions for the loop>
+    local began=$SECONDS
+    fresh
+    world '[]'
+    printf 'unset BASH_ENV\n%s\n' "$2" >"$T/term-at"
+    BASH_ENV=$T/term-at start_loop "$T/loop1" --loop
+    reap "$LOOP_PID"
+    check "TERM $1 is sent" test -e "$T/dir/sent"
+    check "TERM $1 ends the loop" test "$CODE" == 130
+    check "TERM $1 does not wait out the poll" test $((SECONDS - began)) -lt 25
+    check "TERM $1 leaves no pid file" test ! -e "$T/dir/pid"
+}
+# shellcheck disable=SC2016  # the loop under test expands it
+term_at "before the lock is confirmed" 'read() {
+    if [[ ${FUNCNAME[1]} == take_dir && ! -e $DIR/sent ]]; then : >"$DIR/sent"; kill -TERM "$$"; fi
+    builtin read "$@"
+}'
+check "and no pass starts" test ! -e "$FAKE_GH/graphql-count"
+# shellcheck disable=SC2016
+term_at "between the look at the flag and the wait" 'sleep() {
+    if [[ ${FUNCNAME[1]} == nap && ! -e $DIR/sent ]]; then : >"$DIR/sent"; kill -TERM "$$"; fi
+    command sleep "$@"
+}'
+# shellcheck disable=SC2016
+term_at "during the wait" 'sleep() {
+    if [[ ${FUNCNAME[1]} == nap && ! -e $DIR/sent ]]; then
+        : >"$DIR/sent"
+        { command sleep 0.5; kill -TERM "$$"; } &
+    fi
+    command sleep "$@"
+}'
+# The guard answers late here, and the second TERM arrives while the loop waits for it.
+# shellcheck disable=SC2016
+term_at "twice, the second while the lock is given back," 'sleep() {
+    if [[ ${FUNCNAME[1]} == nap && ! -e $DIR/sent ]]; then : >"$DIR/sent"; kill -TERM "$$"; fi
+    command sleep "$@"
+}
+printf() {
+    if [[ ${FUNCNAME[1]} == cleanup ]]; then
+        { command sleep 3; builtin printf "$@"; } &
+        { command sleep 0.5; kill -TERM "$$"; } >/dev/null &
         return 0
     fi
-    builtin kill "$@"
-}
+    builtin printf "$@"
+}'
+shep --once
+check "a loop that has ended has given its lock back" test "$CODE" == 0
+
+# The wait ends in the same instant as the TERM arrives: the loop is held (STOP) until
+# the wait is over and then sees both at once. Bash loses the end of a background child
+# this way, and a loop that asked whether its timer still ran never ended.
+fresh
+world '[]'
+cat >"$FAKE_GH/on-sleep/1" <<'EOF'
+kill -STOP "$PPID"
+kill -TERM "$PPID"
+(
+    exec >/dev/null 2>&1
+    for _ in {1..100}; do
+        [[ $(sed 's/.*) //' "/proc/$$/stat") == [RSD]* ]] || break
+        sleep 0.1
+    done
+    kill -CONT "$PPID"
+) &
 EOF
-restart "$T/before-wait"
-check "the timer missed its first cancellation" test -f "$T/dir/missed"
+loop 99
+check "a TERM in the instant the wait ends is not lost" test "$CODE" == 130
+check "and no second pass runs" test "$(cat "$FAKE_GH/graphql-count")" == 1
 
 fresh
 world '[]'
