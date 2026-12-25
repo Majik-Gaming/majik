@@ -122,6 +122,8 @@ internal static class PartnerGame
         (await game.CastAsync(owner, card)).Should().BeTrue($"{card.Name} is cast from the command zone for {mana}");
         owner.ManaPool.IsEmpty.Should().BeTrue($"{mana} is paid");
         TargetItself(game, owner, card);
+        // Alharu's entry targets "up to two other" creatures: none is chosen, as that line has its own proof (CR 601.2c).
+        if (card.Name == "Alharu, Solemn Ritualist") game.Script(owner).QueueTargets([]);
         await game.ResolveAsync();
         card.Zone.Should().Be(ZoneType.Battlefield);
     }

@@ -414,7 +414,7 @@ public sealed partial class TendershootDryadInAGameTests
         .Where(card => card.IsToken && card.GetEffectiveSubtypes().Contains(CardSubtype.Saproling));
 
     private static void CheckTokens(Player seat, int count, bool blessed = false) =>
-        (blessed ? Saproling with { Power = 3, Toughness = 3 } : Saproling).Compare(seat, Saprolings(seat), count);
+        Saproling.Compare(seat, Saprolings(seat), count, blessed ? (3, 3) : (1, 1));
 
     private static (int Power, int Toughness) Stats(Permanent card) =>
         (card.GetEffectivePower(), card.GetEffectiveToughness());

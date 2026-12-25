@@ -34,8 +34,9 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
-    // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7), and
-    // "that player" and "defending player" need an event that names one (CR 603.2, 508.5).
+    // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7),
+    // "that player" and "defending player" need an event that names one (CR 603.2, 508.5), and a token that could be the
+    // next entry the head watches would trigger it again without end (CR 104.4b).
     [Fact]
     public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {
@@ -53,7 +54,8 @@ public sealed class TriggerProductInAGameTests
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
-            || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack",
+            || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
+            || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal),
             $"{pair.On}: {pair.Words}"));
         Assert.Equal(
             TriggerEventGame.All.Where(on => noPermanent.Contains(on.Id)).Sum(on => on.Heads.Count)
@@ -71,6 +73,23 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever this creature attacks", "create a token that's a copy of that creature", false)]
     public void ACopyNeedsAnEventItsTokenCannotMakeAgain(string head, string words, bool allowed) =>
         Assert.Equal(allowed, TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words)));
+
+    // CR 104.4b, 603.2: a creature token would be a new entry of the head. "Nontoken" sees none.
+    [Theory]
+    [InlineData("Whenever another creature you control enters", "create a 1/1 red Elemental creature token", false)]
+    [InlineData("Whenever a creature an opponent controls enters", "create a 1/1 red Elemental creature token", false)]
+    [InlineData("Whenever an artifact you control enters", "create a 1/1 colorless Soldier artifact creature token", false)]
+    [InlineData("Whenever one or more creatures you control enter", "create a 1/1 red Elemental creature token", false)]
+    [InlineData("Whenever another creature you control enters", "you gain 1 life and create a 1/1 red Elemental creature token", false)]
+    [InlineData("Whenever another nontoken creature you control enters", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever you cast a noncreature spell", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever you cast or copy an instant or sorcery spell", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("When this creature enters", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever you attack", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever this creature enters or attacks", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("When this creature enters or dies", "create a 1/1 red Elemental creature token", true)]
+    public void ATokenNeedsAnEventItCannotMakeAgain(string head, string words, bool allowed) =>
+        Assert.Equal(allowed, TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame));
 
     [Fact]
     public void EveryRowHasAGameOfItsSide()

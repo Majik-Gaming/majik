@@ -1,0 +1,5 @@
+card	line	proved by	text
+Allied Teamwork	hash	33c809ef3143d826	
+Allied Teamwork	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Allied Teamwork	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Ally creature token.)	When this enchantment enters, create a 1/1 white Ally creature token.
+Allied Teamwork	2	family:static-bonus(of Allies_you_control +1/+1)	Allies you control get +1/+1.

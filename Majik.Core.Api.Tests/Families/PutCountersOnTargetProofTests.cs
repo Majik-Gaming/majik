@@ -92,6 +92,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
 
     private static readonly string[] ExpectedFiltered =
     [
+        "Alharu, Solemn Ritualist",
         "Aeronaut Cavalry", "Angelic Quartermaster", "Baleful Ammit", "Basri's Acolyte",
         "Crocodile of the Crossing", "Cultbrand Cinder", "Earth Kingdom Soldier", "Felidar Savior",
         "Gavony Silversmith", "Jade Bearer", "Jade Guardian", "Keen-Eyed Raven", "Kujar Seedsculptor",
@@ -104,7 +105,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
     private static readonly string[] RefusedFiltered =
     [
-        "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
+        "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental",

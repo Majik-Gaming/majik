@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rotlung Reanimator	hash	7bffe7a76cdd67ef	
+Rotlung Reanimator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Cleric 2/2
+Rotlung Reanimator	1	family:triggered(watched-event;Whenever ~ or another Cleric dies^ create a 2/2 black Zombie creature token.)	Whenever this creature or another Cleric dies, create a 2/2 black Zombie creature token.

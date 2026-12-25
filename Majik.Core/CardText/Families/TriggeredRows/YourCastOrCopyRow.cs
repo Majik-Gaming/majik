@@ -9,7 +9,7 @@ internal sealed class YourCastOrCopyRow : TriggerEventRow
 {
     internal override string Id => "your-cast-or-copy";
 
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.SpellCastOrCopied;
 }

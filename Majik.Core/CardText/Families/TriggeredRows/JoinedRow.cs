@@ -21,9 +21,9 @@ internal sealed class JoinedRow : TriggerInstructionRow
     private static bool MayJoin(EffectDef step) => step is not EffectDef.Instructions
         && (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step));
 
-    // Discard, mill, scry, surveil and creature tokens have no row of one instruction: a lone line of one is another reader's.
+    // Discard, mill, scry and surveil have no row of one instruction: a lone line of one is another reader's.
     private static bool JoinsWithoutARow(EffectDef step) => step is EffectDef.Discard or EffectDef.Mill
-        or EffectDef.LibraryLook or EffectDef.CreateCreatureTokens && OrderedSteps.Independent(step);
+        or EffectDef.LibraryLook && OrderedSteps.Independent(step);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {

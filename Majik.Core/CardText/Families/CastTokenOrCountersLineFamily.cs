@@ -37,6 +37,8 @@ public sealed class CastTokenOrCountersLineFamily : WholeLineFamily, IAbilitySou
 
     internal static bool IsNoncreatureCounters(TriggeredAbilityDef frame) => frame == PutCounters;
 
+    internal static bool IsCreatureBeast(TriggeredAbilityDef frame) => frame == CreateBeast;
+
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (!MayRead(text) || printed.Face is not null || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;

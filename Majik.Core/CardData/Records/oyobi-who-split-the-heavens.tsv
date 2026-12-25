@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oyobi, Who Split the Heavens	hash	4a46294f48c3d00f	
+Oyobi, Who Split the Heavens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Legendary Creature — Spirit 3/6
+Oyobi, Who Split the Heavens	1	family:combat-keyword(flying)	Flying
+Oyobi, Who Split the Heavens	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ create a 3/3 white Spirit creature token with flying.)	Whenever you cast a Spirit or Arcane spell, create a 3/3 white Spirit creature token with flying.

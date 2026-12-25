@@ -7,7 +7,11 @@ internal sealed class WatchedDeathDepartureCases : DepartureCase.Named
     internal override IEnumerable<NamedDeparture> Faces() =>
     [
         new("Gristle Grinner", DepartureFirings.Dies),
+        new("Headless Rider", DepartureFirings.Dies),
+        // "Rat King or another nontoken creature you control leaves the battlefield": exile too.
+        new("Rat King, Pale Piper", new DepartureFirings(1, 1, 1)),
         new("Lumberknot", DepartureFirings.Dies),
+        new("Rotlung Reanimator", DepartureFirings.Dies),
         new("Sultai Flayer", DepartureFirings.Dies),
         new("Ulvenwald Observer", DepartureFirings.Dies),
         // "Vela or another creature you control leaves the battlefield": exile is a leaving too.
