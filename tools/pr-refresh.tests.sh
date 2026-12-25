@@ -367,6 +367,11 @@ printf 'Wording\tCard\t1\t5\n' >Majik.Core.Tests/Multiplayer/unproved-three-seat
 printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >tools/test-slot.sh
 chmod +x tools/*.sh
 printf 'line\t1\tbase\n' >Majik.Core/CardData/Records/a-card.tsv
+# A card main already plays, and one whose record there proves nothing.
+for card in 'Known Card:known-card:family:a' 'Unproved Card:unproved-card:-'; do
+    IFS=: read -r title slug proof <<<"$card"
+    printf 'card\tline\tproved by\ttext\n%s\thash\t00\t\n%s\t0\t%s\tText\n' "$title" "$title" "$proof" >"Majik.Core/CardData/Records/$slug.tsv"
+done
 printf '# ratchet\tkey\tfrom\tto\twhy\n' >Majik.TestSupport/ratchet-growth.tsv
 echo 'class Source { int a = 1; }' >Majik.Core/Source.cs
 mkdir -p Majik.Server.Tests/Snapshots && echo base >Majik.Server.Tests/Snapshots/openapi.v1.json
@@ -420,7 +425,7 @@ branch pr-auto 'echo y >auto.txt'
 branch pr-broken 'echo z >broken.txt'
 branch pr-docs 'mkdir docs && echo notes >docs/notes.md'
 for name in partial partial-worse; do branch "pr-$name" 'sed -i "/Accumulate/d" $PARTIAL'; done
-for name in enters-new enters-worse covers-new proof judge-old; do branch "pr-$name" "echo $name >$name.txt"; done
+for name in enters-new enters-worse enters-known covers-new proof judge-old; do branch "pr-$name" "echo $name >$name.txt"; done
 branch pr-judge-crash 'sed -i "/^coverage\t.*deck-coverage/s/\t3\t5!works/\tthree\t5!works/" scripts/generated-tables.tsv'
 # Each branch drops (or lowers) its own entry; main drops the neighbours below.
 branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $NOCHANGE Bravo'
@@ -571,7 +576,7 @@ check "the branch is untouched" untouched pr-partial-worse
 
 # #7033, #7034 — cards the branch made playable get their first row.
 no_drift
-drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nAnarchist\tunmeasured\nApe Card\tduration\nBear Card\tunmeasured\nCloud of Faeries\tno-effect\n'
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nAnarchist\tunmeasured\nApe Card\tduration\nBear Card\tunmeasured\nCloud of Faeries\tno-effect\nUnproved Card\tno-effect\n'
 run --branch pr-enters-new
 check "a new row of an inventory of exceptions is no regression" line "REGENERATED pr-enters-new*"
 check "and is pushed" grep -q 'Cloud of Faeries' <<<"$(file pr-enters-new $ENTERS)"
@@ -581,6 +586,13 @@ drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is n
 run --branch pr-enters-worse
 check "a listed card that turns worse still needs an agent" line "NEEDS-AGENT pr-enters-worse *regression*Ape Card no-effect*"
 check "the branch is untouched" untouched pr-enters-worse
+
+# A card main already plays had the usual verdict: a row now is a turn for the worse.
+no_drift
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nApe Card\tduration\nBear Card\tunmeasured\nKnown Card\tno-effect\n'
+run --branch pr-enters-known
+check "a card that was already playable and gains a row needs an agent" line "NEEDS-AGENT pr-enters-known *regression*Known Card no-effect*"
+check "the branch is untouched" untouched pr-enters-known
 
 no_drift
 drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\nBurn\tmain\tSpike\t4\tcannot be cast\t\n'

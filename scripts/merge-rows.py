@@ -49,6 +49,8 @@ def list_rows():
 # The judges of what is no row table: a folder of one file per record, a file gone. ("manual" is
 # never run by pr-refresh, but its rows merge like any other.)
 NOT_ROWS = ("files", "old")
+# The done records (#4884): one file a card, "card, line, proved by, text"; "-" proves nothing.
+RECORDS = "Majik.Core/CardData/Records"
 
 # (path pattern, key columns, True when the last column is a count that only falls).
 # Key columns 0: the whole line is the key (a list of names).
@@ -195,7 +197,25 @@ def merge(base, ours, theirs, columns, counted, in_order=False):
     return lines
 
 
-def worse(base, ours, theirs, new, columns, judge):
+def proved_at(revision, card):
+    """Whether the card's record at that commit proves every line, which is what
+    made it playable there. A failed git raises: it is no answer."""
+    def output(*args, none=()):
+        run = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True)
+        if run.returncode != 0 and run.returncode not in none:
+            raise RuntimeError(f"git {args[0]}: {run.stderr.decode('utf-8', 'replace').strip()}")
+        return split(run.stdout.decode("utf-8"))
+
+    # git grep: exit 1 is "no record of that card".
+    for found in output("grep", "-l", "-F", "-e", f"{card}\thash\t", revision, "--", RECORDS, none=(1,)):
+        rows = [line.split("\t") for line in output("cat-file", "blob", found)]
+        proofs = [row[2] for row in rows if len(row) > 2 and row[0] == card and row[1] != "hash"]
+        if proofs and all(proof not in ("", "-") for proof in proofs):
+            return True
+    return False
+
+
+def worse(base, ours, theirs, new, columns, judge, playable=lambda card: False):
     """The rows of new that are worse than what merging ours and theirs gives.
     For "total": each name (the first column) whose sum is above both sides'."""
     if judge == "total":
@@ -213,8 +233,8 @@ def worse(base, ours, theirs, new, columns, judge):
         def bad(line, expected):
             allowed = min(int(e.split("\t")[-1]) if e else 0 for e in expected)
             return int(line.split("\t")[-1]) > allowed
-    elif "=" in judge or "!" in judge:
-        sign = "=" if "=" in judge else "!"
+    elif any(sign in judge for sign in "=!~"):
+        sign = next(sign for sign in "=!~" if sign in judge)
         column, values = judge.split(sign, 1)
         column, values = int(column) - 1, values.split(",")
 
@@ -224,11 +244,15 @@ def worse(base, ours, theirs, new, columns, judge):
 
         def bad(line, expected):
             value = field(line)
-            if (value in values) != (sign == "="):
+            if (value in values) != (sign != "!"):
                 return False
             had = [field(e) for e in expected if e is not None]
             # "N=v" is a row turning into v; a new row has nothing to turn from.
-            return value not in had and (sign == "!" or bool(had))
+            # "N~v" is an inventory of the unusual cards: no row means the usual
+            # verdict, if the card was playable and so had one.
+            if value in had:
+                return False
+            return sign == "!" or bool(had) or (sign == "~" and playable(line.split("\t")[0]))
     else:
         return []
 
@@ -250,6 +274,10 @@ def report_worse(base, ours, theirs):
         run = subprocess.run(["git", "show", f"{revision}:{path}"], capture_output=True)
         return split(run.stdout.decode("utf-8")) if run.returncode == 0 else []
 
+    def playable(card):
+        # On main or at the merge base: a card only the branch plays is new.
+        return proved_at(theirs, card) or proved_at(base, card)
+
     status = 0
     for path in sys.stdin.read().splitlines():
         # A table with no row columns (a list in a source file) has nothing to judge.
@@ -258,7 +286,8 @@ def report_worse(base, ours, theirs):
         if row is None or not os.path.exists(path):
             continue
         try:
-            found = worse(at(base, path), at(ours, path), at(theirs, path), split(read(path)), int(row[2]), row[3])
+            found = worse(at(base, path), at(ours, path), at(theirs, path), split(read(path)), int(row[2]), row[3],
+                          playable)
         except Exception as error:
             # Not a regression: the caller says which of the two it was (exit 3).
             traceback.print_exc()
@@ -436,7 +465,8 @@ def self_test():
                   ["# card\tverdict", "A\tunmeasured", "B\tduration", "C\tdiffers"], columns=1) == ["A\tunmeasured"]
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     # 356284192 — an inventory that lists only the unusual cards (#6988): a new row
-    # is a card measured for the first time, a listed row may still turn worse.
+    # of a card that was not playable is measured for the first time; a card that
+    # was playable had the usual verdict, and a listed row may still turn worse.
     def listed_judge(path):
         row = next(r for r in list_rows() if r[1].endswith("/" + path))
         return int(row[2]), row[3]
@@ -451,8 +481,12 @@ def self_test():
         for verdict in bad_verdicts:
             added = judged(judge, had, had + [f"B\t{verdict}"], columns)
             assert added == [], f"{name}: a new row is not worse: {added}"
+            known = worse(had, had, had, had + [f"B\t{verdict}"], columns, judge, lambda card: card == "B")
+            assert known == [f"B\t{verdict}"], f"{name}: a playable card gaining {verdict} is worse: {known}"
             turned = judged(judge, had, ["# card\tverdict", f"A\t{verdict}"], columns)
             assert turned == [f"A\t{verdict}"], f"{name}: a row turning into {verdict} is worse: {turned}"
+        usual = worse(had, had, had, had + [f"B\t{good}"], columns, judge, lambda card: True)
+        assert usual == [], f"{name}: a new row with a good verdict is not worse: {usual}"
     columns, judge = listed_judge("deck-coverage.tsv")
     deck = ["deck\tlist\tcard\tcopies\tstatus", "Burn\tmain\tBolt\t4\tworks"]
     new_card = "Burn\tmain\tSpike\t4\tcannot be cast"
@@ -467,7 +501,8 @@ def self_test():
     assert any(table_of(path) is None for path in files)
     coverage = "Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv"
     files.remove(coverage)
-    none = "0" * 40
+    # The empty tree: a revision that holds no table and no record.
+    none = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
     run = subprocess.run([sys.executable, os.path.abspath(__file__), "--worse", none, none, none],
                          input="\n".join(files + [coverage]), capture_output=True, text=True, encoding="utf-8", cwd=root)
     assert run.returncode == 1 and coverage + ": " in run.stdout and "Traceback" not in run.stderr, \
