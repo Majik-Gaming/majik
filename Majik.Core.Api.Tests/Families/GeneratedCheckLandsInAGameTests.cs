@@ -161,22 +161,29 @@ public sealed class GeneratedCheckLandsInAGameTests
         ((Permanent)game.Enter(game.Alice, Retreat)).IsTapped.Should().BeFalse();
     }
 
-    /// <summary>CR 614.12 — a land of the named type entering at the same time is not there yet, in either order.</summary>
+    /// <summary>CR 614.12 — a land of a named type entering at the same time is not there yet, in either order; two
+    /// check lands entering together do not count each other.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ALandEnteringAtTheSameTime_IsNotCounted(bool landFirst)
+    [MemberData(nameof(Names))]
+    public void LandsEnteringAtTheSameTime_AreNotCounted(string name)
     {
-        using var game = new TestGame();
-        var card = (Permanent)game.Place(game.Alice, Retreat, ZoneType.Hand);
-        var mountain = game.Place(game.Alice, "Mountain", ZoneType.Hand);
-        List<ZoneMove> moving = [new(mountain, ZoneType.Battlefield)];
-        moving.Insert(landFirst ? 0 : 1, new ZoneMove(card, ZoneType.Battlefield));
+        var (_, first, _, _, _) = Lands.Single(l => l.Name == name);
+        foreach (var landFirst in new[] { false, true })
+        {
+            using var game = new TestGame();
+            var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            var twin = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            var named = game.Place(game.Alice, first.ToString(), ZoneType.Hand);
+            List<ZoneMove> moving = [new(named, ZoneType.Battlefield)];
+            moving.Insert(landFirst ? 0 : 1, new ZoneMove(card, ZoneType.Battlefield));
+            moving.Add(new(twin, ZoneType.Battlefield));
 
-        using (game.Game.EnterScope()) game.Services.Zones.MoveCardsTo(moving);
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCardsTo(moving);
 
-        card.IsTapped.Should().BeTrue();
-        mountain.Zone.Should().Be(ZoneType.Battlefield);
+            card.IsTapped.Should().BeTrue();
+            twin.IsTapped.Should().BeTrue();
+            named.Zone.Should().Be(ZoneType.Battlefield);
+        }
     }
 
     [Fact]
@@ -214,19 +221,22 @@ public sealed class GeneratedCheckLandsInAGameTests
 
     /// <summary>CR 707.2, 707.5, 614.12 — a token copy has the line and is judged by its own controller's lands.</summary>
     [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void ATokenCopy_IsJudgedByItsOwnController(bool hasPlains, bool tapped)
+    [MemberData(nameof(Names))]
+    public void ATokenCopy_IsJudgedByItsOwnController(string name)
     {
-        using var game = new TestGame();
-        game.Place(game.Bob, "Mountain");
-        var original = (Permanent)game.Place(game.Bob, Retreat);
-        if (hasPlains) game.Place(game.Alice, "Plains");
+        var (_, first, second, _, _) = Lands.Single(l => l.Name == name);
+        foreach (var has in new[] { false, true })
+        {
+            using var game = new TestGame();
+            game.Place(game.Bob, first.ToString());
+            var original = (Permanent)game.Place(game.Bob, name);
+            if (has) game.Place(game.Alice, second.ToString());
 
-        using var scope = game.Game.EnterScope();
-        var tokens = TokenFactory.CreateCopies(original, game.Alice, zones: game.Services.Zones);
+            using var scope = game.Game.EnterScope();
+            var tokens = TokenFactory.CreateCopies(original, game.Alice, zones: game.Services.Zones);
 
-        tokens.Should().ContainSingle().Which.IsTapped.Should().Be(tapped);
+            tokens.Should().ContainSingle().Which.IsTapped.Should().Be(!has);
+        }
     }
 
     /// <summary>CR 109.5, 614.12 — under a player who does not own it, that player's lands are counted.</summary>
@@ -334,17 +344,23 @@ public sealed class GeneratedCheckLandsInAGameTests
 
     /// <summary>A game saved with the land in hand, and a replay of it, play it to the same position.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PlayingIt_SurvivesSaveAndReplay(bool withMountain)
+    [MemberData(nameof(Names))]
+    public async Task PlayingIt_SurvivesSaveAndReplay(string name)
+    {
+        var (_, first, _, _, _) = Lands.Single(l => l.Name == name);
+        foreach (var with in new[] { false, true }) await PlaySaveAndReplay(name, with ? [first.ToString()] : []);
+    }
+
+    private static async Task PlaySaveAndReplay(string name, string[] battlefield)
     {
         const int seed = 6614;
+        var withNamed = battlefield.Length > 0;
         GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [Retreat], Battlefield: withMountain ? ["Mountain"] : []), new Seat()).Facade;
+            new Seat(Hand: [name], Battlefield: battlefield), new Seat()).Facade;
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
-        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == Retreat);
+        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == name);
         using var stop = new CancellationTokenSource();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
@@ -363,15 +379,15 @@ public sealed class GeneratedCheckLandsInAGameTests
                 prompt = await Read(prompts.Reader);
             }
 
-            ((Permanent)card).IsTapped.Should().Be(!withMountain);
+            ((Permanent)card).IsTapped.Should().Be(!withNamed);
             var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
             using var replay = await GameFacade.FromSnapshot(saved, Position,
                 f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(HangGuard.Bound);
 
-            replay.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == Retreat)
-                .IsTapped.Should().Be(!withMountain);
+            replay.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == name)
+                .IsTapped.Should().Be(!withNamed);
             StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount)
                 .Should().Be(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount));
         }
