@@ -38,7 +38,7 @@ public static class OptionalTriggerBinder
     /// resolving context's agent; the guard keeps this list honest.</summary>
     public static readonly IReadOnlySet<string> AsksInItsBody = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Arboreal Grazer", "Basking Broodscale", "Bristlebud Farmer", "Conspiracy Theorist", "Containment Construct",
+        "Basking Broodscale", "Bristlebud Farmer", "Conspiracy Theorist", "Containment Construct",
         "Cultivator Colossus", "Cynical Loner", "Deathcap Marionette", "Disturbing Mirth",
         "Glint-Sleeve Siphoner", "Isochron Scepter", "Kona, Rescue Beastie", "Kozilek's Return",
         "Sanctum of Ugin", "Scrapwork Mutt", "Springbloom Druid", "The Goose Mother", "Ugin's Labyrinth",

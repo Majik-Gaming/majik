@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gruul War Chant	hash	e7a648e663be6a94	
+Gruul War Chant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Enchantment
+Gruul War Chant	1	family:static-bonus(of attacking_creatures_you_control +1/+0 menace)	Attacking creatures you control get +1/+0 and have menace.

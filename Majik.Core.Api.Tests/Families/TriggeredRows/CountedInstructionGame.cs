@@ -1,0 +1,62 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The games of the counted row, on every event of the product. Each seat has its own number of Gates and of
+/// Shrines, which no event makes or destroys, so the number is the same at each resolution, and a count of every player's,
+/// or of another player's, shows (CR 109.5). Creatures, and a source that is left out of them, are the whole-card games'
+/// (<see cref="CountedAmountEffectGame"/>).</summary>
+internal sealed class CountedInstructionGame : TriggerInstructionGame
+{
+    internal override string Id => "counted";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "draw a card for each Gate you control",
+        "you gain 2 life for each Shrine you control",
+        "each opponent loses life equal to the number of Gates you control",
+        "you lose 1 life for each Shrine you control",
+    ];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var seats = game.Players.ToList();
+        foreach (var seat in seats)
+        {
+            for (var i = 0; i <= seats.IndexOf(seat); i++)
+            {
+                Put(game, seat, CardDefinition.Land("Fixture Gate").WithSubtype(CardSubtype.Gate).Build());
+                Put(game, seat, CardDefinition.Enchantment("Fixture Shrine", "").WithSubtype(CardSubtype.Shrine).Build());
+            }
+
+            for (var i = 0; i < 24; i++) game.Place(seat, "Island", ZoneType.Library);
+        }
+    }
+
+    private static void Put(TestGame game, Player seat, CardDefinition definition) =>
+        game.Place(seat, (Card)DefinitionBuild.Build(definition, seat));
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var mine = game.Players.ToList().IndexOf(you) + 1;
+        var before = game.Players.Select(seat => (seat, Hand: seat.Zones.Hand.GetCards().Count(), seat.LifeTotal)).ToArray();
+        return times =>
+        {
+            foreach (var (seat, hand, life) in before)
+            {
+                var yours = seat == you;
+                var drawn = yours && words.StartsWith("draw ", StringComparison.Ordinal) ? mine : 0;
+                var gained = words.StartsWith("you gain ", StringComparison.Ordinal) ? yours ? 2 * mine : 0
+                    : words.StartsWith("you lose ", StringComparison.Ordinal) ? yours ? -mine : 0
+                    : words.StartsWith("each opponent loses ", StringComparison.Ordinal) && !yours ? -mine : 0;
+                Assert.Equal((hand + times * drawn, life + times * gained), (seat.Zones.Hand.GetCards().Count(), seat.LifeTotal));
+            }
+        };
+    }
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Airborne Aid	hash	39893e9e26877efd	
+Airborne Aid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Airborne Aid	1	family:spell-instruction(counted;draw a card for each Bird on the battlefield)	Draw a card for each Bird on the battlefield.

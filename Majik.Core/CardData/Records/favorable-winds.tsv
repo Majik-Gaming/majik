@@ -1,0 +1,4 @@
+card	line	proved by	text
+Favorable Winds	hash	48122a0099097672	
+Favorable Winds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Favorable Winds	1	family:static-bonus(of creatures_you_control_with_flying +1/+1)	Creatures you control with flying get +1/+1.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earthshaker Dreadmaw	hash	537b140d6de84a4f	
+Earthshaker Dreadmaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Dinosaur 6/6
+Earthshaker Dreadmaw	1	family:combat-keyword(trample)	Trample
+Earthshaker Dreadmaw	2	family:triggered(enters;When ~ enters^ draw a card for each other Dinosaur you control.)	When this creature enters, draw a card for each other Dinosaur you control.

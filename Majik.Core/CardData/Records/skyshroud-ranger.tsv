@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyshroud Ranger	hash	dcc55d7248b219d4	
+Skyshroud Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Ranger 1/1
+Skyshroud Ranger	1	family:simple-activation(hand-entry;{T}: You may put a land card from your hand onto the battlefield. Activate only as a sorcery.)	{T}: You may put a land card from your hand onto the battlefield. Activate only as a sorcery.

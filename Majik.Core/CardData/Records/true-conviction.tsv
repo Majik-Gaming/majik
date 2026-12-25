@@ -1,0 +1,4 @@
+card	line	proved by	text
+True Conviction	hash	2d0e1cc69fab8218	
+True Conviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{W} Enchantment
+True Conviction	1	family:static-bonus(of creatures_you_control double strike|lifelink)	Creatures you control have double strike and lifelink.

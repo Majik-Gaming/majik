@@ -16,6 +16,9 @@ public sealed record LevelBandActivation(PtEffects.Band Band, Seq<ActivatedAbili
             PtEffects.LevelBands(source, [Band]),
             .. Activations.Select(activation => AbilityEffects.HasWhile(source,
                 ObjectFilter.SourceHasCounters(CounterType.Level, Band.MinLevel, Band.MaxLevel),
-                new GrantedAbility(activation, bearer => [activation.Bind(bearer, bearer.Controller!)]))),
+                new AbilityGrant(new GrantedAbility(activation, bearer => [activation.Bind(bearer, bearer.Controller!)]))
+                {
+                    IsUnderOwnSymbol = true,
+                })),
         ]);
 }

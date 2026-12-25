@@ -129,6 +129,9 @@ public sealed record SpellDefinition(
 /// </summary>
 public sealed record SpellEmptinessProbe(GameContext Ctx, Player Caster, int? X)
 {
+    /// <summary>The card that would be cast, still in the zone it is cast from (CR 601.2a); null when it is not told.</summary>
+    public Card? Spell { get; init; }
+
     /// <summary>The cast as the "all" / "each" selectors read it: every
     /// player's battlefield, the X, no targets.</summary>
     public ChosenSpellParams AsChosen() => new(

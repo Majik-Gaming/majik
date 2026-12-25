@@ -47,7 +47,11 @@ internal static class EmptySpellRule
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
+        // CR 704.5a — nor a cast that takes the bot's last life.
+        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX)) return true;
         if (announced is not { } definition) return false;
+        // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
+        if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
         // permanents against it; a free cast has its X already.
         if (definition.HasVariableX && definition.Effect?.DescribeXGroup() is { } group)
@@ -64,7 +68,7 @@ internal static class EmptySpellRule
                 ? (free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card))
                 : null;
             // Casting for the trigger is legitimate: prowess (CR 702.108a).
-            if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x))) return !HasProwess(self);
+            if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x) { Spell = card as Card })) return !HasProwess(self);
         }
 
         if (definition.Effect is { } whole && definition.Modes.Count == 0
@@ -155,9 +159,12 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.Sequence sequence)
             {
-                // A removal that could only take the bot's own is not paid for by the life, card or token beside it.
+                // A removal that could only take the bot's own is not paid for by the life, card or token beside it; nor,
+                // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)
-                    if (step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage && Effect(step) == Impact.WrongSide)
+                    if ((step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage
+                            || sequence is EffectDef.Instructions && ActsOnATarget(step))
+                        && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
                 if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
@@ -261,6 +268,11 @@ internal static class EmptySpellRule
         }
 
         private bool IsMine(object candidate) => IsOwnedOrControlledBy(candidate, Self);
+
+        // A bounce is not here: it also saves one of the bot's (below).
+        private static bool ActsOnATarget(EffectDef step) => step is EffectDef.Sequence sequence
+            ? sequence.Steps.Any(ActsOnATarget)
+            : step is not EffectDef.ReturnToOwnersHand && step.DescribeRecipientChange() is { Who: Affected.Target };
 
         private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;

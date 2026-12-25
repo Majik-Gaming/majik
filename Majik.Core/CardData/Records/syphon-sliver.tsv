@@ -1,0 +1,4 @@
+card	line	proved by	text
+Syphon Sliver	hash	6c5d369ba1b81356	
+Syphon Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Sliver 2/2
+Syphon Sliver	1	family:static-bonus(of Sliver_creatures_you_control lifelink)	Sliver creatures you control have lifelink.

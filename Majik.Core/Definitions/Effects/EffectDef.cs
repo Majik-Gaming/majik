@@ -51,6 +51,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
+    /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
+    /// opponents; null for any other instruction.</summary>
+    internal virtual QuantityDef? PlayerAmount => null;
+
     /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
     internal virtual bool ContainsModalChoice => false;
 
@@ -108,9 +112,6 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>
     internal virtual Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) => null;
-
-    /// <summary>The fixed damage this must deal to the ability's controller, "you" (CR 109.5): for the same bot choices.</summary>
-    internal virtual int DamageToYou => 0;
 
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;

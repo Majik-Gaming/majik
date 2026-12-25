@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plunge into Winter	hash	37013711a94a04a7	
+Plunge into Winter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Plunge into Winter	1	family:ordered-steps-spell(tap up to one target creature. Scry 1; then draw a card)	Tap up to one target creature. Scry 1, then draw a card.

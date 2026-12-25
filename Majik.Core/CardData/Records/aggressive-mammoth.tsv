@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aggressive Mammoth	hash	acc7bfe81501b238	
+Aggressive Mammoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{G} Creature — Elephant 8/8
+Aggressive Mammoth	1	family:combat-keyword(trample)	Trample
+Aggressive Mammoth	2	family:static-bonus(other-creatures-you-control trample)	Other creatures you control have trample.

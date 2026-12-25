@@ -560,7 +560,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     //   card name           the most threatening suggested name
     //   yes or no, "may"    by the intent: yes to an upside, no to a cost
     //   card from hand, battlefield, pile or revealed cards
-    //                       the first, taken also where it is optional
+    //                       the first, taken also where it is optional; a hand card to put
+    //                       onto the battlefield, HandEntryPolicy; one to cast free, a land or
+    //                       an Equipment to put in, HandPickPolicy
     //   order from hand     as offered
     //   sacrifice subset    the fewest required, at least one
     //   split into piles    one card, then the rest
@@ -604,7 +606,22 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     public Task<ICard?> ChooseFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
         DiscardForDrawPolicy.Asks(optional, intent)
             ? Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates))
-            : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
+            : HandEntryPolicy.Asks(intent) ? Task.FromResult(HandEntryPolicy.Best(candidates, optional))
+            : HandPickPolicy.Judges(intent)
+                ? WrapAsync(() => HandPickPolicy.Pick(chooser, candidates, optional, intent, WouldCastFree), ct)
+                : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
+
+    // The rule both bots share, which this one also tells what a card's text does to a target (an Aura, a spell with no
+    // effect data); and, as at priority, not one that does nothing now.
+    private static bool WouldCastFree(GameContext ctx, ICard card) =>
+        HandPickPolicy.WouldCast(ctx, card, static (card, request, slot, slots) =>
+            TargetEffect.OfSpell(card, request, slot, slots).Polarity switch
+            {
+                TargetPolarity.Harmful => true,
+                TargetPolarity.Beneficial => false,
+                _ => null,
+            })
+        && !Search.EmptySpellRule.DoesNothing(ctx, ctx.Self, card, free: true);
 
     public Task<IReadOnlyList<ICard>> ChooseAndOrderFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, int count, BotIntent intent, CancellationToken ct = default) =>
         BaselineAnswers.ChooseAndOrderFromHandAsync(this, chooser, candidates, count, intent, ct);

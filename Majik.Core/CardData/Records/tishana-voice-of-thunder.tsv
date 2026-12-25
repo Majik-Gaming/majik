@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tishana, Voice of Thunder	hash	b6cc9f771bd81f0d	
+Tishana, Voice of Thunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{U} Legendary Creature — Merfolk Shaman */*
+Tishana, Voice of Thunder	1	family:counted-size(each the number of cards in your hand)	Tishana's power and toughness are each equal to the number of cards in your hand.
+Tishana, Voice of Thunder	2	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Tishana, Voice of Thunder	3	family:triggered(enters;When ~ enters^ draw a card for each creature you control.)	When Tishana enters, draw a card for each creature you control.

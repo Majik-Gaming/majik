@@ -1,0 +1,5 @@
+card	line	proved by	text
+Folk Medicine	hash	5afcfc96d346822e	
+Folk Medicine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Folk Medicine	1	family:spell-instruction(counted;you gain 1 life for each creature you control)	You gain 1 life for each creature you control.
+Folk Medicine	2	family:flashback-keyword({1}{W})	Flashback {1}{W}

@@ -82,6 +82,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),
                 taps ? SimpleInstructionRows.UntapTarget : SimpleInstructionRows.TapTarget);
         }
+        else if (effect.StartsWith(": You may put ", StringComparison.Ordinal))
+        {
+            var sentence = effect[..(effect.IndexOf('.') + 1)];
+            var changed = sentence.Contains(" tapped.", StringComparison.Ordinal)
+                ? sentence.Replace(" tapped.", ".", StringComparison.Ordinal) : sentence[..^1] + " tapped.";
+            yield return With(costs + effect.Replace(sentence, changed, StringComparison.Ordinal));
+        }
         else if (effect.Contains("Draw a card", StringComparison.Ordinal))
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))

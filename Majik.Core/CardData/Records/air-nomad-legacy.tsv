@@ -1,0 +1,5 @@
+card	line	proved by	text
+Air Nomad Legacy	hash	b47989ec3633b178	
+Air Nomad Legacy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Enchantment
+Air Nomad Legacy	1	family:clue(you;1;this enters)	When this enchantment enters, create a Clue token.
+Air Nomad Legacy	2	family:static-bonus(of creatures_you_control_with_flying +1/+1)	Creatures you control with flying get +1/+1.

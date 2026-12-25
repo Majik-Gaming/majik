@@ -93,6 +93,7 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Harnessed Snubhorn")]
     [InlineData("Silent Sentinel")]
     [InlineData("Sun Titan")]
+    [InlineData("Thran Temporal Gateway")]
     [InlineData("Rescue Skiff")]
     public async Task ASagaPutInByARouteAsksForItsChapter(string route)
     {
@@ -114,6 +115,7 @@ public sealed class ReadAheadEntryInAGameTests
             "Harnessed Snubhorn" or "Silent Sentinel" => Table(new Seat(Battlefield: [route], Graveyard: [War])),
             // Mana value 3 or less: the War is too dear for the Titan.
             "Sun Titan" => Table(new Seat(Battlefield: [route], Graveyard: [Founding])),
+            "Thran Temporal Gateway" => Table(new Seat(Hand: [War], Battlefield: [route, .. Mountains])),
             // The War's chapter I would kill the 2/2 before anything is cast.
             "Displacer Kitten" => Table(new Seat(Hand: ["Mind Stone"], Battlefield: [route, Founding, "Island", "Island"])),
             _ => LiveTable.Create(
@@ -161,6 +163,11 @@ public sealed class ReadAheadEntryInAGameTests
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, Founding).InstanceId);
                 await table.RunAsync(table.InMain(() => step++ > 0 ? null
                     : new ActivateAbilityCommand(tameshi.InstanceId, tameshi.Abilities.OfType<ActivatedAbility>().Single().Id)));
+                break;
+            case "Thran Temporal Gateway":
+                var gateway = (Permanent)table.In(table.Alice, ZoneType.Battlefield, route);
+                await table.RunAsync(table.InMain(() => step++ > 0 ? null
+                    : new ActivateAbilityCommand(gateway.InstanceId, gateway.Abilities.OfType<ActivatedAbility>().Single().Id)));
                 break;
             case "Obzedat's Aid" or "Rescue Skiff":
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, War).InstanceId);

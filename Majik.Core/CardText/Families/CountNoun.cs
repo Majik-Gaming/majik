@@ -33,14 +33,16 @@ internal static partial class CountNoun
     [GeneratedRegex(@"^(?<first>Auras?|Equipment)(?: and (?<second>Equipment))? attached to it$")]
     private static partial Regex Attached();
 
-    /// <summary>The quantity of <paramref name="words"/>, or null when they are not a noun this reader reads whole.</summary>
-    internal static Quantity? Read(string words, bool plural)
+    /// <summary>The quantity of <paramref name="words"/>, or null when they are not a noun this reader reads whole.
+    /// <paramref name="asItResolves"/>: the number is taken once as a spell or ability resolves (CR 608.2h), so a group may
+    /// ask anything the board says, and "attached to it" is not read (it would need the source as it last was).</summary>
+    internal static Quantity? Read(string words, bool plural, bool asItResolves = false)
     {
-        var read = Parse(words, plural);
-        return read is not null && Print(read, plural) == words ? read : null;
+        var read = Parse(words, plural, asItResolves);
+        return read is not null && Print(read, plural, asItResolves) == words ? read : null;
     }
 
-    private static Quantity? Parse(string words, bool plural)
+    private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {
         if (words == DomainWords(plural)) return Domain;
         if (words == HandWords(plural))
@@ -53,27 +55,38 @@ internal static partial class CountNoun
             if (cards.Groups["noun"].Success && (noun = CardNoun(cards.Groups["noun"].Value)) is null) return null;
             return Quantity.Count(Graveyards(cards.Groups["where"].Value, noun));
         }
-        if (Attached().Match(words) is { Success: true } attached)
+        if (!asItResolves && Attached().Match(words) is { Success: true } attached)
         {
             var filter = Subtype(attached.Groups["first"].Value.TrimEnd('s'));
             if (attached.Groups["second"].Success) filter |= Subtype(attached.Groups["second"].Value);
             return Quantity.Count(Selector.Permanents(filter & ObjectFilter.AttachedToSource));
         }
-        return Battlefield(words, plural) is { } group ? Quantity.Count(group.Filter) : null;
+        return Battlefield(words, plural, asItResolves) is { } group ? Quantity.Count(group.Filter) : null;
     }
 
     // The group readers a sweep uses (CR 608.2c): "all creatures you control", "each other Rat you control".
-    private static Affected.Each? Battlefield(string words, bool plural)
+    private static Affected.Each? Battlefield(string words, bool plural, bool asItResolves)
     {
-        if (plural) return AffectedGroupFamily.ReadBattlefieldCount(words) is { } all && Counts(all) ? all : null;
+        if (plural) return AffectedGroupFamily.ReadBattlefieldCount(words) is { } all && Counts(all, asItResolves) ? all : null;
         var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
         if (!everyone && !words.EndsWith(YouControl, StringComparison.Ordinal)) return null;
         var group = AffectedGroupFamily.ReadSweepGroup("each " + (everyone ? words[..^OnTheBattlefield.Length] : words));
-        return group is { ManaValue: null } && Counts(group) ? group : null;
+        return group is { ManaValue: null } && Counts(group, asItResolves) ? group : null;
     }
 
-    private static bool Counts(Affected.Each group) =>
-        group.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && CanCount(zone.Filter);
+    private static bool Counts(Affected.Each group, bool asItResolves) =>
+        group.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone
+        && (asItResolves ? NoGamesYet(zone.Filter) is false : CanCount(zone.Filter));
+
+    // An attack no game arranges: "for each attacking Elf" waits for one.
+    private static bool NoGamesYet(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => NoGamesYet(a) || NoGamesYet(b),
+        ObjectFilter.Or(var a, var b) => NoGamesYet(a) || NoGamesYet(b),
+        ObjectFilter.Not(var inner) => NoGamesYet(inner),
+        ObjectFilter.IsAttackingNow or ObjectFilter.IsAttackingAlone => true,
+        _ => false,
+    };
 
     // CR 613.1: a size is read in layer 7, so a term may ask only what layers 1 to 5 and the board say. A keyword, a power
     // or a toughness would ask a later or the same layer of the objects counted (CR 613.8).
@@ -94,7 +107,7 @@ internal static partial class CountNoun
         card.Name is "Darksteel Juggernaut" or "Sumala Rumblers" or "Wight of the Reliquary";
 
     /// <summary>The words of <paramref name="quantity"/>, or null when it is not one these words say.</summary>
-    internal static string? Print(Quantity quantity, bool plural)
+    internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false)
     {
         if (quantity == Domain) return DomainWords(plural);
         if (quantity is Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } among })
@@ -111,22 +124,22 @@ internal static partial class CountNoun
                 if (noun is null) return $"{card} in {where}";
                 return CardNounWords(noun) is { } named ? $"{named} {card} in {where}" : null;
             case ZoneType.Battlefield:
-                return PrintBattlefield(zone, plural);
+                return PrintBattlefield(zone, plural, asItResolves);
             default:
                 return null;
         }
     }
 
-    private static string? PrintBattlefield(ZoneSelector zone, bool plural)
+    private static string? PrintBattlefield(ZoneSelector zone, bool plural, bool asItResolves)
     {
-        if (zone.Filter is ObjectFilter.And(var worn, ObjectFilter.IsAttachedToTheSource))
+        if (!asItResolves && zone.Filter is ObjectFilter.And(var worn, ObjectFilter.IsAttachedToTheSource))
         {
             var aura = plural ? "Auras" : "Aura";
             if (worn == Subtype("Aura")) return aura + AttachedToIt;
             if (worn == Subtype("Equipment")) return "Equipment" + AttachedToIt;
             return worn == (Subtype("Aura") | Subtype("Equipment")) ? $"{aura} and Equipment{AttachedToIt}" : null;
         }
-        if (!CanCount(zone.Filter)) return null;
+        if (!asItResolves && !CanCount(zone.Filter)) return null;
         if (plural) return AffectedGroupFamily.PrintBattlefieldCount(new Affected.Each(zone));
         if (AffectedGroupFamily.PrintSweepGroup(new Affected.Each(zone, distributive: true)) is not { } printed
             || !printed.StartsWith("each ", StringComparison.Ordinal)) return null;

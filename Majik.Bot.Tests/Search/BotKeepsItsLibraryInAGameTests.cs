@@ -238,6 +238,48 @@ public sealed class BotKeepsItsLibraryInAGameTests
         (await BotCasts(game, bot, creature)).Should().Be(casts);
     }
 
+    // CR 603.6a, 608.2h: an ability of an entering permanent counts it too, unless it says "other".
+    [Theory]
+    [InlineData("Regal Force", 3, false)]
+    [InlineData("Regal Force", 4, true)]
+    [InlineData("Tishana, Voice of Thunder", 3, false)]
+    [InlineData("Tishana, Voice of Thunder", 4, true)]
+    [InlineData("Airborne Aid", 2, false)]
+    [InlineData("Airborne Aid", 3, true)]
+    public async Task ACountedDraw_IsNotCommittedToFromAShortLibrary(string name, int library, bool casts)
+    {
+        var (game, bot) = NewGame(library);
+        using var open = game;
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Forest");
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, name == "Airborne Aid" ? "Storm Crow" : "Grizzly Bears");
+        // Tishana is as large as the hand (CR 704.5f).
+        if (name.StartsWith("Tishana", StringComparison.Ordinal)) game.Place(game.Alice, "Island", ZoneType.Hand);
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+
+        (await BotCasts(game, bot, card)).Should().Be(casts);
+
+        if (casts) Library(game.Alice).Should().Be(1);
+        game.Alice.HasLost.Should().BeFalse();
+    }
+
+    // CR 608.2h: a count of nothing now is a wasted card.
+    [Theory]
+    [InlineData("Airborne Aid", 0, false)]
+    [InlineData("Festival of Trokin", 0, false)]
+    [InlineData("Festival of Trokin", 1, true)]
+    [InlineData("Gerrard's Wisdom", 0, false)]
+    public async Task ACountOfNothing_IsNotCast(string name, int creatures, bool casts)
+    {
+        var (game, bot) = NewGame(20);
+        using var open = game;
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Plains");
+        for (var i = 0; i < creatures; i++) game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Grizzly Bears");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+
+        (await BotCasts(game, bot, card)).Should().Be(casts);
+    }
+
     // "Draw three", "you draw X" and "draw a card for each": a number the text does not print
     // is held for from a short library.
     [Theory]

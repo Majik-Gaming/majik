@@ -375,7 +375,7 @@ public static class TargetFilters
         GameContext ctx, bool noncreature, bool creature)
     {
         var result = new List<object>();
-        foreach (var obj in ctx.Stack.GetAll())
+        foreach (var obj in ctx.Stack.OnStack())
         {
             if (obj is Majik.Core.Spells.ISpell spell && SpellMatches(noncreature, creature, spell))
             {
@@ -430,7 +430,7 @@ public static class TargetFilters
     private static IReadOnlyList<object> GatherSpellsTargetingSingleCreature(GameContext ctx)
     {
         var result = new List<object>();
-        foreach (var obj in ctx.Stack.GetAll())
+        foreach (var obj in ctx.Stack.OnStack())
         {
             if (SpellTargetsSingleCreature(obj))
             {

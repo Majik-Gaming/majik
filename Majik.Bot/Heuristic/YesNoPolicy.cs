@@ -25,6 +25,7 @@ internal static class YesNoPolicy
         // 0 or less loses the game.
         !BotLifePolicy.RefusesOffer(self, question)
         && !Search.DrawRule.DeclinesOffer(view, self, question)
+        && !Search.LifeLossRule.DeclinesOffer(view, self, question)
         && !DeclinesEmptyCascade(self, view, question, sourceName)
         && BaselineAnswers.YesByIntent(intent);
 

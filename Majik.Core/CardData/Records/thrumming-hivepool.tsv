@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thrumming Hivepool	hash	cb5c4331380fcf57	
+Thrumming Hivepool	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Thrumming Hivepool	1	family:self-cost-reduction(affinity;Sliver)	Affinity for Slivers
+Thrumming Hivepool	2	family:static-bonus(of Slivers_you_control double strike|haste)	Slivers you control have double strike and haste.
+Thrumming Hivepool	3	family:triggered(watched-event;At the beginning of your upkeep^ create two 1/1 colorless Sliver creature tokens.)	At the beginning of your upkeep, create two 1/1 colorless Sliver creature tokens.

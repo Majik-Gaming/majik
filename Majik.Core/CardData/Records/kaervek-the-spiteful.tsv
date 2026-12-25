@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kaervek, the Spiteful	hash	5f5db8f647b58c4d	
+Kaervek, the Spiteful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Warlock 3/2
+Kaervek, the Spiteful	1	family:static-bonus(of other_creatures -1/-1)	Other creatures get -1/-1.

@@ -11,12 +11,16 @@ namespace Majik.Core.Definitions;
 public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, GameContext? Game,
     IReadOnlyList<Player> Targeted, bool DrawsOnly = false)
 {
+    /// <summary>The source is a permanent card or spell that is not on the battlefield yet, and what is asked is its ability
+    /// for entering: a count of the battlefield has it, unless it is of others (CR 603.6a, 608.2h).</summary>
+    public bool Entering { get; init; }
+
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 
     internal EffectContext Context() => new(ResolutionContext.For(Controller, agent: null, Game,
         [.. Enumerable.Range(0, Slots).Select(IReadOnlyList<object> (_) => [.. Targeted])],
-        chosenX: X, sourceCard: Source), Source);
+        chosenX: X, sourceCard: Source) with { SourceIsEntering = Entering }, Source);
 }
 
 public abstract partial record EffectDef

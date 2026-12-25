@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Priest	hash	ad5883d8db32ef7c	
+Dwarven Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dwarf Cleric 2/4
+Dwarven Priest	1	family:triggered(watched-event;When ~ enters^ you gain 1 life for each creature you control.)	When this creature enters, you gain 1 life for each creature you control.

@@ -64,6 +64,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Branches.Max(step => step.CardsTakenFromLibrary(probe, player));
 
+        public override bool TakesLife() => Branches.Any(step => step.TakesLife());
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Branches.Min(step => step.LifeChange(probe, player));
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             var then = Then.SourceIn(writer);

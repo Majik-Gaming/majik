@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalwart Shield-Bearers	hash	309f94685493a219	
+Stalwart Shield-Bearers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 0/3
+Stalwart Shield-Bearers	1	family:combat-keyword(defender)	Defender
+Stalwart Shield-Bearers	2	family:static-bonus(of other_creatures_you_control_with_defender +0/+2)	Other creatures you control with defender get +0/+2.

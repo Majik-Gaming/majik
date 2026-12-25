@@ -83,13 +83,16 @@ public sealed class NoMaximumHandSizeLinesInAGameTests(ITestOutputHelper output)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
+        // A creature as large as the hand (CR 208.2a) stays on the battlefield only while its controller holds a card
+        // (CR 704.5f): the controller holds one from the start, and keeps it with the nine.
+        game.Place(table.You, "Plains", Zones.ZoneType.Hand);
         var source = table.Put(name);
 
         var turn = 2;
         foreach (var seat in game.Players)
         {
             var result = await NoMaximumHandSizeGames.CleanupOf(game, seat, turn++);
-            result.Should().Be(ReferenceEquals(seat, table.You) ? new Cleanup(0, 9) : new Cleanup(2, 7),
+            result.Should().Be(ReferenceEquals(seat, table.You) ? new Cleanup(0, 10) : new Cleanup(2, 7),
                 $"{name} at {seat.Name}'s cleanup step ({variant})");
         }
 

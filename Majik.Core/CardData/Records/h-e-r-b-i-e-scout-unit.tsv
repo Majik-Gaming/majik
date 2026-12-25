@@ -1,0 +1,5 @@
+card	line	proved by	text
+H.E.R.B.I.E. Scout Unit	hash	830b662dc3cb3c1b	
+H.E.R.B.I.E. Scout Unit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Robot Scout 2/1
+H.E.R.B.I.E. Scout Unit	1	family:combat-keyword(flying)	Flying
+H.E.R.B.I.E. Scout Unit	2	family:triggered(watched-event;When ~ enters^ draw a card^ then you may put a land card from your hand onto the battlefield tapped.)	When this creature enters, draw a card, then you may put a land card from your hand onto the battlefield tapped.

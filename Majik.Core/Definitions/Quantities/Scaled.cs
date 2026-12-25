@@ -12,6 +12,9 @@ public abstract partial record QuantityDef
 
         internal override int? Printed => Inner.Printed * Multiplier;
 
+        internal override (Layers.Quantity Expression, int? Each)? AsCounted =>
+            Inner is InView view ? (view.Expression, Multiplier) : null;
+
         internal override bool AboveZero(SpellEmptinessProbe probe) => Multiplier switch
         {
             > 0 => Inner.AboveZero(probe),

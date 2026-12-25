@@ -63,6 +63,7 @@ public class StackResolver
 
         // Pop the object from stack and resolve it
         var topEntryId = stack.TopEntryId;
+        var below = stack.Count - 1;
         var top = stack.Pop();
         if (top != null)
         {
@@ -114,9 +115,11 @@ public class StackResolver
             var previousResolutionController = stack.CurrentResolutionController;
             var previousResolving = stack.CurrentlyResolving;
             var previousResolvingEntryId = stack.CurrentlyResolvingEntryId;
+            var previousResolvingIndex = stack.CurrentlyResolvingIndex;
             stack.CurrentResolutionController = top.Controller;
             stack.CurrentlyResolving = top;
             stack.CurrentlyResolvingEntryId = topEntryId;
+            stack.CurrentlyResolvingIndex = below;
             // #3991 — CR 609.7: damage dealt while this object resolves has
             // its source; the previous source comes back afterwards.
             var damageSource = Majik.Core.Effects.DamageSourceScope.Enter(top);
@@ -130,6 +133,7 @@ public class StackResolver
                 stack.CurrentResolutionController = previousResolutionController;
                 stack.CurrentlyResolving = previousResolving;
                 stack.CurrentlyResolvingEntryId = previousResolvingEntryId;
+                stack.CurrentlyResolvingIndex = previousResolvingIndex;
             }
 
             // CR 608.2: the spell can still be on the stack during an entry replacement question.
