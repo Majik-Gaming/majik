@@ -304,6 +304,10 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
             // CR 601.2g-h — a source the cost itself taps or sacrifices makes
             // no mana for it: naming it is no payment.
             var spent = request.Context.Exclude;
+            // A source that becomes a creature to fight is not tapped for that while others pay.
+            if (request.Cost.Spend.AbilitySource is Permanent becoming && CopyActivationPolicy.StaysUntapped(becoming)
+                && request.Context.Search.SelectSourcesAllowing(_self, cost, static _ => false, becoming, spend) is { Count: > 0 } others
+                && request.AnswerFrom(others) is var beside && request.Check(beside) is null) return beside;
             var sources = NameSourcesWhenAutoPayCannot(
                 SpendManaTokensIfNeeded(_strategy.PickMana(ctx, _self, request.Mana), cost, spend, spent), cost, spend, spent);
             var preferred = sources.Count == 0 ? Majik.Core.Payments.PaymentAnswer.Proposed : request.AnswerFrom(sources);

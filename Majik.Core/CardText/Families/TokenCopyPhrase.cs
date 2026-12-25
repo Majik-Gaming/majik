@@ -124,7 +124,7 @@ internal static class TokenCopyPhrase
         return except.Name is null && CopyExceptionPhrase.Write(except, "") is { } stated ? words + Except + stated : null;
     }
 
-    private static bool OnePermanent(TargetSpec target) => target is
+    internal static bool OnePermanent(TargetSpec target) => target is
     {
         Min: 1, Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
         Rules: { DistinctFromRequest: null, ControlledByRequest: null },

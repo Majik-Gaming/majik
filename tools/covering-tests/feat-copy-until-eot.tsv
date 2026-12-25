@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Effects/BecomeCopy.cs	Majik.Core.Api.Tests	class	Families.BecomeCopyActivationInAGameTests	-	Project 352985343: becomes a copy until end of turn
+Majik.Core/Definitions/Effects/BecomeCopy.cs	Majik.Core.Api.Tests	class	Families.BecomeCopyActivationRulesTests	-	Project 352985343: state-based actions, combat and attachments of such a copy
+Majik.Core/Effects/CopyEffects.cs	Majik.Core.Api.Tests	class	Families.BecomeCopyActivationRulesTests	-	Project 352985343: state-based actions, combat and attachments of such a copy
+Majik.Core/Rules/Sba/Checks/AttachmentLegalityCheck.cs	Majik.Core.Api.Tests	class	Families.BecomeCopyActivationRulesTests	-	Project 352985343: a copy of an Equipment that ended
+Majik.Core/Players/Agents/CopyActivationPolicy.cs	Majik.Bot.Tests	class	BotCopyActivationGamesTests	-	Project 352985343: both bots, whole games
