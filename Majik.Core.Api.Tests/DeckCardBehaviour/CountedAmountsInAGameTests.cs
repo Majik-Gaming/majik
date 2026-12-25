@@ -120,6 +120,7 @@ public sealed class CountedAmountsInAGameTests
         ["Territorial Kavu"] = (3, 3),
         ["Tishana, Voice of Thunder"] = (3, 3),     // three cards in hand
         ["Uril, the Miststalker"] = (5, 5),
+        ["Uurg, Spawn of Turg"] = (1, 5),           // Alice's graveyard holds one land card, a Forest
     };
 
     public static TheoryData<string, int> EveryCardAtTwoAndFourSeats()
