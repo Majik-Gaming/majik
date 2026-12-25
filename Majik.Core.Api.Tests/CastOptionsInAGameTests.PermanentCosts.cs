@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -10,6 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[OwnCardRows("which cast options warn about spending a permanent and name a lone sacrifice when a graveyard permission adds the cost")]
 public partial class CastOptionsInAGameTests
 {
     [Theory]
