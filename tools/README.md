@@ -451,7 +451,7 @@ new review:
   gets the head's tree.
 - Only row tables (`merge=majik-rows`) conflicted. No row, by its key, was changed, added or
   removed on both sides, not even alike, and no catalog family's facts changed on both sides.
-- The main it brought in changes no `.gitattributes`, `merge-rows.py`, `generated-tables.tsv`,
+- The main it brought in changes no `.gitattributes`, `merge-rows.py`, `card_records.py`, `generated-tables.tsv`,
   `merge-rows.yml`, `merge-rows-branches.py`, `pr-refresh.sh` or `pr-shepherd*`.
 - No review started since the approval, edited or not, and no force push, restore, reopening, base
   change, ready event or queue removal happened since it, but for one removal for `merge_conflict`
