@@ -22,6 +22,8 @@ internal sealed class UntapChosenInstructionGame : TriggerInstructionGame
     {
         var lands = _lands[game];
         var most = TappedLands.Count(words);
+        // An untap step may have passed since they were put out.
+        foreach (var land in lands.Where(land => !land.IsTapped)) land.Tap();
         return times => TappedLands.Check(lands, Math.Min(times * most, lands.Length));
     }
 }

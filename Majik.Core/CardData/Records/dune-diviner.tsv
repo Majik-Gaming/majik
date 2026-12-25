@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dune Diviner	hash	ec1a8c2f11998f7c	
+Dune Diviner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Snake Cleric 2/3
+Dune Diviner	1	family:simple-activation(gain-life;{1}%2C Tap an untapped Desert you control: You gain 1 life.)	{1}, Tap an untapped Desert you control: You gain 1 life.

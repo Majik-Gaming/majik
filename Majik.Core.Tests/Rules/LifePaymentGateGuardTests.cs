@@ -51,6 +51,7 @@ public sealed class LifePaymentGateGuardTests
         "CardData/Factories/SerraAscendantFactory.cs",             // 30 or more life
         "CardData/Factories/TimelyReinforcementsFactory.cs",       // less life than an opponent
         "Costs/ManaPaymentCostedSources.cs",                       // #4023: auto-pay declines the last life; payable is CanActivate's
+        "Definitions/Costs/Discard.cs",                            // the bot's life floor, not a payment
         "Definitions/PrintedFlipFaces.cs",                         // state trigger life threshold
         "Effects/EntersUntappedCondition.cs",                      // #6489: life threshold
         "Players/Agents/HeuristicBotAgent.cs",                     // bot evaluation

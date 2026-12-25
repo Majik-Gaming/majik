@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -93,9 +94,10 @@ public sealed class PutCountersActivationInAGameTests
         if (rule == Rule.Doubled) game.Place(game.Alice, "Hardened Scales");
         if (rule == Rule.Prohibited) game.Place(game.Alice, "Solemnity");
 
-        var before = new[] { source, mine, other, theirs }.ToDictionary(p => p, Counters);
+        var named = new List<Permanent>();
+        var sacrificed = Arrange(game, source, frame, named);
+        var before = new[] { source, mine, other, theirs }.Concat(named).ToDictionary(p => p, Counters);
         var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
-        var sacrificed = Arrange(game, source, frame);
 
         var targets = put.Who is Affected.Target ? new object[] { mine } : [];
         (await game.ActivateAsync(game.Alice, Ability(source, frame), targets)).Should().BeTrue();
@@ -103,12 +105,13 @@ public sealed class PutCountersActivationInAGameTests
         placements.Should().BeEmpty("the counters wait for the ability to resolve");
         await game.ResolveAsync();
 
-        var recipients = put.Who switch
+        Permanent[] recipients = put.Who switch
         {
             Affected.ThisObject => [source],
             Affected.Target => [mine],
             Affected.AttachedHost => [mine],
-            _ => Group(words, source, mine, other),
+            // The permanents tapped for the cost are of the group as well ("each Merfolk you control").
+            _ => [.. Group(words, source, mine, other), .. named],
         };
         recipients = [.. recipients.Where(p => p.Zone == ZoneType.Battlefield && !ReferenceEquals(p, sacrificed))];
         var each = rule switch { Rule.Prohibited => 0, Rule.Doubled => put.Count + 1, _ => put.Count };
@@ -162,7 +165,7 @@ public sealed class PutCountersActivationInAGameTests
     }
 
     /// <summary>What the costs take. The permanent the caster sacrifices, if any.</summary>
-    private static Permanent? Arrange(TestGame game, Permanent source, ActivatedAbilityDef frame)
+    private static Permanent? Arrange(TestGame game, Permanent source, ActivatedAbilityDef frame, List<Permanent> named)
     {
         Permanent? fodder = null;
         game.AddMana(game.Alice, "WWWWWWUUUUUUBBBBBBRRRRRRGGGGGGCCCCCC");
@@ -181,7 +184,14 @@ public sealed class PutCountersActivationInAGameTests
             }
             else if (cost is CostDef.TapPermanents tap)
             {
-                for (var i = 0; i < tap.Count; i++) game.Place(game.Alice, "Ornithopter");
+                if (TapNouns.Names(tap.Noun, (Permanent)game.Place(game.Alice, "Ornithopter")))
+                    for (var i = 1; i < tap.Count; i++) game.Place(game.Alice, "Ornithopter");
+                else
+                {
+                    // A named kind ("Merfolk"): as many of it as the words count, and those are the ones tapped.
+                    for (var i = 0; i < tap.Count; i++) named.Add(TapNouns.Fodder(game, game.Alice, tap.Noun, i));
+                    game.Script(game.Alice).QueueChoice(legal => [.. legal.Where(candidate => named.Contains(candidate))]);
+                }
             }
         }
 

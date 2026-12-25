@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primal Forcemage	hash	a4a7b0659baa1206	
+Primal Forcemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Shaman 2/2
+Primal Forcemage	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ that creature gets +3/+3 until end of turn.)	Whenever another creature you control enters, that creature gets +3/+3 until end of turn.

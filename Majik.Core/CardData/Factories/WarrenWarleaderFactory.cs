@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 /// where the attacking player is Warren Warleader's controller ("Whenever you
 /// attack", CR 508.1 / 109.5 — the controller-scoped attack trigger, same gate
 /// as <see cref="AdelineResplendentCatharFactory"/> /
-/// <see cref="MostValuableSlayerFactory"/>). The triggering
+/// Most Valuable Slayer). The triggering
 /// <see cref="Majik.Core.Combat.CombatState"/> is captured off the matched event
 /// (CR 603.2). On resolution the "choose one" modal pick (CR 700.2) is resolved
 /// through the resolving agent (<see cref="Majik.Core.Players.Agents.IPlayerAgent.ChooseModeAsync"/>),

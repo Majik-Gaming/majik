@@ -56,6 +56,22 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
             .Should().BeEmpty("a copy of a game holds its own objects only");
     }
 
+    /// <summary>A card row keeps what it was asked, and a copy of the game
+    /// copies the rows it holds. Walking the game first reads them all, as a
+    /// test that ran earlier may have.</summary>
+    [Fact]
+    public void ACopyMadeAfterTheCardRowsWereRead_ReachesNoObjectOfTheGameItCopies()
+    {
+        using var game = new TestGame();
+        var position = Arrange(game);
+        _ = GameGraph.Of(game.Game);
+
+        var (copy, state) = Copy(game, position);
+
+        Report(GameGraph.Of(Roots(copy, state)).SharedWith(GameGraph.Of(game.Game)))
+            .Should().BeEmpty("a copy of a game holds its own objects only");
+    }
+
     /// <summary>The position is what the summary says: a link the engine
     /// stopped making here would leave the guard with nothing to find.</summary>
     [Fact]

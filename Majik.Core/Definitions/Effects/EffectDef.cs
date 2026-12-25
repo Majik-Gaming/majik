@@ -100,6 +100,11 @@ public abstract partial record EffectDef : IDefinitionData
     /// target artifact"; null for an instruction no trigger offers.</summary>
     internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>The same power, toughness or keyword change about <paramref name="who"/>: only the changes of
+    /// <c>TurnChangeRows</c> have it.</summary>
+    internal virtual EffectDef ChangeAbout(Affected who) =>
+        throw new InvalidOperationException($"{GetType().Name} is not a change of this turn.");
+
     /// <summary>What this must return to hand when it is a permanent's own entry, and how many; null when it returns nothing it
     /// must. A bot holds a cast that would only take the permanent itself back.</summary>
     internal virtual (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) => null;

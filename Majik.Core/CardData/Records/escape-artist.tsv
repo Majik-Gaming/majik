@@ -1,0 +1,5 @@
+card	line	proved by	text
+Escape Artist	hash	e14de7cc497646a9	
+Escape Artist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/1
+Escape Artist	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Escape Artist	2	family:simple-activation(return-self;{U}%2C Discard a card: Return this creature to its owner's hand.)	{U}, Discard a card: Return this creature to its owner's hand.

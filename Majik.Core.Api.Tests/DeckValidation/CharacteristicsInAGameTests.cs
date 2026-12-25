@@ -552,8 +552,8 @@ public sealed partial class CharacteristicsInAGameTests
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
         string[] counted = printed.Name is "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
-        // A size that counts the hand needs a card there, for the same reason.
-        string[] held = printed.Name == "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
+        // One that counts its caster's hand needs a card there.
+        string[] held = printed.Name is "Soramaro, First to Dream" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
@@ -675,8 +675,9 @@ public sealed partial class CharacteristicsInAGameTests
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
-        // CR 704.5f. Sturmgeist is as large as its caster's hand.
-        var held = printed.Name is "Sturmgeist" or "Tishana, Voice of Thunder" ? new[] { "Grizzly Bears" } : [];
+        // CR 704.5f. Sturmgeist, Soramaro and Tishana are as large as their caster's hand.
+        var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Tishana, Voice of Thunder"
+            ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
@@ -713,7 +714,7 @@ public sealed partial class CharacteristicsInAGameTests
         // check can observe the source after its ability resolves (CR 603.3d, 704.5f).
         if (text.Contains("among any number of target creatures", StringComparison.Ordinal)
             || PutCountersOnTargetFamily.MayRead(text) && text.Contains(" -1/-1 counter", StringComparison.Ordinal)
-            || text.Contains("target creature gets -", StringComparison.Ordinal)
+            || text.Contains("target creature gets -", StringComparison.Ordinal) || text.Contains("have target creature get -", StringComparison.Ordinal)
             || opposingCreatures.Contains("Hill Giant") && text.Contains(" damage to target creature", StringComparison.Ordinal))
             t.PreferTargets.Add(t.Bob.Zones.Battlefield.GetCards().First(c => c.Name == "Hill Giant").InstanceId);
         if (graveyard.Length > 0) t.PreferTargets.Add(t.Bob.Zones.Graveyard.GetCards().First().InstanceId);

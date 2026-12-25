@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderhead Gunner	hash	4ce788385269a634	
+Thunderhead Gunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Shark Pirate 4/5
+Thunderhead Gunner	1	family:combat-keyword(reach)	Reach
+Thunderhead Gunner	2	family:simple-activation(draw;Discard a card: Draw a card. Activate only as a sorcery and only once each turn.)	Discard a card: Draw a card. Activate only as a sorcery and only once each turn.

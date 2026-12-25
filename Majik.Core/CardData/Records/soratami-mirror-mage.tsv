@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soratami Mirror-Mage	hash	e3230eaeec0ddb85	
+Soratami Mirror-Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Moonfolk Wizard 2/1
+Soratami Mirror-Mage	1	family:combat-keyword(flying)	Flying
+Soratami Mirror-Mage	2	family:simple-activation(return-target;{3}%2C Return three lands you control to their owner's hand: Return target creature to its owner's hand.)	{3}, Return three lands you control to their owner's hand: Return target creature to its owner's hand.

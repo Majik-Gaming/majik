@@ -84,6 +84,8 @@ public sealed partial class AbilityRun
     // What a cost that taps permanents may tap, and what stands beside it that it may not (CR 602.2b, 701.26a).
     private readonly List<Permanent> _tapPool = [];
     private readonly List<Permanent> _tapMisses = [];
+    // What a cost that returns permanents may return.
+    private readonly List<Permanent> _returnPool = [];
     private Snapshot? _snapshot;
 
     private ActivatedAbilityDef _tree = null!;
@@ -568,6 +570,14 @@ public sealed partial class AbilityRun
                     () => { while (_tapPool.Count(p => !p.IsTapped) <= tap.Count) AddPayer(tap.Noun); });
             }
 
+            case CostDef.ReturnPermanents returned:
+                return new CostPlan(cost, true,
+                    [("one permanent short of what it returns", () =>
+                        { while (Returnable(returned).Count() < returned.Count - 1) AddReturned(returned); }, () => { })],
+                    // One more than it takes, so the engine asks.
+                    () => { while (_returnPool.Count <= returned.Count) AddReturned(returned); },
+                    () => Returnable(returned).Count() < returned.Count);
+
             case CostDef.Discard:
                 return new CostPlan(cost, true, [("no card in hand", () => { }, () => { })],
                     () => _discarded = Game.Place(You, "Grizzly Bears", ZoneType.Hand));
@@ -679,6 +689,8 @@ public sealed partial class AbilityRun
         if (tree.Costs.Any(c => c is CostDef.SacrificeSelf))
             foreach (var obj in _before.Keys.Where(o => o.Zone == ZoneType.Battlefield).ToArray())
                 _before[obj] = ObjectBefore.Of(obj, Granted);
+
+        CheckReturned();
 
         foreach (var source in _manaWitness.OfType<Permanent>())
             source.IsTapped.Should().BeTrue("automatic payment used the available mana source (CR 601.2g, 602.2b)");
@@ -972,9 +984,42 @@ public sealed partial class AbilityRun
         });
     }
 
+    // "a land", "three snow lands": the words after the count name what may be returned.
+    private static string Returned(CostDef.ReturnPermanents cost) => cost.Noun[(cost.Noun.IndexOf(' ', StringComparison.Ordinal) + 1)..];
+
+    private IEnumerable<Permanent> Returnable(CostDef.ReturnPermanents cost) =>
+        Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .Where(p => ReferenceEquals(p.Controller, You) && TapNouns.Names(Returned(cost), p));
+
+    private void AddReturned(CostDef.ReturnPermanents cost) =>
+        _returnPool.Add(TapNouns.Fodder(Game, You, Returned(cost), 50 + _returnPool.Count));
+
+    private void QueueReturnChoice()
+    {
+        if (_playedTree!.Costs.OfType<CostDef.ReturnPermanents>().SingleOrDefault() is not { } played) return;
+        var printed = _tree.Costs.OfType<CostDef.ReturnPermanents>().Single();
+        Game.Script(You).QueueChoice(candidates =>
+        {
+            var offered = candidates.Cast<Permanent>().ToList();
+            var allowed = Returnable(printed).ToList();
+            if (offered.Count != allowed.Count || offered.Except(allowed).Any())
+                Violations.Add($"the cost offers {string.Join(", ", offered.Select(p => p.Name))} and names {string.Join(", ", allowed.Select(p => p.Name))} (CR 602.2b, 118.3)");
+            return [.. offered.OrderByDescending(_returnPool.Contains).Take(played.Count)];
+        });
+    }
+
+    private void CheckReturned()
+    {
+        if (_tree.Costs.OfType<CostDef.ReturnPermanents>().SingleOrDefault() is not { } printed) return;
+        var gone = _returnPool.Count(p => p.Zone == ZoneType.Hand);
+        if (gone != printed.Count)
+            Violations.Add($"{gone} permanent(s) were returned, and the cost returns {printed.Count} (CR 601.2h, 602.2b)");
+    }
+
     private void QueueChoices()
     {
         QueueTapChoice();
+        QueueReturnChoice();
         var actual = _playedTree!.Costs.OfType<CostDef.Sacrifice>().ToArray();
         var index = 0;
         foreach (var (sacrifice, matches) in _sacrificeMatches)

@@ -29,6 +29,11 @@ public abstract partial record EffectDef
 
         public DurationDef Duration { get; }
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            CardText.Families.TurnChangeRows.Question(this, targets);
+
+        internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration);
+
         internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverquill Apprentice	hash	a84d1ad8add6bc34	
+Silverquill Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Human Warlock 2/2
+Silverquill Apprentice	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ target creature gets +1/+0 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, target creature gets +1/+0 until end of turn.

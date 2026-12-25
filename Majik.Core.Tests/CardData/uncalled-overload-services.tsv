@@ -467,7 +467,6 @@ Mortician Beetle	TriggerManager	Factory:owner/name/args	-	-
 Mossborn Hydra	TriggerManager	Factory:owner/name/args	-	-
 Mosswood Dreadknight	TriggerManager	FrontFactory:owner/name/args	-	-
 Mosswood Dreadknight	ZoneService	FrontFactory:owner/name/args	-	-
-Most Valuable Slayer	TriggerManager	Factory:effects	-	-
 Mox Diamond	ReplacementBus	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Muck Drubb	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Muck Drubb	Stack	Factory:owner/name/args	-	replacement:MadnessReplacement
@@ -550,8 +549,6 @@ Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
 Pinnacle Emissary	ZoneService	Factory:owner/name/args	Affinity	-
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
-Plumecreed Escort	ContinuousEffectsService	Factory:owner/name/args	-	-
-Plumecreed Escort	TriggerManager	Factory:owner/name/args	-	-
 Portable Hole	TriggerManager	Factory:owner/name/args	-	-
 Power Conduit	ReplacementBus	Factory:owner/name/args	-	-
 Preacher of the Schism	TriggerManager	Factory:owner/name/args	-	-
@@ -618,8 +615,6 @@ Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ZoneService	Factory:owner/name/args	-	-
 Sai of the Shinobi	TriggerManager	Factory:owner/name/args	-	-
-Sai, Master Thopterist	TriggerManager	Factory:owner/name/args	-	-
-Sai, Master Thopterist	ZoneService	Factory:owner/name/args	-	-
 Sakura-Tribe Scout	ZoneService	Factory:owner/name/args	-	-
 Samwise Gamgee	TriggerManager	Factory:owner/name/args	-	-
 Samwise Gamgee	ZoneService	Factory:owner/name/args	-	-

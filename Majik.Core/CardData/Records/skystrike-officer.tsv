@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skystrike Officer	hash	0f1647735bef308e	
+Skystrike Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Soldier 2/3
+Skystrike Officer	1	family:combat-keyword(flying)	Flying
+Skystrike Officer	2	family:triggered(self-trigger-creature-token;Whenever ~ attacks^ create a 1/1 colorless Soldier artifact creature token.)	Whenever this creature attacks, create a 1/1 colorless Soldier artifact creature token.
+Skystrike Officer	3	family:simple-activation(draw;Tap three untapped Soldiers you control: Draw a card.)	Tap three untapped Soldiers you control: Draw a card.

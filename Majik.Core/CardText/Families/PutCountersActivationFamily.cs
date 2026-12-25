@@ -144,7 +144,8 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null,
                 Effect: EffectDef.PutCounters put }
             || put.Counter != CounterType.PlusOnePlusOne
-            || frame.Costs.Any(cost => cost is CostDef.Mana mana && !ManaCostFamily.IsFixedCost(mana.Cost)))
+            || frame.Costs.Any(cost => cost is CostDef.Mana mana && !ManaCostFamily.IsFixedCost(mana.Cost))
+            || frame.Costs.Any(ActivationCostRows.SacrificesSeveralOrReturns))
             return null;
 
         // "It" in an activation would name what a cost used, not the source.

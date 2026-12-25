@@ -1,0 +1,4 @@
+card	line	proved by	text
+Galecaster Colossus	hash	cb1c77f6401b7ed1	
+Galecaster Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Giant Wizard 5/6
+Galecaster Colossus	1	family:simple-activation(return-target;Tap an untapped Wizard you control: Return target nonland permanent you don't control to its owner's hand.)	Tap an untapped Wizard you control: Return target nonland permanent you don't control to its owner's hand.

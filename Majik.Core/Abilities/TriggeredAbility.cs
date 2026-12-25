@@ -1493,6 +1493,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return name.Length == 0 ? offered
                 : offered with { Question = $"Have {CardNames.Current(copier).Display} become a copy of {name}?" };
         }
+        // CR 603.5, 611.2a: power or a keyword lent to a creature attacking the controller only hurts them, and
+        // nothing but their own permanents made smaller does too: the answer a bot reads.
+        if (TurnChangeHurtsTheController(context, controller, program.Frame.Effect))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         // A removal the controller may decline, with nothing but their own permanents chosen, helps only an opponent: the
         // answer a bot reads (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
@@ -1545,6 +1549,27 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 return false;
         }
         return true;
+    }
+
+    private static bool TurnChangeHurtsTheController(
+        ResolutionContext context, Player controller, Definitions.EffectDef effect)
+    {
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+            if (Players.Agents.TurnChangePolicy.WorthOfATrade(effect, chosen, controller) is < 1) return true;
+        var first = effect is Definitions.EffectDef.Sequence sequence ? sequence.Steps[0] : effect;
+        if (first is not (Definitions.EffectDef.ModifyPt or Definitions.EffectDef.GrantKeywords)
+            || first.DescribeRecipientChange() is not { Who: Definitions.Affected.Target } change) return false;
+        if (!change.Helps) return ChoosesOnlyOwn(context, controller);
+        var combat = Majik.Core.Combat.CombatStatus.Of(controller);
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+        {
+            if (chosen is Permanent attacker && attacker.Controller?.Id != controller.Id
+                && combat?.DefendingPlayerOf(attacker)?.Id == controller.Id)
+                return true;
+        }
+        return false;
     }
 
     // CR 704.5j: one of the two goes to the graveyard at once, so a bot gains nothing; two that return an artifact as they
