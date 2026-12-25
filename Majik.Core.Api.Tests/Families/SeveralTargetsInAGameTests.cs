@@ -1,5 +1,10 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -9,6 +14,9 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -232,5 +240,88 @@ public sealed class SeveralTargetsInAGameTests
         game.Alice.Zones.Hand.GetCards().Should().Contain(mine);
         game.Players[^1].Zones.Hand.GetCards().Should().Contain(theirs);
         together.Should().Equal(true, true);
+    }
+
+    // A fork taken with the spell and its three targets on the stack resolves on its own cards, and the live game is as it was.
+    [Fact]
+    public async Task AForkWithThreeTargetsOnTheStackReturnsItsOwnCards()
+    {
+        using var game = Seats(3);
+        game.SetTurn(game.Alice);
+        var chosen = new[] { Put(game, game.Alice, Bear), Put(game, game.Bob, Bear), Put(game, game.Players[^1], Bear) };
+        game.AddMana(game.Alice, "{4}{U}{U}");
+        var card = game.Place(game.Alice, Scorn, ZoneType.Hand);
+        game.Script(game.Alice).OtherTargets = _ => [.. chosen];
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(2), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+
+        chosen.Select(c => fork.State.CardMap[c.InstanceId].Zone).Should().AllBeEquivalentTo(ZoneType.Hand);
+        chosen.Should().OnlyContain(c => c.Zone == ZoneType.Battlefield);
+        await game.ResolveAsync();
+        chosen.Should().OnlyContain(c => c.Zone == ZoneType.Hand);
+    }
+
+    // A game saved while three seats wait for the targets replays to the same board once they are named.
+    [Fact]
+    public async Task SavedAtTheTargetPromptThenReplayedAtThreeSeats()
+    {
+        const int seed = 352460973;
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: [Scorn], Battlefield: ["Island", "Island", "Island", "Island", "Island", "Island", Bear]),
+            new Seat(Battlefield: [Bear]), new Seat(Battlefield: [Bear])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var spell = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == Scorn);
+        var targets = live.Seats.SelectMany(p => p.Zones.Battlefield.CardsView).Where(c => c.Name == Bear)
+            .Select(c => c.InstanceId).ToArray();
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(seed));
+        var pending = await Next(prompts);
+        while (!pending.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+        {
+            var command = pending.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
+                ? LiveTable.Cast(spell)
+                : SnapshotReplayTests.NextCommand(live, pending);
+            pending = await Answer(live, prompts, pending, command);
+        }
+
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var replay = await GameFacade.FromSnapshot(saved, Position,
+            game => game.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        restored.ExpectedKinds.Should().Equal(pending.ExpectedKinds);
+
+        (await Finish(replay, repeated, restored)).Should().Be(await Finish(live, prompts, pending));
+
+        async Task<string> Finish(GameFacade facade, Channel<PromptDto> queue, PromptDto prompt)
+        {
+            prompt = await Answer(facade, queue, prompt, new ChooseTargetsCommand(targets));
+            while (facade.Seats.Sum(p => p.Zones.Battlefield.CardsView.Count(c => c.Name == Bear)) > 0)
+            {
+                var command = prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))
+                    ? new ChooseManaCommand([])
+                    : SnapshotReplayTests.NextCommand(facade, prompt);
+                prompt = await Answer(facade, queue, prompt, command);
+            }
+
+            facade.Seats.Should().OnlyContain(p => p.Zones.Hand.CardsView.Any(c => c.Name == Bear));
+            return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount, includeStackIdentity: true);
+        }
+    }
+
+    private static Task<PromptDto> Next(Channel<PromptDto> queue) => queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+    private static async Task<PromptDto> Answer(GameFacade facade, Channel<PromptDto> queue, PromptDto prompt, GameCommand command)
+    {
+        await facade.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+        return await Next(queue);
     }
 }
