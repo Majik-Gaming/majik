@@ -285,6 +285,8 @@ internal static class TargetedRemovalSpellGame
             game.Script(you).QueueTargets([original]);
             // The copy asks for a new target one at a time (CR 707.10c).
             foreach (var other in others) game.Script(you).QueueTargets([other]);
+            // Where the board has fewer other victims than targets, the copy keeps the rest (CR 707.10c).
+            foreach (var kept in targets.Skip(others.Count)) game.Script(you).QueueTargets([kept]);
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
             await game.ResolveAsync();
             foreach (var other in others) Removed(game, other, reading);

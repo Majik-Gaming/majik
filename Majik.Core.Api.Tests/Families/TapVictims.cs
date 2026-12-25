@@ -11,7 +11,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// what they may name, how many, and what is left alone (CR 115.1, 701.26).</summary>
 internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, IReadOnlyList<string> Nouns, string Side)
 {
-    [GeneratedRegex(@"^(?:you may )?(?<verb>tap|untap) (?<count>another |one or two |two |two other |up to one |up to one other |up to two |up to two other |up to three |up to seven )?target "
+    [GeneratedRegex(@"^(?:you may )?(?<verb>tap|untap) (?<count>another |one or two |two |two other |up to one |up to one other |up to two |up to two other |up to three |up to four |up to five |up to six |up to seven )?target "
         + @"(?<noun>.+?)(?<rider> you control| an opponent controls| your opponents control| you don't control| without flying)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Shape();
 
@@ -23,7 +23,8 @@ internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, 
         var nouns = match.Groups["noun"].Value.Split([", or ", ", ", " or ", " and/or "], StringSplitOptions.None)
             .Select(noun => noun.TrimEnd('s') == "nonland permanent" ? "creature" : noun.TrimEnd('s')).ToArray();
         return new TapWordsRead(match.Groups["verb"].Value.Equals("untap", StringComparison.OrdinalIgnoreCase),
-            count.Contains("seven", StringComparison.Ordinal) ? 7 : count.Contains("three", StringComparison.Ordinal) ? 3
+            count.Contains("seven", StringComparison.Ordinal) ? 7 : count.Contains("six", StringComparison.Ordinal) ? 6
+                : count.Contains("five", StringComparison.Ordinal) ? 5 : count.Contains("four", StringComparison.Ordinal) ? 4 : count.Contains("three", StringComparison.Ordinal) ? 3
                 : count.Contains("two", StringComparison.Ordinal) ? 2 : 1,
             count.Contains("other", StringComparison.Ordinal), nouns, match.Groups["rider"].Value.Trim());
     }
