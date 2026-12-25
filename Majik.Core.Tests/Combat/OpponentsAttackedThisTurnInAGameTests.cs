@@ -45,7 +45,7 @@ public sealed class OpponentsAttackedThisTurnInAGameTests
     private static int Counted(TestGame table, Player player) =>
         table.Services.TurnState.OpponentsAttackedThisTurnBy(player);
 
-    private static Func<int> CountAt(TestGame table, Player player, Player priority, StepStateType step, int turn = 2)
+    private static Func<int> CountAt(TestGame table, Player player, Player priority, StepStateType step)
     {
         int? seen = null;
         table.Script(priority).QueuePriorityAt(step, _ =>
@@ -232,12 +232,28 @@ public sealed class OpponentsAttackedThisTurnInAGameTests
         var creature = Put(table, a);
         Declare(table, a, (creature, c));
         var thisTurn = CountAt(table, a, a, StepStateType.PostCombatMain);
-        var nextTurn = CountAt(table, a, b, StepStateType.Upkeep, turn: 3);
+        var nextTurn = CountAt(table, a, b, StepStateType.Upkeep);
 
         await Fight(table, a, lastTurn: 3);
 
         thisTurn().Should().Be(1);
         nextTurn().Should().Be(0);
+    }
+
+    [Fact] // CR 500.7 — an extra turn of the same player is another turn: its count holds only its own attacks.
+    public async Task AnExtraTurnOfTheAttackingPlayerStartsAtZero()
+    {
+        using var table = Table(seats: 3);
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        var (first, second) = (Put(table, a), Put(table, a));
+        table.Services.ExtraTurns.EnqueueExtraTurn(a);
+        Declare(table, a, (first, b), (second, c));
+        Declare(table, a, (first, b));
+        var atEachAttack = CountAtEachAttack(table, a);
+
+        await Fight(table, a, lastTurn: 3);
+
+        atEachAttack.Should().Equal(2, 2, 1);
     }
 
     [Fact]
@@ -267,6 +283,8 @@ public sealed class OpponentsAttackedThisTurnInAGameTests
         nestedSeat.Should().NotBeSameAs(seat);
         copy.OpponentsAttackedThisTurnBy(seat).Should().Be(1, "the copy was made after the first combat's attack");
         nested.OpponentsAttackedThisTurnBy(nestedSeat).Should().Be(1);
+        new QuantityDef.OpponentsAttackedThisTurn().For(seat).Should().Be(1, "the quantity reads the copy's own record");
+        new QuantityDef.OpponentsAttackedThisTurn().For(nestedSeat).Should().Be(1);
         copy.Reset();
         copy.OpponentsAttackedThisTurnBy(seat).Should().Be(0);
         nested.OpponentsAttackedThisTurnBy(nestedSeat).Should().Be(1, "each copy holds its own record");
