@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Crystal's Chosen	hash	3eee8baeabd916fc	
+The Crystal's Chosen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Sorcery
+The Crystal's Chosen	1	family:ordered-steps-spell(create four 1/1 colorless Hero creature tokens. Then put a +1/+1 counter on each creature you control)	Create four 1/1 colorless Hero creature tokens. Then put a +1/+1 counter on each creature you control.
