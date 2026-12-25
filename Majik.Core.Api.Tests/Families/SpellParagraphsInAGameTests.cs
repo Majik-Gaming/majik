@@ -40,6 +40,8 @@ public sealed class SpellParagraphsInAGameTests
 
     private const string OpponentDraws = "Target opponent draws a card.";
     private const string GainSeven = "You gain 7 life.";
+    private const string ThreeServos = "Create three 1/1 colorless Servo artifact creature tokens.";
+    private const string CastUpToThree = "You may cast a spell with mana value 3 or less from your hand without paying its mana cost.";
 
     private static readonly IReadOnlyDictionary<string, SpellDef> Spells = typeof(DefinitionGenerator).Assembly.GetTypes()
         .Select(type => (Name: DefinitionGenerator.CardOfGenerated(type),
@@ -80,9 +82,46 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
+        else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
+
+    // CR 608.2c, 608.2g: the tokens are made, then the caster is asked, and what they cast waits on the stack until the
+    // spell has finished.
+    private static async Task CreatesThenCastsFromHand(string name, int seats)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var spell = InHand(game, name);
+        var bears = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        var giant = game.Place(you, "Hill Giant", ZoneType.Hand);
+        game.Place(you, "Forest", ZoneType.Hand);
+        foreach (var other in game.Players.Skip(1)) game.Place(other, "Grizzly Bears", ZoneType.Hand);
+        var tokensAtTheQuestion = -1;
+        game.Script(you).QueueFromHand(candidates =>
+        {
+            tokensAtTheQuestion = Servos(you).Count;
+            candidates.Should().Equal(bears);
+            return bears;
+        });
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+
+        (await game.CastAsync(you, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+        await game.ResolveAsync();
+
+        tokensAtTheQuestion.Should().Be(3, "the lines are followed in printed order");
+        Servos(you).Should().HaveCount(3).And.OnlyContain(token => token.Power == 1 && token.Toughness == 1
+            && token.HasType(CardType.Artifact) && token.HasType(CardType.Creature) && string.IsNullOrEmpty(token.ManaCost));
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+        giant.Zone.Should().Be(ZoneType.Hand);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Players.Skip(1).Should().OnlyContain(other => other.Zones.Hand.GetCards().Count() == 1 && Servos(other).Count == 0);
+        game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
+    private static List<Creature> Servos(Player player) =>
+        [.. player.Zones.Battlefield.GetCards().OfType<Creature>().Where(card => card.HasSubtype(CardSubtype.Servo))];
 
     // CR 608.2c: the chosen opponent draws, then the caster gains the life, read as the card is drawn.
     private static async Task AnOpponentDrawsThenYouGain(string name, int seats)

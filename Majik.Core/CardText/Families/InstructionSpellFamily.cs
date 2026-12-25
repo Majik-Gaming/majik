@@ -21,6 +21,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
     };
 
+    // Its cast line, with the draw paragraph before it, is its own (CR 608.2c).
+    private static readonly IReadOnlyList<WholeLineFamily> Narrower = [new OrderedPowerDrawHandCastFamily()];
+
+    private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
+
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
 
