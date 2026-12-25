@@ -22,8 +22,10 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
     };
 
-    // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record.
-    private static readonly WholeLineFamily[] Narrower = [new OrderedCreatureDrawLifeGainFamily()];
+    // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record. The
+    // other's cast line, with the draw paragraph before it, is its own (CR 608.2c).
+    private static readonly IReadOnlyList<WholeLineFamily> Narrower =
+        [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
 
