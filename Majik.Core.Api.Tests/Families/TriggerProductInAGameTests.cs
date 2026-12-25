@@ -149,7 +149,7 @@ public sealed class TriggerProductInAGameTests
     }
 
     // CR 603.5: the choice is made as the ability resolves, and declining it does nothing.
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(OptionalPairs))]
     public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
     {
