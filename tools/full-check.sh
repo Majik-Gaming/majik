@@ -98,7 +98,9 @@ fi
 if [[ -n $tables_changed ]]; then
     echo "full-check: per-card tables ([OwnCardRows])"
     "${build[@]}" "$tables"
+    # A filter that matches nothing (a renamed guard) must fail, not pass.
     "$slot" -- dotnet test "$tables" --no-build --nologo \
-        --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads"
+        --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads" \
+        -- RunConfiguration.TreatNoTestsAsError=true
 fi
 echo "full-check: passed"
