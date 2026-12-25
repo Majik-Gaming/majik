@@ -93,7 +93,10 @@ public static class JoragaTreespeakerFactory
         ctx.ContinuousEffectWhileOnBattlefield(card, static card => AbilityEffects.HasWhile(
             card,
             ObjectFilter.SourceHasCounters(CounterType.Level, Band1Min, Band1Max),
-            GrantedAbility.Activated("{T}: Add {G}{G}.", static bearer => BuildMana(bearer))));
+            new AbilityGrant(GrantedAbility.Activated("{T}: Add {G}{G}.", static bearer => BuildMana(bearer)))
+            {
+                IsUnderOwnSymbol = true,
+            }));
 
         // CR 711.2, 613.1f, 611.3a — {LEVEL 5+}: Elves you control have the
         // ability; the set is not locked in, so an Elf that enters has it.

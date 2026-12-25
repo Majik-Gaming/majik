@@ -22,6 +22,10 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
     /// <summary>The N of a station symbol (CR 721.2a); null for every other condition.</summary>
     internal int? ChargeThreshold { get; init; }
 
+    /// <summary>The condition is a symbol the card prints (<see cref="AbilityGrant.IsUnderOwnSymbol"/>); false for a
+    /// printed "as long as" sentence.</summary>
+    internal bool IsUnderOwnSymbol { get; init; }
+
     /// <summary>The layer the granting effect starts in (<see cref="AbilityCondition.StartsAt"/>).</summary>
     internal Layer StartsAt { get; init; } = Layer.Abilities;
 
@@ -46,7 +50,12 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
 
     internal DefinedStaticEffect EffectOn(Permanent source)
     {
-        var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability")) { While = condition, WhileReads = Reads };
+        var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability"))
+        {
+            While = condition,
+            WhileReads = Reads,
+            IsUnderOwnSymbol = IsUnderOwnSymbol,
+        };
         var effect = AbilityEffects.HasWhile(source, ObjectFilter.Any, grant, this, StartsAt);
         effect.GainedAt = GainedAt;
         return effect;
