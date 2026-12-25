@@ -43,9 +43,7 @@ public sealed class Cr613TypeLayerInAGameTests
         pBefore!.Subtypes.Should().Contain("Swamp");
         moon.Zone.Should().Be(ZoneType.Battlefield);
         u!.Subtypes.Should().BeEquivalentTo(["Mountain"], "Blood Moon sets Urborg's land type (CR 305.7)");
-        // Today Urborg's older timestamp applies first and the Plains stays a Swamp: no dependency order.
-        ExpectedFailure.Because(LayerIssues.Dependency, () =>
-            p!.Subtypes.Should().BeEquivalentTo(["Plains"], "Urborg lost its ability before it applied (CR 613.8a)"));
+        p!.Subtypes.Should().BeEquivalentTo(["Plains"], "Urborg lost its ability before it applied (CR 613.8a)");
     }
 
     [Fact]
@@ -65,12 +63,8 @@ public sealed class Cr613TypeLayerInAGameTests
 
         t.Problems.Should().BeEmpty();
         urborg.Zone.Should().Be(ZoneType.Battlefield);
-        // Today Urborg (newer) still applies after Blood Moon: Urborg is a Mountain Swamp and the Plains a Swamp.
-        ExpectedFailure.Because(LayerIssues.Dependency, () =>
-        {
-            u!.Subtypes.Should().BeEquivalentTo(["Mountain"]);
-            p!.Subtypes.Should().BeEquivalentTo(["Plains"], "Urborg has no ability under Blood Moon, whatever the order");
-        });
+        u!.Subtypes.Should().BeEquivalentTo(["Mountain"]);
+        p!.Subtypes.Should().BeEquivalentTo(["Plains"], "Urborg has no ability under Blood Moon, whatever the order");
     }
 
     /// <summary>A nonbasic land with basic land types of its own loses them for

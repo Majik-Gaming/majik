@@ -237,6 +237,11 @@ public sealed partial class ContinuousEffectsService
     private long _generation;
     private int _orderedTypeEffects;
     private (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
+    private (long Generation, bool Result) _typeCollision = (-1, false);
+    private bool _readingTypeLayer;
+
+    /// <summary>How many ordered type-layer passes over the battlefield have run.</summary>
+    internal int TypePasses { get; private set; }
     private Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> _cache
         = new(ReferenceEqualityComparer.Instance);
 
@@ -542,6 +547,7 @@ public sealed partial class ContinuousEffectsService
         private readonly Dictionary<Permanent, (long gen, int power, int toughness)> _powerToughness;
         private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes, IReadOnlySet<CardSupertype> supertypes)> _types;
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
+        private readonly (long Generation, bool Result) _collision;
         private readonly Dictionary<Permanent, (long gen, bool lost)>? _lost;
         private readonly (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _counts;
         private readonly (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _colors;
@@ -552,6 +558,7 @@ public sealed partial class ContinuousEffectsService
             _service = service;
             (_layered, _powerToughness, _types, _typeLayer) =
                 (service._cache, service._ptCache, service._typesCache, service._typeLayer);
+            (_collision, service._typeCollision) = (service._typeCollision, (-1, false));
             (_lost, service._lostCache) = (service._lostCache, null);
             (_counts, service._sharedCounts) = (service._sharedCounts, default);
             (_colors, service._passColors) = (service._passColors, default);
@@ -567,6 +574,7 @@ public sealed partial class ContinuousEffectsService
             (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache, _service._sharedCounts) =
                 (_layered, _powerToughness, _types, _typeLayer, _lost, _counts);
             (_service._passColors, _service._passKeywords) = (_colors, _keywords);
+            _service._typeCollision = _collision;
         }
     }
 
@@ -1175,7 +1183,7 @@ public sealed partial class ContinuousEffectsService
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        if (_orderedTypeEffects > 0)
+        if (_orderedTypeEffects > 0 || typeLayer is not null)
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
@@ -2732,13 +2740,67 @@ public sealed partial class ContinuousEffectsService
     // forward or adding a creature subtype to a group that can change in layer 4 (CR 613.6, 613.8).
     private Majik.Core.Layers.Legacy.LiveTypeLayer? TypeLayerAt(Permanent permanent)
     {
-        if (_orderedTypeEffects == 0 || SoleSubtypeEffect || permanent.Zone != ZoneType.Battlefield
+        if (_readingTypeLayer || permanent.Zone != ZoneType.Battlefield
+            || (_orderedTypeEffects == 0 || SoleSubtypeEffect) && !TypeEffectsMayDepend()
             || (permanent.Controller ?? permanent.Owner)?.Game is not { } game
             || !ReferenceEquals(game.Services.Effects, this)) return null;
         var generation = _generation;
         if (_typeLayer.Result is null || _typeLayer.Generation != generation)
-            _typeLayer = (generation, Majik.Core.Layers.Legacy.LegacyBoard.ReadTypeLayer(game));
+        {
+            // A read made while the pass is captured answers for its own object, as any re-entry does.
+            _readingTypeLayer = true;
+            try { _typeLayer = (generation, Majik.Core.Layers.Legacy.LegacyBoard.ReadTypeLayer(game)); }
+            finally { _readingTypeLayer = false; }
+            TypePasses++;
+        }
         return _typeLayer.Result.View.TryGet(permanent.Ref, out _) ? _typeLayer.Result : null;
+    }
+
+    // CR 613.8a: whether one type-layer effect may change what another reads, so that timestamp order
+    // alone can be wrong. Worked out once per generation, from the data: no board is captured for it.
+    // An effect the pass cannot try truthfully (no data, or a static carrier with only a projection)
+    // leaves such a board with the order it had.
+    private bool TypeEffectsMayDepend()
+    {
+        if (_typeCollision.Generation == _generation) return _typeCollision.Result;
+        var reads = Layers.CharacteristicSet.None;
+        var writes = Layers.CharacteristicSet.None;
+        var collides = false;
+        foreach (var effect in _effects)
+        {
+            if (!effect.ChangesCharacteristics) continue;
+            var data = effect as IDefinedEffect;
+            var definition = data?.Def
+                ?? (effect is StaticAbilityEffect ? null : effect.PaymentDefinition);
+            if (definition is null)
+            {
+                if (effect.Layer != Layer.Type) continue;
+                collides = false;
+                break;
+            }
+            var itsWrites = Layers.CharacteristicSet.None;
+            var itsReads = Layers.CharacteristicSet.None;
+            var typed = false;
+            foreach (var part in definition.Parts)
+            {
+                if (part.Sublayer != Layers.Sublayer.Type) continue;
+                typed = true;
+                itsWrites |= part.Changes;
+                itsReads |= part.Reads;
+            }
+            if (!typed) continue;
+            // CR 611.2c: the set of an effect on one object is fixed; no other effect changes it.
+            var locked = data is null ? effect is not StaticAbilityEffect : data.Anchor is not null && effect is DefinedEffect;
+            if (!locked)
+                itsReads |= definition.Affects is ViewSelector selected ? selected.Reads : Layers.CharacteristicSet.All;
+            // A static ability's effect exists only while its object has the ability (CR 305.7, 613.8a).
+            if (effect.StaticAbilityOf is not null) itsReads |= Layers.CharacteristicSet.Abilities;
+            collides |= (itsReads & writes) != 0 || (itsWrites & reads) != 0;
+            reads |= itsReads;
+            writes |= itsWrites;
+        }
+        _typeCollision = (_generation, collides);
+        return collides;
     }
 
     // CR 613.6, 613.8: with no competing effect the seed is the complete layer-4 input.
