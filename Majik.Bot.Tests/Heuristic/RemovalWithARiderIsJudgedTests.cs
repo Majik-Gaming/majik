@@ -27,7 +27,7 @@ public sealed class RemovalWithARiderIsJudgedTests
             .Select(d => d.Name)
             .ToList();
 
-        using var game = new TestGame();
+        using var game = WithLibraries();
         foreach (var mine in new[] { "Wind Drake", "Craw Wurm", "Glorious Anthem", "Ornithopter", "Mountain" }) game.Place(game.Alice, mine);
         ((Permanent)game.Alice.Zones.Battlefield.GetCards().First()).Tap();
         var context = game.Context(game.Alice);
@@ -35,14 +35,8 @@ public sealed class RemovalWithARiderIsJudgedTests
             game.Place(game.Alice, name, ZoneType.Hand), free: false)).Order(StringComparer.Ordinal).ToList();
 
         Assert.True(spells.Count >= 60, $"only {spells.Count} such definitions found");
-        // Damage to any target or to a player has the opponent to hit; a spell with no legal target can't be cast (CR 601.2c).
-        offered.RemoveAll(name =>
-        {
-            var card = game.Alice.Zones.Hand.GetCards().First(held => held.Name == name);
-            var pool = TargetEvaluator.Pool(context.SpellDefinitions!(card, game.Alice)!.TargetRequests[0].Spec, context,
-                new TargetChooser(game.Alice, card, SourceIsSpell: true));
-            return pool.Count == 0 || pool.Contains(game.Bob);
-        });
+        // Damage to any target or to a player has the opponent to hit.
+        offered.RemoveAll(name => NoneOrNoneNeeded(game, name, out var pool) || pool.Contains(game.Bob));
         Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
     }
 
@@ -86,16 +80,14 @@ public sealed class RemovalWithARiderIsJudgedTests
     {
         var spells = DefinedSteps().Where(d => Targeted(d.Spell).Any(change => change.Helps)).Select(d => d.Name).ToList();
 
-        using var game = new TestGame();
+        using var game = WithLibraries();
         foreach (var theirs in new[] { "Wind Drake", "Craw Wurm" }) game.Place(game.Bob, theirs);
         var context = game.Context(game.Alice);
         var offered = spells.Where(name => !EmptySpellRule.DoesNothing(context, game.Alice,
             game.Place(game.Alice, name, ZoneType.Hand), free: false)).Order(StringComparer.Ordinal).ToList();
 
         Assert.True(spells.Count >= 25, $"only {spells.Count} such definitions found");
-        // "Up to one": the spell is cast with no target for what is beside it (CR 115.6).
-        offered.RemoveAll(name => context.SpellDefinitions!(
-            game.Alice.Zones.Hand.GetCards().First(held => held.Name == name), game.Alice)!.TargetRequests is [{ MinTargets: 0 }]);
+        offered.RemoveAll(name => NoneOrNoneNeeded(game, name, out _));
         Assert.True(offered.Count == 0, "Offered with only the other side's to help: " + string.Join(", ", offered));
     }
 
@@ -116,6 +108,23 @@ public sealed class RemovalWithARiderIsJudgedTests
         Assert.False(Offered());
         game.Place(game.Alice, "Hill Giant");
         Assert.True(Offered());
+    }
+
+    // No legal target, so it can't be cast (CR 601.2c), or "up to one", cast with none for what is beside it (CR 115.6).
+    private static bool NoneOrNoneNeeded(TestGame game, string name, out IReadOnlyList<object> pool)
+    {
+        var context = game.Context(game.Alice);
+        var card = game.Alice.Zones.Hand.GetCards().First(held => held.Name == name);
+        var request = context.SpellDefinitions!(card, game.Alice)!.TargetRequests[0];
+        pool = TargetEvaluator.Pool(request.Spec, context, new TargetChooser(game.Alice, card, SourceIsSpell: true));
+        return pool.Count == 0 || request.MinTargets == 0;
+    }
+
+    // With an empty library the bot holds every spell that draws, whatever it targets (CR 704.5b).
+    private static TestGame WithLibraries()
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 20)]);
+        return new TestGame(seat, seat);
     }
 
     private static IEnumerable<(string Name, EffectDef.Instructions Spell)> DefinedSteps() =>

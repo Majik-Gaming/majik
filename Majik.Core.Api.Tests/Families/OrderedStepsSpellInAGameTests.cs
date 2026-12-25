@@ -1,4 +1,4 @@
-﻿using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
