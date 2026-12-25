@@ -150,9 +150,6 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         ArgumentNullException.ThrowIfNull(decision);
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);
-        // CR 608.2g: a bot reads from the view what each card offered to be cast could target.
-        if (decision is Decision { Context.CastsNow: true } && Agent is IEntryDecisionAgent caster)
-            return caster.DecideEntryAsync(decision, ct);
         if (decision is Decision d && d is YesNo { AbilityKey: not null } repeated && Agent is IRememberableQuestionScreen asking)
             return As<TAnswer, bool>(asking.ShowRememberableAsync(repeated, ct));
         return decision.Context.Entering is not null && Agent is IEntryPromptScreen screen
