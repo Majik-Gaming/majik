@@ -1770,8 +1770,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// <summary>
     /// Smarter hand-pick: for <see cref="BotIntent.Discard"/> the bot
     /// pitches the highest-CMC card (excess mana value, less playable
-    /// late-game); for <see cref="BotIntent.CheatIntoPlay"/> the bot picks
-    /// the highest-CMC creature in the candidate list (biggest cheat).
+    /// late-game); a card cast free or put into play is
+    /// <see cref="HandPickPolicy"/>'s.
     /// For everything else falls back to the deterministic first-card
     /// pick of <see cref="BaselineAnswers"/>.
     /// </summary>
@@ -1798,15 +1798,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             return Task.FromResult<ICard?>(pick);
         }
 
-        if (intent.HasAny(BotIntent.CheatIntoPlay))
-        {
-            // Cheat the biggest creature / permanent: bigger MV ≈ bigger
-            // tempo swing when bypassing the mana cost.
-            var pick = candidates
-                .OrderByDescending(c => Majik.Core.ValueObjects.ManaCost.Parse(c.ManaCost ?? "").TotalValue)
-                .First();
-            return Task.FromResult<ICard?>(pick);
-        }
+        // A card cast free or put into play: the policy shared by both bots.
+        if (HandPickPolicy.Judges(intent))
+            return Task.FromResult(HandPickPolicy.Pick(chooser, candidates, optional, intent, HandPickPolicy.WouldCast));
 
         // Fallback to deterministic first pick.
         return Task.FromResult<ICard?>(candidates[0]);
