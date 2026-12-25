@@ -91,6 +91,8 @@ internal sealed class BecomeCast : ICastStage
         // paid, so a source sacrificed to pay them gives nothing, and nothing the spell's own triggers do can change it.
         var granted = Majik.Core.Rules.CastKeywordGrants.AsCast(spell, caster, proposal.From, context.Game.AllPlayers);
 
+        SpellCopier.RetainFaces(spell);
+
         // Hand over from the in-progress entry to the stack object (same id)
         // with nothing published in between.
         context.Stack.EndCast(card);
