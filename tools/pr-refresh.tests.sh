@@ -41,9 +41,12 @@ unlisted() ( # unlisted <tree>
         [[ $KIND != source ]] || { echo "unlisted table $path"; status=1; }
     done < <(git ls-files -- '*.tsv')
     switches=$(table_rows | cut -d'|' -f5)
+    # git grep exits 1 for no match; above that it failed, which is no "every switch is listed".
+    used=$(git grep -hoE 'MAJIK_(UPDATE|REGEN)_[A-Z0-9]+(_[A-Z0-9]+)*' -- '*.cs' '*.py' '*.sh' ':!tools/pr-refresh.tests.sh' | sort -u) ||
+        (($? == 1)) || exit 2
     while IFS= read -r switch; do
         [[ -z $switch ]] || grep -qxF "$switch" <<<"$switches" || { echo "unlisted switch $switch"; status=1; }
-    done < <(git grep -hoE 'MAJIK_(UPDATE|REGEN)_[A-Z0-9]+(_[A-Z0-9]+)*' -- '*.cs' '*.py' '*.sh' ':!tools/pr-refresh.tests.sh' | sort -u)
+    done <<<"$used"
     exit $status
 )
 # Every generator names tests, a switch and files that exist: a renamed or moved
@@ -110,6 +113,27 @@ for dropped in parity openapi; do
 done
 check "every required check names a workflow file that has its job" required_checks_exist
 check "every generated table and switch is in the list" unlisted "$repo"
+# A search that fails is not an empty result.
+no_search_no_pass() (
+    git() { [[ $1 != grep ]] || return 128; command git "$@"; }
+    ! unlisted "$repo"
+)
+check "a failed switch search is no pass" no_search_no_pass
+# Nor is a merged record that cannot be listed or read "no card completed".
+completions_need_git() (
+    source "$here/pr-refresh.sh"
+    records=$T/records
+    git init -q "$records" && git -C "$records" commit -q --allow-empty -m empty || exit 1
+    mkdir -p "$records/$RECORDS"
+    printf 'card\tline\tproof\nRead Card\tline\tfamily:a\n' >"$records/$RECORDS/read-card.tsv"
+    git -C "$records" add -A && git -C "$records" commit -q -m card || exit 1
+    [[ $(completed_cards "$records" HEAD HEAD~1 HEAD~1) == 'Read Card' ]] || exit 1
+    for failing in diff cat-file; do
+        git() { [[ " $* " != *" $failing "* ]] || return 128; command git "$@"; }
+        ! completed_cards "$records" HEAD HEAD~1 HEAD~1 || exit 1
+    done
+)
+check "a completed card is named, and a failed git is no pass" completions_need_git
 check "the list, .gitattributes and the row merge agree" python3_or_python "$repo/scripts/merge-rows.py" --self-test
 check "every generator names tests, a switch and files that exist" generators_exist
 

@@ -19,10 +19,20 @@ merge_base=$(git merge-base "$base" HEAD) || {
     echo "full-check: no merge base of '$base' and HEAD (fetch it, or name another)" >&2
     exit 2
 }
-changed=$(
-    git diff --name-only --no-renames "$merge_base" --
-    git ls-files --others --exclude-standard
-)
+# A git that fails must not read as "nothing found": each stops the check.
+failed() {
+    echo "full-check: git $1 failed; nothing is checked" >&2
+    exit 2
+}
+changed=$(git diff --name-only --no-renames "$merge_base" --) || failed diff
+new=$(git ls-files --others --exclude-standard) || failed ls-files
+changed+=$'\n'$new
+
+# The lines by which a project takes a file from another folder ("<csproj>:<line>"),
+# with forward slashes. No path goes into the pattern: a fixed string with "\E" in
+# it breaks git's quoting, which misses the line or fails.
+links=$(git grep --untracked -F -e 'Include="..' -- '*/*.csproj') || (($? == 1)) || failed grep
+links=${links//\\//}
 
 whole=
 projects=()
@@ -36,9 +46,10 @@ while IFS= read -r path; do
             ;;
         */*.cs | */*.csproj | */BannedApi*.tsv)
             # A file another project compiles too (Include="../<path>").
-            while IFS= read -r owner; do
-                add "${owner%/*}"
-            done < <(git grep --untracked -lF -e "Include=\"../$path\"" -e "Include=\"..\\${path//\//\\}\"" -- '*/*.csproj')
+            while IFS= read -r link; do
+                owner=${link%%:*}
+                [[ $link != *"Include=\"../$path\""* ]] || add "${owner%/*}"
+            done <<<"$links"
             # The project of the nearest folder above the file.
             dir=$path
             while [[ $dir == */* ]]; do
