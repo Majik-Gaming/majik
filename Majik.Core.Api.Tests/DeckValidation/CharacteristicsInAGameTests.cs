@@ -771,11 +771,12 @@ public sealed partial class CharacteristicsInAGameTests
         return Answers.First(answer => Families.CounterSpellGame.Is(answer.Name, noun)).Name;
     }
 
+    // Costs of coloured pips alone: the card's own lands pay none of them.
     private static readonly (string Name, string[] Lands)[] Answers =
     [
-        ("Lotus Petal", []), ("Memnite", []), ("Giant Growth", ["Forest"]), ("Grizzly Bears", ["Forest", "Forest"]),
+        ("Lotus Petal", []), ("Memnite", []), ("Giant Growth", ["Forest"]), ("Kalonian Tusker", ["Forest", "Forest"]),
         ("Opt", ["Island"]), ("Watchwolf", ["Forest", "Plains"]), ("Chaplain's Blessing", ["Plains"]),
-        ("Craw Wurm", ["Forest", "Forest", "Forest", "Forest", "Forest", "Forest"]),
+        ("Phyrexian Obliterator", ["Swamp", "Swamp", "Swamp", "Swamp"]),
     ];
 
     /// <summary>The lands that pay for the spell the card answers, when that spell has a cost of its own.</summary>
