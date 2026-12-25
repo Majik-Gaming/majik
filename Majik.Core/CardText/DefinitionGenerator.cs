@@ -123,6 +123,10 @@ public static class DefinitionGenerator
         if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
         else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families) is { } read) lines.Add((read, line.Face));
+        // CR 721.2 — one symbol for each number, holding every line under it.
+        StationSections.Of(row, out var misfit);
+        if (misfit is not null) reasons.Add(misfit);
+        JoinStationSymbols(lines);
 
         var className = ClassName(row.Name);
         // A factory shared by several cards still needs its type after one registration is removed.
@@ -196,6 +200,25 @@ public static class DefinitionGenerator
             : null;
 
     private static GenerationResult Refuse(string reason) => new(null, [reason]);
+
+    private static void JoinStationSymbols(List<(GeneratedLine Line, string? Face)> lines)
+    {
+        var first = new Dictionary<int, int>();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].Line.Abilities is not [StationSymbolDef symbol]) continue;
+            if (!first.TryGetValue(symbol.Counters, out var at))
+            {
+                first[symbol.Counters] = i;
+                continue;
+            }
+            var (head, face) = lines[at];
+            var held = (StationSymbolDef)head.Abilities[0];
+            var joined = held with { Abilities = new Seq<AbilityDef>(held.Abilities.Concat(symbol.Abilities)) };
+            lines[at] = (head with { Abilities = Seq.Of<AbilityDef>(joined) }, face);
+            lines[i] = (lines[i].Line with { Abilities = Seq<AbilityDef>.Empty }, lines[i].Face);
+        }
+    }
 
     // The one reading of a line and its definition records; null, with the reason added, when there is none.
     private static GeneratedLine? Read(

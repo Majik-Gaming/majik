@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Excelsior, Cutting Edge	hash	d0b4e2e6cd2a7b23	
+U.S.S. Excelsior, Cutting Edge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Artifact — Spacecraft 4/4
+U.S.S. Excelsior, Cutting Edge	1	family:triggered(watched-event;When ~ enters^ destroy target tapped creature an opponent controls.)	When U.S.S. Excelsior enters, destroy target tapped creature an opponent controls.
+U.S.S. Excelsior, Cutting Edge	2	family:station()	Station
+U.S.S. Excelsior, Cutting Edge	3	family:station-symbol(8|4/4|1|family:combat-keyword(flying))	8+ | Flying
