@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -23,6 +24,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("toxic")]
 public sealed partial class ToxicLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new ToxicLinesInAGameTests().EveryClaimedCreatureGivesItsPrintedNumberOfPoisonWithItsCombatDamage(name));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("toxic");
 

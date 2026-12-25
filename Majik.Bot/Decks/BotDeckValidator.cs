@@ -41,13 +41,13 @@ public class BotDeckValidator : BackgroundService
                 if (stoppingToken.IsCancellationRequested) return Task.CompletedTask;
 
                 var entity = _cards.GetByName(name);
-                if (entity is null || !entity.IsImplemented)
+                if (entity is null || !(entity.IsImplemented || entity.HasRules))
                     missing.Add((archetype, name));
             }
             // #4156 — a card a game would refuse as built (an Aura, a vanilla
             // shell) though its name is implemented.
             var implemented = BotDeckCatalog.Get(archetype)
-                .Where(n => _cards.GetByName(n) is { IsImplemented: true });
+                .Where(n => _cards.GetByName(n) is { } row && (row.IsImplemented || row.HasRules));
             foreach (var (name, reason) in Majik.Core.Api.CardPlayability.NotPlayableIn(implemented, _cards))
                 missing.Add((archetype, $"{name} ({reason})"));
         }

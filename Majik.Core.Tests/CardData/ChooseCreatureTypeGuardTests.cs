@@ -28,7 +28,7 @@ public sealed class ChooseCreatureTypeGuardTests
     };
 
     private static IEnumerable<string> CardsThatChooseACreatureType() =>
-        Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        Repo.SearchWithRules()
             .Where(e => e.OracleText?.Contains("choose a creature type", StringComparison.OrdinalIgnoreCase) == true)
             .Select(e => e.Name)
             .OrderBy(n => n, StringComparer.Ordinal);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Junk Diver	hash	7a797183074470dd	
+Junk Diver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Bird 1/1
+Junk Diver	1	family:combat-keyword(flying)	Flying
+Junk Diver	2	family:triggered(watched-event;When ~ dies^ return another target artifact card from your graveyard to your hand.)	When this creature dies, return another target artifact card from your graveyard to your hand.

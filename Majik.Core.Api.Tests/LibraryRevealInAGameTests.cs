@@ -154,7 +154,7 @@ public sealed class LibraryRevealInAGameTests
     [InlineData("Knight-Errant of Eos")]
     [InlineData("Lonis, Cryptozoologist")]
     public void ACardStillWrong_IsNotPlayable(string card) =>
-        EmbeddedCardRepository.Shared.Search(card, implementedOnly: true, limit: 5)
+        EmbeddedCardRepository.Shared.SearchWithRules(q: card, limit: 5)
             .Should().NotContain(row => row.Name == card);
 
     private static TestGame Table(string[] top, int seats, string mana)

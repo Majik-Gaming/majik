@@ -64,7 +64,7 @@ public sealed class DiscardTriggerGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryImplementedDiscardTrigger_WatchesTheDiscard()
     {
-        var cards = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
+        var cards = Repo.SearchWithRules()
             .Select(e => (e.Name, Lines: DiscardLine.Matches(e.OracleText ?? "")))
             .Where(c => c.Lines.Count > 0)
             .ToList();

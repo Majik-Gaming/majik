@@ -74,7 +74,7 @@ public sealed class SweeperInventoryInAGameTests
     private static IEnumerable<string> SweepersMatching(bool qualifiedToo)
     {
         var repo = new EmbeddedCardRepository();
-        return repo.Search(null, implementedOnly: true, limit: 100_000)
+        return repo.SearchWithRules(limit: 100_000)
             .Where(e => (e.TypeLine.Contains("Instant", StringComparison.Ordinal) || e.TypeLine.Contains("Sorcery", StringComparison.Ordinal))
                 && !e.TypeLine.Contains("//", StringComparison.Ordinal)
                 && e.OracleText is { } text

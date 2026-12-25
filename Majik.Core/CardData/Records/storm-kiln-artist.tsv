@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm-Kiln Artist	hash	03c922bb074910f9	
+Storm-Kiln Artist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dwarf Shaman 2/2
+Storm-Kiln Artist	1	family:self-count-bonus(+1/+0 artifact you control)	This creature gets +1/+0 for each artifact you control.
+Storm-Kiln Artist	2	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ create a Treasure token.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token.

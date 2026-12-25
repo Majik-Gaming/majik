@@ -44,7 +44,7 @@ public class TemplateRefusalGuardTests
             }
             foreach (var r in refusals.Where(r => r.WouldHaveBound is not null))
             {
-                rows.Add($"{entity.Name}\t{(repo.IsImplemented(entity.Name) ? "yes" : "no")}\t{r.Template}\t{r.WouldHaveBound}");
+                rows.Add($"{entity.Name}\t{(repo.HasRules(entity.Name) ? "yes" : "no")}\t{r.Template}\t{r.WouldHaveBound}");
             }
         }
 

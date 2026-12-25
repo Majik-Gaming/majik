@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glissa, the Traitor	hash	a3b8bb8e5a04744d	
+Glissa, the Traitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G}{G} Legendary Creature — Phyrexian Zombie Elf 3/3
+Glissa, the Traitor	1	family:combat-keyword(first strike;deathtouch)	First strike, deathtouch
+Glissa, the Traitor	2	family:triggered(watched-event;Whenever a creature an opponent controls dies^ you may return target artifact card from your graveyard to your hand.)	Whenever a creature an opponent controls dies, you may return target artifact card from your graveyard to your hand.

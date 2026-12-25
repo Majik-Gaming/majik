@@ -50,7 +50,7 @@ public sealed class SacrificeForAFixedGainTests
     {
         var played = new List<string>();
         var given = new List<string>();
-        foreach (var name in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
+        foreach (var name in EmbeddedCardRepository.Shared.SearchWithRules()
                      .Where(card => card.OracleText?.Contains("acrifice a", StringComparison.Ordinal) == true
                          && (card.OracleText.Contains(": Draw ", StringComparison.Ordinal)
                              || card.OracleText.Contains(": You gain ", StringComparison.Ordinal)))

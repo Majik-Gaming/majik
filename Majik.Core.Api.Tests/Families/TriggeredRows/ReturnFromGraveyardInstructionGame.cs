@@ -1,0 +1,93 @@
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"return target ... card from your graveyard" to a hand, the battlefield or the top of a library (CR 400.7,
+/// 603.3d, 608.2b). Artifact cards, so that what comes back is no new event of a head. Each choice is checked to offer
+/// exactly the cards of your graveyard the words name.</summary>
+internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGame
+{
+    // More than any event game triggers, times the two of "up to two".
+    private const int Spares = 8;
+
+    private readonly Dictionary<TestGame, Scene> _scenes = [];
+
+    private sealed record Scene(Card[] Named, Card[] Others, List<Card> Chosen);
+
+    internal override string Id => "return-from-graveyard";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "return target artifact card from your graveyard to your hand",
+        "return another target artifact card from your graveyard to your hand",
+        "return up to one target artifact card from your graveyard to your hand",
+        "return up to two target artifact cards from your graveyard to your hand",
+        "you may return target artifact card from your graveyard to your hand",
+        "return target artifact card from your graveyard to the battlefield",
+        "return target artifact card from your graveyard to the battlefield tapped",
+        "you may return target artifact card with mana value 3 or less from your graveyard to the battlefield",
+        "put target artifact card from your graveyard on top of your library",
+        "you may put up to one target artifact card from your graveyard on top of your library",
+    ];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var bounded = words.Contains("mana value 3 or less", StringComparison.Ordinal);
+        var cheap = Enumerable.Range(0, Spares).Select(_ => Artifact(game, you, "")).ToArray();
+        var dear = Artifact(game, you, "{4}");
+        var foe = game.Players.First(seat => seat != you);
+        Card[] others = [Artifact(game, foe, ""), GraveyardCreature(game, you), .. bounded ? [dear] : Array.Empty<Card>()];
+        var scene = new Scene(bounded ? cheap : [.. cheap, dear], others, []);
+        _scenes[game] = scene;
+
+        var picks = words.Contains(" up to two ", StringComparison.Ordinal) ? 2 : 1;
+        game.Script(you).OtherTargets = request =>
+        {
+            var expected = scene.Named.Where(card => card.Zone == ZoneType.Graveyard && !scene.Chosen.Contains(card));
+            // A second trigger on the stack may still aim at what the first chose.
+            var offered = request.LegalCandidates.Cast<Card>().Where(card => !scene.Chosen.Contains(card));
+            Assert.Equal(expected.ToHashSet(), offered.ToHashSet());
+            var chosen = expected.Take(picks).ToArray();
+            scene.Chosen.AddRange(chosen);
+            return [.. chosen];
+        };
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var scene = _scenes[game];
+        var stays = source.Zone;
+        var per = words.Contains(" up to two ", StringComparison.Ordinal) ? 2 : 1;
+        return times =>
+        {
+            var moved = scene.Chosen.Take(times * per).ToArray();
+            Assert.Equal(times * per, moved.Length);
+            if (words.Contains("to your hand", StringComparison.Ordinal))
+                Assert.All(moved, card => Assert.Contains(card, you.Zones.Hand.GetCards()));
+            else if (words.Contains("on top of your library", StringComparison.Ordinal))
+                Assert.Equal(moved.ToHashSet(), you.Zones.Library.GetCards().Cast<Card>().Take(moved.Length).ToHashSet());
+            else
+                Assert.All(moved, card =>
+                {
+                    var permanent = Assert.IsAssignableFrom<Permanent>(card);
+                    Assert.Equal(ZoneType.Battlefield, permanent.Zone);
+                    Assert.Same(you, permanent.Controller);
+                    Assert.Equal(words.EndsWith("tapped", StringComparison.Ordinal), permanent.IsTapped);
+                });
+            Assert.All(scene.Named.Except(moved).Concat(scene.Others), card => Assert.Equal(ZoneType.Graveyard, card.Zone));
+            Assert.Equal(stays, source.Zone);
+        };
+    }
+
+    private static Card Artifact(TestGame game, Player owner, string cost) => (Card)game.Place(owner,
+        (Card)DefinitionBuild.Build(CardDefinition.Artifact("Fixture Trinket", cost).Build(), owner), ZoneType.Graveyard);
+
+    private static Card GraveyardCreature(TestGame game, Player owner) =>
+        TriggerEventGame.Creature(game, owner, ZoneType.Graveyard);
+}

@@ -76,7 +76,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         {
             // Include the old guard's non-refused sweep and every implemented card.
             // In particular, the deck verdict cannot hide a row from this scan.
-            if (entity.CanonicalRow is not null || !entity.IsImplemented && RefreshedCards.IsRefused(entity)) continue;
+            if (entity.CanonicalRow is not null || !entity.HasRules && RefreshedCards.IsRefused(entity)) continue;
             var printed = PrintedLines.Of(entity).Where(IsManaCandidate).ToArray();
             if (printed.Length == 0) continue;
             candidates += printed.Length;

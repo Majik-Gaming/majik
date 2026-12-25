@@ -29,6 +29,7 @@ public partial class FactorySpellsInAGameTests
     [InlineData("Goblin Warchief", "Goblin Chieftain", CardSubtype.Mountain, "{R}{R}", 2, "{1}{R}{R}", 3)]
     [InlineData("Heartless Summoning", "Grizzly Bears", CardSubtype.Forest, "{G}", 1, "{1}{G}", 2)]
     [InlineData("Honest Rutstein", "Grizzly Bears", CardSubtype.Forest, "{G}", 1, "{1}{G}", 2)]
+    [InlineData("Honest Rutstein", "Darksteel Ingot", CardSubtype.Forest, "{3}", 3, "{3}", 3)]
     [InlineData("Jet Medallion", "Vampire Nighthawk", CardSubtype.Swamp, "{B}{B}", 2, "{1}{B}{B}", 3)]
     [InlineData("Pearl Medallion", "Silvercoat Lion", CardSubtype.Plains, "{W}", 1, "{1}{W}", 2)]
     [InlineData("Ruby Medallion", "Shivan Dragon", CardSubtype.Mountain, "{3}{R}{R}", 5, "{4}{R}{R}", 6)]

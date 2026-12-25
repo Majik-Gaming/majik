@@ -1,11 +1,14 @@
 # card	verdict, only where it is not asks (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)
 Abbot of Keral Keep	permission
 Acid Web Spider	unmeasured
+Akoum Battlesinger	unmeasured
 Ambrosia Whiteheart	unmeasured
+Anointed Deacon	unmeasured
 Asmoranomardicadaistinaculdacar	unmeasured
 Atraxa, Grand Unifier	unmeasured
 Baral, Chief of Compliance	unmeasured
 Basking Broodscale	unmeasured
+Battle-Rattle Shaman	unmeasured
 Binding Mummy	unmeasured
 Bloodghast	unmeasured
 Bonehoard Dracosaur	permission
@@ -16,6 +19,7 @@ Counterbalance	unmeasured
 Curiosity	unmeasured
 Dragonhawk, Fate's Tempest	permission
 Dross Scorpion	unmeasured
+Duelist's Heritage	unmeasured
 Eldrazi Mimic	unmeasured
 Emberheart Challenger	permission
 Emeria, the Sky Ruin	unmeasured
@@ -25,10 +29,13 @@ Felothar, Dawn of the Abzan	unmeasured
 Flagstones of Trokair	unmeasured
 Garruk's Packleader	unmeasured
 Glint-Sleeve Siphoner	not-asked
+Glissa, the Traitor	unmeasured
 Grave Scrabbler	unmeasured
 Guide of Souls	not-asked
 Harvester of Souls	unmeasured
+Highland Berserker	unmeasured
 Hugs, Grisly Guardian	permission
+Joraga Bard	unmeasured
 Kraul Harpooner	not-asked
 Krosan Tusker	unmeasured
 Leyline of Resonance	unmeasured
@@ -43,12 +50,15 @@ Minion of the Mighty	unmeasured
 Mortician Beetle	unmeasured
 Narcomoeba	unmeasured
 Ovalchase Daredevil	unmeasured
+Paleoloth	unmeasured
 Qasali Slingers	unmeasured
 Restless Vents	unmeasured
 Robber of the Rich	permission
 Sanctum of Ugin	unmeasured
 Sea Gate Stormcaller	unmeasured
+Seascape Aerialist	unmeasured
 Setessan Starbreaker	unmeasured
+Sharuum the Hegemon	unmeasured
 Slayer of the Wicked	unmeasured
 Smuggler's Copter	unmeasured
 Squee, Goblin Nabob	unmeasured
@@ -57,6 +67,8 @@ Temur Ascendancy	unmeasured
 Tersa Lightshatter	permission
 The Goose Mother	unmeasured
 The Ozolith	unmeasured
+The Unspeakable	unmeasured
+Thorntooth Witch	unmeasured
 Tinybones, the Pickpocket	unmeasured
 Ugin's Labyrinth	not-asked
 Ureni of the Unwritten	unmeasured
@@ -65,4 +77,5 @@ Vendilion Clique	unmeasured
 Voltaic Brawler	not-asked
 War Priest of Thune	unmeasured
 Wirewood Savage	unmeasured
+Wort, Boggart Auntie	unmeasured
 Zoraline, Cosmos Caller	unmeasured

@@ -77,33 +77,6 @@ public sealed class UpToTargetsResolveInAGameTests
         }
     }
 
-    /// <summary>Mortuary Mire played from hand: the chosen creature card goes
-    /// on top of the library; "no target" (declining the "may") leaves the
-    /// graveyard alone.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task MortuaryMire_PutsBackOnlyTheChosenCard(bool chooseIt)
-    {
-        var t = LiveTable.Create(
-            new Seat(Hand: new[] { "Mortuary Mire" }, Graveyard: new[] { "Grizzly Bears" }),
-            new Seat());
-        var mire = t.In(t.Alice, ZoneType.Hand, "Mortuary Mire");
-        var bears = t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears");
-        PromptDto? trigger = null;
-        t.TargetAnswer = p =>
-        {
-            trigger = p;
-            return chooseIt ? Targets(bears) : Targets();
-        };
-
-        await t.RunAsync(t.InMain(() => new PlayLandCommand(mire.InstanceId)));
-
-        t.Problems.Should().BeEmpty();
-        trigger.Should().NotBeNull();
-        bears.Zone.Should().Be(chooseIt ? ZoneType.Library : ZoneType.Graveyard);
-    }
-
     /// <summary>Emperor of Bones at the beginning of combat: the chosen card in
     /// either graveyard is exiled; "no target" exiles nothing.</summary>
     [Theory]

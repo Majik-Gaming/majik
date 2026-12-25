@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undergrowth Recon	hash	c870d244afd511d8	
+Undergrowth Recon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment
+Undergrowth Recon	1	family:triggered(watched-event;At the beginning of your upkeep^ return target land card from your graveyard to the battlefield tapped.)	At the beginning of your upkeep, return target land card from your graveyard to the battlefield tapped.

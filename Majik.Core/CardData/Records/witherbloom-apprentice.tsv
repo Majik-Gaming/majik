@@ -1,0 +1,4 @@
+card	line	proved by	text
+Witherbloom Apprentice	hash	8a1d6337c3f8816f	
+Witherbloom Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Human Druid 2/2
+Witherbloom Apprentice	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ each opponent loses 1 life and you gain 1 life.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, each opponent loses 1 life and you gain 1 life.

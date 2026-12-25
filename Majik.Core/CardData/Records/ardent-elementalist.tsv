@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ardent Elementalist	hash	8c6f773fa2487ecc	
+Ardent Elementalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Shaman 2/1
+Ardent Elementalist	1	family:triggered(watched-event;When ~ enters^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, return target instant or sorcery card from your graveyard to your hand.

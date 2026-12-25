@@ -1,0 +1,4 @@
+card	line	proved by	text
+Archaeomender	hash	59c8042d315965bb	
+Archaeomender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/3
+Archaeomender	1	family:triggered(watched-event;When ~ enters^ return target artifact card from your graveyard to your hand.)	When this creature enters, return target artifact card from your graveyard to your hand.

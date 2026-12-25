@@ -150,6 +150,29 @@ public sealed class Grammar
         }
 
         internal TNode? ReadCore<TNode>(NodeKind kind, Phrase phrase)
+            where TNode : notnull, IEquatable<TNode> =>
+            Once(typeof(TNode), kind, phrase, static (session, kind, phrase) => session.AskFamilies<TNode>(kind, phrase));
+
+        // The generator asks one card for one phrase many times over (each event of the trigger product adds askers).
+        // A session with no target yet reads a phrase the same way every time, so inside a LineReadingCache scope each
+        // reader reads it once a card; its refusal is held too.
+        internal TNode? Once<TNode>(object reader, NodeKind kind, Phrase phrase, Func<Session, NodeKind, Phrase, TNode?> read)
+        {
+            if (_targets.Count != 0 || LineReadingCache.Current is not { } cache) return read(this, kind, phrase);
+            var key = (_grammar, reader, kind, phrase);
+            if (cache.Read.TryGetValue(key, out var held))
+            {
+                _targets.AddRange(held.Declared);
+                return held.Node is TNode same ? same : default;
+            }
+
+            var node = read(this, kind, phrase);
+            // What a refusal left declared is no reading's: nothing of it is held.
+            cache.Read[key] = (node, node is null || _targets.Count == 0 ? [] : [.. _targets]);
+            return node;
+        }
+
+        private TNode? AskFamilies<TNode>(NodeKind kind, Phrase phrase)
             where TNode : notnull, IEquatable<TNode>
         {
             var found = new List<(string Family, TNode Node, List<TargetSpec> Declared)>();
@@ -163,7 +186,7 @@ public sealed class Grammar
             }
 
             if (found.Count == 0) return default;
-            if (found.Select(f => f.Node).Distinct().Count() > 1)
+            if (found.Count > 1 && found.Select(f => f.Node).Distinct().Count() > 1)
                 throw new ConflictException(phrase.Text, [.. found.Select(f => f.Family)]);
             // The winner is not read a second time: its node and the targets it declared are the reading.
             _targets.AddRange(found[0].Declared);

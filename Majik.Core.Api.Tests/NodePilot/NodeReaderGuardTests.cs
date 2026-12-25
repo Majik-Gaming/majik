@@ -181,7 +181,7 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
             || PrintedLines.Of(card).Any(line => UnreadInventory.RefersToBanding(line.Text))).ToArray();
 
         cards.Should().HaveCount(47);
-        cards.Where(card => card.IsImplemented
+        cards.Where(card => card.HasRules
             || Majik.Core.CardData.CardImplementation.RefusalOf(card.Name) is null)
             .Select(card => card.Name).Should().BeEmpty();
     }

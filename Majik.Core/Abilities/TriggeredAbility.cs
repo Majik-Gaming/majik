@@ -1506,6 +1506,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns
             && ReturnGainsNothing(context, controller, program.Frame, returns))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (program.Frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
+            && ReturnsOnlySecondLegends(context, controller))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
@@ -1564,6 +1567,20 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 return true;
         }
         return false;
+    }
+
+    // CR 704.5j: one of the two goes to the graveyard at once, so a bot gains nothing; two that return an artifact as they
+    // enter would bring each other back for ever (CR 732.2).
+    private static bool ReturnsOnlySecondLegends(ResolutionContext context, Player controller)
+    {
+        var any = false;
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+        {
+            if (chosen is not Majik.Core.Cards.ICard card || !LegendRulePolicy.WouldBeASecond(card, controller)) return false;
+            any = true;
+        }
+        return any;
     }
 
     private static bool ChoosesOnlyOwn(ResolutionContext context, Player controller)

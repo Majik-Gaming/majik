@@ -57,7 +57,7 @@ public sealed partial class LibraryRevealGuardTests
     public static TheoryData<string> Cards()
     {
         var data = new TheoryData<string>();
-        foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
+        foreach (var row in EmbeddedCardRepository.Shared.SearchWithRules()
                      .Where(card => card.OracleText is { } text && Reveals(text))
                      .OrderBy(card => card.Name, StringComparer.Ordinal))
             data.Add(row.Name);

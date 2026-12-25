@@ -36,8 +36,8 @@ public sealed class BuildOriginMeasurementTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("MAJIK_ORIGIN_MEASURE") != "1") return;
 
-        var names = EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
-            .Where(card => card.IsImplemented).Select(card => card.Name)
+        var names = EmbeddedCardRepository.Shared.SearchWithRules()
+            .Where(card => card.HasRules).Select(card => card.Name)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
 
         for (var pass = 1; pass <= 3; pass++)

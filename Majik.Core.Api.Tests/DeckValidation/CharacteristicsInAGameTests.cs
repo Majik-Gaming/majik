@@ -562,8 +562,9 @@ public sealed partial class CharacteristicsInAGameTests
         t.Problems.Should().BeEmpty();
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == printed.Name).Should().Be(1,
             $"two legendary {printed.Name} on one side: the legend rule puts one into the graveyard (CR 704.5j)");
-        // Klothys's own first-main trigger then exiles that card from the graveyard.
-        t.Alice.Zones.Graveyard.GetCards().Concat(t.Alice.Zones.Exile.GetCards())
+        // Klothys's own first-main trigger then exiles that card from the graveyard, and Wort's and Ravos's own
+        // upkeep return takes it to their controller's hand.
+        t.Alice.Zones.Graveyard.GetCards().Concat(t.Alice.Zones.Exile.GetCards()).Concat(t.Alice.Zones.Hand.GetCards())
             .Count(c => c.Name == printed.Name).Should().Be(1);
     }
 
@@ -710,7 +711,7 @@ public sealed partial class CharacteristicsInAGameTests
         // check can observe the source after its ability resolves (CR 603.3d, 704.5f).
         if (text.Contains("among any number of target creatures", StringComparison.Ordinal)
             || PutCountersOnTargetFamily.MayRead(text) && text.Contains(" -1/-1 counter", StringComparison.Ordinal)
-            || text.Contains("target creature gets -", StringComparison.Ordinal)
+            || text.Contains("target creature gets -", StringComparison.Ordinal) || text.Contains("have target creature get -", StringComparison.Ordinal)
             || opposingCreatures.Contains("Hill Giant") && text.Contains(" damage to target creature", StringComparison.Ordinal))
             t.PreferTargets.Add(t.Bob.Zones.Battlefield.GetCards().First(c => c.Name == "Hill Giant").InstanceId);
         if (graveyard.Length > 0) t.PreferTargets.Add(t.Bob.Zones.Graveyard.GetCards().First().InstanceId);

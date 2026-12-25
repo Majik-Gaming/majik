@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wort, Boggart Auntie	hash	93043b0b42f1a109	
+Wort, Boggart Auntie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Legendary Creature — Goblin Shaman 3/3
+Wort, Boggart Auntie	1	family:color-evasion(fear)	Fear
+Wort, Boggart Auntie	2	family:triggered(watched-event;At the beginning of your upkeep^ you may return target Goblin card from your graveyard to your hand.)	At the beginning of your upkeep, you may return target Goblin card from your graveyard to your hand.

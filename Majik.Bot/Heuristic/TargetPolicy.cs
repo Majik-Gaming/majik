@@ -68,6 +68,9 @@ public static class TargetPolicy
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
                     && OpponentThreat.LentToAnAttack(ctx, self, c) is { } lent)
                     score = lent;
+                // CR 704.5j: a second legendary permanent of the name does not stay.
+                if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }
+                    && c is ICard card && LegendRulePolicy.WouldBeASecond(card, self)) score = Math.Min(score, 0);
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)
