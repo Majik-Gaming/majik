@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jace's Sanctum	hash	4385db9fe5f0b9bf	
+Jace's Sanctum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Jace's Sanctum	1	family:spell-cost-reduction(1;instant and sorcery)	Instant and sorcery spells you cast cost {1} less to cast.
+Jace's Sanctum	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ scry 1.)	Whenever you cast an instant or sorcery spell, scry 1.

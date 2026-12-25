@@ -1,0 +1,5 @@
+card	line	proved by	text
+Il Mheg Pixie	hash	606da45a0aeac520	
+Il Mheg Pixie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie 2/1
+Il Mheg Pixie	1	family:combat-keyword(flying)	Flying
+Il Mheg Pixie	2	family:triggered(watched-event;Whenever ~ attacks^ surveil 1.)	Whenever this creature attacks, surveil 1.

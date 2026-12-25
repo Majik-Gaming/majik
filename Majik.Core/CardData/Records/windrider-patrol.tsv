@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windrider Patrol	hash	e26874cf7c7419eb	
+Windrider Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Merfolk Wizard 4/3
+Windrider Patrol	1	family:combat-keyword(flying)	Flying
+Windrider Patrol	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ scry 2.)	Whenever this creature deals combat damage to a player, scry 2.

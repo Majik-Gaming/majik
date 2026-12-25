@@ -25,6 +25,11 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
+        // CR 603.5: "you may surveil 1". Asked before anybody looks.
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Count is QuantityDef.Fixed { Value: var count }
+                ? $"{(Operation == LibraryOperation.Scry ? "scry" : "surveil")} {count}" : null;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Count.SourceIn(writer) is not { } count ? null
                 : writer.Using("Majik.Core.Effects", $"new EffectDef.LibraryLook(LibraryOperation.{Operation}, {count})");

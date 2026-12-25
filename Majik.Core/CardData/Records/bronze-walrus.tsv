@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bronze Walrus	hash	7eb55b1253dea662	
+Bronze Walrus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Walrus 2/2
+Bronze Walrus	1	family:scry(you;2;this enters)	When this creature enters, scry 2.
+Bronze Walrus	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

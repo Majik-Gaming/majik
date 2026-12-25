@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lothlórien Lookout	hash	f4dbf4a6d7ffe50e	
+Lothlórien Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Scout 1/3
+Lothlórien Lookout	1	family:triggered(watched-event;Whenever ~ attacks^ scry 1.)	Whenever this creature attacks, scry 1.

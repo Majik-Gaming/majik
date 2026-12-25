@@ -98,6 +98,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Nethergoyf"] = ((3, 4), (3, 4), (3, 4)),
             ["Nighthawk Scavenger"] = ((4, 3), (4, 3), (4, 3)),
             ["Nishoba Brawler"] = ((5, 3), (5, 3), (5, 3)),
+            ["Uurg, Spawn of Turg"] = ((0, 5), (0, 5), (0, 5)),
             ["Scourge of the Skyclaves"] = ((5, 5), (5, 5), (5, 5)),
             ["Tarmogoyf"] = ((5, 6), (5, 6), (5, 6)),
             ["Territorial Kavu"] = ((5, 5), (5, 5), (5, 5)),

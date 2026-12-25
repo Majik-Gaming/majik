@@ -27,10 +27,8 @@
       "list": []
     },
     "triggered": {
-      "count": 1,
-      "list": [
-        "trig:CombatDamageDealtEvent=\u003EEffect"
-      ]
+      "count": 0,
+      "list": []
     },
     "static": {
       "count": 0,

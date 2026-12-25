@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warteye Witch	hash	dcd9618f9f49ed01	
+Warteye Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Goblin Shaman 3/2
+Warteye Witch	1	family:triggered(watched-event;Whenever ~ or another creature you control dies^ scry 1.)	Whenever this creature or another creature you control dies, scry 1.

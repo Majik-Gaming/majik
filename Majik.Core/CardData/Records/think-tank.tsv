@@ -1,0 +1,4 @@
+card	line	proved by	text
+Think Tank	hash	bed0b5271b615d7b	
+Think Tank	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Think Tank	1	family:triggered(watched-event;At the beginning of your upkeep^ surveil 1.)	At the beginning of your upkeep, surveil 1.

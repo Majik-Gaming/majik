@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wurmwall Sweeper	hash	2d7352c6d9fbb253	
+Wurmwall Sweeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Spacecraft 2/2
+Wurmwall Sweeper	1	family:triggered(watched-event;When ~ enters^ surveil 2.)	When this Spacecraft enters, surveil 2.
+Wurmwall Sweeper	2	family:station()	Station
+Wurmwall Sweeper	3	family:station-symbol(4|2/2|1|family:combat-keyword(flying))	4+ | Flying

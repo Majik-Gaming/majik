@@ -165,6 +165,8 @@ public static class OracleTriggeredAbilityBinder
     private static readonly Regex CreateClue = new(
         @"create\s+(?<n>a|an|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+clue\s+tokens?",
         RegexOptions.IgnoreCase);
+    // CR 701.53a: the whole instruction only, so no longer sentence is bound in part.
+    private static readonly Regex Incubate = new(@"^\s*incubate (?<n>\d+)\.?\s*$", RegexOptions.IgnoreCase);
     private static readonly Regex PutPlusCounterOnSelf = new(
         @"put\s+(?<n>a|an|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+\+1/\+1\s+counters?\s+on\s+~",
         RegexOptions.IgnoreCase);
@@ -1140,6 +1142,13 @@ public static class OracleTriggeredAbilityBinder
                     Majik.Core.Primitives.Fx.Investigate(rc.YouOf(controller));
                 }
             });
+        }
+
+        m = Incubate.Match(effectText);
+        if (m.Success)
+        {
+            yield return new Majik.Core.Effects.CreatePredefinedTokenEffect(Majik.Core.Tokens.PredefinedToken.Incubator, 1,
+                plusOneCounters: int.Parse(m.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture));
         }
 
         m = GetEnergy.Match(effectText);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Contraband Kingpin	hash	bf2ee5bdae6d5f17	
+Contraband Kingpin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Aetherborn Rogue 1/4
+Contraband Kingpin	1	family:combat-keyword(lifelink)	Lifelink
+Contraband Kingpin	2	family:triggered(watched-event;Whenever an artifact you control enters^ scry 1.)	Whenever an artifact you control enters, scry 1.
