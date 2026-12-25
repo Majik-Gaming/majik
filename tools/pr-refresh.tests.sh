@@ -2080,7 +2080,14 @@ no_drift
 pr OPEN j-mo MERGEABLE - false -
 H=$(tip_now j-mo)
 run --merge-only 7
-check "a pull request out of the queue is merged and pushed" line "REFRESHED 7 (merge only*"
+check "a branch behind main with no conflict is not merged" line "SKIPPED 7 (no conflict: the queue tests the merge)"
+check "nothing is pushed" test "$(tip_now j-mo)" == "$H"
+check "with no queue action, build or test" test ! -e "$FAKE_GH/calls" -a ! -e "$FAKE_GH/dotnet-calls"
+check "and no worktree or ref is left" no_leftovers
+check "and the exit code is 0" test "$CODE" == 0
+rm -f "$FAKE_GH/pr-reads"
+run --merge-only --even-if-clean 7
+check "--even-if-clean merges and pushes a pull request out of the queue" line "REFRESHED 7 (merge only*"
 check "as the merge of its head and main" test "$(parents_of "$(tip_now j-mo)")" == "$(tip_now j-mo) $H $B2"
 check "the pull request was read once" test "$(wc -l <"$FAKE_GH/pr-reads")" == 1
 check "no queue action, enqueue, re-run or mutation" not_called
@@ -2110,7 +2117,7 @@ run --merge-only 7
 check "auto-merge on is left alone" line "SKIPPED 7 (auto-merge is on: turn it off first)"
 check "and the branch is untouched" test "$(tip_now j-mo-auto)" == "$H"
 pr OPEN j-mo-dropped MERGEABLE - false failed_checks
-run --merge-only 7
+run --merge-only --even-if-clean 7
 check "one the queue dropped is merged" line "REFRESHED 7 (merge only*"
 check "and not put back: that is the holder's to decide" not_called
 printf 'OPEN\ttrue\tmain\tj-mo-fork\t%s\tMERGEABLE\t-\tfalse\t-\tPR_node\n' "$(tip_now j-mo-fork)" >"$FAKE_GH/pr"
@@ -2172,11 +2179,52 @@ check "and the branch is untouched" test "$(tip_now j-mo-source)" == "$H"
 pr OPEN j-mo-dry MERGEABLE - false -
 H=$(tip_now j-mo-dry)
 run --dry-run --merge-only 7
+check "a dry run of a branch with no conflict says it would not merge" line "SKIPPED 7 (no conflict: the queue tests the merge)"
+run --dry-run --merge-only --even-if-clean 7
 check "a dry run says what it would do" line "REFRESHED 7 (merge only(dry run: nothing pushed))"
 check "and pushes nothing" test "$(tip_now j-mo-dry)" == "$H"
 check "main was never pushed to by any of it" test "$(tip_now main)" == "$B3"
 check "no job left a ref behind" test -z "$(git for-each-ref refs/pr-refresh-jobs)"
 check "no worktree, ref or temporary folder is left at the end" no_leftovers
+
+# -- --merge-only merges main in only for a reason (356290883, slice S5). The judge is
+# git's own trial merge, which is what GitHub and the queue see.
+git switch -q main
+git pull -q --ff-only origin main
+branch j-why-rows 'growth why-branch'
+branch j-why-clean 'echo why >j-why.txt'
+git switch -q --orphan j-why-orphan && git commit -q --allow-empty -m orphan && git push -q origin j-why-orphan && git switch -q main
+growth why-main
+git commit -qam 'main adds a row beside the branch' && git push -q origin main
+B4=$(git rev-parse main)
+
+pr OPEN j-why-rows UNKNOWN - false -
+H=$(tip_now j-why-rows)
+# The clone has the row driver installed, which resolves this; GitHub does not.
+git config merge.majik-rows.driver "\"$(command -v python || command -v python3)\" scripts/merge-rows.py %O %A %B %P"
+check "with the row driver this clone merges the branch cleanly" git merge-tree --write-tree "$H" "$B4"
+run --merge-only 7
+git config --unset merge.majik-rows.driver
+check "a text conflict that only the row driver resolves is merged" line "RE*ED 7 (merge only*"
+check "as the merge of its head and main" test "$(parents_of "$(tip_now j-why-rows)")" == "$(tip_now j-why-rows) $H $B4"
+check "with both rows" test "$(file j-why-rows Majik.TestSupport/ratchet-growth.tsv | grep -c 'why-')" == 2
+
+pr OPEN j-why-clean UNKNOWN - false -
+H=$(tip_now j-why-clean)
+run --merge-only 7
+check "an unknown mergeability is settled by the trial merge: clean, so not merged" line "SKIPPED 7 (no conflict: the queue tests the merge)"
+pr OPEN j-why-orphan UNKNOWN - false -
+H2=$(tip_now j-why-orphan)
+run --merge-only 7
+check "an unknown mergeability is not clean: a trial merge that fails says so" line "SKIPPED 7 (could not trial-merge main, see the local log)"
+check "and neither branch moved" test "$(tip_now j-why-clean)/$(tip_now j-why-orphan)" == "$H/$H2"
+pr OPEN j-why-clean CONFLICTING - false -
+run --merge-only 7
+check "a conflict GitHub reports is a reason, whatever the trial merge says" line "REFRESHED 7 (merge only*"
+check "and it holds main" bash -c 'git -C "$1" merge-base --is-ancestor "$2" j-why-clean' _ "$T/origin.git" "$B4"
+tools/pr-refresh.sh --even-if-clean 7 >/dev/null 2>&1; code=$?
+check "--even-if-clean is for --merge-only" test "$code" == 2
+check "no worktree or ref is left" no_leftovers
 
 # -- the result is written whole or not at all (carried from the review of the first pull request, #6210)
 # The writer is stopped half way through, after the first lines are in its temporary
