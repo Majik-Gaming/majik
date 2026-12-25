@@ -103,7 +103,7 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
 
-    internal Task CounteredThenCastAgain(string name, Variant variant) => Play(name, Variant.Plain, 2, countered: true);
+    internal virtual Task CounteredThenCastAgain(string name, Variant variant) => Play(name, Variant.Plain, 2, countered: true);
 
     internal async Task Play(string name, Variant variant, int seats, bool countered = false, bool restInPeace = false)
     {

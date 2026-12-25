@@ -1,4 +1,4 @@
 card	line	proved by	text
 Remove Soul	hash	0d3443e00f794911	
 Remove Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
-Remove Soul	1	family:counter-target-spell(creature)	Counter target creature spell.
+Remove Soul	1	family:spell-instruction(counter;counter target creature spell)	Counter target creature spell.

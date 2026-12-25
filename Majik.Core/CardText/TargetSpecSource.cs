@@ -29,6 +29,8 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
+        // A spell on the stack is its printed words (CR 115.1).
+        if (StackTargetPhrase.Read(spec.Description) == spec) return $"TargetSpec.Target({DefinitionLiterals.Literal(spec.Description)})";
         if (spec is not { Filter: ZoneSelector selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
