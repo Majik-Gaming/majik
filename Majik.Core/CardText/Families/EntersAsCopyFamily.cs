@@ -26,6 +26,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
     public const string FamilyName = "enters-as-copy";
 
     private const string Addition = " in addition to ";
+    private const string ShortName = "~short";
 
     private static readonly Regex Sentence = new(
         @"\A(?:(?<label>[^.;—""]{1,40}) — )?You may have (?<subject>[^,.;]+?) enter (?<tapped>tapped )?as a copy of (?<article>any|an|a) "
@@ -70,9 +71,19 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             Pronoun(except), except.Contains(" has ", StringComparison.Ordinal) && HasSubject(except),
             except.Contains("other creature types", StringComparison.Ordinal),
             ExceptionsOf(line.Except, self));
+        // "Name is" writes the card's whole name, so the reading keeps it and the subject says whether it is shortened.
+        if (shape.Except?.Name is not null)
+        {
+            if (named is not null && named != card?.Name)
+            {
+                if (card?.Name.Split(", ")[0] != named) return null;
+                (shape, named) = (shape with { Subject = ShortName }, card.Name);
+            }
+        }
+
         var reading = new LineReading(Name, Encode(shape), named);
         // Every word is accounted for only when the data prints the exact line back.
-        return Print(shape, named ?? card?.Name, card?.Name) == text ? reading : null;
+        return Print(shape, named, card?.Name) == text ? reading : null;
     }
 
     private static bool IsOneOf(CardEntity card, string noun) =>
@@ -106,12 +117,18 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         card?.Name is { } name ? name.Split(", ")[0] : null;
 
     protected override string? PrintLine(LineReading reading) =>
-        Decode(reading) is { } shape ? Print(shape, reading.Self, null) : null;
+        Decode(reading) is { } shape
+            ? Print(shape, reading.Self, shape.Except?.Name is not null ? reading.Self : null) : null;
 
     // "~" subject and "name is ~" are written with what the line calls the card and the card's name.
     private static string? Print(Shape shape, string? called, string? cardName)
     {
-        var subject = shape.Subject == OwnName ? called ?? OwnName : shape.Subject;
+        var subject = shape.Subject switch
+        {
+            OwnName => called ?? OwnName,
+            ShortName => called?.Split(", ")[0] ?? OwnName,
+            var words => words,
+        };
         var noun = string.Join(" or ", shape.AnyOf.Select(KindWords));
         if (shape.Zone == ZoneType.Graveyard) noun += " card";
         var where = (shape.Zone, shape.From) switch
@@ -213,7 +230,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         var parts = reading.Parameters.Split(';');
         if (parts is not [var label, var subject, var tapped, var article, var where, var kinds, var style, var exceptions]
             || tapped is not ("" or "tapped") || article is not ("any" or "a")
-            || subject != OwnName && !Subject.IsMatch(subject)
+            || subject is not (OwnName or ShortName) && !Subject.IsMatch(subject)
             || where.Split('/') is not [var zoneName, var fromName]
             || !Named(zoneName, out ZoneType zone) || zone is not (ZoneType.Battlefield or ZoneType.Graveyard)
             || !Named(fromName, out CopyFrom from))
