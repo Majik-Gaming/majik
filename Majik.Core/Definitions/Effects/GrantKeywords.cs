@@ -8,7 +8,7 @@ public abstract partial record EffectDef
 {
     /// <summary>"Gains flying and first strike until end of turn": a layer 6 effect for each
     /// keyword, in printed order (CR 613.1f), that ends in cleanup (CR 514.2).</summary>
-    public sealed record GrantKeywords : EffectDef, IChangesAGroup
+    public sealed record GrantKeywords : EffectDef, IChangesAGroup, IPrintsDurationFirst
     {
         public GrantKeywords(Affected who, Seq<AbilityDef.Keyword> keywords, DurationDef duration)
         {
@@ -31,6 +31,8 @@ public abstract partial record EffectDef
 
         /// <inheritdoc cref="ModifyPt.DurationFirst"/>
         public bool DurationFirst { get; init; }
+
+        EffectDef IPrintsDurationFirst.Printing(bool durationFirst) => this with { DurationFirst = durationFirst };
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);

@@ -6,13 +6,22 @@ using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>An effect whose words may print "until end of turn" first.</summary>
+internal interface IPrintsDurationFirst
+{
+    bool DurationFirst { get; }
+
+    /// <summary>The same effect, printed with the duration in the place said.</summary>
+    EffectDef Printing(bool durationFirst);
+}
+
 public abstract partial record EffectDef
 {
     /// <summary>"Gets +N/+N until end of turn": the affected creatures get the power and
     /// toughness the two numbers give, each fixed once as the instruction resolves
     /// (CR 608.2h) and registered as a layer 7c effect (CR 613.4c) that ends in cleanup
     /// (CR 514.2).</summary>
-    public sealed record ModifyPt : EffectDef, IChangesAGroup
+    public sealed record ModifyPt : EffectDef, IChangesAGroup, IPrintsDurationFirst
     {
         private static readonly Affected.Each CreaturesYouControl =
             new(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
@@ -43,6 +52,8 @@ public abstract partial record EffectDef
 
         /// <summary>A printed fact: "Until end of turn, ..." stands before the instruction. Nothing that resolves reads it.</summary>
         public bool DurationFirst { get; init; }
+
+        EffectDef IPrintsDurationFirst.Printing(bool durationFirst) => this with { DurationFirst = durationFirst };
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);

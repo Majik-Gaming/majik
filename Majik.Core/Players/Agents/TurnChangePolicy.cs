@@ -102,15 +102,16 @@ public static class TurnChangePolicy
     }
 
     private static IEnumerable<Permanent> Reached(Affected who, SpellDefinition definition, ICard card, Player self,
-        GameContext game) => who switch
+        GameContext game)
     {
-        Affected.Each each => game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
-            .Where(permanent => each.Includes(permanent, self)),
-        Affected.Target target when target.Slot < definition.TargetRequests.Count => TargetEvaluator
-            .Candidates(definition.TargetRequests[target.Slot].Spec, game, new TargetChooser(self, card, SourceIsSpell: true))
-            .OfType<Permanent>(),
-        _ => [],
-    };
+        if (who is Affected.Each each)
+            return game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Where(permanent => each.Includes(permanent, self));
+        if (who is Affected.Target target && target.Slot < definition.TargetRequests.Count)
+            return TargetEvaluator.Candidates(definition.TargetRequests[target.Slot].Spec, game,
+                new TargetChooser(self, card, SourceIsSpell: true)).OfType<Permanent>();
+        return [];
+    }
 
     private static bool Shrinks(TurnChange change) => change is { Power: <= 0, Toughness: < 0, Keywords.Length: 0 };
 

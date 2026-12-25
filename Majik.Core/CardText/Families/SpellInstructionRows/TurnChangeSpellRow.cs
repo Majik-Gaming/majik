@@ -35,14 +35,12 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     }
 
     internal override bool Accepts(SpellDef spell) =>
-        TurnChangeRows.Of(spell.Effect) is { } change && Uniform(spell.Effect)
-        && change.Who switch
-        {
-            Affected.Each { SourceReference: null } => spell.Targets.Count == 0,
-            Affected.Target => spell.Targets is
-                [{ Max: <= MostTargets, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } }],
-            _ => false,
-        };
+        TurnChangeRows.Of(spell.Effect) is { } change
+        // The two parts of one sentence print the duration in one place.
+        && Parts(spell.Effect).Select(part => part.DurationFirst).Distinct().Count() == 1
+        && (change.Who is Affected.Each { SourceReference: null } && spell.Targets.Count == 0
+            || change.Who is Affected.Target
+            && spell.Targets is [{ Max: <= MostTargets, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } }]);
 
     internal override string? Render(SpellDef spell)
     {
@@ -53,24 +51,13 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
         return last.EndsWith(" " + Lasts, StringComparison.Ordinal) ? Leading + last[..^(Lasts.Length + 1)] : null;
     }
 
-    private static bool IsFirst(EffectDef effect) => effect switch
-    {
-        EffectDef.ModifyPt pump => pump.DurationFirst,
-        EffectDef.GrantKeywords grant => grant.DurationFirst,
-        EffectDef.Sequence { Steps: [EffectDef.ModifyPt pump, ..] } => pump.DurationFirst,
-        _ => false,
-    };
+    private static IEnumerable<IPrintsDurationFirst> Parts(EffectDef effect) =>
+        (effect is EffectDef.Sequence sequence ? sequence.Steps.AsEnumerable() : [effect]).OfType<IPrintsDurationFirst>();
 
-    // The two parts of one sentence print the duration in one place.
-    private static bool Uniform(EffectDef effect) =>
-        effect is not EffectDef.Sequence { Steps: [EffectDef.ModifyPt pump, EffectDef.GrantKeywords grant] }
-        || pump.DurationFirst == grant.DurationFirst;
+    private static bool IsFirst(EffectDef effect) => Parts(effect).Any(part => part.DurationFirst);
 
-    private static EffectDef Placed(EffectDef effect, bool first) => effect switch
-    {
-        EffectDef.ModifyPt pump => new EffectDef.ModifyPt(pump.Who, pump.Power, pump.Toughness, pump.Duration) { DurationFirst = first },
-        EffectDef.GrantKeywords grant => new EffectDef.GrantKeywords(grant.Who, grant.Keywords, grant.Duration) { DurationFirst = first },
-        EffectDef.Sequence sequence => new EffectDef.Sequence(Seq.Of<EffectDef>([.. sequence.Steps.Select(step => Placed(step, first))])),
-        _ => effect,
-    };
+    private static EffectDef Placed(EffectDef effect, bool first) =>
+        effect is EffectDef.Sequence sequence
+            ? new EffectDef.Sequence(Seq.Of<EffectDef>([.. sequence.Steps.Select(step => Placed(step, first))]))
+            : effect is IPrintsDurationFirst part ? part.Printing(first) : effect;
 }
