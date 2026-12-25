@@ -1,0 +1,5 @@
+card	line	proved by	text
+April O'Neil, Kunoichi Trainee	hash	12f3423409e6031b	
+April O'Neil, Kunoichi Trainee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Ninja 2/2
+April O'Neil, Kunoichi Trainee	1	family:triggered(watched-event;When ~ enters^ scry 2.)	When April O'Neil enters, scry 2.
+April O'Neil, Kunoichi Trainee	2	family:blocking-pair(by;creatures with power 3 or greater)	April O'Neil can't be blocked by creatures with power 3 or greater.

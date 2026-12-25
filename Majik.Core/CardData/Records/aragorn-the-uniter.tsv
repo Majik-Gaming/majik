@@ -1,0 +1,7 @@
+card	line	proved by	text
+Aragorn, the Uniter	hash	bca0cec81681f977	
+Aragorn, the Uniter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W}{U} Legendary Creature — Human Noble 5/5
+Aragorn, the Uniter	1	family:triggered(watched-event;Whenever you cast a white spell^ create a 1/1 white Human Soldier creature token.)	Whenever you cast a white spell, create a 1/1 white Human Soldier creature token.
+Aragorn, the Uniter	2	family:triggered(watched-event;Whenever you cast a blue spell^ scry 2.)	Whenever you cast a blue spell, scry 2.
+Aragorn, the Uniter	3	family:triggered(watched-event;Whenever you cast a red spell^ ~ deals 3 damage to target opponent.)	Whenever you cast a red spell, Aragorn deals 3 damage to target opponent.
+Aragorn, the Uniter	4	family:triggered(watched-event;Whenever you cast a green spell^ target creature gets +4/+4 until end of turn.)	Whenever you cast a green spell, target creature gets +4/+4 until end of turn.

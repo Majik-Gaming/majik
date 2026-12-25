@@ -1,0 +1,6 @@
+card	line	proved by	text
+Uurg, Spawn of Turg	hash	4988d69d7129cf9a	
+Uurg, Spawn of Turg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{G} Legendary Creature — Frog Beast */5
+Uurg, Spawn of Turg	1	family:counted-size(power the number of land cards in your graveyard)	Uurg's power is equal to the number of land cards in your graveyard.
+Uurg, Spawn of Turg	2	family:triggered(watched-event;At the beginning of your upkeep^ surveil 1.)	At the beginning of your upkeep, surveil 1.
+Uurg, Spawn of Turg	3	family:simple-activation(gain-life;{B}{G}%2C Sacrifice a land: You gain 2 life.)	{B}{G}, Sacrifice a land: You gain 2 life.

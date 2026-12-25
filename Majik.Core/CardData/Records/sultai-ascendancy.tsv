@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sultai Ascendancy	hash	a6a43341d8dce3ca	
+Sultai Ascendancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G}{U} Enchantment
+Sultai Ascendancy	1	family:triggered(watched-event;At the beginning of your upkeep^ surveil 2.)	At the beginning of your upkeep, surveil 2.

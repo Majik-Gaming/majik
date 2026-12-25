@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Vivisector	hash	1cc76405fa97454f	
+Phyrexian Vivisector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Human 2/2
+Phyrexian Vivisector	1	family:triggered(watched-event;Whenever a creature you control dies^ scry 1.)	Whenever a creature you control dies, scry 1.

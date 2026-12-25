@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -31,6 +32,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("pay-and-tap-for-mana")]
 public sealed class PaidManaLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new PaidManaLinesInAGameTests().EveryPaidManaLine_TakesOneMana_AndAddsExactlyThePrintedMana(name));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };

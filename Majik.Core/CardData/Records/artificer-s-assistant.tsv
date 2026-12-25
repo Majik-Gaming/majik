@@ -1,0 +1,5 @@
+card	line	proved by	text
+Artificer's Assistant	hash	ad7bd2b1ad9a48a7	
+Artificer's Assistant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Bird 1/1
+Artificer's Assistant	1	family:combat-keyword(flying)	Flying
+Artificer's Assistant	2	family:triggered(watched-event;Whenever you cast a historic spell^ scry 1.)	Whenever you cast a historic spell, scry 1.

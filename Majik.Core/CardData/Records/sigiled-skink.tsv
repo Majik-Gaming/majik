@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sigiled Skink	hash	1f704680dfa474ba	
+Sigiled Skink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard 2/1
+Sigiled Skink	1	family:triggered(watched-event;Whenever ~ attacks^ scry 1.)	Whenever this creature attacks, scry 1.

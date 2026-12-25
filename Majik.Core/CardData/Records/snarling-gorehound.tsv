@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snarling Gorehound	hash	5b7385bfd67fe044	
+Snarling Gorehound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Dog 1/1
+Snarling Gorehound	1	family:combat-keyword(menace)	Menace
+Snarling Gorehound	2	family:triggered(watched-event;Whenever another creature you control with power 2 or less enters^ surveil 1.)	Whenever another creature you control with power 2 or less enters, surveil 1.
