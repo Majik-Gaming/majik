@@ -135,19 +135,18 @@ public sealed class InsteadIfInAGameTests
         using var game = new TestGame();
         Source(game, game.Alice);
         Lands(game, game.Alice, 5);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
         var bytes = GC.GetTotalAllocatedBytes();
 
-        for (var turn = 0; turn < 7; turn++)
+        await Benchmark.OnceAsync(TimeSpan.FromSeconds(60), async () =>
         {
-            game.Enter(game.Alice, "Forest");
-            await game.ResolveAsync();
-        }
-
-        Console.WriteLine($"127 landfall resolutions: {clock.ElapsedMilliseconds} ms, "
-            + $"{(GC.GetTotalAllocatedBytes() - bytes) / 1_000_000} MB");
+            for (var turn = 0; turn < 7; turn++)
+            {
+                game.Enter(game.Alice, "Forest");
+                await game.ResolveAsync();
+            }
+        }, took => Console.WriteLine($"127 landfall resolutions: {took.TotalMilliseconds:0} ms, "
+            + $"{(GC.GetTotalAllocatedBytes() - bytes) / 1_000_000} MB"));
         Assert.Equal(127, Copies(game.Alice));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"{clock.ElapsedMilliseconds} ms");
     }
 
     // Plan section 6: a hundred Swarms and one land, a hundred resolutions on a growing board.
@@ -157,15 +156,14 @@ public sealed class InsteadIfInAGameTests
         using var game = new TestGame();
         for (var i = 0; i < 100; i++) game.Place(game.Alice, "Scute Swarm");
         Lands(game, game.Alice, 5);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
         var bytes = GC.GetTotalAllocatedBytes();
 
-        game.Enter(game.Alice, "Forest");
-        await game.ResolveAsync();
-
-        Console.WriteLine($"100 swarms, one land: {clock.ElapsedMilliseconds} ms, {(GC.GetTotalAllocatedBytes() - bytes) / 1_000_000} MB");
+        await Benchmark.OnceAsync(TimeSpan.FromSeconds(60), async () =>
+        {
+            game.Enter(game.Alice, "Forest");
+            await game.ResolveAsync();
+        }, took => Console.WriteLine($"100 swarms, one land: {took.TotalMilliseconds:0} ms, {(GC.GetTotalAllocatedBytes() - bytes) / 1_000_000} MB"));
         Assert.Equal(100, Tokens(game.Alice).Count(token => token.Name == "Scute Swarm"));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"{clock.ElapsedMilliseconds} ms");
     }
 
     // The printed cards (CR 608.2c, 608.2h, 701.8a): under the count and at it, at two and four seats.

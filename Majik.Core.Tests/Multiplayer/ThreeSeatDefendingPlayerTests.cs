@@ -108,6 +108,24 @@ public class ThreeSeatDefendingPlayerTests
     }
 
     [Fact]
+    [ThreeSeatProof("Giant Space Amoeba", 2, Defending)]
+    public async Task GiantSpaceAmoeba_ShrinksACreatureOfTheAttackedPlayer()
+    {
+        var amoeba = Put(Alice, "Giant Space Amoeba");
+        var bobs = Put(Bob, "Hill Giant");
+        var carols = Put(Carol, "Hill Giant");
+        Attack((amoeba, Carol));
+        _game.Script(Alice).QueueTargets([carols]);
+        var powers = (Bob: 0, Carol: 0);
+        AtBlocks(() => powers = (bobs.GetEffectivePower(), carols.GetEffectivePower()));
+
+        await _game.RunTurnAsync(Alice);
+
+        powers.Should().Be((3, 0));
+        Alice.Zones.Battlefield.CardsView.Count(card => card.Name == "Giant Space Amoeba").Should().Be(2);
+    }
+
+    [Fact]
     [ThreeSeatProof("Goblin Guide", 2, Defending)]
     public async Task GoblinGuide_RevealsTheTopCardOfTheAttackedPlayer()
     {

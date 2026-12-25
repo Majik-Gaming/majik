@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
@@ -23,6 +24,9 @@ public abstract partial record EffectDef
                 && Instead.SourceIn(writer) is { } instead
                 ? $"new EffectDef.InsteadIf({condition},\n                {usually},\n                {instead})"
                 : null;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Math.Max(Usually.CardsTakenFromLibrary(probe, player), Instead.CardsTakenFromLibrary(probe, player));
 
         internal override ValueTask Resolve(EffectContext context) =>
             (If.Holds(context) ? Instead : Usually).Resolve(context);

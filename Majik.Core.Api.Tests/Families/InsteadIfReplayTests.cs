@@ -3,7 +3,6 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -14,7 +13,6 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Scute Swarm's "instead" saved with the ability on the stack and rebuilt: the rebuilt game counts the lands as
 /// it resolves and ends as the first did (CR 608.2c, 608.2h).</summary>
-[OwnCardRows("save and replay with the landfall ability on the stack")]
 public sealed class InsteadIfReplayTests
 {
     private const int Seed = 7003;
