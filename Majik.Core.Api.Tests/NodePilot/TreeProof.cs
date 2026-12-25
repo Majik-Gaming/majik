@@ -136,8 +136,13 @@ public abstract class TreeProof<TNode> : INodeProof<TNode>, ITreeProof
     /// reading's own game (the other half of a hybrid symbol, the other player's attack).</summary>
     protected virtual IEnumerable<Func<Scene, AbilityRun>> FurtherGames(TNode reading) => [];
 
+    /// <summary>What no game can show: a field of <paramref name="reading"/> that only its printed words carry. A family with one
+    /// asserts that <paramref name="played"/> prints as the reading does.</summary>
+    protected virtual void CheckPrint(TNode reading, TNode played) { }
+
     public async Task Play(TNode node, Scene scene)
     {
+        CheckPrint((TNode)scene.Facts[Reading]!, node);
         foreach (var arrange in FurtherGames((TNode)scene.Facts[Reading]!))
         {
             using var other = new Scene();
