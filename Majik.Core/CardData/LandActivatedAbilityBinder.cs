@@ -307,7 +307,7 @@ public static class LandActivatedAbilityBinder
     // no-mana sac-fetch forms, so the {1}-cost three-named-basic Panorama form
     // is unbound by it and lands here).
     private static readonly Regex SearchNamedBasicsTapped = new(
-        @"Search\s+your\s+library\s+for\s+a\s+basic\s+(?<a>Plains|Island|Swamp|Mountain|Forest)\s*,\s*(?<b>Plains|Island|Swamp|Mountain|Forest)\s*,\s*or\s+(?<c>Plains|Island|Swamp|Mountain|Forest)\s+card\s*,\s*put\s+it\s+onto\s+the\s+battlefield\s+tapped",
+        $@"Search\s+your\s+library\s+for\s+a\s+basic\s+(?<a>{BasicLandWords.Pattern})\s*,\s*(?<b>{BasicLandWords.Pattern})\s*,\s*or\s+(?<c>{BasicLandWords.Pattern})\s+card\s*,\s*put\s+it\s+onto\s+the\s+battlefield\s+tapped",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // "Destroy target [nonbasic] land [an opponent controls]." The search
@@ -975,9 +975,9 @@ public static class LandActivatedAbilityBinder
         {
             var subtypes = new[]
             {
-                ParseBasicSubtype(searchm.Groups["a"].Value),
-                ParseBasicSubtype(searchm.Groups["b"].Value),
-                ParseBasicSubtype(searchm.Groups["c"].Value),
+                BasicLandWords.Singular[searchm.Groups["a"].Value],
+                BasicLandWords.Singular[searchm.Groups["b"].Value],
+                BasicLandWords.Singular[searchm.Groups["c"].Value],
             };
             BindSearchNamedBasicsTapped(land, controller, cost, subtypes, eventBus);
             return true;
@@ -1953,17 +1953,6 @@ public static class LandActivatedAbilityBinder
         var holder = rc.You(self);
         await Fx.SacrificeAsync(self, rc).ConfigureAwait(false);
     }
-
-    private static CardSubtype ParseBasicSubtype(string word) =>
-        word.ToLowerInvariant() switch
-        {
-            "plains" => CardSubtype.Plains,
-            "island" => CardSubtype.Island,
-            "swamp" => CardSubtype.Swamp,
-            "mountain" => CardSubtype.Mountain,
-            "forest" => CardSubtype.Forest,
-            _ => CardSubtype.Plains,
-        };
 
     // ---- helpers ----------------------------------------------------------
 

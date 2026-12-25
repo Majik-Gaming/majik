@@ -470,7 +470,7 @@ internal static class LiveDefinition
                 chars.Subtypes.Add(form.Subtype);
                 break;
             case TypeChange.SetLandSubtypes land:
-                chars.Subtypes.RemoveWhere(LandSubtypes.All.Contains);
+                chars.Subtypes.RemoveWhere(LandSubtypes.IsLandType);
                 chars.Subtypes.UnionWith(land.LandTypes);
                 chars.ClearKeywords();
                 break;
@@ -539,7 +539,7 @@ internal static class LiveDefinition
             {
                 if (cards[i] is not Card card || !Matches(selector.Filter, scope, card)) continue;
                 var bit = 1;
-                foreach (var type in Rules.Domain.BasicLandTypes)
+                foreach (var type in BasicLandManaColors.Types)
                 {
                     if (CurrentTypes.HasSubtype(card, type)) seen |= bit;
                     bit <<= 1;

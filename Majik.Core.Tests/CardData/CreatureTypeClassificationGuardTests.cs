@@ -8,7 +8,7 @@ namespace Majik.Core.Tests.CardData;
 
 /// <summary>
 /// #4128 — whether a subtype is a creature type has one source,
-/// <see cref="CreatureTypes"/>, derived from the card data. Every
+/// <see cref="CreatureTypes"/>, using CR 205.3m. Every
 /// <see cref="CardSubtype"/> value is classified, and every "all creature
 /// types" consumer reads the shared set.
 /// </summary>
@@ -19,7 +19,7 @@ public class CreatureTypeClassificationGuardTests
     public void EveryCardSubtype_IsClassified()
     {
         Enum.GetValues<CardSubtype>().Where(st => !CreatureTypes.IsClassified(st)).Should().BeEmpty(
-            "a CardSubtype that no card prints must be listed as creature or non-creature in CreatureTypes");
+            "each CardSubtype must have a CR 205.3 category or a documented legacy reason");
     }
 
     [Fact]
@@ -37,6 +37,7 @@ public class CreatureTypeClassificationGuardTests
     [Fact]
     public void EveryCreatureType_ForAllCreatureTypesAndChangeling_IsTheSharedSet()
     {
+        CreatureTypes.AllSubtypes.Select(SubtypeNames.Printed).Should().Equal(CreatureTypes.All);
         CreatureTypes.AllSubtypes.Should().OnlyContain(st => CreatureTypes.IsCreatureType(st));
         CreatureTypes.All.Where(n => CreatureTypes.ToSubtype(n) is null).Should().BeEmpty();
     }

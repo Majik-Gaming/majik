@@ -93,12 +93,6 @@ public static class LayerEngine
         Sublayer.PtCda, Sublayer.PtSet, Sublayer.PtModify, Sublayer.PtSwitch,
     ];
 
-    /// <summary>CR 305.6 — the basic land types, in a fixed order.</summary>
-    private static readonly CardSubtype[] BasicLandTypes =
-    [
-        CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest, CardSubtype.Wastes,
-    ];
-
     /// <summary>
     /// Which effect a part belongs to: an effect a spell or ability created
     /// (its place in the list), a static ability's (the object it is on and the
@@ -684,7 +678,7 @@ public static class LayerEngine
                 var row = _rows[o];
                 if (!row.Types.Contains(CardType.Land) || row.Subtypes.IsEmpty) continue;
                 var abilities = row.Abilities;
-                foreach (var landType in BasicLandTypes)
+                foreach (var landType in BasicLandManaColors.Types)
                 {
                     if (!row.Subtypes.Contains(landType)) continue;
                     var has = false;

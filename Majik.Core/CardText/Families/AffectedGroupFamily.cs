@@ -51,7 +51,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     /// <summary>Permanent subtypes by their plural (CR 205.3).</summary>
     private static readonly System.Collections.Frozen.FrozenDictionary<string, CardSubtype> Plurals = Enum.GetValues<CardSubtype>()
-        .Where(IsPermanentSubtype)
+        .Where(SubtypeClasses.IsPermanentSubtype)
         .GroupBy(Plural, StringComparer.Ordinal).Where(g => g.Count() == 1)
         .ToDictionary(g => g.Key, g => g.Single(), StringComparer.Ordinal)
         .ToFrozenDictionary(StringComparer.Ordinal);
@@ -500,14 +500,11 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 ? type : null;
     }
 
-    private static bool IsPermanentSubtype(CardSubtype type) =>
-        type is not (CardSubtype.Adventure or CardSubtype.Arcane or CardSubtype.Lesson or CardSubtype.Omen or CardSubtype.Trap);
-
     // Subtype nouns keep the capital and name the subtype independently of card type (CR 205.3).
     private static CardSubtype? TypeNamed(string word, bool each)
     {
         if (!each) return Plurals.TryGetValue(word, out var plural) ? plural : null;
-        return SubtypeOf(word) is { } type && IsPermanentSubtype(type)
+        return SubtypeOf(word) is { } type && SubtypeClasses.IsPermanentSubtype(type)
             ? type : null;
     }
 

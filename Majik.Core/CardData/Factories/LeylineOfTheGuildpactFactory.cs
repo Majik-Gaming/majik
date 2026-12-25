@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///    Lands you control are every basic land type in addition to their other
 ///    types."
 ///
-/// The colours are a layer 5 effect and the land types layer 4 effects (CR
+/// The colours are a layer 5 effect and the land types a layer 4 effect (CR
 /// 613.1d-e), as data, while it is on the battlefield; each basic land type
 /// brings its mana ability (CR 305.6).
 /// </summary>
@@ -30,18 +30,12 @@ public static class LeylineOfTheGuildpactFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var card = Create(ctx.Owner);
-        ctx.ContinuousEffectWhileOnBattlefield(card, static card => YourLandsAre(card, CardSubtype.Plains));
-        ctx.ContinuousEffectWhileOnBattlefield(card, static card => YourLandsAre(card, CardSubtype.Island));
-        ctx.ContinuousEffectWhileOnBattlefield(card, static card => YourLandsAre(card, CardSubtype.Swamp));
-        ctx.ContinuousEffectWhileOnBattlefield(card, static card => YourLandsAre(card, CardSubtype.Mountain));
-        ctx.ContinuousEffectWhileOnBattlefield(card, static card => YourLandsAre(card, CardSubtype.Forest));
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source => TypeEffects.AddSubtypesToPermanents(
+            source, ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl, BasicLandManaColors.Types));
         ctx.ContinuousEffectWhileOnBattlefield(card, static card => ColorEffects.AllColors(
             card, Selector.Permanents(!ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl)));
         return card;
     }
-
-    private static DefinedStaticEffect YourLandsAre(Permanent card, CardSubtype type) =>
-        TypeEffects.AddSubtypeToPermanents(card, ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl, type);
 
     /// <summary>The card with no game: the static abilities apply to nothing.</summary>
     public static Enchantment Create(Player owner)

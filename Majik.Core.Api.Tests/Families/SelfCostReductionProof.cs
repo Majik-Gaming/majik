@@ -200,13 +200,7 @@ internal static class SelfCostGames
         }
 
         if (types.Count == 0)
-            types.Add(subtypes switch
-            {
-                [CardSubtype.Equipment] => CardType.Artifact,
-                [CardSubtype.Forest or CardSubtype.Island or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Plains
-                    or CardSubtype.Gate or CardSubtype.Town] => CardType.Land,
-                _ => CardType.Creature,
-            });
+            types.Add(subtypes is [var only] ? SubtypeClasses.PermanentType(only) ?? CardType.Creature : CardType.Creature);
         var cost = $"{{{manaValue}}}";
         var primary = types.Contains(CardType.Creature) ? CardType.Creature : types[0];
         var builder = primary switch

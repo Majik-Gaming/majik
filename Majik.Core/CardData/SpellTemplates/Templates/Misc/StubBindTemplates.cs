@@ -574,7 +574,7 @@ public sealed class ShuffleGraveyardIntoLibraryTemplate : ISpellTemplate
 public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
 {
     private static readonly Regex Pattern = new(
-        @"^\s*destroy\s+all\s+(?<basic>plains|islands|swamps|mountains|forests)\.?\s*$",
+        $@"^\s*destroy\s+all\s+(?<basic>{BasicLandWords.PluralPattern})\.?\s*$",
         RegexOptions.IgnoreCase);
 
     public int Priority => 90;
@@ -597,15 +597,8 @@ public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
         if (Majik.Core.CardData.SpellTemplates.Templates.Destroy.DestroySpellFactory.FromTheReadLine(ctx) is { } read) return read;
         var basic = @params["basic"];
         // CR 205.3i, 305.6: a basic land type is a subtype of the permanent.
-        var subtype = basic switch
-        {
-            "plains" => CardSubtype.Plains,
-            "islands" => CardSubtype.Island,
-            "swamps" => CardSubtype.Swamp,
-            "mountains" => CardSubtype.Mountain,
-            "forests" => CardSubtype.Forest,
-            _ => throw new ArgumentException($"Unknown land type: {basic}", nameof(@params)),
-        };
+        if (!BasicLandWords.Plural.TryGetValue(basic, out var subtype))
+            throw new ArgumentException($"Unknown land type: {basic}", nameof(@params));
         return Majik.Core.CardData.SpellTemplates.Templates.Destroy.DestroySpellFactory
             .DestroyAllPermanentsSpell(
                 ctx.Caster,

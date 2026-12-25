@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Zones;
@@ -35,7 +36,7 @@ public sealed class FetchLandLinesInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("fetch-land");
 
-    private static readonly string[] LandTypes = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+    private static readonly string[] LandTypes = [.. BasicLandManaColors.Types.Select(SubtypeNames.Printed)];
 
     /// <summary>A land that is not basic and has the basic land type (a shock land).</summary>
     private static readonly Dictionary<string, string> NonbasicWith = new()

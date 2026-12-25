@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -93,8 +94,6 @@ public sealed record CreatureTypeOption(string Name)
 /// </summary>
 public static class CreatureTypes
 {
-    private static readonly Lazy<IReadOnlyList<string>> _all = new(Load);
-
     /// <summary>The type chosen for <paramref name="card"/> as it entered, or
     /// null when it chooses none or has not chosen yet (what a client shows on
     /// the permanent).</summary>
@@ -139,39 +138,6 @@ public static class CreatureTypes
     /// <summary>CR 614.12 — write <paramref name="chosen"/> on that object.</summary>
     internal static void Write(Card card, CardSubtype chosen) => card.ChoicesToWrite.CreatureType = chosen.ToString();
 
-    /// <summary>
-    /// Every creature type printed in the card pool: the subtypes on the type
-    /// line of each creature or kindred card. Read from the card data, not from
-    /// <see cref="CardSubtype"/>, so a type the enum lacks (#4128) is still
-    /// offered; it matches nothing until #4128 gives it a value.
-    /// </summary>
-    public static IReadOnlyList<string> All => _all.Value;
-
-    private static IReadOnlyList<string> Load()
-    {
-        // A subtype on a creature or kindred type line is a creature type,
-        // unless it also stands on a line that is neither (Dryad Arbor's
-        // Forest, a kindred Equipment or Aura): those are land, artifact or
-        // enchantment types (CR 205.3).
-        var onCreatures = new SortedSet<string>(StringComparer.Ordinal);
-        var elsewhere = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var e in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
-        {
-            foreach (var face in e.TypeLine.Split(" // "))
-            {
-                var dash = face.IndexOf('—');
-                if (dash < 0) continue;
-                var types = face[..dash];
-                var creatureLine = types.Contains("Creature", StringComparison.Ordinal)
-                    || types.Contains("Kindred", StringComparison.Ordinal)
-                    || types.Contains("Tribal", StringComparison.Ordinal);
-                foreach (var sub in Subtypes(face[(dash + 1)..]))
-                    (creatureLine ? (ISet<string>)onCreatures : elsewhere).Add(sub);
-            }
-        }
-        return onCreatures.Where(n => !elsewhere.Contains(n)).ToList();
-    }
-
     /// <summary>The creature types written with a space (CR 205.3m: "Time
     /// Lord"); every other subtype is one word.</summary>
     private static readonly string[] MultiWord = [SubtypeNames.Printed(CardSubtype.TimeLord)];
@@ -188,55 +154,17 @@ public static class CreatureTypes
         foreach (var w in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries)) yield return w;
     }
 
-    // Enum values no card in the pool prints (tokens and unreleased types): their
-    // category is stated here, because the card data cannot say. The guard test
-    // (every CardSubtype is classified) fails when a value is in neither place.
-    private static readonly CardSubtype[] UnprintedCreatureTypes =
-    [
-        CardSubtype.Germ, CardSubtype.Army, CardSubtype.Llama, CardSubtype.Jock, CardSubtype.Naga,
-        CardSubtype.Servo, CardSubtype.Spawn, CardSubtype.Scion, CardSubtype.Blinkmoth,
-    ];
+    /// <summary>All creature types for changeling, type removal and animations (CR 205.3m, 702.73a).</summary>
+    public static IReadOnlyList<CardSubtype> AllSubtypes { get; } = SubtypeClasses.Creatures
+        .OrderBy(SubtypeNames.Printed, StringComparer.Ordinal).ToImmutableArray();
 
-    private static readonly CardSubtype[] UnprintedNonCreatureTypes =
-    [
-        CardSubtype.Wastes, CardSubtype.Lair, CardSubtype.Blood, CardSubtype.Map, CardSubtype.Shard,
-        CardSubtype.Gold, CardSubtype.Junk, CardSubtype.Lander, CardSubtype.Incubator, CardSubtype.Role,
-    ];
+    /// <summary>All legal choices, including token-only types (CR 205.3m).</summary>
+    public static IReadOnlyList<string> All { get; } = AllSubtypes.Select(SubtypeNames.Printed).ToImmutableArray();
 
-    private static readonly Lazy<IReadOnlyList<CardSubtype>> _allSubtypes = new(() =>
-        All.Select(ToSubtype).Where(st => st is not null).Select(st => st!.Value)
-            .Concat(UnprintedCreatureTypes).Distinct().ToList());
+    public static bool IsCreatureType(CardSubtype st) => SubtypeClasses.Creatures.Contains(st);
 
-    private static readonly Lazy<HashSet<CardSubtype>> _creatureSet = new(() => [.. _allSubtypes.Value]);
-
-    /// <summary>Every creature type (CR 205.3m) as a <see cref="CardSubtype"/>: the
-    /// one source for "all creature types", changeling (CR 702.73a) and "loses all
-    /// creature types".</summary>
-    public static IReadOnlyList<CardSubtype> AllSubtypes => _allSubtypes.Value;
-
-    /// <summary>True when <paramref name="st"/> is a creature type, not a land,
-    /// artifact, enchantment, planeswalker, battle, instant or sorcery type
-    /// (CR 205.3g-q).</summary>
-    public static bool IsCreatureType(CardSubtype st) => _creatureSet.Value.Contains(st);
-
-    /// <summary>True when the category of <paramref name="st"/> is known: printed as a
-    /// creature type, or printed only elsewhere, or stated for the unprinted values.</summary>
-    public static bool IsClassified(CardSubtype st) =>
-        UnprintedCreatureTypes.Contains(st) || UnprintedNonCreatureTypes.Contains(st) || _printed.Value.Contains(st);
-
-    private static readonly Lazy<HashSet<CardSubtype>> _printed = new(() =>
-    {
-        var set = new HashSet<CardSubtype>();
-        foreach (var e in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
-            foreach (var face in e.TypeLine.Split(" // "))
-            {
-                var dash = face.IndexOf('—');
-                if (dash < 0) continue;
-                foreach (var sub in Subtypes(face[(dash + 1)..]))
-                    if (ToSubtype(sub) is { } st) set.Add(st);
-            }
-        return set;
-    });
+    public static bool IsClassified(CardSubtype st) => SubtypeClasses.IsPermanentSubtype(st)
+        || SubtypeClasses.Spells.Contains(st) || SubtypeClasses.IsLegacy(st);
 
     /// <summary>The <see cref="CardSubtype"/> for a creature type's printed name,
     /// or null when the enum has none (#4128).</summary>
