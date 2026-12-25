@@ -318,7 +318,7 @@ public sealed partial class NoManaCostUnderPermissionInAGameTests
         await Task.CompletedTask;
     }
 
-    /// <summary>CR 715.4 — the creature face has its own mana cost, which the
+    /// <summary>CR 716.4 — the creature face has its own mana cost, which the
     /// permission the adventure leaves charges.</summary>
     [Fact]
     public async Task AnAdventurer_IsCastFromExile_ForItsOwnManaCost()

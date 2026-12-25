@@ -71,7 +71,7 @@ public class DecreeOfPainFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // On-cycle trigger shape — CR 702.32d
+    // On-cycle trigger shape — CR 702.29c
     // -----------------------------------------------------------------------
 
     [Fact]

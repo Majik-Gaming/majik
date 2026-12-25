@@ -189,7 +189,7 @@ public sealed class ProliferateInAGameTests
     }
 
     /// <summary>
-    /// CR 732.1 — the card to discard for a "Discard a card" cost is chosen
+    /// CR 734.1 — the card to discard for a "Discard a card" cost is chosen
     /// before anything is paid, so the player may back out there: the prompt
     /// offers <see cref="CancelCastCommand"/>, and cancelling leaves the hand,
     /// the lands and the source as they were. Psychic Frog's ability costs no
@@ -244,7 +244,7 @@ public sealed class ProliferateInAGameTests
         t.Problems.Should().BeEmpty();
         discardPrompt.Should().NotBeNull("two cards in hand: the player chooses which to discard");
         discardPrompt!.ExpectedKinds.Should().Contain(nameof(CancelCastCommand),
-            "nothing is paid yet, so the activation can be backed out of (CR 732.1)");
+            "nothing is paid yet, so the activation can be backed out of (CR 734.1)");
         handAfter.Should().Be(2, "cancelling discards nothing");
         tappedAfter.Should().Be(0, "cancelling taps no land");
         countersAfter.Should().Be(1, "the ability never resolved");

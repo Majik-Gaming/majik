@@ -38,9 +38,9 @@ namespace Majik.Core.CardData.Factories;
 /// <c>additionalCosts</c> list with the number of times the {2} was paid
 /// (<see cref="BuildAdditionalCost(ICard, int)"/>). Paying drains 2·N mana
 /// and stamps <see cref="Card.TimesKicked"/> = N on the chalice so the ETB
-/// below can scale on it (CR 702.32c — "if a spell was kicked N times, …").
+/// below can scale on it (CR 702.33d — "if a spell was kicked N times, …").
 ///
-/// ## Enters WITH a charge counter for each time it was kicked (CR 614.1d / CR 702.32c / CR 122)
+/// ## Enters WITH a charge counter for each time it was kicked (CR 614.1d / CR 702.33d / CR 122)
 ///
 /// Modelled as a true CR 614.1d "enters the battlefield with N counters"
 /// REPLACEMENT — a dynamic-count <see cref="EntersWithCountersReplacement"/>
@@ -117,7 +117,7 @@ public static class EverflowingChaliceFactory
 
         // ----------------------------------------------------------------
         // ETB — "This artifact enters with a charge counter on it for each
-        // time it was kicked." (CR 614.1d / CR 702.32c / CR 122.) Modelled
+        // time it was kicked." (CR 614.1d / CR 702.33d / CR 122.) Modelled
         // as a true "enters the battlefield with N counters" REPLACEMENT
         // (EntersWithCountersReplacement) with a dynamic count keyed on the
         // cast-time multikicker tally (Card.TimesKicked). The ZoneService ETB

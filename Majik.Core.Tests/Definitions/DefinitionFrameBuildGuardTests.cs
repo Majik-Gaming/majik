@@ -55,7 +55,7 @@ public class DefinitionFrameBuildGuardTests
             var built = (Card)_game.Game.CreateCard(_game.Alice, name);
 
             built.Definition.Should().BeSameAs(definition, name);
-            // CR 715.4, 720.4 — an adventurer card outside the stack is named for its front face alone.
+            // CR 716.4, 721.4 — an adventurer card outside the stack is named for its front face alone.
             var shown = definition.Layout == Layout.Adventure ? definition.Faces[0].Printed.Name : name;
             built.Name.Should().Be(shown);
             problems.AddRange(FrameExpectations.BuildProblems(

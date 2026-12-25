@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// card seed) also key MDFCs under the combined "Front // Back" name, so the
 /// combined name must dispatch too — to the FRONT face (the castable
 /// Sorcery), carrying the same <see cref="MdfcState"/> back-face-land wiring
-/// the standalone front-face factory attaches (CR 712.3 / 712.4 —
+/// the standalone front-face factory attaches (CR 712.3 / 712.6e —
 /// cast-either-face; the back face is the LAND Turntimber, Serpentine Wood).
 ///
 /// Covers:

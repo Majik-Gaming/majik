@@ -31,7 +31,7 @@ public class UndyingTests
     }
 
     /// <summary>
-    /// CR 702.93b — dies with no +1/+1 counters → returns to battlefield
+    /// CR 702.93a — dies with no +1/+1 counters → returns to battlefield
     /// under owner's control with one +1/+1 counter.
     /// </summary>
     [Fact]

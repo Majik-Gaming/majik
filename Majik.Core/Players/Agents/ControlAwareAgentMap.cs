@@ -3,7 +3,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// CR 720 ("Controlling Another Player") — an <see cref="IReadOnlyDictionary{Player, IPlayerAgent}"/>
+/// CR 724 ("Controlling Another Player") — an <see cref="IReadOnlyDictionary{Player, IPlayerAgent}"/>
 /// view that routes agent lookups through a <see cref="ControlPlayerRegistry"/>.
 ///
 /// <para>Every engine decision point looks up the deciding player's agent via
@@ -12,7 +12,7 @@ namespace Majik.Core.Players.Agents;
 /// view makes a single change cover all of them: while a control grant is
 /// active for player B (controlled) under player A (controller), <c>this[B]</c>
 /// returns A's agent. A then makes every decision B would normally make
-/// (CR 720.1), using B's own cards, hand, life, and library (CR 720.2 / 720.3 —
+/// (CR 724.1), using B's own cards, hand, life, and library (CR 724.3 / 724.5 —
 /// only the decision-making is reassigned, never the game objects).</para>
 ///
 /// <para>The wrap is transparent when no control is active (the registry's
@@ -34,7 +34,7 @@ public sealed class ControlAwareAgentMap : IReadOnlyDictionary<Player, IPlayerAg
     }
 
     /// <summary>
-    /// CR 720.1 — return the agent that currently makes
+    /// CR 724.1 — return the agent that currently makes
     /// <paramref name="key"/>'s decisions: the controller's agent while
     /// <paramref name="key"/> is under another player's control, otherwise
     /// <paramref name="key"/>'s own agent.

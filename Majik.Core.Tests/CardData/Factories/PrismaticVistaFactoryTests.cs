@@ -85,7 +85,7 @@ public class PrismaticVistaFactoryTests
         var alice = new Player("Alice", 20);
 
         // Library contains only a nonbasic land — search finds nothing,
-        // but cost is still paid (CR 117.10 / 701.39c).
+        // but cost is still paid (CR 602.2b / 701.23b).
         var stomping = new Land(
             "Stomping Ground",
             supertypes: null,

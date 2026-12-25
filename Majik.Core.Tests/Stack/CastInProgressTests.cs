@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.Stack;
 /// <summary>
 /// CR 601.2a — a spell being cast is on the stack from the moment its card
 /// leaves the hand. The stack exposes it (display only) until the Spell is
-/// pushed under the same id, or the cast is rewound (CR 732.1) and it is gone.
+/// pushed under the same id, or the cast is rewound (CR 734.1) and it is gone.
 /// </summary>
 public class CastInProgressTests
 {

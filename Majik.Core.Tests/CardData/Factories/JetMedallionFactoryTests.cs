@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     * Black instant — reduced by {1} generic, coloured pip untouched.
 ///     * Black creature — reduced by {1} (any black spell, not just I/S).
 ///     * Red spell — NOT reduced (predicate rejects non-black).
-///     * {B} drain floors at zero — coloured pip untouched (CR 117.7c).
+///     * {B} drain floors at zero — coloured pip untouched (CR 118.7a).
 ///     * Off-battlefield Medallion — no reduction (rider inert).
 ///     * Two Medallions stack ({2} reduction).
 ///     * Opponent's Medallion doesn't discount your spells.
@@ -110,7 +110,7 @@ public class JetMedallionFactoryTests
     public void BlackPip_FloorsAtZero_ColouredPipUntouched()
     {
         // Single black pip, no generic. Cost floors at 0 and the coloured
-        // pip is untouched (CR 117.7c).
+        // pip is untouched (CR 118.7a).
         var medallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 

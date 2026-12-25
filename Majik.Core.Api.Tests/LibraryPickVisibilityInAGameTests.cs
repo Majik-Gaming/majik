@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests;
 /// <summary>
 /// #5196 — what a library-pick prompt carries in a real game: only the cards
 /// the player may see (CR 401.2). A search shows the library searched (CR
-/// 701.23a), also when it is another player's to decide (CR 720.1); looking at
+/// 701.23a), also when it is another player's to decide (CR 724.1); looking at
 /// cards shows those cards (CR 701.20e); a pick from the hand is no library pick.
 /// </summary>
 public class LibraryPickVisibilityInAGameTests
@@ -96,7 +96,7 @@ public class LibraryPickVisibilityInAGameTests
         var t = LiveTable.Create(
             new Seat { Hand = ["Path to Exile"], Battlefield = Of(1, "Plains") },
             new Seat { Battlefield = ["Grizzly Bears"] });
-        // CR 720.1 — Alice controls Bob.
+        // CR 724.1 — Alice controls Bob.
         var control = t.Alice.Game!.Services.ControlPlayers;
         control.GrantControl(t.Alice, t.Bob);
         control.ConsumeControlFor(t.Bob, out _).Should().BeTrue();

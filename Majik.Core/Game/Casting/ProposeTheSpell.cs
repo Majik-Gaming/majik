@@ -57,7 +57,7 @@ internal sealed class ProposeTheSpell : ICastStage
                 commander.SetCastFace(null);
                 commanderEffects.BumpGeneration();
             }
-            // CR 732.1 — "No abilities trigger ... as a result of an undone action."
+            // CR 734.1 — "No abilities trigger ... as a result of an undone action."
             triggers?.Withdraw(triggers.QueuedSince(before));
             triggers?.Withdraw(fired);
         });
@@ -107,7 +107,7 @@ internal sealed class ProposeTheSpell : ICastStage
     private static bool GrantedLibraryPrice(CastProposal proposal, GameContext game) =>
         proposal.Alternative is { } price && CastCosts.IsPermissionPrice(price, proposal, game);
 
-    // CR 715.3b — a card cast as its inset has the inset's types, not the card's.
+    // CR 716.3b — a card cast as its inset has the inset's types, not the card's.
     private static bool IsLandAsCast(ICard card, IAlternativeCost? alternativeCost)
     {
         using var asCast = alternativeCost is AdventureAlternativeCost && card is Card concrete
@@ -205,7 +205,7 @@ internal sealed class ProposeTheSpell : ICastStage
         var (card, caster) = (proposal.Card, proposal.Caster);
         if (ctx.CurrentPhase is not { } step) return null;
 
-        // CR 709.3a, 715.3b — a face cast made outside a resolving effect keeps its own timing.
+        // CR 709.3a, 716.3b — a face cast made outside a resolving effect keeps its own timing.
         if (proposal.WithPriority || proposal is { Alternative: IFaceCastCost, WhileResolving: false })
         {
             var sorcerySpeed = step.IsMain() && ReferenceEquals(ctx.ActivePlayer, caster) && stackIsEmpty;

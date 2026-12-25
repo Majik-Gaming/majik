@@ -195,7 +195,7 @@ internal sealed class BelcherComboSolver : IDeckStrategy
         if (available < needed) return false;
 
         // Lethality: a reveal-until-LAND belch deals damage = nonland cards
-        // revealed (MDFC fronts are nonland by CR 712.4a, so the WU manabase
+        // revealed (MDFC fronts are nonland by CR 712.6a, so the WU manabase
         // reveals as nonland). CR 401.2: the library is not looked at, so the
         // count is the floor the bot's own deck and what it can see prove.
         return SeatLibrary.SurelyNonland(self) >= opponent.LifeTotal;

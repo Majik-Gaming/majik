@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests;
 /// #4133 — CR 601.2h / 602.2b, in real games with the cards cast: a cost that
 /// discards a card or exiles graveyard cards asks the player which ones (the
 /// card choice shared with activated discards), offers every eligible card,
-/// uses exactly the chosen ones, and Cancel pays nothing (CR 732.1).
+/// uses exactly the chosen ones, and Cancel pays nothing (CR 734.1).
 /// </summary>
 public partial class FactorySpellsInAGameTests
 {
@@ -86,7 +86,7 @@ public partial class FactorySpellsInAGameTests
         asked.Should().Contain(a => a.StartsWith("A:" + string.Join(",", SevenCards) + " ("), string.Join(" | ", asked));
         t.Find(t.Alice, "Abhorrent Oculus", ZoneType.Battlefield).Should().BeNull("the cast was cancelled");
         foreach (var name in SevenCards)
-            t.Find(t.Alice, name, ZoneType.Graveyard).Should().NotBeNull($"Cancel exiles nothing ({name}, CR 732.1)");
+            t.Find(t.Alice, name, ZoneType.Graveyard).Should().NotBeNull($"Cancel exiles nothing ({name}, CR 734.1)");
     }
 
     // Hostile Desert: "{2}, Exile a land card from your graveyard: Hostile
@@ -161,7 +161,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Psychic Frog", () => true) { Activate = true, From = ZoneType.Battlefield, Ability = 1, Expected = false });
 
         asked.Should().Contain(a => a.StartsWith("A:" + string.Join(",", FourCards) + " ("), string.Join(" | ", asked));
-        t.Alice.Zones.Exile.GetCards().Should().BeEmpty("Cancel pays nothing (CR 732.1)");
+        t.Alice.Zones.Exile.GetCards().Should().BeEmpty("Cancel pays nothing (CR 734.1)");
         t.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().BeEquivalentTo(FourCards);
     }
 
@@ -216,7 +216,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Grim Lavamancer", () => true) { Activate = true, From = ZoneType.Battlefield, Targets = ["Bob"], Expected = false });
 
         asked.Should().Contain(a => a.StartsWith("A:" + string.Join(",", FourCards) + " ("), string.Join(" | ", asked));
-        t.Alice.Zones.Exile.GetCards().Should().BeEmpty("Cancel pays nothing (CR 732.1)");
+        t.Alice.Zones.Exile.GetCards().Should().BeEmpty("Cancel pays nothing (CR 734.1)");
         ((Permanent)t.Find(t.Alice, "Grim Lavamancer", ZoneType.Battlefield)!).IsTapped.Should().BeFalse("the {T} was not paid");
         t.Alice.Zones.Battlefield.GetCards().OfType<Land>().Should().OnlyContain(l => !l.IsTapped, "no mana was spent");
         t.Bob.LifeTotal.Should().Be(20);
@@ -275,7 +275,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Scrapheap Scrounger", () => true) { Activate = true, From = ZoneType.Graveyard, Expected = false });
 
         asked.Should().Contain(a => a.StartsWith("A:Craw Wurm,Grizzly Bears ("), string.Join(" | ", asked));
-        t.Alice.Zones.Exile.GetCards().Should().BeEmpty("Cancel pays nothing (CR 732.1)");
+        t.Alice.Zones.Exile.GetCards().Should().BeEmpty("Cancel pays nothing (CR 734.1)");
         t.Find(t.Alice, "Scrapheap Scrounger", ZoneType.Graveyard).Should().NotBeNull();
         t.Alice.Zones.Battlefield.GetCards().OfType<Land>().Should().OnlyContain(l => !l.IsTapped, "no mana was spent");
     }

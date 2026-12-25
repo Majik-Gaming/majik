@@ -446,7 +446,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     internal ConditionalSelfGrant? SelfGrant { get; init; }
     internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
 
-    // CR 716.3. A Class levels up on resolution. Its level cannot change
+    // CR 717.2a. A Class levels up on resolution. Its level cannot change
     // during declared mana activation costs (CR 605.3a).
     private sealed record ClassLevelGate(int Level)
     {

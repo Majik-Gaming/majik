@@ -290,7 +290,7 @@ public class Spell : ISpell, IHoldsObjects
     }
 
     /// <summary>
-    /// CR 608.2 / CR 715.3d — optional override of the post-resolution
+    /// CR 608.2 / CR 716.3d — optional override of the post-resolution
     /// destination zone. Stamped by <see cref="Majik.Core.Game.SpellCastFlow"/>
     /// from <see cref="Majik.Core.Costs.IAlternativeCost.PostResolutionZone"/>
     /// when the cast used an alt-cost that re-routes destination (Adventure
@@ -347,7 +347,7 @@ public class Spell : ISpell, IHoldsObjects
     public bool WasCastForEscape { get; set; }
 
     /// <summary>
-    /// CR 702.62d / 702.62g — "cast via suspend" runtime sentinel on
+    /// CR 702.62d / 702.62a — "cast via suspend" runtime sentinel on
     /// the resolving spell. Stamped <c>true</c> by
     /// <see cref="Majik.Core.Game.SpellCastFlow"/> when the cast used a
     /// <see cref="Majik.Core.Costs.CastFromExileAlternativeCost"/> whose
@@ -437,7 +437,7 @@ public class Spell : ISpell, IHoldsObjects
     /// spell was cast. Mirrors <see cref="Majik.Core.Cards.Card.TimesKicked"/>
     /// on the resolving stack object so a resolution that scales on the kick
     /// count (Everflowing Chalice — "a charge counter for each time it was
-    /// kicked", CR 702.32c) can read it off the spell handle. Plain Kicker
+    /// kicked", CR 702.33d) can read it off the spell handle. Plain Kicker
     /// tops out at 1; defaults to 0 (not kicked).
     /// </summary>
     public int TimesKicked { get; set; }
@@ -471,12 +471,12 @@ public class Spell : ISpell, IHoldsObjects
     internal bool IntrinsicallyUncounterable { get; init; }
 
     /// <summary>
-    /// CR 707.10 / 706.10a — "a copy of a spell". A copy is itself a spell
+    /// CR 707.10 — "a copy of a spell". A copy is itself a spell
     /// placed on the stack (so it is a distinct <see cref="IStackObject"/>),
     /// but it has NO card in any zone — its <see cref="Card"/> is the snapshot
     /// of the copied spell's characteristics shared with the original. When a
     /// copy finishes resolving (or otherwise leaves the stack) it ceases to
-    /// exist as a state-based action (CR 707.10c / CR 110.5g): it is NOT moved
+    /// exist as a state-based action (CR 707.10c / CR 704.5e): it is NOT moved
     /// to a graveyard / battlefield. <see cref="Majik.Core.Services.StackResolver"/>
     /// reads this flag to skip the post-resolution zone move so a copy never
     /// drags the original card (which is still on the stack or already in

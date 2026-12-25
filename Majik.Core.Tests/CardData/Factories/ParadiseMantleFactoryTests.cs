@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Granted "{T}: Add one mana of any color" — five WUBRG ManaAbility slots
 ///   appear on the equipped creature once attached.
 /// - Activating a granted slot taps the CREATURE and produces that colour.
-/// - Detach revokes all five granted slots (CR 613.6e).
+/// - Detach revokes all five granted slots (CR 613.1f).
 /// - Unattached mantle grants nothing.
 /// </summary>
 [Trait("Color", "C")]
@@ -178,7 +178,7 @@ public class ParadiseMantleFactoryTests
         svc.Compute(bear);
 
         bear.Abilities.OfType<ParadiseMantleManaAbility>().Should().BeEmpty(
-            "detach revokes the granted mana abilities (CR 613.6e)");
+            "detach revokes the granted mana abilities (CR 613.1f)");
     }
 
     [Fact]

@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="PersistFactory.Build(Creature)"/> primitive — keyword marker +
 ///   the Battlefield → Graveyard death trigger with the "no -1/-1 counter"
 ///   interveningIf gate (CR 603.4). On a counter-free death the Goblin returns
-///   to the battlefield with one -1/-1 counter (CR 702.79b); a second death
+///   to the battlefield with one -1/-1 counter (CR 702.79a); a second death
 ///   (now counter-bearing) stays in the graveyard.
 /// </summary>
 [CardName("Putrid Goblin")]

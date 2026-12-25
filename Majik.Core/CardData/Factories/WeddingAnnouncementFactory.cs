@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///        an attacker this turn (a <see cref="HashSet{T}"/>), reset on the
 ///        controller's <see cref="TurnStartedEvent"/>.
 ///     3. Then if this enchantment has three or more invitation counters on
-///        it, transform it (CR 701.28 / CR 712.4). On transform the back-face
+///        it, transform it (CR 701.28 / CR 712.6). On transform the back-face
 ///        anthem ("Creatures you control get +1/+1") is registered against
 ///        the supplied <see cref="ContinuousEffectsService"/> as a
 ///        <see cref="ControllerCreatureAnthemEffect"/> (requiredColor: null —
@@ -160,7 +160,7 @@ public static class WeddingAnnouncementFactory
         // active face. Starts front-face up (Wedding Announcement); the
         // end-step trigger flips it once the invitation-counter threshold is
         // met. Back face up it is Wedding Festivity, a white enchantment
-        // (CR 712.8e); its anthem is gated on IsBackFace.
+        // (CR 712.6d); its anthem is gated on IsBackFace.
         card.MdfcState = new MdfcState(FrontName, BackName,
             new BackFaceCharacteristics(
                 name: BackName,
@@ -254,7 +254,7 @@ public static class WeddingAnnouncementFactory
                 }
 
                 // 3. Then if this enchantment has three or more invitation
-                //    counters on it, transform it (CR 701.28 / 712.4). The
+                //    counters on it, transform it (CR 701.28 / 712.6). The
                 //    back-face anthem's IsActive gate flips live on the flip.
                 if (abilitySource.Counters.Count(InvitationCounter) >= TransformThreshold)
                 {

@@ -205,7 +205,7 @@ public static class SeatLibrary
     }
 
     // The physical card: a face-down or back-face object stands for it
-    // (CR 708.9, 712.8a).
+    // (CR 708.9, 712.6a).
     private static void Mark(DealtDeck deck, Span<bool> seen, ICard card)
     {
         if (card is Permanent { IsToken: true }) return;

@@ -92,7 +92,7 @@ public sealed class PermanentState
     }
     internal Guid? BattleProtectorId { get; set; }
 
-    /// <summary>CR 719.3b — the solved designation: not an ability and no copiable value.</summary>
+    /// <summary>CR 720.3b — the solved designation: not an ability and no copiable value.</summary>
     internal bool IsSolved { get; set; }
 
     /// <summary>CR 701.15 — resolved goads in this game's original seat order.</summary>

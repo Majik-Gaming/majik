@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// enters, you may pay 3 life. If you don't, it enters tapped."
 /// / "{T}: Add {W}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 /// Two-factory dispatch: casting the front face resolves "Razorgrass
 /// Ambush" → this factory → an <see cref="Instant"/> with the combat-
 /// damage effect. Playing the back face resolves "Razorgrass Field" →
@@ -76,7 +76,7 @@ public static class RazorgrassAmbushFactory
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name (Razorgrass Field) is observable from the
         // front-face card object. Starts on the front face.
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (deferral #3, real cast-either-face). The
         // back face is the LAND back face played with no stack; MdfcCastFlow
         // offers the controller a face choice at cast time and materializes

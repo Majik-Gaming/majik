@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="Majik.Core.Costs.FlashbackAlternativeCost"/> from the card's
 /// <see cref="Card.RuntimeFlashbackCost"/> and pass it to
 /// <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>; that path exiles the
-/// card on resolution (CR 702.34b). Bots discover the granted flashback through
+/// card on resolution (CR 702.34a). Bots discover the granted flashback through
 /// <see cref="Majik.Core.Players.Agents.RuntimeFlashbackAltCostProbe"/>. No new
 /// spell-cast plumbing is introduced — this reuses the exact Snapcaster path.
 ///
@@ -49,11 +49,11 @@ namespace Majik.Core.CardData.Factories;
 ///   reaches via <see cref="NamedCardFactory"/>.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Plot (CR 718)</b>: the printed "Plot {2}{U}" rider is NOT wired, the
+/// - <b>Plot (CR 702.170)</b>: the printed "Plot {2}{U}" rider is NOT wired, the
 ///   same deferral <see cref="SlickshotShowOffFactory"/> documents. Plot is the
 ///   cast-from-exile-on-a-later-turn-at-sorcery-speed alt-cost primitive cluster
 ///   (pay {2}{U} from hand to exile with a plotted marker; on a later turn cast
-///   from exile for {0} at sorcery speed, once per turn — CR 718.2). No
+///   from exile for {0} at sorcery speed, once per turn — CR 702.170d). No
 ///   activated-from-hand-with-alt-cost + sorcery-speed-later-turn permission
 ///   primitive exists yet; deferred until that primitive lands. The card ships
 ///   as a 2/3 body with the Snapcaster-style ETB until Plot is wired.

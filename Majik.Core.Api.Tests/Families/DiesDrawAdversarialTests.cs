@@ -447,7 +447,7 @@ public sealed class DiesDrawAdversarialTests(ITestOutputHelper output)
         game.Alice.Zones.Hand.Count.Should().Be(restInPeace ? 0 : deaths);
     }
 
-    // ── Save and replay (CR 603.3, 732.1) ───────────────────────────────
+    // ── Save and replay (CR 603.3, 734.1) ───────────────────────────────
 
     /// <summary>The trigger is on the stack in a live game; the game is saved there and loaded; both resolve it the same way.
     /// Save and replay rebuild the game from its commands, so the trigger is the one the cards build.</summary>

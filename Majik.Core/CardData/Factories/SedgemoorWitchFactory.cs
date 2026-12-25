@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Menace (CR 702.111)</b>: a <see cref="KeywordAbility"/>("Menace")
 ///   marker consumed by CombatValidator (can't be blocked except by two or
 ///   more creatures).
-/// - <b>Ward—Pay 3 life (CR 702.21c)</b>: a <see cref="KeywordAbility"/>("Ward")
+/// - <b>Ward—Pay 3 life (CR 702.21a)</b>: a <see cref="KeywordAbility"/>("Ward")
 ///   marker for the uniform discovery surface plus a bound
 ///   <see cref="WardEffect"/> via <see cref="BuildWardEffect"/> whose payment
 ///   is a real <see cref="PayLifeCost"/>(3). <see cref="WardEffect.Resolve"/>
@@ -73,7 +73,7 @@ public static class SedgemoorWitchFactory
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
-    /// <summary>Printed Ward cost — non-mana (Pay 3 life), CR 702.21c.</summary>
+    /// <summary>Printed Ward cost — non-mana (Pay 3 life), CR 702.21a.</summary>
     public const string WardLifeCost = "Pay 3 life";
 
     /// <summary>The amount of life an opponent pays for Sedgemoor Witch's Ward.</summary>
@@ -128,7 +128,7 @@ public static class SedgemoorWitchFactory
         // creature becomes the target of a spell or ability an opponent
         // controls, counter it unless its controller pays 3 life") wired off
         // the shared WardTriggerWiring helper from the bound WardEffect
-        // (PayLifeCost(3), a non-mana ward — CR 702.21c).
+        // (PayLifeCost(3), a non-mana ward — CR 702.21a).
         card.AddAbility(new KeywordAbility("Menace", card, owner));
         card.AddAbility(new KeywordAbility("Ward", card, owner));
         Majik.Core.Keywords.WardTriggerWiring.Attach(

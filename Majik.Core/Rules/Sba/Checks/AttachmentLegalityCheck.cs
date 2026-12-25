@@ -58,7 +58,7 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
         bearer.Zone == ZoneType.Battlefield && !Protection.IsProtectedFrom(bearer, attachment);
 
     /// <summary>The one way a state-based action puts an Aura into its
-    /// owner's graveyard (CR 704.5m; <see cref="RoleCheck"/>, 704.5y).</summary>
+    /// owner's graveyard (CR 704.5m; <see cref="RoleCheck"/>, 704.5z).</summary>
     internal static void MoveAuraToGraveyard(SbaContext ctx, Permanent aura, string why)
     {
         ctx.PutIntoGraveyard(aura, $"Aura {aura.Name} put into graveyard — {why}");

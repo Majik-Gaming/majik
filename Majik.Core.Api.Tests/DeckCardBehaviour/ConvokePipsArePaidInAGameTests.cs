@@ -81,7 +81,7 @@ public sealed class ConvokePipsArePaidInAGameTests
         (await game.CastAsync(game.Alice, merrow)).Should().BeFalse("{1}{W/U}{W/U} is not paid with {C}{C}{C}");
 
         merrow.Zone.Should().Be(ZoneType.Hand);
-        (one.IsTapped, two.IsTapped).Should().Be((false, false), "CR 732.1");
+        (one.IsTapped, two.IsTapped).Should().Be((false, false), "CR 734.1");
         game.Alice.ManaPool.Total.Should().Be(3);
     }
 
@@ -226,7 +226,7 @@ public sealed class ConvokePipsArePaidInAGameTests
         var announcement = t.Prompts.Single(p => p.ChoiceOptions?.Any(o => o.Label == "pay {3}{W}{U}") == true);
         announcement.ChoiceOptions!.Select(o => o.Label).Should()
             .BeEquivalentTo("pay {3}{W}{W}", "pay {3}{W}{U}", "pay {3}{U}{U}");
-        announcement.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 732.1)");
+        announcement.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 734.1)");
         merrow.Zone.Should().Be(ZoneType.Battlefield);
         Named(t, "Savannah Lions").Should().OnlyContain(c => c.IsTapped);
         Named(t, "Island").Count(c => c.IsTapped).Should().BeGreaterThanOrEqualTo(2, "{U}{U} was announced");

@@ -143,7 +143,7 @@ public sealed class SpellsThatCannotBeCounteredInAGameTests
         CounterRules.CanBeCountered(spell).Should().BeFalse();
     }
 
-    // CR 715.3b: the card is a creature card, the spell an instant. The copy keeps that when the card has left the stack.
+    // CR 716.3b: the card is a creature card, the spell an instant. The copy keeps that when the card has left the stack.
     [Fact]
     public async Task AnAdventureOfACreatureCardIsNoCreatureSpellNorIsItsCopy()
     {

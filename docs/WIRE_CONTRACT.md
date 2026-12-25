@@ -8,8 +8,8 @@ clock and the portal seat-identity logic MUST uphold. The rule throughout:
 **the engine is authoritative; everything downstream DERIVES from it and
 never recomputes it.**
 
-Canonical rules reference: `MagicCompRules 20251114.txt`. Cited rule numbers
-below (e.g. CR 117) are load-bearing.
+The [canonical Comprehensive Rules](../RULES_REFERENCE.md) govern the rules
+cited below (for example CR 117).
 
 ## Authoritative engine fields
 

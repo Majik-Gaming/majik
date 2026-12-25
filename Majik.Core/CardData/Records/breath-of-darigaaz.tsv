@@ -1,0 +1,5 @@
+card	line	proved by	text
+Breath of Darigaaz	hash	e2dcec947e5b90ac	
+Breath of Darigaaz	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Breath of Darigaaz	1	family:kicker-keyword({2})	Kicker {2}
+Breath of Darigaaz	2	family:spell-instruction(kicked;Breath of Darigaaz deals 1 damage to each creature without flying and each player. If this spell was kicked%2C it deals 4 damage to each creature without flying and each player instead)	Breath of Darigaaz deals 1 damage to each creature without flying and each player. If this spell was kicked, it deals 4 damage to each creature without flying and each player instead.

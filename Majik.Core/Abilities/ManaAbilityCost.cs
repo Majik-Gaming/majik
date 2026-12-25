@@ -6,7 +6,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Abilities;
 
-// CR 602.2b, 732.1. Only a refused activation is a short payment. A failure inside
+// CR 602.2b, 734.1. Only a refused activation is a short payment. A failure inside
 // a replacement, game checkpoint or trigger must reach the driver.
 internal sealed class ManaActivationRefused(string? message) : InvalidOperationException(message);
 
@@ -23,7 +23,7 @@ internal sealed class ManaActivationRefused(string? message) : InvalidOperationE
 /// <paramref name="Energy"/> are paid by the <see cref="ManaAbility"/>
 /// itself, never by its payer: they are the costs that can be refused, so
 /// they are paid first and a refusal aborts the activation with nothing
-/// changed (CR 601.2h, 602.2b, 732.1).</para>
+/// changed (CR 601.2h, 602.2b, 734.1).</para>
 /// </summary>
 /// <param name="Mana">Mana paid from the pool to activate it (a filter land's
 /// {R/G}, a Signet's {1}); null when none.</param>
@@ -38,7 +38,7 @@ internal sealed class ManaActivationRefused(string? message) : InvalidOperationE
 /// apply; <paramref name="Life"/> carries the same amount for auto-pay.</param>
 /// <param name="Energy">Energy paid to activate it (Aether Hub); 0 when none.</param>
 /// <param name="OnlyTaps">What it costs beyond tapping the source is tapping
-/// other permanents (Springleaf Drum), so it can be taken back (CR 732.1).</param>
+/// other permanents (Springleaf Drum), so it can be taken back (CR 734.1).</param>
 public sealed record ManaAbilityCost(ManaCost? Mana = null, int Life = 0, string? Other = null, int DamageToController = 0, int Energy = 0,
     bool OnlyTaps = false)
 {

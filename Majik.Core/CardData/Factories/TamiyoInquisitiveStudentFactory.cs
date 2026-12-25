@@ -128,7 +128,7 @@ public static class TamiyoInquisitiveStudentFactory
             {
                 var defender = e.DefendingPlayerOrPlaneswalker;
                 // A battle you control is attacked by your own creatures
-                // (CR 310.8, 506.3), so only a planeswalker counts here.
+                // (CR 310.9, 506.3), so only a planeswalker counts here.
                 if (!ReferenceEquals(defender, you)
                     && !(defender is Permanent walker && walker.IsEffectivePlaneswalker()
                         && ReferenceEquals(walker.Controller, you))) return false;

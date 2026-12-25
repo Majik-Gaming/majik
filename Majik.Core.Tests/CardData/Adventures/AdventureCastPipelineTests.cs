@@ -19,11 +19,11 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData.Adventures;
 
 /// <summary>
-/// End-to-end coverage for the CR 715 Adventure cast pipeline:
+/// End-to-end coverage for the CR 716 Adventure cast pipeline:
 ///
 ///   1. Cast the Adventure half from hand via
 ///      <see cref="AdventureAlternativeCost"/>. The card resolves as the
-///      printed Instant/Sorcery effect and lands in Exile (CR 715.3d) —
+///      printed Instant/Sorcery effect and lands in Exile (CR 716.3d) —
 ///      NOT in the graveyard, and NOT on the battlefield even though the
 ///      printed card is a Creature.
 ///   2. While exiled-as-Adventure, the owner may cast the creature face
@@ -116,7 +116,7 @@ public class AdventureCastPipelineTests
 
         // ── Assert ──────────────────────────────────────────────────────────
         bcg.Zone.Should().Be(ZoneType.Exile,
-            because: "CR 715.3d — Adventure spells exile on resolve");
+            because: "CR 716.3d — Adventure spells exile on resolve");
         _alice.Zones.Exile.GetCards().Should().Contain(bcg);
         _alice.Zones.Graveyard.GetCards().Should().NotContain(bcg);
         _alice.Zones.Battlefield.GetCards().Should().NotContain(bcg,
@@ -143,7 +143,7 @@ public class AdventureCastPipelineTests
         await CastAdventureAndResolveAsync(mr, advSpec, altCost, target: bear);
 
         // ── Assert ──────────────────────────────────────────────────────────
-        mr.Zone.Should().Be(ZoneType.Exile, "CR 715.3d");
+        mr.Zone.Should().Be(ZoneType.Exile, "CR 716.3d");
         _alice.Zones.Exile.GetCards().Should().Contain(mr);
         _alice.Zones.Battlefield.GetCards().Should().NotContain(mr);
 
@@ -254,7 +254,7 @@ public class AdventureCastPipelineTests
 
         bcg.Zone.Should().Be(ZoneType.Battlefield);
 
-        // CR 715.3d — permission applies "as long as that card remains
+        // CR 716.3d — permission applies "as long as that card remains
         // exiled". The card is on the battlefield now, so the alt-cost
         // probe must refuse a re-cast attempt (Zone gate inside
         // ExileCastAlternativeCost.CanCastFor returns false).
@@ -318,7 +318,7 @@ public class AdventureCastPipelineTests
         var advSpec = bcg.AdventureSpec!;
         var alt = new AdventureAlternativeCost(advSpec.ManaCost, advSpec.IsSorcery);
 
-        // CR 715.3 / 601.3 — where the card may be cast from is CastFrom's question
+        // CR 716.3 / 601.3 — where the card may be cast from is CastFrom's question
         // (#5284): a graveyard card is refused there unless a permission covers it.
         alt.CanCastFor(bcg, _alice).Should().BeTrue();
     }
@@ -327,7 +327,7 @@ public class AdventureCastPipelineTests
     public void AdventureAlternativeCost_PostResolutionZone_IsExile()
     {
         var alt = new AdventureAlternativeCost(ManaCost.Parse("R"), isSorcerySpeed: false);
-        alt.PostResolutionZone.Should().Be(ZoneType.Exile, "CR 715.3d");
+        alt.PostResolutionZone.Should().Be(ZoneType.Exile, "CR 716.3d");
     }
 
     [Fact]

@@ -200,7 +200,7 @@ public class AetherChannelerFactoryTests
         foreach (var effect in etb.Effects) effect.Execute();
 
         channeler.Zone.Should().Be(ZoneType.Battlefield,
-            "'another' excludes the source itself — no-op (CR 115.5b)");
+            "'another' excludes the source itself — no-op (CR 601.2c)");
     }
 
     // -----------------------------------------------------------------------

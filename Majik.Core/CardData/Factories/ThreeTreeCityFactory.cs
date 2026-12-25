@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///     from the controller's pool (CR 109.5, 605.3).</item>
 ///   <item><c>manaGenerator</c> — counts the creatures the controller controls of
 ///     the chosen creature type (<see cref="CountCreaturesOfChosenType"/>) and
-///     returns that many pips of the up-front-chosen color (CR 605.1c — a count
+///     returns that many pips of the up-front-chosen color (CR 605.2 — a count
 ///     of 0 produces no mana but is still a legal activation).</item>
 ///   <item>Taps the land (standard {T} cost).</item>
 ///   <item><c>additionalCostPayer</c> — drains {2} from the pool, part of the same
@@ -191,7 +191,7 @@ public static class ThreeTreeCityFactory
     /// <summary>
     /// Build a <see cref="ManaCost"/> of <paramref name="n"/> pips of
     /// <paramref name="color"/>. Returns <see cref="ManaCost.Zero"/> when
-    /// <paramref name="n"/> is ≤ 0 (CR 605.1c — zero-mana activation is legal).
+    /// <paramref name="n"/> is ≤ 0 (CR 605.2 — zero-mana activation is legal).
     /// </summary>
     internal static ManaCost BuildColorMana(ManaColor color, int n)
     {

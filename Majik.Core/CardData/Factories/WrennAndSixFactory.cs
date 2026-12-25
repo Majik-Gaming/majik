@@ -100,7 +100,7 @@ public static class WrennAndSixFactory
         return wrenn;
     }
 
-    // CR 709.4, 712.8a, 715.4 — the card as it is in the graveyard, not a face it
+    // CR 709.4, 712.6a, 716.4 — the card as it is in the graveyard, not a face it
     // could be cast as: an adventurer or a creature-front double-faced card is no
     // instant or sorcery card.
     private static bool IsInstantOrSorceryCard(ICard card)

@@ -458,14 +458,14 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         var talent = Put(game, game.Alice, "Innkeeper's Talent");
 
         game.AddMana(game.Alice, "3G");
-        (await game.ActivateAsync(game.Alice, Abilities(talent)[1])).Should().BeFalse("level 3 needs the Class to be level 2 (CR 716.4)");
+        (await game.ActivateAsync(game.Alice, Abilities(talent)[1])).Should().BeFalse("level 3 needs the Class to be level 2 (CR 717.2a)");
         talent.ClassState!.CurrentLevel.Should().Be(1);
         game.Alice.ManaPool.IsEmpty.Should().BeFalse("nothing was paid");
         game.Alice.EmptyManaPool();
 
         game.SetTurn(game.Bob);
         game.AddMana(game.Alice, "G");
-        (await game.ActivateAsync(game.Alice, Abilities(talent)[0])).Should().BeFalse("only as a sorcery (CR 716.3)");
+        (await game.ActivateAsync(game.Alice, Abilities(talent)[0])).Should().BeFalse("only as a sorcery (CR 717.2a)");
         game.SetTurn(game.Alice);
         game.Alice.EmptyManaPool();
 
@@ -662,7 +662,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         bears.HasEffectiveKeyword("Ward").Should().BeFalse();
 
         game.Services.Zones.MoveCard(talent, ZoneType.Hand, ZoneType.Battlefield);
-        talent.ClassState!.CurrentLevel.Should().Be(1, "a Class enters at level 1 (CR 716.2a)");
+        talent.ClassState!.CurrentLevel.Should().Be(1, "a Class enters at level 1 (CR 717.2a)");
         Majik.Core.Services.CountersService.Add(bears, CounterType.PlusOnePlusOne, 1).Should().Be(1, "no doubling at level 1");
     }
 }

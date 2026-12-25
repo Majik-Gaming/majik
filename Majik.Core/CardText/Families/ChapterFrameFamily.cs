@@ -6,7 +6,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// The chapter frame, "[numbers] — [effect]." on a Saga (CR 714.2, 714.2c). A chapter may carry a name before a second
+/// The chapter frame, "[numbers] — [effect]." on a Saga (CR 715.2, 715.2c). A chapter may carry a name before a second
 /// dash, which is flavour and no part of the ability (CR 207.2). The effect is any the grammar reads, tried as printed and
 /// with a small first letter, and the targets are those it names. A modal chapter is not read. The build
 /// (<see cref="PrintedSagaFaces"/>) and the proof (<see cref="ChapterLineFamily"/>) both read a line through this frame, so
@@ -29,7 +29,7 @@ public sealed partial class ChapterFrameFamily : INodeFamily<ChapterDef>
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 207.2", "CR 714.2", "CR 714.2c"],
+        Rules = ["CR 207.2", "CR 715.2", "CR 715.2c"],
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348736817",
         // The enclosing whole-line family's games prove the frame with its effect.
         Form = ProofForm.PerCardGames,

@@ -33,6 +33,14 @@ public sealed class RulesMapGuardTests
     }
 
     [Fact]
+    public void EveryCitation_NamesARuleOfThisEdition() =>
+        RulesMap.CitationProblems(RuleNumbers, Inventory.Value).Should().BeEmpty();
+
+    [Fact]
+    public void DocumentationAndData_CiteExistingRules() =>
+        RulesMap.OtherCitationProblems(RuleNumbers, Ratchet.Working).Should().BeEmpty();
+
+    [Fact]
     public void TheOwnersFile_NamesOnlyRulesOfTheList()
     {
         var owners = Owners;
@@ -45,7 +53,7 @@ public sealed class RulesMapGuardTests
     {
         var list = RuleNumbers;
         list.Should().OnlyHaveUniqueItems().And.OnlyContain(n => System.Text.RegularExpressions.Regex.IsMatch(n, @"^[1-9]\d\d\.\d+[a-z]{0,2}$"));
-        list.Should().Contain(["704.5j", "613.8", "702.9a"]);
+        list.Should().Contain(["704.5j", "704.5aa", "613.8", "702.9a", "713.1", "723.3c", "734.1"]);
     }
 
     [Fact]

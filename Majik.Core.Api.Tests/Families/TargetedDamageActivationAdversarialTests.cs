@@ -412,7 +412,7 @@ public sealed class TargetedDamageActivationAdversarialTests
     private static Permanent On(Player player, string name) =>
         player.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == name);
 
-    // CR 601.2c, 733.1: the log saved at the target prompt, and with the ability on the stack, is played again to the
+    // CR 601.2c, 734.1: the log saved at the target prompt, and with the ability on the stack, is played again to the
     // same damage.
     [Fact]
     public async Task SavedAtTheTargetPromptAndWithTheAbilityOnTheStack_ThenPlayedAgain()

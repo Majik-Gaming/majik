@@ -33,7 +33,7 @@ namespace Majik.Core.Tests.Keywords;
 ///   - Multiple Annihilator creatures attacking → each fires
 ///     independently (CR 702.86b).
 ///   - Token sacrificed via the trigger → reaches the graveyard via
-///     <see cref="Primitives.Fx.Sacrifice"/>, then CR 110.7 / 704.5d
+///     <see cref="Primitives.Fx.Sacrifice"/>, then CR 111.7 / 704.5d
 ///     SBA removes it from the graveyard.
 /// </summary>
 public class AnnihilatorTests
@@ -224,7 +224,7 @@ public class AnnihilatorTests
     }
 
     // -----------------------------------------------------------------------
-    // Token sacrificed — CR 110.7 / 704.5d cease-to-exist
+    // Token sacrificed — CR 111.7 / 704.5d cease-to-exist
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -249,7 +249,7 @@ public class AnnihilatorTests
         token.Zone.Should().Be(ZoneType.Graveyard);
         _bob.Zones.Graveyard.GetCards().Should().Contain(token);
 
-        // Step 2: CR 110.7 / 704.5d SBA — the token ceases to exist.
+        // Step 2: CR 111.7 / 704.5d SBA — the token ceases to exist.
         var sba = new TokensCeaseToExistCheck();
         var ctx = new SbaContext(
             players: new[] { _alice, _bob },

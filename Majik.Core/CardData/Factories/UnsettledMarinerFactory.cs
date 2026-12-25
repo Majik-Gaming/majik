@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///         its controller controls.
 ///   On resolution the soft-counter is applied: if the targeting object's
 ///   controller can pay {1} they do (auto-pay, same v1 posture as
-///   <see cref="MausoleumWandererFactory"/> / Ward — CR 702.21f); otherwise
+///   <see cref="MausoleumWandererFactory"/> / Ward — CR 702.21a); otherwise
 ///   the spell or ability is countered via
 ///   <see cref="OracleSpellBinder.RemoveFromStack"/> (CR 701.5b — a
 ///   countered spell goes to its owner's graveyard; a countered
@@ -178,7 +178,7 @@ public static class UnsettledMarinerFactory
                 // stack at resolution. If it already left, nothing to counter.
                 if (!live.Contains(source)) return;
 
-                // CR 113.3 / 702.21f — "unless its controller pays {1}". The
+                // CR 113.3 / 702.21a — "unless its controller pays {1}". The
                 // cost is paid only when the controller both CAN and (in v1)
                 // auto-chooses to. Pay when able is the rational play.
                 if (await Majik.Core.Primitives.PayUnlessCounterRider

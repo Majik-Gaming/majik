@@ -10,7 +10,7 @@ namespace Majik.Core.ValueObjects;
 /// new pool, made by <see cref="Players.Player"/> when mana is added
 /// (<see cref="Players.Player.AddManaToPool"/>), spent
 /// (<see cref="Players.Player.PayManaUnderSpendContext"/>), taken back
-/// (CR 732.1) or emptied (CR 500.5).
+/// (CR 734.1) or emptied (CR 500.5).
 /// <para>A value with no identity of its own: two games never share a pool,
 /// only (until a copy binds its own, <see cref="Players.Player"/>) the units
 /// in it.</para>

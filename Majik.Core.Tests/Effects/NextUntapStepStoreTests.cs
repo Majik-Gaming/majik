@@ -41,14 +41,14 @@ public sealed class NextUntapStepStoreTests : IDisposable
     public void Rule502_4_ARestrictionMadeDuringAnUntapStepWaitsForTheNext()
     {
         var bears = Creature(Alice);
-        var mark = UntapStepRestrictions.NextUntapMark;
+        var step = Step(Alice);
         UntapStepRestrictions.SkipItsControllersNextUntapStep(bears);
 
-        UntapStepRestrictions.UntapStepHappened(Alice, mark);
+        UntapStepRestrictions.UntapStepHappened(step);
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeTrue("it was made after that step began");
 
-        UntapStepRestrictions.UntapStepHappened(Alice, UntapStepRestrictions.NextUntapMark);
+        UntapStepRestrictions.UntapStepHappened(Step(Alice));
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeFalse();
     }
@@ -60,7 +60,7 @@ public sealed class NextUntapStepStoreTests : IDisposable
         UntapStepRestrictions.SkipItsControllersNextUntapStep(bears);
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Bob).Should().BeFalse("it names its controller's step");
-        UntapStepRestrictions.UntapStepHappened(Bob, UntapStepRestrictions.NextUntapMark);
+        UntapStepRestrictions.UntapStepHappened(Step(Bob));
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeTrue();
     }
@@ -72,7 +72,7 @@ public sealed class NextUntapStepStoreTests : IDisposable
         UntapStepRestrictions.SkipNextUntapStepOf(bears, Alice);
         UntapStepRestrictions.SkipNextUntapStepOf(bears, Alice);
 
-        UntapStepRestrictions.UntapStepHappened(Alice, UntapStepRestrictions.NextUntapMark);
+        UntapStepRestrictions.UntapStepHappened(Step(Alice));
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeFalse();
     }
@@ -106,15 +106,15 @@ public sealed class NextUntapStepStoreTests : IDisposable
     public void Rule502_4_APlayersRestrictionEndsOnlyWithTheirStepBegunAfterIt()
     {
         var bears = Creature(Alice);
-        var mark = UntapStepRestrictions.NextUntapMark;
+        var step = Step(Alice);
         UntapStepRestrictions.SkipNextUntapStepOf(Alice, CardType.Creature, CardType.Land);
 
-        UntapStepRestrictions.UntapStepHappened(Alice, mark);
-        UntapStepRestrictions.UntapStepHappened(Bob, UntapStepRestrictions.NextUntapMark);
+        UntapStepRestrictions.UntapStepHappened(step);
+        UntapStepRestrictions.UntapStepHappened(Step(Bob));
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeTrue();
 
-        UntapStepRestrictions.UntapStepHappened(Alice, UntapStepRestrictions.NextUntapMark);
+        UntapStepRestrictions.UntapStepHappened(Step(Alice));
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeFalse();
     }
@@ -143,15 +143,61 @@ public sealed class NextUntapStepStoreTests : IDisposable
         Benchmark.Within(TimeSpan.FromMilliseconds(2), () =>
         {
             held = 0;
-            var mark = UntapStepRestrictions.NextUntapMark;
+            var step = Step(Alice);
             foreach (var permanent in permanents)
-                if (UntapStepRestrictions.ShouldSkipUntap(permanent, Alice)) held++;
+                if (step.ShouldSkipUntap(permanent)) held++;
             // Another player's step retires none of them: the same work each run.
-            UntapStepRestrictions.UntapStepHappened(Bob, mark);
+            UntapStepRestrictions.UntapStepHappened(Step(Bob));
         });
 
         held.Should().Be(200);
     }
+
+    [Fact]
+    public void AnExtraUntapUsesOnlyRestrictionsAlreadyInForceForThatStep()
+    {
+        var bears = Creature(Bob);
+        bears.Tap();
+        UntapStepRestrictions.MarkUntapsDuringOtherUntapSteps(bears, bears);
+        UntapStepRestrictions.SkipItsControllersNextUntapStep(bears);
+        var mark = UntapStepRestrictions.NextUntapMark;
+        UntapStepRestrictions.SkipNextUntapStepOf(bears, Alice);
+
+        var first = UntapStepRestrictions.DetermineUntapStep(Alice, mark);
+        Assert.Same(bears, Assert.Single(first.ExtraUntaps()));
+        UntapStepRestrictions.UntapStepHappened(first);
+        var second = Step(Alice);
+        Assert.Empty(second.ExtraUntaps());
+        UntapStepRestrictions.UntapStepHappened(second);
+        Assert.True(Step(Bob).ShouldSkipUntap(bears));
+        Assert.Same(bears, Assert.Single(Step(Alice).ExtraUntaps()));
+    }
+
+    [Fact]
+    public void DeterminingAnUnrestrictedUntapStepDoesNotAllocatePerPermanent()
+    {
+        var permanents = Enumerable.Range(0, 100).Select(_ => Creature(Alice)).ToArray();
+
+        int CountHeld()
+        {
+            var held = 0;
+            var step = Step(Alice);
+            foreach (var permanent in permanents)
+                if (step.ShouldSkipUntap(permanent)) held++;
+            UntapStepRestrictions.UntapStepHappened(step);
+            return held;
+        }
+
+        CountHeld();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var count = CountHeld();
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(0, count);
+        Assert.Equal(0, bytes);
+    }
+
+    private static UntapStepRestrictions.UntapStep Step(Player player) =>
+        UntapStepRestrictions.DetermineUntapStep(player, UntapStepRestrictions.NextUntapMark);
 
     private Permanent Creature(Player player) => (Permanent)_game.Place(player, "Grizzly Bears");
 }

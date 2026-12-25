@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   when the controller casts a HISTORIC spell. Predicate gates on
 ///   (a) spell controller == this card's controller ("you cast", CR 109.5),
 ///   and (b) the spell's card is historic — Artifact / Legendary / Saga
-///   (CR 205.2b / 205.4 / 714, via <see cref="MonumentalHengeFactory.IsHistoric"/>).
+///   (CR 205.2b / 205.4 / 715, via <see cref="MonumentalHengeFactory.IsHistoric"/>).
 ///   Same cast-event predicate shape as <see cref="Defined.Generated.SaiMasterThopterist"/>'s
 ///   artifact-cast trigger, widened from "artifact" to "historic".
 /// - <b>"You may pay {1}" optional rider (CR 117.5)</b>: on resolution the
@@ -149,7 +149,7 @@ public static class MishrasSelfReplicatorFactory
         //   - Spell controller == this card's controller ("you cast",
         //     CR 109.5).
         //   - Spell's card is HISTORIC — Artifact / Legendary / Saga
-        //     (CR 205.2b / 205.4 / 714, via MonumentalHengeFactory.IsHistoric).
+        //     (CR 205.2b / 205.4 / 715, via MonumentalHengeFactory.IsHistoric).
         //
         // Same SpellCastEvent predicate shape as Sai, Master Thopterist's
         // artifact-cast trigger, widened "artifact" → "historic".

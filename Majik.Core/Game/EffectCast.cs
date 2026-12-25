@@ -32,8 +32,7 @@ public sealed record EffectCast
     /// the card; null when the effect names none.</summary>
     internal Costs.IAlternativeCost? Price { get; private init; }
 
-    /// <summary>"You may cast it transformed without paying its mana cost" (CR 310.11b,
-    /// 712.11a): only the back face is offered.</summary>
+    /// <summary>For a defeated Siege, offer only the back face and waive the mana cost (CR 310.12b, 712.8a).</summary>
     public static EffectCast TransformedWithoutPaying => new() { WithoutPayingManaCost = true, Transformed = true };
 
     /// <summary>CR 608.2g, 400.7. This resolution authorizes one revealed object in the caster's library.</summary>

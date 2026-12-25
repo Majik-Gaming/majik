@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 /// prints them, the pronoun and the other duration place. Whoever controls the spell exiles from their own library and
 /// gets the permission (CR 109.5). The definition is a targetless <see cref="SpellDef"/> of
 /// <see cref="EffectDef.ExileTopForPlay"/>, which the family writes itself. Faces of split, adventure and prepared cards
-/// are not read (CR 712, 715).
+/// are not read (CR 712, 716).
 /// </summary>
 public sealed class ExileTopForPlaySpellFamily : WholeLineFamily, IAbilitySourceWriter
 {

@@ -173,7 +173,7 @@ public sealed class PumpUntilEndOfTurnWriterTests
         var family = new PumpUntilEndOfTurnFamily();
         var omen = Pool("Stormshriek Feral // Flush Out");
         var pump = PrintedLines.Of(omen).Single(line => line.Text.Contains("gets +1/+0", StringComparison.Ordinal));
-        // CR 720.2b. The front face is read as the creature card it is; the line without its face names no line.
+        // CR 721.2b. The front face is read as the creature card it is; the line without its face names no line.
         family.Read(omen, pump.RecordText).Should().NotBeNull();
         family.Read(omen, pump.Text).Should().BeNull();
         var leveler = Pool("Kargan Dragonlord");

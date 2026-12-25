@@ -236,7 +236,7 @@ public static class AmpedRaptorFactory
 
     /// <summary>
     /// Convenience builder for the cast-from-exile alt cost used to "cast
-    /// a spell …  without paying its mana cost" (CR 118.9 / CR 117.11).
+    /// a spell …  without paying its mana cost" (CR 118.9).
     /// The cost is <see cref="ManaCost.Zero"/> — the spell is cast for
     /// free. Production callers feed this into <see cref="SpellCastFlow"/>
     /// alongside <see cref="Result.Picked"/>.

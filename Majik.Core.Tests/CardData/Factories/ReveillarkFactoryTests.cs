@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - NamedCardFactory dispatch.
 /// - Keyword markers — Flying + Evoke (CR 702.9 / CR 702.74).
 /// - Evoke sacrifice trigger has the intervening-if reading EvokeWasPaid
-///   (CR 702.74b).
+///   (CR 702.74a).
 /// - LTB condition fires when Reveillark leaves the battlefield (any
 ///   destination — graveyard / exile), and only for itself.
 /// - LTB effect returns up to two power-2-or-less creature cards from the
@@ -67,7 +67,7 @@ public class ReveillarkFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Evoke sacrifice intervening-if — CR 702.74b
+    // Evoke sacrifice intervening-if — CR 702.74a
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -84,7 +84,7 @@ public class ReveillarkFactoryTests
 
         c.EvokeWasPaid = true;
         sacTrigger.InterveningIf!().Should().BeTrue(
-            "CR 702.74b — Evoke sacrifice trigger queues when the alt-cost was paid");
+            "CR 702.74a — Evoke sacrifice trigger queues when the alt-cost was paid");
     }
 
     // -----------------------------------------------------------------------

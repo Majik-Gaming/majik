@@ -213,7 +213,7 @@ internal static partial class TargetedDamageActivationGame
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard((Card)source, ZoneType.Battlefield, ZoneType.Hand);
 
         var dealt = twist == Twist.Doubled ? printed.Amount * 2 : printed.Amount;
-        // CR 310.11b: a defeated Siege's controller may cast its back face, and does not here.
+        // CR 310.12b: a defeated Siege's controller may cast its back face, and does not here.
         if (twist == Twist.AtABattle && dealt >= defense) game.Script(foe).QueueYesNo(false);
         await game.ResolveAsync();
 

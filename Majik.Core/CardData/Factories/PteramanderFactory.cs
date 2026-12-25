@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///       graveyard-reducing <see cref="GraveyardReducedManaCost"/> below so
 ///       the cost is recomputed at activation time.</item>
 ///
-///   <item><b>Activated-ability cost reduction (CR 118.5 / CR 117.7c
+///   <item><b>Activated-ability cost reduction (CR 118.5 / CR 118.7a
 ///       analogue)</b>: "This ability costs <c>{1}</c> less to activate for
 ///       each instant and sorcery card in your graveyard." Modeled as a
 ///       <see cref="ManaCostCost"/> subclass —
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///         <item>3 in graveyard → pays <c>{4}{U}</c></item>
 ///         <item>7 in graveyard → pays <c>{U}</c></item>
 ///         <item>10 in graveyard → still <c>{U}</c> (generic floored at 0;
-///             the blue pip is untouched per CR 117.7c)</item>
+///             the blue pip is untouched per CR 118.7a)</item>
 ///       </list>
 ///       The graveyard is re-counted at pay time against the source's
 ///       <em>current</em> controller (CR 118.5 — cost is locked in when the
@@ -121,7 +121,7 @@ public static class PteramanderFactory
         // sorcery card in your graveyard." — CR 118.5. Swap the fixed
         // ManaCostCost for a GraveyardReducedManaCost that recomputes the
         // effective cost at pay time against the source's current
-        // controller's graveyard. CR 117.7c — only generic is reduced; the
+        // controller's graveyard. CR 118.7a — only generic is reduced; the
         // {U} pip is preserved and the generic floors at zero.
         // ----------------------------------------------------------------
         var reducedCost = new GraveyardReducedManaCost(AdaptCost, card);
@@ -153,7 +153,7 @@ public static class PteramanderFactory
     /// <see cref="ManaCostCost.CostFor(Player?)"/> call so it reflects live
     /// graveyard state at activation time. Generic is floored at zero
     /// (<see cref="ValueObjects.ManaCost.WithGeneric"/>) and coloured pips
-    /// are never touched (CR 117.7c).
+    /// are never touched (CR 118.7a).
     /// </summary>
     public sealed class GraveyardReducedManaCost : ManaCostCost, IRebindableCost
     {
@@ -223,7 +223,7 @@ public static class PteramanderFactory
 
         /// <summary>
         /// The effective cost after applying the graveyard reduction. Only
-        /// the generic component is lowered (CR 117.7c); negatives floor to
+        /// the generic component is lowered (CR 118.7a); negatives floor to
         /// zero via <see cref="ValueObjects.ManaCost.WithGeneric"/>.
         /// </summary>
         public ValueObjects.ManaCost Effective()

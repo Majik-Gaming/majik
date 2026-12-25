@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Card identity (Creature, {4}{R}, 3/3, Elemental subtype, red,
 ///     owner / controller) sourced from the embedded JSON definition.
 ///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Evoke keyword marker (CR 702.74) + evoke sacrifice trigger (CR 702.74b).
+///   - Evoke keyword marker (CR 702.74) + evoke sacrifice trigger (CR 702.74a).
 ///   - Single ETB destroy <see cref="TriggeredAbility"/> shape: 1..1
 ///     "target artifact" request, battlefield active zone, gated to this card.
 ///   - Resolve: agent-set artifact target → destroyed.
@@ -77,7 +77,7 @@ public class IngotChewerFactoryTests
 
         var triggers = chewer.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(2,
-            "the printed ETB destroy + the Evoke sacrifice (CR 702.74b) triggers.");
+            "the printed ETB destroy + the Evoke sacrifice (CR 702.74a) triggers.");
 
         // Exactly one of them targets (the destroy); the other is the
         // targetless evoke sacrifice.

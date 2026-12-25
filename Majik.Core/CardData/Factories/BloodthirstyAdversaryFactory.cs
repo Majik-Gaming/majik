@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// the spell goes on the stack and resolves through the REAL
 /// <see cref="Majik.Core.Game.SpellCastFlow"/> with real targeting, and
 /// <see cref="Majik.Core.Costs.FlashbackAlternativeCost.OnResolved"/> exiles the
-/// card afterward (CR 702.34b) — matching the printed "exile … and cast"
+/// card afterward (CR 702.34a) — matching the printed "exile … and cast"
 /// outcome. The grant expires at the next Cleanup step (CR 514.2), exactly as
 /// Snapcaster's does, so the free cast is bounded to this turn.
 ///
@@ -216,7 +216,7 @@ public static class BloodthirstyAdversaryFactory
                     // Primitive 2 — grant a FREE flashback ({0}) so the
                     // controller casts the spell from the graveyard without
                     // paying its mana cost (CR 601.3b); FlashbackAlternativeCost
-                    // exiles it on resolution (CR 702.34b). The priority loop
+                    // exiles it on resolution (CR 702.34a). The priority loop
                     // surfaces the cast (RuntimeFlashbackAltCostProbe).
                     target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.WithoutPayingItsManaCost);
 

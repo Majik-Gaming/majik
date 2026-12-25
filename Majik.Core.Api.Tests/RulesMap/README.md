@@ -1,6 +1,6 @@
 # Comprehensive Rules map (#5370)
 
-The rules map says, for each rule of the Comprehensive Rules (2025-11-14) that governs play, which engine
+The rules map says, for each rule of the [canonical Comprehensive Rules](../../RULES_REFERENCE.md) that governs play, which engine
 types cite it, whether a real-game test cites it too, and which board item owns the gap. It exists so that a
 mechanism gap is visible before many cards are proved on top of it. The rules text is not redistributed:
 this folder holds rule numbers only.
@@ -14,8 +14,8 @@ this folder holds rule numbers only.
 
 ## Level
 
-One row for every number of `rule-numbers.txt`: each rule (`704.5`) and each lettered subrule (`704.5j`), 3183
-in all. The code cites at the letter (most rules that engine types cite are lettered), so the row is the lettered rule; the parent row is the rule's own text. A citation of `704.5` does
+One row for every number of `rule-numbers.txt`: each rule (`704.5`) and each lettered subrule (`704.5j`), including
+two-letter suffixes like `704.5aa`. The code cites at the letter (most rules that engine types cite are lettered), so the row is the lettered rule; the parent row is the rule's own text. A citation of `704.5` does
 not credit `704.5j`, and the reverse. A section head (`704.`) is no rule and has no row.
 
 ## Status, derived from the code
@@ -48,8 +48,9 @@ test projects `Majik.Core.Tests`, `Majik.Core.Api.Tests`, `Majik.Bot.Tests`.
 A citation is a claim made in a comment, by whoever wrote the code or the test. It does not prove that the type
 implements the rule, nor all of it (a type that cites `704.5` may do one case), nor that the test checks the rule
 (a test file cites a rule in a comment and the game it plays may exercise it in passing). It does not see a rule that
-is implemented and never cited, nor a number cited wrongly: the numbers cited that are no rule of the list are
-printed by `tools/rules-map.sh --inventory FILE`. The map shows where nobody has even claimed to look: `not started`
+is implemented and never cited. A valid number may still refer to the wrong subject. The guard checks
+that every section or rule cited exists, including the endpoints of ranges. An implicit range skips
+the unused letters l and o. A section citation gives no credit to its children. The map shows where nobody has even claimed to look: `not started`
 in a rule that governs play is the first sign of a gap, `implemented` is a mechanism with no game that cites its
 rule, `proved in a game` is the best this method can see. It is the table to read before building on a rule,
 and a reason to open an item, not a verdict.
@@ -69,8 +70,8 @@ tools/rules-map.sh --inventory FILE         # also write who cites what, and the
 python Majik.Core.Api.Tests/RulesMap/extract-rule-numbers.py <path to the rules text> [--check]
 ```
 
-`RulesMapGuardTests` builds the map from source and checks the hand-kept inputs. It fails on an invalid
-`rule-owners.tsv` entry. The map is generated on demand and stored outside version control.
+`RulesMapGuardTests` builds the map from source and checks the hand-kept inputs. It fails on an invalid citation
+or `rule-owners.tsv` entry. The map is generated on demand and stored outside version control.
 
 Set `MAJIK_RULES_MAP_EVIDENCE` to write both TSVs to a chosen directory. The comparison uses the merge base
 with `origin/main` locally and `HEAD^1` in CI. Each side uses its own rule list and owners. Set

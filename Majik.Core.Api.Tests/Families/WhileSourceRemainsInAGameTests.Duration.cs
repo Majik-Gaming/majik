@@ -170,7 +170,7 @@ public sealed partial class WhileSourceRemainsInAGameTests
         Stopped(game.Services.Effects, warden, false);
     }
 
-    /// <summary>CR 732.1: the source is sacrificed for an activation that fails, so neither part ever ended.</summary>
+    /// <summary>CR 734.1: the source is sacrificed for an activation that fails, so neither part ever ended.</summary>
     [Fact]
     public async Task PartsThatEndedWithASacrificeTakenBack_GoOnAndEndAsTheyWould()
     {

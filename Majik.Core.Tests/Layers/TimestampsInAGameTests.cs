@@ -299,7 +299,7 @@ public sealed class TimestampsInAGameTests
         await game.BeginStepAsync(StepStateType.Upkeep);
 
         delver.MdfcState!.IsBackFace.Should().BeTrue("it revealed an instant and transformed");
-        delver.Ref.Should().Be(reference, "the same object: transforming is no zone change (CR 712.18)");
+        delver.Ref.Should().Be(reference, "the same object: transforming is no zone change (CR 712.15)");
         (delver.Timestamp > entered).Should().BeTrue("CR 613.7g");
         (delver.Timestamp > other.Timestamp).Should().BeTrue();
         LegacyBoard.Capture(game.Game).Board.Find(delver.Ref)!.Timestamp.Should().Be(delver.Timestamp);

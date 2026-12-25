@@ -28,9 +28,9 @@ namespace Majik.Core.CardData.Factories;
 ///   them via <see cref="Majik.Core.CardData.Parsing.KeywordBinder"/>).
 /// - Evoke alt-cost (<see cref="Majik.Core.Costs.EvokeAlternativeCost"/>):
 ///   exile a green card from hand replaces the {1}{G}{G} mana cost
-///   (CR 702.74 + CR 117.11).
+///   (CR 702.74 + CR 118.9).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature
-///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74b).
+///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74a).
 /// - ETB graveyard-to-library trigger: when Endurance enters the battlefield,
 ///   prompts for up to one target player (any player, including the
 ///   controller) and puts that player's graveyard on the bottom of their
@@ -67,7 +67,7 @@ public static class EnduranceFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // Reuses the shared EvokeFactory helper — same wiring Solitude /

@@ -165,7 +165,7 @@ public sealed class PriorityLoop
     {
         _activePlayer = activePlayer;
         // LoopSafetyNet — committed actions + resolutions in this step, and the
-        // stack's peak depth. A safety net, not CR 732 (see LoopSafetyNet).
+        // stack's peak depth. A safety net, not CR 733 (see LoopSafetyNet).
         var stepActions = 0;
         var peakDepth = 0;
         try
@@ -394,7 +394,7 @@ public sealed class PriorityLoop
                 }
                 catch (Majik.Core.Players.Agents.CastCancelledException)
                 {
-                    // CR 732.1 — the player backed out of a cast or activation
+                    // CR 734.1 — the player backed out of a cast or activation
                     // at one of its prompts; it has been rewound and nothing
                     // was paid. Not an action: the same player is asked again
                     // with the same priority state (pass count untouched).
@@ -406,7 +406,7 @@ public sealed class PriorityLoop
                     or PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.TurnFaceUp
                     or PriorityAction.ActivateManaAbility)
                 {
-                    // CR 732.1 — a reversed cast or activation, or a cancelled turn-up
+                    // CR 734.1 — a reversed cast or activation, or a cancelled turn-up
                     // payment, leaves the human player with the same priority; so does a
                     // mana ability the engine refused (CR 602.2, 113.6): nothing was paid.
                     if (++withdrawnCount > kWithdrawnLimit) { WithdrawnLimitHit(current); return; }
@@ -501,7 +501,7 @@ public sealed class PriorityLoop
     /// <summary>
     /// LoopSafetyNet tripped: end the game as a draw. Every player still in the
     /// game loses at once (CR 104.4a: a draw); CR 104.4b is the rule for an
-    /// unstoppable loop. A safety net, not CR 732: it stops a game that no longer
+    /// unstoppable loop. A safety net, not CR 733: it stops a game that no longer
     /// advances so it cannot hang. Published as a LoopSafetyNetTrippedEvent.
     /// </summary>
     private void TripSafetyNet(string what, int actions)

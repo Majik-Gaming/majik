@@ -6,7 +6,7 @@ using Majik.Core.Zones;
 namespace Majik.TestSupport;
 
 /// <summary>
-/// The game state a reversed action must restore (CR 732.1), as text: equal
+/// The game state a reversed action must restore (CR 734.1), as text: equal
 /// before and after, and readable when it is not. Life and counters, floating
 /// mana, every zone in order (hand and battlefield by card state then identity, CR 402.3),
 /// what each permanent carries, the monarch and the initiative, the stack and

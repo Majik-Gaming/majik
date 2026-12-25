@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.Keywords;
 /// Covers the full keyword-action sequence:
 /// - Each clashing player reveals the top card of their library, then puts it
 ///   on the top OR bottom of that library (their choice, CR 701.32a/b/c).
-/// - "A player wins if their card had a greater mana value" (CR 701.32d) —
+/// - "A player wins if their card had a greater mana value" (CR 701.30d) —
 ///   strictly greater; a tie wins for NEITHER player.
 /// - An empty library reveals nothing (mana value 0 for that player,
 ///   CR 701.32a — "If there are no cards in their library, the player reveals
@@ -31,7 +31,7 @@ public class ClashActionTests
         new Sorcery(name, cost);
 
     // -----------------------------------------------------------------------
-    // CR 701.32d — initiator's card has greater mana value → initiator wins.
+    // CR 701.30d — initiator's card has greater mana value → initiator wins.
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -47,13 +47,13 @@ public class ClashActionTests
             game: null);
 
         result.InitiatorWon.Should().BeTrue(
-            "CR 701.32d — Alice's revealed card had the greater mana value");
+            "CR 701.30d — Alice's revealed card had the greater mana value");
         result.InitiatorManaValue.Should().Be(5);
         result.OtherManaValue.Should().Be(1);
     }
 
     // -----------------------------------------------------------------------
-    // CR 701.32d — equal mana value → NEITHER wins (strictly greater).
+    // CR 701.30d — equal mana value → NEITHER wins (strictly greater).
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -69,7 +69,7 @@ public class ClashActionTests
             game: null);
 
         result.InitiatorWon.Should().BeFalse(
-            "CR 701.32d — a tie is not 'greater'; neither player wins");
+            "CR 701.30d — a tie is not 'greater'; neither player wins");
     }
 
     // -----------------------------------------------------------------------
@@ -143,7 +143,7 @@ public class ClashActionTests
         result.OtherManaValue.Should().Be(0,
             "CR 701.32a — an empty library reveals no card (mana value 0)");
         result.InitiatorWon.Should().BeTrue(
-            "CR 701.32d — Alice's mv 1 beats Bob's empty-library mv 0");
+            "CR 701.30d — Alice's mv 1 beats Bob's empty-library mv 0");
     }
 
     [Fact]
@@ -158,6 +158,6 @@ public class ClashActionTests
         result.InitiatorManaValue.Should().Be(0);
         result.OtherManaValue.Should().Be(0);
         result.InitiatorWon.Should().BeFalse(
-            "CR 701.32d — 0 is not greater than 0; neither player wins");
+            "CR 701.30d — 0 is not greater than 0; neither player wins");
     }
 }

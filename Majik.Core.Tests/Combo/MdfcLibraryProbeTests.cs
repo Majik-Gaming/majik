@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.Combo;
 /// <summary>
 /// The #1 engine risk for the Azorius Lotus Belcher combo (plan 2026-06-13,
 /// Phase B): does the engine treat a modal-DFC card sitting in the LIBRARY by
-/// its FRONT face (CR 712.4a — "while a double-faced card isn't on the
+/// its FRONT face (CR 712.6a — "while a double-faced card isn't on the
 /// battlefield, consider only the characteristics of its front face")?
 ///
 /// If the engine wrongly counts an MDFC whose BACK face is a land (e.g.
@@ -52,7 +52,7 @@ public sealed class MdfcLibraryProbeTests
         var live = BuildLiveLibraryCard(frontName);
 
         live.HasType(CardType.Land).Should().BeFalse(
-            $"CR 712.4a — '{frontName}' in the library is considered by its FRONT " +
+            $"CR 712.6a — '{frontName}' in the library is considered by its FRONT " +
             "(nonland) face; if it reported Land here, Goblin Charbelcher would " +
             "stop its reveal on it and the combo would be dead");
     }

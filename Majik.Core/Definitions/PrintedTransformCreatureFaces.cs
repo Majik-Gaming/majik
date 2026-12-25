@@ -15,7 +15,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>CR 712.8. Materializes the supported lines of a printed creature-to-creature
+/// <summary>CR 712.6. Materializes the supported lines of a printed creature-to-creature
 /// transform card. A runtime face does not certify the printing or any of its other lines.</summary>
 internal static partial class PrintedTransformCreatureFaces
 {

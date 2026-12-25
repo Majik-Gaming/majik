@@ -33,7 +33,7 @@ public class EngineSimulatorTests
         siege.Counters.Count(Majik.Core.Counters.CounterType.Defense).Should().Be(2);
     }
 
-    // CR 310.11a. A bot answers the protector question itself in a four-seat game, and the
+    // CR 310.12a. A bot answers the protector question itself in a four-seat game, and the
     // simulation's copy keeps that seat and not merely the first opponent.
     [Theory]
     [InlineData(false)]

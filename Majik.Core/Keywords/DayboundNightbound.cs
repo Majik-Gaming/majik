@@ -8,7 +8,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
 
-/// <summary>CR 702.145 and 730. Entry and designation for daybound and nightbound.</summary>
+/// <summary>CR 702.145 and 732. Entry and designation for daybound and nightbound.</summary>
 public static class DayboundNightbound
 {
     public const string DayboundKeyword = "Daybound";

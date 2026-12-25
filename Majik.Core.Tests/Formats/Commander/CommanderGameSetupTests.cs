@@ -330,7 +330,7 @@ public class CommanderGameSetupTests
     [Fact]
     public async Task ACommanderCastAsItsBackFace_IsStillACommander_AsThatFace()
     {
-        // CR 712.8a: the back-face object on the stack and the battlefield is
+        // CR 712.6a: the back-face object on the stack and the battlefield is
         // the double-faced card, and the card is the commander.
         using var game = new TestGame(format: GameFormat.Commander,
             alice: new(Commanders: ["Birgi, God of Storytelling"]),
@@ -346,7 +346,7 @@ public class CommanderGameSetupTests
         var harnfel = game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle().Subject;
         harnfel.Name.Should().Be("Harnfel, Horn of Bounty");
         harnfel.Should().NotBeSameAs(birgi);
-        game.Game.Commanders.IsCommander(harnfel).Should().BeTrue("CR 903.3, 712.8a");
+        game.Game.Commanders.IsCommander(harnfel).Should().BeTrue("CR 903.3, 712.6a");
         game.Game.Commanders.Of(harnfel).Should().BeSameAs(game.Game.Commanders.Of(birgi));
     }
 

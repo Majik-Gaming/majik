@@ -210,7 +210,7 @@ public class KrangMasterMindTests
 
         var effective = CostReduction.GetEffectiveCost(krang, _alice);
 
-        effective.Generic.Should().Be(0, "floor at 0 — never negative (CR 117.7c)");
+        effective.Generic.Should().Be(0, "floor at 0 — never negative (CR 118.7a)");
     }
 
     // -----------------------------------------------------------------------

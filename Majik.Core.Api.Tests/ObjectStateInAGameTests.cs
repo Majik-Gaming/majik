@@ -62,7 +62,7 @@ public partial class FactorySpellsInAGameTests
         bears.Zone.Should().Be(ZoneType.Exile);
     }
 
-    // CR 715.3d / 400.7 — the permission to cast the creature belongs to the
+    // CR 716.3d / 400.7 — the permission to cast the creature belongs to the
     // card in exile.
     [Fact]
     public async Task BrazenBorrower_AfterItsAdventure_IsCastFromExile()

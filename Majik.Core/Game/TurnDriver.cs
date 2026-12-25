@@ -90,9 +90,9 @@ public sealed class TurnDriver
     public TurnState TurnState { get; }
 
     /// <summary>
-    /// The game-level day/night designation (CR 730, "Day and Night").
+    /// The game-level day/night designation (CR 732, "Day and Night").
     /// Starts at <see cref="DayNightDesignation.Neither"/>; the untap-step
-    /// check (CR 502.2 / 730.2) is applied at the start of each turn from
+    /// check (CR 502.2 / 732.2) is applied at the start of each turn from
     /// the previous turn's active player's spell count. Daybound/nightbound
     /// permanents (CR 702.145) and "becomes day/night" effects drive it day
     /// or night.
@@ -103,7 +103,7 @@ public sealed class TurnDriver
 
     internal void UseGame(Game game) => _game = game;
 
-    // CR 502.2 / 730.2 — the untap-step day/night check inspects the
+    // CR 502.2 / 732.2 — the untap-step day/night check inspects the
     // PREVIOUS turn's active player and how many spells they cast THAT turn.
     // TurnState.Reset() (run at the top of each RunTurnAsync) wipes the
     // per-turn spell tally, so we snapshot the just-ended turn's active
@@ -127,7 +127,7 @@ public sealed class TurnDriver
     private readonly Func<GameContext, bool>? _isPassOnlyDeadWindow;
     private readonly Func<DateTime>? _clock;
 
-    // CR 720 — registry of "control another player" grants (Mindslaver,
+    // CR 724 — registry of "control another player" grants (Mindslaver,
     // Emrakul, the Promised End). At turn-start the driver consumes any
     // grant pending for the active player so every agent lookup for that
     // player (priority, targets, combat, mana) routes to the controller's
@@ -380,15 +380,15 @@ public sealed class TurnDriver
         SetTurnSeat(activePlayer, turnNumber);
         activePlayer.Game?.RecordMonarchAtTurnStart();
 
-        // CR 720.1 — if another player was granted control of this turn's
+        // CR 724.1 — if another player was granted control of this turn's
         // player (Mindslaver / Emrakul), promote that pending grant to
         // active control now, before any decision is solicited. While
         // active, every `_agents[activePlayer]` lookup (the ControlAware
         // agent map wired by GameDriver) routes to the controller's agent,
-        // so the controller makes all of this player's plays (CR 720.2/720.3
+        // so the controller makes all of this player's plays (CR 724.3/724.5
         // — only decisions move; the active player's cards, hand, life, and
         // library stay theirs and their permanents still untap below).
-        // Consumed here = a grant lasts exactly one turn (CR 720.1 — "that
+        // Consumed here = a grant lasts exactly one turn (CR 724.1 — "that
         // player's next turn").
         _controlRegistry?.ConsumeControlFor(activePlayer, out _);
 
@@ -417,7 +417,7 @@ public sealed class TurnDriver
             p.ResetTurnTrackers();
         }
 
-        // CR 502.2 / 730.2 — snapshot the JUST-ENDED turn's active player and
+        // CR 502.2 / 732.2 — snapshot the JUST-ENDED turn's active player and
         // their spell count BEFORE TurnState.Reset() wipes the tally. The
         // untap-step day/night check (below) reads this snapshot; it inspects
         // the previous turn's active player, not the player whose turn is now
@@ -559,7 +559,7 @@ public sealed class TurnDriver
     {
         player.Game?.ExpireGoads(player);
         _continuousEffects?.ExpireAtControllersNextTurnStart(player, turnNumber);
-        // CR 720.1 — nor is that turn controlled by anyone.
+        // CR 724.1 — nor is that turn controlled by anyone.
         _controlRegistry?.PlayerLeft(player);
         // CR 800.4a — and that player's next untap step never comes.
         Majik.Core.Effects.UntapStepRestrictions.PlayerLeft(player);
@@ -578,19 +578,20 @@ public sealed class TurnDriver
     {
         // Beginning phase (CR 501-504: Untap, Upkeep, Draw).
         SetTurnState(PhaseStateType.TurnBeginning);
+        // CR 502.3-4, 611.2a. A restriction made during this step waits
+        // for the next one, even if it precedes the untap action.
+        var mark = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
         SetPhase(StepStateType.Untap);
 
-        // CR 502.2 / 730.2 — the second turn-based action of the untap step:
-        // the day/night check. If it's day and the previous turn's active
-        // player cast no spells, it becomes night; if it's night and they
-        // cast two or more, it becomes day; if it's neither, no check. Runs
+        // CR 502.2, 732.2. Count the previous active player's spells for
+        // day/night. Zero ends day and at least two end night. This runs
         // before untap proper (order among untap turn-based actions is
         // immaterial — none interact). On the very first turn there is no
         // previous active player, so the snapshot is 0 and the game (still
         // "neither" until a daybound permanent/effect cares) is unaffected.
         CheckDayNightUntapTransition();
 
-        await UntapStep(activePlayer, ct).ConfigureAwait(false);
+        await UntapStep(activePlayer, mark, ct).ConfigureAwait(false);
 
         await RunBeginningStepsAsync(activePlayer, turnNumber, StepStateType.Upkeep, ct);
     }
@@ -636,7 +637,7 @@ public sealed class TurnDriver
     private async Task RunPreCombatMainAsync(Player activePlayer, CancellationToken ct)
     {
         // Main 1 (CR 505 — precombat main phase).
-        // CR 714.2 — Saga lore-counter tick fires at the precombat main.
+        // CR 715.2 — Saga lore-counter tick fires at the precombat main.
         if (Begin(StepStateType.PreCombatMain)) AdvanceSagas(activePlayer);
         await PriorityRound(activePlayer, ct);
     }
@@ -795,14 +796,14 @@ public sealed class TurnDriver
         EndStep(); // the turn's last step ends with the turn
         _additionalCombats.Reset();
 
-        // CR 502.2 / 730.2 — remember this turn's active player so the NEXT
+        // CR 502.2 / 732.2 — remember this turn's active player so the NEXT
         // turn's untap-step day/night check can read how many spells they
         // cast. Recorded after the turn's body so their full spell count is
         // captured (the snapshot read happens at the top of the next
         // RunTurnAsync, before TurnState.Reset()).
         _previousTurnActivePlayer = activePlayer;
 
-        // CR 720.1 — control lasts only for "that player's next turn". Now
+        // CR 724.1 — control lasts only for "that player's next turn". Now
         // that the turn is over, drop the active control so the following
         // turn's player makes their own decisions again. No-op when no
         // control was active this turn.
@@ -810,17 +811,16 @@ public sealed class TurnDriver
     }
 
     /// <summary>
-    /// CR 502.2 / CR 730.2 — the untap-step day/night check. If it's day and
-    /// the previous turn's active player cast no spells, it becomes night; if
-    /// it's night and they cast two or more, it becomes day; if it's neither,
-    /// no check happens (CR 730.2c). Publishes a
+    /// CR 502.2, 732.2. During untap, use the previous active player's
+    /// spell count. Zero turns day to night, and at least two turn night
+    /// to day. An unset designation stays unset (CR 732.2c). Publishes a
     /// <see cref="Majik.Core.Events.DayNightChangedEvent"/> when the
     /// designation actually changes so daybound/nightbound transform logic
     /// (CR 702.145) and clients can react.
     /// </summary>
     private void CheckDayNightUntapTransition()
     {
-        // CR 730.2 — the check inspects the PREVIOUS turn. On the very first
+        // CR 732.2 — the check inspects the PREVIOUS turn. On the very first
         // turn of the game there is no previous turn, so the check doesn't
         // happen (it can't flip day→night off a phantom zero-spell turn).
         if (_previousTurnActivePlayer == null) return;
@@ -900,12 +900,10 @@ public sealed class TurnDriver
         _eventBus?.Publish(new Majik.Core.Events.PhaseStateChangedEvent(previous, turnState));
     }
 
-    private async Task UntapStep(Player active, CancellationToken ct)
+    private async Task UntapStep(Player active, long mark, CancellationToken ct)
     {
         var permanents = active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
-        // "… next untap step" restrictions that exist as the step begins end
-        // with it, after its untap (CR 502.3, 611.2b).
-        var nextUntap = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
+        var step = Majik.Core.Effects.UntapStepRestrictions.DetermineUntapStep(active, mark);
 
         // CR 502.3. Determine which of the active player's permanents would untap
         // before applying the count caps. Extra untaps in other players' steps are separate.
@@ -913,7 +911,7 @@ public sealed class TurnDriver
         foreach (var card in permanents)
         {
             if (!card.IsTapped) continue;
-            if (Majik.Core.Effects.UntapStepRestrictions.ShouldSkipUntap(card, active)
+            if (step.ShouldSkipUntap(card)
                 || _continuousEffects?.PreventsUntapDuringStep(card) == true) continue;
             if (Majik.Core.Abilities.MayRemainTappedAbility.AppliesTo(card)
                 && _agents.TryGetValue(active, out var agent)
@@ -933,9 +931,9 @@ public sealed class TurnDriver
 
         if (blockedByCap.Count > 0) candidates.RemoveAll(blockedByCap.Contains);
         // CR 502.3: include the permanents with an extra untap in this same action.
-        candidates.AddRange(Majik.Core.Effects.UntapStepRestrictions.ExtraUntapsDuring(active));
+        candidates.AddRange(step.ExtraUntaps());
         Majik.Core.Primitives.Fx.UntapTogether(candidates, _continuousEffects);
-        Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(active, nextUntap);
+        Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(step);
 
         foreach (var card in permanents)
         {
@@ -949,7 +947,7 @@ public sealed class TurnDriver
 
     private static void AdvanceSagas(Player active)
     {
-        // CR 714.3b. All of these placements precede priority and trigger ordering.
+        // CR 715.3c. All of these placements precede priority and trigger ordering.
         using var change = Fx.ChangeTogether(active);
         foreach (var permanent in active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList())
         {
@@ -1132,7 +1130,7 @@ public sealed class TurnDriver
             return true;
         }
 
-        // CR 601.2 / 732.1 — every way out of a cast that did not happen
+        // CR 601.2 / 734.1 — every way out of a cast that did not happen
         // (cancelled at any of the questions below, refused, unpayable) leaves
         // the card as it was: the same object, front face, in the same place.
         // byEffect: the effect that casts it while resolving (CR 608.2g);
@@ -1157,7 +1155,7 @@ public sealed class TurnDriver
             Player actor, PriorityAction.CastSpell cast, GameContext ctx, CastCheckpoint checkpoint,
             EffectCast? byEffect, CancellationToken ct)
         {
-            // CR 712.3 / 712.4 — Modal Double-Faced Card: real cast-either-face
+            // CR 712.3 / 712.6e — Modal Double-Faced Card: real cast-either-face
             // (deferral #3). When the card in hand carries a castable back-face
             // descriptor, prompt the controller to choose which face to cast.
             //   * Front face → fall through and cast the front card normally.
@@ -1231,7 +1229,7 @@ public sealed class TurnDriver
                         backPermanent.ActiveEffects = _continuousEffects;
                     }
                     // It takes the card's place in hand, where the Hand → Stack
-                    // move in SpellCastFlow finds it (CR 712.8a: elsewhere it
+                    // move in SpellCastFlow finds it (CR 712.6a: elsewhere it
                     // is the double-faced card again).
                     checkpoint.StandIn((Majik.Core.Cards.Card)backCard);
                     castCard = backCard;
@@ -1248,7 +1246,7 @@ public sealed class TurnDriver
             // the face's; the printed card may have none (a land with Morph, CR 702.37c).
             var resolved = cast.AlternativeCost is Majik.Core.Costs.FaceDownCastCost faceDown
                 ? faceDown.Definition(castCard, actor, ctx)
-                // CR 715.3b — an inset has its own spell, and a land card has no other (CR 305.9).
+                // CR 716.3b — an inset has its own spell, and a land card has no other (CR 305.9).
                 // A cost built from no inset is left to the cast's own refusal.
                 : cast.AlternativeCost is Majik.Core.Costs.AdventureAlternativeCost { Spec: not null } inset
                 ? inset.Definition(castCard, actor, ctx)
@@ -1311,14 +1309,14 @@ public sealed class TurnDriver
             }
             catch (Majik.Core.Players.Agents.CastCancelledException)
             {
-                // CR 732.1 — the player backed out at a casting prompt; the
+                // CR 734.1 — the player backed out at a casting prompt; the
                 // cast flow has rewound the card. PriorityLoop treats the
                 // cancel as a no-op and asks the same player again.
                 throw;
             }
             catch (InvalidOperationException ex)
             {
-                // CR 732.1 — the engine reversed the cast; tell the player why.
+                // CR 734.1 — the engine reversed the cast; tell the player why.
                 _agents[actor].NotifyActionReversed(ex.Message);
                 return false; // not committed: CastAsync threw
             }
@@ -1346,7 +1344,7 @@ public sealed class TurnDriver
             }
             catch (Majik.Core.Players.Agents.CastCancelledException)
             {
-                return false; // CR 732.1 — the player backed out; nothing moved.
+                return false; // CR 734.1 — the player backed out; nothing moved.
             }
         }
 
@@ -1727,7 +1725,7 @@ public sealed class TurnDriver
         // of Beck // Call) stop existing once the turn that created them ends.
         _triggerManager.ExpireTurnScopedDelayedTriggers();
 
-        // 7. CR 702.94c — close any miracle window left open this turn (the
+        // 7. CR 702.94 — close any miracle window left open this turn (the
         // "you may cast it" permission lasts only until the player would next
         // receive priority; at the granularity this engine models the window
         // is bounded by the turn, so any unused window lapses at cleanup).

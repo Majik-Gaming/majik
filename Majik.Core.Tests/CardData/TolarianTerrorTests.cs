@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Card identity (Serpent 5/5, {6}{U}{U}, owner / controller).
 ///   - <see cref="NamedCardFactory"/> dispatch.
 ///   - Cost reduction at 0 / 4 / 6 / 10 instants+sorceries in the caster's
-///     graveyard (floor at the two blue pips per CR 117.7c).
+///     graveyard (floor at the two blue pips per CR 118.7a).
 ///   - Non-instant/sorcery cards in graveyard do not reduce.
 ///   - Ward {2} keyword marker attached + <see cref="TolarianTerrorFactory.BuildWardEffect"/>
 ///     exposes a bound <see cref="Majik.Core.Keywords.WardEffect"/> with
@@ -120,7 +120,7 @@ public class TolarianTerrorTests
     public void TolarianTerror_TenInstantsOrSorceriesInGraveyard_FloorsAtColouredPips()
     {
         // 10 → reduction = 10 generic. Printed generic = 6; floors at 0.
-        // Coloured pips untouched (CR 117.7c) — still pays {U}.
+        // Coloured pips untouched (CR 118.7a) — still pays {U}.
         var terror = TolarianTerrorFactory.Create(_alice);
         SeedGraveyardWithSpells(_alice, instants: 5, sorceries: 5);
 

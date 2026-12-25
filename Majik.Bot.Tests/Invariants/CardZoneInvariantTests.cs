@@ -11,7 +11,7 @@ namespace Majik.Bot.Tests.Invariants;
 
 /// <summary>
 /// CR 400.1 — the card-conservation invariant counts an object that stands for
-/// a card as that card: a back face of a double-faced card (CR 712.8a) and a
+/// a card as that card: a back face of a double-faced card (CR 712.6a) and a
 /// face-down permanent over a card that is not a creature card (CR 701.40a).
 /// Each game is played; a finding here is the checker's fault.
 /// </summary>

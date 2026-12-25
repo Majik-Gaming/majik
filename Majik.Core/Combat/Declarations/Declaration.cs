@@ -16,7 +16,7 @@ namespace Majik.Core.Combat.Declarations;
 /// <summary>
 /// What a stage of a declaration works with: the declaring player, who answers
 /// for them, and what the declaration has done that a reversal takes back
-/// (CR 732.1).
+/// (CR 734.1).
 /// </summary>
 internal sealed class DeclarationContext(
     Player player, IPlayerAgent agent, GameContext view, ContinuousEffectsService effects, IEventBus events)
@@ -121,7 +121,7 @@ internal sealed class DeclarationContext(
         if (plan is null) throw unpaid;
         var receipt = await Payment.ExecuteAsync(total, plan, payment, View, ct).ConfigureAwait(false);
         if (receipt.Paid) return receipt;
-        // CR 732.1 — the mana abilities activated for it are reversed.
+        // CR 734.1 — the mana abilities activated for it are reversed.
         if (receipt is { Reversed: false, Mana: { } mana }) mana.Reverse();
         throw unpaid;
     }
@@ -143,7 +143,7 @@ internal interface IDeclarationStage<TProposal>
         RunAsync(proposal, context, ct);
 }
 
-/// <summary>CR 732.1 — a declaration that cannot be completed.</summary>
+/// <summary>CR 734.1 — a declaration that cannot be completed.</summary>
 internal sealed class DeclarationReversedException(string rule, string reason) : Exception(reason)
 {
     public string Rule { get; } = rule;
@@ -151,7 +151,7 @@ internal sealed class DeclarationReversedException(string rule, string reason) :
 
 /// <summary>
 /// Runs a declaration's stages. One that cannot be completed is reversed (the
-/// game is as it was before it, CR 732.1) and the player declares again.
+/// game is as it was before it, CR 734.1) and the player declares again.
 /// </summary>
 internal static class DeclarationPipeline
 {
@@ -188,7 +188,7 @@ internal static class DeclarationPipeline
                 context.LockedOptionalCosts = null;
                 context.TollAgreed = false;
                 context.Events.Publish(new DeclarationReversedEvent(context.Player, reversed.Rule, reversed.Message));
-                var reason = $"{reversed.Message} (CR {reversed.Rule}, 732.1).";
+                var reason = $"{reversed.Message} (CR {reversed.Rule}, 734.1).";
                 reversals = Math.Min(reversals + 1, MaxReversals);
                 if (reversals >= MaxReversals && context.RequiresReview)
                 {

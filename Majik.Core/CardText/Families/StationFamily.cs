@@ -7,7 +7,7 @@ namespace Majik.Core.CardText;
 
 /// <summary>
 /// A line that is wholly "Station" (CR 702.184a) of a card with one face; reminder text is not rules text (CR 207.2). The
-/// threshold the reminder names belongs to the station symbols (CR 721), which this family does not read. The frame is
+/// threshold the reminder names belongs to the station symbols (CR 722), which this family does not read. The frame is
 /// the one a definition names with <c>WithStation</c> (<see cref="Station.Frame"/>).
 /// </summary>
 public sealed class StationFamily : WholeLineFamily, IAbilitySourceWriter

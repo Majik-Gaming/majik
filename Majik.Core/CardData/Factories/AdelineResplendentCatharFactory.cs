@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// (CR 613.4a).
 ///
 /// - <b>"Whenever you attack, for each opponent, create a 1/1 white Human
-///   creature token that's tapped and attacking that player" (CR 508.3g)</b>
+///   creature token that's tapped and attacking that player" (CR 508.4)</b>
 ///   — a <see cref="TriggeredAbility"/> scoped to
 ///   <see cref="AttackersDeclaredEvent"/> where the attacking player is
 ///   Adeline's controller ("Whenever you attack", CR 508.1 / 109.5 — the
@@ -110,7 +110,7 @@ public static class AdelineResplendentCatharFactory
     // -----------------------------------------------------------------------
     // Attack trigger — "Whenever you attack, for each opponent, create a 1/1
     // white Human creature token that's tapped and attacking that player."
-    // (CR 508.1 / 508.3g.)
+    // (CR 508.1 / 508.4.)
     // -----------------------------------------------------------------------
     private static void AddAttackTrigger(
         Permanent card,

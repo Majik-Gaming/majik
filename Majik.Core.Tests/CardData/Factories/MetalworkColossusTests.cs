@@ -137,7 +137,7 @@ public class MetalworkColossusTests
 
         var effective = CostReduction.GetEffectiveCost(colossus, _alice);
 
-        effective.Generic.Should().Be(0, "reduction exceeds {11}; floor-at-zero (CR 117.7c)");
+        effective.Generic.Should().Be(0, "reduction exceeds {11}; floor-at-zero (CR 118.7a)");
         effective.TotalValue.Should().Be(0);
     }
 

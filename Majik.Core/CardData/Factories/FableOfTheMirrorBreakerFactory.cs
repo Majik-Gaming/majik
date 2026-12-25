@@ -39,9 +39,9 @@ namespace Majik.Core.CardData.Factories;
 ///       (CR 701.7); the choice is supplied by
 ///       <paramref name="rummageChoice"/> (default: rummage maximally).
 ///     * <b>III</b> — exile the Saga and return the same card with its
-///       creature face up under the chapter controller's control (CR 712.14a).
+///       creature face up under the chapter controller's control (CR 712.11a).
 ///
-/// ## Chapter abilities on the stack (CR 714.2b — closed deferral #5)
+/// ## Chapter abilities on the stack (CR 715.2b — closed deferral #5)
 /// When a <see cref="TriggerManager"/> is supplied, the
 /// chapter ability is enqueued as a triggered ability and resolves OFF THE
 /// STACK, so an opponent gets a priority window to respond before it resolves

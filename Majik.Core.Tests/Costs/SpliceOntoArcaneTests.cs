@@ -313,8 +313,7 @@ public class SpliceOntoArcaneTests
         // Desperate Ritual onto it. The splice cost's CanPay fails the
         // Arcane subtype gate, so SpellCastFlow's CR 601.2g pre-check
         // throws — no mana mutation, no zone movement.
-        var bl = BurstLightningFactory.Create(_alice);
-        _game.Place(_alice, bl, ZoneType.Hand);
+        var bl = _game.Place(_alice, "Burst Lightning", ZoneType.Hand);
         bl.HasSubtype(CardSubtype.Arcane).Should().BeFalse(
             "Burst Lightning is not an Arcane spell");
 
@@ -334,7 +333,7 @@ public class SpliceOntoArcaneTests
 
         Func<Task> act = () => _flow.CastAsync(
             _alice, bl,
-            BurstLightningFactory.BuildSpellDefinition(bl, t => t),
+            _game.Context(_alice).SpellDefinitions!(bl, _alice)!,
             agent, ctx,
             additionalCosts: new IAdditionalCost[] { splice });
 

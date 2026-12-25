@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// Enchantment Creatures (which now carry both card types — see
 /// <see cref="Majik.Core.Cards.PermanentBuilders.EnchantmentCreature"/>).
 ///
-/// ## Zero-enchantment activation (CR 605.1c)
+/// ## Zero-enchantment activation (CR 605.2)
 ///
 /// Activating a mana ability is always legal even when it produces zero
 /// mana. With 0 enchantments the generator returns

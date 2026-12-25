@@ -3,7 +3,7 @@ using Majik.Core.Cards;
 namespace Majik.Core.Cards.MultiFace;
 
 /// <summary>
-/// Reference stub for <b>Plot</b> (CR 718) — demonstrates the
+/// Reference stub for <b>Plot</b> (CR 702.170) — demonstrates the
 /// <see cref="IFaceTransform"/> plug-in shape with ~50 lines of state +
 /// lifecycle. Intentionally <em>not</em> wired into the cast pipeline or
 /// any factory in this PR; that's the follow-up.

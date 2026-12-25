@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Rules citations
 /// - CR 117.5 — printed mana cost.
-/// - CR 117.7 / 117.7c — cost reduction; only generic reduces, floor at zero.
+/// - CR 117.7 / 118.7a — cost reduction; only generic reduces, floor at zero.
 /// - CR 121.1 — draw two cards.
 /// - CR 704.5b — draw-from-empty-library loss.
 /// </summary>

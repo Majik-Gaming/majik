@@ -20,7 +20,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>The Elder Dragon War in copies of the game, with other lore counters than the turn's, and without its
-/// abilities (CR 113.7a, 603.3, 702.155a, 714).</summary>
+/// abilities (CR 113.7a, 603.3, 702.155a, 715).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class ElderDragonWarForksAndLoreInAGameTests
 {
@@ -80,7 +80,7 @@ public sealed class ElderDragonWarForksAndLoreInAGameTests
     private static TriggeredAbility Firing(Majik.Core.Game.Game game, bool onStack) => (TriggeredAbility)(onStack
         ? game.Services.Stack.Top! : game.Services.Triggers.WaitingOrDelayed.Single());
 
-    // CR 603.3, 714.4: a copy, and a copy of it, hold the same firing, and its Saga is not sacrificed before it resolves.
+    // CR 603.3, 715.4: a copy, and a copy of it, hold the same firing, and its Saga is not sacrificed before it resolves.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -216,7 +216,7 @@ public sealed class ElderDragonWarForksAndLoreInAGameTests
         war.Zone.Should().Be(chosen == 1 ? ZoneType.Battlefield : ZoneType.Graveyard);
     }
 
-    // CR 714.3b, 714.4: with no chapter ability it gets no counter and is not sacrificed, until it has them again.
+    // CR 715.3c, 715.4: with no chapter ability it gets no counter and is not sacrificed, until it has them again.
     [Fact]
     public async Task WithoutItsAbilitiesItNeitherAdvancesNorIsSacrificed()
     {

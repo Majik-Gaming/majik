@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
-/// <summary>Undercity and the initiative's ventures (CR 725.2) through the facade at three seats: a
+/// <summary>Undercity and the initiative's ventures (CR 727.2) through the facade at three seats: a
 /// person's answers, a restored save at every question, a player who leaves and three bots.</summary>
 public sealed class UndercityReplayTests
 {
@@ -102,7 +102,7 @@ public sealed class UndercityReplayTests
         await play.Until(p => IsPriority(p) && game.GetState().Stack.Count == 0 && moved.Count > 0);
         await departure.WaitAsync(HangGuard.Bound);
 
-        // CR 725.4 — the next player takes it and ventures; Alice's dungeon left with her.
+        // CR 727.4 — the next player takes it and ventures; Alice's dungeon left with her.
         Assert.Same(game.Bob, game.Game.Initiative);
         Assert.Null(game.Alice.Venture.Current);
         Assert.Equal(game.Bob, Assert.Single(moved).Player);

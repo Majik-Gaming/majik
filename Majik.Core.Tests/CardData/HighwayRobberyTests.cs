@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData;
 /// but the cost is an OPTIONAL choice between discarding a card OR sacrificing
 /// a land, and the draw is conditional ("If you do" — CR 608.2j).
 ///
-/// Plot rider deferred (CR 718 not yet an engine primitive — same posture as
+/// Plot rider deferred (CR 702.170 not yet an engine primitive — same posture as
 /// <see cref="SlickshotShowOffFactory"/>).
 ///
 /// Covers (the card's UNIQUE behaviour):

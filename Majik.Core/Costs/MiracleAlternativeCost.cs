@@ -9,7 +9,7 @@ namespace Majik.Core.Costs;
 /// CR 702.94 — Miracle. A miracle card may be cast for its miracle cost
 /// (CR 118.9 alternative cost) from the HAND, instead of its printed mana
 /// cost, while the temporary "you may cast this card" window from the
-/// first-card-drawn-this-turn reveal is open (CR 702.94b–c).
+/// first-card-drawn-this-turn reveal is open (CR 702.94).
 ///
 /// <para>The window is represented by a runtime grant stamped on the card
 /// (<see cref="Card.RuntimeMiracleCost"/>) by the draw hook that fires when
@@ -23,7 +23,7 @@ namespace Majik.Core.Costs;
 /// grant so the miracle window does not survive the cast. The grant is also
 /// cleared by end-of-turn cleanup (the draw hook's bookkeeping) if the
 /// window lapses unused, matching the "next time you would receive priority"
-/// scope of CR 702.94c at the granularity this engine models.</para>
+/// scope of CR 702.94 at the granularity this engine models.</para>
 ///
 /// Mirrors <see cref="FlashbackAlternativeCost"/> (zone-restricted, owner-
 /// gated, with a post-resolution side-effect) but the legal zone is the hand

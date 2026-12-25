@@ -87,7 +87,7 @@ public static class CardColors
             return overrideSet;
         }
 
-        // CR 712.8e — back face up, the back face's colours (its colour
+        // CR 712.6d — back face up, the back face's colours (its colour
         // indicator, CR 204), never the front face's mana symbols.
         if (card is Card { CastFace: null, UpBackFace: { } back })
         {
@@ -116,7 +116,7 @@ public static class CardColors
         // top of the mana-cost pips. Devoid (the indicator-overrides-to-
         // colorless case) is rare in v1 and deferred until a Devoid
         // factory needs it.
-        // CR 709.3a / 715.3b — a spell cast as one of its faces (a split
+        // CR 709.3a / 716.3b — a spell cast as one of its faces (a split
         // card's half, an adventure) has only that face's characteristics:
         // its colours come from the face's mana cost alone (read through
         // card.ManaCost above), not the whole card's colour indicator.

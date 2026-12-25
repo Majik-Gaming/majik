@@ -873,7 +873,7 @@ public static class OracleTriggeredAbilityBinder
         // regardless of the tapper (CR 603.2 keys on the permanent becoming
         // tapped). "Deals N damage to you" → the controller loses N life
         // (CR 120.3; same posture as the painland / City of Brass factory).
-        // Scoped to the LIVE controller so a control change (CR 720) reads
+        // Scoped to the LIVE controller so a control change (CR 109.5) reads
         // "you" correctly at resolution.
         foreach (Match m in BecomesTappedDealsDamageToYou.Matches(text))
         {
@@ -1160,7 +1160,7 @@ public static class OracleTriggeredAbilityBinder
         }
 
         // Investigate keyword shorthand — equivalent to "Create a Clue
-        // token." (CR 715.1). Common as an attack-trigger or ETB rider.
+        // token." (CR 716.1). Common as an attack-trigger or ETB rider.
         if (System.Text.RegularExpressions.Regex.IsMatch(effectText,
                 @"\binvestigate\b", RegexOptions.IgnoreCase))
         {

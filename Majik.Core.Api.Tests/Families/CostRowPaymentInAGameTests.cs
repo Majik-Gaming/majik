@@ -23,7 +23,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Costs that tap, sacrifice or return chosen permanents, paid beside mana made in the same activation, backed out
-/// of, saved and copied (CR 601.2g-h, 602.2b, 732.1).</summary>
+/// of, saved and copied (CR 601.2g-h, 602.2b, 734.1).</summary>
 [Trait("NotAGuard", "games of the cost rows; reads the family's lines for its fixtures only")]
 [OwnCardRows("one permanent making the mana and then paying the cost, and an activation backed out of, saved or copied at each prompt")]
 public sealed class CostRowPaymentInAGameTests
@@ -266,7 +266,7 @@ public sealed class CostRowPaymentInAGameTests
     private static LiveTable Position(string source, string[] board, string[] hand) =>
         LiveTable.Create(new Seat(Hand: hand, Battlefield: [source, .. board]), new Seat(Battlefield: ["Grizzly Bears", "Forest"]));
 
-    /// <summary>CR 732.1: backed out of at any prompt, the game is what it was.</summary>
+    /// <summary>CR 734.1: backed out of at any prompt, the game is what it was.</summary>
     [Theory]
     [MemberData(nameof(Positions))]
     public async Task BackingOutAtEachPrompt_RestoresTheGame(string source, string[] board, string[] hand, int prompts)

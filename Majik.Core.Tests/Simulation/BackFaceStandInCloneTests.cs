@@ -11,7 +11,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Simulation;
 
 /// <summary>
-/// Issue 4416 / CR 712.8a — a back-face object stands in for a double-faced
+/// Issue 4416 / CR 712.6a — a back-face object stands in for a double-faced
 /// card that is in no zone. A copy of the game copies that card too, so a move
 /// in the copy moves the copy's card and never the live one.
 /// </summary>

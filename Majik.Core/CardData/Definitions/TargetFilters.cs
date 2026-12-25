@@ -410,7 +410,7 @@ public static class TargetFilters
     }
 
     /// <summary>
-    /// CR 114.6 / 608.2b — build the 1..1 "target spell that targets only a
+    /// CR 115.7 / 608.2b — build the 1..1 "target spell that targets only a
     /// single creature" request for the change-the-target redirection family
     /// (Muck Drubb). Like <see cref="SpellOnStackRequest"/> the candidate pool
     /// is the live STACK, filtered to spells whose chosen targets are EXACTLY
@@ -441,7 +441,7 @@ public static class TargetFilters
     }
 
     /// <summary>
-    /// CR 114.6 / 608.2b — does <paramref name="target"/> still satisfy "spell
+    /// CR 115.7 / 608.2b — does <paramref name="target"/> still satisfy "spell
     /// that targets only a single creature" at resolution? The object must be a
     /// concrete <see cref="Majik.Core.Spells.Spell"/> on the stack whose
     /// <see cref="Majik.Core.Spells.Spell.ChosenTargets"/> is EXACTLY one entry

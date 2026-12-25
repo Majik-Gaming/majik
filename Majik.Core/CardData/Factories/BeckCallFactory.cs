@@ -19,10 +19,10 @@ namespace Majik.Core.CardData.Factories;
 ///   Call {4}{W}{U} — Sorcery: "Create four 1/1 white Bird creature tokens
 ///     with flying. Fuse ..."
 ///
-/// ## Split-card posture (CR 712.2 / 712.4)
+/// ## Split-card posture (CR 712.2 / 709.3)
 ///
 /// A split card has two faces printed on one card. The caster chooses one face
-/// to cast and only that face's mana cost / effect applies (CR 712.4a). Neither
+/// to cast and only that face's mana cost / effect applies (CR 709.3). Neither
 /// face is a permanent — both halves are Sorceries, so each resolves as a
 /// one-shot effect that then heads to the graveyard (Beck additionally leaves a
 /// turn-scoped repeating delayed trigger behind, CR 603.7e).
@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="BuildFusedDefinition"/>) paid at the combined cost
 ///   {4}{G}{W}{U}{U} (CR 702.102b, <see cref="FuseCost"/>). On resolution the
 ///   spell registers Beck's creature-ETB delayed trigger THEN creates Call's
-///   four Birds (CR 702.102e) — so each of the four Birds entering off Call
+///   four Birds (CR 702.102d) — so each of the four Birds entering off Call
 ///   sees the live Beck trigger and may draw a card (the classic fuse line).
 ///   Each half is still independently castable via its own <c>[CardName]</c>
 ///   factory (<see cref="BeckFactory"/> / <see cref="CallFactory"/>); the
@@ -116,7 +116,7 @@ public static class BeckCallFactory
     /// BOTH halves as one split spell: register Beck's turn-scoped "whenever a
     /// creature enters this turn, you may draw a card" repeating delayed trigger
     /// (CR 603.7e) AND create four 1/1 white Bird tokens with flying (Call), in
-    /// printed order (CR 702.102e). This is the CLASSIC fuse line — because
+    /// printed order (CR 702.102d). This is the CLASSIC fuse line — because
     /// Beck's trigger is registered BEFORE Call's Birds enter, each of the four
     /// Birds entering off Call sees the live Beck trigger and may draw a card.
     /// Both halves are untargeted, so the fused definition carries no target

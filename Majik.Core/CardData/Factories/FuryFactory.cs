@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - 3/3 Elemental Incarnation with Double strike + Evoke keyword markers.
 /// - Evoke alt-cost = "exile a red card from hand" (Solitude analogue).
-/// - Evoke sacrifice trigger (CR 702.74b).
+/// - Evoke sacrifice trigger (CR 702.74a).
 /// - <b>ETB divide-damage trigger (CR 601.2d / CR 119.4)</b>: declares a
 ///   0..many "target creature and/or planeswalker" request AND a
 ///   <see cref="DamageDivisionSpec"/>(4). The engine prompts the controller's
@@ -81,7 +81,7 @@ public static class FuryFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         // ----------------------------------------------------------------
         card.AddAbility(EvokeFactory.Build(card));
 

@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///   spell". It declares a 1..1 "target instant or sorcery spell" request and,
 ///   on resolution, puts a distinct copy of the targeted spell on the stack
 ///   above it via <see cref="Majik.Core.Services.SpellCopier.PushCopyOfTopSpell"/>
-///   (CR 707.10 / 706.10a). The copy resolves first and then ceases to exist
+///   (CR 707.10). The copy resolves first and then ceases to exist
 ///   (CR 707.10c).
 ///
 /// "You may choose new targets for the copy" (CR 707.10a) is honoured — at

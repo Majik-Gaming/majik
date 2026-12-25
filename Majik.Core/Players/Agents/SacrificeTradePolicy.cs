@@ -93,7 +93,7 @@ public static class SacrificeTradePolicy
     }
 
     /// <summary>A land, a permanent with a mana ability (CR 605.1a) or a Saga
-    /// (CR 714): it keeps paying, so it is given up last.</summary>
+    /// (CR 715): it keeps paying, so it is given up last.</summary>
     private static bool IsManaSourceOrEngine(Permanent p) =>
         CurrentTypes.HasType(p, CardType.Land)
         || p.Abilities.OfType<Majik.Core.Abilities.IManaAbility>().Any()
@@ -115,7 +115,7 @@ public static class SacrificeTradePolicy
     /// What giving up <paramref name="permanent"/> costs its controller:
     /// <see cref="Value"/>, plus <see cref="ManaSourceValue"/> for a land or a
     /// permanent with a mana ability (CR 605.1a) and <see cref="EngineValue"/>
-    /// for a Saga (CR 714). The one measure for choosing what to sacrifice
+    /// for a Saga (CR 715). The one measure for choosing what to sacrifice
     /// and for whether a sacrifice is worth what it buys
     /// (<see cref="WorthGivingUp"/>).
     /// </summary>

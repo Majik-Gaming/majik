@@ -39,13 +39,13 @@ namespace Majik.Core.CardData.Factories;
 ///   draws per player, performed FIRST for ALL players. The "then" sequences
 ///   the two halves of the spell — every player completes their draws before
 ///   any discard occurs, and the freshly-drawn cards are themselves eligible
-///   to be the random discards (CR 701.16d — the random discard happens after
+///   to be the random discards (CR 701.9b — the random discard happens after
 ///   the draws resolve). Empty library mid-draw flags the SBA loss
 ///   (CR 704.5b) via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> and
 ///   short-circuits that player's remaining draws — other players continue
 ///   drawing independently (same handling as
 ///   <see cref="WheelOfFortuneFactory"/>).
-/// - <b>"...discards three cards at random"</b> (CR 701.16e): each discarder
+/// - <b>"...discards three cards at random"</b> (CR 701.9b): each discarder
 ///   chooses no cards; the engine picks uniformly at random from that
 ///   player's current hand. The pick is drawn from the per-game
 ///   <see cref="GameRandom"/> (looked up via <see cref="GameRandomRegistry"/>)
@@ -121,7 +121,7 @@ public static class BurningInquiryFactory
                 }
 
                 // ----------------------------------------------------------
-                // CR 701.16e — "...discards three cards at random." Each
+                // CR 701.9b — "...discards three cards at random." Each
                 // discarder chooses nothing; the engine picks uniformly at
                 // random from that player's current hand using the per-game
                 // RNG (CR 100.6, seedable/replayable). Fewer than three cards

@@ -8,8 +8,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// The face of a pool card that prints a family's line, and how a family's game casts it. A one-face card is itself.
-/// An adventurer card has each face's own name, cost and type (CR 715.2b, 720.2b): the front in every zone (CR 715.4,
-/// 720.4), the inset only as the spell, cast by its alternative cost (CR 715.3, 720.3).
+/// An adventurer card has each face's own name, cost and type (CR 716.2b, 721.2b): the front in every zone (CR 716.4,
+/// 721.4), the inset only as the spell, cast by its alternative cost (CR 716.3, 721.3).
 /// </summary>
 internal sealed record FaceCast(string Name, string? ManaCost, string Text, string TypeLine, bool IsInset)
 {

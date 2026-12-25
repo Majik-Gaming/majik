@@ -7,7 +7,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Abilities;
 
 /// <summary>
-/// CR 725.1 — what card abilities ask about the initiative. Each reads the game as it is when asked,
+/// CR 727.1 — what card abilities ask about the initiative. Each reads the game as it is when asked,
 /// so an intervening "if" (CR 603.4) and a branch of a resolving ability (CR 608.2h) use the same
 /// reader.
 /// </summary>

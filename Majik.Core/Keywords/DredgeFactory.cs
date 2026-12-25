@@ -100,9 +100,8 @@ public static class DredgeFactory
     /// that inspect ability lists without exercising the live
     /// replacement) but no replacement fires.</param>
     /// <param name="eventBus">Reserved for future "Whenever a player
-    /// dredges" subscribers (CR 702.52 has no printed subscribers as of
-    /// 2025-11-14, but the parameter keeps the shape parallel to
-    /// <see cref="CyclingFactory.Build"/> for symmetry). v1 does not
+    /// dredges" subscribers (CR 702.52). The parameter parallels
+    /// <see cref="CyclingFactory.Build"/> for symmetry. v1 does not
     /// publish a CardDredgedEvent — when one is needed it will land
     /// alongside the first subscriber.</param>
     /// <returns>The attached <see cref="KeywordAbility"/> marker so

@@ -116,7 +116,7 @@ public sealed class PaymentRequest
     /// <summary>
     /// When nothing the payer has can pay, <see cref="PaymentAnswer.Proposed"/>
     /// is still accepted: the payment then fails and what it was for is
-    /// reversed (CR 732.1). A cast asks this way; other costs refuse the
+    /// reversed (CR 734.1). A cast asks this way; other costs refuse the
     /// answer with the reason.
     /// </summary>
     public bool UnpayableGoesToPayment { get; init; }
@@ -137,7 +137,7 @@ public sealed class PaymentRequest
 
     /// <summary>
     /// <paramref name="answer"/> where <see cref="Check"/> takes it; otherwise
-    /// backing out (CR 601.2, 732.1; a cost asked for while resolving is then
+    /// backing out (CR 601.2, 734.1; a cost asked for while resolving is then
     /// not paid, CR 118.3). What a seat that is a program answers with: a
     /// payment that cannot pay is an answer the decision does not allow
     /// (#4610).
@@ -246,7 +246,7 @@ public sealed record PaymentAnswer
     /// <summary>Pay as the engine proposes (<see cref="PaymentRequest.Proposal"/>).</summary>
     public static PaymentAnswer Proposed { get; } = new(null, false);
 
-    /// <summary>CR 601.2 / 732.1 — the player backs out of what the payment
+    /// <summary>CR 601.2 / 734.1 — the player backs out of what the payment
     /// is for: nothing is paid and it is reversed.</summary>
     public static PaymentAnswer Cancelled { get; } = new(null, true);
 

@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
-/// <summary>CR 725. A saved game with the initiative in it, rebuilt.</summary>
+/// <summary>CR 727. A saved game with the initiative in it, rebuilt.</summary>
 public sealed class InitiativeReplayTests
 {
     private const int Seed = 725;
@@ -148,7 +148,7 @@ public sealed class InitiativeReplayTests
                         _game.Alice.Zones.Battlefield.GetCards().Where(c => c.Name is "Grizzly Bears" or "Hill Giant")
                             .Select(c => new AttackerDeclarationDto(c.InstanceId, _game.Bob.Id)).ToArray()),
                     nameof(DeclareBlockersCommand) => new DeclareBlockersCommand([]),
-                    // The holder's venture into Undercity searches for a basic land (CR 725.2).
+                    // The holder's venture into Undercity searches for a basic land (CR 727.2).
                     nameof(ChooseLibraryPickCommand) => new ChooseLibraryPickCommand(prompt.Candidates![0].InstanceId),
                     _ when prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) => new PassPriorityCommand(),
                     _ => throw new InvalidOperationException(string.Join(", ", prompt.ExpectedKinds)),

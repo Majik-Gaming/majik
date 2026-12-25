@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the effect closure (mirrors Aether Spellbomb — the generic
 ///   <see cref="AdditionalCost.Pay"/> sacrifice path is a stub).
 ///
-/// ## Mind-control (CR 720 — implemented)
+/// ## Mind-control (CR 724 — implemented)
 /// - On resolution the closure resolves the chosen target player, sacrifices
 ///   Mindslaver, then takes control of that player's next turn via the live
 ///   <see cref="Majik.Core.Players.ControlPlayerRegistry"/> (looked up at
@@ -41,16 +41,16 @@ namespace Majik.Core.CardData.Factories;
 ///   sync effect model has no service parameter, so the registry is resolved
 ///   the same way tutor closures resolve their ZoneService). The controller
 ///   (Mindslaver's controller) then makes every decision the target player
-///   would make during that player's next turn (CR 720.1); the target keeps
-///   their own cards, hand, life, and library (CR 720.2 / CR 720.3).
+///   would make during that player's next turn (CR 724.1); the target keeps
+///   their own cards, hand, life, and library (CR 724.3 / CR 724.5).
 /// - The optional <paramref name="mindControlSink"/> is still invoked with
 ///   the chosen target (after the grant) as a test / observability hook. In
 ///   shape-only construction (no live registry registered — the single-arg
 ///   dispatcher / shape tests) the grant is a no-op and only the sink fires.
 ///
-/// ## Deferred sub-caveats (CR 720.5 / 720.6 — documented, not modelled)
+/// ## Deferred sub-caveats (CR 724.5 / 724.6 — documented, not modelled)
 /// - The controller still can't make the controlled player concede
-///   (CR 720.6) and engine-resolved random choices (discard at random) are
+///   (CR 724.6) and engine-resolved random choices (discard at random) are
 ///   unaffected. Neither regresses existing behaviour — see
 ///   <see cref="Majik.Core.Players.ControlPlayerRegistry"/>'s class doc.
 /// </summary>
@@ -133,7 +133,7 @@ public static class MindslaverFactory
                 if (mindControlAbility.ChosenTargets[0][0] is not Player targetPlayer)
                     return; // CR 608.2b — illegal target → no-op
 
-                // CR 720.1 — "You control target player during that player's
+                // CR 724.1 — "You control target player during that player's
                 // next turn." Take control via the live ControlPlayerRegistry,
                 // resolved at resolution time through the provider (keyed by
                 // the controlling player). Null in shape-only construction

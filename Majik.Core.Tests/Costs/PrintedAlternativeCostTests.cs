@@ -312,7 +312,7 @@ public class PrintedAlternativeCostTests
     [Fact]
     public void PayingWithAChoiceThatIsNoLongerThere_IsIllegal_AndPaysNothing()
     {
-        // CR 601.2g-h / 732.1 — the chosen creature left while the mana was
+        // CR 601.2g-h / 734.1 — the chosen creature left while the mana was
         // paid (sacrificed to a mana ability): the cast is illegal, never free.
         using var game = new TestGame();
         var alice = game.Alice;

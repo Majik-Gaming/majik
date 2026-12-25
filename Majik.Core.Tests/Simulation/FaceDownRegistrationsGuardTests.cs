@@ -54,7 +54,7 @@ public sealed partial class FaceDownRegistrationsGuardTests(ITestOutputHelper ou
         failures.Should().BeEmpty();
     }
 
-    // CR 712.8: only the current face registers. Forcing ordinal -1 on the back
+    // CR 712.6: only the current face registers. Forcing ordinal -1 on the back
     // exercises the registration primitive only. A double-faced permanent in
     // play cannot actually be turned face down by an effect.
     [Fact]

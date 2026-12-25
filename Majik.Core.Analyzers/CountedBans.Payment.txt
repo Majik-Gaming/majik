@@ -13,7 +13,7 @@ M:Majik.Core.Players.Player.SpendUnits(System.Collections.Generic.IReadOnlyList{
 M:Majik.Core.ValueObjects.ManaPool.Remove(System.Collections.Generic.IEnumerable{Majik.Core.Mana.ManaUnit});Pay through Payment.Execute; only Player takes units out of its pool
 
 // --- Paying a cost object ------------------------------------------------------
-M:Majik.Core.Costs.IAdditionalCost.Pay(Majik.Core.Players.Player);Make it a component of a TotalCost; Payment.Execute pays it after the whole plan is validated (CR 601.2h, 732.1)
+M:Majik.Core.Costs.IAdditionalCost.Pay(Majik.Core.Players.Player);Make it a component of a TotalCost; Payment.Execute pays it after the whole plan is validated (CR 601.2h, 734.1)
 M:Majik.Core.Costs.IAlternativeCost.PayAtCast(Majik.Core.Cards.ICard,Majik.Core.Players.Player);Make it the alternative of a TotalCost; Payment.Execute pays it (CR 118.9, 601.2h)
 M:Majik.Core.Costs.ICost.Pay(Majik.Core.Players.Player);Make it a component of a TotalCost; Payment.Execute pays it after the whole plan is validated (CR 601.2h)
 M:Majik.Core.Costs.IBusAwareCost.Pay(Majik.Core.Players.Player,Majik.Core.Events.IEventBus);Make it a component of a TotalCost; Payment.Execute pays it (CR 601.2h)

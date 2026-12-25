@@ -27,7 +27,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>A permanent that is a copy of a Class has a level of its own: it starts at 1, gains levels like the Class and
-/// has each level's abilities (CR 707.2, 716.2a, 716.2b), at two and four seats.</summary>
+/// has each level's abilities (CR 707.2, 717.2a, 717.2b), at two and four seats.</summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class CopyOfAClassInAGameTests
@@ -57,7 +57,7 @@ public sealed class CopyOfAClassInAGameTests
     [Fact]
     public void ThePlayableClassesAreAmongThem() => Classes.Should().Contain([Innkeeper, "Alchemist's Talent", "Artist's Talent"]);
 
-    /// <summary>CR 716.2a: only the next level, each once; the original keeps its own.</summary>
+    /// <summary>CR 717.2a: only the next level, each once; the original keeps its own.</summary>
     [Theory]
     [MemberData(nameof(EveryClass))]
     public async Task CopyEnchantmentGainsEachLevelInOrderAndLeavesTheOriginalAlone(string name, int seats)
@@ -91,7 +91,7 @@ public sealed class CopyOfAClassInAGameTests
         original.ClassState!.CurrentLevel.Should().Be(2);
     }
 
-    /// <summary>CR 707.2, 716.2b: at the end of the copy its abilities are gone and the level stays; as a copy of another Class
+    /// <summary>CR 707.2, 717.2b: at the end of the copy its abilities are gone and the level stays; as a copy of another Class
     /// it has the abilities of that level at once.</summary>
     [Theory]
     [MemberData(nameof(EveryClass))]
@@ -117,7 +117,7 @@ public sealed class CopyOfAClassInAGameTests
         await CannotLevel(game, mirror);
     }
 
-    /// <summary>CR 707.2, 716.2b: a Class that was a copy of another until end of turn has its own abilities again, at the
+    /// <summary>CR 707.2, 717.2b: a Class that was a copy of another until end of turn has its own abilities again, at the
     /// level it reached meanwhile, and gains the next one. The same after two copies, one over the other, and in a fork.</summary>
     [Theory]
     [MemberData(nameof(EveryClass))]
@@ -175,7 +175,7 @@ public sealed class CopyOfAClassInAGameTests
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3, "one, and the level 1 ability's one twice over");
     }
 
-    /// <summary>CR 716.2a: Artist's Talent, noncreature spells cost {1} less.</summary>
+    /// <summary>CR 717.2a: Artist's Talent, noncreature spells cost {1} less.</summary>
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -192,7 +192,7 @@ public sealed class CopyOfAClassInAGameTests
         last.LifeTotal.Should().Be(17);
     }
 
-    /// <summary>CR 716.2a: Bandit's Talent, each opponent with one or fewer cards in hand loses 2 life in their upkeep.</summary>
+    /// <summary>CR 717.2a: Bandit's Talent, each opponent with one or fewer cards in hand loses 2 life in their upkeep.</summary>
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

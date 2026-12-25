@@ -57,7 +57,7 @@ public sealed class GameDriver
     // the game RNG seed by default so it's reproducible without extra plumbing.
     private readonly IDeterministicIdSource? _idSource;
 
-    // CR 720 — per-game registry of "control another player" grants. Effects
+    // CR 724 — per-game registry of "control another player" grants. Effects
     // (Mindslaver, Emrakul) call ControlPlayer.Grant against this; the
     // TurnDriver consumes a pending grant at the controlled player's
     // turn-start and the ControlAware agent map reroutes that player's
@@ -68,7 +68,7 @@ public sealed class GameDriver
     /// consults this before round-robin advancement.</summary>
     public ExtraTurnQueue ExtraTurns => _extraTurns;
 
-    /// <summary>CR 720 — registry of active "control another player" grants.
+    /// <summary>CR 724 — registry of active "control another player" grants.
     /// Effects (Mindslaver's activated ability, Emrakul's cast trigger) call
     /// <see cref="Majik.Core.Players.ControlPlayerRegistry.GrantControl"/> on
     /// this to take control of an opponent's next turn.</summary>
@@ -141,7 +141,7 @@ public sealed class GameDriver
     }
 
     /// <summary>The agent the driver asks <paramref name="player"/>'s questions
-    /// of: the controller's while another player controls them (CR 720.1),
+    /// of: the controller's while another player controls them (CR 724.1),
     /// through the game's decisions channel when the driver has a game.</summary>
     internal IPlayerAgent AgentFor(Player player) => _agents[player];
 
@@ -187,7 +187,7 @@ public sealed class GameDriver
         // Callers that want reproducible ordering (replay / determinism tests)
         // pass an explicit clock; otherwise default to a fresh per-game one.
         _logicalClock = logicalClock ?? new LogicalClock();
-        // CR 720 — route every agent lookup through the control registry so a
+        // CR 724 — route every agent lookup through the control registry so a
         // controlled player's decisions go to the controller's agent during
         // the controlled turn. Transparent when no control is active (the
         // wrapper returns the queried player's own agent). Every downstream
@@ -201,7 +201,7 @@ public sealed class GameDriver
         // turns and what resolves in them put to an agent is a decision of the
         // channel. Control is applied first, so a controlled player's question
         // is a decision for that player, answered by the controller's agent
-        // (CR 720.1); the other order would record it as the controller's own.
+        // (CR 724.1); the other order would record it as the controller's own.
         _agents = decisions.Through(controlAware);
         _sba = stateBasedActions ?? throw new ArgumentNullException(nameof(stateBasedActions));
         if (privateRandomness)
@@ -240,7 +240,7 @@ public sealed class GameDriver
         var tracker = landDropTracker ?? new LandDropTracker();
 
         _turnDriver = new TurnDriver(
-            // CR 720 — pass the control-aware wrapped map (not the raw
+            // CR 724 — pass the control-aware wrapped map (not the raw
             // agents) so the driver's per-player agent lookups reroute to
             // the controller during a controlled turn, plus the registry so
             // the driver can consume/clear control at turn boundaries.
@@ -373,7 +373,7 @@ public sealed class GameDriver
         if (_rng is not null)
             GameRandomRegistry.BindRun(_players, _rng);
 
-        // CR 720 — ControlPlayerRegistryProvider is left unregistered, so
+        // CR 724 — ControlPlayerRegistryProvider is left unregistered, so
         // take-control effects do nothing in a real game, as before: a bot
         // controller faults once they work (Majik-Gaming-LLC/majik#4569).
 

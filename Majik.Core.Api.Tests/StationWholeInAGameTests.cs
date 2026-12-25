@@ -15,7 +15,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 702.184 and 721 played together: the station ability puts on the charge counters that turn on what stands under
+/// CR 702.184 and 722 played together: the station ability puts on the charge counters that turn on what stands under
 /// the station symbols. The ship is a test definition: station, 2+ "Other creatures you control get +1/+1", 5+ flying
 /// and a 4/4 creature.
 /// </summary>

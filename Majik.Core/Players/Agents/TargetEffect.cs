@@ -55,10 +55,8 @@ public readonly record struct TargetEffect(
 
     /// <summary>A defined spell's slot from its effect's data, any other from its text.</summary>
     public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount) =>
-        card is Card { Definition.Faces: [{ Spell.Effect: var effect }] }
-            && OfSlot(effect, slot) is { Polarity: not TargetPolarity.Unknown } typed
-                ? typed
-                : Of(card, request, slot, slotCount);
+        OfSlot(request.Effect ?? (card is Card { Definition.Faces: [{ Spell.Effect: var printed }] } ? printed : null), slot)
+            is { Polarity: not TargetPolarity.Unknown } typed ? typed : Of(card, request, slot, slotCount);
 
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,

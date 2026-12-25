@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData;
 ///   * Dispatch through <see cref="NamedCardFactory"/>.
 ///   * Opponent's spells cost {1} more while Sphere of Resistance is on the
 ///     battlefield (symmetric — applies to all spells, all players).
-///   * Coloured pips are untouched (CR 117.7c).
+///   * Coloured pips are untouched (CR 118.7a).
 ///   * Sphere of Resistance leaves the battlefield → cost increase is inert.
 ///   * Two copies stack additively (each adds {1}).
 /// </summary>
@@ -106,7 +106,7 @@ public class SphereOfResistanceTests
         var effective = CostReduction.GetEffectiveCost(
             counterspell, bob, new[] { alice, bob });
         effective.Generic.Should().Be(1, "Sphere of Resistance adds {1} generic");
-        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(3);
     }
 

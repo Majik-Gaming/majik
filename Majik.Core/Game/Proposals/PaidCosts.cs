@@ -9,14 +9,14 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Game.Proposals;
 
 /// <summary>
-/// CR 601.2h, 602.2b, 732.1 — the game as it was before the first cost of a cast or an
+/// CR 601.2h, 602.2b, 734.1 — the game as it was before the first cost of a cast or an
 /// activation was paid. When a later cost cannot be paid, <see cref="Undo"/> takes everything
 /// back: each object that left is in its zone again, at its place and as the same object (CR
 /// 400.7), with its counters, attachments and controller; so is what returned because of it
 /// (CR 610.3); life, energy and mana are what they were, and nothing triggers. It is not an
 /// event, so no replacement effect applies and no move is announced. A player who left the game
 /// meanwhile did not do so to pay: they leave the game as it was before the payment (CR 800.4a).
-/// <para>CR 732.1: what moved cards to a library or from one, or shuffled it, is never reversed.
+/// <para>CR 734.1: what moved cards to a library or from one, or shuffled it, is never reversed.
 /// Such a library stays as it is now, and so does each card that went to it or came from it,
 /// wherever that card is. Everything else is taken back around them.</para>
 /// </summary>
@@ -113,7 +113,7 @@ internal sealed class PaidCosts
         _game.EndGoadReversal(_objects.Values);
     }
 
-    /// <summary>CR 732.1. The cards that went to a library or left one since, and what each of
+    /// <summary>CR 734.1. The cards that went to a library or left one since, and what each of
     /// them held in exile: its duration is over, so that is back (CR 610.3).</summary>
     private HashSet<ICard> WhatALibraryKeeps()
     {
@@ -121,7 +121,7 @@ internal sealed class PaidCosts
         foreach (var (zone, before) in _zones)
         {
             if (zone.Type != ZoneType.Library) continue;
-            // CR 701.20d, 732.1. Keeping a shuffle also keeps the new objects,
+            // CR 701.20d, 734.1. Keeping a shuffle also keeps the new objects,
             // even if every physical card happened to return to its old position.
             foreach (var card in before.OfType<Card>())
                 if (_objects[card].Object != card.Ref) kept.Add(card);

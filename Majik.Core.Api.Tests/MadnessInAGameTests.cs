@@ -223,7 +223,7 @@ public sealed class MadnessInAGameTests
         Assert.Equal(cast ? 17 : 20, table.Bob.LifeTotal);
     }
 
-    // CR 732.1 — a cast backed out of was not made, so the card is put into the graveyard.
+    // CR 734.1 — a cast backed out of was not made, so the card is put into the graveyard.
     [Theory]
     [InlineData(nameof(ChooseTargetsCommand))]
     [InlineData(nameof(ChooseManaCommand))]

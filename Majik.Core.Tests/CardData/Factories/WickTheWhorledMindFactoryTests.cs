@@ -36,7 +36,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   put a +1/+1 counter on a controlled Snail (no extra token).
 /// - Activated ability ({U}{B}{R}, Sacrifice a Snail): the sacrificed
 ///   creature's power becomes the damage dealt to each opponent AND the
-///   number of cards drawn (CR 117 / 601.16 / 119 / 120).
+///   number of cards drawn (CR 602.2b / 608.2h / 120 / 121).
 /// </summary>
 [Trait("Color", "B")]
 public class WickTheWhorledMindFactoryTests

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firebending Lesson	hash	293706c7dcba1902	
+Firebending Lesson	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant — Lesson
+Firebending Lesson	1	family:kicker-keyword({4})	Kicker {4}
+Firebending Lesson	2	family:spell-instruction(kicked;Firebending Lesson deals 2 damage to target creature. If this spell was kicked%2C it deals 5 damage to that creature instead)	Firebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.

@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Battle Display resolve on an illegal at-resolution target
 ///     (creature) is a clean no-op (CR 608.2b).
 ///
-/// Adventure cast-from-hand-to-exile (CR 715) is deferred — see
+/// Adventure cast-from-hand-to-exile (CR 716) is deferred — see
 /// <see cref="EmberethShieldbreakerFactory"/> XML doc.
 /// </summary>
 public class EmberethShieldbreakerTests

@@ -87,7 +87,7 @@ public sealed class WishTutorEffect
             CurrentTypes.HasType(c, Majik.Core.Cards.Types.CardType.Creature)
             || CurrentTypes.HasType(c, Majik.Core.Cards.Types.CardType.Land);
 
-        /// <summary>Multicolored card — Glittering Wish (CR 105.1c —
+        /// <summary>Multicolored card — Glittering Wish (CR 105.2b —
         /// multicolored = ≥2 distinct colours).</summary>
         public static bool MulticoloredCard(ICard c) =>
             Majik.Core.Cards.CardColors.GetColors(c).Count >= 2;

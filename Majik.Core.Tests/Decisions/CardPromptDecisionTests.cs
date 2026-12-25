@@ -11,7 +11,7 @@ namespace Majik.Core.Tests.Decisions;
 /// </summary>
 public sealed class CardPromptDecisionTests
 {
-    /// <summary>CR 720.1 — Kozilek's Command looked the target player's agent
+    /// <summary>CR 724.1 — Kozilek's Command looked the target player's agent
     /// up itself, so a controlled player scried for themselves.</summary>
     [Fact]
     public async Task KozileksCommand_TheScryOfAControlledPlayer_IsDecidedByTheController()

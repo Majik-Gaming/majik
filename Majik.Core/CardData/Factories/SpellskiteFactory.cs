@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 ///    ({U/P} can be paid with either {U} or 2 life.)"
 ///
 /// CR 107.4f / 118.8 — Phyrexian mana symbols may be paid with one mana
-/// of the listed colour OR 2 life. CR 114.6 — changing targets.
+/// of the listed colour OR 2 life. CR 115.7 — changing targets.
 ///
 /// CR 115.7b — redirect one legal position of the chosen spell or ability.
 /// </summary>

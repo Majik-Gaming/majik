@@ -19,7 +19,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
-/// CR 601.2f + CR 117.7c — March cycle additional-cost-with-cost-reduction.
+/// CR 601.2f + CR 118.7a — March cycle additional-cost-with-cost-reduction.
 ///
 /// Covers:
 ///   - Cost-shape primitives (CanPay / Pay / ApplyTo / AvailableHandCards).
@@ -139,7 +139,7 @@ public class MarchAdditionalCostTests
 
         // {X=2}{B} folded → {2}{B}; 5 exiles → -{10} but floored at 0.
         var reduced = cost.ApplyTo(ManaCost.Parse("{X}{B}").AddGenericCost(2));
-        reduced.Generic.Should().Be(0, "CR 117.7c — cost reductions floor at zero");
+        reduced.Generic.Should().Be(0, "CR 118.7a — cost reductions floor at zero");
         reduced.Black.Should().Be(1, "colour pip is preserved");
     }
 

@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ContinuousEffectsService.Prune"/> never permanently drops it.
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasFirstStrike"/> reads the
 ///   granted keyword off the computed working set when an effects service is
-///   wired, so first-strike combat-damage assignment (CR 510.5 / CR 702.7c)
+///   wired, so first-strike combat-damage assignment (CR 510.4 / CR 702.7c)
 ///   honours the grant during the controller's turn only.
 ///
 /// - <b>"Whenever an opponent draws a card, this creature deals 1 damage to

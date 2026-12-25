@@ -127,7 +127,7 @@ internal sealed class BecomeCast : ICastStage
         return Task.FromResult(proposal with { Spell = spell });
     }
 
-    /// <summary>CR 608.2 / 715.3d / 118 / 702.138b / 702.62d / 702.33b /
+    /// <summary>CR 608.2 / 716.3d / 118 / 702.138b / 702.62d / 702.33b /
     /// 702.115 / 701.6a / 701.59 / 113.5 / 601.2 — stamp every per-cast
     /// sentinel on the resolving spell + (mirrored) on the underlying Card so
     /// stack-side and battlefield-side gates can read the same truth without
@@ -142,7 +142,7 @@ internal sealed class BecomeCast : ICastStage
         Player? giftRecipient,
         ZoneType sourceZoneAtCast)
     {
-        // CR 608.2 / CR 715.3d — alt-cost post-resolution zone override.
+        // CR 608.2 / CR 716.3d — alt-cost post-resolution zone override.
         if (alternativeCost?.PostResolutionZone is { } overrideZone)
         {
             spell.PostResolutionZoneOverride = overrideZone;
@@ -178,7 +178,7 @@ internal sealed class BecomeCast : ICastStage
             }
         }
 
-        // CR 702.62d / 702.62g — suspend cast sentinel.
+        // CR 702.62d / 702.62a — suspend cast sentinel.
         if (alternativeCost is CastFromExileAlternativeCost { IsSuspendCast: true })
         {
             spell.WasCastFromSuspend = true;
@@ -188,7 +188,7 @@ internal sealed class BecomeCast : ICastStage
             }
         }
 
-        // CR 702.33b / 702.32c — kicked posture mirror onto the resolving
+        // CR 702.33b / 702.33d — kicked posture mirror onto the resolving
         // spell. The kick count was already stamped on the underlying card by
         // the (Multi)Kicker cost's Pay; surface it on the spell handle too so a
         // scaling resolution (Everflowing Chalice) can read either reference.

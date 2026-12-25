@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Agent-driven "may reveal" prompt</b>: the default selector always
 ///   reveals if a qualifying card is present. The selector seam lets tests /
-///   future agent wiring model the "you may" opt-out (CR 116.1b) — same
+///   future agent wiring model the "you may" opt-out (CR 608.2d) — same
 ///   posture as <see cref="SilundiVisionFactory"/> /
 ///   <see cref="AncientStirringsFactory"/>.
 /// - <b>Reveal event</b>: the peek does not publish a per-card reveal event

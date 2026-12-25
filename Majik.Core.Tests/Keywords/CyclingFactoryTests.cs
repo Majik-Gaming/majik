@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.Keywords;
 /// - <see cref="PayLifeCost"/> alt-cost cycling end-to-end (charges life,
 ///   discards, draws).
 /// - <see cref="CardCycledEvent"/> publication on resolve when a bus is
-///   supplied (CR 702.32d).
+///   supplied (CR 702.29d).
 /// - Bus omitted → ability still attached, event not published.
 /// - <see cref="ArgumentException"/> when Owner isn't wired.
 /// </summary>
@@ -161,7 +161,7 @@ public class CyclingFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // CardCycledEvent publication — CR 702.32d
+    // CardCycledEvent publication — CR 702.29d
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -183,7 +183,7 @@ public class CyclingFactoryTests
         foreach (var cost in ability.Costs) cost.Pay(_alice);
         foreach (var effect in ability.Effects) effect.Execute();
 
-        captured.Should().NotBeNull("CR 702.32d — cycling publishes the cycled event");
+        captured.Should().NotBeNull("CR 702.29d — cycling publishes the cycled event");
         captured!.Card.Should().BeSameAs(card);
         captured.Player.Should().BeSameAs(_alice);
     }

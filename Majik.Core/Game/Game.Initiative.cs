@@ -8,7 +8,7 @@ public sealed partial class Game
 {
     private PlayerDesignation? _initiative;
 
-    /// <summary>CR 725.1, 725.3. The one player who has the initiative, if any.</summary>
+    /// <summary>CR 727.1, 727.3. The one player who has the initiative, if any.</summary>
     public Player? Initiative => _initiative?.Holder;
 
     private PlayerDesignation InitiativeDesignation => _initiative ??= new(this, new(
@@ -21,14 +21,14 @@ public sealed partial class Game
         CanHold: player => !player.HasLost,
         AnnounceChange: (previous, next) =>
         {
-            // CR 725.4 — a successor "takes the initiative". With nobody to
+            // CR 727.4 — a successor "takes the initiative". With nobody to
             // take it, nobody does.
             if (next is not null) Services.EventBus.Publish(new InitiativeTakenEvent(previous, next));
         },
         AnnounceRetake: player => Services.EventBus.Publish(new InitiativeTakenEvent(player, player))));
 
     /// <summary>
-    /// CR 725.3, 725.5. Returns true if this player takes the initiative, which
+    /// CR 727.3, 727.5. Returns true if this player takes the initiative, which
     /// its holder may do again. Called on the game flow.
     /// </summary>
     public bool TakeInitiative(Player player) => InitiativeDesignation.Give(player);

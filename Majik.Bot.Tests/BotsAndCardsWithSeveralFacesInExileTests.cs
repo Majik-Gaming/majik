@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Majik.Bot.Tests;
 
-/// <summary>CR 709.3, 715.3 — a card in exile that is several spells is priced for the one cast.
+/// <summary>CR 709.3, 716.3 — a card in exile that is several spells is priced for the one cast.
 /// Every bot casts it at a price the engine takes, and its games go on.</summary>
 [Trait("NotAGuard", "plays its own games")]
 public sealed class BotsAndCardsWithSeveralFacesInExileTests

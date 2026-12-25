@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     * White instant — reduced by {1} generic, coloured pip untouched.
 ///     * White creature — reduced by {1} (any white spell, not just I/S).
 ///     * Red spell — NOT reduced (predicate rejects non-white).
-///     * {W} spell floors at zero — coloured pip untouched (CR 117.7c).
+///     * {W} spell floors at zero — coloured pip untouched (CR 118.7a).
 ///     * Off-battlefield Medallion — no reduction (rider inert).
 ///     * Two Medallions stack ({2} reduction).
 ///     * Opponent's Medallion doesn't discount your spells.
@@ -110,7 +110,7 @@ public class PearlMedallionFactoryTests
     public void WhiteSpell_FloorsAtZero_ColouredPipUntouched()
     {
         // {W}, no generic. Cost floors at 0 and the coloured pip is untouched
-        // (CR 117.7c).
+        // (CR 118.7a).
         var medallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 

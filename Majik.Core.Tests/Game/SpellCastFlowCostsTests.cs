@@ -110,7 +110,7 @@ public class SpellCastFlowCostsTests
     }
 
     // -----------------------------------------------------------------
-    // CR 601.2h / CR 731.1 — a NON-MANA additional cost (sacrifice / discard /
+    // CR 601.2h / CR 734.1 — a NON-MANA additional cost (sacrifice / discard /
     // exile rider) is paid with the rest of the total cost at the END of
     // casting, AFTER target collection (CR 601.2c). A cast that becomes illegal
     // at targeting must rewind with the rider STILL UNPAID — the engine used to
@@ -121,7 +121,7 @@ public class SpellCastFlowCostsTests
     // -----------------------------------------------------------------
 
     [Fact]
-    public async Task CallerSacrificeCost_NotPaidWhenTargetingFails_CR731Rewind()
+    public async Task CallerSacrificeCost_NotPaidWhenTargetingFails_CR734Rewind()
     {
         var bear = _game.Place(_alice, new Creature("Bear", "1G", 2, 2));
 
@@ -148,7 +148,7 @@ public class SpellCastFlowCostsTests
         await act.Should().ThrowAsync<System.InvalidOperationException>();
 
         bear.Zone.Should().Be(ZoneType.Battlefield,
-            "CR 731.1 — the illegal cast rewinds, so the sacrifice additional " +
+            "CR 734.1 — the illegal cast rewinds, so the sacrifice additional " +
             "cost (paid at CR 601.2h, after target collection) is never committed");
         _alice.Zones.Battlefield.GetCards().Should().Contain(bear);
         spell.Zone.Should().Be(ZoneType.Hand);
@@ -156,7 +156,7 @@ public class SpellCastFlowCostsTests
     }
 
     [Fact]
-    public async Task DefinitionDiscardCost_NotPaidWhenTargetingFails_CR731Rewind()
+    public async Task DefinitionDiscardCost_NotPaidWhenTargetingFails_CR734Rewind()
     {
         var heldCard = _game.Place(_alice, new Instant("Held Card", "1"), ZoneType.Hand);
 
@@ -183,7 +183,7 @@ public class SpellCastFlowCostsTests
         await act.Should().ThrowAsync<System.InvalidOperationException>();
 
         heldCard.Zone.Should().Be(ZoneType.Hand,
-            "CR 731.1 — the discard additional cost (paid at CR 601.2h) is never " +
+            "CR 734.1 — the discard additional cost (paid at CR 601.2h) is never " +
             "committed when the cast fails at target collection");
         _alice.Zones.Hand.GetCards().Should().Contain(heldCard);
         _stack.Count.Should().Be(0);
@@ -205,7 +205,7 @@ public class SpellCastFlowCostsTests
         }
     }
 
-    /// <summary>#5516, CR 601.2h, 732.1 — the creature is sacrificed, then the next cost turns
+    /// <summary>#5516, CR 601.2h, 734.1 — the creature is sacrificed, then the next cost turns
     /// out not to be payable: the creature is back as the object it was (CR 400.7), with its
     /// counters and Equipment, the spell is in hand and nothing triggers.</summary>
     [Fact]
@@ -245,7 +245,7 @@ public class SpellCastFlowCostsTests
         manaWhenItFails.Should().Be(0, "the cost failed after actual expenditure");
         triggersWhenItFails.Should().Be(1, "Blood Artist sees the sacrifice, and Expend is still provisional");
         State().Should().Be(before);
-        _alice.ManaSpentOnSpellsThisTurn.Should().Be(0, "the reversed cast contributes no mana to Expend (CR 732.1)");
+        _alice.ManaSpentOnSpellsThisTurn.Should().Be(0, "the reversed cast contributes no mana to Expend (CR 734.1)");
         bear.Ref.Should().Be(same);
         bear.GetEffectivePower().Should().Be(4);
     }
@@ -528,7 +528,7 @@ public class SpellCastFlowCostsTests
 
         ran.Should().BeTrue("the printed body still resolves");
         capsize.Zone.Should().Be(ZoneType.Hand,
-            "CR 702.27c — a bought-back spell returns to hand instead of the graveyard");
+            "CR 702.27a — a bought-back spell returns to hand instead of the graveyard");
         _alice.Zones.Hand.GetCards().Should().Contain(capsize);
     }
 

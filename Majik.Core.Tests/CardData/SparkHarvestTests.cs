@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData;
 /// required targeting clause AND a non-mana (sacrifice) additional cost, so
 /// it exercises the CR 601.2h ordering fix (non-mana costs paid with the
 /// total cost, AFTER target collection CR 601.2c) — an illegal targeted cast
-/// rewinds with the sacrifice STILL UNPAID (CR 731.1).
+/// rewinds with the sacrifice STILL UNPAID (CR 734.1).
 ///
 /// Covers:
 ///   - Identity (Sorcery, {B}, CMC 1, black) + NamedCardFactory dispatch.
@@ -41,7 +41,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Cost: pay-mana mode pays {3}{B} when no creature is controlled.
 ///   - Cost.CanPay edge cases (OR gate, CR 117.1).
 ///   - SpellCastFlow: full cast sacrifices the creature and pushes the spell.
-///   - CR 731.1: a targeting failure does NOT pay the sacrifice.
+///   - CR 734.1: a targeting failure does NOT pay the sacrifice.
 /// </summary>
 public class SparkHarvestTests
 {
@@ -247,12 +247,12 @@ public class SparkHarvestTests
     }
 
     [Fact]
-    public async Task SpellCastFlow_TargetingFails_DoesNotPaySacrifice_CR731Rewind()
+    public async Task SpellCastFlow_TargetingFails_DoesNotPaySacrifice_CR734Rewind()
     {
         // The deferral this card unblocks: a targeted spell with a non-mana
         // additional cost must NOT pay the sacrifice when target collection
         // fails (CR 601.2h — non-mana costs are paid with the total cost at
-        // the END, after target collection CR 601.2c; CR 731.1 rewind).
+        // the END, after target collection CR 601.2c; CR 734.1 rewind).
         var bus = new EventBus();
         var stack = new Majik.Core.Stack.Stack(bus);
         var flow = new SpellCastFlow(stack, new ZoneService(bus), bus);
@@ -282,7 +282,7 @@ public class SparkHarvestTests
             "target collection (CR 601.2c) fails with no legal target picked");
 
         token.Zone.Should().Be(ZoneType.Battlefield,
-            "CR 731.1 — the illegal cast rewinds, so the sacrifice (paid at " +
+            "CR 734.1 — the illegal cast rewinds, so the sacrifice (paid at " +
             "CR 601.2h, after target collection) is never committed");
         _alice.Zones.Battlefield.GetCards().Should().Contain(token);
         card.Zone.Should().Be(ZoneType.Hand);

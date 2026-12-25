@@ -177,7 +177,7 @@ public sealed partial class ContinuousEffectsService
             || effect is DefinedStaticEffect { SelfGrant: not null } && LosesRulesTextAbilities(bearer));
 
     // CR 613.6, 613.7: a static ability a creature symbol gives belongs to the effect that started in layer 4, and one
-    // given after "loses all abilities" is kept (CR 721.2).
+    // given after "loses all abilities" is kept (CR 722.2).
     private bool IsGivenByACreatureSymbol(ContinuousEffect effect, Permanent bearer) =>
         effect.RequiredAbility is { Ability: var marker } && bearer.SelfGrantOf(marker) is { StartsAt: Layer.Type }
         && LossOf(bearer)?.Takes(marker) != true;
