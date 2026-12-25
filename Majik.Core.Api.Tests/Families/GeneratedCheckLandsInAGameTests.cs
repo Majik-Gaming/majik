@@ -29,6 +29,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// from their definitions and played by name: both answers of the line, what counts and when, copies, control changes,
 /// forks, save and replay.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("each land on both answers of its entry condition, beside a land entering with it, "
+    + "as a token copy and through save and replay, which WholeCards does not ask")]
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class GeneratedCheckLandsInAGameTests
 {
