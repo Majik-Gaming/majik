@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battlewise Valor	hash	97dcf96b59381b7b	
+Battlewise Valor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Battlewise Valor	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. Scry 1)	Target creature gets +2/+2 until end of turn. Scry 1.

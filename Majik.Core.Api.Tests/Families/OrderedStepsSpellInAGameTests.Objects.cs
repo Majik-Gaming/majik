@@ -1,6 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -36,6 +39,71 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["permanent you control"] = "Grizzly Bears",
     };
 
+    [GeneratedRegex(@"^target creature gets (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: plus gains (?<k>[a-z ]+?))? until end of turn$")]
+    private static partial Regex Pumps();
+
+    [GeneratedRegex(@"^creatures you control get (?<p>\+\d+)/(?<t>\+\d+) until end of turn$")]
+    private static partial Regex PumpsTheTeam();
+
+    [GeneratedRegex(@"^put a \+1/\+1 counter on (?:(?<one>up to one target creature you control)|(?<each>each creature you control))$")]
+    private static partial Regex Counters();
+
+    [GeneratedRegex(@"^tap (?:up to one )?target creature$")]
+    private static partial Regex Taps();
+
+    private static bool Changes(string words) =>
+        Pumps().IsMatch(words) || PumpsTheTeam().IsMatch(words) || Counters().IsMatch(words) || Taps().IsMatch(words);
+
+    // CR 613.4c, 514.2: what a pump, a grant or a counter left behind, and what of it cleanup ends. A creature the other
+    // side controls is on the table for the steps that name "you control", and gets nothing (CR 109.5).
+    private static void AssertChanges(TestGame game, string line)
+    {
+        foreach (var words in Clauses(line))
+        {
+            if (!Changes(words) || Taps().IsMatch(words)) continue;
+            var chosen = Chosen.TryGetValue(game, out var table) ? table : [];
+            var mine = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
+            if (Counters().Match(words) is { Success: true } counter)
+            {
+                var given = counter.Groups["each"].Success ? mine : [.. chosen.Cast<Creature>()];
+                given.Should().NotBeEmpty();
+                given.Should().OnlyContain(c => c.Counters.Count(CounterType.PlusOnePlusOne) == 1, words);
+                Bystander(game).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+                continue;
+            }
+
+            var single = Pumps().Match(words);
+            var pump = single.Success ? single : PumpsTheTeam().Match(words);
+            var affected = (single.Success ? chosen.Cast<Creature>().ToList() : mine)
+                .Where(c => c.Zone == ZoneType.Battlefield).ToList();
+            if (!single.Success) affected.Should().NotBeEmpty();
+            var others = Bystander(game);
+            var (power, toughness) = (int.Parse(pump.Groups["p"].Value), int.Parse(pump.Groups["t"].Value));
+            var keyword = pump.Groups["k"].Value is { Length: > 0 } k ? char.ToUpperInvariant(k[0]) + k[1..] : null;
+            var during = affected.Select(c => (c.Power, c.Toughness)).ToList();
+            var bystander = (others.Power, others.Toughness);
+            if (keyword is not null) affected.Should().OnlyContain(c => CombatAbilities.HasKeyword(c, keyword), words);
+            game.Services.Effects.ExpireEndOfTurn();
+            during.Should().Equal(affected.Select(c => (c.Power + power, c.Toughness + toughness)), words);
+            (others.Power, others.Toughness).Should().Be(bystander);
+            if (keyword is not null) affected.Should().NotContain(c => CombatAbilities.HasKeyword(c, keyword), words);
+        }
+    }
+
+    private static readonly ConditionalWeakTable<TestGame, Creature> Bystanders = [];
+
+    private static Creature Bystander(TestGame game) =>
+        Bystanders.GetValue(game, table => (Creature)Put(table, table.Bob, "Alpine Grizzly"));
+
+    // CR 704.5f: a creature shrunk to no toughness dies only after the whole spell.
+    private static IEnumerable<string> Shrunk(TestGame game, string line) =>
+        from words in Clauses(line)
+        let pump = Pumps().Match(words)
+        where pump.Success
+        from victim in Chosen.TryGetValue(game, out var table) ? table : []
+        where victim.Zone != ZoneType.Battlefield && int.Parse(pump.Groups["t"].Value) < 0
+        select $"destroy {victim.Name}";
+
     // CR 704.5g: a creature dealt lethal damage dies only after the whole spell.
     private static IEnumerable<string> Deaths(TestGame game, string line) =>
         from words in Clauses(line)
@@ -61,9 +129,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private const string Sweeps = "destroy all creatures";
 
     private static bool ActsOnAnObject(string line) => Clauses(line).Any(words =>
-        Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || words is Chooses or Sweeps);
+        Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words) || words is Chooses or Sweeps);
 
+    // "gets +1/+0 and gains first strike" is one instruction.
     private static string[] Clauses(string printed) => printed.TrimEnd('.').ToLowerInvariant()
+        .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
         .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
 
     private static bool PlayerOnly(string what) => what is "player or planeswalker" or "opponent or planeswalker";
@@ -75,6 +145,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Chosen.Add(game, chosen);
         foreach (var words in Clauses(line))
         {
+            if (Changes(words))
+            {
+                ArrangeChange(game, words, chosen);
+                continue;
+            }
+
             var removal = Removes().Match(words);
             var bounce = Returns().Match(words);
             var damage = Deals().Match(words);
@@ -107,6 +183,23 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    // A pump of positive numbers names the caster's creature, a shrink or a tap the other side's.
+    private static void ArrangeChange(TestGame game, string words, List<Permanent> chosen)
+    {
+        Bystander(game);
+        var pump = Pumps().Match(words);
+        var shrinks = pump.Success && pump.Groups["t"].Value.StartsWith('-');
+        if (PumpsTheTeam().IsMatch(words) || Counters().Match(words).Groups["each"].Success)
+        {
+            Put(game, game.Alice, "Hill Giant");
+            return;
+        }
+
+        var victim = shrinks || Taps().IsMatch(words) ? Put(game, game.Bob, "Grizzly Bears") : Put(game, game.Alice, "Hill Giant");
+        chosen.Add(victim);
+        game.Script(game.Alice).QueueTargets([victim]);
+    }
+
     private static Permanent Put(TestGame game, Player player, string name) =>
         (Permanent)game.Place(player, name, ZoneType.Battlefield);
 
@@ -121,6 +214,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
 
         var chosen = Chosen.TryGetValue(game, out var table) ? table : [];
+        if (Changes(words))
+        {
+            if (Taps().IsMatch(words)) events.AddRange(chosen.Select(victim => $"tap {victim.Name}"));
+            return true;
+        }
+
         if (words == Sweeps)
         {
             events.Add($"destroy {chosen.Single().Name}");

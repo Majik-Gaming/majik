@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master Splicer	hash	72345ab574751f8c	
+Master Splicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Phyrexian Human Artificer 1/1
+Master Splicer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 3/3 colorless Phyrexian Golem artifact creature token.)	When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
+Master Splicer	2	family:static-bonus(of Golems_you_control +1/+1)	Golems you control get +1/+1.

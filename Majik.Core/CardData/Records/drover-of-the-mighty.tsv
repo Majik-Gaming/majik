@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drover of the Mighty	hash	be396e5a9a88fc8f	
+Drover of the Mighty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 1/1
+Drover of the Mighty	1	family:conditional-self-static(last;+2/+2;;you control a Dinosaur;)	This creature gets +2/+2 as long as you control a Dinosaur.
+Drover of the Mighty	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

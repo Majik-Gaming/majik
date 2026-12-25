@@ -59,6 +59,14 @@ public sealed class ConditionalSelfStaticFamilyWriterTests
         PrintedLines.Of(card).Where(line => line.Number == 2).Should().OnlyContain(line => Family.Read(card, line) == null);
     }
 
+    // The colour is a value object: the file that names it must import its namespace.
+    [Fact]
+    public void AColourConditionImportsTheNamespaceOfTheColour()
+    {
+        var written = DefinitionSource.Write(Written(Pool("Ember Weaver")));
+        written.Should().Contain("ManaColor.Red").And.Contain("using Majik.Core.ValueObjects;");
+    }
+
     [Fact]
     public void AnAnimationThatDoesNotSayItLosesOtherTypesIsNotRead()
     {

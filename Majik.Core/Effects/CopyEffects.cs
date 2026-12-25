@@ -108,8 +108,20 @@ public static class CopyEffects
         // CR 707.9a, 707.9b: the mana abilities the exceptions add, copiable like the rest.
         private ImmutableArray<string> AddedTapMana { get; init; } = [];
 
+        // CR 707.9a: "except it has this ability". The copier has its own; the next copy is given its own of it.
+        private ImmutableArray<Func<Permanent, Players.Player, IEnumerable<IAbility>>> KeptAbilities { get; init; } = [];
+
         internal IEnumerable<IAbility> AddedAbilities(Permanent bearer, Players.Player controller) =>
-            AddedTapMana.Select(mana => new ManaAbility(bearer, controller, ValueObjects.ManaCost.Parse(mana)));
+            AddedTapMana.Select(mana => (IAbility)new ManaAbility(bearer, controller, ValueObjects.ManaCost.Parse(mana)))
+                .Concat(KeptAbilities.SelectMany(make => make(bearer, controller)));
+
+        internal Snapshot Keeping(Permanent copier, IAbility ability) => this with
+        {
+            KeptAbilities = KeptAbilities.Add((target, player) => BindPrinted(copier, target, player,
+                Simulation.SimRebinder.ForCopiedAbility(copier, target, copier.Owner ?? player, player), [ability])),
+            // As in Apply: an object with no build must not have the added ability read as its own too.
+            CreateAbilities = CreateAbilities ?? (PrintedBuild is null ? static (_, _) => [] : null),
+        };
 
         internal Snapshot Apply(CopyExceptions except) => this with
         {
@@ -148,7 +160,8 @@ public static class CopyEffects
     /// <param name="except">The effect's own "except …" (CR 707.9).</param>
     /// <param name="sourceObject">The object an ability refers to, when <paramref name="source"/>'s card may have left
     /// and become another since: its last known copiable values are used (CR 400.7, 608.2h).</param>
-    /// <param name="keeps">"Except it has this ability": the ability of <paramref name="target"/> the copy leaves it.</param>
+    /// <param name="keeps">"Except it has this ability": the ability of <paramref name="target"/> the copy leaves it.
+    /// It is one of the copy's copiable values (CR 707.9a).</param>
     /// <returns>The registered effect.</returns>
     public static DefinedEffect RegisterCopy(
         ContinuousEffectsService effects,
@@ -168,7 +181,7 @@ public static class CopyEffects
         var departed = sourceObject is { } referred && referred != source.Ref;
 
         var gifts = new CopyGifts(target, tracking);
-        if (keeps is not null) gifts.Keep(keeps);
+        if (keeps is not null) gifts.Keep(keeps, effects);
 
         // CR 712.4, 306.5b — a copy of a transforming card with a planeswalker
         // back face up needs that face's loyalty body and loyalty abilities.
@@ -200,6 +213,8 @@ public static class CopyEffects
             foreach (var ability in copied.AddedAbilities(target, (target.Controller ?? target.Owner)!))
                 gifts.Add(ability);
         }
+
+        if (keeps is not null) copied = copied.Keeping(target, keeps);
 
         // Becoming a copy changes this object's visible characteristics. It does not give it another face.
         return RegisterValues(effects, target, copied with { BackFaceUp = null, SameOnBothFaces = false, FaceExceptions = [] },

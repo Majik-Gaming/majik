@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gilded Pinions	hash	dd86f4b4ec43f430	
+Gilded Pinions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Gilded Pinions	1	family:triggered(watched-event;When ~ enters^ create a Treasure token.)	When this Equipment enters, create a Treasure token.
+Gilded Pinions	2	family:static-bonus(equipped flying)	Equipped creature has flying.
+Gilded Pinions	3	family:equip({2})	Equip {2}

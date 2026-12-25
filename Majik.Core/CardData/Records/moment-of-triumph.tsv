@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moment of Triumph	hash	4451603ab5aeb842	
+Moment of Triumph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Moment of Triumph	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. You gain 2 life)	Target creature gets +2/+2 until end of turn. You gain 2 life.

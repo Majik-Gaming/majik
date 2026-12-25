@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -150,6 +151,129 @@ public sealed class CopyHidesOwnActivatedInAGameTests(ITestOutputHelper output)
 
         game.Services.Effects.Compute(stage).Name.Should().Be("Forest");
         Activated(stage).Should().ContainSingle().Which.Should().BeSameAs(copying);
+    }
+
+    /// <summary>CR 707.9a: the ability a copy kept is one of its copiable values. Another copier gets its own of it, uses
+    /// it, and keeps that one and no other; so does a token.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfTheCopierHasTheKeptAbilityToo(int seats)
+    {
+        using var game = Table(seats);
+        var stage = (Permanent)game.Place(game.Alice, Stage);
+        var copying = Activated(stage).Single();
+        var mutavault = (Permanent)game.Place(game.Alice, "Mutavault");
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var island = (Permanent)game.Place(game.Alice, "Island");
+        await Copy(copying, mutavault);
+
+        using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, island, stage);
+        var token = TokenFactory.CreateCopies(stage, game.Alice, zones: game.Services.Zones).Single();
+
+        foreach (var copy in new[] { island, token })
+        {
+            Activated(copy).Should().HaveCount(2, "Mutavault's and the kept one").And.NotContain(copying);
+            var its = Activated(copy).Single(a => a.TargetRequests.Count == 1);
+            its.Source.Should().BeSameAs(copy);
+            await Copy(its, forest);
+            game.Services.Effects.Compute(copy).Name.Should().Be("Forest");
+            Activated(copy).Should().ContainSingle().Which.Should().BeSameAs(its);
+            game.Services.Effects.Compute(stage).Name.Should().Be("Mutavault");
+        }
+
+        async Task Copy(ActivatedAbility ability, Permanent land)
+        {
+            game.AddMana(game.Alice, "2");
+            (await game.ActivateAsync(game.Alice, ability, land)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+    }
+
+    /// <summary>A copy of a Stage by a Stage has two such abilities; using one keeps that one only (CR 707.9a).</summary>
+    [Fact]
+    public async Task OfTwoCopyAbilitiesOnlyTheOneUsedIsKept()
+    {
+        using var game = Table(2);
+        var stage = (Permanent)game.Place(game.Alice, Stage);
+        var other = (Permanent)game.Place(game.Alice, Stage);
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var copying = Activated(stage).Single();
+        game.AddMana(game.Alice, "4");
+        (await game.ActivateAsync(game.Alice, copying, other)).Should().BeTrue();
+        await game.ResolveAsync();
+        Activated(stage).Should().HaveCount(2);
+        var gained = Activated(stage).Single(a => a != copying);
+
+        (await game.ActivateAsync(game.Alice, gained, forest)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Activated(stage).Should().ContainSingle().Which.Should().BeSameAs(gained);
+        game.AddMana(game.Alice, "2");
+        (await game.ActivateAsync(game.Alice, gained, (Permanent)game.Place(game.Alice, "Island"))).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Services.Effects.Compute(stage).Name.Should().Be("Island");
+        Activated(stage).Should().ContainSingle("it is kept again").Which.Should().BeSameAs(gained);
+
+        // A copy until end of turn covers the ability its predecessor kept, or keeps it too; then the first is back.
+        foreach (var keeps in new[] { null, gained })
+        {
+            using (game.Game.EnterScope())
+                CopyEffects.RegisterCopy(game.Services.Effects, stage, forest, expiresAtEndOfTurn: true, keeps: keeps);
+            Activated(stage).Should().Equal(keeps is null ? [] : [gained]);
+            game.Services.Effects.ExpireEndOfTurn();
+            game.Services.Effects.Compute(stage).Name.Should().Be("Island");
+            Activated(stage).Should().Equal(gained);
+        }
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var there = (Permanent)fork.State.CardMap[stage.InstanceId];
+        Activated(there).Should().ContainSingle().Which.Should().NotBeSameAs(gained);
+        Activated(there).Single().Source.Should().BeSameAs(there);
+    }
+
+    /// <summary>The copy of a game has its own of the kept ability, and can use it.</summary>
+    [Fact]
+    public async Task AForkKeepsTheKeptAbility()
+    {
+        using var game = Table(2);
+        var stage = (Permanent)game.Place(game.Alice, Stage);
+        var mutavault = (Permanent)game.Place(game.Alice, "Mutavault");
+        game.AddMana(game.Alice, "2");
+        (await game.ActivateAsync(game.Alice, Activated(stage).Single(), mutavault)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+
+        var there = (Permanent)fork.State.CardMap[stage.InstanceId];
+        Activated(there).Should().HaveCount(2).And.NotIntersectWith(Activated(stage));
+        Activated(there).Should().OnlyContain(a => ReferenceEquals(a.Source, there));
+    }
+
+    /// <summary>A token that is a copy, and a permanent that entered as one, are covered and uncovered like a card
+    /// (CR 613.2a).</summary>
+    [Fact]
+    public async Task ACopyOverACopyHidesAndReturnsWhatTheFirstGave()
+    {
+        using var game = Table(2);
+        var sorcerer = (Permanent)game.Place(game.Alice, "Prodigal Sorcerer");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var token = TokenFactory.CreateCopies(sorcerer, game.Alice, zones: game.Services.Zones).Single();
+        var clone = (Permanent)game.Place(game.Alice, "Mirage Mirror");
+        using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, clone, sorcerer);
+        var before = new[] { token, clone }.ToDictionary(p => p, p => Activated(p).Should().ContainSingle().Subject);
+
+        using (game.Game.EnterScope())
+            foreach (var permanent in before.Keys)
+                CopyEffects.RegisterCopy(game.Services.Effects, permanent, bear, expiresAtEndOfTurn: true);
+        foreach (var permanent in before.Keys) Activated(permanent).Should().BeEmpty();
+
+        await game.RunTurnAsync(game.Alice);
+
+        foreach (var (permanent, ping) in before)
+            Activated(permanent).Should().ContainSingle().Which.Should().BeSameAs(ping);
     }
 
     [Theory]

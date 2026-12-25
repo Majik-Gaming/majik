@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Art of Tea	hash	8de2ae96d1cf2d99	
+The Art of Tea	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant — Lesson
+The Art of Tea	1	family:ordered-steps-spell(put a +1/+1 counter on up to one target creature you control. Create a Food token)	Put a +1/+1 counter on up to one target creature you control. Create a Food token.

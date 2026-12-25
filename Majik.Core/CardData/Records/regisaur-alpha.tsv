@@ -1,0 +1,5 @@
+card	line	proved by	text
+Regisaur Alpha	hash	689db0d37a79ec48	
+Regisaur Alpha	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Dinosaur 4/4
+Regisaur Alpha	1	family:static-bonus(of other_Dinosaurs_you_control haste)	Other Dinosaurs you control have haste.
+Regisaur Alpha	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 3/3 green Dinosaur creature token with trample.)	When this creature enters, create a 3/3 green Dinosaur creature token with trample.

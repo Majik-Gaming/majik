@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Chase Is On	hash	52e784743d436c2f	
+The Chase Is On	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+The Chase Is On	1	family:ordered-steps-spell(target creature gets +3/+0 and gains first strike until end of turn. Investigate)	Target creature gets +3/+0 and gains first strike until end of turn. Investigate.

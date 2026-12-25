@@ -1,0 +1,5 @@
+card	line	proved by	text
+Corsair Captain	hash	64b0dfb1d873d24c	
+Corsair Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 2/2
+Corsair Captain	1	family:treasure(you;1;this enters)	When this creature enters, create a Treasure token.
+Corsair Captain	2	family:static-bonus(group-pt-other Pirate +1/+1)	Other Pirates you control get +1/+1.
