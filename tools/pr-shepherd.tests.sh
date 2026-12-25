@@ -1722,8 +1722,9 @@ restart() {
 restart
 
 # The wait ends in the same instant as the TERM arrives. On Linux the stand-in for sleep
-# shares one CPU with the loop, which only runs when nothing else wants that CPU: the
-# stand-in has ended before the loop sees the TERM. Bash loses the end of a background
+# shares one CPU with the loop, which is a batch process and so does not push it off that
+# CPU when the TERM wakes it: the stand-in has ended before the loop sees the TERM. (At idle
+# priority the loop would starve on a busy machine.) Bash loses the end of a background
 # child this way, and a loop that asked whether its timer still ran never ended.
 fresh
 world '[]'
@@ -1732,7 +1733,7 @@ if command -v taskset && command -v chrt; then
     cpu=$(taskset -pc "$$") cpu=${cpu##*: } cpu=${cpu%%[,-]*}
     taskset -pc "$cpu" "$$"
     taskset -pc "$cpu" "$PPID"
-    chrt -i -p 0 "$PPID"
+    chrt -b -p 0 "$PPID"
 fi >/dev/null 2>&1
 EOF
 loop 1
