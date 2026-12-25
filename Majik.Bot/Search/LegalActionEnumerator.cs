@@ -80,6 +80,9 @@ internal static class LegalActionEnumerator
                     // #4318 — nor a free cast whose effect is empty now.
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
+                // A land on the back is played, not cast (CR 305.1): nothing to judge.
+                case PriorityAction.CastSpell { MdfcBackFace: true, Card: Majik.Core.Cards.Card { MdfcState.CastableBackFace.IsLand: true } }:
+                    break;
                 // An adventure, a half or a back face: judged as the spell it announces, not as the card.
                 case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
                     if (!CastJudge.AsAnnounced(ctx, cast, view => BotAimsIt(cast, self, view)

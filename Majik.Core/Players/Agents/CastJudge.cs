@@ -59,18 +59,19 @@ public static class CastJudge
     /// <summary>Whether a required harm of the spell could only be taken by its caster's own, a required help only by the
     /// others' (an Aura's side included, CR 303.4a), or a harmful group reaches only its caster's own.</summary>
     /// <param name="pool">Target pools shared by one decision; null: each is read here.</param>
+    /// <param name="harmOnly">A help that only the others' could take is left to the caller to judge.</param>
     public static bool OnlyReachesTheWrongSide(SpellDefinition definition, ICard card, GameContext game,
-        Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null)
+        Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null, bool harmOnly = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         // Which modes will be chosen is not known yet; where every one must be (a fused split card, CR 702.102d), each counts.
         return (definition.Modes.Count == 0 || definition.MinModes >= definition.Modes.Count)
-            && OnlyReachesTheWrongSide(definition.Effect, definition.TargetRequests, card, game, pool);
+            && OnlyReachesTheWrongSide(definition.Effect, definition.TargetRequests, card, game, pool, harmOnly);
     }
 
     /// <summary>The same of one mode of a modal spell (CR 700.2): its own effect, with only its own target requests.</summary>
     public static bool OnlyReachesTheWrongSide(EffectDef? effect, IReadOnlyList<TargetRequest> requests, ICard card,
-        GameContext game, Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null)
+        GameContext game, Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null, bool harmOnly = false)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(card);
@@ -82,7 +83,7 @@ public static class CastJudge
             var request = requests[slot];
             // Words that name only the bot's own leave no choice of side (the bot's creature in a fight).
             if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
-            if ((Harms(effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful) continue;
+            if ((Harms(effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful || harmOnly && !harmful) continue;
             var chooser = new TargetChooser(self, card, SourceIsSpell: true);
             var right = false;
             // The first on the right side answers it.

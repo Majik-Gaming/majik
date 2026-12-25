@@ -2,8 +2,10 @@ using FluentAssertions;
 using Majik.Bot;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -187,13 +189,13 @@ public sealed class BotCastJudgeTests
         foreach (var name in new[] { "Path to Exile", "Beast Within", "Snapback", "Hagra Mauling", "Wear // Tear" })
         {
             using var game = Seated(clientBot, seats);
-            game.Place(game.Alice, "Ornithopter", ZoneType.Battlefield);
+            var own = game.Place(game.Alice, "Ornithopter", ZoneType.Battlefield);
             foreach (var land in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest" }) Lands(game, land, 2);
-            var spell = game.Place(game.Alice, name, ZoneType.Hand);
+            game.Place(game.Alice, name, ZoneType.Hand);
 
             await game.ResolveAsync();
 
-            spell.Zone.Should().Be(ZoneType.Hand, name);
+            own.Zone.Should().Be(ZoneType.Battlefield, name);
         }
     }
 
@@ -272,6 +274,29 @@ public sealed class BotCastJudgeTests
         using var game = new TestGame();
         var aura = game.Place(game.Alice, name, ZoneType.Hand);
         var request = game.Context(game.Alice).SpellDefinitions!(aura, game.Alice)!.TargetRequests[0];
+
+        TargetEffect.OfSpell(aura, request, 0, 1).Polarity.Should().Be(side);
+    }
+
+    // Cards with no Oracle text to read: only their definitions say what they do.
+    [Theory]
+    [InlineData("weakens", TargetPolarity.Harmful)]
+    [InlineData("strengthens", TargetPolarity.Beneficial)]
+    [InlineData("pins", TargetPolarity.Harmful)]
+    public void AnAurasSide_IsReadFromItsDefinition(string does, TargetPolarity side)
+    {
+        using var game = new TestGame();
+        AbilityDef ability = does switch
+        {
+            "weakens" => new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(-2, -2)))),
+            "strengthens" => new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(2, 2)))),
+            _ => new Majik.Core.Effects.RuleEffects.StaticCombatRule(Selector.AttachedTo, Seq.Of<RuleChange>(new RuleChange.CantBlock())),
+        };
+        var aura = DefinitionBuild.Build(CardDefinition.Enchantment($"Fixture Aura that {does}", "{W}")
+            .WithSubtype(CardSubtype.Aura)
+            .WithAbility(ability).Build(), game.Alice);
+        var known = game.Place(game.Alice, "Pacifism", ZoneType.Hand);
+        var request = game.Context(game.Alice).SpellDefinitions!(known, game.Alice)!.TargetRequests[0];
 
         TargetEffect.OfSpell(aura, request, 0, 1).Polarity.Should().Be(side);
     }

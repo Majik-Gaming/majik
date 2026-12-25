@@ -53,12 +53,13 @@ internal static class EmptySpellRule
         // CR 704.5a — nor a cast that takes the bot's last life.
         if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
-        // An Aura (CR 303.4a), or a spell no effect data describes, on the wrong side: by the rule both bots share. A
-        // spell with effect data is judged below, which knows what a pump on the other side's creature or a card drawn
-        // beside it is for.
+        // An Aura (CR 303.4a) on the wrong side, or a harm no effect data describes with only the bot's own to take: by the
+        // rule both bots share. The rest is judged below, which knows what a pump on the other side's creature or a card
+        // drawn beside it is for.
         if (definition.Effect is null && definition.TargetRequests.Count > 0
             && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
-                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser))) return true;
+                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser),
+                harmOnly: !CurrentTypes.HasSubtype(card, CardSubtype.Aura))) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
