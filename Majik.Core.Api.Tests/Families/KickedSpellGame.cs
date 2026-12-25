@@ -41,7 +41,11 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     /// <summary>What one way of casting does: what may be chosen (null: no target), the one chosen, and what happens to the
     /// caster: cards drawn, life gained, lands found, Soldiers made and +1/+1 counters on their creature.</summary>
     internal sealed record Way(string[]? Named, string? Chosen, bool Leaves = false, bool ToHand = false, int Drawn = 0, int Life = 0,
-        int Lands = 0, bool Tapped = false, int Soldiers = 0, int Counters = 0);
+        int Lands = 0, bool Tapped = false, int Soldiers = 0, int Counters = 0)
+    {
+        /// <summary>The +N/+N the chosen creature gets until end of turn; a spell that gives one targets its controller's own.</summary>
+        public int Boost { get; init; }
+    }
 
     internal sealed record Both(Way Plain, Way Kicked);
 
@@ -75,6 +79,9 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         ["destroy target creature or planeswalker with mana value 2 or less. If this spell was kicked, instead destroy "
             + "target creature or planeswalker"] = new(
             new([Bears], Bears, Leaves: true), new([Bears, Giant, Courser], Giant, Leaves: true)),
+        ["target creature you control gets +2/+2 until end of turn. If this spell was kicked, put a +1/+1 counter on each "
+            + "creature you control"] = new(
+            new([Courser], Courser) { Boost = 2 }, new([Courser], Courser, Counters: 1) { Boost = 2 }),
     };
 
     // The paragraph the family's proof plays: it asks for one target unkicked and another kicked.
@@ -218,11 +225,13 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         if (countered) kicked = true;
         var first = countered ? both.Kicked : way;
         Pay(at, caster, spell, kicked);
-        if (first.Chosen is { } chosen) at.Script(caster).QueueTargets([board[chosen]]);
+        Card Target(string permanent) => first.Boost > 0 ? board.Couriers[caster] : board[permanent];
+        if (first.Chosen is { } chosen) at.Script(caster).QueueTargets([Target(chosen)]);
         (await CastIt(at, caster, owner, spell, kicked)).Should().BeTrue($"{spell.Name} is cast (kicked: {kicked})");
         if (first.Named is { } named)
             at.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should()
-                .BeEquivalentTo(named.SelectMany(permanent => board.All(permanent)), $"{spell.Name} kicked: {kicked} names these");
+                .BeEquivalentTo(first.Boost > 0 ? [board.Couriers[caster]] : named.SelectMany(permanent => board.All(permanent)),
+                    $"{spell.Name} kicked: {kicked} names these");
 
         if (countered)
         {
@@ -231,7 +240,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             using (at.Game.EnterScope()) at.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
             kicked = false;
             Pay(at, caster, spell, kicked);
-            if (way.Chosen is { } again) at.Script(caster).QueueTargets([board[again]]);
+            if (way.Chosen is { } again) at.Script(caster).QueueTargets([Target(again)]);
             (await CastIt(at, caster, owner, spell, kicked)).Should().BeTrue($"{spell.Name} is cast again");
         }
 
@@ -253,13 +262,24 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         var gone = way.Leaves && Foes.Contains(way.Chosen) ? [way.Chosen!] : Array.Empty<string>();
         // CR 608.2b: the original's only target left with the copy, so it does nothing.
         var ways = variant == Variant.Copy ? new[] { way, way.Leaves ? null : way } : [way];
+        // And "you control" is illegal for the copy, which another player controls, so the copy does nothing.
+        if (variant == Variant.Copy && way.Boost > 0) ways = [null, way];
         // Counters put on each creature of its controller by both spells land on each one's own.
         var seen = board.Observe(casters);
         var expected = Board.Expect(casters, ways, gone, way.ToHand && casters.Contains(foe) ? foe : null);
+        if (way.Boost > 0)
+        {
+            seen += "; boosted " + PowerAndToughness(board.Couriers[caster]);
+            var counters = way.Counters;
+            expected += $"; boosted {3 + way.Boost + counters}/{3 + way.Boost + counters}";
+        }
         Verify(scene, () => seen.Should().Be(expected, $"{name}, kicked: {kicked}, {variant}, {seats} seats"));
         at.Services.Stack.GetAll().Should().BeEmpty();
         at.Players.All(player => player.ManaPool.IsEmpty).Should().BeTrue($"{name}: every pool was spent");
     }
+
+    private static string PowerAndToughness(Card card) =>
+        $"{((Permanent)card).GetEffectivePower()}/{((Permanent)card).GetEffectiveToughness()}";
 
     // CR 702.33a: the printed cost does not pay the kicker.
     private static async Task<bool> CastIt(TestGame game, Player caster, Player owner, Card card, bool kicked)

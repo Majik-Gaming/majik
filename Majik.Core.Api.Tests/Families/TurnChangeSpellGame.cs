@@ -1,0 +1,136 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The games of the turn-change row (CR 611.2): every player has creatures of several colours and kinds, an artifact and a
+/// land, with an attack and blocks on for the words that name them. What the words name changes by exactly what they print,
+/// once for each spell that resolves and may choose it, and a permanent that enters afterwards does not (CR 611.2c). A
+/// creature left with toughness 0 or less is gone (CR 704.5f). Read from the words and the printed cards alone.
+/// </summary>
+internal sealed partial class TurnChangeSpellGame : BoardSpellGame
+{
+    // Name, printed power and toughness, and the words that describe it.
+    private static readonly (string Name, int? Power, int? Toughness, string[] Is)[] Kinds =
+    [
+        ("Memnite", 1, 1, ["creature", "artifact", "permanent"]),
+        ("Savannah Lions", 2, 1, ["creature", "white", "permanent"]),
+        ("Walking Corpse", 2, 2, ["creature", "black", "permanent"]),
+        ("Hill Giant", 3, 3, ["creature", "permanent"]),
+        ("Gigantosaurus", 10, 10, ["creature", "permanent"]),
+        ("Sol Ring", null, null, ["artifact", "permanent"]),
+        ("Forest", null, null, ["permanent"]),
+    ];
+
+    private static readonly string[] Watched =
+    [
+        "Deathtouch", "Double strike", "Fear", "First strike", "Flying", "Haste", "Hexproof", "Indestructible", "Intimidate",
+        "Lifelink", "Menace", "Reach", "Shroud", "Trample", "Vigilance",
+    ];
+
+    [GeneratedRegex(@"^(?:until end of turn, )?(?<who>.+?) (?:gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<kw>.+?))?|gains? (?<kw>.+?))(?: until end of turn)?$")]
+    private static partial Regex Change();
+
+    internal override string Row => "turn-change";
+    internal override string Words => "up to two target creatures each get +2/+2 and gain flying until end of turn";
+    internal override IEnumerable<string> OtherWords =>
+    [
+        "another target creature gets +2/+2 until end of turn",
+        "creatures your opponents control get -1/-1 until end of turn",
+        "target creature has base power and toughness 1/1 until end of turn",
+    ];
+
+    private sealed record Subject(string Label, Permanent Card, Player Holder, int? Power, int? Toughness, string[] Is);
+
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    {
+        var read = Change().Match(words);
+        if (!read.Success) throw new InvalidOperationException($"The turn-change games do not know \"{words}\".");
+        var who = read.Groups["who"].Value.Replace(" each", "", StringComparison.Ordinal);
+        var mine = who.EndsWith(" you control", StringComparison.Ordinal);
+        if (mine) who = who[..^" you control".Length];
+        var targeted = who.Contains("target ", StringComparison.Ordinal);
+        var count = who.StartsWith("two ", StringComparison.Ordinal) || who.StartsWith("up to two ", StringComparison.Ordinal)
+            || who.StartsWith("one or two ", StringComparison.Ordinal) ? 2 : 1;
+        // "all white creatures" and "target attacking creatures" are what is left once the choosing words are gone.
+        var nouns = who.Split(' ').Where(word => word is not ("all" or "target" or "up" or "to" or "two" or "one" or "or"))
+            .Select(word => word.TrimEnd('s')).ToArray();
+
+        var subjects = new List<Subject>();
+        foreach (var player in game.Players.OrderByDescending(p => ReferenceEquals(p, foe)))
+            foreach (var kind in Kinds)
+                subjects.Add(new($"{player.Name} {kind.Name}", (Permanent)Put(game, player, kind.Name), player,
+                    kind.Power, kind.Toughness, kind.Is));
+
+        var attackers = new List<Subject>();
+        var blockers = new List<Subject>();
+        if (nouns.Contains("attacking") || nouns.Contains("blocking"))
+        {
+            Subject On(Player player, string name) => subjects.Single(s => s.Holder == player && s.Card.Name == name);
+            attackers = [On(casters[0], "Hill Giant"), On(casters[0], "Savannah Lions")];
+            blockers = [On(foe, "Hill Giant"), On(foe, "Walking Corpse")];
+            using var scope = game.Game.EnterScope();
+            LiveAttack.Declare(casters[0], foe, [.. attackers.Select(a => a.Card)]);
+            LiveAttack.Block(blockers[0].Card, attackers[0].Card);
+            LiveAttack.Block(blockers[1].Card, attackers[1].Card);
+        }
+
+        bool Named(Subject subject) => nouns.All(noun => noun switch
+        {
+            "attacking" => attackers.Contains(subject),
+            "blocking" => blockers.Contains(subject),
+            _ => subject.Is.Contains(noun),
+        });
+
+        var named = subjects.Where(s => Named(s) && (!mine || !targeted || s.Holder == casters[0])).ToList();
+        var chosen = targeted ? named.Take(count).ToList() : [];
+        // Each spell that resolves changes what it names, or the chosen target that is still legal for it (CR 608.2b).
+        int Times(Subject subject) => casters.Count(caster => (!mine || subject.Holder == caster)
+            && (targeted ? chosen.Contains(subject) : Named(subject)));
+
+        var power = read.Groups["p"].Success ? int.Parse(read.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        var toughness = read.Groups["t"].Success ? int.Parse(read.Groups["t"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        var granted = read.Groups["kw"].Success
+            ? read.Groups["kw"].Value.Split([", and ", " and ", ", "], StringSplitOptions.None)
+                .Select(k => char.ToUpperInvariant(k[0]) + k[1..]).ToArray()
+            : [];
+        if (granted.Except(Watched).Any()) throw new InvalidOperationException($"A keyword of \"{words}\" is not watched.");
+
+        string Line(string label, int? p, int? t, IEnumerable<string> keywords) =>
+            $"{label} {(p is null ? "-" : $"{p}/{t}")} {string.Join(",", keywords)}";
+
+        var late = new List<Permanent>();
+        var expected = subjects.Select(s =>
+        {
+            var times = Times(s);
+            var (p, t) = (s.Power + (times * power), s.Toughness + (times * toughness));
+            return t is <= 0 ? $"{s.Label} gone" : Line(s.Label, p, t, times > 0 ? Watched.Where(granted.Contains) : []);
+        }).Append(Line("late Hill Giant", 3, 3, [])).Append(Line("late Sol Ring", null, null, []));
+
+        string Seen(string label, Permanent card, bool creature) =>
+            !game.Players.Any(p => p.Zones.Battlefield.GetCards().Contains(card))
+                ? $"{label} gone"
+                : Line(label, creature ? card.GetEffectivePower() : null, creature ? card.GetEffectiveToughness() : null,
+                    Watched.Where(card.HasEffectiveKeyword));
+
+        return new(
+            () => string.Join("; ", subjects.Select(s => Seen(s.Label, s.Card, s.Power is not null))
+                .Append(Seen("late Hill Giant", late[0], creature: true)).Append(Seen("late Sol Ring", late[1], creature: false))),
+            string.Join("; ", expected))
+        {
+            Chosen = [.. chosen.Select(s => (object)s.Card)],
+            Named = targeted ? [.. named.Select(s => (object)s.Card)] : null,
+            Then = () =>
+            {
+                game.CheckStateBasedActions();
+                late.Add((Permanent)Put(game, casters[0], "Hill Giant"));
+                late.Add((Permanent)Put(game, casters[0], "Sol Ring"));
+                return Task.CompletedTask;
+            },
+        };
+    }
+}

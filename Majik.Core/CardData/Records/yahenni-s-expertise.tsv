@@ -1,5 +1,5 @@
 card	line	proved by	text
 Yahenni's Expertise	hash	9f42feb86906cf63	
-Yahenni's Expertise	0	-	{2}{B}{B} Sorcery
-Yahenni's Expertise	1	-	All creatures get -3/-3 until end of turn.
-Yahenni's Expertise	2	-	You may cast a spell with mana value 3 or less from your hand without paying its mana cost.
+Yahenni's Expertise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Yahenni's Expertise	1	family:spell-instruction(turn-change;all creatures get -3/-3 until end of turn)	All creatures get -3/-3 until end of turn.
+Yahenni's Expertise	2	family:spell-instruction(cast-from-hand;you may cast a spell with mana value 3 or less from your hand without paying its mana cost)	You may cast a spell with mana value 3 or less from your hand without paying its mana cost.

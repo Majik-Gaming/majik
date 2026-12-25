@@ -1,4 +1,4 @@
 card	line	proved by	text
 Coordinated Assault	hash	c0490007727d4e0a	
-Coordinated Assault	0	-	{R} Instant
-Coordinated Assault	1	-	Up to two target creatures each get +1/+0 and gain first strike until end of turn.
+Coordinated Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Coordinated Assault	1	family:spell-instruction(turn-change;up to two target creatures each get +1/+0 and gain first strike until end of turn)	Up to two target creatures each get +1/+0 and gain first strike until end of turn.

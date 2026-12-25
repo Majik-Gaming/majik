@@ -1,5 +1,5 @@
 card	line	proved by	text
 Bold Defense	hash	6eed02af34b869e5	
-Bold Defense	0	-	{2}{W} Instant
-Bold Defense	1	-	Kicker {3}{W}
-Bold Defense	2	-	Creatures you control get +1/+1 until end of turn. If this spell was kicked, instead creatures you control get +2/+2 and gain first strike until end of turn.
+Bold Defense	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Bold Defense	1	family:kicker-keyword({3}{W})	Kicker {3}{W}
+Bold Defense	2	family:spell-instruction(kicked;creatures you control get +1/+1 until end of turn. If this spell was kicked%2C instead creatures you control get +2/+2 and gain first strike until end of turn)	Creatures you control get +1/+1 until end of turn. If this spell was kicked, instead creatures you control get +2/+2 and gain first strike until end of turn.

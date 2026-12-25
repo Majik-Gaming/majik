@@ -1,4 +1,4 @@
 card	line	proved by	text
 Magnetic Flux	hash	eea00610d029e349	
-Magnetic Flux	0	-	{2}{U} Instant
-Magnetic Flux	1	-	Artifact creatures you control gain flying until end of turn.
+Magnetic Flux	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Magnetic Flux	1	family:spell-instruction(turn-change;artifact creatures you control gain flying until end of turn)	Artifact creatures you control gain flying until end of turn.

@@ -42,6 +42,7 @@ internal sealed partial class PrintedModeOutcome
         ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
         ["Forest"] = new(["land", "basic"], "", 0, 0, 0),
+        ["Soldier Token"] = new(["creature", "Soldier"], "", 2, 2, 0),
     };
 
     // One object of the table, and what the words have done to it.
@@ -53,7 +54,7 @@ internal sealed partial class PrintedModeOutcome
         public object? Live => live;
         public ZoneType Zone = zone;
         public int Power, Toughness, Damage, Plus, Loyalty;
-        public bool Tapped, Attacking;
+        public bool Tapped, Attacking, Shielded;
         public List<string> Keywords = [];
         public string Token = "";
 
@@ -81,6 +82,7 @@ internal sealed partial class PrintedModeOutcome
                         Keywords = zone != ZoneType.Battlefield ? []
                             : held.Name == "Child of Night" ? ["lifelink"] : Table[held.Name].Flying ? ["flying"] : [],
                         Tapped = held is Permanent { IsTapped: true },
+                        Token = held is Permanent { IsToken: true } ? "[colorless creature Soldier]" : "",
                         Attacking = game.Game.Combat?.Attacks.Any(attack => attack.Attacker == ((held as Permanent)?.Ref)) == true,
                         Loyalty = held is Permanent walker ? walker.Counters.Count(CounterType.Loyalty) : 0,
                     });
@@ -155,6 +157,22 @@ internal sealed partial class PrintedModeOutcome
     private void Step(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
         if (words == "It can't be regenerated") return;
+        // The permission to play them shows nothing on the table.
+        if (words is "You may play those cards until your next end step"
+            or "Until the end of your next turn, you may play those cards") return;
+        if (words == "Exile the top two cards of your library")
+        {
+            FromLibrary(You, 2, ZoneType.Exile);
+            return;
+        }
+
+        if (words == "Regenerate each creature you control")
+        {
+            // CR 701.19a: each gets a shield.
+            foreach (var row in Battlefield("creature you control")) row.Shielded = true;
+            return;
+        }
+
         if (words == "Search your library for a basic land card, reveal it, put it into your hand, then shuffle")
         {
             FromLibrary(You, 1);
@@ -221,9 +239,21 @@ internal sealed partial class PrintedModeOutcome
         {
             var who = pump.Groups["who"].Value;
             who = char.ToLowerInvariant(who[0]) + who[1..];
-            var grown = who.StartsWith("target ", StringComparison.Ordinal)
-                ? [Pick(who["target ".Length..], picks, offered, ref slot)!]
-                : Battlefield(who.StartsWith("all ", StringComparison.Ordinal) ? who["all ".Length..] : who);
+            List<Row> grown;
+            if (who is "two target creatures each" or "one or two target creatures each" or "up to two target creatures each")
+            {
+                // The fewest the words allow are chosen, and one where they allow none.
+                grown = [];
+                for (var i = who.StartsWith("two ", StringComparison.Ordinal) ? 2 : 1; i > 0; i--)
+                    grown.Add(Pick("creature", picks, offered, ref slot)!);
+            }
+            else
+            {
+                grown = who.StartsWith("target ", StringComparison.Ordinal)
+                    ? [Pick(who["target ".Length..], picks, offered, ref slot)!]
+                    : Battlefield(who.StartsWith("all ", StringComparison.Ordinal) ? who["all ".Length..] : who);
+            }
+
             var keywords = pump.Groups["keywords"].Success
                 ? pump.Groups["keywords"].Value.Split([", and ", ", ", " and "], StringSplitOptions.None) : [];
             foreach (var row in grown)
@@ -285,10 +315,10 @@ internal sealed partial class PrintedModeOutcome
     }
 
     // The libraries of the table hold Forests alone.
-    private void FromLibrary(Player player, int count)
+    private void FromLibrary(Player player, int count, ZoneType to = ZoneType.Hand)
     {
         _library[player] -= count;
-        for (var i = 0; i < count; i++) _rows.Add(new Row("Forest", Table["Forest"], player, ZoneType.Hand, null));
+        for (var i = 0; i < count; i++) _rows.Add(new Row("Forest", Table["Forest"], player, to, null));
     }
 
     // ---- what a phrase names ----
@@ -348,6 +378,7 @@ internal sealed partial class PrintedModeOutcome
         "nonartifact" => !row.Is("artifact"),
         "non-Dragon" => !row.Is("Dragon"),
         "monocolored" => row.Facts.Color.Length > 0,
+        "tokens" => row.Token.Length > 0,
         "attacking" => row.Attacking,
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
@@ -378,7 +409,7 @@ internal sealed partial class PrintedModeOutcome
     private string Line(Row row) => row.Zone != ZoneType.Battlefield ? $"{row.Owner.Name} {row.Zone}: {row.Name}"
         : $"{row.Owner.Name} {row.Zone}: {row.Name}{row.Token}"
             + (row.Is("creature") ? $" {PowerOf(row)}/{ToughnessOf(row)} damage {row.Damage}" : "")
-            + $" +1/+1 {row.Plus} loyalty {row.Loyalty} tapped {row.Tapped}"
+            + $" +1/+1 {row.Plus} loyalty {row.Loyalty} tapped {row.Tapped}" + (row.Shielded ? " shield" : "")
             + string.Concat(row.Keywords.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"));
 
     private static readonly string[] Gained =
@@ -407,7 +438,7 @@ internal sealed partial class PrintedModeOutcome
             + (CurrentTypes.IsCreature(card)
                 ? $" {permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()} damage {permanent.MarkedDamage}" : "")
             + $" +1/+1 {permanent.Counters.Count(CounterType.PlusOnePlusOne)} loyalty {permanent.Counters.Count(CounterType.Loyalty)}"
-            + $" tapped {permanent.IsTapped}" + string.Concat(strong.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"))
+            + $" tapped {permanent.IsTapped}" + (permanent.HasRegenerationShield ? " shield" : "") + string.Concat(strong.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"))
             + (CurrentTypes.IsCreature(card) && Unblockable(_game, permanent) ? " unblockable" : "");
     }
 
@@ -430,6 +461,8 @@ internal sealed partial class PrintedModeOutcome
                 && row.Name == thrown.Should().ContainSingle($"{context}: one card is discarded").Which).Zone = ZoneType.Graveyard;
         }
 
+        // CR 704.5d: a token that left the battlefield is nowhere.
+        _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);
         var actual = _game.Players.SelectMany(player =>
                 new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile }.SelectMany(zone =>
                     player.Zones.GetZone(zone).GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => Live(player, zone, card))))

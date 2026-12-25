@@ -182,7 +182,12 @@ internal abstract class BoardSpellGame : SpellRowGame
         if (restInPeace) Put(game, foe, ScenarioKit.GraveyardReplacement);
         await game.ResolveAsync();
         await board.Then();
-        board.Observe().Should().Be(board.Expected, $"{name}: {words}");
+        var expected = board.Expected;
+        // CR 704.5f: the copy resolves first, so a 3/3 it lets its controller cast is there for the original's -3/-3.
+        if (variant == Variant.Copy && words.StartsWith("all creatures get -3/-3 until end of turn. you may cast", StringComparison.Ordinal))
+            expected = expected.Replace($"Centaur Courser:Battlefield:{you.Name}", $"Centaur Courser:Graveyard:{you.Name}",
+                StringComparison.Ordinal);
+        board.Observe().Should().Be(expected, $"{name}: {words}");
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
 }

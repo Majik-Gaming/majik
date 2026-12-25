@@ -11,6 +11,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -60,6 +61,14 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
         game.SetTurn(game.Alice);
+        // "Creature tokens" needs a token on each side.
+        if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("Creature tokens", StringComparison.Ordinal))
+        {
+            using var scope = game.Game.EnterScope();
+            foreach (var player in game.Players)
+                TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2, [CardSubtype.Soldier], Colors: []), player,
+                    game.Services.Zones);
+        }
         return game;
     }
 
@@ -86,6 +95,7 @@ public sealed class ModalSpellInAGameTests
         var context = game.Context(game.Alice);
         var picks = new List<object>();
         foreach (var spec in mode.Targets)
+        for (var needed = 0; needed < Math.Max(1, spec.Min); needed++)
         {
             var pool = TargetEvaluator.Candidates(spec, context, chooser).ToList();
             // Harm goes to another player's, help to the caster's.
@@ -123,6 +133,7 @@ public sealed class ModalSpellInAGameTests
                             + $" double={permanent.HasEffectiveKeyword("Double strike")} death={permanent.HasEffectiveKeyword("Deathtouch")}"
                             + $" link={permanent.HasEffectiveKeyword("Lifelink")} vigil={permanent.HasEffectiveKeyword("Vigilance")}"
                             + $" unblockable={CurrentTypes.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
+                            + $" shield={permanent.HasRegenerationShield}"
                         : card.Name)
                     .Order(StringComparer.Ordinal)));
         }
@@ -150,8 +161,16 @@ public sealed class ModalSpellInAGameTests
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
         var context = game.Context(game.Alice);
         var printed = PrintedModeOutcome.Of(game, card, words, spell, picks,
-            [.. chosen.Targets.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList())]);
-        (await game.CastAsync(game.Alice, spell, picks)).Should().BeTrue(
+            [.. chosen.Targets.SelectMany(spec => Enumerable.Repeat(
+                (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList(), Math.Max(1, spec.Min)))]);
+        // Each target slot is one answer, however many it takes.
+        var taken = 0;
+        foreach (var spec in chosen.Targets)
+        {
+            game.Script(game.Alice).QueueTargets(picks[taken..(taken + Math.Max(1, spec.Min))]);
+            taken += Math.Max(1, spec.Min);
+        }
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue(
             $"{card}: {chosen.Text} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
         printed.Paid();
         await game.ResolveAsync();

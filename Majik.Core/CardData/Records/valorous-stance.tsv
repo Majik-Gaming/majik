@@ -1,4 +1,4 @@
 card	line	proved by	text
 Valorous Stance	hash	bf39ab95ee29a764	
-Valorous Stance	0	-	{1}{W} Instant
-Valorous Stance	1	-	Choose one — • Target creature gains indestructible until end of turn. • Destroy target creature with toughness 4 or greater.
+Valorous Stance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Valorous Stance	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target creature gains indestructible until end of turn|targeted-removal-spell~Destroy target creature with toughness 4 or greater)	Choose one — • Target creature gains indestructible until end of turn. • Destroy target creature with toughness 4 or greater.
