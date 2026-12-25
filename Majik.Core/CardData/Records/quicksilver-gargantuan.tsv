@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quicksilver Gargantuan	hash	81d9d1d22cab5055	
+Quicksilver Gargantuan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Shapeshifter 7/7
+Quicksilver Gargantuan	1	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;:Creature:;it;size=7/7)	You may have this creature enter as a copy of any creature on the battlefield, except it's 7/7.
