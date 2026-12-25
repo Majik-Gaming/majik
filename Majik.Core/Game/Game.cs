@@ -48,6 +48,10 @@ public sealed partial class Game
 
     public DayNightState DayNight { get; } = new();
 
+    /// <summary>CR 725 — an effect has ended the turn or the combat phase and the turn has not yet
+    /// skipped ahead: nobody gets priority. Null otherwise (<see cref="EndPeriod"/>).</summary>
+    internal EndedPeriod? PeriodEnding { get; set; }
+
     /// <summary>The players in the order the setup listed their seats: the
     /// same as <see cref="Players"/> unless the seating was drawn at random
     /// (<see cref="GameSetup.SeatingSeed"/>, CR 806.3).</summary>

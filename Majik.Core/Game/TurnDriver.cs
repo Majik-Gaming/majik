@@ -378,6 +378,8 @@ public sealed class TurnDriver
         _turnCancellation = ct;
         _resumedIn = null;
         SetTurnSeat(activePlayer, turnNumber);
+        // A priority round driven outside a turn can leave one (SetPosition and PriorityRoundAsync).
+        if (activePlayer.Game is { } starting) starting.PeriodEnding = null;
         activePlayer.Game?.RecordMonarchAtTurnStart();
 
         // CR 720.1 — if another player was granted control of this turn's
@@ -550,6 +552,10 @@ public sealed class TurnDriver
     /// </summary>
     private bool GameIsOver() => _players.Count(p => !p.HasLost) <= 1;
 
+    private static bool PeriodEnded(Player active) => active.Game?.PeriodEnding is not null;
+
+    private static bool TurnEnded(Player active) => active.Game?.PeriodEnding == EndedPeriod.Turn;
+
     /// <summary>
     /// CR 800.4k — the turn of <paramref name="player"/>, who has left the
     /// game, does not begin. CR 800.4m — what lasts "until your next turn" for
@@ -602,6 +608,7 @@ public sealed class TurnDriver
         {
             if (Begin(StepStateType.Upkeep)) await RemoveSuspendTimeCountersAsync(activePlayer, ct);
             await PriorityRound(activePlayer, ct);
+            if (TurnEnded(activePlayer)) return;
 
             // CR 104.1 / 104.2a — an upkeep trigger can end the game (The One
             // Ring burdens, Eidolon damage on a 1-life player). Don't draw / run
@@ -635,6 +642,7 @@ public sealed class TurnDriver
     /// </summary>
     private async Task RunPreCombatMainAsync(Player activePlayer, CancellationToken ct)
     {
+        if (TurnEnded(activePlayer)) return;
         // Main 1 (CR 505 — precombat main phase).
         // CR 714.2 — Saga lore-counter tick fires at the precombat main.
         if (Begin(StepStateType.PreCombatMain)) AdvanceSagas(activePlayer);
@@ -647,6 +655,7 @@ public sealed class TurnDriver
     /// </summary>
     private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct)
     {
+        if (TurnEnded(activePlayer)) return;
         await RunOneCombatPhaseAsync(activePlayer, ct);
         // CR 104.1 / 104.2a — combat is the most common game-ender;
         // GameDriver finalizes the result from the survivor count.
@@ -656,7 +665,8 @@ public sealed class TurnDriver
     /// <summary>CR 500.8 — select each phase only after the current phase has finished and its insertions are known.</summary>
     private async Task RunAddedCombatPhasesAsync(Player activePlayer, CancellationToken ct)
     {
-        while (_additionalCombats.TryStartNextPhase(out var phase))
+        // CR 725.1d — a turn that was ended skips the added phases too.
+        while (!TurnEnded(activePlayer) && _additionalCombats.TryStartNextPhase(out var phase))
         {
             if (phase == PhaseStateType.Combat) await RunOneCombatPhaseAsync(activePlayer, ct);
             else await RunPostCombatMainAsync(activePlayer, ct);
@@ -687,6 +697,11 @@ public sealed class TurnDriver
             await PriorityRound(activePlayer, ct);
             // A beginning-of-combat window can end the game (instant-speed burn).
             if (GameIsOver()) return;
+            if (PeriodEnded(activePlayer))
+            {
+                LeaveEndedCombat(activePlayer);
+                return;
+            }
         }
 
         if (from <= StepStateType.DeclareAttackers)
@@ -731,7 +746,7 @@ public sealed class TurnDriver
         {
             await PriorityRound(activePlayer, ct);
             // The combat damage step's round is the last before the end of combat (CR 510.3).
-            if (priorityIn == StepStateType.CombatDamage || GameIsOver()) return;
+            if (priorityIn == StepStateType.CombatDamage || GameIsOver() || PeriodEnded(activePlayer)) return;
         }
         if (activePlayer.Game?.Combat is null) return;
 
@@ -745,7 +760,7 @@ public sealed class TurnDriver
             await _combatFlow.RunCombatFromBlocksAsync(activePlayer, _agents, ctx, ct, StepPriority, EnterStep);
 
         // Priority round after combat damage (CR 510.4 — mirrors RunCombat).
-        if (!GameIsOver()) await PriorityRound(activePlayer, ct);
+        if (!GameIsOver() && !PeriodEnded(activePlayer)) await PriorityRound(activePlayer, ct);
     }
 
     /// <summary>
@@ -756,8 +771,33 @@ public sealed class TurnDriver
     /// </summary>
     private async Task RunEndOfCombatStepAsync(Player activePlayer, CancellationToken ct)
     {
+        // CR 725.1d, 725.2e — an ended turn or combat phase skips the step: nothing "at end of combat" triggers.
+        if (PeriodEnded(activePlayer))
+        {
+            LeaveEndedCombat(activePlayer);
+            return;
+        }
         Begin(StepStateType.EndOfCombat);
         if (!GameIsOver()) await PriorityRound(activePlayer, ct);
+        if (PeriodEnded(activePlayer))
+        {
+            LeaveEndedCombat(activePlayer);
+            return;
+        }
+        LeaveCombat(activePlayer);
+    }
+
+    // CR 725.1d, 725.2d — the combat phase ends here. What is left of the turn's end is its cleanup step.
+    private void LeaveEndedCombat(Player activePlayer)
+    {
+        LeaveCombat(activePlayer);
+        // CR 500.5, 106.4 — the phase ends, so mana that lasts through combat empties too.
+        EndStep(Majik.Core.Mana.ManaDuration.Combat);
+        if (activePlayer.Game is { PeriodEnding: EndedPeriod.CombatPhase } game) game.PeriodEnding = null;
+    }
+
+    private void LeaveCombat(Player activePlayer)
+    {
         // CR 511.3 — as the step ends, every creature is removed from combat.
         if (activePlayer.Game is { } game)
         {
@@ -773,6 +813,7 @@ public sealed class TurnDriver
     /// </summary>
     private async Task RunPostCombatMainAsync(Player activePlayer, CancellationToken ct)
     {
+        if (TurnEnded(activePlayer)) return;
         // Main 2 (CR 505 — postcombat main phase).
         Begin(StepStateType.PostCombatMain);
         await PriorityRound(activePlayer, ct);
@@ -785,7 +826,8 @@ public sealed class TurnDriver
     private async Task RunEndingPhaseAsync(Player activePlayer, CancellationToken ct)
     {
         // End phase (CR 512-514: End step, Cleanup).
-        if (_resumedIn != StepStateType.Cleanup)
+        // CR 725.1d, 725.1e — a turn that was ended skips to its cleanup step.
+        if (_resumedIn != StepStateType.Cleanup && !TurnEnded(activePlayer))
         {
             Begin(StepStateType.End);
             await PriorityRound(activePlayer, ct);
@@ -853,12 +895,12 @@ public sealed class TurnDriver
     /// structure empties pools: every step and every main phase is entered
     /// through <see cref="SetPhase"/>, which ends the one before.
     /// </summary>
-    private void EndStep()
+    private void EndStep(Majik.Core.Mana.ManaDuration? phaseEnds = null)
     {
         if (!_stepInProgress) return;
         _stepInProgress = false;
 
-        var ending = _currentPhase switch
+        var ending = phaseEnds ?? _currentPhase switch
         {
             // The combat phase ends with it (CR 511.2).
             StepStateType.EndOfCombat => Majik.Core.Mana.ManaDuration.Combat,
@@ -1606,7 +1648,7 @@ public sealed class TurnDriver
             enterStep: EnterStep);
 
         // CR 510.3 — priority after the last combat damage step.
-        if (!GameIsOver()) await PriorityRound(attacker, ct);
+        if (!GameIsOver() && !PeriodEnded(attacker)) await PriorityRound(attacker, ct);
     }
 
     /// <summary>
@@ -1625,6 +1667,8 @@ public sealed class TurnDriver
         const int maxCleanupSteps = 32;
         for (var step = 0; step < maxCleanupSteps; step++)
         {
+            // CR 725.1d — a turn ended during cleanup gets a new cleanup step, which is this one.
+            if (activePlayer.Game is { } ended) ended.PeriodEnding = null;
             // A copy made in a cleanup step was made at its priority round (CR 514.3a).
             if (Begin(StepStateType.Cleanup))
             {
