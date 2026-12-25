@@ -53,7 +53,7 @@ public sealed class ModalAndMeldPrintsTests
         {
             var (instructs, partner, result) = pair.Key;
             pair.Select(row => row.Name).Should().BeEquivalentTo([instructs, partner, result]);
-            // CR 712.4: the melded permanent's card has no mana cost; each of the three prints one face.
+            // CR 713.1: the melded permanent's card has no mana cost; each of the three prints one face.
             pair.Single(row => row.Name == result).ManaCost.Should().BeNullOrEmpty();
             foreach (var row in pair)
                 row.Print.Faces.Should().ContainSingle().Which.Printed.Name.Should().Be(row.Name);

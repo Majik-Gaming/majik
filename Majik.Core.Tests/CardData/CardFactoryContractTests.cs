@@ -45,7 +45,7 @@ public class CardFactoryContractTests
         // Two-part names are registered under the full "Left // Right" oracle
         // name. The runtime card name is either the full combined name (split
         // cards keep both names — CR 707) or the front/left face alone
-        // (transform DFC/MDFC build the front face — CR 712.4), so accept either.
+        // (transform DFC/MDFC build the front face — CR 712.6e), so accept either.
         var front = name.Split(" // ")[0];
         card.Name.Should().BeOneOf(name, front);
         card.Owner.Should().BeSameAs(alice);

@@ -1,4 +1,5 @@
 using Majik.Codemod;
+using Majik.Codemod.Rewrites;
 
 // The codemod harness (#5367). See README.md.
 //
@@ -12,6 +13,8 @@ const string Usage = """
       codemod --list                                   the rewrites there are
       codemod --self-test                              run every rewrite over its fixtures (CI runs this)
       codemod --rewrite <name> --path <p> [--path <p>] [options]
+
+      codemod --rewrite rules-2026 --path <checkout> [--branch] [--audit <file>] [--dry-run | --check]
 
     options:
       --path <p>        a file, a folder or a glob (*, **, ?) of sources to rewrite; repeatable
@@ -28,6 +31,8 @@ try
 {
     var registry = Registry.All;
     var arguments = new Queue<string>(args);
+    bool branch = false;
+    string? audit = null;
     string? rewrite = null;
     string? project = null;
     int? limit = null;
@@ -50,6 +55,8 @@ try
             case "--dry-run": dryRun = true; break;
             case "--diff": diff = true; break;
             case "--check": check = true; dryRun = true; break;
+            case "--branch": branch = true; break;
+            case "--audit": audit = Value("--audit"); break;
             case "--list": list = true; break;
             case "--self-test": selfTest = true; break;
             case "-h" or "--help": Console.WriteLine(Usage); return 0;
@@ -59,11 +66,22 @@ try
 
     if (list)
     {
+        Console.WriteLine("rules-2026\tMigrate the citations of a checkout or branch to the current rules");
         foreach (var r in registry) Console.WriteLine($"{r.Name}\t{r.Description}");
         return 0;
     }
     if (selfTest) return SelfTest.Run(registry, Console.Out);
     if (rewrite is null || paths.Count == 0) throw new UsageException("--rewrite and at least one --path are required");
+
+    if (rewrite == Rules2026.Name)
+    {
+        if (paths.Count != 1 || excludes.Count != 0 || limit != null || project != null || references.Count != 0)
+            throw new UsageException("rules-2026 requires one whole checkout");
+        var migration = Rules2026.Execute(paths[0], dryRun, branch, audit);
+        ReportWriter.Write(Console.Out, migration, diff);
+        return migration.Skipped > 0 || check && migration.Rewritten > 0 ? 1 : 0;
+    }
+    if (branch || audit != null) throw new UsageException("--branch and --audit are for rules-2026");
 
     var report = Runner.Execute(new RunOptions
     {

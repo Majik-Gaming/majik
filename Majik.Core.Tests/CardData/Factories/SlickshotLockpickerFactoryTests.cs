@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     longer in the graveyard) is not granted flashback (CR 603.10b).
 ///   - The grant expires on the next Cleanup step when a bus is wired
 ///     (CR 514.2).
-///   - Plot (CR 718) is deferred — no activated-from-hand ability is wired.
+///   - Plot (CR 702.170) is deferred — no activated-from-hand ability is wired.
 ///
 /// (Dispatch + well-formedness are asserted for every implemented card by
 /// CardFactoryContractTests, so no dispatch test is duplicated here.)
@@ -180,7 +180,7 @@ public class SlickshotLockpickerFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Plot deferral guardrail (CR 718) — no activated-from-hand ability wired.
+    // Plot deferral guardrail (CR 702.170) — no activated-from-hand ability wired.
     // Pins the gap so future Plot wiring is observable as a behavioral change.
     // -----------------------------------------------------------------------
 
@@ -190,7 +190,7 @@ public class SlickshotLockpickerFactoryTests
         var card = SlickshotLockpickerFactory.Create(_alice);
 
         card.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
-            "Plot (CR 718) is deferred until the cast-from-exile-on-a-later-turn primitive lands");
+            "Plot (CR 702.170) is deferred until the cast-from-exile-on-a-later-turn primitive lands");
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
     }
 }

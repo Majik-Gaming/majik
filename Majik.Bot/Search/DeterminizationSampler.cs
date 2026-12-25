@@ -224,7 +224,7 @@ internal static class DeterminizationSampler
             .Select(DecklistName);
 
     /// <summary>The name a decklist has <paramref name="card"/> under: a
-    /// transforming card is named after the face that is up (CR 712.8d-e).</summary>
+    /// transforming card is named after the face that is up (CR 712.6c-d).</summary>
     internal static string DecklistName(ICard card) =>
         card is Card { MdfcState.BackFaceCharacteristics: not null } transforming ? transforming.PrintedName : card.Name;
 }

@@ -101,7 +101,7 @@ public sealed class GraveyardReturnSpellTableTests
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    // CR 709.4, 712.8a, 715.4, 702.73a: in a graveyard a split card is both halves, a double-faced card its front, an
+    // CR 709.4, 712.6a, 716.4, 702.73a: in a graveyard a split card is both halves, a double-faced card its front, an
     // Adventurer card only its creature, and a changeling every creature type.
     [Theory]
     [InlineData("Call to Mind", "2U", new[] { "Fire // Ice", "Shatterskull Smashing" }, new[] { "Bonecrusher Giant", "Delver of Secrets" })]
@@ -121,7 +121,7 @@ public sealed class GraveyardReturnSpellTableTests
         (await Offered(game, name, mana)).Should().BeEquivalentTo(named);
     }
 
-    // CR 712.8a, 712.14a: it enters with its front face up; an Adventurer card enters as its creature.
+    // CR 712.6a, 712.11a: it enters with its front face up; an Adventurer card enters as its creature.
     [Theory]
     [InlineData("Delver of Secrets", "Delver of Secrets")]
     [InlineData("Bonecrusher Giant", "Bonecrusher Giant")]
@@ -195,7 +195,7 @@ public sealed class GraveyardReturnSpellTableTests
         game.Alice.LifeTotal.Should().Be(life + 4, "three creatures and the Plant");
     }
 
-    // CR 111.7, 110.5g: a token that dies is no card and is gone before anything can target it.
+    // CR 111.7, 704.5d: a token that dies is no card and is gone before anything can target it.
     [Fact]
     public async Task ADeadToken_IsNeverOffered()
     {

@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"You're the monarch" (CR 724).</summary>
+/// <summary>"You're the monarch" (CR 726).</summary>
 internal sealed class MonarchConditionRow : TriggerConditionRow
 {
     internal override string Id => "monarch";

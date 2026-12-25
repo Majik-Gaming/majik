@@ -105,7 +105,7 @@ public sealed class GameContext
     public bool RefusesUnimplementedCards { get; init; }
 
     /// <summary>
-    /// CR 602.2b / 732.1 — the player announcing a (non-mana) activated or loyalty
+    /// CR 602.2b / 734.1 — the player announcing a (non-mana) activated or loyalty
     /// ability right now, from its targets through its X value, while nothing has
     /// been paid yet. A player's prompts in this window can be cancelled
     /// (<c>CancelCastCommand</c>): the activation is rewound and the same
@@ -195,7 +195,7 @@ public sealed class GameContext
     }
 
     /// <summary>
-    /// CR 601.2 / 602.2b / 732.1 — <paramref name="player"/> is announcing a
+    /// CR 601.2 / 602.2b / 734.1 — <paramref name="player"/> is announcing a
     /// spell (it is on the stack as being cast) or an activated ability, so the
     /// proposal can still be reversed: its modes, targets and X come before any
     /// cost is paid, and backing out rewinds nothing. Resolution-time and

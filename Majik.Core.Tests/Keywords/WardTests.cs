@@ -42,7 +42,7 @@ public class WardTests
     }
 
     // ------------------------------------------------------------------
-    // CR 702.21c — non-mana Ward (discard / pay-life / sacrifice).
+    // CR 702.21a — non-mana Ward (discard / pay-life / sacrifice).
     // Resolve() charges the ICost and returns whether the targeting
     // spell/ability is countered.
     // ------------------------------------------------------------------
@@ -112,7 +112,7 @@ public class WardTests
         // Bob (the controller) targeting his own creature — Ward does not apply.
         var countered = ward.Resolve(_bob);
 
-        countered.Should().BeFalse("Ward only triggers off opponents' spells/abilities (CR 702.21e)");
+        countered.Should().BeFalse("Ward only triggers off opponents' spells/abilities (CR 702.21a)");
         _bob.LifeTotal.Should().Be(20, "no life paid — ward did not apply");
     }
 

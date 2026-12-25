@@ -33,7 +33,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <see cref="AttackersDeclaredEvent"/> by the controller), gated additionally
 /// on at least one non-Gnome attacker, with a +1/+1 counter accumulator that
 /// scales the tapped &amp; attacking Gnome token count
-/// (<see cref="EntersAttacking"/>, CR 508.3g).
+/// (<see cref="EntersAttacking"/>, CR 508.4).
 /// </summary>
 [Trait("Color", "M")]
 public class AnimPakalThousandthMoonFactoryTests

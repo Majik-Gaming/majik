@@ -35,7 +35,7 @@ internal sealed record PaymentChoice<TProposal>(TProposal Proposal, TotalCost Ma
 /// CR 601.2g — "the player then has a chance to activate mana abilities. Mana
 /// abilities must be activated before costs are paid." The player chooses the mana
 /// abilities, which pay their own costs as they resolve. The journal records
-/// which activations can be reversed if a later step refuses (CR 732.1).
+/// which activations can be reversed if a later step refuses (CR 734.1).
 /// </summary>
 internal abstract class ManaAbilitiesStage<TProposal, TContext> : IStage<TProposal, TContext>
     where TProposal : IPayingProposal

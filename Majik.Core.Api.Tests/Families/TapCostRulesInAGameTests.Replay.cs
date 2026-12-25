@@ -22,7 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class TapCostRulesInAGameTests
 {
-    // CR 602.2b, 601.2g–h, 732.1. Choosing mana did not commit the activation.
+    // CR 602.2b, 601.2g–h, 734.1. Choosing mana did not commit the activation.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

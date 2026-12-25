@@ -85,7 +85,7 @@ public sealed class SbaContext
     {
         if (ZoneService != null)
         {
-            // CR 714.4 — a Saga's controller sacrifices it: the sacrifice is
+            // CR 715.4 — a Saga's controller sacrifices it: the sacrifice is
             // announced with the move, like every sacrifice (#5315).
             if (sacrificed) ZoneService.Sacrifice(card);
             else ZoneService.MoveCardTo(card, ZoneType.Graveyard);

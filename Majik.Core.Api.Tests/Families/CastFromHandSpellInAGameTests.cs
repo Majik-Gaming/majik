@@ -229,7 +229,7 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
         murder.Zone.Should().Be(ZoneType.Hand);
     }
 
-    // CR 709.3a, 715.3a: a half or an adventure is judged by its own mana value, not the card's.
+    // CR 709.3a, 716.3a: a half or an adventure is judged by its own mana value, not the card's.
     [Theory]
     [InlineData("Fire // Ice", 2, 2)]
     [InlineData("Wear // Tear", 1, 1)]

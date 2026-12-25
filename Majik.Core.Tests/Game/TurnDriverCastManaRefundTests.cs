@@ -13,14 +13,13 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.Game;
 
 /// <summary>
-/// CR 601.2c / CR 732.1 — a cast that fails AFTER the mana-payment step must
+/// CR 601.2c / CR 734.1 — a cast that fails AFTER the mana-payment step must
 /// not waste the mana. CR 601.2 puts target selection (601.2c) BEFORE cost
 /// payment (601.2h); if the cast becomes illegal at target collection (no
-/// legal targets for a required target), CR 732.1 reverses the whole action:
-/// "the entire action is reversed and any payments already made are
-/// canceled... the spell returns to the zone it came from", and the player
-/// "may also reverse any legal mana abilities" — i.e. lands tapped for the
-/// cast untap and the pool returns to its pre-payment state.
+/// legal targets for a required target), CR 734.1 undoes the cast. Here
+/// that puts the spell back in hand and undoes the mana payments. The
+/// player can also undo eligible mana abilities to untap the lands and
+/// restore the original pool.
 ///
 /// Production bug (live bot): TurnDriver.DispatchCast paid mana BEFORE
 /// SpellCastFlow.CastAsync's target collection, and the failure path only
@@ -34,10 +33,10 @@ public class TurnDriverCastManaRefundTests
     /// Failure injection: a {R} instant whose SpellDefinition requires one
     /// target but has NO legal candidates. The agent pays with a Mountain;
     /// target collection then throws (CR 601.2c). The Mountain must remain
-    /// untapped and the card in hand (CR 732.1 rewind).
+    /// untapped and the card in hand (CR 734.1 rewind).
     /// </summary>
     [Fact]
-    public async Task FailedTargeting_DoesNotWasteTappedLand_CR732Rewind()
+    public async Task FailedTargeting_DoesNotWasteTappedLand_CR734Rewind()
     {
         var game = new TestGame();
         var stack = game.Services.Stack;
@@ -86,13 +85,13 @@ public class TurnDriverCastManaRefundTests
 
         await driver.RunTurnAsync(alice, turnNumber: 2);
 
-        // CR 732.1 — the illegal cast rewinds completely.
+        // CR 734.1 — the illegal cast rewinds completely.
         alice.Zones.Hand.GetCards().Should().Contain(bolt,
-            "the spell returns to the zone it came from (CR 732.1)");
+            "reversing the cast puts the card back in hand (CR 734.1)");
         stack.Count.Should().Be(0);
         mountain.IsTapped.Should().BeFalse(
             "mana abilities activated for an illegal cast are reversed " +
-            "(CR 732.1) — the land must not stay tapped for nothing");
+            "(CR 734.1) — the land must not stay tapped for nothing");
     }
 
     /// <summary>
@@ -101,7 +100,7 @@ public class TurnDriverCastManaRefundTests
     /// pool must be restored when the cast fails at target collection.
     /// </summary>
     [Fact]
-    public async Task FailedTargeting_RestoresFloatingManaPool_CR732Rewind()
+    public async Task FailedTargeting_RestoresFloatingManaPool_CR734Rewind()
     {
         var game = new TestGame();
         var stack = game.Services.Stack;
@@ -144,13 +143,13 @@ public class TurnDriverCastManaRefundTests
         await driver.RunTurnAsync(alice, turnNumber: 2);
 
         alice.Zones.Hand.GetCards().Should().Contain(bolt,
-            "the spell returns to the zone it came from (CR 732.1)");
+            "reversing the cast puts the card back in hand (CR 734.1)");
         stack.Count.Should().Be(0);
         // Assert the snapshot the agent took at its first priority window
         // AFTER the failed cast (same turn).
         aliceAgent.PoolAfterCastAttempt.Should().NotBeNull();
         aliceAgent.PoolAfterCastAttempt!.Value.Red.Should().Be(1,
-            "payments already made are canceled (CR 732.1) — the floating " +
+            "payments already made are canceled (CR 734.1) — the floating " +
             "{R} stays in the pool when the cast fails at targeting");
     }
 
@@ -195,7 +194,7 @@ public class TurnDriverCastManaRefundTests
     }
 
     /// <summary>
-    /// CR 601.2c / CR 732.1 — when target collection throws, the payment
+    /// CR 601.2c / CR 734.1 — when target collection throws, the payment
     /// callback must never run and the card stays in hand.
     /// </summary>
     [Fact]
@@ -229,7 +228,7 @@ public class TurnDriverCastManaRefundTests
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         paid.Should().BeFalse(
-            "an illegal cast must abort before the payment step (CR 732.1)");
+            "an illegal cast must abort before the payment step (CR 734.1)");
         alice.ManaPool.Red.Should().Be(1, "nothing was paid");
         bolt.Zone.Should().Be(ZoneType.Hand);
         stack.Count.Should().Be(0);

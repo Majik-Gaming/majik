@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// deterministic first-permanent fallback otherwise — the same posture as
 /// <see cref="ArchonOfCrueltyFactory"/>'s opponent-sacrifice step. The
 /// count clamps to the number of permanents the controller actually
-/// controls (CR 701.16e — "if you can't sacrifice that many, sacrifice as
+/// controls (CR 609.3 — "if you can't sacrifice that many, sacrifice as
 /// many as you can"). Each sacrifice routes through <see cref="Fx.Sacrifice"/>
 /// (CR 701.16 — bypasses Indestructible / regeneration; not a "destroy").
 ///
@@ -143,7 +143,7 @@ public static class PhyrexianObliteratorFactory
     /// <paramref name="count"/> permanents they control, of their choice.
     /// Agent-driven one at a time when a registered <see cref="IPlayerAgent"/>
     /// is available; deterministic first-permanent fallback otherwise. The
-    /// count clamps to the number of permanents controlled (CR 701.16e).
+    /// count clamps to the number of permanents controlled (CR 609.3).
     /// </summary>
     private static async ValueTask SacrificeAsync(Player chooser, int count, ResolutionContext rc)
     {
@@ -156,7 +156,7 @@ public static class PhyrexianObliteratorFactory
             var candidates = SacrificeChoice.Eligible(chooser, p => !leaving.Contains(p))
                 .Cast<ICard>()
                 .ToList();
-            if (candidates.Count == 0) break; // CR 701.16e — nothing left.
+            if (candidates.Count == 0) break; // CR 609.3 — nothing left.
 
             var pick = decisions.IsSeated(chooser)
                 ? await decisions.FromBattlefieldAsync(chooser, candidates, BotIntent.Sacrifice).ConfigureAwait(false)

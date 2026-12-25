@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   predicate instead of a type predicate). The reducer scans the caster's
 ///   battlefield at cost-calc time (<see cref="CostReduction.GetEffectiveCost"/>)
 ///   and removes {1} of generic mana per qualifying creature. The {X} and {U}
-///   pips are coloured/variable and untouched by the reduction (CR 117.7c);
+///   pips are coloured/variable and untouched by the reduction (CR 118.7a);
 ///   the printed generic of {X}{U} is zero, so in practice this reducer floors
 ///   at zero immediately — it matters when the chosen X contributes generic to
 ///   the payment, which the cast flow computes after X is declared.

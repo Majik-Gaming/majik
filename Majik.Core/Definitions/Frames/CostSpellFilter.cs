@@ -6,7 +6,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>Characteristics of the proposed spell, including its chosen face (CR 601.2a, 715.3b).</summary>
+/// <summary>Characteristics of the proposed spell, including its chosen face (CR 601.2a, 716.3b).</summary>
 public abstract record CostSpellFilter
 {
     private protected CostSpellFilter() { }

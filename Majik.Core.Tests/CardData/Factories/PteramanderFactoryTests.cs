@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   <item>Ability shape — Flying + Adapt 4 keyword markers, one activated
 ///       Adapt ability whose mana cost is the graveyard-reducing
 ///       <see cref="PteramanderFactory.GraveyardReducedManaCost"/>.</item>
-///   <item>Cost reduction (CR 118.5 / 117.7c) — {1} less generic per
+///   <item>Cost reduction (CR 118.5 / 118.7a) — {1} less generic per
 ///       instant/sorcery in the controller's graveyard, floored at zero,
 ///       blue pip preserved.</item>
 ///   <item>Adapt 4 resolution — 4 +1/+1 counters when none present, no-op
@@ -129,7 +129,7 @@ public class PteramanderFactoryTests
 
         cost.Reduction().Should().Be(3);
         cost.Effective().Should().Be(ManaCost.Parse("{4}{U}"),
-            because: "CR 117.7c — only generic is reduced; the {U} pip is preserved");
+            because: "CR 118.7a — only generic is reduced; the {U} pip is preserved");
     }
 
     [Fact]

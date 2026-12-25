@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.Effects;
 /// grant's source is on the battlefield. Tests cover:
 ///
 /// 1. A static <see cref="ProtectionAbility"/> grant attaches when synced
-///    and detaches when the source LTBs (CR 613.6e).
+///    and detaches when the source LTBs (CR 613.1f).
 /// 2. A triggered-ability grant is visible on the bearer's Abilities list
 ///    while active.
 /// 3. <see cref="AbilityEffects.LoseAll"/> over the bearer revokes any
@@ -66,7 +66,7 @@ public class AbilityGrantTests
         svc.Prune();
 
         Protection.HasProtectionFromColor(bear, ManaColor.Red).Should().BeFalse(
-            "CR 613.6e — when the granting effect ends, the granted ability is removed");
+            "CR 613.1f — when the granting effect ends, the granted ability is removed");
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class AbilityGrantTests
         sword.Unattach();
         svc.Compute(bear);
         Protection.HasProtectionFromColor(bear, ManaColor.Red).Should().BeFalse(
-            "CR 613.6e — unequipping detaches the protection grant");
+            "CR 613.1f — unequipping detaches the protection grant");
         Protection.HasProtectionFromColor(bear, ManaColor.Blue).Should().BeFalse();
     }
 

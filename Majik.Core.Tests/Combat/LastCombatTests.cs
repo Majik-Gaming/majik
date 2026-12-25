@@ -149,7 +149,7 @@ public sealed class LastCombatTests
         if (attacked == "planeswalker") target = table.Enter(b, "Jace Beleren");
         if (attacked == "battle")
         {
-            // CR 310.11a — Bob protects it.
+            // CR 310.12a — Bob protects it.
             table.Script(a).QueueChoice(_ => [b]);
             target = await table.EnterAsync(a, "Invasion of Gobakhan // Lightshield Array");
             await table.ResolveAsync();

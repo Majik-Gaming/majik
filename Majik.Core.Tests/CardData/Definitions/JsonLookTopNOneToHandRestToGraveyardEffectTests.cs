@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Definitions;
 /// <see cref="Majik.Core.Services.StackResolver"/> path; (2) the agent's choice
 /// is honoured (a real choice, not the auto-pick-first default); (3) the
 /// no-agent fallback is deterministic (top card to hand); (4) a short / empty
-/// library is a clean no-op. CR 120.6 (reveal) + CR 116.1b (player choice) + CR
+/// library is a clean no-op. CR 120.6 (reveal) + CR 608.2d (player choice) + CR
 /// 701.13 (graveyard routing).
 /// </para>
 /// </summary>

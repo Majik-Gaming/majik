@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity ({3}{R} Instant, mana value 4, red) — single _Identity assert.
 /// - Cost reduction: {1} less per creature that attacked this turn
 ///   (bus-driven distinct-attacker tally, any controller).
-/// - CR 117.7c floor at the coloured pip ({R} never reduced).
+/// - CR 118.7a floor at the coloured pip ({R} never reduced).
 /// - "this turn" window reset on TurnStartedEvent.
 /// - Resolve body deals 5 damage to a creature target (no-op on non-creature).
 ///
@@ -99,7 +99,7 @@ public class WitchstalkerFrenzyFactoryTests
     [Fact]
     public void WitchstalkerFrenzy_FourAttackers_FloorsAtColouredPip()
     {
-        // CR 117.7c — reduction is generic-only; the {R} pip is never reduced.
+        // CR 118.7a — reduction is generic-only; the {R} pip is never reduced.
         // Four attackers → 4 generic reduction; printed generic is 3, so it
         // floors at 0 generic, still pays {R}.
         var bus = new EventBus();

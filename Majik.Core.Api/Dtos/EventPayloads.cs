@@ -503,7 +503,7 @@ public sealed record ExtraTurnAddedPayload(Guid PlayerId);
 
 /// <summary>The engine's loop safety net ended the game as a draw (CR 104.4b):
 /// the game stopped advancing (a runaway loop). Not a rules outcome and not
-/// the CR 732 loop shortcut. <see cref="Message"/> says why, with the turn and
+/// the CR 733 loop shortcut. <see cref="Message"/> says why, with the turn and
 /// step; <see cref="ActionsThisStep"/> is the committed actions + resolutions
 /// in that step; <see cref="StackDepth"/> the objects on the stack.</summary>
 public sealed record LoopSafetyNetTrippedPayload(string Message, int ActionsThisStep, int StackDepth);

@@ -15,7 +15,7 @@ using Xunit;
 namespace Majik.Core.Tests.Game.Casting;
 
 /// <summary>
-/// CR 601.2 / 732.1 — a cast refused at any step leaves the game as it was
+/// CR 601.2 / 734.1 — a cast refused at any step leaves the game as it was
 /// before it (#4603, #4457). One row for each step that can refuse, each in a
 /// real game, compared by <see cref="StateFingerprint"/>.
 /// <para>CR 601.2f only computes the total, and a spell is cast once CR 601.2i
@@ -63,7 +63,7 @@ public sealed class CastRefusalTests : IDisposable
     }
 
     /// <summary>False when the engine refused the cast or the player backed
-    /// out of it (CR 732.1).</summary>
+    /// out of it (CR 734.1).</summary>
     private async Task<bool> Attempt(PriorityAction.CastSpell cast)
     {
         try { return await _game.ActAsync(Alice, cast); }
@@ -198,7 +198,7 @@ public sealed class CastRefusalTests : IDisposable
     [Fact]
     public async Task At601_2g_AManaAbilityThatFailsAfterAnother_PaysNothing()
     {
-        // CR 732.1 — the first ability is taken back and the discard cost,
+        // CR 734.1 — the first ability is taken back and the discard cost,
         // paid only after every mana ability (CR 601.2g-h), is not paid.
         var first = MadeLand("First", "{R}");
         var second = _game.Place(Alice, new Land("Second"));
@@ -229,7 +229,7 @@ public sealed class CastRefusalTests : IDisposable
     [Fact]
     public async Task At601_2h_ACostAManaAbilityMadeUnpayable_RewindsAndNamesWhatStays()
     {
-        // CR 601.2g-h, 732.1 — a mana ability whose own cost discards the hand
+        // CR 601.2g-h, 734.1 — a mana ability whose own cost discards the hand
         // is activated first; the spell's discard can then not be paid. The
         // cast is reversed; the discard that paid for the mana stays.
         var diamond = _game.Place(Alice, new Artifact("Test Diamond", "{0}"));

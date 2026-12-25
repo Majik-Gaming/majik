@@ -295,7 +295,7 @@ public sealed class EntersAttackingTests
         AliceAttacks();
 
         EntersAttacking.Block(blocker, attacker);
-        Combat!.Blocks.Should().BeEmpty("it is not attacking (CR 506.3d)");
+        Combat!.Blocks.Should().BeEmpty("it is not attacking (CR 506.3e)");
 
         LiveAttack.Declare(_alice, _bob, attacker);
         EntersAttacking.Block(blocker, attacker);
@@ -307,7 +307,7 @@ public sealed class EntersAttackingTests
     [Fact]
     public void Block_NeedsAnAttackerThatAttacksTheBlockersController()
     {
-        // CR 506.3d — the creature it would block attacks another player: it
+        // CR 506.3e — the creature it would block attacks another player: it
         // enters, and is never a blocking creature.
         var attacker = new Creature("Ogre", "{3}", 3, 3) { Owner = _alice, Controller = _alice };
         var carols = new Creature("Cat", "{1}", 1, 1) { Owner = _carol, Controller = _carol };

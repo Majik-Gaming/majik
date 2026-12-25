@@ -23,7 +23,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 601.3e, 709.3, 709.4b, 715.3, 715.3a, 715.3d, 720.3 — a permission with a
+/// CR 601.3e, 709.3, 709.4b, 716.3, 716.3a, 716.3d, 721.3 — a permission with a
 /// price of its own (exile, graveyard, library top) offers every spell the card
 /// can be, each at its own price, and only the ones its filter covers.
 /// </summary>
@@ -278,7 +278,7 @@ public sealed class PricedPermissionFacesInAGameTests
         giant.Zone.Should().Be(ZoneType.Exile);
     }
 
-    // CR 715.3d — a copy of the game keeps each face's price and the Adventure's own exile.
+    // CR 716.3d — a copy of the game keeps each face's price and the Adventure's own exile.
     [Fact]
     public async Task AGameFork_OffersTheSameFaces()
     {
@@ -492,7 +492,7 @@ public sealed class PricedPermissionFacesInAGameTests
         game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Locker Room");
     }
 
-    // CR 712.8a, 202.3 — the back face costs life equal to its own mana value.
+    // CR 712.6a, 202.3 — the back face costs life equal to its own mana value.
     [Fact]
     public async Task APricedLibraryTopPermission_ChargesTheBackFacesLife()
     {

@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   resolution body (CR 608.2b legality re-check) exiles the chosen
 ///   creature and immediately returns it to its <em>owner's</em>
 ///   battlefield TAPPED:
-///   - "another" — Eldrazi Displacer cannot target itself (CR 115.5b).
+///   - "another" — Eldrazi Displacer cannot target itself (CR 601.2c).
 ///   - "under its owner's control" (CR 108.3) — the return routes through
 ///     <c>target.Owner</c>'s zones, NOT the controller's, so a
 ///     control-swapped creature (e.g. an Act of Treason target) goes back
@@ -138,7 +138,7 @@ public static class EldraziDisplacerFactory
                 if (chosen[0][0] is not Creature target) return;
 
                 // "another" — cannot target Eldrazi Displacer itself
-                // (CR 115.5b).
+                // (CR 601.2c).
                 if (ReferenceEquals(target, abilitySource)) return;
                 // CR 608.2b — resolution-time legality re-check.
                 if (target.Zone != ZoneType.Battlefield) return;

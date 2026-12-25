@@ -131,7 +131,7 @@ public sealed partial class SunbirdInvocationInAGameTests
         Assert.Same(original, Assert.Single(casts).Spell.Card);
     }
 
-    // CR 712.8a, 732.1. Reversal restores the physical double-faced card before any observer acts.
+    // CR 712.6a, 734.1. Reversal restores the physical double-faced card before any observer acts.
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]

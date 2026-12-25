@@ -124,7 +124,7 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
         foreach (var e in OracleRows(entities))
         {
             var names = e.Name.Split(" // ");
-            // A card is built under its name, or its front face's (CR 712.8a, 715.4).
+            // A card is built under its name, or its front face's (CR 712.6a, 716.4).
             if (!built.TryGetValue(e.Name, out var card) && !built.TryGetValue(names[0], out card))
             {
                 unchecked_[e.Name] = "not built by its name or its front face's";
@@ -193,14 +193,14 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
         }
         if (c?.AdventureSpec is { } adventure)
         {
-            // CR 715.3a — the adventure is cast for its own cost.
+            // CR 716.3a — the adventure is cast for its own cost.
             Check(names[0], card.ManaCost, faces[0]);
             Check(adventure.Name, adventure.ManaCost.ToBraceString(), faces[1]);
             return problems;
         }
         if (c?.MdfcState is { } dfc)
         {
-            // CR 712.8a — the front face's cost; a castable back face's own (CR 712.11).
+            // CR 712.6a — the front face's cost; a castable back face's own (CR 712.8).
             Check(names[0], card.ManaCost, faces[0]);
             if (dfc.CastableBackFace is { } back && !back.IsLand)
                 Check(back.Name, back.ManaCost, faces[1]);
@@ -208,7 +208,7 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
                 return null;
             return problems;
         }
-        // A transforming card's back face has no mana cost (CR 712.4): the front's is charged.
+        // A transforming card's back face has no mana cost (CR 712.6): the front's is charged.
         if (faces[1].Length == 0)
         {
             Check(names[0], card.ManaCost, faces[0]);

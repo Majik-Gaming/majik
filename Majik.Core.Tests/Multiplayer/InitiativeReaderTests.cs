@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>CR 725.1-3. The initiative taken by an effect and asked about by card abilities, in real
+/// <summary>CR 727.1-3. The initiative taken by an effect and asked about by card abilities, in real
 /// games of three seats.</summary>
 public sealed class InitiativeReaderTests
 {
@@ -34,7 +34,7 @@ public sealed class InitiativeReaderTests
         table.Leave(sneak, ZoneType.Graveyard);
         await table.ResolveAsync();
 
-        // CR 113.7a — and the take ventures into Undercity (CR 725.2).
+        // CR 113.7a — and the take ventures into Undercity (CR 727.2).
         Assert.Same(table.Alice, table.Game.Initiative);
         Assert.Equal("Undercity", table.Alice.Venture.Current?.Definition.Name);
     }
@@ -65,7 +65,7 @@ public sealed class InitiativeReaderTests
     {
         using var table = Table();
         Assert.True(table.Game.TakeInitiative(heldAsTheStepBegins ? table.Alice : table.Bob));
-        await table.ResolveAsync(); // the take's own venture (CR 725.2): there is no dungeon to enter
+        await table.ResolveAsync(); // the take's own venture (CR 727.2): there is no dungeon to enter
         var source = Permanent(table, table.Alice, "Caretaker");
         var endStep = new EventTriggerCondition<StepStartedEvent>((e, a) =>
             e.StepType == StepStateType.End && e.Player == a.Controller);

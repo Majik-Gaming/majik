@@ -56,7 +56,7 @@ public sealed record Pay(Player For, DecisionContext Context, PaymentRequest Req
     }
 
     /// <summary>The engine's proposal where it has one; otherwise backing
-    /// out, which is always allowed (CR 601.2, 732.1; a cost asked for while
+    /// out, which is always allowed (CR 601.2, 734.1; a cost asked for while
     /// resolving is then not paid, CR 118.3).</summary>
     public override PaymentAnswer Fallback =>
         Request.AutoPayAvailable ? PaymentAnswer.Proposed : PaymentAnswer.Cancelled;

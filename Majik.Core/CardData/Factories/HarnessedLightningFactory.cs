@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   and the burn-creature templates.
 /// - <b>Resolve body</b> (CR 608.2):
 ///     1. Controller gets <c>{E}{E}{E}</c> via
-///        <see cref="Player.GainEnergy"/>(3) (CR 106.13b — energy is a
+///        <see cref="Player.GainEnergy"/>(3) (CR 107.14 — energy is a
 ///        single integer ledger; the three-pip oracle wording collapses
 ///        to a single call). The energy gain is unconditional — fires
 ///        even when the target is no longer legal at resolution
@@ -148,7 +148,7 @@ public static class HarnessedLightningFactory
                         $"{CardName}: gain {{E}}{{E}}{{E}}, optional pay X {{E}} → X damage",
                         async ctx =>
                         {
-                            // CR 106.13b — the {E}{E}{E} gain is
+                            // CR 107.14 — the {E}{E}{E} gain is
                             // unconditional and fires before the
                             // "deal X damage" rider, so the controller
                             // can spend the freshly-banked energy on

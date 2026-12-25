@@ -35,7 +35,7 @@ internal static class MonarchTriggers
         condition: new CreatureDamagedMonarch(),
         effects: [new CrownDamagingCreaturesController()]) { Program = TriggerProgram.OfRule(RuleTrigger.MonarchTransfer) };
 
-    // CR 724.2, 513.2. Both the controller and "that player" are fixed
+    // CR 726.2, 513.2. Both the controller and "that player" are fixed
     // when the ability triggers at the beginning of their end step.
     private sealed class MonarchEndStep : ITriggerCondition
     {
@@ -64,7 +64,7 @@ internal static class MonarchTriggers
         }
     }
 
-    // CR 724.2, 120.4b, 603.2c. The damage funnel reports one actual hit
+    // CR 726.2, 120.4b, 603.2c. The damage funnel reports one actual hit
     // after replacements. Keep the damaged holder as the firing's controller.
     private sealed class CreatureDamagedMonarch : ITriggerCondition
     {

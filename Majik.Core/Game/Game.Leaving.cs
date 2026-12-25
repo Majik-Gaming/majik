@@ -190,7 +190,7 @@ public sealed partial class Game
         }
     }
 
-    /// <summary>CR 732.1, 800.4a — the game is as it was before a payment during which
+    /// <summary>CR 734.1, 800.4a — the game is as it was before a payment during which
     /// <paramref name="player"/> left it: their objects leave this game. Their departure is
     /// recorded and announced already, and priority has passed from them. Of the
     /// <paramref name="spells"/> on the stack then, the ones they cast have left it.</summary>

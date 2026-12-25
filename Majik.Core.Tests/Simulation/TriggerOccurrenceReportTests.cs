@@ -394,7 +394,7 @@ public sealed class TriggerOccurrenceReportTests
         targeting.State.StackCopyIssues.Should().ContainSingle().Which.EntryId.Should().Be(first.Id);
     }
 
-    [Fact] // CR 732.1, 702.179d: undone in the copy, the firing gives its once-each-turn use back there.
+    [Fact] // CR 734.1, 702.179d: undone in the copy, the firing gives its once-each-turn use back there.
     public void ACarriedSpeedFiringCanBeUndoneInTheCopyAlone()
     {
         using var live = Table();

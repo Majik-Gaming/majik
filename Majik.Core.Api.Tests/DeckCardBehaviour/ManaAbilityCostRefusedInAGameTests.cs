@@ -8,7 +8,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
 /// #4492: a mana ability's mana cost is paid in full or the ability is not
-/// activated (CR 601.2h, 602.2b, 605.3; CR 732.1). With only Cavern of Souls'
+/// activated (CR 601.2h, 602.2b, 605.3; CR 734.1). With only Cavern of Souls'
 /// creature-spell mana floating, an ability that costs mana is not offered, and
 /// asking for it anyway changes nothing: no mana, no tap, no sacrifice, no draw.
 /// Real games through <see cref="GameFacade"/>, deck-built cards, a remote seat.
@@ -64,7 +64,7 @@ public sealed class ManaAbilityCostRefusedInAGameTests
         }, bob: _ => { ReadAfter(); return null; }, maxTurns: 1);
 
         before.Pool.Should().Be(caverns, "Cavern's creature-spell mana is floating");
-        after.Should().Be(before, "a cost that cannot be paid reverses the activation (CR 732.1)");
+        after.Should().Be(before, "a cost that cannot be paid reverses the activation (CR 734.1)");
         permanent.IsTapped.Should().BeFalse();
         permanent.Zone.Should().Be(ZoneType.Battlefield);
         // A filter land and the Grotto also have a free "{T}: Add {C}".

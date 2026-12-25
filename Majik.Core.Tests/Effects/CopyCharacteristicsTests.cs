@@ -414,12 +414,12 @@ public class CopyCharacteristicsTests
 
     // -----------------------------------------------------------------------
     // Copy of an EFFECTIVE planeswalker (deferral pay-down:
-    // copy-of-effective-planeswalker-reclass) — CR 707.2 / 712.4 / 711.
+    // copy-of-effective-planeswalker-reclass) — CR 707.2 / 712.6 / 711.
     //
     // The copy SOURCE is a creature-front transform DFC currently FLIPPED to
     // its planeswalker BACK face. Such a source is a Creature C# instance
     // carrying a transient loyalty body (IsEffectivePlaneswalker() == true),
-    // NOT a Planeswalker instance. CR 712.4: the copiable values of a
+    // NOT a Planeswalker instance. CR 712.6: the copiable values of a
     // transformed permanent are derived from its currently-up (back) face, so
     // a clone of it must become a copy of the planeswalker back — Planeswalker
     // TYPE + back-face loyalty body + back-face loyalty abilities — without
@@ -466,11 +466,11 @@ public class CopyCharacteristicsTests
         CopyEffects.RegisterCopy(
             svc, copier, source);
 
-        // CR 712.4 / 707.2 — copiable values come from the back (up) face: the
+        // CR 712.6 / 707.2 — copiable values come from the back (up) face: the
         // copy takes the Planeswalker type, the Ral subtype, and the colour.
         var chars = svc.Compute((Permanent)copier);
         chars.Types.Should().Contain(CardType.Planeswalker,
-            "the copy of a flipped DFC takes the back face's PW type (CR 712.4)");
+            "the copy of a flipped DFC takes the back face's PW type (CR 712.6)");
         chars.Types.Should().NotContain(CardType.Creature,
             "copiable values overwrite — the copy is no longer a creature");
         chars.Subtypes.Should().Contain(CardSubtype.Ral);

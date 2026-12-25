@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 /// - The ETB-counters clause is technically an "enters with" replacement
 ///   (CR 614.1d) — modeling it as a trigger means the card briefly hits
 ///   the battlefield at 0/0 before the trigger resolves. SBA timing
-///   doesn't run between ETB and trigger resolution (CR 116.5 — SBAs
+///   doesn't run between ETB and trigger resolution (CR 117.5 — SBAs
 ///   only check when a player would get priority), so 0 counters → dies
 ///   to SBA after the trigger resolves with no counters added; that
 ///   matches the printed behavior. The <see cref="EntersWithCountersReplacement"/>

@@ -385,7 +385,7 @@ public sealed class CombatState
     internal object? DefenderOfRecordedAttack(ObjectRef attacker) =>
         RecordedAttackOf(attacker) is { } attack ? Resolve(attack.Target) : null;
 
-    /// <summary>CR 704.5w — an attacking creature is attacking <paramref name="permanent"/>.</summary>
+    /// <summary>CR 704.5x — an attacking creature is attacking <paramref name="permanent"/>.</summary>
     internal bool IsBeingAttacked(Permanent permanent) =>
         _data.Attacks.Any(a => a.Target.Permanent == permanent.Ref && OnBattlefield(a.Attacker) is not null
             && ReferenceEquals(Resolve(a.Target), permanent));

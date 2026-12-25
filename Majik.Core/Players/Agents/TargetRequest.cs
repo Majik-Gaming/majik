@@ -80,8 +80,9 @@ public sealed record TargetRequest(
     public Majik.Core.Targeting.Selector? Filter { get; init; }
 
     /// <summary>#6388 — everything the ability that asks does, as data, so an agent can tell whether this target
-    /// is helped or harmed (CR 603.3d, 602.2b): the instruction's slot is <see cref="RequirementIndex"/>. Null for a
-    /// spell's request (read from <see cref="Game.SpellDefinition.Effect"/>) and for an ability that is code.
+    /// is helped or harmed (CR 603.3d, 602.2b): the instruction's slot is <see cref="RequirementIndex"/>. A spell whose
+    /// announcement changes its effect carries that effect too (CR 702.33g). Otherwise a spell is read
+    /// from <see cref="Game.SpellDefinition.Effect"/>. Null for an ability that is code.
     /// The rules never read it.</summary>
     public Majik.Core.Definitions.EffectDef? Effect { get; init; }
 

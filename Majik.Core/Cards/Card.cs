@@ -219,8 +219,8 @@ public partial class Card : ICard
     public Guid InstanceId { get; private set; }
     /// <summary>The card's name. While the card is a spell cast as one of
     /// its faces (a split card's half, a fused split card, an adventure), the
-    /// face's name (CR 709.3a, 715.3b); a transforming card has the name of
-    /// the face that is up (CR 712.8d-e, <see cref="UpBackFace"/>); a split
+    /// face's name (CR 709.3a, 716.3b); a transforming card has the name of
+    /// the face that is up (CR 712.6c-d, <see cref="UpBackFace"/>); a split
     /// card elsewhere has both halves' names, "Wear // Tear"
     /// (CR 709.4a); otherwise <see cref="PrintedName"/>.</summary>
     internal IReadOnlyList<CardType> TypesForPrintInspection => _cardTypes;
@@ -239,9 +239,9 @@ public partial class Card : ICard
     public string PrintedName { get; }
 
     /// <summary>The mana cost. While cast as a face, the face's (CR 709.3a,
-    /// 715.3b); off the stack, a split card's is both halves' combined
+    /// 716.3b); off the stack, a split card's is both halves' combined
     /// (CR 709.4b); back face up, one carrying only the front face's mana
-    /// value (CR 712.8e); otherwise the printed cost.</summary>
+    /// value (CR 712.6d); otherwise the printed cost.</summary>
     public string ManaCost => ShowsFaceDown ? string.Empty : SelectedPrint?.Cost ?? FaceBeingCast?.ManaCostText ?? BackFaceUpCost?.Text ?? _splitCombinedCost?.Text ?? _printedManaCost;
 
     /// <summary>The mana cost as a client shows it. Off the stack a split card
@@ -256,7 +256,7 @@ public partial class Card : ICard
     private string _printedManaCost;
     private ValueObjects.ManaCost _printedManaCostValue;
 
-    // CR 709.3a / 709.4d / 715.3b — the face this card is being cast as, set
+    // CR 709.3a / 709.4d / 716.3b — the face this card is being cast as, set
     // by SpellCastFlow when the cast begins; part of the spell, so it is gone
     // when the card leaves the stack. Null for every other card.
     private SpellFace? FaceBeingCast
@@ -292,7 +292,7 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// The face this card is being cast as (CR 709.3a, 709.4d, 715.3b), or
+    /// The face this card is being cast as (CR 709.3a, 709.4d, 716.3b), or
     /// null. While set, <see cref="Name"/>, <see cref="ManaCost"/>,
     /// <see cref="ManaCostValue"/>, <see cref="CardTypes"/>,
     /// <see cref="Subtypes"/>, <see cref="Supertypes"/> and the colours
@@ -386,7 +386,7 @@ public partial class Card : ICard
     public ValueObjects.ManaCost ManaCostValue => ShowsFaceDown ? ValueObjects.ManaCost.Zero : SelectedPrint is { } selected ? ValueObjects.ManaCost.Parse(IsCopyOfABackFace(selected) ? "" : selected.ManaValueBasis) :
         FaceBeingCast?.ManaCost ?? BackFaceUpCost?.Value ?? _splitCombinedCost?.Value ?? _printedManaCostValue;
 
-    // CR 202.3b, 712.8e — a double-faced token with its back face up is a copy of a back face:
+    // CR 202.3b, 712.6d — a double-faced token with its back face up is a copy of a back face:
     // mana value 0, though a transforming card counts its front face's cost.
     private bool IsCopyOfABackFace(Definitions.SelectedFaces selected) =>
         this is Permanent { IsToken: true }
@@ -842,7 +842,7 @@ public partial class Card : ICard
     internal (Zones.Zone Zone, int Index)? RemovedFrom { get; set; }
 
     /// <summary>
-    /// CR 712.8a — the double-faced card this object is the back face of; null
+    /// CR 712.6a — the double-faced card this object is the back face of; null
     /// for every other card. A back-face cast or land play is made with an
     /// object built for that face, which stands in for the card on the stack
     /// and the battlefield (and in hand while the cast is proposed). A move to
@@ -872,7 +872,7 @@ public partial class Card : ICard
         zone.Place(this, index);
     }
 
-    /// <summary>CR 732.1 — what a reversed attempt to cast or play the card
+    /// <summary>CR 734.1 — what a reversed attempt to cast or play the card
     /// gives back.</summary>
     internal sealed record BeforeCast(
         CastPermissions? Permissions, ExileStatus? Exile, ObjectSnapshot? LatestCast, ObjectRef Object,
@@ -884,7 +884,7 @@ public partial class Card : ICard
             _object?.Permanent?.IsFaceDown == true, _object?.Permanent?.FaceDownId);
 
     /// <summary>
-    /// CR 732.1 — the attempt is reversed: nothing it announced or paid stays on
+    /// CR 734.1 — the attempt is reversed: nothing it announced or paid stays on
     /// the card (X, targets, kicker, the colours spent, madness, "can't be
     /// countered"), and the card, back where it was, is the object it was
     /// there, with the permissions and the exile status it had: what refers to
@@ -893,7 +893,7 @@ public partial class Card : ICard
     internal void ForgetReversedCast(BeforeCast before)
     {
         // A cast from a back-face object is reversed onto the card it stood
-        // for (CR 712.8a), which is another object.
+        // for (CR 712.6a), which is another object.
         if (before.Object.CardId == InstanceId)
         {
             ZoneChangeCount = before.Object.Incarnation;
@@ -921,7 +921,7 @@ public partial class Card : ICard
         current.Spell = null;
     }
 
-    /// <summary>CR 732.1 — this object as it is now, to become again when what is done next
+    /// <summary>CR 734.1 — this object as it is now, to become again when what is done next
     /// is undone (<see cref="Majik.Core.Game.Proposals.PaidCosts"/>).</summary>
     internal sealed record ObjectBefore(
         Card Card, ObjectState? State, ObjectRef Object, Majik.Core.Layers.Timestamp Stamp, ZoneType Zone,
@@ -934,7 +934,7 @@ public partial class Card : ICard
         new(InstanceId, ZoneChangeCount), Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId));
 
     /// <summary>It is the object <paramref name="before"/> was again, with everything that
-    /// belonged to it. Not a move: nothing is announced (CR 732.1). The caller has put it back
+    /// belonged to it. Not a move: nothing is announced (CR 734.1). The caller has put it back
     /// in its zone list and tells what it registered.</summary>
     internal void BecomeAgain(ObjectBefore before)
     {
@@ -977,11 +977,11 @@ public partial class Card : ICard
 
     internal void BeginCommit() => _commitDepth++;
 
-    [NotCopied(CopyRule.Transient, "Only set while a reversed action takes back what it made (CR 732.1).")]
+    [NotCopied(CopyRule.Transient, "Only set while a reversed action takes back what it made (CR 734.1).")]
     private bool _keepsIdentity;
 
     /// <summary>Runs <paramref name="change"/> as part of a commit whose zone change is not a new object: a reversed
-    /// action takes back an object it made (CR 732.1), so no zone-change count is bumped and no leave reset runs.</summary>
+    /// action takes back an object it made (CR 734.1), so no zone-change count is bumped and no leave reset runs.</summary>
     internal void KeepIdentityWhile(Action change)
     {
         BeginCommit();
@@ -1072,7 +1072,7 @@ public partial class Card : ICard
     /// <summary>
     /// The mana of a flashback an effect gave this card ("target … gains
     /// flashback until end of turn"), priced for the spell of the card as it
-    /// reads now, so for whichever face is being cast (CR 709.3, 715.3a):
+    /// reads now, so for whichever face is being cast (CR 709.3, 716.3a):
     /// its mana cost, or nothing for a free one. Null without a grant.
     /// </summary>
     public ValueObjects.ManaCost? RuntimeFlashbackCost =>
@@ -1308,9 +1308,8 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.94b–c — runtime Miracle grant ("you may cast this card for its
-    /// miracle cost when you draw it if it's the first card you drew this
-    /// turn"). When non-null, the card may be cast from the HAND via a
+    /// Temporary miracle cost for a card revealed on the first draw of the turn
+    /// (CR 702.94). A non-null value lets the player cast it from hand via a
     /// <see cref="Majik.Core.Costs.MiracleAlternativeCost"/> built from this
     /// cost. Stamped by the draw hook (<see cref="Majik.Core.Game.TurnDriver"/>)
     /// when the card is the first card its controller drew this turn, and
@@ -1462,16 +1461,16 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 715.3d — <paramref name="allowedCaster"/> may cast this card once the
+    /// CR 716.3d — <paramref name="allowedCaster"/> may cast this card once the
     /// spell it is now has put it into exile: the permission belongs to that
     /// exiled object, not to the spell (CR 400.7).
     /// </summary>
     internal void GrantExileCastOnceExiled(Player allowedCaster)
     {
-        // CR 715.4 — the card in exile has its own characteristics again: it is
+        // CR 716.4 — the card in exile has its own characteristics again: it is
         // cast for its own mana cost, not that of the face it is being cast as.
         ValueObjects.ManaCost itsOwn;
-        // CR 715.3d — the permission is to play it: a land is played (CR 305.9).
+        // CR 716.3d — the permission is to play it: a land is played (CR 305.9).
         bool isLand;
         using (ReadAsFace(null))
         {
@@ -1488,7 +1487,7 @@ public partial class Card : ICard
         };
     }
 
-    /// <summary>CR 715.3d — the permission is the one an Adventure's own exile
+    /// <summary>CR 716.3d — the permission is the one an Adventure's own exile
     /// gives: the card can't be cast as that Adventure under it.</summary>
     internal bool RuntimeExileCastNotAsInset
     {
@@ -1496,7 +1495,7 @@ public partial class Card : ICard
         private set => PermissionWrite.RuntimeExileCastNotAsInset = value;
     }
 
-    /// <summary>CR 712.8a — the object standing in for a double-faced card while
+    /// <summary>CR 712.6a — the object standing in for a double-faced card while
     /// its back face is cast or played is that card: the permissions to cast it
     /// are its too.</summary>
     internal void TakePermissionsOf(Card card)
@@ -2197,7 +2196,7 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.62d / 702.62g — "cast via suspend" runtime sentinel.
+    /// CR 702.62d / 702.62a — "cast via suspend" runtime sentinel.
     /// Stamped <c>true</c> by <see cref="Majik.Core.Game.SpellCastFlow"/>
     /// when the cast used a <see cref="Majik.Core.Costs.CastFromExileAlternativeCost"/>
     /// with its <see cref="Majik.Core.Costs.CastFromExileAlternativeCost.IsSuspendCast"/>
@@ -2207,8 +2206,7 @@ public partial class Card : ICard
     ///   - The creature-haste rider in <see cref="Majik.Core.Game.SpellCastFlow"/>,
     ///     which registers a <see cref="Majik.Core.Effects.AbilityEffects.GrantUntilYouLoseControl"/>
     ///     on the resolving permanent for as long as it stays on the
-    ///     battlefield (CR 702.62g — "gains haste until you lose control of
-    ///     the spell or the permanent it becomes").
+    ///     battlefield under that player's control (CR 702.62a).
     ///   - Future "if [card] was cast via suspend" triggers / replacements.
     ///
     /// <para>Mirrors <see cref="Majik.Core.Spells.Spell.WasCastFromSuspend"/>
@@ -2387,7 +2385,7 @@ public partial class Card : ICard
     /// Multikicker ("a kicker ability that may be paid any number of
     /// times", CR 702.32a) records the full multiplicity so a resolution
     /// / ETB rider can scale on it (Everflowing Chalice — "enters with a
-    /// charge counter on it for each time it was kicked", CR 702.32c).
+    /// charge counter on it for each time it was kicked", CR 702.33d).
     ///
     /// <para>Stamped by <see cref="Majik.Core.Costs.MultikickerAdditionalCost.Pay"/>.
     /// <see cref="Majik.Core.Costs.KickerAdditionalCost.Pay"/> leaves it at
@@ -2590,7 +2588,7 @@ public partial class Card : ICard
                     // CR 613.7g — a double-faced permanent receives a new
                     // timestamp each time it transforms or converts. (The face
                     // a card enters with, or has again once it has left, is no
-                    // transformation of a permanent: CR 712.8a, 712.14a.)
+                    // transformation of a permanent: CR 712.6a, 712.11a.)
                     perm.ActiveEffects?.BumpGeneration();
                     SyncTransientLoyalty(perm, value);
                 };
@@ -2675,13 +2673,13 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 715 — Adventure half descriptor. Non-null on adventurer cards
+    /// CR 716 — Adventure half descriptor. Non-null on adventurer cards
     /// (Bonecrusher Giant, Murderous Rider, Embereth Shieldbreaker, …);
     /// null on single-face cards. Attached by the card's factory at build
     /// time and read by <see cref="Majik.Core.Costs.AdventureAlternativeCost"/>
     /// when the caster picks the Adventure cast path.
     ///
-    /// While exiled by a resolved Adventure (CR 715.3d), the printed-side
+    /// While exiled by a resolved Adventure (CR 716.3d), the printed-side
     /// "may cast from exile" permission is stamped on the card via the
     /// existing <see cref="GrantRuntimeExileCast"/> surface — same probe
     /// surface as Ragavan / Cascade — so no Adventure-specific cast-from-
@@ -2836,7 +2834,7 @@ public partial class Card : ICard
         // CR 400.7 — the whole of the current object. Before MdfcState: its
         // setter writes to it.
         _object = src._object?.CopyFor(this as Permanent);
-        // CR 712.8a — a sim clone of a back-face object stands for the clone of
+        // CR 712.6a — a sim clone of a back-face object stands for the clone of
         // its card (GameStateCloner clones it; the rebinder re-points this).
         BackFaceOf = src.BackFaceOf;
         // Share the read-only lists directly — they are definition data and are
@@ -3290,7 +3288,7 @@ public partial class Card : ICard
     {
         if (ShowsFaceDown) return type == CardType.Creature;
         if (SelectedPrint is { } selected) return selected.TypeLine.Any(p => p.Types.Contains(type));
-        // CR 709.3a / 715.3b — a spell cast as a face has only its types.
+        // CR 709.3a / 716.3b — a spell cast as a face has only its types.
         if (FaceBeingCast is { } face) return face.CardTypes.Contains(type);
         if (UpBackFace is { } back) return back.Types.Contains(type);
         if (_cardTypes.Contains(type)) return true;

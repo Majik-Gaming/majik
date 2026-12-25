@@ -1,7 +1,7 @@
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// Two meld cards and the card their backs make together (CR 712.4, 712.5). Three separate printed
+/// Two meld cards and the card their backs make together (CR 713.1, 713.2). Three separate printed
 /// cards: <paramref name="Result"/> is not a face of either front, has no mana cost, and is only what
 /// the two become when they meld.
 /// </summary>

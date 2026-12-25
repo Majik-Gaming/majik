@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///      a permanent an opponent controls, it deals that much damage plus 2
 ///      instead."
 ///
-/// ## Implementation (full Class leveling — CR 716)
+/// ## Implementation (full Class leveling — CR 717)
 /// Mirrors <see cref="StormchasersTalentFactory"/> (the same Enchantment —
 /// Class shell + <see cref="ClassState"/> side-table + sorcery-speed
 /// level-up activated abilities), with Artist's Talent's three abilities:
@@ -43,12 +43,12 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="DiscardChoice"/>). The discard happens first, then the
 ///   conditional draw (CR 121.1) — with no card to discard the "if you do"
 ///   guard fails and no card is drawn. This is a Level-1 ability so it is unconditional (no level gate — a Class enters
-///   at level 1 with its level-1 ability active, CR 716.2).
+///   at level 1 with its level-1 ability active, CR 717.2).
 ///
 /// - <b>Level 2 — cost reduction static</b> (CR 601.2f): the printed line
 ///   "Noncreature spells you cast cost {1} less to cast." as the same
 ///   <see cref="CostModifierAbility"/> every filtered reducer uses, in the
-///   level 2 section of the Class (<see cref="SectionGate"/>, CR 716.2a): the
+///   level 2 section of the Class (<see cref="SectionGate"/>, CR 717.2a): the
 ///   permanent has it only at level 2 or more, so it is read from the Class's
 ///   own level, and "you" is its current controller (CR 109.5).
 ///
@@ -116,7 +116,7 @@ public static class ArtistsTalentFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Class state binder (CR 716). MaxLevel=3, per-level costs both
+        // Class state binder (CR 717). MaxLevel=3, per-level costs both
         // {2}{R}.
         // ----------------------------------------------------------------
         var classState = new ClassState(
@@ -166,15 +166,15 @@ public static class ArtistsTalentFactory
         triggers?.RegisterTriggeredAbility(rummageTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 716.4 (sequential), sorcery
-        // speed (CR 716.3). Mirrors StormchasersTalentFactory.
+        // Level-up activated abilities — CR 717.2a (sequential), sorcery
+        // speed (CR 717.2a). Mirrors StormchasersTalentFactory.
         // ----------------------------------------------------------------
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName));
 
         // ----------------------------------------------------------------
         // Level 2 — "Noncreature spells you cast cost {1} less to cast."
-        // (CR 601.2f, 716.2a) Printed under the level 2 bar.
+        // (CR 601.2f, 717.2a) Printed under the level 2 bar.
         // ----------------------------------------------------------------
         new FrameBuildContext(card, faceOrdinal: 0)
             .AddSection(SectionGate.AtLevel(2), Seq.Of<FrameDef>(Level2Reduction));

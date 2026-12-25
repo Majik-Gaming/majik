@@ -29,9 +29,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="NamedCardFactory"/> code path).
 /// - Evoke alt-cost (<see cref="Majik.Core.Costs.EvokeAlternativeCost"/>):
 ///   exile a white card from hand replaces the {3}{W}{W} mana cost (CR 702.74
-///   + CR 117.11).
+///   + CR 118.9).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature
-///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74b).
+///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74a).
 /// - ETB exile trigger: when Solitude enters the battlefield, fires a
 ///   triggered ability that exiles one target creature controlled by an
 ///   opponent (chosen via the standard <see cref="TargetRequest"/> prompt) and
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Lifelink P/T sourcing</b>: lifegain currently uses the exiled
 ///   creature's <see cref="Creature.Power"/> at resolution time. That matches
 ///   oracle wording (the exiled creature is the last-known-information source
-///   per CR 112.7a after it leaves the battlefield).
+///   per CR 608.2h after it leaves the battlefield).
 /// </summary>
 [CardName("Solitude")]
 public static class SolitudeFactory
@@ -80,7 +80,7 @@ public static class SolitudeFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // ----------------------------------------------------------------
@@ -111,7 +111,7 @@ public static class SolitudeFactory
                 if (ReferenceEquals(target, abilitySource)) return;
                 if (target.Zone != ZoneType.Battlefield) return; // illegal at resolution
 
-                // Snapshot power BEFORE moving the creature (CR 112.7a — last
+                // Snapshot power BEFORE moving the creature (CR 608.2h — last
                 // known information once it leaves the battlefield).
                 var snapshotPower = target.GetEffectivePower();
                 var targetController = target.Controller ?? target.Owner;

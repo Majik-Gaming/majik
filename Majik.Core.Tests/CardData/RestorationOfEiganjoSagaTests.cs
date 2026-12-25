@@ -12,7 +12,7 @@ namespace Majik.Core.Tests.CardData;
 
 /// <summary>
 /// Per-chapter effects for The Restoration of Eiganjo // Architect of
-/// Restoration (CR 714), wired in <see cref="SagaBinder"/>. Mirrors the
+/// Restoration (CR 715), wired in <see cref="SagaBinder"/>. Mirrors the
 /// shape of <see cref="SagaBinderNamedCardsTests"/>.
 ///   I  — Search your library for a basic Plains card, reveal it, put it
 ///        into your hand, then shuffle.

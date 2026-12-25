@@ -28,7 +28,7 @@ namespace Majik.Core.Keywords;
 /// <see cref="IPlayerAgent"/> via
 /// <see cref="IPlayerAgent.ChooseClashTopOrBottomAsync"/>; default keeps on
 /// top — the library-preserving posture).
-/// CR 701.32d — "A clash isn't a contest, and it isn't combat. Casting a spell
+/// CR 701.30d — "A clash isn't a contest, and it isn't combat. Casting a spell
 /// or activating an ability during a clash doesn't cause anything to win or
 /// lose the clash."
 /// </para>

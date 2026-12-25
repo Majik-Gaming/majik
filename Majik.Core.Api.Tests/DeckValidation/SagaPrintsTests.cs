@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests.DeckValidation;
 
 /// <summary>#5540. Every card of the pool with a Saga face (the saga layout, and a transform card's front or
 /// back) builds from its printed definition with the characteristics and the chapters the card data prints
-/// (CR 714). A chapter the grammar cannot read is on the card as unread and refuses it; none is dropped.</summary>
+/// (CR 715). A chapter the grammar cannot read is on the card as unread and refuses it; none is dropped.</summary>
 [Trait("Category", "Guard")]
 public sealed partial class SagaPrintsTests(ITestOutputHelper output)
 {

@@ -109,7 +109,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         game.AddMana(you, omitLine ? "R" : SpellLines.Mana(face.ManaCost));
         if (!omitLine && variant == Variant.ControlChange)
         {
-            // CR 715.3a, 720.3 — the permission offers the face that prints the line at that face's cost.
+            // CR 716.3a, 721.3 — the permission offers the face that prints the line at that face's cost.
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
             var way = CastOptions.Candidates(you, game.Context(you))
                 .Single(o => o.Card == spell && o.Alternative is AdventureAlternativeCost == face.IsInset).Alternative;

@@ -70,7 +70,7 @@ public class AuraEnchantGuardTests
         // binders build from its text is cast with a target too.
         foreach (var e in Auras(implementedOnly: false).Where(e => !UnimplementedCards.ProvedAuras.Contains(e.Name)))
         {
-            // CR 712.8a: a double-faced card is built as its front face, which may be a creature.
+            // CR 712.6a: a double-faced card is built as its front face, which may be a creature.
             var front = TypeLineParser.Parse(e.TypeLine.Split(" // ", StringSplitOptions.None)[0]);
             if (!front.Subtypes.Contains(Majik.Core.Cards.Types.CardSubtype.Aura)) continue;
             var card = game.Game.CreateCard(game.Alice, e.Name);

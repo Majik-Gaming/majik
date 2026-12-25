@@ -10,7 +10,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 712.3 / 712.4 — real "cast either face" entry for Modal Double-Faced
+/// CR 712.3 / 712.6e — real "cast either face" entry for Modal Double-Faced
 /// Cards (deferral #3). When a player casts an MDFC from hand whose front
 /// face carries a castable back-face descriptor
 /// (<see cref="MdfcState.CanCastEitherFace"/>), this helper prompts the
@@ -30,11 +30,11 @@ namespace Majik.Core.Game;
 /// </list>
 ///
 /// No transform machinery is involved — MDFC faces do not transform
-/// (CR 712.4). The chosen face is the only object that exists; the unchosen
+/// (CR 712.6e). The chosen face is the only object that exists; the unchosen
 /// face simply isn't there. When the back face is chosen the materialized
 /// back-face instance stands in for the card on the stack and the battlefield;
 /// anywhere else, and when the attempt is reversed, it is the same
-/// double-faced card again (CR 712.8a, 732.1; <see cref="CastCheckpoint"/>).
+/// double-faced card again (CR 712.6a, 734.1; <see cref="CastCheckpoint"/>).
 /// </summary>
 public static class MdfcCastFlow
 {

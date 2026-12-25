@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   stub). Mirrors the binding produced by
 ///   <see cref="Majik.Core.CardData.SpellTemplates.Templates.Bespoke.NextSpellCopyTemplate"/>.
 ///   Both the printed-cost cast and the flashback cast share this resolve
-///   shape — flashback's post-resolve exile (CR 702.34b) is handled by
+///   shape — flashback's post-resolve exile (CR 702.34a) is handled by
 ///   <see cref="FlashbackAlternativeCost.OnResolved"/>, not here.
 /// - <b>Printed Flashback {U}{R}</b> alt-cost: produced via
 ///   <see cref="BuildFlashbackCost"/> using
@@ -172,7 +172,7 @@ public static class GalvanicIterationFactory
     /// <see cref="OracleText"/> through <see cref="FlashbackOracleParser"/>.
     /// Going through the parser keeps the named-factory path and the
     /// data-driven oracle binder path agreeing on shape. Post-resolve exile
-    /// (CR 702.34b) is handled by <see cref="FlashbackAlternativeCost.OnResolved"/>.
+    /// (CR 702.34a) is handled by <see cref="FlashbackAlternativeCost.OnResolved"/>.
     /// </summary>
     public static FlashbackAlternativeCost BuildFlashbackCost()
     {

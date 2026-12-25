@@ -247,7 +247,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// #4492 — CR 601.2h, 602.2b, 605.3, 732.1: a mana cost that is not paid
+    /// #4492 — CR 601.2h, 602.2b, 605.3, 734.1: a mana cost that is not paid
     /// reverses the activation. For every mana ability that declares a mana
     /// cost, the payment is refused (a player who has lost pays nothing, though
     /// the pool still holds the mana, so the activation check lets it through):
@@ -298,7 +298,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
         output.WriteLine($"mana abilities with a declared mana cost, refused: {checkedAbilities}");
         foreach (var w in wrong) output.WriteLine($"WRONG {w}");
         checkedAbilities.Should().BeGreaterThan(20);
-        wrong.Should().BeEmpty("an unpaid cost reverses the activation (CR 601.2h, 732.1)");
+        wrong.Should().BeEmpty("an unpaid cost reverses the activation (CR 601.2h, 734.1)");
     }
 
     /// <summary>

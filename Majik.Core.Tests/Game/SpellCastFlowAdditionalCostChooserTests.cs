@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.Game;
 /// pre-check (CR 601.2f). This pins the cast-pipeline ordering for the
 /// chooser-bearing additional costs (the residual leg of the
 /// non-mana-additional-cost cast-time ordering audit): a targeting failure must
-/// rewind (CR 731.1) without ever having prompted the chooser, and a legal cast
+/// rewind (CR 734.1) without ever having prompted the chooser, and a legal cast
 /// must honour the caster's pick instead of the legacy first-eligible auto-pick.
 /// </summary>
 public class SpellCastFlowAdditionalCostChooserTests
@@ -78,7 +78,7 @@ public class SpellCastFlowAdditionalCostChooserTests
     }
 
     [Fact]
-    public async Task SacrificeChooser_NotPromptedWhenTargetingFails_CR731Ordering()
+    public async Task SacrificeChooser_NotPromptedWhenTargetingFails_CR734Ordering()
     {
         // The chooser prompt must fire AT 601.2h (after targets). A targeting
         // failure (CR 601.2c) must throw BEFORE the chooser is ever consulted —

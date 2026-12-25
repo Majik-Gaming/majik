@@ -64,7 +64,7 @@ public static class GeistlightSnareFactory
     public const string Slug = "geistlight-snare";
 
     /// <summary>Generic reduction granted for each satisfied condition
-    /// (control a Spirit; control an enchantment) — CR 117.7a.</summary>
+    /// (control a Spirit; control an enchantment) — CR 118.7.</summary>
     public const int PerConditionReduction = 1;
 
     /// <summary>

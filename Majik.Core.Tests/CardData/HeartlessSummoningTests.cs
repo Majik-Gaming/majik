@@ -86,7 +86,7 @@ public class HeartlessSummoningTests
         var effective = CostReduction.GetEffectiveCost(creature, _alice);
 
         effective.Generic.Should().Be(1, "{3} generic reduced by 2 → {1}");
-        effective.Green.Should().Be(1, "coloured pip untouched (CR 117.7c)");
+        effective.Green.Should().Be(1, "coloured pip untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 
@@ -189,7 +189,7 @@ public class HeartlessSummoningTests
 
         var effective = CostReduction.GetEffectiveCost(memnite, _alice);
 
-        effective.Generic.Should().Be(0, "{0} cost — floor-at-zero (CR 117.7c).");
+        effective.Generic.Should().Be(0, "{0} cost — floor-at-zero (CR 118.7a).");
         effective.TotalValue.Should().Be(0);
     }
 

@@ -272,7 +272,7 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
         _resolver.ResolveTop(_stack);
 
         // Exactly one of the looked-at cards is in hand, the other in graveyard
-        // (CR 116.1b — controller's choice; agentless harness auto-picks the
+        // (CR 608.2d — controller's choice; agentless harness auto-picks the
         // first eligible card). Net: hand +1, graveyard +1, none left on library.
         var inHand = new[] { top1, top2 }.Count(c => c.Zone == ZoneType.Hand);
         var inGrave = new[] { top1, top2 }.Count(c => c.Zone == ZoneType.Graveyard);

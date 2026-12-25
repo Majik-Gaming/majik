@@ -17,9 +17,8 @@ namespace Majik.Core.Tests.Services;
 /// Pays down the <c>spell-copier-distinct-copy-stack-object</c> deferral:
 /// a "copy that spell" effect (CR 707.10) must put a distinct, independent
 /// copy as a NEW <see cref="Majik.Core.Stack.IStackObject"/> on the stack
-/// (CR 706.10a — "a copy of a spell is itself a spell, placed on the stack")
-/// that resolves on top FIRST and then ceases to exist (CR 707.10c /
-/// 110.5g — a copy on the stack ceases to exist as a state-based action),
+/// (CR 707.10). It resolves first and ceases to exist after leaving the
+/// stack (CR 707.10a, 704.5e),
 /// leaving the original where it was — NOT re-executing the original's
 /// effects in place.
 /// </summary>
@@ -56,7 +55,7 @@ public class SpellCopierStackObjectTests
 
         SpellCopier.PushCopyOfTopSpell(stack, original);
 
-        // A distinct copy stack object now sits ABOVE the original (CR 706.10a).
+        // A distinct copy stack object now sits ABOVE the original (CR 707.10).
         stack.Count.Should().Be(2, "the copy is a real, distinct stack object");
         stack.Top.Should().NotBeSameAs(original, "the copy is its own IStackObject, not the original");
         added.Should().HaveCount(2, "StackObjectAddedEvent fired for both the original push and the copy");

@@ -83,7 +83,7 @@ public sealed class SpellCastDrawInAGameTests
         draws.Should().ContainSingle().Which.Player.Should().BeSameAs(caster);
     }
 
-    // CR 712.4, 712.7. The back-face artifact has no creature type.
+    // CR 712.6, 712.6e. The back-face artifact has no creature type.
     [Theory]
     [InlineData(false, "2R", 1)]
     [InlineData(true, "4R", 0)]

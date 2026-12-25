@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Elf Warrior, {5}{G}{G}, mana value 7. Green card. Printed P/T 1+*/1+*
 /// (base 0/0 — Layer 7a CDA overwrites on every Compute).
 ///
-/// ### Alternative cost (CR 117.11 / CR 701.21)
+/// ### Alternative cost (CR 118.9 / CR 701.21)
 /// "Exile two green cards from your hand" — NO mana-value restriction,
 /// just any two green cards. Callers supply
 /// <see cref="Majik.Core.Costs.ExileTwoColoredCardsAlternativeCost"/>
@@ -48,7 +48,7 @@ public static class AllosaurusRiderFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         // Printed P/T = 1+*/1+* (CDA will overwrite when active).
-        // CR 208.2c — printed value treated as 0 when CDA defines the value;
+        // CR 208.2a — printed value treated as 0 when CDA defines the value;
         // we use 0/0 as seed values since Layer 7a overwrites on every Compute.
         var card = new Creature(
             name: CardName,

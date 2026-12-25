@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.Costs;
 ///   - Coloured pips reduced only by matching-colour creatures (CR 702.51b).
 ///   - Untapped non-selected creatures stay untapped after cast.
 ///   - Bot probe surfaces Chord with the post-convoke effective cost.
-///   - Floor at zero (CR 117.7c).
+///   - Floor at zero (CR 118.7a).
 /// </summary>
 public class ConvokeAdditionalCostTests
 {

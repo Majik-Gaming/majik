@@ -59,6 +59,6 @@ public class GrantAbilityToGroupLifecyclePlacementTests
 
         _game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Graveyard);
         lifecycle.IsActive.Should().BeFalse();
-        bear.Abilities.OfType<IManaAbility>().Should().BeEmpty("the grant ends when the source leaves (CR 613.6e)");
+        bear.Abilities.OfType<IManaAbility>().Should().BeEmpty("the grant ends when the source leaves (CR 613.1f)");
     }
 }

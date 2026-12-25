@@ -55,7 +55,7 @@ public sealed partial record CardDefinition
     public static CardDefinitionBuilder Planeswalker(string name, string manaCost, int loyalty) =>
         new(name, manaCost, CardType.Planeswalker, null, null, loyalty);
 
-    /// <summary>An adventurer card (CR 715, 720): the card's own face, and its inset, an Adventure or an Omen with a
+    /// <summary>An adventurer card (CR 716, 721): the card's own face, and its inset, an Adventure or an Omen with a
     /// spell ability. <paramref name="name"/> is the card data's name, both faces'.</summary>
     public static CardDefinition Adventurer(string name, CardDefinition front, CardDefinition inset)
     {

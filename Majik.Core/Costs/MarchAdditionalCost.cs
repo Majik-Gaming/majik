@@ -6,7 +6,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 601.2f + CR 117.7c — "March" additional-cost-with-cost-reduction
+/// CR 601.2f + CR 118.7a — "March" additional-cost-with-cost-reduction
 /// mechanism. The Strixhaven "March of …" cycle prints:
 ///
 ///   "As an additional cost to cast this spell, you may exile any number
@@ -15,7 +15,7 @@ namespace Majik.Core.Costs;
 ///
 /// <para>The cost is OPTIONAL (the caster may exile zero cards). For each
 /// card exiled, the cast's generic cost is reduced by {2}, floored at
-/// zero per CR 117.7c — the colour pip and the announced X are
+/// zero per CR 118.7a — the colour pip and the announced X are
 /// preserved verbatim.</para>
 ///
 /// <para><b>Shape (mirror of <see cref="ConvokeAdditionalCost"/> /
@@ -47,7 +47,7 @@ namespace Majik.Core.Costs;
 /// <see cref="RequiredColor"/>.</para>
 ///
 /// <para>CR rule references: 601.2f (additional-cost timing),
-/// 117.7c (cost-reduction floor at zero), 701.21 (exile zone move),
+/// 118.7a (cost-reduction floor at zero), 701.21 (exile zone move),
 /// 605.1 (mana abilities resolve first), 107.3 (X is locked in at cast).</para>
 /// </summary>
 public sealed class MarchAdditionalCost : IReducesTotalCost
@@ -64,7 +64,7 @@ public sealed class MarchAdditionalCost : IReducesTotalCost
 
     /// <summary>
     /// The cards the caster has selected to exile from hand. Each
-    /// contributes {2} of generic-mana reduction (CR 117.7c floored at
+    /// contributes {2} of generic-mana reduction (CR 118.7a floored at
     /// zero). Order is preserved for diagnostics + future downstream
     /// effects that count "cards exiled this way".
     /// </summary>
@@ -135,7 +135,7 @@ public sealed class MarchAdditionalCost : IReducesTotalCost
     /// <summary>
     /// Compute the post-March mana cost: reduce generic by
     /// <see cref="ReductionAmount"/> (= {2} per exiled card), floored at
-    /// 0 per CR 117.7c. The coloured pip (e.g. {B} for March of Wretched
+    /// 0 per CR 118.7a. The coloured pip (e.g. {B} for March of Wretched
     /// Sorrow) is preserved verbatim — March only consumes the generic
     /// portion, including the generic mana the announced X folds in
     /// (CR 107.3 + cast-flow ordering: X is added to Generic BEFORE

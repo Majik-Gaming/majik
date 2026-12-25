@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 ///
 /// - <b>Instant</b> at <c>{X}{R}</c>, owner/controller wired.
-/// - <b>March additional cost (CR 601.2f + CR 117.7c)</b> — reuses
+/// - <b>March additional cost (CR 601.2f + CR 118.7a)</b> — reuses
 ///   <see cref="MarchAdditionalCost"/> with <see cref="ManaColor.Red"/>.
 ///   The cost is OPTIONAL. For each red hand card exiled, the cast's
 ///   generic cost is reduced by {2}, floored at zero. Applied after X is

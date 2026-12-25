@@ -301,7 +301,7 @@ public class TriggerManager
                 stack.CurrentlyResolvingEntryId, StackCopyReason.SuspendedOperation));
     }
 
-    // CR 704.5v, 714.4. Pending firings count before they are placed on the stack.
+    // CR 704.5v, 715.4. Pending firings count before they are placed on the stack.
     internal bool HasUnresolvedAbility(ObjectRef source, Func<TriggeredAbility, bool>? filter = null)
     {
         bool Matches(Majik.Core.Stack.IStackObject item) => item is TriggeredAbility
@@ -322,7 +322,7 @@ public class TriggerManager
     /// was <paramref name="mark"/> and wait for the stack.</summary>
     internal IReadOnlyList<ITriggeredAbility> QueuedSince(int mark) => _pending.Skip(mark).ToList();
 
-    /// <summary>CR 732.1 — "No abilities trigger ... as a result of an undone
+    /// <summary>CR 734.1 — "No abilities trigger ... as a result of an undone
     /// action": these firings are not put on the stack.</summary>
     internal void Withdraw(IReadOnlyList<ITriggeredAbility> firings)
     {
@@ -355,7 +355,7 @@ public class TriggerManager
     }
 
     /// <summary>
-    /// CR 732.1 — the action returned undoes what has triggered, what is owed (CR 610.3) and
+    /// CR 734.1 — the action returned undoes what has triggered, what is owed (CR 610.3) and
     /// which delayed abilities have been used up since now. The cards are back already.
     /// </summary>
     internal Action<IEnumerable<ICard>> RememberForReversal()
@@ -499,7 +499,7 @@ public class TriggerManager
         }
 
         if (ability.Condition is CardData.Sagas.SagaChapter)
-            throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 714.2b).");
+            throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 715.2b).");
         if (ability is TriggeredAbility firing)
         {
             // CR 603.3. Keep the identity of a separately prepared firing on its first enqueue.
@@ -532,7 +532,7 @@ public class TriggerManager
     }
 
     // CR 603.2 — the waiting firings that used one of a turn's limited number,
-    // with the ledger each was counted on: an undone one gives it back (CR 732.1).
+    // with the ledger each was counted on: an undone one gives it back (CR 734.1).
     private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, AbilityUseKey Key, int Turn)> _turnUses = new();
 
     // A manager used without a seated game still receives the start of each turn.
@@ -824,7 +824,7 @@ public class TriggerManager
             return;
         }
         var snapshot = AbilitiesSnapshot();
-        // CR 310.11b — a Siege's intrinsic ability comes with its subtype, not with a registration.
+        // CR 310.12b — a Siege's intrinsic ability comes with its subtype, not with a registration.
         if (gameEvent is CountersRemovedEvent removal && Services.SiegeDefeat.For(removal) is { } defeat)
             snapshot = [.. snapshot, defeat];
         if (gameEvent is AttackerBlockedByCreature blocked && Combat.Flanking.For(blocked) is { Length: > 0 } flanking)
@@ -835,7 +835,7 @@ public class TriggerManager
             _triggeringDepth = 0;
             throw new InvalidOperationException(
                 $"Abilities that trigger on another ability triggering have triggered on each other {MaxTriggeringDepth} "
-                + "times over for one event: a loop no player can end (CR 732.4).");
+                + "times over for one event: a loop no player can end (CR 733.4).");
         }
         try
         {

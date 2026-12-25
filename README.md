@@ -11,7 +11,7 @@ Legacy, not the current direction:
 
 ## Rules authority
 
-The Magic: The Gathering Comprehensive Rules (**2025-11-14**) are canonical for every gameplay decision. The text is not redistributed here: download it from <https://magic.wizards.com/en/rules> and, optionally, put it at `MagicCompRules 20251114.txt` (gitignored). Code and reviews cite rule numbers (for example `Rule 704.5j`). [`RULES_REFERENCE.md`](./RULES_REFERENCE.md) indexes the most-touched rules.
+The [Comprehensive Rules edition indexed here](./RULES_REFERENCE.md) governs gameplay. Cite rule numbers in code and reviews (for example `Rule 704.5j`). The rules text is not redistributed.
 
 ## Status
 

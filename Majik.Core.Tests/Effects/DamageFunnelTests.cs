@@ -275,7 +275,7 @@ public class DamageFunnelTests
     }
 
     /// <summary>CR 615.12 — a prevention a legacy face factory registered is bound to its printed face
-    /// (CR 712.8d, the same wrapper a definition's static prevention and a copied face get): it is still a
+    /// (CR 712.6c, the same wrapper a definition's static prevention and a copied face get): it is still a
     /// prevention, so damage that can't be prevented skips it (#5790).</summary>
     [Fact]
     public void DamageThatCantBePrevented_SkipsAPreventionBoundToAPrintedFace()

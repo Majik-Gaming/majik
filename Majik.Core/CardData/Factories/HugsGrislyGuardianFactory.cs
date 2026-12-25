@@ -54,14 +54,14 @@ namespace Majik.Core.CardData.Factories;
 ///   belongs to the turn Hugs entered; the second is the controller's NEXT turn
 ///   — CR 514.2). X &lt;= 0 or an empty library is a clean no-op.
 ///
-/// - <b>"Play an additional land on each of your turns" (CR 305.2 / 720)</b> —
+/// - <b>"Play an additional land on each of your turns" (CR 305.2)</b> —
 ///   a controller-scoped, battlefield-gated static raising the controller's
 ///   per-turn land-play cap by 1 while Hugs is on the battlefield. Modeled as
 ///   <see cref="Permanent.AdditionalLandPlaysGranted"/> = 1, summed live over
 ///   the controller's permanents by <see cref="Majik.Core.Game.LandDropTracker"/>
 ///   — identical posture to <see cref="AzusaLostButSeekingFactory"/> (Azusa is
 ///   +2; Hugs is +1). The bonus appears the instant Hugs enters, resets correctly
-///   each turn (CR 505.5b), and stacks additively with other sources.
+///   each turn (CR 305.2), and stacks additively with other sources.
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — canonical build (no bus). The ETB trigger is
@@ -85,7 +85,7 @@ public static class HugsGrislyGuardianFactory
     public const int Power = 5;
     public const int Toughness = 5;
 
-    /// <summary>CR 720 — "play an additional land on each of your turns" = +1.</summary>
+    /// <summary>CR 305.2 — "play an additional land on each of your turns" = +1.</summary>
     public const int AdditionalLandPlays = 1;
 
     /// <summary>
@@ -116,7 +116,7 @@ public static class HugsGrislyGuardianFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 305.2 / 720 — "You may play an additional land on each of your
+        // CR 305.2 — "You may play an additional land on each of your
         // turns." Battlefield-gated, controller-scoped, summed live by
         // LandDropTracker.AdditionalLandPlaysFromBattlefield. Same modeling as
         // Azusa (Azusa grants +2; Hugs grants +1).

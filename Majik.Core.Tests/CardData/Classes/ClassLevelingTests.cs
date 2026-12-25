@@ -20,7 +20,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Classes;
 
 /// <summary>
-/// End-to-end tests for CR 716 — Class enchantment leveling — via
+/// End-to-end tests for CR 717 — Class enchantment leveling — via
 /// Stormchaser's Talent (Modern Horizons 3, {U}{R}).
 ///
 /// Covers:
@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Classes;
 ///   (Level 2 + Level 3 — both <c>sorcerySpeed: true</c>).
 /// - Activating the Level-2 ability with sufficient mana advances
 ///   <see cref="ClassState.CurrentLevel"/> to 2.
-/// - CR 716.4 sequential gate — Level-3 from level-1 is rejected (mana not
+/// - CR 717.2a sequential gate — Level-3 from level-1 is rejected (mana not
 ///   spent, level not advanced).
 /// - Level-2 trigger fires on noncreature spell cast after leveling up
 ///   ("the Mercenary deals 1 damage to any target" — v1 deterministic
@@ -84,9 +84,9 @@ public class ClassLevelingTests
 
         var levelUps = card.Abilities.OfType<ActivatedAbility>().ToList();
         levelUps.Should().HaveCount(2,
-            "CR 716 — one level-up activated ability per level above 1 (Levels 2 and 3)");
+            "CR 717 — one level-up activated ability per level above 1 (Levels 2 and 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 716.3 — Class level-up activated abilities are sorcery-speed only");
+            "CR 717.2a — Class level-up activated abilities are sorcery-speed only");
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class ClassLevelingTests
     {
         var (_, state, _, _) = WireStormchasersTalent();
 
-        state.CurrentLevel.Should().Be(1, "CR 716.2 — Class enchantments enter as level 1");
+        state.CurrentLevel.Should().Be(1, "CR 717.2 — Class enchantments enter as level 1");
         state.MaxLevel.Should().Be(3, "Stormchaser's Talent prints Level 2 and Level 3");
         state.LevelUpCosts.Should().HaveCount(2);
         state.CostFor(2).Should().Be(ManaCost.Parse("{1}{U}{R}"));
@@ -118,7 +118,7 @@ public class ClassLevelingTests
         levelTwo.Resolve();
 
         state.CurrentLevel.Should().Be(2,
-            "CR 716.4 — the level-up activated ability advances the Class one level");
+            "CR 717.2a — the level-up activated ability advances the Class one level");
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class ClassLevelingTests
     }
 
     // -------------------------------------------------------------------
-    // CR 716.4 — sequential gate
+    // CR 717.2a — sequential gate
     // -------------------------------------------------------------------
 
     [Fact]
@@ -162,7 +162,7 @@ public class ClassLevelingTests
         levelThree.Resolve();
 
         state.CurrentLevel.Should().Be(1,
-            "CR 716.4 — can't skip from level 1 to level 3; the resolution no-ops");
+            "CR 717.2a — can't skip from level 1 to level 3; the resolution no-ops");
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public class ClassLevelingTests
         var result = new ActionValidator().ValidateAction(action);
 
         result.IsValid.Should().BeFalse(
-            "Class level-up activated abilities are sorcery-speed only (CR 716.3 / 307.5)");
+            "Class level-up activated abilities are sorcery-speed only (CR 717.2a / 307.5)");
         result.Violation!.RuleNumber.Should().Be("307.5");
     }
 

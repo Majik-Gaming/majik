@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 /// color indicator). A card can be both another type and a creature; only
 /// the Creature type matters here.
 ///
-/// ## Zero-creature activation (CR 605.1c)
+/// ## Zero-creature activation (CR 605.2)
 /// Activating a mana ability is legal even when the net mana produced is
 /// zero. With no black creature cards in the graveyard the generator
 /// returns <see cref="ManaCost.Zero"/>; the {2} was still paid and the land

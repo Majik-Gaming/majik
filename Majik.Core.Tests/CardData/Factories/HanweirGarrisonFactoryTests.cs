@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Token rider is the same shape as Hero of Bladehold's
 /// (<see cref="HeroOfBladeholdFactory"/>) second attack trigger, minus the
 /// battle-cry line — two tapped &amp; attacking tokens via
-/// <see cref="EntersAttacking"/> (CR 508.3g).
+/// <see cref="EntersAttacking"/> (CR 508.4).
 /// Differences: red Human tokens (not white Soldier) and 2/3 stats.
 /// The meld half is not modelled (deferred — no meld mechanic in v1).
 /// </summary>

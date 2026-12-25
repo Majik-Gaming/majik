@@ -160,7 +160,7 @@ public sealed class SweeperInventoryInAGameTests
 
     /// <summary>
     /// #3685 — a creature card with its planeswalker back face up is not a
-    /// creature (CR 712.8e), though its object is the front face's class. No
+    /// creature (CR 712.6d), though its object is the front face's class. No
     /// sweeper may touch it unless its text names planeswalkers or every
     /// (nonland) permanent.
     /// </summary>

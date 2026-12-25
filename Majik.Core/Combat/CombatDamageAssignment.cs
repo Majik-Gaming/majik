@@ -53,9 +53,7 @@ public delegate Task<IReadOnlyList<int>> CombatDamageChooser(CombatDamageChoice 
 /// deals damage in the step has its damage assigned here, from the creatures
 /// as they are at that moment; then all of it is dealt at once.
 /// <para>
-/// Rules text: the 2025-11-14 Comprehensive Rules file was not on the
-/// machine; checked against the current published text (2026-11-06), whose
-/// CR 510.1c-d and 702.19b match the post-2024 rules. There is no damage
+/// There is no damage
 /// assignment order: a creature blocked by two or more creatures, or blocking
 /// two or more, divides its damage among them as its controller chooses
 /// (CR 510.1c, 510.1d). Only trample constrains the division: lethal to every

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// deferral: the engine previously had no seam to retarget a spell ALREADY on
 /// the stack in place (distinct from the spell-copy retarget rider closed in
 /// #2722, which only rewrites a fresh copy's targets — CR 707.10a). The new
-/// primitive is <see cref="SpellTargetRedirector"/> (CR 114.6 — "change the
+/// primitive is <see cref="SpellTargetRedirector"/> (CR 115.7 — "change the
 /// target(s) of a spell"), and the new targeting predicate is
 /// <see cref="TargetFilters.SpellTargetingSingleCreatureRequest"/> /
 /// <see cref="TargetFilters.SpellTargetsSingleCreature"/>.
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   creature.
 /// - <b>Resolve</b>: re-checks legality (CR 608.2b) and changes the chosen
 ///   spell's lone target to Muck Drubb itself via
-///   <see cref="SpellTargetRedirector.RedirectSingleTarget"/> (CR 114.6 — the
+///   <see cref="SpellTargetRedirector.RedirectSingleTarget"/> (CR 115.7 — the
 ///   new target is forced by the printed text, not a player choice). Because the
 ///   redirected spell reads its <c>ChosenTargets</c> live when IT resolves (the
 ///   redirection ability resolves first, on top of the stack), the redirect
@@ -115,7 +115,7 @@ public static class MuckDrubbFactory
 
         // ----------------------------------------------------------------
         // CR 603.6a — ETB triggered ability. 1..1 "target spell that targets
-        // only a single creature" (CR 114.6 redirection).
+        // only a single creature" (CR 115.7 redirection).
         // ----------------------------------------------------------------
         TriggeredAbility? etbTrigger = null;
 
@@ -137,7 +137,7 @@ public static class MuckDrubbFactory
                 if (!TargetFilters.SpellTargetsSingleCreature(raw)) return;
                 if (raw is not Majik.Core.Spells.Spell targetSpell) return;
 
-                // CR 114.6 — change the spell's lone target to THIS creature.
+                // CR 115.7 — change the spell's lone target to THIS creature.
                 SpellTargetRedirector.RedirectSingleTarget(stackInPlay, targetSpell, abilitySource, rc.Game);
             });
 

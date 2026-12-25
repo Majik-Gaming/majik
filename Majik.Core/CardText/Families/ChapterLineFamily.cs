@@ -19,8 +19,8 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "chapter";
 
-    public ChapterLineFamily() : base(FamilyName, "CR 111.2", "CR 111.3", "CR 707.2", "CR 714.2", "CR 714.2c",
-        "CR 714.3", "CR 714.4") => Info = Info with
+    public ChapterLineFamily() : base(FamilyName, "CR 111.2", "CR 111.3", "CR 707.2", "CR 715.2", "CR 715.2c",
+        "CR 715.3", "CR 715.4") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348736817",
         Form = ProofForm.Scenarios,

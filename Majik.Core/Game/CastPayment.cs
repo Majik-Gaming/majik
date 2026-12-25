@@ -52,7 +52,7 @@ public sealed class CastPayment
     /// Nothing is paid here.
     /// </summary>
     /// <exception cref="CastCancelledException">The player cancelled at the
-    /// prompt; the cast is rewound (CR 732.1).</exception>
+    /// prompt; the cast is rewound (CR 734.1).</exception>
     public static async Task<PaymentPlan> ChooseAsync(TotalCost cost, PaymentContext context, ICard card,
         Guid? stackEntryId, IPlayerAgent agent, GameContext ctx, ICollection<ICard>? sacrificed = null,
         CancellationToken ct = default)
@@ -64,7 +64,7 @@ public sealed class CastPayment
             return Payment.Propose(cost, context) ?? PaymentPlan.Empty;
         // An answer that returns the proposal goes on to payment when there
         // is one or nothing can pay (the cast then fails and is reversed,
-        // CR 732.1); otherwise it is refused with why.
+        // CR 734.1); otherwise it is refused with why.
         var request = new PaymentRequest(cost, context, card, stackEntryId) { UnpayableGoesToPayment = true };
         return await Payment.AskAsync(request, Majik.Core.Decisions.AgentDecisions.Of(agent), ctx, sacrificed, ct).ConfigureAwait(false) ?? throw new CastCancelledException();
     }

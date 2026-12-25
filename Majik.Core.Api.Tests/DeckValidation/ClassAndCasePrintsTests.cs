@@ -14,7 +14,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckValidation;
 
 /// <summary>#5540. Every Class and Case of the pool builds from its printed definition with the characteristics
-/// and the sections the card data prints (CR 716, 719). Every printed line is in the section it is printed in;
+/// and the sections the card data prints (CR 717, 720). Every printed line is in the section it is printed in;
 /// one the grammar cannot read is on the card as unread and refuses it; none is dropped.</summary>
 [Trait("Category", "Guard")]
 public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
@@ -167,7 +167,7 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
         wrong.Should().BeEmpty();
     }
 
-    /// <summary>CR 719.3a. A Case solves one way, through its "To solve" ability.</summary>
+    /// <summary>CR 720.3a. A Case solves one way, through its "To solve" ability.</summary>
     [Fact]
     public void OnlyTheToSolveAbilitySolvesAPermanent()
     {

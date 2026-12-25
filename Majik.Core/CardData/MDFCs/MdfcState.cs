@@ -15,10 +15,10 @@ namespace Majik.Core.CardData.MDFCs;
 /// MVP: tracks current face name + flag; characteristic-replacement
 /// (Layer 1/4/etc.) deferred to a richer layer-system integration.
 ///
-/// ## Real cast-either-face (CR 712.3 / 712.4) — deferral #3
+/// ## Real cast-either-face (CR 712.3 / 712.6e) — deferral #3
 ///
 /// A Modal Double-Faced Card is NOT a transform card: its two faces don't
-/// transform into each other (CR 712.4). Instead, when the card is cast /
+/// transform into each other (CR 712.6e). Instead, when the card is cast /
 /// played from hand the controller CHOOSES which face to cast (CR 712.3);
 /// the chosen face's mana cost / type / effect is what applies and the
 /// resulting stack object / permanent is that face.
@@ -49,7 +49,7 @@ public sealed class MdfcState
     ///
     /// <para>Distinct from <see cref="BackFaceCharacteristics"/>: this slot
     /// drives the #3 MDFC cast-either-face flow (the two MDFC faces do NOT
-    /// transform — CR 712.4), whereas <see cref="BackFaceCharacteristics"/>
+    /// transform — CR 712.6e), whereas <see cref="BackFaceCharacteristics"/>
     /// drives the #19 transform-DFC Layer-0 face replacement (CR 711, the
     /// faces DO transform into each other).</para>
     /// </summary>
@@ -152,7 +152,7 @@ public sealed class MdfcState
             TransformCount = TransformCount,
         };
 
-    /// <summary>How many times this permanent has transformed (CR 701.27f:
+    /// <summary>How many times this permanent has transformed (CR 701.27g:
     /// an ability of the permanent that transforms it does nothing if it has
     /// transformed since the ability went on the stack).</summary>
     public int TransformCount { get; private set; }
@@ -167,7 +167,7 @@ public sealed class MdfcState
         OnFaceChanged?.Invoke();
     }
 
-    /// <summary>CR 712.14a — back face up for a card an effect is about to put
+    /// <summary>CR 712.11a — back face up for a card an effect is about to put
     /// onto the battlefield transformed. Not a transform (CR 701.27a turns a
     /// permanent over).</summary>
     internal void TurnBackFaceUpToEnter()
@@ -178,7 +178,7 @@ public sealed class MdfcState
         OnFaceChanged?.Invoke();
     }
 
-    /// <summary>CR 712.8a — front face up again because the permanent left the
+    /// <summary>CR 712.6a — front face up again because the permanent left the
     /// battlefield. Not a transform.</summary>
     internal void ReturnToFrontFace()
     {
@@ -248,7 +248,7 @@ public sealed class MdfcFace
     /// <paramref name="buildDefinition"/> supplies the resolve-time
     /// <see cref="SpellDefinition"/> (e.g. <see cref="SpellDefinition.Vanilla"/>
     /// for an ETB-less permanent). No transform — only the chosen face exists
-    /// (CR 712.4).
+    /// (CR 712.6e).
     /// </summary>
     public static MdfcFace Permanent(
         string name,
@@ -308,7 +308,7 @@ public sealed class MdfcFace
     }
 
     /// <summary>
-    /// CR 712.8 / 601.2f — the characteristics this face has as a spell (its
+    /// CR 712.6 / 601.2f — the characteristics this face has as a spell (its
     /// name, mana cost and types), so a cost or legality check can read the
     /// card as the spell a back-face cast puts on the stack
     /// (<see cref="Majik.Core.Costs.CostReduction.TotalCost"/>). Null for a

@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ("Evoke"). Pure-mana evoke alt-cost is announced at cast time via
 ///   <see cref="Majik.Core.Costs.EvokeAlternativeCost"/>(ManaCost.Parse("{2}{U}"))
 ///   — non-pitch (matches <see cref="FoundationBreakerFactory"/>). The
-///   printed evoke sacrifice trigger (CR 702.74b — "when this enters, if
+///   printed evoke sacrifice trigger (CR 702.74a — "when this enters, if
 ///   its evoke cost was paid, sacrifice it") is attached here via
 ///   <see cref="EvokeFactory.Build"/>.
 /// - <b>ETB triggered ability</b>: when Mulldrifter enters, its controller
@@ -98,7 +98,7 @@ public static class MulldrifterFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // Pure-mana evoke ({2}{U}) — alt-cost announced at cast time via

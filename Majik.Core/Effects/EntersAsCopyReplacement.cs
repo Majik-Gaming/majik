@@ -146,7 +146,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
             extraPlusOne += 1;
         }
         // CR 707.9 — "an additional loyalty counter if it's a planeswalker"
-        // (a real one, or a DFC flipped to its planeswalker back, CR 712.4):
+        // (a real one, or a DFC flipped to its planeswalker back, CR 712.6):
         // one more counter it enters with.
         if (_line.LoyaltyCounterIfPlaneswalker
             && (CurrentTypes.HasType(source, CardType.Planeswalker) || source.IsEffectivePlaneswalker()))

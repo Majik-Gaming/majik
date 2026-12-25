@@ -58,7 +58,7 @@ public sealed class LandfallPumpFamily : WholeLineFamily, IAbilitySourceWriter
             if (card.Layout != Modal || card.Faces.Count != 2 || card.Name.Length == 0) return null;
             var face = card.Faces[0];
             // The round-trip guard expands the mark to the joined name. Only the front's own
-            // names and types can identify it here (CR 712.8), including in the effect.
+            // names and types can identify it here (CR 712.6), including in the effect.
             text = text.Replace(card.Name, OwnName, StringComparison.Ordinal);
             if (!text.StartsWith(face.Name + ": ", StringComparison.Ordinal)
                 && !text.StartsWith(OwnName + ": ", StringComparison.Ordinal)) return null;

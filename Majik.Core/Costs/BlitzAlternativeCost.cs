@@ -10,7 +10,7 @@ namespace Majik.Core.Costs;
 /// that lets a player cast a creature card for its blitz cost rather than its
 /// mana cost. CR 702.152b — a creature cast for its blitz cost gains haste and
 /// "When this creature dies, draw a card", and its controller sacrifices it at
-/// the beginning of the next end step. CR 702.152c — those three riders only
+/// the beginning of the next end step. CR 702.152a — those three riders only
 /// apply when blitz was actually paid.
 ///
 /// Casting via this alternative cost:

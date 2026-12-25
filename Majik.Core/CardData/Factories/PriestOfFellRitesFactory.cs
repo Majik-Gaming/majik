@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> with a {3}{W}{B} <see cref="ManaCostCost"/>
 ///   that returns this card from the graveyard to the battlefield, grants Haste
 ///   (CR 702.10), and (when a <see cref="TriggerManager"/> is supplied)
-///   registers a one-shot delayed end-step EXILE (CR 702.84c). Same shape as
+///   registers a one-shot delayed end-step EXILE (CR 702.84a). Same shape as
 ///   <see cref="ScrapworkMuttFactory"/> / Hellspark Elemental. NOT marked
 ///   RebindSafe — Unearth is intrinsically a graveyard ability of THIS card and
 ///   is not a grant target (an imprinted card's Unearth is meaningless on a
@@ -105,7 +105,7 @@ public static class PriestOfFellRitesFactory
     /// reanimation routes through <see cref="ZoneService.MoveCard"/> so ETB
     /// triggers on the reanimated creature fire (CR 603.6a). When
     /// <paramref name="triggers"/> is supplied, Unearth's delayed end-step exile
-    /// is registered (CR 702.84c).
+    /// is registered (CR 702.84a).
     /// </summary>
     public static Creature Create(
         Player owner,

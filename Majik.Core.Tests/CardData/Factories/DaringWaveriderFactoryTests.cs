@@ -133,7 +133,7 @@ public class DaringWaveriderFactoryTests
         blast.RuntimeFlashbackCost!.TotalValue.Should().Be(0);
 
         // Cast it from the graveyard "without paying its mana cost".
-        // Flashback-style alt-cost exiles on resolution (CR 702.34b),
+        // Flashback-style alt-cost exiles on resolution (CR 702.34a),
         // satisfying "If that spell would be put into your graveyard, exile it
         // instead." for the resolution trip.
         agent.QueueTargets(new object[] { _bob });

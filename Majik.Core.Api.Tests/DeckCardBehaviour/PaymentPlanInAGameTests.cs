@@ -186,7 +186,7 @@ public sealed class PaymentPlanInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(bears)));
 
         tappedAtTheSecondAsk.Should().Be(0, "the refused plan activated nothing");
-        bears.Zone.Should().Be(ZoneType.Hand, "the cast was backed out (CR 732.1)");
+        bears.Zone.Should().Be(ZoneType.Hand, "the cast was backed out (CR 734.1)");
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(l => !l.IsTapped);
     }
 }

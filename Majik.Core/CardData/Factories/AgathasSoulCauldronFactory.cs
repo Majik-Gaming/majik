@@ -69,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 ///   enter / leave (CR 611.2c); on each imprint the grant is
 ///   <see cref="GrantAbilityToGroupLifecycle.Refresh"/>ed so existing bearers
 ///   pick up the new card's abilities; removing the Cauldron revokes every
-///   grant (CR 613.6e).
+///   grant (CR 613.1f).
 ///
 /// - <b>Static: ability-grant via imprint (NON-mana activated abilities)</b>
 ///   (CR 613.1f / 702.49). Two complementary mechanisms re-home an imprinted
@@ -119,7 +119,7 @@ namespace Majik.Core.CardData.Factories;
 /// Waker of Waves's "{1}{U}, Discard this card: Look at the top two cards of your
 /// library …" — is INTRINSICALLY non-re-homeable. CR 702.49 grants only abilities
 /// the bearer can use, and a creature you control with a +1/+1 counter is on the
-/// BATTLEFIELD (CR 112.6): the discard-self cost can never be paid from a
+/// BATTLEFIELD (CR 113.6): the discard-self cost can never be paid from a
 /// battlefield bearer (the imprinted card is in EXILE; the bearer is not a card in
 /// hand to discard). The grant therefore emits NOTHING for such an ability —
 /// encoded EXPLICITLY in <see cref="GrantedActivatedAbilities.WorksOffTheBattlefield"/> (which also leaves out

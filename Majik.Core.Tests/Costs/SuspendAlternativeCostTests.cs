@@ -270,7 +270,7 @@ public class SuspendAlternativeCostTests
     [Fact]
     public void SuspendHasteEffect_GrantsHaste_WhileCreatureOnBattlefield()
     {
-        // CR 702.62g — a creature cast via suspend gains haste until it
+        // CR 702.62a — a creature cast via suspend gains haste until it
         // leaves the battlefield. The continuous effect grants Haste in
         // Layer 6 (Abilities) while target.Zone == Battlefield.
         var grizzly = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
@@ -284,7 +284,7 @@ public class SuspendAlternativeCostTests
 
         var chars = effects.Compute(grizzly);
         chars.Keywords.Should().Contain("Haste",
-            "the haste grant is active while the creature is on the battlefield (CR 702.62g).");
+            "the haste grant is active while the creature is on the battlefield (CR 702.62a).");
     }
 
     [Fact]
@@ -322,6 +322,6 @@ public class SuspendAlternativeCostTests
         _game.Place(_alice, grizzly, ZoneType.Stack);
 
         var haste = AbilityEffects.GrantUntilYouLoseControl(grizzly, "Haste", _alice);
-        haste.IsActive().Should().BeTrue("the grant rides from the spell into the permanent (CR 702.62g).");
+        haste.IsActive().Should().BeTrue("the grant rides from the spell into the permanent (CR 702.62a).");
     }
 }

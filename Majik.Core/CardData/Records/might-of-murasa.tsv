@@ -1,0 +1,5 @@
+card	line	proved by	text
+Might of Murasa	hash	e3a97930def1ebea	
+Might of Murasa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Might of Murasa	1	family:kicker-keyword({2}{G})	Kicker {2}{G}
+Might of Murasa	2	family:spell-instruction(kicked;target creature gets +3/+3 until end of turn. If this spell was kicked%2C that creature gets +5/+5 until end of turn instead)	Target creature gets +3/+3 until end of turn. If this spell was kicked, that creature gets +5/+5 until end of turn instead.

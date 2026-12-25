@@ -148,7 +148,7 @@ public sealed class CostModifierInventoryTests
             using var game = new TestGame();
             var owner = game.Alice;
             var card = game.Game.CreateCard(owner, name);
-            // Every ability of the card, a Class level's too (CR 716.2a): gated is still registered.
+            // Every ability of the card, a Class level's too (CR 717.2a): gated is still registered.
             if ((card is Card built ? built.AbilitiesOfEveryFace : card.Abilities).Any(a => a is CostModifierAbility or CostReductionAbility or SpellCostIncreaseAbility
                     or SpellCostReductionAbility or SpellCostMinimumAbility))
                 return "yes";

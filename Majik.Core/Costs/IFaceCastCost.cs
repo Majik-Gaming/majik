@@ -7,7 +7,7 @@ namespace Majik.Core.Costs;
 /// <summary>
 /// A way to cast a card as a spell other than its printed one: the right
 /// half of a split card or both halves fused (CR 709.3, 702.102), or an
-/// adventurer card's adventure (CR 715.3). The chosen spell travels with the
+/// adventurer card's adventure (CR 716.3). The chosen spell travels with the
 /// cast: <see cref="SpellCastFlow"/> casts <see cref="Definition"/> in place of
 /// the card's own definition, so no second prompt asks which spell it is.
 /// </summary>
@@ -20,7 +20,7 @@ public interface IFaceCastCost : IAlternativeCost
     /// when the engine has none (the cast is then refused).</summary>
     SpellDefinition? Definition(ICard card, Player caster, GameContext ctx);
 
-    /// <summary>CR 709.3a / 709.4d / 715.3b — the characteristics the spell
+    /// <summary>CR 709.3a / 709.4d / 716.3b — the characteristics the spell
     /// has on the stack, or null when unknown (it then keeps the card's).</summary>
     SpellFace? Face(ICard card);
 

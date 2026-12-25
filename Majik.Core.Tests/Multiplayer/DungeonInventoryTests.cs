@@ -6,7 +6,7 @@ using Xunit;
 namespace Majik.Core.Tests.Multiplayer;
 
 /// <summary>
-/// The pool guard of the initiative, venturing and dungeons (CR 309, 701.49, 725): every mention in a
+/// The pool guard of the initiative, venturing and dungeons (CR 309, 701.49, 727): every mention in a
 /// card's rules text has an engine use, and a card with an unproved line of that kind stays refused.
 /// A wording nothing here reads fails the guard, so a new card is looked at.
 /// </summary>

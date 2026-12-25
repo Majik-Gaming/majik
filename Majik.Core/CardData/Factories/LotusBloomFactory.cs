@@ -70,7 +70,7 @@ public static class LotusBloomFactory
     /// Lotus Bloom has no printed mana cost (Scryfall <c>mana_cost</c> is
     /// the empty string). Distinct from <c>"{0}"</c> which would render
     /// the zero pip — Lotus Bloom prints with no cost at all and can
-    /// ONLY be cast via the Suspend alt-cost (CR 202.1a / CR 117.7c).
+    /// ONLY be cast via the Suspend alt-cost (CR 202.1a / CR 118.6).
     /// </summary>
     public const string PrintedManaCost = "";
 
@@ -100,7 +100,7 @@ public static class LotusBloomFactory
         bloom.SetOwner(owner);
         bloom.SetController(owner);
 
-        // CR 117.7c / 202.1a — Lotus Bloom has no printed mana cost, so it
+        // CR 118.6 / 202.1a — Lotus Bloom has no printed mana cost, so it
         // can't be cast from hand for its mana cost. Suspend is the only
         // legal cast path; Suspend resolves to a cast from exile, so the
         // hand restriction doesn't block the post-suspend free cast.

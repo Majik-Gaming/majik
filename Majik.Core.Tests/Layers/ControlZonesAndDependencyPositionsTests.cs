@@ -103,9 +103,9 @@ public sealed class ControlZonesAndDependencyPositionsTests
     }
 
     /// <summary>An object no effect applies to has its starting values: an MDFC played as its
-    /// back face has only the back face's characteristics (CR 712.8), which the board gives.</summary>
+    /// back face has only the back face's characteristics (CR 712.6), which the board gives.</summary>
     [Fact]
-    public void Rule712_8_AnObjectUnderNoEffect_HasItsStartingCharacteristics()
+    public void Rule712_6_AnObjectUnderNoEffect_HasItsStartingCharacteristics()
     {
         var b = new LayerBoard();
         var back = Land("Hengegate Pathway") with { Colors = [] };

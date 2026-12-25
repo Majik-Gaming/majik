@@ -147,7 +147,7 @@ public sealed class DiscardCostChoiceInAGameTests
         var prompt = t.Prompts.Where(p => p.PlayerId == t.Alice.Id).Where(IsDiscardPrompt).Should().ContainSingle().Subject;
         prompt.ChoiceOptions!.Select(o => o.Id).Should().BeEquivalentTo(new[] { bears.InstanceId, wurm.InstanceId },
             "only creature cards can pay \"discard a creature card\"");
-        prompt.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 732.1)");
+        prompt.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 734.1)");
         wurm.Zone.Should().Be(ZoneType.Graveyard, "the player chose Craw Wurm");
         t.Facade.GetStateFor(t.Bob.Id)!.Players.Single(p => p.Id == t.Alice.Id)
             .Graveyard.Cards.Should().Contain(card => card.Name == "Craw Wurm");

@@ -108,13 +108,13 @@ public class EmblemCombinationsInAGameTests
         var smashing = game.Place(game.Alice, "Shatterskull Smashing", ZoneType.Graveyard);
         var sculptor = game.Place(game.Alice, "Torrent Sculptor", ZoneType.Graveyard);
         game.Place(game.Alice, "Shatterskull Smashing", ZoneType.Hand);
-        Ids(game, fire).Should().BeEmpty("a card with a land back is no land card in the hand (CR 712.8a)");
+        Ids(game, fire).Should().BeEmpty("a card with a land back is no land card in the hand (CR 712.6a)");
         game.Place(game.Alice, "Forest", ZoneType.Hand);
 
         game.Place(game.Bob, "Grizzly Bears");
         Ids(game, fire).Should().HaveCount(2, "each half, not both fused: {0}", string.Join(",", Ids(game, fire)));
         Ids(game, smashing).Should().Equal("graveyard-cost");
-        Ids(game, sculptor).Should().BeEmpty("a creature card (CR 712.8a): {0}", string.Join(",", Ids(game, sculptor)));
+        Ids(game, sculptor).Should().BeEmpty("a creature card (CR 712.6a): {0}", string.Join(",", Ids(game, sculptor)));
     }
 
     [Fact]

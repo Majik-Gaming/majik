@@ -129,7 +129,7 @@ public sealed class WheneverYouCastSpellTriggerDef : TriggerDefinition
 ///
 /// <para>
 /// Because a "when you cast this spell" ability is functional while the card is
-/// on the stack (CR 603.3e — it triggers from the stack as the spell is cast),
+/// on the stack (CR 603.2 — it triggers from the stack as the spell is cast),
 /// the trigger overrides <see cref="TriggerDefinition.ActiveZones"/> to include
 /// the Stack so <see cref="Majik.Core.Abilities.TriggerManager"/> still observes
 /// it after <see cref="Majik.Core.Zones.ZoneService"/> stamps the card onto the

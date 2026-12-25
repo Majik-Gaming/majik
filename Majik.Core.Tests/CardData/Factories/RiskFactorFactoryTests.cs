@@ -209,7 +209,7 @@ public class RiskFactorFactoryTests
         _alice.Zones.Graveyard.AddCard(card);
         card.SetZone(ZoneType.Graveyard);
 
-        // CR 702.133b — after resolution, exile the card.
+        // CR 702.133a — after resolution, exile the card.
         graveyardCast.OnResolved(card, _alice);
 
         _alice.Zones.Exile.GetCards().Should().Contain(card);

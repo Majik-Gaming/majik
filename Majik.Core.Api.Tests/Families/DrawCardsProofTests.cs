@@ -65,7 +65,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     }
 
     // The paragraph is read on one-face cards only: a face of a split, adventure or prepared card is the card's other face's
-    // neighbour, and its line is "Face: text" (CR 712, 715).
+    // neighbour, and its line is "Face: text" (CR 712, 716).
     [Fact]
     public void ACardWithSeveralFaces_IsNeverRead_ForTheFaceThatPrintsTheLine()
     {

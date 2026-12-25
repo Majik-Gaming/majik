@@ -261,7 +261,7 @@ public sealed class CelebrationInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(hand + 1, "the draw of the turn and nothing from the upkeep trigger");
     }
 
-    // CR 732.1: what an action that is returned had counted is counted no longer.
+    // CR 734.1: what an action that is returned had counted is counted no longer.
     [Fact]
     public void ReturningTheGameToAnEarlierPointTakesTheCountBack()
     {

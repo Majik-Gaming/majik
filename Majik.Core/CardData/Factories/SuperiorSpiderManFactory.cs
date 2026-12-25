@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   P/T is 4/4 and the "he's a 4/4" rider re-asserts 4/4 even after a copy. So
 ///   if Mind Swap finds no graveyard creature, he simply enters as a vanilla
 ///   4/4 Spider Human Hero rather than dying.
-/// - <b>Mind Swap enters-as-copy (CR 706.9 / 706.2 / 706.3)</b> via a bespoke
+/// - <b>Mind Swap enters-as-copy (CR 707.9 / 706.2 / 706.3)</b> via a bespoke
 ///   <see cref="MindSwapReplacement"/> on the <see cref="ReplacementBus"/>:
 ///   <list type="bullet">
 ///     <item>Picks a creature card in a graveyard (v1 lossy — the controller's
@@ -79,7 +79,7 @@ public static class SuperiorSpiderManFactory
     /// <summary>
     /// Construct Superior Spider-Man with optional replacement-bus +
     /// continuous-effects wiring. When both are supplied the Mind Swap
-    /// enters-as-copy replacement (CR 706.9 / 706.2 / 706.3) is registered.
+    /// enters-as-copy replacement (CR 707.9 / 706.2 / 706.3) is registered.
     /// </summary>
     public static Creature Create(
         Player owner,
@@ -107,7 +107,7 @@ public static class SuperiorSpiderManFactory
     }
 
     /// <summary>
-    /// CR 706.9 / 706.2 / 706.3 — "Mind Swap": Superior Spider-Man may enter as
+    /// CR 707.9 / 706.2 / 706.3 — "Mind Swap": Superior Spider-Man may enter as
     /// a copy of a creature card in a graveyard, except his name is Superior
     /// Spider-Man and he's a 4/4 Spider Human Hero in addition to his other
     /// types; when he does, that card is exiled. Modelled as a dedicated ETB

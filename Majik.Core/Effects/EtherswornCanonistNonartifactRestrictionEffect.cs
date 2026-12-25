@@ -137,7 +137,7 @@ public sealed class EtherswornCanonistNonartifactRestrictionEffect
         else if (!shouldBeActive && _active)
         {
             _active = false;
-            // Canonist left the battlefield — lift the restriction (CR 611.2g
+            // Canonist left the battlefield — lift the restriction (CR 611.3b
             // static stops applying). Remove only this source's entries.
             CastingRestrictions.RemoveCanonistNonartifactRestriction(_token);
         }

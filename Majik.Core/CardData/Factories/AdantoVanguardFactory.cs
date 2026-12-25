@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - <b>"As long as this creature is attacking, it gets +2/+0"
-///   (CR 613.3c static P/T modifier)</b>: a
+///   (CR 613.4c static P/T modifier)</b>: a
 ///   <see cref="Majik.Core.Effects.PtEffects.WhileAttacking"/>, made as the Vanguard enters the
 ///   battlefield and gone as it leaves (CR 611.3a). It applies +2/+0 (Layer 7c)
 ///   only while the Vanguard is an attacking creature, read from the combat the
@@ -54,7 +54,7 @@ public static class AdantoVanguardFactory
     public const int Power = 1;
     public const int Toughness = 1;
 
-    /// <summary>Power bonus while attacking (CR 613.3c).</summary>
+    /// <summary>Power bonus while attacking (CR 613.4c).</summary>
     public const int AttackingPowerBonus = 2;
 
     /// <summary>Toughness bonus while attacking.</summary>

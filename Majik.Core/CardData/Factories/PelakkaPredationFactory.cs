@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   3. <b>Discard</b> (CR 701.16 — "discards that card") — Hand → Graveyard.
 ///      No-op when the hand has no mana-value-≥-3 card.
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Cast-either-face is modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — the same architecture as

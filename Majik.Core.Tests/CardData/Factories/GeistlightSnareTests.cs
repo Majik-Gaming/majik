@@ -65,7 +65,7 @@ public class GeistlightSnareTests
     }
 
     // -----------------------------------------------------------------------
-    // Cost reduction — caster board state (CR 117.7a)
+    // Cost reduction — caster board state (CR 118.7)
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -94,7 +94,7 @@ public class GeistlightSnareTests
 
         effective.Generic.Should().Be(1,
             because: "controlling a Spirit drops {1} ({2}{U} → {1}{U})");
-        effective.Blue.Should().Be(1, because: "the {U} pip is untouched (CR 117.7c)");
+        effective.Blue.Should().Be(1, because: "the {U} pip is untouched (CR 118.7a)");
     }
 
     [Fact]

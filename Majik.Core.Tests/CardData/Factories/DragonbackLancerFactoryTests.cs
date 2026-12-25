@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity: {3}{W} 3/3 white Human Soldier with Flying, mana value 4.
 /// - Mobilize 1: attacking creates ONE 1/1 red Warrior token that is tapped AND
 ///   attacking (put into the game's combat); it is sacrificed at the next
-///   end step (CR 702.170 / 508.3g / 603.7).
+///   end step (CR 702.170 / 508.4 / 603.7).
 /// </summary>
 [Trait("Color", "W")]
 public class DragonbackLancerFactoryTests

@@ -171,7 +171,7 @@ internal static class OntoTheStack
     }
 
     /// <summary>CR 601.2c, 602.2b, 603.2e. Match before any costs are paid. A proposal
-    /// that reverses discards this private occurrence (CR 732.1).</summary>
+    /// that reverses discards this private occurrence (CR 734.1).</summary>
     internal static TargetsChosenEvent? CaptureTargets(Player controller, ICard? spell, IReadOnlyList<IReadOnlyList<object>> targets)
     {
         if (targets.Count == 0 || controller.Game?.Services.Triggers is not { HasTargetingListeners: true } triggers)

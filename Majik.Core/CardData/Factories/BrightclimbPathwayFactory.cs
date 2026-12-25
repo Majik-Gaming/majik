@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Back face — <see cref="GrimclimbPathwayFactory"/> (Land — "{T}: Add {B}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 /// Modal Double-Faced Card: each printed face is a complete land with its
 /// own characteristics. At play time the controller chooses which face to
 /// put onto the battlefield. Modelled by giving each printed face its own
