@@ -17,6 +17,28 @@ public static class LineText
     internal static bool IsUnconditional(PrintedLine line) =>
         line is { Number: > 0, Section.Kind: SectionKind.None, IsGrouped: false, Context: PrintedParagraphContext.None };
 
+    internal static bool IsUnderStationSymbol(PrintedLine line) =>
+        line is { Number: > 0, Section.Kind: SectionKind.None, IsGrouped: false, Context: PrintedParagraphContext.Station };
+
+    // The one line under a station symbol with these words; two with the same words hold two symbols' abilities.
+    internal static PrintedLine? UnderStationSymbol(CardEntity card, string text)
+    {
+        PrintedLine? match = null;
+        foreach (var line in PrintedLines.Of(card))
+        {
+            if (!IsUnderStationSymbol(line) || line.RecordText != text) continue;
+            if (match is not null) return null;
+            match = line;
+        }
+        return match;
+    }
+
+    /// <summary>Whether the card can be a creature on the battlefield: it is one, its crew line makes it one (CR
+    /// 702.122a), or a station symbol does (CR 721.2b). A family that reads what only a creature does asks this.</summary>
+    public static bool CanBeCreature(CardEntity card) =>
+        BeforeDash(card.TypeLine).Contains("Creature", StringComparison.Ordinal) || CrewFamily.Crews(card)
+        || StationSections.Of(card, out _) is { CreatureAt: not null };
+
     // CR 714.2: a chapter is an ability of the Saga; its own section is all that sets it apart.
     internal static bool IsChapter(PrintedLine line) =>
         line is { Number: > 0, Section.Kind: SectionKind.Chapter, IsGrouped: false, Context: PrintedParagraphContext.None };

@@ -76,6 +76,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new Other.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying\");")]
     [InlineData("ObjectFilter.HasKeyword(unrelated: \"flying\");")]
     [InlineData("Other.WithKeyword(\"Flying\");")]
+    [InlineData("Other.WithStationSymbol(3, null, static s => s.WithKeyword(\"Flying\"));")]
+    [InlineData("CardDefinition.Artifact(CardName, \"{2}\").WithStationSymbol(3, null, s => other.WithKeyword(\"Flying\"));")]
     [InlineData("Other.Target(\"target creature\");")]
     [InlineData("EffectDef.Grant(affected, unrelated: \"Flying\");")]
     [InlineData("ObjectFilter.HasKeyword<string>(\"flying\");")]
@@ -207,6 +209,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TapManaDef(Seq.Of(\"{W}\", \"{U}\"));")]
     [InlineData("CardDefinition.Creature(CardName, \"{2}\", 2, 2).WithKeyword(value: 2, keyword: \"Bushido\");")]
     [InlineData("CardDefinition.Artifact(CardName, \"\");")]
+    [InlineData("CardDefinition.Artifact(CardName, \"{2}\").WithStation().WithStationSymbol(3, null, static s => s.WithKeyword(\"Flying\").WithKeyword(\"Haste\"));")]
     [InlineData("CardDefinition.Creature(CardName, \"{2}\", 2, 2).Activated(static _ => { }, static t => t.Target(phrase: \"target creature\"), effect);")]
     public void TheDeclaredSlotsAcceptTheirUsualData(string source) => Assert.Empty(UnexpectedText(source));
 

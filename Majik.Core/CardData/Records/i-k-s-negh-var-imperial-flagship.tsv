@@ -1,0 +1,6 @@
+card	line	proved by	text
+I.K.S. Negh'Var, Imperial Flagship	hash	6a38fb6e79ce2c87	
+I.K.S. Negh'Var, Imperial Flagship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact — Spacecraft 6/6
+I.K.S. Negh'Var, Imperial Flagship	1	family:static-bonus(of Klingons_and_Warriors_you_control vigilance)	Klingons and Warriors you control have vigilance.
+I.K.S. Negh'Var, Imperial Flagship	2	family:station()	Station
+I.K.S. Negh'Var, Imperial Flagship	3	family:station-symbol(10|6/6|1|family:combat-keyword(flying;vigilance))	10+ | Flying, vigilance

@@ -76,6 +76,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         var manaLines = 0;
         var manaMatched = 0;
         var leftoversUnknown = false;
+        var joined = new HashSet<int>();
 
         for (var position = 1; position < lines.Count; position++)
         {
@@ -89,6 +90,19 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             if (build.IsClaimed(line.Number)) continue;
 
             var (abilities, spell) = ConstructedTriggers.Read(row, line, claim);
+            // CR 721.2 — the definition holds one symbol for each number, with every line under it.
+            if (abilities is [StationSymbolDef symbol])
+            {
+                if (joined.Contains(symbol.Counters))
+                {
+                    build.Claim(line.Number);
+                    _compared++;
+                    report.CountCompared($"definition, {kind}, {build.Route}");
+                    continue;
+                }
+                joined.Add(symbol.Counters);
+                abilities = [Joined(row, lines, record, symbol.Counters)];
+            }
             var proofs = claim.ProvedBy.Select(ConstructedActivationComparison.ProofName).Distinct().ToArray();
             if (abilities.Count == 0 && spell is null)
             {
@@ -156,6 +170,16 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             foreach (var extra in card.AbilitiesOfEveryFace.OfType<ManaAbility>()
                 .Where(a => ReferenceEquals(a.Source, card) && a.GivenBy is null && !build.Consumed.Contains(a)))
                 report.Problems.Add($"{row.Name} ({build.Route}): a mana ability no printed line accounts for: {extra.ManaGenerated}");
+    }
+
+    // Every proved line under the symbol of this number, as the one record they make. A line the record does not prove is
+    // left out, so the definition's symbol then differs from it.
+    private static StationSymbolDef Joined(CardEntity row, IReadOnlyList<PrintedLine> lines, CardRecord record, int counters)
+    {
+        var symbols = lines.Zip(record.Lines).Where(pair => pair.Second.IsProved && pair.First.Number > 0)
+            .SelectMany(pair => ConstructedTriggers.Read(row, pair.First, pair.Second).Abilities.OfType<StationSymbolDef>())
+            .Where(symbol => symbol.Counters == counters).ToList();
+        return symbols[0] with { Abilities = new Seq<AbilityDef>(symbols.SelectMany(symbol => symbol.Abilities)) };
     }
 
     private static string Item(LineKind kind) => kind switch

@@ -17,8 +17,6 @@ public sealed class StationFamily : WholeLineFamily, IAbilitySourceWriter
         Info = Info with { Item = "Majik-Gaming/majik#5658" };
     }
 
-    public override bool ClaimsNoCardYet => true;
-
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && text.StartsWith(Station.Keyword, StringComparison.Ordinal)
         && LineText.Bare(text) == Station.Keyword && LineText.HasOneFace(card) && card.Faces.Count == 0

@@ -90,6 +90,7 @@ public class ThreeSeatAnOpponentControlsTests
     // ── When this enters: target … an opponent controls ─────────────────
 
     [Theory]
+    [ThreeSeatCase("U.S.S. Excelsior, Cutting Edge", 1, An, "Grizzly Bears", true, Hit.Destroyed)]
     [ThreeSeatCase("Ambush Gigapede", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
     [ThreeSeatCase("Bat'leth", 1, An, "Grizzly Bears", false, Hit.Destroyed)]
     [ThreeSeatCase("Black Dragon", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
