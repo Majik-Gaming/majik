@@ -533,7 +533,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal static (string Name, bool CreatureOnly)? ProofOf(TriggeredAbilityDef frame)
     {
         if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
-            return owner.Accepts(frame) ? (owner.CitationOf(frame), owner.RequiresCreature) : null;
+            return owner.Accepts(frame) ? (owner.CitationOf(frame), owner.RequiresCreatureFor(frame)) : null;
         if (frame.Effect is EffectDef.Modal || !ProvedBefore(frame)) return null;
         return (PartitionOf(frame), frame.When is TriggerDef.AttacksSelf { While: not null } || IsFixedSelfCreatureToken(frame));
     }

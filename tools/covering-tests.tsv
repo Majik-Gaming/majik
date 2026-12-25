@@ -29,8 +29,6 @@ Majik.Bot.Tests/FullGameGate/project-gate-pilot-aliases.json	Majik.Bot.Tests	cla
 Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectDrafts.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	exact Project draft identity and status
 Majik.Core/CardText/Families/AttackedWithTotalPowerFamily.cs	Majik.Core.Tests	class	CardText.AttackingHandEntryReaderTests	-	Exact attacking hand entry wording; rejects unproved variants
 Majik.Core/CardText/Families/AttackedWithTotalPowerFamily.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	CR 508.3a, 508.4: an attack trigger puts a creature from hand tapped and attacking
-Majik.Core/CardText/Families/TriggeredPartitions/AttackingHandEntryPartition.cs	Majik.Core.Tests	class	CardText.AttackingHandEntryReaderTests	-	Exact attacking hand entry wording; rejects unproved variants
-Majik.Core/CardText/Families/TriggeredPartitions/AttackingHandEntryPartition.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	CR 508.3a, 508.4: an attack trigger puts a creature from hand tapped and attacking
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
 Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Tests	class	CardData.ScryfallCardFactoryTests	-	reminder text and missing entry replacements give different shell verdicts
 Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Api.Tests	class	Families.TappedEntryCreatureProofTests	-	actual snow payment and tapped entry for deck-built creatures
@@ -1038,8 +1036,6 @@ Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.GroupedDamageHandEntryReaderTests	-	CR 510.2 and 603.2c: exact grouped damage and bound hand instruction
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.GroupedCombatDamageOpponentInAGameTests	-	CR 102.3 and 510.2: recipient and controller qualification survive the combat damage batch and fork
-Majik.Core/CardText/Families/TriggeredPartitions/GroupedDamageHandEntryPartition.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	CR 510.2 and 603.2c: player-only grouped hand entry proof
-Majik.Core/CardText/Families/TriggeredPartitions/GroupedDamageHandEntryPartition.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: grouped hand entry keeps its private choice in a replay
 Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	CR 510.2: per-player groups use only actual qualifying damage
 Majik.Core/Events/RoomDoorUnlocked.cs	Majik.Core.Tests	class	Multiplayer.InitiativeTests	-	CR 510.2: existing combat-hit groups still carry the initiative
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: private resolution choice survives four-seat replay

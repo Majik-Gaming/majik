@@ -1,0 +1,4 @@
+card	line	proved by	text
+Firebrand Ranger	hash	4516ddae59928193	
+Firebrand Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier Ranger 2/1
+Firebrand Ranger	1	family:simple-activation(hand-entry;{G}%2C {T}: You may put a basic land card from your hand onto the battlefield.)	{G}, {T}: You may put a basic land card from your hand onto the battlefield.
