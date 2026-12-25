@@ -54,6 +54,8 @@ public sealed class TriggerProductInAGameTests
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
+            // CR 121.2: each draw of yours would be the next event.
+            || pair.On == "player-draws" && pair.Then is "draw" or "joined" && pair.Words.Contains("draw", StringComparison.Ordinal)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal),
             $"{pair.On}: {pair.Words}"));

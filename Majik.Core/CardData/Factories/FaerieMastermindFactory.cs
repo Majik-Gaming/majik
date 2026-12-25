@@ -29,7 +29,7 @@ public static class FaerieMastermindFactory
 
         // CR 121.2, 603.2: the draw history includes draws before this object entered.
         var secondDraw = new EventTriggerCondition<CardDrawnEvent>(static (e, ability) =>
-            e.Player.CardsDrawnThisTurn == 2 && !e.Player.HasLost
+            e.Ordinal == 2 && !e.Player.HasLost
             && !ReferenceEquals(e.Player, Triggers.You(ability, ability.Controller)));
         card.AddAbility(new TriggeredAbility(card, owner, secondDraw, effects:
         [

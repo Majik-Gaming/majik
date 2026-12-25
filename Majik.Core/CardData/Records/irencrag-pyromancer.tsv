@@ -1,0 +1,4 @@
+card	line	proved by	text
+Irencrag Pyromancer	hash	4dd9f6c74ca21441	
+Irencrag Pyromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 0/4
+Irencrag Pyromancer	1	family:triggered(watched-event;Whenever you draw your second card each turn^ ~ deals 3 damage to any target.)	Whenever you draw your second card each turn, this creature deals 3 damage to any target.

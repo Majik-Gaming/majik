@@ -71,7 +71,7 @@ public class ObserverEventOrderTests : IDisposable
         ((IEventBus)_bus).SubscribeObserver(e => seen.Add(e.GetType().Name));
         var card = new Instant("X", "{R}");
 
-        _bus.Publish(new CardDrawnEvent(card, _alice));
+        _bus.Publish(new CardDrawnEvent(card, _alice, 1));
 
         seen.Should().Equal(nameof(CardDrawnEvent), nameof(GameStartedEvent));
     }

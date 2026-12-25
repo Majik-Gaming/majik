@@ -1,0 +1,6 @@
+card	line	proved by	text
+Worf, Son of Mogh	hash	fae28d32b2afcbd2	
+Worf, Son of Mogh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Klingon Warrior Officer 3/3
+Worf, Son of Mogh	1	family:combat-keyword(menace)	Menace
+Worf, Son of Mogh	2	family:static-bonus(group-pt-other Officer +1/+1)	Other Officers you control get +1/+1.
+Worf, Son of Mogh	3	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ create a 1/1 red Officer creature token.)	Seek out — Whenever you draw your second card each turn, create a 1/1 red Officer creature token.

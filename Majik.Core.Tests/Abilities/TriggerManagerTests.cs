@@ -50,7 +50,7 @@ public class TriggerManagerTests
         _game.Place(_alice, source);
         _manager.RegisterTriggeredAbility(ability);
 
-        _manager.EvaluateTriggers(new CardDrawnEvent(source, _alice));
+        _manager.EvaluateTriggers(new CardDrawnEvent(source, _alice, 1));
 
         _manager.PendingCount.Should().Be(0);
     }

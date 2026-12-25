@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thopter Mechanic	hash	989896ce8e0281d6	
+Thopter Mechanic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Artificer 2/1
+Thopter Mechanic	1	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+Thopter Mechanic	2	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying.

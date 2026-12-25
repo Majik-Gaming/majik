@@ -56,10 +56,10 @@ public sealed class CoverageRecorderTests(BotPlayPoolFixture cycle) : IClassFixt
         var card = player.Zones.Library.GetCards().First();
         var token = DeckCardShellBuilder.Build(cards.GetByName("Serra Angel")!);
 
-        facade.EventBus.Publish(new CardDrawnEvent(card, player));
+        facade.EventBus.Publish(new CardDrawnEvent(card, player, 1));
         facade.EventBus.Publish(new CardMovedEvent(card, ZoneType.Hand, ZoneType.Exile));
         facade.EventBus.Publish(new CardMovedEvent(card, ZoneType.Exile, ZoneType.Hand));
-        facade.EventBus.Publish(new CardDrawnEvent(token, player));
+        facade.EventBus.Publish(new CardDrawnEvent(token, player, 1));
         facade.EventBus.Publish(new CardMovedEvent(token, ZoneType.Hand, ZoneType.Battlefield));
         var table = new Dictionary<string, CardCoverage>(StringComparer.Ordinal);
         recorder.AddTo(table);

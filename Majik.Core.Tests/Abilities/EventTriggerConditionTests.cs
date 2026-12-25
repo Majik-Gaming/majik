@@ -29,7 +29,7 @@ public class EventTriggerConditionTests
     {
         var condition = Triggers.AfterZoneChange((_, _) => true);
         var card = new Instant("Lightning Bolt", "R") { Owner = _player };
-        var unrelated = new CardDrawnEvent(card, _player);
+        var unrelated = new CardDrawnEvent(card, _player, 1);
 
         condition.Matches(unrelated, _abilityMock.Object).Should().BeFalse();
     }
@@ -57,7 +57,7 @@ public class EventTriggerConditionTests
             return true;
         });
         var card = new Instant("Test", "1") { Owner = _player };
-        var evt = new CardDrawnEvent(card, _player);
+        var evt = new CardDrawnEvent(card, _player, 1);
 
         condition.Matches(evt, _abilityMock.Object);
 
