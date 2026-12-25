@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -130,6 +131,61 @@ public sealed class RouteComparisonTests
         }
 
         (await RouteComparison.CompareAsync(card, own, With(own, abilities, spell))).Differences.Should().NotBeEmpty();
+    }
+
+    private const string CheckLand = "Clifftop Retreat";
+
+    [Fact]
+    public async Task ACheckLandBuiltAsPrinted_HasNoDifference()
+    {
+        var result = await RouteComparison.CompareAsync(CheckLand, null, Own(CheckLand));
+
+        result.Differences.Should().BeEmpty();
+    }
+
+    /// <summary>An entry condition is told apart only on a board where the two builds answer differently: a board with
+    /// every basic land type shows none of these.</summary>
+    [Theory]
+    [InlineData("another type")]
+    [InlineData("two of them")]
+    [InlineData("or fewer")]
+    [InlineData("opponents")]
+    [InlineData("any land")]
+    [InlineData("basic only")]
+    public async Task ACheckLandWithAWrongCondition_IsReported(string wrong)
+    {
+        var mountain = ObjectFilter.Is(CardSubtype.Mountain);
+        var either = mountain | ObjectFilter.Is(CardSubtype.Plains);
+        var condition = wrong switch
+        {
+            "another type" => new PermanentsControlled(CountedControl.You, 1, mountain | ObjectFilter.Is(CardSubtype.Forest)),
+            "two of them" => new PermanentsControlled(CountedControl.You, 2, either),
+            "or fewer" => new PermanentsControlled(CountedControl.You, 1, either, AtMost: true),
+            "opponents" => new PermanentsControlled(CountedControl.YourOpponents, 1, either),
+            "basic only" => new PermanentsControlled(CountedControl.You, 1, either & ObjectFilter.Is(CardSupertype.Basic)),
+            _ => new PermanentsControlled(CountedControl.You, 1, ObjectFilter.Is(CardType.Land)),
+        };
+        var own = Own(CheckLand);
+        var abilities = own.Faces[0].Abilities.Select(a => a is EntersTappedUnlessDef ? new EntersTappedUnlessDef(condition) : a);
+
+        (await RouteComparison.CompareAsync(CheckLand, own, With(own, abilities))).Differences.Should().NotBeEmpty();
+    }
+
+    /// <summary>A count of lands one off, above or below, is told apart on both sides of the threshold.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, true)]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    public async Task ALandCountOneOffFromTwo_IsReported(int wrong, bool atMost)
+    {
+        var own = Own(CheckLand);
+
+        (await RouteComparison.CompareAsync(CheckLand, Counting(2), Counting(wrong))).Differences.Should().NotBeEmpty();
+
+        CardDefinition Counting(int lands) => With(own, own.Faces[0].Abilities.Select(a => a is EntersTappedUnlessDef
+            ? new EntersTappedUnlessDef(new PermanentsControlled(CountedControl.You, lands, ObjectFilter.Is(CardType.Land), atMost))
+            : a));
     }
 
     /// <summary>Two builds that both do nothing are alike, so what no game used is named.</summary>
