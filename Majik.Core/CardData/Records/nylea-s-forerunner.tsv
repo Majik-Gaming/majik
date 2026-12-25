@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nylea's Forerunner	hash	fe128fe465cb4b83	
+Nylea's Forerunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Enchantment Creature — Beast 5/3
+Nylea's Forerunner	1	family:combat-keyword(trample)	Trample
+Nylea's Forerunner	2	family:static-bonus(other-creatures-you-control trample)	Other creatures you control have trample.

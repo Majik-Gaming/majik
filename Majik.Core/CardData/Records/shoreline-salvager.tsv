@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shoreline Salvager	hash	9e7f18bef67fbe0c	
+Shoreline Salvager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Surrakar 3/3
+Shoreline Salvager	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ if you control an Island^ you may draw a card.)	Whenever this creature deals combat damage to a player, if you control an Island, you may draw a card.

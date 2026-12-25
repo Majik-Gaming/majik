@@ -9,6 +9,8 @@ internal sealed class SelfEntryOrDeathRow : TriggerEventRow
 {
     internal override string Id => "self-entry-or-death";
 
+    internal override bool LooksBack => true;
+
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source;
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EntersOrDiesSelf;

@@ -33,8 +33,11 @@ namespace Majik.Core.Api.BotReplay;
 /// <para><b>Old streams:</b> a stream recorded before entry questions existed is never completed
 /// with a fresh answer to one (<see cref="OutdatedBotStreamException"/>).</para>
 /// </summary>
-public sealed class ScriptedPlayerAgent : IPlayerAgent, IEntryDecisionAgent
+public sealed class ScriptedPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 {
+    bool ICastJudgingAgent.WouldCast(GameContext game, ICard card) =>
+        _continuation is ICastJudgingAgent judge ? judge.WouldCast(game, card) : CastJudge.WouldCast(game, card);
+
     Task<T> IEntryDecisionAgent.DecideEntryAsync<T>(Decision<T> decision, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

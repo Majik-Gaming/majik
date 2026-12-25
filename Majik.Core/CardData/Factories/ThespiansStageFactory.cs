@@ -37,19 +37,10 @@ namespace Majik.Core.CardData.Factories;
 ///   copy source is the chosen target land on the battlefield.</item>
 /// </list>
 ///
-/// ## "except it has this ability" (CR 707.2)
-/// Thespian's Stage's copy is full copiable characteristics EXCEPT it retains
-/// "this ability" (the {2},{T} copy ability), so it can copy again. In this
-/// engine that exclusion falls out for free: <see cref="CopyEffects"/>
-/// rewrites only the permanent's characteristics row (types / subtypes /
-/// supertypes / colour / keyword set) via
-/// <see cref="ContinuousEffectsService.Compute(Permanent)"/>; it NEVER strips
-/// the runtime <see cref="Land.Abilities"/> collection. The {T}: Add {C} mana
-/// ability and the copy ability are concrete runtime ability instances on the
-/// Land and survive the copy untouched. (Per the rules the copied land's OWN
-/// printed abilities are NOT gained — they aren't re-instantiated here either;
-/// only keyword markers from the source are mirrored into the characteristics
-/// keyword set, the same boundary documented on CopyEffects.)
+/// ## "except it has this ability" (CR 707.9a)
+/// The copy ability is passed to <see cref="CopyEffects.RegisterCopy"/> as
+/// <c>keeps</c>, so it stays and the copy can copy again. Every other ability of
+/// its own, the {T}: Add {C} included, is gone while it is a copy (CR 707.2).
 ///
 /// ## Target gathering
 /// "Target land" — a 1..1 <see cref="TargetRequest"/> whose candidates are the
@@ -141,11 +132,9 @@ public static class ThespiansStageFactory
 
                 // CR 707.2 / 613.2 Layer 1 — becomes a copy in place. NOT
                 // until end of turn: the copy persists while Thespian's Stage
-                // is on the battlefield (expiresAtEndOfTurn: false). "Except it
-                // has this ability" needs no special handling — the copy effect
-                // rewrites only the characteristics row, never land.Abilities,
-                // so the copy ability instance survives.
-                CopyEffects.RegisterCopy(effectsInPlay, abilitySource, source);
+                // is on the battlefield (expiresAtEndOfTurn: false). CR 707.9a:
+                // "except it has this ability".
+                CopyEffects.RegisterCopy(effectsInPlay, abilitySource, source, keeps: copyAbility);
             });
 
         copyAbility = new ActivatedAbility(

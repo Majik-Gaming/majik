@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+artifact-sacrifice-draw	no mana, no tap	Baseline	passed	ArtifactSacrificeDrawProofTests.Baseline_EveryReadingPaysItsCostsAndDrawsItsPrintedCards	-
+artifact-sacrifice-draw	no mana, no tap	ControlChange	passed	ArtifactSacrificeDrawProofTests.ControlChange_EveryCard_PaidByThePlayerWhoDoesNotOwnIt	-
+artifact-sacrifice-draw	no mana, no tap	LastKnownInformation	passed	ArtifactSacrificeDrawProofTests.LastKnownInformation_EveryCard_TheSourceComesBackBeforeTheAbilityResolves	-
+artifact-sacrifice-draw	no mana, no tap	ThreeSeats	passed	ArtifactSacrificeDrawProofTests.ThreeSeats_EveryCard_PaidByTheThirdSeat	-
+artifact-sacrifice-draw	no mana, no tap	Replacement	passed	ArtifactSacrificeDrawProofTests.Replacement_ADredgeReplacesTheFirstDraw_AndTheNextOneIsNormal | ArtifactSacrificeDrawProofTests.Replacement_RestInPeaceExilesTheSacrificedArtifact_AndTheCostIsStillPaid	-
+artifact-sacrifice-draw	no mana, no tap	Copy	passed	ArtifactSacrificeDrawProofTests.Copy_EveryCard_ActivatedAsATokenCopy	-

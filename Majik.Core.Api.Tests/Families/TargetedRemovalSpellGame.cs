@@ -81,14 +81,17 @@ internal static class TargetedRemovalSpellGame
     internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, string words) =>
         [.. Permanents(game).Where(p => Words(words, p, you))];
 
-    /// <summary>How many permanents the games pick for the words: two where they ask for several.</summary>
+    /// <summary>How many permanents the games pick for the words: as many as they allow, two for "any number".</summary>
     internal static int Picks(string words) => words.StartsWith("target ", StringComparison.Ordinal) ? 1
-        : words.StartsWith("three ", StringComparison.Ordinal) ? 3 : 2;
+        : words.StartsWith("six ", StringComparison.Ordinal) ? 6
+        : words.StartsWith("three ", StringComparison.Ordinal) || words.StartsWith("up to three ", StringComparison.Ordinal) ? 3 : 2;
 
     // "two target creatures", "any number of target creatures": each permanent picked is one the singular words name.
     private static string Singular(string words) =>
-        Regex.Match(words, @"^(two |three |any number of )target (?<noun>[a-z]+)s$") is { Success: true } m
-            ? "target " + m.Groups["noun"].Value : words;
+        Regex.Match(words, @"^(two |three |six |up to two |up to three |any number of )target (?<nouns>[a-z/ ]+)$") is { Success: true } m
+            ? "target " + Regex.Replace(m.Groups["nouns"].Value.Replace(" and/or ", " or ", StringComparison.Ordinal),
+                @"\b([a-z]+)s\b", "$1")
+            : words;
 
     // The words read as a person reads them: the closing qualifiers, then nouns joined by "or", an adjective before "or"
     // sharing the noun that follows it.
@@ -267,7 +270,11 @@ internal static class TargetedRemovalSpellGame
         var asked = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Subject;
         asked.LegalCandidates.OfType<Permanent>().Select(Id).Should()
             .BeEquivalentTo(named.Select(Id), $"these are what \"{words}\" names");
-        if (Picks(words) == 1) asked.MaxTargets.Should().Be(1, $"\"{words}\" is one target");
+        // CR 601.2c: exactly the printed number, or from none up to it.
+        var anyNumber = words.StartsWith("any number ", StringComparison.Ordinal);
+        asked.MinTargets.Should().Be(anyNumber || words.StartsWith("up to ", StringComparison.Ordinal) ? 0 : Picks(words), $"\"{words}\"");
+        if (anyNumber) asked.MaxTargets.Should().BeGreaterThanOrEqualTo(named.Count, $"\"{words}\"");
+        else asked.MaxTargets.Should().Be(Picks(words), $"\"{words}\"");
 
         if (variant == Variant.Copy)
         {
@@ -282,6 +289,8 @@ internal static class TargetedRemovalSpellGame
             game.Script(you).QueueTargets([original]);
             // The copy asks for a new target one at a time (CR 707.10c).
             foreach (var other in others) game.Script(you).QueueTargets([other]);
+            // Where the board has fewer other victims than targets, the copy keeps the rest (CR 707.10c).
+            foreach (var kept in targets.Skip(others.Count)) game.Script(you).QueueTargets([kept]);
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
             await game.ResolveAsync();
             foreach (var other in others) Removed(game, other, reading);

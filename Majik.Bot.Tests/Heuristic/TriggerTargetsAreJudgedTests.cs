@@ -193,8 +193,8 @@ public sealed class TriggerTargetsAreJudgedTests
         var request = card.Abilities.OfType<Majik.Core.Abilities.TriggeredAbility>()
             .SelectMany(a => a.TargetRequests).Single();
 
-        Majik.Bot.Heuristic.TargetEffect.OfRequest(game.Context(game.Alice), game.Alice, request)
-            .Polarity.Should().Be(Majik.Bot.Heuristic.TargetPolarity.Beneficial);
+        Majik.Core.Players.Agents.TargetEffect.OfRequest(game.Context(game.Alice), game.Alice, request)
+            .Polarity.Should().Be(Majik.Core.Players.Agents.TargetPolarity.Beneficial);
     }
 
     [Fact]

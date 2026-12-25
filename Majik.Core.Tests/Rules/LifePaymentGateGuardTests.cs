@@ -52,10 +52,12 @@ public sealed class LifePaymentGateGuardTests
         "CardData/Factories/TimelyReinforcementsFactory.cs",       // less life than an opponent
         "Costs/ManaPaymentCostedSources.cs",                       // #4023: auto-pay declines the last life; payable is CanActivate's
         "Players/Agents/ModeJudge.cs",                             // a mode whose life loss would lose the game, not a payment
+        "Players/Agents/TollJudge.cs",                             // a damage forecast against a life total
         "Definitions/Costs/Discard.cs",                            // the bot's life floor, not a payment
         "Definitions/PrintedFlipFaces.cs",                         // state trigger life threshold
         "Effects/EntersUntappedCondition.cs",                      // #6489: life threshold
         "Players/Agents/HeuristicBotAgent.cs",                     // bot evaluation
+        "Players/Agents/LifeLossRule.cs",                          // bot evaluation: what a cast or activation takes
         "Players/Agents/OpponentThreat.cs",                        // bot evaluation: lethal damage
         "Players/Agents/SacrificeGain.cs",                         // bot evaluation: what a sacrifice kills
         "Players/Player.cs",                                       // life bookkeeping

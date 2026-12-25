@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+activated-loot	1	Baseline	passed	ActivatedLootProofTests.Baseline_EveryReadCostAndCountResolvesInOrder	-
+activated-loot	1	ControlChange	passed	ActivatedLootProofTests.ControlChange_TheControllerAndNotTheOwnerPaysAndLoots	-
+activated-loot	1	LastKnownInformation	passed	ActivatedLootProofTests.LastKnownInformation_TheAbilityRemainsAfterTheSourceLeaves	-
+activated-loot	1	ThreeSeats	passed	ActivatedLootProofTests.ThreeSeats_OnlyTheThirdSeatPaysAndLoots	-
+activated-loot	1	Replacement	passed	ActivatedLootProofTests.Replacement_DredgeFinishesBeforeTheDiscard	-
+activated-loot	1	Copy	passed	ActivatedLootProofTests.Copy_AControllerPaysAndLootsWithTheirOwnToken	-

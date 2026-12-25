@@ -51,4 +51,7 @@ public sealed class RemovePlusOnePlusOneCounterCost : ICost, IRebindableCost
                 $"Cannot pay counter cost: {_source.Name} has fewer than {Amount} +1/+1 counters.");
         CountersService.Remove(_source, CounterType.PlusOnePlusOne, Amount);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => !ReferenceEquals(_source, source);
 }

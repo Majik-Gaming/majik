@@ -113,21 +113,62 @@ for dropped in parity openapi; do
 done
 check "every required check names a workflow file that has its job" required_checks_exist
 check "every generated table and switch is in the list" unlisted "$repo"
+# record_of <card> <proof of each line>... — a done record as CardRecords.Format
+# writes it: the header, the hash row, then a row a line, "-" for a line nothing
+# proves. Every record fixture comes from here, and card_records.py --check holds
+# them and the repository's own records to one form (356379194).
+record_of() {
+    local card=$1 line=0 proof
+    shift
+    printf 'card\tline\tproved by\ttext\n%s\thash\t00\t\n' "$card"
+    for proof in "$@"; do
+        line=$((line + 1))
+        printf '%s\t%s\t%s\tText\n' "$card" "$line" "$proof"
+    done
+}
+records_read() { python3_or_python "$repo/scripts/card_records.py" --check "$1"; }
+check "the record reader passes its own cases" python3_or_python "$repo/scripts/card_records.py" --self-test
+# The committed records are CardRecords.Format's own output (CardRecordGuardTests):
+# a change of that form that the scripts' reader does not know fails here.
+check "every committed record is read as the generator writes it" records_read "$repo/Majik.Core/CardData/Records"
+
 # A search that fails is not an empty result.
 no_search_no_pass() (
     git() { [[ $1 != grep ]] || return 128; command git "$@"; }
     ! unlisted "$repo"
 )
 check "a failed switch search is no pass" no_search_no_pass
+# A shrink-only allowance is never written by a refresh: a writer deletes the rows
+# of cards other pull requests completed. The not-played list is checked all the same.
+allowance_checked_never_written() (
+    source "$here/pr-refresh.sh"
+    load_tables "$repo/scripts" || exit 1
+    all_generators | grep -qx wholecardlist || exit 1
+    ! all_generators | grep -qx missing-faces || exit 1
+    [[ -z $(writers_at 1 ' wholecardlist ')$(writers_at 2 ' wholecardlist ') ]]
+)
+check "the not-played list is checked and never written" allowance_checked_never_written
 # Nor is a merged record that cannot be listed or read "no card completed".
 completions_need_git() (
     source "$here/pr-refresh.sh"
     records=$T/records
     git init -q "$records" && git -C "$records" commit -q --allow-empty -m empty || exit 1
     mkdir -p "$records/$RECORDS"
-    printf 'card\tline\tproof\nRead Card\tline\tfamily:a\n' >"$records/$RECORDS/read-card.tsv"
+    record_of 'Read Card' family:a >"$records/$RECORDS/read-card.tsv"
+    record_of 'Open Card' family:a - >"$records/$RECORDS/open-card.tsv"
     git -C "$records" add -A && git -C "$records" commit -q -m card || exit 1
     [[ $(completed_cards "$records" HEAD HEAD~1 HEAD~1) == 'Read Card' ]] || exit 1
+    # The reproduction: a record of "-" lines proves nothing, and a merge that
+    # proves its last line is the one that completes it.
+    [[ -z $(REPOSITORY=$records complete_record HEAD "$RECORDS/open-card.tsv") ]] || exit 1
+    record_of 'Open Card' family:a family:b >"$records/$RECORDS/open-card.tsv"
+    git -C "$records" commit -qam proved || exit 1
+    [[ $(completed_cards "$records" HEAD HEAD~1 HEAD~1) == 'Open Card' ]] || exit 1
+    # A record that is not one is no answer, not "no card".
+    printf 'line\t1\tfamily:a\n' >"$records/$RECORDS/open-card.tsv"
+    git -C "$records" commit -qam broken || exit 1
+    ! completed_cards "$records" HEAD HEAD~1 HEAD~1 || exit 1
+    git -C "$records" reset -q --hard HEAD~1 || exit 1
     for failing in diff cat-file; do
         git() { [[ " $* " != *" $failing "* ]] || return 128; command git "$@"; }
         ! completed_cards "$records" HEAD HEAD~1 HEAD~1 || exit 1
@@ -344,7 +385,7 @@ mkdir -p tools scripts Majik.Core/CardData/Records Majik.TestSupport
 cp "$here/pr-refresh.sh" tools/
 # The real list may be empty: the copy under test gets a sample entry.
 sed -i '/^FLAKY_TESTS=($/a SampleTests.FailsNowAndThen' tools/pr-refresh.sh
-cp "$here/../scripts/merge-rows.py" "$here/../scripts/generated-tables.tsv" scripts/
+cp "$here/../scripts/merge-rows.py" "$here/../scripts/card_records.py" "$here/../scripts/generated-tables.tsv" scripts/
 # Any refresh that invokes this generator is a regression.
 cat >scripts/banned-api-baseline.py <<'EOF'
 import os
@@ -353,13 +394,30 @@ Path(os.environ["FAKE_GH"], "banned-calls").touch()
 raise SystemExit("banned-api generation belongs to the scheduled workflow")
 EOF
 mkdir -p Majik.Core && : >Majik.Core/BannedApiFunnels.tsv
+# 356284192 — a generated list with no row columns, and an inventory that lists
+# only the cards whose verdict is not the usual one (#6988).
+PARTIAL=Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs
+ENTERS=Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv
+mkdir -p "$(dirname $PARTIAL)" "$(dirname $ENTERS)"
+printf '    @"%s",\n' Abandon Absorb Abstruse Abuna Abzan Academic Accumulate Acrobatic >$PARTIAL
+printf '# card\tverdict, only where it is not kept\nApe Card\tduration\nBear Card\tunmeasured\n' >$ENTERS
 mkdir -p Majik.Core.Tests/Zones Majik.Core.Tests/Multiplayer Majik.Core.Api.Tests/DeckCoverage
 printf '# kind\tfile\tcount\nadd\tA.cs\t2\nadd\tB.cs\t1\n' >Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 printf 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\n' >Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
 printf 'Wording\tCard\t1\t5\n' >Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
 printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >tools/test-slot.sh
 chmod +x tools/*.sh
-printf 'line\t1\tbase\n' >Majik.Core/CardData/Records/a-card.tsv
+# The record the generator stand-ins rewrite: a_record <proof of its line>.
+a_record() { record_of 'A Card' "$1"; }
+# The same as drift's printf text, and with CRLF ends.
+a_drift() { a_record "$1" | sed 's/\t/\\t/g; s/$/\\n/' | tr -d '\n'; }
+a_drift_crlf() { a_record "$1" | sed 's/\t/\\t/g; s/$/\\r\\n/' | tr -d '\n'; }
+a_record base >Majik.Core/CardData/Records/a-card.tsv
+# A card main already plays, and one whose record there proves nothing.
+for card in 'Known Card:known-card:family:a' 'Unproved Card:unproved-card:-'; do
+    IFS=: read -r title slug proof <<<"$card"
+    record_of "$title" "$proof" >"Majik.Core/CardData/Records/$slug.tsv"
+done
 printf '# ratchet\tkey\tfrom\tto\twhy\n' >Majik.TestSupport/ratchet-growth.tsv
 echo 'class Source { int a = 1; }' >Majik.Core/Source.cs
 mkdir -p Majik.Server.Tests/Snapshots && echo base >Majik.Server.Tests/Snapshots/openapi.v1.json
@@ -394,7 +452,7 @@ branch() { # branch <name> <command>: a pull request branch off the base
     git switch -q main
 }
 drop() { sed -i "/^$2\t/d" "$1"; } # drop <list> <key>
-record() { printf 'line\t1\t%s\n' "$1" >Majik.Core/CardData/Records/a-card.tsv; }
+record() { a_record "$1" >Majik.Core/CardData/Records/a-card.tsv; }
 growth() { printf 'r\t%s\t0\t1\twhy\n' "$1" >>Majik.TestSupport/ratchet-growth.tsv; }
 branch pr-clean 'echo x >clean.txt'
 branch pr-covering "printf 'Majik.Core/Ours.cs\tMajik.Core.Tests\tclass\tOursTests\t-\tpr\n' >>tools/covering-tests.tsv"
@@ -412,6 +470,9 @@ branch pr-dry 'record theirs-pr'
 branch pr-auto 'echo y >auto.txt'
 branch pr-broken 'echo z >broken.txt'
 branch pr-docs 'mkdir docs && echo notes >docs/notes.md'
+for name in partial partial-worse; do branch "pr-$name" 'sed -i "/Accumulate/d" $PARTIAL'; done
+for name in enters-new enters-worse enters-known covers-new proof judge-old; do branch "pr-$name" "echo $name >$name.txt"; done
+branch pr-judge-crash 'sed -i "/^coverage\t.*deck-coverage/s/\t3\t5!works/\tthree\t5!works/" scripts/generated-tables.tsv'
 # Each branch drops (or lowers) its own entry; main drops the neighbours below.
 branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $NOCHANGE Bravo'
 branch pr-lists-add 'sed -i "s/^Bear\t#2 why$/Bear\t#2 why\nBee\t#9 new/" $NOT_YET'
@@ -425,6 +486,7 @@ drop $NOT_YET Cat
 sed -i "s/^Ape\t#1 why/Ape\t#8 ours/" $NOT_YET
 sed -i "s/^A.cs\t3/A.cs\t2/" $SITES
 drop $NOCHANGE Alpha
+sed -i "/Absorb/d" $PARTIAL
 echo 'class Source { int a = 3; }' >Majik.Core/Source.cs
 git rm -q Majik.Server.Tests/Snapshots/openapi.v1.json
 mkdir -p Majik.Server.Tests/Snapshots/openapi && echo main >Majik.Server.Tests/Snapshots/openapi/document.json
@@ -465,7 +527,7 @@ listed_switches() { awk -F'\t' '!/^#/ && $4 !~ /^(manual|ratchet|count|total)$/ 
 ran_switches() { grep -ohE 'MAJIK_(UPDATE|REGEN)_[A-Z_]+' "$FAKE_GH/dotnet-calls" | sort -u; }
 
 no_drift
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated)"
 drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\r\nadd\tA.cs\t1\r\n'
 drift MAJIK_UPDATE_UNPROVED_SEATS $SEATS ''
 run --branch pr-drift
@@ -520,7 +582,7 @@ check "and runs no generator" test ! -f "$FAKE_GH/dotnet-calls"
 
 no_drift
 run --branch pr-current
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated)"
 run --branch pr-current
 check "an up to date branch is left alone" line "SKIPPED pr-current (up to date with main)"
 run --regenerate --branch pr-current
@@ -528,11 +590,11 @@ check "--regenerate rewrites an up to date branch" line "REGENERATED pr-current*
 check "in a signed commit" grep -q 'Signed-off-by: Tester' <<<"$(git -C "$T/origin.git" log -1 --format=%B pr-current)"
 
 no_drift
-drift MAJIK_UPDATE_CARD_RECORDS Majik.Core/CardData/Records/a-card.tsv 'line\t1\tregenerated\r\n'
+drift MAJIK_UPDATE_CARD_RECORDS Majik.Core/CardData/Records/a-card.tsv "$(a_drift_crlf regenerated)"
 run --branch pr-generated
 check "a conflict in a generated file is regenerated" line "REGENERATED pr-generated*"
 check "the pushed record is the regenerated one, with LF" \
-    test "$(file pr-generated Majik.Core/CardData/Records/a-card.tsv | od -c)" == "$(printf 'line\t1\tregenerated\n' | od -c)"
+    test "$(file pr-generated Majik.Core/CardData/Records/a-card.tsv | od -c)" == "$(a_record regenerated | od -c)"
 check "the record generator ran" grep -q 'CardRecordGuardTests.EveryCardWithADefinition' "$FAKE_GH/dotnet-calls"
 check "the merge commit is signed off" grep -q 'Signed-off-by: Tester' <<<"$(git -C "$T/origin.git" log -1 --format=%B pr-generated)"
 check "it holds main" merged pr-generated
@@ -541,6 +603,78 @@ no_drift
 run --branch pr-rows
 check "rows of a hand-kept table are merged by row" line "REGENERATED pr-rows*"
 check "both rows are there" test "$(file pr-rows Majik.TestSupport/ratchet-growth.tsv | grep -c '^r')" == 2
+
+# ---- what the regeneration judge stops, and what it does not (356284192) --------
+# A card the branch adds to the deck coverage, working: rewritten, so judged.
+MORE_COVERAGE='deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\nBurn\tmain\tSpike\t4\tworks\t\n'
+# #7061 — the branch and main each removed an entry of the partial-binds list,
+# a table with no row columns: the judge crashed and the refresh said "regression".
+no_drift
+run --branch pr-partial
+check "both sides removing entries of a list with no row columns is no regression" line "RE*ED pr-partial*"
+check "both entries stay removed" test "$(file pr-partial $PARTIAL | grep -cE 'Absorb|Accumulate')" == 0
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tcannot be cast\t\n'
+run --branch pr-partial-worse
+check "the other tables of that run are still judged" line "NEEDS-AGENT pr-partial-worse *regression*Bolt*"
+check "the branch is untouched" untouched pr-partial-worse
+
+# #7033, #7034 — cards the branch made playable get their first row.
+no_drift
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nAnarchist\tunmeasured\nApe Card\tduration\nBear Card\tunmeasured\nCloud of Faeries\tno-effect\nUnproved Card\tno-effect\n'
+run --branch pr-enters-new
+check "a new row of an inventory of exceptions is no regression" line "REGENERATED pr-enters-new*"
+check "and is pushed" grep -q 'Cloud of Faeries' <<<"$(file pr-enters-new $ENTERS)"
+
+no_drift
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nApe Card\tno-effect\nBear Card\tunmeasured\n'
+run --branch pr-enters-worse
+check "a listed card that turns worse still needs an agent" line "NEEDS-AGENT pr-enters-worse *regression*Ape Card no-effect*"
+check "the branch is untouched" untouched pr-enters-worse
+
+# A card main already plays had the usual verdict: a row now is a turn for the worse.
+no_drift
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nApe Card\tduration\nBear Card\tunmeasured\nKnown Card\tno-effect\n'
+run --branch pr-enters-known
+check "a card that was already playable and gains a row needs an agent" line "NEEDS-AGENT pr-enters-known *regression*Known Card no-effect*"
+check "the branch is untouched" untouched pr-enters-known
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\nBurn\tmain\tSpike\t4\tcannot be cast\t\n'
+run --branch pr-covers-new
+check "a new deck card that does not work still needs an agent" line "NEEDS-AGENT pr-covers-new *regression*Spike*"
+check "the branch is untouched" untouched pr-covers-new
+
+no_drift
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift -)"
+run --branch pr-proof
+check "a lost proof still needs an agent" line "NEEDS-AGENT pr-proof *regression*a-card*"
+check "the branch is untouched" untouched pr-proof
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE "$MORE_COVERAGE"
+run --branch pr-judge-crash
+check "a judge that crashes is named as a crash, with its error" line "NEEDS-AGENT pr-judge-crash *judge crashed*ValueError*"
+check "and not as a regression" test "$OUT" == "${OUT/shows a regression/}"
+check "the branch is untouched" untouched pr-judge-crash
+
+# A tree from before this fix: its merge-rows.py prints rows, then raises, with exit 1.
+no_drift
+git switch -q pr-judge-old
+printf '#!/usr/bin/env python3\nimport sys\nif "--worse" in sys.argv:\n    print("a.tsv: half a list", flush=True)\n    raise ValueError("old judge")\n' >scripts/merge-rows.py
+git commit -qam 'an older judge' && git push -q origin pr-judge-old && git switch -q main
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE "$MORE_COVERAGE"
+run --branch pr-judge-old
+check "the crash of an older judge is no regression either" line "NEEDS-AGENT pr-judge-old *judge crashed*ValueError: old judge*"
+
+# A raised ceiling: no refresh writes a count table, so the judge is asked directly.
+judge() { python3_or_python scripts/merge-rows.py --worse main main main <<<"$1"; }
+cp $ZONES "$T/zones.kept"
+sed -i 's/^add\tB.cs\t1/add\tB.cs\t3/' $ZONES
+raised=$(judge $ZONES); code=$?
+check "a raised ceiling is still worse" test "$code $(grep -c 'B.cs' <<<"$raised")" == "1 1"
+cp "$T/zones.kept" $ZONES
 
 # ---- exception lists (#5828) ----------------------------------------------------
 
@@ -1122,7 +1256,7 @@ after() {
 not_dequeued() { ! grep -q '^dequeue ' "$FAKE_GH/calls" 2>/dev/null; }
 no_drift
 rm -f "$FAKE_GH/uses"  # the ban tests' build report
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-q\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated-q)"
 
 queued q-tables
 run --dry-run 7
@@ -1137,7 +1271,7 @@ check "taken out of the queue by its node id" called '^dequeue .*id=PR_node'
 check "before anything was pushed" called "^dequeue $(git rev-parse q-tables) "
 check "and put back after it" test "$(grep -oE '^(dequeue|pr merge)' "$FAKE_GH/calls" | paste -sd'|' -)" == "dequeue|pr merge"
 check "with auto-merge" called '^pr merge 7 -R .* --auto$'
-check "the pushed record is the regenerated one" test "$(file q-tables $RECORD)" == "$(printf 'line\t1\tregenerated-q')"
+check "the pushed record is the regenerated one" test "$(file q-tables $RECORD)" == "$(a_record regenerated-q)"
 check "it holds main" merged q-tables
 
 queued q-source
@@ -1259,7 +1393,7 @@ family_branch() { # family_branch <family> <issue>
     printf 'public sealed class %sFamily;\n' "$1" >"$READERS/$1.cs"
     printf '[PlaysFamily("%s")]\n[CatalogOwner(%s, "family:%s")]\npublic sealed class %sProof;\n' \
         "$1" "$2" "$1" "$1" >"$PROOFS/$1.cs"
-    printf 'line\t1\tfamily:%s\n' "$1" >"Majik.Core/CardData/Records/$1.tsv"
+    record_of "$1" "family:$1" >"Majik.Core/CardData/Records/$1.tsv"
     printf 'family\tstanding\tcells\texclusions\tblocks\n%s\tfamily proved\t15/15\t0\t-\n' "$1" >"$FACTS/family-$1.tsv"
 }
 
@@ -1349,6 +1483,32 @@ drift MAJIK_UPDATE_CATALOG "$FACTS/family-gamma.tsv" 'family\tstanding\tcells\te
 run --branch count-second
 check "the refresh that has the generator regenerates it" line "REGENERATED count-second*family-gamma.tsv*"
 check "and the merged branch gets the generator's number" grep -q $'\t60/70\t' <<<"$(file count-second "$FACTS/family-gamma.tsv")"
+no_drift
+
+# The cutover to one fact file for each partition of a family: main splits a family's file, and a branch from before
+# still raises the counts in the one file. It is never merged by row; the refresh takes main's file and regenerates.
+no_drift
+git switch -q main
+split_fact() { printf 'family\tstanding\tcells\texclusions\tblocks\nsplit\tfamily proved\t%s\t%s\t-\n' "$1" "$2" >"$FACTS/family-split.tsv"; }
+part_fact() { printf 'family\tpartition\tscenario\tresult\tgames\texclusions\nsplit\t%s\tBaseline\tpassed\t%s\t-\n' "$1" "$2"; }
+part_file() { printf '%s/partition-split--%s.tsv' "$FACTS" "$1"; }
+split_fact 6/6 0
+git add -A && git commit -qm 'a family in one file' && git push -q origin main
+branch before-split 'split_fact 12/12 0'
+split_fact 'per partition' 'per partition'
+part_fact a One.Game >"$(part_file 61)"
+git add -A && git commit -qm 'a file for each partition' && git push -q origin main
+run --rows-only before-split
+check "a branch from before the split is not merged by row" line "SKIPPED before-split (*family-split.tsv*"
+check "and nothing is pushed" untouched before-split
+drift MAJIK_UPDATE_CATALOG "$FACTS/family-split.tsv" 'family\tstanding\tcells\texclusions\tblocks\nsplit\tfamily proved\tper partition\tper partition\t-\n'
+drift MAJIK_UPDATE_CATALOG "$(part_file 62)" 'family\tpartition\tscenario\tresult\tgames\texclusions\nsplit\tb\tBaseline\tpassed\tTwo.Game\t-\n'
+run --branch before-split
+check "the refresh regenerates a branch from before the split" line "REGENERATED before-split*"
+check "the old counts are gone" grep -q $'\tper partition\tper partition\t' <<<"$(file before-split "$FACTS/family-split.tsv")"
+check "main's partition file stays" grep -q One.Game <<<"$(file before-split "$(part_file 61)")"
+check "the branch's partition gets its own file" grep -q Two.Game <<<"$(file before-split "$(part_file 62)")"
+check "the refresh across the split leaves no worktree or ref" no_leftovers
 no_drift
 
 # The cutover of #6560: main keeps one fact file per family and drops the per-row ones. A branch that edited one old row
@@ -1549,20 +1709,20 @@ check "a published job is not published again" line "SKIPPED 41 (job job-clean e
 
 # -- CRLF from the generator, LF in the commit
 no_drift
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\r\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift_crlf regenerated-j)"
 H=$(tip_now j-gen)
 prep job-gen 42 j-gen "$H" "$B"
 check "a table in conflict is regenerated into the candidate" line "PREPARED 42 (regenerated; *"
-check "with LF line ends" test "$(git show "$(job_ref job-gen):$RECORD" | od -c)" == "$(printf 'line\t1\tregenerated-j\n' | od -c)"
+check "with LF line ends" test "$(git show "$(job_ref job-gen):$RECORD" | od -c)" == "$(a_record regenerated-j | od -c)"
 check "as a merge of the head and the pinned main" test "$(parents_of "$(job_ref job-gen)")" == "$(job_ref job-gen) $H $B"
 check "the result names what was rewritten" grep -q "Records/a-card.tsv" <<<"$(field job-gen files)"
 check "nothing was pushed" test "$(tip_now j-gen)" == "$H"
 crlf_blob=$(git rev-parse "$(job_ref job-gen):$RECORD")
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated-j)"
 prep job-gen-lf 42 j-gen "$H" "$B"
 check "CRLF and LF writers stage the same blob" test "$(git rev-parse "$(job_ref job-gen-lf):$RECORD")" == "$crlf_blob"
 disc job-gen-lf
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tdifferent-j\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift different-j)"
 prep job-gen-diff 42 j-gen "$H" "$B"
 different_blob=$(git rev-parse --verify "$(job_ref job-gen-diff):$RECORD")
 check "a different row produces a different staged blob" test -n "$different_blob" -a "$different_blob" != "$crlf_blob"
@@ -1866,7 +2026,7 @@ check "merge-only cannot force a regeneration-only commit" test "$code" == 2
 
 # -- an interrupted preparation leaves nothing half done
 no_drift
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated-j)"
 H=$(tip_now j-slow)
 rm -f "$T/slow-started"
 FAKE_DURING=$T/during-slow.sh tools/pr-refresh.sh --jobs-dir "$JOBS" --prepare job-term 80 j-slow "$H" "$B2" >"$T/term-out" 2>&1 &
@@ -1920,7 +2080,14 @@ no_drift
 pr OPEN j-mo MERGEABLE - false -
 H=$(tip_now j-mo)
 run --merge-only 7
-check "a pull request out of the queue is merged and pushed" line "REFRESHED 7 (merge only*"
+check "a branch behind main with no conflict is not merged" line "SKIPPED 7 (no conflict: the queue tests the merge)"
+check "nothing is pushed" test "$(tip_now j-mo)" == "$H"
+check "with no queue action, build or test" test ! -e "$FAKE_GH/calls" -a ! -e "$FAKE_GH/dotnet-calls"
+check "and no worktree or ref is left" no_leftovers
+check "and the exit code is 0" test "$CODE" == 0
+rm -f "$FAKE_GH/pr-reads"
+run --merge-only --even-if-clean 7
+check "--even-if-clean merges and pushes a pull request out of the queue" line "REFRESHED 7 (merge only*"
 check "as the merge of its head and main" test "$(parents_of "$(tip_now j-mo)")" == "$(tip_now j-mo) $H $B2"
 check "the pull request was read once" test "$(wc -l <"$FAKE_GH/pr-reads")" == 1
 check "no queue action, enqueue, re-run or mutation" not_called
@@ -1950,7 +2117,7 @@ run --merge-only 7
 check "auto-merge on is left alone" line "SKIPPED 7 (auto-merge is on: turn it off first)"
 check "and the branch is untouched" test "$(tip_now j-mo-auto)" == "$H"
 pr OPEN j-mo-dropped MERGEABLE - false failed_checks
-run --merge-only 7
+run --merge-only --even-if-clean 7
 check "one the queue dropped is merged" line "REFRESHED 7 (merge only*"
 check "and not put back: that is the holder's to decide" not_called
 printf 'OPEN\ttrue\tmain\tj-mo-fork\t%s\tMERGEABLE\t-\tfalse\t-\tPR_node\n' "$(tip_now j-mo-fork)" >"$FAKE_GH/pr"
@@ -1978,7 +2145,7 @@ check "a branch that moved since the pull request was read is not merged" line "
 check "the builder's push stands" test "$(tip_now j-mo-moved)" != "$H"
 
 no_drift
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated-j)"
 pr OPEN j-mo-race MERGEABLE - false -
 H=$(tip_now j-mo-race)
 rm -f "$T/during-done"
@@ -1988,7 +2155,7 @@ check "their commit stays the head" test "$(git -C "$T/origin.git" log -1 --form
 check "and the merge was not pushed" bash -c '! git -C "$1" merge-base --is-ancestor "$2" j-mo-race' _ "$T/origin.git" "$B2"
 no_drift
 
-drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD "$(a_drift regenerated-j)"
 pr OPEN j-mo-rew MERGEABLE - false -
 H=$(tip_now j-mo-rew)
 rewound=$(git -C "$T/origin.git" rev-parse "$H^")
@@ -2012,11 +2179,52 @@ check "and the branch is untouched" test "$(tip_now j-mo-source)" == "$H"
 pr OPEN j-mo-dry MERGEABLE - false -
 H=$(tip_now j-mo-dry)
 run --dry-run --merge-only 7
+check "a dry run of a branch with no conflict says it would not merge" line "SKIPPED 7 (no conflict: the queue tests the merge)"
+run --dry-run --merge-only --even-if-clean 7
 check "a dry run says what it would do" line "REFRESHED 7 (merge only(dry run: nothing pushed))"
 check "and pushes nothing" test "$(tip_now j-mo-dry)" == "$H"
 check "main was never pushed to by any of it" test "$(tip_now main)" == "$B3"
 check "no job left a ref behind" test -z "$(git for-each-ref refs/pr-refresh-jobs)"
 check "no worktree, ref or temporary folder is left at the end" no_leftovers
+
+# -- --merge-only merges main in only for a reason (356290883, slice S5). The judge is
+# git's own trial merge, which is what GitHub and the queue see.
+git switch -q main
+git pull -q --ff-only origin main
+branch j-why-rows 'growth why-branch'
+branch j-why-clean 'echo why >j-why.txt'
+git switch -q --orphan j-why-orphan && git commit -q --allow-empty -m orphan && git push -q origin j-why-orphan && git switch -q main
+growth why-main
+git commit -qam 'main adds a row beside the branch' && git push -q origin main
+B4=$(git rev-parse main)
+
+pr OPEN j-why-rows UNKNOWN - false -
+H=$(tip_now j-why-rows)
+# The clone has the row driver installed, which resolves this; GitHub does not.
+git config merge.majik-rows.driver "\"$(command -v python || command -v python3)\" scripts/merge-rows.py %O %A %B %P"
+check "with the row driver this clone merges the branch cleanly" git merge-tree --write-tree "$H" "$B4"
+run --merge-only 7
+git config --unset merge.majik-rows.driver
+check "a text conflict that only the row driver resolves is merged" line "RE*ED 7 (merge only*"
+check "as the merge of its head and main" test "$(parents_of "$(tip_now j-why-rows)")" == "$(tip_now j-why-rows) $H $B4"
+check "with both rows" test "$(file j-why-rows Majik.TestSupport/ratchet-growth.tsv | grep -c 'why-')" == 2
+
+pr OPEN j-why-clean UNKNOWN - false -
+H=$(tip_now j-why-clean)
+run --merge-only 7
+check "an unknown mergeability is settled by the trial merge: clean, so not merged" line "SKIPPED 7 (no conflict: the queue tests the merge)"
+pr OPEN j-why-orphan UNKNOWN - false -
+H2=$(tip_now j-why-orphan)
+run --merge-only 7
+check "an unknown mergeability is not clean: a trial merge that fails says so" line "SKIPPED 7 (could not trial-merge main, see the local log)"
+check "and neither branch moved" test "$(tip_now j-why-clean)/$(tip_now j-why-orphan)" == "$H/$H2"
+pr OPEN j-why-clean CONFLICTING - false -
+run --merge-only 7
+check "a conflict GitHub reports is a reason, whatever the trial merge says" line "REFRESHED 7 (merge only*"
+check "and it holds main" bash -c 'git -C "$1" merge-base --is-ancestor "$2" j-why-clean' _ "$T/origin.git" "$B4"
+tools/pr-refresh.sh --even-if-clean 7 >/dev/null 2>&1; code=$?
+check "--even-if-clean is for --merge-only" test "$code" == 2
+check "no worktree or ref is left" no_leftovers
 
 # -- the result is written whole or not at all (carried from the review of the first pull request, #6210)
 # The writer is stopped half way through, after the first lines are in its temporary
@@ -2159,13 +2367,11 @@ check "no worktree, ref or temporary folder is left" no_leftovers
 # is the card admitted, so only then does it need its definition.
 GENERATED=Majik.Core/CardData/Defined/Generated
 card_record() { # card_record <name> <file> <proof of line 1> <proof of line 2>
-    printf 'card\tline\tproved by\ttext\n%s\thash\th\t\n%s\t1\t%s\tFlying\n%s\t2\t%s\tVigilance\n' \
-        "$1" "$1" "$3" "$1" "$4" >"Majik.Core/CardData/Records/$2.tsv"
+    record_of "$1" "${3:--}" "${4:--}" >"Majik.Core/CardData/Records/$2.tsv"
 }
 # A third, proved line between the two keeps their changes apart: git merges it.
 apart_record() { # apart_record <proof of line 1> <proof of line 3>
-    printf 'card\tline\tproved by\ttext\nApart Card\thash\th\t\nApart Card\t1\t%s\tFlying\nApart Card\t2\tfamily:c\tReach\nApart Card\t3\t%s\tVigilance\n' \
-        "$1" "$2" >Majik.Core/CardData/Records/apart-card.tsv
+    record_of 'Apart Card' "${1:--}" family:c "${2:--}" >Majik.Core/CardData/Records/apart-card.tsv
 }
 git switch -q main
 git pull -q --ff-only origin main
@@ -2177,6 +2383,9 @@ card_record 'Half Card' half-card '' ''
 card_record 'Silent Card' silent-card '' ''
 card_record 'Text Card' text-card '' ''
 card_record 'Named Card' named-card '' ''
+card_record 'Rows Card' rows-card '' ''
+card_record 'Guard Card' guard-card '' ''
+check "the fixtures are records as the generator writes them" records_read Majik.Core/CardData/Records
 mkdir -p Majik.Core/CardData/Factories
 # A constant of the card's name that declares nothing: another file's [CardName(CardName)] is not its definition.
 printf 'public const string CardName = "Named Card";\n' >Majik.Core/CardData/Factories/NamesACard.cs
@@ -2195,6 +2404,8 @@ branch pr-factory "card_record 'Factory Card' factory-card family:a ''"
 branch pr-half "card_record 'Half Card' half-card family:a ''"
 branch pr-text-built "card_record 'Text Card' text-card family:a ''"
 branch pr-named "card_record 'Named Card' named-card family:a ''"
+branch pr-rows-completes "card_record 'Rows Card' rows-card family:a ''"
+branch pr-guard-completes "card_record 'Guard Card' guard-card family:a ''"
 apart_record '' family:b
 card_record 'Merge Card' merge-card '' family:b
 card_record 'Refused Card' refused-card '' family:b
@@ -2202,12 +2413,29 @@ card_record 'Factory Card' factory-card '' family:b
 card_record 'Silent Card' silent-card '' family:b
 card_record 'Text Card' text-card '' family:b
 card_record 'Named Card' named-card '' family:b
+card_record 'Rows Card' rows-card '' family:b
+card_record 'Guard Card' guard-card '' family:b
 git add -A && git commit -qm 'main proves the other lines' && git push -q origin main
 generated() { git -C "$T/origin.git" ls-tree --name-only "$1" "$GENERATED/"; }
 asked() { grep '^generate ' "$FAKE_GH/dotnet-calls" 2>/dev/null | cut -c10- | paste -sd, -; }
 records_after_generate() { sed -n '/^generate /,$p' "$FAKE_GH/dotnet-calls" | grep -q '^MAJIK_UPDATE_CARD_RECORDS '; }
 # One run of a test project has the switches of all its writers on its line.
 enters_after_generate() { sed -n '/^generate /,$p' "$FAKE_GH/dotnet-calls" | grep -q '^MAJIK_.*MAJIK_UPDATE_ENTERS_INVENTORY '; }
+
+# Rows alone complete it, and the rows-only merge cannot generate: it pushes nothing.
+no_drift
+# Records merge by row, as the repository's own .gitattributes says.
+echo 'Majik.Core/CardData/Records/*.tsv merge=majik-rows' >.git/info/attributes
+run --rows-only pr-rows-completes
+rm .git/info/attributes
+check "a rows-only merge that completes a card is left to the full refresh" line "SKIPPED pr-rows-completes (the merge completes Rows Card, run tools/pr-refresh.sh)"
+check "and nothing is pushed" untouched pr-rows-completes
+
+# A guard that asks for games by hand fails after the regeneration: say for which card.
+no_drift
+FAKE_DOTNET=checkfail run --branch pr-guard-completes
+check "a failed guard names the card the merge completes" line "NEEDS-AGENT pr-guard-completes *the merge completes Guard Card, and then: *TheUnprovedCount_OnlyFalls*"
+check "and nothing is pushed" untouched pr-guard-completes
 
 no_drift
 run --branch pr-completes

@@ -41,8 +41,27 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect) => ((EffectDef.Instructions)effect).Steps.Aggregate(
         TriggerOffer.None, (needs, step) => needs | (TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None));
 
-    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => OrderedSteps.Read(phrase, session, MayJoin);
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => OrderedSteps.Read(phrase, session, Steps);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        OrderedSteps.Render((EffectDef.Instructions)effect, renderer);
+        OrderedSteps.Render((EffectDef.Instructions)effect, renderer, Steps);
+
+    private static readonly IStepReader Steps = new RowStepReader();
+
+    // A step by the words a row reads for itself ("create a token that's a copy of this creature"), else by the grammar's.
+    private sealed class RowStepReader : IStepReader
+    {
+        // A step is no join or choice of its own, so neither is asked for one: the whole phrase is a piece too.
+        private static readonly IReadOnlyList<TriggerInstructionRow> Single =
+            [.. TriggerProduct.Instructions.Where(row => row is not JoinedRow and not InsteadIfRow)];
+
+        public EffectDef? Read(Phrase words, IGrammar grammar) =>
+            (grammar is Grammar.Session session ? TriggerProduct.ReadOwnWords(words, session, Single) : null)
+            ?? grammar.Read<EffectDef>(NodeKind.Effect, words);
+
+        public string? Render(EffectDef step, IRenderer renderer) =>
+            TriggerProduct.RenderOwnWords(step, renderer) ?? renderer.Render(NodeKind.Effect, step);
+
+        public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) => MayJoin(step);
+    }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Despotic Scepter	hash	c9146a9f477eeba9	
+Despotic Scepter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Despotic Scepter	1	family:targeted-removal-activation(destroy;{T}: Destroy target permanent you own. It can't be regenerated.)	{T}: Destroy target permanent you own. It can't be regenerated.

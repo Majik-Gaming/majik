@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+tap-cost-effect	grant	Baseline	passed	TapCostEffectProofTests.EveryDistinctReadingTapsWhatItPrintsAndChangesOneObject	-
+tap-cost-effect	grant	ControlChange	passed	TapCostEffectProofTests.EveryGrantCardUnderAnotherControllersControl	-
+tap-cost-effect	grant	LastKnownInformation	passed	TapCostEffectProofTests.TheSourceChangesWhileTheActivationIsOnTheStack	-
+tap-cost-effect	grant	ThreeSeats	passed	TapCostEffectProofTests.EveryGrantCardAtThreeSeats	-
+tap-cost-effect	grant	Replacement	excluded	-	CR 611.1, 614.1: a granted keyword is a continuous effect, not an event.
+tap-cost-effect	grant	Copy	passed	TapCostEffectProofTests.EveryGrantCardAsATokenCopy	-

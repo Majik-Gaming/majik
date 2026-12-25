@@ -1,0 +1,4 @@
+card	line	proved by	text
+Field Marshal	hash	33996e2a006c6db3	
+Field Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Soldier 2/2
+Field Marshal	1	family:static-bonus(of other_Soldier_creatures +1/+1 first strike)	Other Soldier creatures get +1/+1 and have first strike.

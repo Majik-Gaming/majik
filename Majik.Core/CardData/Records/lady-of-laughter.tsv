@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lady of Laughter	hash	36fc686a44d8d9e5	
+Lady of Laughter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Faerie Noble 4/5
+Lady of Laughter	1	family:combat-keyword(flying)	Flying
+Lady of Laughter	2	family:triggered(watched-event;Celebration — At the beginning of your end step^ if two or more nonland permanents entered the battlefield under your control this turn^ draw a card.)	Celebration — At the beginning of your end step, if two or more nonland permanents entered the battlefield under your control this turn, draw a card.

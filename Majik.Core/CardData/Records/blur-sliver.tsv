@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blur Sliver	hash	26dd2ed40f8817c0	
+Blur Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Sliver 2/2
+Blur Sliver	1	family:static-bonus(of Sliver_creatures_you_control haste)	Sliver creatures you control have haste.

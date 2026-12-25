@@ -1,0 +1,4 @@
+card	line	proved by	text
+Furious Bellow	hash	fa430ad86aad8c8c	
+Furious Bellow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Furious Bellow	1	family:ordered-steps-spell(target creature gets +3/+0 and gains first strike until end of turn. Scry 1)	Target creature gets +3/+0 and gains first strike until end of turn. Scry 1.

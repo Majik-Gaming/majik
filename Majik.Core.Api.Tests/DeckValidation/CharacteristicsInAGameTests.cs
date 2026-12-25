@@ -259,7 +259,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (mayCopy)
             t.ChoiceAnswer = p => p.Label?.Contains("enter as a copy", StringComparison.Ordinal) == true
                 ? new ChoiceCommand(p.ChoiceView!.Kind, []) : null;
-        // CR 601.2c: with nothing else to destroy, "up to one" takes no target rather than the card itself.
+        // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
         CardSnapshotDto? asEntered = null;
@@ -327,7 +327,7 @@ public sealed partial class CharacteristicsInAGameTests
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, destroy up to one target ",
+    [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, (destroy up to (one|three)|exile up to two) target ",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex DestroysUpToOneOnEntry();
 

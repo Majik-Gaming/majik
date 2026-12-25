@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phantom General	hash	b48cb8b89a8500f8	
+Phantom General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit Soldier 2/3
+Phantom General	1	family:static-bonus(of creature_tokens_you_control +1/+1)	Creature tokens you control get +1/+1.

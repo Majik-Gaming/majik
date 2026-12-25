@@ -108,8 +108,20 @@ public static class CopyEffects
         // CR 707.9a, 707.9b: the mana abilities the exceptions add, copiable like the rest.
         private ImmutableArray<string> AddedTapMana { get; init; } = [];
 
+        // CR 707.9a: "except it has this ability". The copier has its own; the next copy is given its own of it.
+        private ImmutableArray<Func<Permanent, Players.Player, IEnumerable<IAbility>>> KeptAbilities { get; init; } = [];
+
         internal IEnumerable<IAbility> AddedAbilities(Permanent bearer, Players.Player controller) =>
-            AddedTapMana.Select(mana => new ManaAbility(bearer, controller, ValueObjects.ManaCost.Parse(mana)));
+            AddedTapMana.Select(mana => (IAbility)new ManaAbility(bearer, controller, ValueObjects.ManaCost.Parse(mana)))
+                .Concat(KeptAbilities.SelectMany(make => make(bearer, controller)));
+
+        internal Snapshot Keeping(Permanent copier, IAbility ability) => this with
+        {
+            KeptAbilities = KeptAbilities.Add((target, player) => BindPrinted(copier, target, player,
+                Simulation.SimRebinder.ForCopiedAbility(copier, target, copier.Owner ?? player, player), [ability])),
+            // As in Apply: an object with no build must not have the added ability read as its own too.
+            CreateAbilities = CreateAbilities ?? (PrintedBuild is null ? static (_, _) => [] : null),
+        };
 
         internal Snapshot Apply(CopyExceptions except) => this with
         {
@@ -148,6 +160,8 @@ public static class CopyEffects
     /// <param name="except">The effect's own "except …" (CR 707.9).</param>
     /// <param name="sourceObject">The object an ability refers to, when <paramref name="source"/>'s card may have left
     /// and become another since: its last known copiable values are used (CR 400.7, 608.2h).</param>
+    /// <param name="keeps">"Except it has this ability": the ability of <paramref name="target"/> the copy leaves it.
+    /// It is one of the copy's copiable values (CR 707.9a).</param>
     /// <returns>The registered effect.</returns>
     public static DefinedEffect RegisterCopy(
         ContinuousEffectsService effects,
@@ -156,7 +170,8 @@ public static class CopyEffects
         bool expiresAtEndOfTurn = false,
         ObjectTracking tracking = ObjectTracking.ThisObject,
         CopyExceptions? except = null,
-        ObjectRef? sourceObject = null)
+        ObjectRef? sourceObject = null,
+        IAbility? keeps = null)
     {
         ArgumentNullException.ThrowIfNull(effects);
         ArgumentNullException.ThrowIfNull(target);
@@ -166,11 +181,13 @@ public static class CopyEffects
         var departed = sourceObject is { } referred && referred != source.Ref;
 
         var gifts = new CopyGifts(target, tracking);
+        if (keeps is not null) gifts.Keep(keeps, effects);
 
         // CR 712.4, 306.5b — a copy of a transforming card with a planeswalker
         // back face up needs that face's loyalty body and loyalty abilities.
-        // Rule 306.5b: the entering copy also needs the printed loyalty of a planeswalker front.
-        var loyalty = copied.Spec.BackFaceLoyalty ?? (tracking == ObjectTracking.NextBattlefieldObject ? source.PrintedLoyalty : null);
+        // Rule 306.5b, 306.5c: any other needs the printed loyalty of a planeswalker front. One that enters gets its counters
+        // from it; one already on the battlefield gets none, so with none of its own it goes to the graveyard (704.5i).
+        var loyalty = copied.Spec.BackFaceLoyalty ?? source.PrintedLoyalty;
         if (loyalty is { } startingLoyalty && target is not Planeswalker && copied.Spec.Values.Types.Contains(CardType.Planeswalker))
         {
             gifts.Add(() => target.SetTransientLoyalty(startingLoyalty),
@@ -193,10 +210,15 @@ public static class CopyEffects
                 foreach (var ability in BindAbilities(source, target, copied, build, departed))
                     gifts.Add(ability);
                 build?.Give(gifts);
+                // CR 716.2b: a hand-built Class's level bars read the level kept here. It is the copier's own, not copied.
+                if (build?.Printed.ClassState is { } bars && build.Binding.Rebind(bars) is CardData.Classes.ClassState own)
+                    gifts.Add(() => target.AdoptClassState(own), () => target.ReturnClassState(own));
             }
             foreach (var ability in copied.AddedAbilities(target, (target.Controller ?? target.Owner)!))
                 gifts.Add(ability);
         }
+
+        if (keeps is not null) copied = copied.Keeping(target, keeps);
 
         // Becoming a copy changes this object's visible characteristics. It does not give it another face.
         return RegisterValues(effects, target, copied with { BackFaceUp = null, SameOnBothFaces = false, FaceExceptions = [] },
@@ -411,7 +433,10 @@ public static class CopyEffects
             ?? throw new InvalidOperationException("Copy target has no controller/owner to rebind abilities to.");
         // CR 608.2h: what a departed source had is in its copied values. Its card is another object now.
         if (!departed && source.IsFaceDown) return [];
-        if (build is not null) return BindPrinted(build.Printed, target, controller, build.Binding);
+        // CR 716.2a: the build is a new Class, level 1. The copy has what is under every level bar, each under its bar.
+        if (build is not null)
+            return BindPrinted(build.Printed, target, controller, build.Binding,
+                [.. RebindablePrintedAbilities(build.Printed), .. build.Printed.AbilitiesInClosedSections]);
 
         if (copied.CreateAbilities is { } make)
             return make(target, controller).Where(a => a is not KeywordAbility);
@@ -444,6 +469,7 @@ public static class CopyEffects
                 _ => null,
             };
             if (copy is null) continue;
+            if (source.PrintedSectionGate(ability) is { } gate) target.GateAbility(copy, gate);
             yield return copy;
         }
     }

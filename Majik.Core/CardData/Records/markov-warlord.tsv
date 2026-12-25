@@ -1,0 +1,5 @@
+card	line	proved by	text
+Markov Warlord	hash	caab638e83504ede	
+Markov Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Vampire Warrior 4/4
+Markov Warlord	1	family:combat-keyword(haste)	Haste
+Markov Warlord	2	family:triggered(enters;When ~ enters^ up to two target creatures can't block this turn.)	When this creature enters, up to two target creatures can't block this turn.

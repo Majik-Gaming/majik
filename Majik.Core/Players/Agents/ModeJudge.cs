@@ -83,8 +83,12 @@ public static class ModeJudge
         if (mode.Effect.CardsTakenFromLibrary(probe, self) > self.Zones.Library.Count) return Never;
         var life = mode.Effect.TakesLife() ? mode.Effect.LifeChange(probe, self) : 0;
         if (life < 0 && self.LifeTotal + life <= 0) return Never;
-        if (holds?.Invoke(definition.OfMode(index)) == true) return Never;
-        return mode.Effect.ModeWorth(new View(ctx, self, mode.Targets, pools)) + life * 0.05;
+        // The bots' one judge of a cast, asked of the mode as a spell of its own.
+        var asSpell = definition.OfMode(index);
+        if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false) || holds?.Invoke(asSpell) == true) return Never;
+        var worth = mode.Effect.ModeWorth(new View(ctx, self, mode.Targets, pools)) + life * 0.05;
+        // A harm that reaches nothing at all is on no side: it does nothing.
+        return worth != 0 && CastJudge.OnlyReachesTheWrongSide(asSpell, card, ctx) ? Never : worth;
     }
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>

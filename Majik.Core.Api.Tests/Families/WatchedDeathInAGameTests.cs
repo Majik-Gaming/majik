@@ -148,6 +148,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
         var you = game.Alice;
+        // CR 603.4: the reading asks its words' condition and no looser or stricter one.
+        if (words.If is { } condition && frame is not null) TriggeredIfWitness.Check(frame, condition);
         if (doubled) words = words with { Doubler = you };
         var card = SourceCard(you, words, frame);
         return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true

@@ -15,7 +15,7 @@ namespace Majik.Bot;
 /// IPlayerAgent implementation that dispatches every prompt through an
 /// IBotStrategy. v1 ships HeuristicStrategy chosen via BotConfig.Strategy.
 /// </summary>
-public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
+public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 {
     Task<T> IEntryDecisionAgent.DecideEntryAsync<T>(Decision<T> decision, CancellationToken ct) =>
         EntryDecisionPolicy.AnswerAsync(this, decision, ct);
@@ -619,17 +619,11 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
                 ? WrapAsync(() => HandPickPolicy.Pick(chooser, candidates, optional, intent, WouldCastFree), ct)
                 : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
 
-    // The rule both bots share, which this one also tells what a card's text does to a target (an Aura, a spell with no
-    // effect data); and, as at priority, not one that does nothing now.
-    private static bool WouldCastFree(GameContext ctx, ICard card) =>
-        HandPickPolicy.WouldCast(ctx, card, static (card, request, slot, slots) =>
-            TargetEffect.OfSpell(card, request, slot, slots).Polarity switch
-            {
-                TargetPolarity.Harmful => true,
-                TargetPolarity.Beneficial => false,
-                _ => null,
-            })
-        && !Search.EmptySpellRule.DoesNothing(ctx, ctx.Self, card, free: true);
+    // The rule both bots share; and, as at priority, not one that does nothing now.
+    bool ICastJudgingAgent.WouldCast(GameContext game, ICard card) => WouldCastFree(game, card);
+
+    internal static bool WouldCastFree(GameContext ctx, ICard card) =>
+        CastJudge.WouldCast(ctx, card) && !Search.EmptySpellRule.DoesNothing(ctx, ctx.Self, card, free: true);
 
     public Task<IReadOnlyList<ICard>> ChooseAndOrderFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, int count, BotIntent intent, CancellationToken ct = default) =>
         BaselineAnswers.ChooseAndOrderFromHandAsync(this, chooser, candidates, count, intent, ct);

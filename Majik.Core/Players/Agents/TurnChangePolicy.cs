@@ -17,6 +17,8 @@ namespace Majik.Core.Players.Agents;
 /// <list type="bullet">
 ///   <item>A change that shrinks is used to kill: the creatures of opponents it kills must be worth more than
 ///   what the costs give up and the bot's own creatures it kills.</item>
+///   <item>A change that only takes power ("-2/-0") is used once blocks are declared, on a creature that would deal
+///   its combat damage to the bot or its creatures.</item>
 ///   <item>Any other change is gone at cleanup, so no permanent, card or life is paid for it.</item>
 ///   <item>One that costs only mana or a tap waits until it matters in combat: evasion for a creature that can
 ///   attack, haste for one that arrived this turn, everything else once blocks are declared (CR 509.1h).</item>
@@ -51,6 +53,9 @@ public static class TurnChangePolicy
         var effects = game.Self.Game?.Services.Effects;
         var affected = change.Who.Foreseen(activation, game);
 
+        if (Weakens(change))
+            return game.CurrentPhase == StepStateType.DeclareBlockers && affected.Any(p => FightsYou(p, game.Self));
+
         if (shrinks)
         {
             var killed = affected.Where(p => p.IsEffectivelyCreature() && Dies(p, change.Toughness)).ToList();
@@ -80,6 +85,21 @@ public static class TurnChangePolicy
         var worth = 1 + SacrificeTradePolicy.Value(creature);
         return own ? -1 - worth : worth;
     }
+
+    /// <summary>Whether <paramref name="effect"/> only takes power and <paramref name="candidate"/> is a creature that would
+    /// use it on <paramref name="self"/> in this combat: the target such a change is for.</summary>
+    public static bool WeakensAnEnemyInCombat(EffectDef? effect, object candidate, Player self) =>
+        effect is not null && TurnChangeRows.Of(effect) is { } change && Weakens(change)
+        && candidate is Permanent creature && FightsYou(creature, self);
+
+    private static bool Weakens(TurnChange change) => change is { Power: < 0, Toughness: 0, Keywords.Length: 0 };
+
+    // CR 510.1: it attacks the player, or fights a creature of theirs, and has damage left to deal.
+    private static bool FightsYou(Permanent creature, Player self) =>
+        creature.Controller != self && creature.GetEffectivePower() > 0
+        && CombatStatus.Of(self) is { CombatDamageDealt: false } combat
+        && (combat.IsUnblocked(creature) && combat.DefendingPlayerOf(creature) == self
+            || combat.BlockersOf(creature).Concat(combat.AttackersBlockedBy(creature)).Any(other => other.Controller == self));
 
     private static bool Dies(Permanent creature, int toughness) =>
         toughness < 0 && (creature.GetEffectiveToughness() + toughness <= 0

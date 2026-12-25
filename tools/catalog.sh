@@ -4,8 +4,12 @@
 #
 #   tools/catalog.sh [--out DIR] [--history FILE]
 #   tools/catalog.sh --update-facts
+#   tools/catalog.sh --releasable
 #   tools/catalog.sh --inventory <row id | node id>...
 #   tools/catalog.sh --demand FILE [--decks FILE] [--all]
+#
+# --releasable prints the refused cards that the definition generator would write today (card, class, the lines no family
+# claims yet, why the card is refused): what to release with `generate-definitions --card` (docs/reference/card-data.md).
 #
 # The demand report writes Markdown to stdout. Use a local UTF-8 TSV of Commander-legal
 # cards (rank, name, optional type; optional header), or fetch one with
@@ -31,8 +35,9 @@ decks=
 all=0
 output=
 update=0
+releasable=0
 usage() {
-    echo "usage: tools/catalog.sh [--out DIR] [--history FILE] | --update-facts | --inventory <id>... | --demand FILE [--decks FILE] [--all]" >&2
+    echo "usage: tools/catalog.sh [--out DIR] [--history FILE] | --update-facts | --releasable | --inventory <id>... | --demand FILE [--decks FILE] [--all]" >&2
     exit 2
 }
 
@@ -54,6 +59,7 @@ while (($#)); do
             history=$(realpath -m -- "${2:?--history needs a file}") || exit 2
             shift 2 ;;
         --update-facts) update=1; shift ;;
+        --releasable) releasable=1; shift ;;
         --inventory) shift; (($#)) || { echo "usage: tools/catalog.sh --inventory <id>..." >&2; exit 2; }
             while (($#)); do inventory+=("$1"); shift; done ;;
         --demand) demand=$(input_path "${2:?--demand needs a file}"); shift 2 ;;
@@ -64,9 +70,9 @@ while (($#)); do
 done
 
 [[ ( -z $decks && $all == 0 ) || -n $demand ]] || usage
-if [[ -n $demand || ${#inventory[@]} != 0 || $update == 1 ]]; then
+if [[ -n $demand || ${#inventory[@]} != 0 || $update == 1 || $releasable == 1 ]]; then
     [[ -z $history && -z $output ]] || usage
-    (( (${#inventory[@]} > 0) + (${#demand} > 0) + update == 1 )) || usage
+    (( (${#inventory[@]} > 0) + (${#demand} > 0) + update + releasable == 1 )) || usage
 fi
 
 cd "$root"
@@ -92,6 +98,15 @@ if ((${#inventory[@]})); then
     trap 'rm -f "$out"' EXIT
     MAJIK_CATALOG_INVENTORY="${inventory[*]}" MAJIK_CATALOG_INVENTORY_OUT="$(input_path "$out")" \
         "${slot[@]}" "${test_args[@]}" --filter 'FullyQualifiedName~AbilityCatalogGuardTests.Inventory_IsWrittenWhenAsked' >&2
+    cat "$out"
+    exit 0
+fi
+
+if ((releasable)); then
+    out=$(mktemp)
+    trap 'rm -f "$out"' EXIT
+    MAJIK_CATALOG_RELEASABLE_OUT="$(input_path "$out")" "${slot[@]}" "${test_args[@]}" \
+        --filter 'FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogReleasableReport.WriteWhenRequested' >&2
     cat "$out"
     exit 0
 fi

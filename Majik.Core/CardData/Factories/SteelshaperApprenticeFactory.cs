@@ -214,4 +214,7 @@ public sealed class ReturnSelfToHandCost : ICost
             Majik.Core.Primitives.Fx.BounceToHand(_self);
         }
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => !ReferenceEquals(_self, source);
 }

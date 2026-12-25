@@ -200,4 +200,34 @@ public sealed class ModalSpellsAreJudgedTests
 
         Assert.Equal(mode, Judge(game, "Abrade", "{1}{R}").Mode);
     }
+
+    // With only the bot's own creature to name, Abrade is held; with an artifact beside it, the artifact is destroyed.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public async Task AModeThatCouldOnlyTakeTheBotsOwn_IsNotChosenByEitherBot(int seats, bool client)
+    {
+        using var game = Game(seats);
+        var bears = game.Place(game.Alice, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Abrade", ZoneType.Hand);
+        game.AddMana(game.Alice, "{1}{R}");
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Mountain");
+        game.SetTurn(game.Alice);
+        IPlayerAgent bot = client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 1)) : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+
+        Assert.False(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)) is PriorityAction.CastSpell);
+        Assert.False(((ICastJudgingAgent)bot).WouldCast(game.Context(game.Alice), spell));
+
+        var ring = game.Place(seats > 2 ? game.Carol! : game.Bob, "Sol Ring");
+        Assert.True(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)) is PriorityAction.CastSpell cast
+            && ReferenceEquals(cast.Card, spell));
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield), (ring.Zone, bears.Zone));
+    }
 }

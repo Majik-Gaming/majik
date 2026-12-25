@@ -1,0 +1,5 @@
+card	line	proved by	text
+Regal Caracal	hash	9cb6cfefe049f292	
+Regal Caracal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Cat 3/3
+Regal Caracal	1	family:static-bonus(of other_Cats_you_control +1/+1 lifelink)	Other Cats you control get +1/+1 and have lifelink.
+Regal Caracal	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 white Cat creature tokens with lifelink.)	When this creature enters, create two 1/1 white Cat creature tokens with lifelink.

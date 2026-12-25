@@ -127,4 +127,7 @@ public class ManaCostCost : ICost, ISpendContextCost
             throw new InvalidPlayerActionException($"Failed to pay mana cost: {cost}");
         }
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

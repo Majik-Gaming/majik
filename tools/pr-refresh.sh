@@ -8,7 +8,7 @@
 #   tools/pr-refresh.sh [--dry-run] --branch <branch>...   (a branch with no PR)
 #   tools/pr-refresh.sh [--dry-run] --rows-only <branch>... (what CI does, #4897)
 #   tools/pr-refresh.sh --check-only <PR>...    (reads only, for watcher loops)
-#   tools/pr-refresh.sh [--dry-run] --merge-only <PR>...   (the holder's merge, no queue action)
+#   tools/pr-refresh.sh [--dry-run] --merge-only [--even-if-clean] <PR>...   (the holder's merge, no queue action)
 #   tools/pr-refresh.sh [--no-regenerate] [--jobs-dir D] --prepare <job> <PR> <branch> <head> <main>
 #   tools/pr-refresh.sh [--jobs-dir D] --publish <job> <PR> <branch> <head> [<current main>]
 #   tools/pr-refresh.sh [--jobs-dir D] --discard <job>
@@ -21,7 +21,15 @@
 #                     queue nor set to auto-merge. No queue action: it never takes the
 #                     pull request out of the queue, never sets auto-merge, never
 #                     re-runs a check. The push is refused when the branch is not at
-#                     the head that was read.
+#                     the head that was read. A branch with no conflict is not merged
+#                     (356290883): the merge queue tests the combination. It has one
+#                     when GitHub reports CONFLICTING or a text trial merge with main
+#                     conflicts, also where only the row driver resolves it. A
+#                     mergeability GitHub has not computed is settled by the trial
+#                     merge, and one that cannot be made is not clean: nothing is pushed.
+#   --even-if-clean   --merge-only also merges a branch with no conflict: when a check
+#                     is red for something main fixed, or the change must use something
+#                     that just landed.
 #   --prepare, --publish, --discard (the watcher's, #6178): the merge in two steps with
 #                     no GitHub API call. --prepare merges the pinned main (full SHA) into the
 #                     pinned head (full SHA) of the branch in a throwaway worktree, regenerates
@@ -69,6 +77,8 @@
 #   REFRESHED <PR>               main merged and pushed
 #   REGENERATED <PR>             generated files conflicted or drifted: rebuilt and pushed
 #                                --merge-only adds (merge only...) to either line.
+#                                With no conflict and no --even-if-clean, --merge-only
+#                                prints SKIPPED (no conflict: the queue tests the merge).
 #                                --publish adds (published <sha>) to either line.
 #   RERAN <PR>                   a known flaky failure, or a job that ran into its time
 #                                limit (timeout-minutes, no test failed), run again
@@ -250,12 +260,17 @@ writable() {
     return 1
 }
 
-# Every generator, and every hand-kept table that has a check.
+# Shrink-only allowances whose guard a refresh asks all the same, and never
+# writes: a merge can complete a card that nothing plays whole.
+CHECKED_ALLOWANCES=' wholecardlist '
+
+# Every generator, every hand-kept table that has a check, and those allowances.
 all_generators() {
     local row name judge switch check
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ check _ <<<"$row"
-        if ! ratchet_table "$judge" && [[ $judge != manual && ($switch != - || $check != -) ]]; then
+        [[ $judge != manual && ($switch != - || $check != -) ]] || continue
+        if ! ratchet_table "$judge" || [[ $CHECKED_ALLOWANCES == *" $name "* ]]; then
             echo "$name"
         fi
     done | sort -u
@@ -424,13 +439,11 @@ inputs_from_one_side() {
 RECORDS=Majik.Core/CardData/Records
 
 # complete_record <tree-ish> <path> — prints the card's name when its record there
-# proves every line; nothing for a partial or a missing one.
+# proves every line; nothing for a partial or a missing one. scripts/card_records.py
+# reads it, as CardRecords does; a file it cannot read is a failure, not "no card".
 complete_record() {
-    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null | awk -F'\t' '
-        { sub(/\r$/, "") }
-        NR == 1 || $2 == "hash" { next }
-        NF > 1 { card = $1; lines++; if ($3 == "") open = 1 }
-        END { if (lines && !open) print card }'
+    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null |
+        "${PYTHON:-$(command -v python || command -v python3)}" "$SCRIPT_DIR/../scripts/card_records.py" proved
 }
 
 # has_definition <tree> <card> — whether a factory or a definition there declares
@@ -522,7 +535,7 @@ built_from_text() {
 # tree, stages them and proves the result. Sets REGEN_FILES to what changed;
 # non-zero with REGEN_PROBLEM when a generator or guard fails or a row got worse.
 regenerate() {
-    local wt=$1 main=$2 before rsp='' status=0 path worse judged
+    local wt=$1 main=$2 before rsp='' status=0 path worse judged judge_status judge_error
     shift 2
     local wanted=" $* "
     REGEN_FILES='' REGEN_PROBLEM='' REFUSED=''
@@ -538,8 +551,9 @@ regenerate() {
     # there is nothing to write: half the test runs of a refresh without drift.
     # A card the merge completes needs a definition no guard here asks for, so the
     # writers run although every table may be current.
-    local current=0 completed=''
+    local current=0 completed='' newly=''
     completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; }
+    newly=$completed
     if [[ $status == 0 && ${CHECK_FIRST:-0} == 1 && -z $completed ]]; then
         if check_tables "$wt" "$main" "$wanted"; then
             current=1
@@ -562,6 +576,7 @@ regenerate() {
             # Asked again: the records written just now can complete a card too.
             completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; break; }
             [[ -n $completed ]] || continue
+            newly=$completed
             define_cards "$wt" "$completed" || { status=1; break; }
             git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1
             # The records and the tables that list cards, now that they are built this way.
@@ -592,11 +607,22 @@ regenerate() {
                comm -12 <(git -C "$wt" -c core.quotePath=false diff --cached --name-only HEAD | sort) \
                         <(git -C "$wt" -c core.quotePath=false diff --cached --name-only "$main" | sort); } | grep . | sort -u)
     if [[ $status == 0 && -n $judged ]]; then
+        judge_status=0
         worse=$(cd "$wt" && "$PYTHON" "$SCRIPTS/merge-rows.py" --worse \
-            "$(git -C "$wt" merge-base HEAD "$main")" HEAD "$main" <<<"$judged" 2>>"$LOG") || {
+            "$(git -C "$wt" merge-base HEAD "$main")" HEAD "$main" <<<"$judged" 2>"$LOG.judge") || judge_status=$?
+        if ((judge_status)); then
             status=1
-            REGEN_PROBLEM="regeneration shows a regression: $(head -4 <<<"$worse" | tr '\t' ' ' | paste -sd';' -)"
-        }
+            # A judge that died is no regression. An older tree's script dies with
+            # exit 1, after some rows or none: its traceback tells it apart.
+            if ((judge_status == 1)) && [[ -n $worse ]] && ! grep -q '^Traceback ' "$LOG.judge"; then
+                REGEN_PROBLEM="regeneration shows a regression: $(head -4 <<<"$worse" | tr '\t' ' ' | paste -sd';' -)"
+            else
+                judge_error=$(tr -d '\r' <"$LOG.judge" | grep . | tail -n 1)
+                REGEN_PROBLEM="regeneration failed: the regression judge crashed: ${judge_error:-exit $judge_status, with nothing said}"
+            fi
+        fi
+        cat "$LOG.judge" >>"$LOG"
+        rm -f "$LOG.judge"
     fi
     if [[ $status == 0 && $current == 0 ]]; then
         # Majik.Core embeds some tables, so the guards run on a fresh build.
@@ -605,6 +631,10 @@ regenerate() {
 
     if [[ $status != 0 ]]; then
         REGEN_PROBLEM=${REGEN_PROBLEM:-regeneration failed}
+        # A guard's name alone does not say why it fails now: a card the merge
+        # completes may still owe the games a guard asks for, by hand.
+        [[ -z $newly || $REGEN_PROBLEM == *"the merge completes "* ]] ||
+            REGEN_PROBLEM="the merge completes $(paste -sd';' - <<<"$newly"), and then: $REGEN_PROBLEM"
         git -C "$wt" diff --cached "$before" >"$LOG.diff" 2>>"$LOG"
         REGEN_PROBLEM+="; diff: $LOG.diff ; log: $LOG"
         say "$REGEN_PROBLEM"
@@ -1461,6 +1491,18 @@ refresh_merge_only() {
     [[ $auto == false ]] || { report SKIPPED "(auto-merge is on: turn it off first)"; return; }
     full_sha "$oid" || { report SKIPPED "(could not read its head)"; return; }
 
+    # Main is merged in only for a reason. A branch that holds main goes on: it
+    # has its own answer.
+    if [[ $EVEN_IF_CLEAN == 0 && $mergeable != CONFLICTING ]]; then
+        local main head trial=0
+        fetch_tips "$branch" "$oid" || { report SKIPPED "($MERGE_WHAT)"; return; }
+        if ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head"; then
+            text_conflicts "$head" "$main" >/dev/null || trial=$?
+            ((trial != 0)) || { report SKIPPED "(no conflict: the queue tests the merge)"; return; }
+            ((trial == 1)) || { report SKIPPED "(could not trial-merge main, see the local log)"; return; }
+        fi
+    fi
+
     PUSH_EXPECT=$oid
     merge_main "$branch" "$REGEN" "$oid"
     PUSH_EXPECT=''
@@ -1546,6 +1588,12 @@ refresh_rows() {
     load_tables || { report NEEDS-AGENT "$TABLES_PROBLEM"; return; }
     views=$(tracked_retired_paths "$ROOT" "$tree") || { report NEEDS-AGENT "could not inspect merged retired paths"; return; }
     [[ -z $views ]] || { report NEEDS-AGENT "retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"; return; }
+    # Rows alone can complete a card, and nothing here can generate its definition.
+    local completed
+    completed=$(completed_cards "$ROOT" "$tree" "$head" "$main") ||
+        { report SKIPPED "(could not read the merged records, see $LOG)"; return; }
+    [[ -z $completed ]] ||
+        { report SKIPPED "(the merge completes $(paste -sd';' - <<<"$completed"), run tools/pr-refresh.sh)"; return; }
 
     who=$(git -C "$ROOT" var GIT_COMMITTER_IDENT) &&
         commit=$(git -C "$ROOT" commit-tree "$tree" -p "$head" -p "$main" -m "Merge branch 'main' into $branch"             -m "Generated tables merged row by row: $files" -m "Signed-off-by: ${who%>*}>" 2>>"$LOG") ||
@@ -1785,7 +1833,7 @@ usage() {
 
 main() {
     RERUN_FLAKY=0 DRY_RUN=0 REGEN=on BEFORE_PUSH='' PUSH_EXPECT='' GUARD_DIR='' JOB_PENDING=''
-    FETCH_REF=refs/pr-refresh/$$ TRANSPORT_FAILED=0
+    FETCH_REF=refs/pr-refresh/$$ TRANSPORT_FAILED=0 EVEN_IF_CLEAN=0
     JOBS_DIR=${PR_REFRESH_JOBS:-${TMPDIR:-/tmp}/pr-refresh-jobs}
     local by_branch=0 check_only=0 rows_only=0 merge_only=0 prepare=0 publish=0 discard=0 jobs_dir_set=0 targets=() argument i
     while (($#)); do
@@ -1800,6 +1848,7 @@ main() {
             --no-regenerate) REGEN=off ;;
             --rows-only) rows_only=1 ;;
             --merge-only) merge_only=1 ;;
+            --even-if-clean) EVEN_IF_CLEAN=1 ;;
             --prepare) prepare=1 ;;
             --publish) publish=1 ;;
             --discard) discard=1 ;;
@@ -1814,6 +1863,7 @@ main() {
     ((jobs || !jobs_dir_set)) || usage
     (( !jobs && !merge_only || !RERUN_FLAKY )) || usage
     (( !merge_only )) || [[ $REGEN != force ]] || usage
+    ((merge_only || !EVEN_IF_CLEAN)) || usage
     if ((jobs)); then
         JOB_PUSH_URL=''
         # A job's arguments are used as given. Only prepare chooses regeneration scope.

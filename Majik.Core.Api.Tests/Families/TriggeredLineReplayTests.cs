@@ -182,6 +182,50 @@ public sealed class TriggeredLineReplayTests
         }
     }
 
+    // CR 603.4: a claimed condition is asked again on resolution in the replayed game as in the saved one.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task AClaimedConditionWaitingOnTheStack_ReplaysItsSecondAsking(int seats)
+    {
+        const string name = "Scute Mob";
+        GameFacade Table() => LiveTable.CreateWithRepository(Majik.Core.CardData.EmbeddedCardRepository.Shared, [.. Enumerable.Range(0, seats).Select(seat => seat == 0
+            ? new Seat(Battlefield: [name, "Forest", "Forest", "Forest", "Forest", "Forest"])
+            : new Seat())]).Facade;
+        static int Counters(GameFacade game) => game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Single(card => card.Name == name).Counters.Count(CounterType.PlusOnePlusOne);
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var question = await Next(prompts);
+        while (live.LiveStack.Top is not TriggeredAbility)
+            question = await Answer(live, prompts, question, SnapshotReplayTests.NextCommand(live, question));
+        Assert.Equal(0, Counters(live));
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await Resolve(live, prompts, question);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(question.ExpectedKinds, restored.ExpectedKinds);
+        Assert.Equal(expected, await Resolve(replay, repeated, restored));
+
+        static async Task<string> Resolve(GameFacade game, Channel<PromptDto> from, PromptDto prompt)
+        {
+            while (game.LiveStack.Count != 0)
+                prompt = await Answer(game, from, prompt, new PassPriorityCommand());
+            Assert.Equal(4, Counters(game));
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
+        }
+    }
+
     // CR 603.3a-d. The fourth seat orders its two triggers and chooses their targets before priority.
     // Restart at each kind of question, including the second target with the first trigger already stacked.
     [Theory]

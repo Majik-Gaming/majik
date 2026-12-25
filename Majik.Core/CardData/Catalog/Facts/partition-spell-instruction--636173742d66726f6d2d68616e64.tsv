@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	cast-from-hand	Baseline	passed	CastFromHandSpellInAGameTests.Baseline	-
+spell-instruction	cast-from-hand	ControlChange	passed	CastFromHandSpellInAGameTests.ControlChange	-
+spell-instruction	cast-from-hand	LastKnownInformation	passed	CastFromHandSpellInAGameTests.Countered	-
+spell-instruction	cast-from-hand	ThreeSeats	passed	CastFromHandSpellInAGameTests.ThreeSeats	-
+spell-instruction	cast-from-hand	Replacement	passed	CastFromHandSpellInAGameTests.RestInPeace	-
+spell-instruction	cast-from-hand	Copy	passed	CastFromHandSpellInAGameTests.Copy	-

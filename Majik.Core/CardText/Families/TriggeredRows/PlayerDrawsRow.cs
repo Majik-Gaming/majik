@@ -20,5 +20,6 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
         trigger is TriggerDef.PlayerDraws { Nth: null, Who: not TriggerPlayer.AnOpponent } && Draws(effect);
 
     private static bool Draws(EffectDef effect) => effect is EffectDef.Draw
-        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Draws);
+        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Draws)
+        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually) || Draws(choice.Instead));
 }

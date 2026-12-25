@@ -62,7 +62,7 @@ public static class EntryReturnPolicy
     {
         foreach (var ability in card.Abilities)
         {
-            if (EntryOf(ability) is not { } frame || frame.Optional || frame.If is not null) continue;
+            if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;
@@ -83,6 +83,11 @@ public static class EntryReturnPolicy
         return true;
     }
 
+    // CR 603.4: an intervening "if" that is false as the permanent enters makes no ability. The board is asked as it stands, so
+    // what the entrant itself would add to a count is not seen; a condition of its cast (kicked, a gift) is false before it.
+    private static bool Asks(TriggeredAbilityDef frame, ICard card, Player self) =>
+        frame.If is not { } condition || card is Permanent permanent && condition.Holds(permanent, self);
+
     // Entry damage with no opposing permanent or player to take it (CR 603.3d): it would be dealt to the bot's own side. Words
     // that name only the bot's own leave no choice of side, so the card is held only when it could only damage itself.
     private static bool HitsOnlyItsOwn(TargetSpec aimed, ICard card, Player self, IReadOnlyList<Player> players)
@@ -100,7 +105,7 @@ public static class EntryReturnPolicy
             : itself || others.Count > 0;
     }
 
-    private static bool OnlyYours(ObjectFilter filter) =>
+    internal static bool OnlyYours(ObjectFilter filter) =>
         filter == ObjectFilter.YouControl || filter is ObjectFilter.And(var a, var b) && (OnlyYours(a) || OnlyYours(b));
 
     // Whether the card, once on the battlefield under its caster, could be one of the picks. A term not judged here counts as

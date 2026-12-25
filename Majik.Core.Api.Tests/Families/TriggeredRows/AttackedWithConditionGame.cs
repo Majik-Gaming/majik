@@ -1,0 +1,30 @@
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class AttackedWithConditionGame : TriggerConditionGame
+{
+    internal override string Id => "attacked-with";
+
+    internal override IReadOnlyList<string> Texts => ["you attacked with three or more creatures this turn"];
+
+    // CR 508.1: an attack that was declared stays declared.
+    internal override bool CanBecomeFalse => false;
+
+    // Declared at this turn's combat: three of them, or two.
+    internal override void Set(TestGame game, Player you, string text, bool met)
+    {
+        var foe = game.Players.First(seat => seat != you);
+        var attacks = Enumerable.Range(0, met ? 3 : 2).Select(i =>
+        {
+            var creature = Put(game, you, Creature(1, $"Fixture Raider {i}"));
+            creature.ClearSummoningSickness();
+            return new AttackerDeclaration(creature, foe);
+        }).ToArray();
+        game.Script(you).QueueAttackers(new CombatPlan(attacks));
+    }
+}

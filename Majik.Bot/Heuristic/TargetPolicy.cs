@@ -72,12 +72,16 @@ public static class TargetPolicy
                 if (effect.Polarity == TargetPolarity.Unknown
                     && TurnChangePolicy.WorthOfATrade(request.Effect, c, self) is { } trade)
                     score = trade;
+                if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 // CR 704.5j: a second legendary permanent of the name does not stay.
                 if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }
                     && c is ICard card && LegendRulePolicy.WouldBeASecond(card, self)) score = Math.Min(score, 0);
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)
+            // A count that must be filled takes the least of the bot's own (CR 601.2c), a tapped one first.
+            .ThenBy(s => request.MinTargets > 1 && s.score == -100 && s.candidate is Permanent own
+                ? SacrificeTradePolicy.GiveUpValue(own) * 2 - (own.IsTapped ? 1 : 0) : 0)
             .ToList();
 
         // When the effect is known, an optional target is taken only if it
@@ -333,6 +337,8 @@ public static class TargetPolicy
         if (ReferenceEquals(controller, self) == harmful) return -100;
         // CR 701.26a: tapping a tapped permanent does nothing, and neither does untapping an untapped one.
         if (effect.LeavesTapped is { } tapped && target is Permanent already && already.IsTapped == tapped) return 0;
+        // CR 702.12b: nor does destroying an indestructible one.
+        if (effect.Destroys && target is Permanent lasting && CombatAbilities.HasIndestructible(lasting)) return 0;
 
         return target switch
         {

@@ -38,9 +38,11 @@ public sealed class AffectedTargetFamily : INodeFamily<Affected.Target>
             text = text[(join + and.Length)..];
         }
 
-        if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = text }) is not { } spec
-            || distributive != (source is not null || spec.Max > 1)) return null;
-        return new Affected.Target(grammar.DeclareTarget(spec), distributive, source);
+        if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = text }) is not { } spec) return null;
+        // Several targets may be changed with no "each" ("two target creatures gain flying"): a printed fact only.
+        var plain = !distributive && source is null && spec.Max > 1;
+        if (!plain && distributive != (source is not null || spec.Max > 1)) return null;
+        return new Affected.Target(grammar.DeclareTarget(spec), distributive || plain, source) { NoEach = plain };
     }
 
     public string Render(Affected.Target node, IRenderer renderer)
@@ -48,6 +50,6 @@ public sealed class AffectedTargetFamily : INodeFamily<Affected.Target>
         var target = renderer.Render(NodeKind.Filter, renderer.Target(node.Slot));
         var joined = node.JoinedSource is { } source
             ? renderer.Render(NodeKind.Filter, source) + " and " + target : target;
-        return node.Distributive ? joined + " each" : joined;
+        return node.Distributive && !node.NoEach ? joined + " each" : joined;
     }
 }

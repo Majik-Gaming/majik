@@ -39,7 +39,8 @@ public static class ClassLevelUp
             costs: new ICost[] { new ManaCostCost(classState.CostFor(targetLevel)) },
             effects: new IEffect[] { step },
             sorcerySpeed: true,
-            canActivateCheck: _ => classState.CanLevelUpTo(targetLevel))
+            // The level is the permanent's (CR 716.2b): what it was built with may be covered by a copy.
+            canActivateCheck: _ => card.ClassState?.CanLevelUpTo(targetLevel) == true)
         { Label = label };
     }
 

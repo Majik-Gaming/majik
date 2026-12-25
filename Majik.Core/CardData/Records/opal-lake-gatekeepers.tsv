@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opal Lake Gatekeepers	hash	d5b68bbe8434f080	
+Opal Lake Gatekeepers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Vedalken Soldier 2/4
+Opal Lake Gatekeepers	1	family:triggered(watched-event;When ~ enters^ if you control two or more Gates^ you may draw a card.)	When this creature enters, if you control two or more Gates, you may draw a card.

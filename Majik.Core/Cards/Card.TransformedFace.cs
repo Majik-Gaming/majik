@@ -147,6 +147,10 @@ public partial class Card
         _sectionAbilities?.TryGetValue(ability, out var gate) != true
         || this is Permanent p && gate.Holds(p.ClassState?.CurrentLevel ?? 1, p.IsSolved);
 
+    /// <summary>The abilities printed in a section the permanent does not have now (CR 716.2a, 719.3c).</summary>
+    internal IEnumerable<IAbility> AbilitiesInClosedSections =>
+        _sectionAbilities is null ? [] : AbilitiesOfEveryFace.Where(ability => !IsInAnOpenSection(ability) && ability is not KeywordAbility);
+
     // CR 707.8: a single-faced object copying a double-faced permanent supplies only its up face.
     internal void KeepOnlyUpFace()
     {
@@ -295,7 +299,7 @@ public partial class Card
     }
 
     private static bool UsesBattlefieldCopyText(IAbility ability) => ability is
-        IManaAbility or (TriggeredAbility and not DelayedTriggeredAbility)
+        IManaAbility or IActivatedAbility or LoyaltyAbility or (TriggeredAbility and not DelayedTriggeredAbility)
         or CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield }
         or SpellCostReductionAbility or SpellCostIncreaseAbility or SpellCostMinimumAbility;
 

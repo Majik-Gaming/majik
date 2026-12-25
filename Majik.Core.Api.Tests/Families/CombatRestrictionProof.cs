@@ -94,12 +94,15 @@ public sealed partial class CombatRestrictionProof : WholeLineProof<CombatRestri
             await PlaySpellOrBeside(node, scene, omitLine);
             return;
         }
-        var builder = CardDefinition.Creature("Restriction fixture", "{1}", 1, 1);
+        var attached = Subject(original) == "enchanted creature";
+        // Only an Aura stays on the creature it enchants (CR 704.5m, 704.5p).
+        var builder = attached ? CardDefinition.Enchantment("Restriction fixture", "{1}").WithSubtype(CardSubtype.Aura)
+            : CardDefinition.Creature("Restriction fixture", "{1}", 1, 1);
         if (!omitLine) builder.WithAbility(Family.Define(node)!.Value[0]);
-        var source = game.Place(you, (Creature)DefinitionBuild.Build(builder, you));
+        var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder, you));
+        if (attached) source.AddAbility(new KeywordAbility("Enchant creature", source, you));
         source.ClearSummoningSickness();
 
-        var attached = Subject(original) == "enchanted creature";
         Permanent subject;
         if (Subject(original) == "this") subject = source;
         else

@@ -29,4 +29,7 @@ public sealed class ExileSelfCost : ICost, IRebindableCost, IRemovesPermanentCos
         if (!CanPay(player)) throw new InvalidPlayerActionException($"Cannot pay cost: {Description}.");
         Majik.Core.Primitives.Fx.MoveToExile(Self);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => !ReferenceEquals(Self, source);
 }

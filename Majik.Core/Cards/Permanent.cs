@@ -459,6 +459,20 @@ public class Permanent : Card
         ClassState = state;
     }
 
+    /// <summary>CR 716.2b — the level bars of the Class this permanent becomes a copy of; its level stays what it was.</summary>
+    internal void AdoptClassState(Majik.Core.CardData.Classes.ClassState bars)
+    {
+        if (ReferenceEquals(ClassState, bars)) return;
+        bars.Cover(ClassState);
+        ClassState = bars;
+    }
+
+    /// <summary>CR 716.2b — the copy that gave these level bars ends: a Class has its own again, at the level it has now.</summary>
+    internal void ReturnClassState(Majik.Core.CardData.Classes.ClassState bars)
+    {
+        if (ReferenceEquals(ClassState, bars)) ClassState = bars.Uncover();
+    }
+
     /// <summary>
     /// CR 301.5 / 303.4 — the permanent this one is attached to (Aura
     /// enchanting its target, Equipment equipped to a creature). Null when

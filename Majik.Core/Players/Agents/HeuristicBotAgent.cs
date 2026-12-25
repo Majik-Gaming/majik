@@ -28,8 +28,10 @@ namespace Majik.Core.Players.Agents;
 /// Everything else delegates to the default no-op behaviour from
 /// <see cref="DeterministicBotAgent"/>.
 /// </summary>
-public sealed class HeuristicBotAgent : IPlayerAgent
+public sealed class HeuristicBotAgent : ICastJudgingAgent
 {
+    bool ICastJudgingAgent.WouldCast(GameContext game, ICard card) => CastJudge.WouldCast(game, card);
+
     // Cards the bot proposed to cast but that didn't actually leave hand
     // (no SpellDef match, target-fill failed, etc.). Cleared each turn —
     // if the bot picks something up next turn it might be castable then.
@@ -259,7 +261,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // CR 701.21a — nor a cast that sacrifices more than it buys.
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
-        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault();
+        // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
+        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !CastJudge.AsAnnounced(
+            ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
@@ -546,8 +550,12 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => GroupRemovalPolicy.WorthActivating(a, ctx))
             // Nor a removal that could only take the bot's own.
             .Where(a => TargetedRemovalActivationPolicy.WorthActivating(a, ctx))
+            // CR 704.5a — nor one whose effect takes the last life.
+            .Where(a => !LifeLossRule.Refuses(ctx, self, new PriorityAction.ActivateAbility(a, [])))
             // Nor damage that could only hit the bot's own, or a source sacrificed for nothing.
             .Where(a => TargetedDamageActivationPolicy.WorthActivating(a, ctx))
+            // Nor a harm that must have more targets than opponents have to lose.
+            .Where(a => RequiredTargetsPolicy.WorthActivating(a, ctx))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first
@@ -742,6 +750,12 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                              | BotIntent.Cantrip)
                          || (request.Intent == BotIntent.None && LabelIsBuff(label));
 
+        // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
+        if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
+            && CurrentTypes.HasType(aura, CardType.Enchantment) && CurrentTypes.HasSubtype(aura, CardSubtype.Aura))
+            preferSelf = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity
+                != TargetPolarity.Harmful;
+
         // Engine-supplied candidate list takes precedence. Rank them so the
         // "first N" pick is actually the most-impactful N, not the first N
         // by insertion order. Buff-style effects (label hints like "you
@@ -764,8 +778,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                 }
             }
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
-            return Task.FromResult<IReadOnlyList<object>>(
-                ordered.Take(request.MinTargets).ToList());
+            return Task.FromResult<IReadOnlyList<object>>(SeveralTargets(ordered, request, ctx)
+                ?? ordered.Take(request.MinTargets).ToList());
         }
 
         // Empty candidate list — fall back to engine-side picks. Card
@@ -797,6 +811,38 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
     // ----- target-selection helpers -----
 
+    /// <summary>
+    /// The picks of a slot of several permanents whose effect says whether it helps (CR 601.2c): every one of the bot's own
+    /// for a help, every opponent's that the change does something to for a harm, then only what the minimum forces. Null for
+    /// any other request. One pass over the ranked candidates: no subset is searched.
+    /// </summary>
+    private static IReadOnlyList<object>? SeveralTargets(IEnumerable<object> ordered, TargetRequest request, GameContext ctx)
+    {
+        var self = ctx.Self;
+        if (request.MaxTargets <= 1 || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
+        // A change until end of turn is read from its numbers, one with keywords and numbers among them; a trade of
+        // toughness for power is neither a help nor a harm and is left to the ranking.
+        var turn = CardText.Families.TurnChangeRows.Of(effect);
+        if (turn is { Power: > 0, Toughness: < 0 }) return null;
+        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex);
+        if ((turn is null ? change?.Helps : turn.Toughness >= 0 && turn.Power >= 0) is not { } helps) return null;
+        var ranked = ordered.ToList();
+        var wanted = ranked.Where(c => c is Permanent p && (helps
+                ? p.Controller == self
+                : p.Controller != self && self.Game?.AreOpponents(self.Id, p.Controller!.Id) != false)
+                && (change is not { } does || RequiredTargetsPolicy.Touches(does, p)))
+            .Take(request.MaxTargets).ToList();
+        if (wanted.Count < request.MinTargets)
+            wanted.AddRange(ranked.Except(wanted).Take(request.MinTargets - wanted.Count));
+        return wanted;
+    }
+
+    // A spell's request carries no effect: its definition does. A mode's targets are the mode's own (CR 700.2c).
+    private static Definitions.EffectDef? EffectBeingCast(GameContext ctx) =>
+        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self)) is { } cast
+            && ctx.SpellDefinitions?.Invoke(cast.Card, ctx.Self)?.AsAnnounced(cast.Additional) is { Modes.Count: 0 } definition
+            ? definition.Effect : null;
+
     /// <summary>Heuristic: rank candidates so high-impact picks come first.
     /// Removal/burn defaults to opponent's biggest threat. Buff defaults to
     /// caster's best attacker. Players: lethal-face when opponent low, else
@@ -811,6 +857,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
             double score = Score(c, self, opponent, preferSelf, label, intent);
+            if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });
     }
@@ -926,6 +973,72 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
     {
         if (ctx.SuggestedActivationX is { } x) return Task.FromResult(x);
+        var alternative = _lastProposed == source.InstanceId ? _lastProposedAlternative : null;
+        // A spell whose definition reads no X (#4000) gains nothing from X.
+        if (ctx.SpellDefinitions?.Invoke(source, ctx.Self) is { HasVariableX: false }
+            && (CurrentTypes.HasType(source, CardType.Instant) || CurrentTypes.HasType(source, CardType.Sorcery)))
+            return Task.FromResult(0);
+        var available = LargestX(ctx, source, alternative);
+
+        // Lethal-face heuristic: if there's an opponent at low life and the
+        // card likely deals X damage, aim for exact-lethal.
+        foreach (var (opp, _) in OpponentThreat.Rank(ctx, ctx.Self))
+        {
+            if (opp.LifeTotal > 0 && opp.LifeTotal <= available
+                && Majik.Core.Costs.CostReduction.IsXAllowed(source, ctx.Self, opp.LifeTotal, alternative))
+            {
+                return Task.FromResult(opp.LifeTotal);
+            }
+        }
+
+        // Otherwise just spend everything we have on X (within sanity cap).
+        return Task.FromResult(LargestX(ctx, source, alternative, upTo: 10));
+    }
+
+    /// <summary>Modal-spell mode pick. Without per-card semantics, score
+    /// each mode label by simple keyword sniffing:
+    ///   + damage / destroy / counter — high value when opponent has board
+    ///   + draw / scry / search       — always useful (utility)
+    ///   + gain life / prevent        — value when our life is low
+    ///   + create / put — board-build, valuable when our board is light
+    /// Highest-scored index wins. Tie-break: first.</summary>
+    /// <summary>CR 700.2 — multi-mode pick: see <see cref="BotModeChoice"/>.</summary>
+    public async Task<IReadOnlyList<int>> ChooseModesAsync(
+        GameContext ctx,
+        IReadOnlyList<string> modes,
+        int minModes,
+        int maxModes,
+        IReadOnlyList<BotIntent>? modeIntents = null,
+        CancellationToken ct = default)
+        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+            ?? BotModeChoice.FromBestMode(
+                await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
+
+    // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
+    // A modal spell is judged mode by mode (CR 700.2).
+    private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
+        ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
+            && (CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition))
+        || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
+        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
+        || DiesAtZero(ctx, card, alternative);
+
+    // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
+    private static Game.SpellDefinition? SpellOf(GameContext ctx, ICard card) =>
+        CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)
+            ? ctx.SpellDefinitions?.Invoke(card, ctx.Self)
+            : null;
+
+    /// <summary>CR 107.3b, 704.5f: a creature that would be cast for X = 0 and has no toughness of its own.</summary>
+    private static bool DiesAtZero(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
+        CastJudge.WastedAtZero(card) && (alternative is null or IFaceCastCost
+            ? LargestX(ctx, card, alternative) == 0
+            : alternative.AlternativeManaCost?.HasX != true);
+
+    // The largest X whose TOTAL (X added, then every tax, reduction and minimum such as Trinisphere) the untapped sources
+    // cover: the same function the client's bot uses.
+    private static int LargestX(GameContext ctx, ICard source, IAlternativeCost? alternative, int upTo = int.MaxValue)
+    {
         var cast = ctx.Stack.FindCast(source);
         var spend = Majik.Core.Game.CastSpend.ForChoosingX(source, ctx.Self, cast);
         var untapped = ctx.Self.Zones.Battlefield.GetCards()
@@ -948,52 +1061,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // hold back before sinking the rest into X.
         // CR 601.2f — the same single calculation the cast pays, for the way
         // of casting the bot proposed (an alternative cost when it chose one).
-        // A spell whose definition reads no X (#4000) gains nothing from X.
-        if (ctx.SpellDefinitions?.Invoke(source, ctx.Self) is { HasVariableX: false }
-            && (CurrentTypes.HasType(source, Majik.Core.Cards.Types.CardType.Instant) || CurrentTypes.HasType(source, Majik.Core.Cards.Types.CardType.Sorcery)))
-            return Task.FromResult(0);
-        var alternative = _lastProposed == source.InstanceId ? _lastProposedAlternative : null;
-        // The largest X whose TOTAL (X added, then every tax, reduction and
-        // minimum such as Trinisphere) the untapped sources cover: the same
-        // function the client's bot uses.
-        var available = Majik.Core.Costs.CostReduction.LargestAffordableX(
-            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: untapped, alternative, cast?.Additional, ctx.ActivePlayer) ?? 0;
-
-        // Lethal-face heuristic: if there's an opponent at low life and the
-        // card likely deals X damage, aim for exact-lethal.
-        foreach (var (opp, _) in OpponentThreat.Rank(ctx, ctx.Self))
-        {
-            if (opp.LifeTotal > 0 && opp.LifeTotal <= available
-                && Majik.Core.Costs.CostReduction.IsXAllowed(source, ctx.Self, opp.LifeTotal, alternative))
-            {
-                return Task.FromResult(opp.LifeTotal);
-            }
-        }
-
-        // Otherwise just spend everything we have on X (within sanity cap).
-        return Task.FromResult(Majik.Core.Costs.CostReduction.LargestAffordableX(
-            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped,
-            upTo: Math.Min(untapped, 10), alternative, cast?.Additional, ctx.ActivePlayer) ?? 0);
+        return Majik.Core.Costs.CostReduction.LargestAffordableX(
+            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: Math.Min(untapped, upTo), alternative, cast?.Additional, ctx.ActivePlayer) ?? 0;
     }
-
-    /// <summary>Modal-spell mode pick. Without per-card semantics, score
-    /// each mode label by simple keyword sniffing:
-    ///   + damage / destroy / counter — high value when opponent has board
-    ///   + draw / scry / search       — always useful (utility)
-    ///   + gain life / prevent        — value when our life is low
-    ///   + create / put — board-build, valuable when our board is light
-    /// Highest-scored index wins. Tie-break: first.</summary>
-    /// <summary>CR 700.2 — multi-mode pick: see <see cref="BotModeChoice"/>.</summary>
-    public async Task<IReadOnlyList<int>> ChooseModesAsync(
-        GameContext ctx,
-        IReadOnlyList<string> modes,
-        int minModes,
-        int maxModes,
-        IReadOnlyList<BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
-        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
-            ?? BotModeChoice.FromBestMode(
-                await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
 
     /// <summary>CR 601.2c / 700.2 (#3900) - only the modes the engine offers.</summary>
     public async Task<int> ChooseModeAmongAsync(
@@ -1282,8 +1352,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        var plan = new CombatPlan(attacks);
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        return Task.FromResult(TollJudge.Attacks(ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx,
+            new CombatPlan(attacks)));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1319,7 +1389,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackersAll, IReadOnlyList<Permanent> eligibleBlockersAll, CancellationToken ct = default)
     {
-        var plan = ProposeBlocks(ctx, attackersAll, eligibleBlockersAll);
+        var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
@@ -1806,7 +1876,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // A card cast free, a land or an Equipment: the policy shared by both bots.
         if (HandPickPolicy.Judges(intent))
             return Task.FromResult(HandPickPolicy.Pick(chooser, candidates, optional, intent,
-                static (game, card) => HandPickPolicy.WouldCast(game, card)));
+                CastJudge.WouldCast));
 
         // Fallback to deterministic first pick.
         return Task.FromResult<ICard?>(candidates[0]);
@@ -1854,7 +1924,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
+        ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
+            : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>
         BaselineAnswers.ChooseOptionalAsync(this, question, intent, sourceCardName, ct);

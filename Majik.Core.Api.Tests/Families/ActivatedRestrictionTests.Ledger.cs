@@ -20,6 +20,7 @@ public sealed partial class ActivatedRestrictionTests
     /// <summary>CR 732.1: a cost that stops being payable once <paramref name="land"/> is tapped for the mana.</summary>
     private sealed class WhileUntapped(Permanent land) : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         public string Description => "while the land is untapped";
         public bool CanPay(Player player) => !land.IsTapped;
         public void Pay(Player player) { }

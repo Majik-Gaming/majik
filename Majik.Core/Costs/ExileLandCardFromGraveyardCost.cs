@@ -71,4 +71,7 @@ public sealed class ExileLandCardFromGraveyardCost : ICost, IChooseCardsCost
         player.Zones.Exile.AddCard(pick); // Zone.AddCard calls card.SetZone
         _exiled = pick;
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

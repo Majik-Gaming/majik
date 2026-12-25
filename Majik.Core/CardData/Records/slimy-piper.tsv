@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slimy Piper	hash	31a98d780a286c19	
+Slimy Piper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Fungus Bard 2/1
+Slimy Piper	1	family:triggered(watched-event;Whenever ~ attacks^ it gets +1/+1 until end of turn. If you control four or more creatures^ it gets +2/+2 and gains indestructible until end of turn instead.)	Whenever this creature attacks, it gets +1/+1 until end of turn. If you control four or more creatures, it gets +2/+2 and gains indestructible until end of turn instead.

@@ -39,4 +39,7 @@ public sealed class DiscardCardsCost : CostWithSource, ICost, IChooseCardsCost
         // CR 601.2h — the cards of one cost are discarded together.
         DiscardChoice.Together(picks, asCost: true, source: CostSource);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

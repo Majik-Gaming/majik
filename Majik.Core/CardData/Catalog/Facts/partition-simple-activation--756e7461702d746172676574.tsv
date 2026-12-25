@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	untap-target	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	untap-target	ControlChange	passed	SimpleActivationProofTests.UntapTargetUnderAnotherControllersControl	-
+simple-activation	untap-target	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	untap-target	ThreeSeats	passed	SimpleActivationProofTests.UntapTargetAtThreeSeats	-
+simple-activation	untap-target	Replacement	passed	SimpleActivationProofTests.EveryUntapTargetCardWithAStunCounterOnItsTargets	-
+simple-activation	untap-target	Copy	passed	SimpleActivationProofTests.UntapTargetAsATokenCopy	-

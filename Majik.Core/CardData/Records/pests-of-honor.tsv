@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pests of Honor	hash	ea1d7da86618ca23	
+Pests of Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Mouse 2/2
+Pests of Honor	1	family:triggered(watched-event;Celebration — At the beginning of combat on your turn^ if two or more nonland permanents entered the battlefield under your control this turn^ put a +1/+1 counter on ~.)	Celebration — At the beginning of combat on your turn, if two or more nonland permanents entered the battlefield under your control this turn, put a +1/+1 counter on this creature.

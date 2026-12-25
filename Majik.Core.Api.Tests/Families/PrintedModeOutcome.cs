@@ -75,7 +75,7 @@ internal sealed partial class PrintedModeOutcome
                 foreach (var held in player.Zones.GetZone(zone).GetCards().Where(held => !ReferenceEquals(held, spell)))
                     _rows.Add(new Row(held.Name, Table[held.Name], player, zone, held)
                     {
-                        Tapped = held is Permanent { IsTapped: true }, 
+                        Tapped = held is Permanent { IsTapped: true },
                         Attacking = game.Game.Combat?.Attacks.Any(attack => attack.Attacker == ((held as Permanent)?.Ref)) == true,
                         Loyalty = held is Permanent walker ? walker.Counters.Count(CounterType.Loyalty) : 0,
                     });

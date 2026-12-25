@@ -12,15 +12,21 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal static partial class TapWords
 {
-    [GeneratedRegex(@"^(?:another |two |two other |up to one |up to one other |up to two |up to three )?target "
-        + @"(?:creatures?|lands?|artifacts?|permanents?|nonland permanents?|artifact or creature|artifact, creature, or land|creature or land)"
-        + @"(?: you control| an opponent controls| you don't control| without flying)?$")]
+    // The noun of a chosen target: a card type, "permanent", or two of them with "or"; several targets take the plural and
+    // "and/or" (TargetPhraseFamily).
+    private const string Noun = @"(?:creatures?|lands?|artifacts?|enchantments?|permanents?|nonland permanents?"
+        + @"|artifact or creature|artifact or enchantment|artifacts and/or enchantments|artifacts and/or creatures"
+        + @"|artifact, creature, or land|creature or land|creatures and/or lands)";
+
+    [GeneratedRegex(@"^(?:another |one or two |two |two other |up to one |up to one other |up to two |up to two other "
+        + @"|up to three |up to four |up to five |up to six |up to seven )?target " + Noun
+        + @"(?: you control| an opponent controls| your opponents control| you don't control| without flying)?$")]
     private static partial Regex Objects();
 
     /// <summary>Whether these are targets the words may name.</summary>
     internal static bool Proved(TargetSpec spec) =>
         // A writer is asked about any ability, so a target with no words here is no error.
-        spec is { Max: <= 3, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
+        spec is { Max: <= 7, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
             Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
         && Objects().IsMatch(TargetPhraseFamily.Print(spec));
 

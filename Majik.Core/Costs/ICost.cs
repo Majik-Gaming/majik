@@ -21,4 +21,11 @@ public interface ICost
     /// Pay the cost.
     /// </summary>
     void Pay(Player player);
+
+    /// <summary>
+    /// Whether paying this cost can take a permanent other than <paramref name="source"/>, the object
+    /// that has the ability: tap, sacrifice, exile or return it, or remove a counter from it. Not what
+    /// the current board holds, only what the cost allows. No default: every cost says which it is.
+    /// </summary>
+    bool SpendsOtherPermanent(object source);
 }

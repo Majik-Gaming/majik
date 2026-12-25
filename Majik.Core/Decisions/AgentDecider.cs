@@ -148,6 +148,9 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
     public Task<TAnswer> Decide<TAnswer>(Decision<TAnswer> decision, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(decision);
+        // CR 608.2g: a bot judges each way of a cast made as something resolves, which no prompt method carries.
+        if (decision.Context.Casting is not null && Agent is ICastJudgingAgent judge
+            && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);
         if (decision is Decision d && d is YesNo { AbilityKey: not null } repeated && Agent is IRememberableQuestionScreen asking)

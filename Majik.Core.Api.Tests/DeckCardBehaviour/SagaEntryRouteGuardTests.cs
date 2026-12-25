@@ -79,6 +79,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Didgeridoo"] = "puts only a Minotaur permanent card, and no Saga is one",
         ["Copy Artifact"] = "copies only an artifact, and no read-ahead Saga is one",
         ["Copy Land"] = "copies only a land, and no read-ahead Saga is one",
+        ["Mirror-Sigil Sergeant"] = "copies only itself, a creature, and no read-ahead Saga is one",
         ["Skybind"] = "exiles only a nonenchantment permanent, and no Saga is one",
     };
 

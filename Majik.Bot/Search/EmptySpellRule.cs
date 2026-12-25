@@ -31,6 +31,8 @@ namespace Majik.Bot.Search;
 /// </summary>
 internal static class EmptySpellRule
 {
+    private static int ChooseX(GameContext ctx, Player self, ICard card) => XCastRule.ChooseX(ctx, self, card);
+
     [Flags]
     private enum Impact { Empty = 0, CouldHelp = 1, WrongSide = 2 }
 
@@ -65,8 +67,15 @@ internal static class EmptySpellRule
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.
-        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX)) return true;
+        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
+        // An Aura (CR 303.4a) on the wrong side, or a harm no effect data describes with only the bot's own to take: by the
+        // rule both bots share. The rest is judged below, which knows what a pump on the other side's creature or a card
+        // drawn beside it is for.
+        if (definition.Effect is null && definition.TargetRequests.Count > 0
+            && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
+                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser),
+                harmOnly: !CurrentTypes.HasSubtype(card, CardSubtype.Aura))) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
@@ -90,6 +99,8 @@ internal static class EmptySpellRule
 
         if (definition.Effect is { } whole && definition.Modes.Count == 0
             && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
+        // Several targets it must have (CR 601.2c): with too few of the others', the rest are the bot's own.
+        if (!Majik.Core.Players.Agents.RequiredTargetsPolicy.WorthCasting(definition, card, self, ctx, atLeast: 2)) return true;
 
         // An announced X may size what another effect acts on. Damage has the same recipients for every X above 0.
         if (definition.Effect is not { } effect || definition.Modes.Count > 0
@@ -174,9 +185,12 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.Sequence sequence)
             {
-                // A removal that could only take the bot's own is not paid for by the life, card or token beside it.
+                // A removal that could only take the bot's own is not paid for by the life, card or token beside it; nor,
+                // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)
-                    if (step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage && Effect(step) == Impact.WrongSide)
+                    if ((step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage
+                            || sequence is EffectDef.Instructions && ActsOnATarget(step))
+                        && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
                 if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
@@ -280,6 +294,11 @@ internal static class EmptySpellRule
         }
 
         private bool IsMine(object candidate) => IsOwnedOrControlledBy(candidate, Self);
+
+        // A bounce is not here: it also saves one of the bot's (below).
+        private static bool ActsOnATarget(EffectDef step) => step is EffectDef.Sequence sequence
+            ? sequence.Steps.Any(ActsOnATarget)
+            : step is not EffectDef.ReturnToOwnersHand && step.DescribeRecipientChange() is { Who: Affected.Target };
 
         private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;

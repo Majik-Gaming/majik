@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kinsbaile Cavalier	hash	a989ac23cfe24c88	
+Kinsbaile Cavalier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kithkin Knight 2/2
+Kinsbaile Cavalier	1	family:static-bonus(of Knight_creatures_you_control double strike)	Knight creatures you control have double strike.

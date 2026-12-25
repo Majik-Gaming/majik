@@ -1,0 +1,4 @@
+card	line	proved by	text
+Summit Apes	hash	4002576f1ff1636c	
+Summit Apes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Ape 5/2
+Summit Apes	1	family:conditional-self-static(first;;menace;you control a Mountain;)	As long as you control a Mountain, this creature has menace.

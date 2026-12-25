@@ -1,0 +1,122 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>
+/// The bots' one rule for a harm that must have its targets ("destroy six target creatures", CR 601.2c): with too few
+/// permanents of opponents to name, the rest of the count is the bot's own. It is worth it only when what opponents lose is
+/// worth more than what the bot has to add. A permanent the harm does nothing to (an indestructible one for "destroy", CR
+/// 702.12b; a tapped one for "tap") fills the count at no cost and is no gain. Not a rule of the game: the cast stays legal,
+/// only the bot does not propose it. An "up to" count has nothing to fill, so a spell that is only such a harm waits until there
+/// is something to take. Words that name only the bot's own ("two target lands you control") leave no choice and are left alone.
+/// </summary>
+public static class RequiredTargetsPolicy
+{
+    /// <summary>Whether a spell of <paramref name="definition"/> is worth casting for the targets there are now. One this
+    /// policy does not judge (modal, a rider that helps the target) returns true. <paramref name="atLeast"/>: the smallest
+    /// count judged here; the client's bot judges a single target by its own rule.</summary>
+    public static bool WorthCasting(SpellDefinition definition, ICard card, Player self, GameContext ctx, int atLeast = 1)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(ctx);
+        return definition.Modes.Count > 0 || WorthCasting(definition.Effect, definition.TargetRequests, card, self, ctx, atLeast);
+    }
+
+    /// <summary>The same of one effect with its own target requests: a whole spell, or one mode of a modal one.</summary>
+    internal static bool WorthCasting(EffectDef? effect, IReadOnlyList<TargetRequest> requests, ICard card, Player self,
+        GameContext ctx, int atLeast = 1) =>
+        effect is null || Worth(effect, requests.Count, slot => requests[slot].Spec, atLeast,
+            new TargetChooser(self, card, SourceIsSpell: true), ctx);
+
+    /// <summary>The same for an activation that must have several targets. One target is judged by the policy of what the
+    /// ability does (<see cref="TargetedRemovalActivationPolicy"/>, <see cref="ReturnToHandActivationPolicy"/>), and a cost
+    /// that sacrifices a chosen permanent by <see cref="CreatureSacrificeActivationPolicy"/>.</summary>
+    public static bool WorthActivating(IActivatedAbility ability, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(ctx);
+        return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
+            || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
+            || Worth(frame.Effect, frame.Targets.Count, slot => frame.Targets[slot], atLeast: 2,
+                new TargetChooser(ctx.Self, source), ctx);
+    }
+
+    private static bool Worth(EffectDef effect, int slots, Func<int, TargetSpec> spec, int atLeast, TargetChooser chooser,
+        GameContext ctx)
+    {
+        var changes = Changes(effect);
+        foreach (var change in changes)
+        {
+            if (change.Helps || change.Who is not Affected.Target { JoinedSource: null, Slot: var slot } || slot >= slots) continue;
+            // A slot that is also helped is a trade of its own.
+            if (changes.Exists(other => other.Helps && other.Who is Affected.Target helped && helped.Slot == slot)) continue;
+            var target = spec(slot);
+            var judged = target.Min >= atLeast || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
+            if (judged && !WorthNaming(change, target, chooser, ctx)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>, when every step that touches it
+    /// agrees whether it helps; else null.</summary>
+    internal static EffectDef.RecipientChange? ChangeTo(EffectDef effect, int slot)
+    {
+        var changes = Changes(effect).FindAll(change => change.Who is Affected.Target target && target.Slot == slot);
+        return changes.Count > 0 && changes.TrueForAll(change => change.Helps == changes[0].Helps) ? changes[0] : null;
+    }
+
+    private static List<EffectDef.RecipientChange> Changes(EffectDef effect)
+    {
+        var changes = new List<EffectDef.RecipientChange>();
+        Collect(effect);
+        return changes;
+
+        void Collect(EffectDef step)
+        {
+            if (step is EffectDef.Sequence sequence)
+                foreach (var each in sequence.Steps) Collect(each);
+            else if (step.DescribeRecipientChange() is { } change)
+                changes.Add(change);
+        }
+    }
+
+    private static bool WorthNaming(EffectDef.RecipientChange change, TargetSpec target, TargetChooser chooser, GameContext ctx)
+    {
+        if (target is not { Filter: ZoneSelector filter, Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
+            || EntryReturnPolicy.OnlyYours(filter.Filter)) return true;
+        var self = chooser.Controller;
+        var gains = new List<int>();
+        var costs = new List<int>();
+        var idle = 0;
+        foreach (var candidate in TargetEvaluator.Candidates(target, ctx, chooser))
+        {
+            if (candidate is not Permanent permanent) return true;
+            var theirs = !ReferenceEquals(permanent.Controller, self)
+                && self.Game?.AreOpponents(self.Id, permanent.Controller!.Id) != false;
+            if (!Touches(change, permanent)) idle++;
+            // CR 400.7: one that is leaving anyway loses nothing more, and a return to hand saves it.
+            else if (theirs) gains.Add(SacrificeTradePolicy.GiveUpValue(permanent));
+            else if (!SacrificeSituation.IsDoomed(permanent)) costs.Add(SacrificeTradePolicy.GiveUpValue(permanent));
+            else if (change.Returns) gains.Add(1);
+            else idle++;
+        }
+        // Too few to announce it at all is not this policy's to say.
+        if (target.Min > 0 && gains.Count + costs.Count + idle < target.Min) return true;
+        if (gains.Count == 0) return false;
+        var added = target.Min - gains.Count - idle;
+        if (added <= 0) return true;
+        costs.Sort();
+        return gains.Sum() > costs.Take(added).Sum();
+    }
+
+    /// <summary>Whether the change does anything to <paramref name="permanent"/> now.</summary>
+    internal static bool Touches(EffectDef.RecipientChange change, Permanent permanent) =>
+        !(change.Destroys && CombatAbilities.HasIndestructible(permanent))
+        && !(change.LeavesTapped is { } tapped && permanent.IsTapped == tapped);
+}
