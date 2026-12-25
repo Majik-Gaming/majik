@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wilderness Hypnotist	hash	a8781d4481f32b0e	
+Wilderness Hypnotist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Merfolk Wizard 1/3
+Wilderness Hypnotist	1	family:pump-activation(target;{T}: Target red or green creature gets -2/-0 until end of turn.)	{T}: Target red or green creature gets -2/-0 until end of turn.

@@ -15,8 +15,9 @@ internal sealed class AttackDefenderCreatureDamagePartition : TriggeredLineParti
     internal override bool RequiresCreature => true;
 
     // A change to the event, the instruction or the condition of this target is refused instead of passing for a broader proof.
+    // Joined instructions about this target are the product's: a row game plays them.
     internal override bool Owns(TriggeredAbilityDef frame) => frame.Targets is [var target]
-        && target == TargetSpec.CreatureDefendingPlayerControls;
+        && target == TargetSpec.CreatureDefendingPlayerControls && frame.Effect is not EffectDef.Instructions;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

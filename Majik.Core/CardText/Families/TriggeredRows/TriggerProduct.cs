@@ -197,7 +197,9 @@ internal static class TriggerProduct
     private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)
     {
         foreach (var target in targets)
-            if (target.Rules.NotItsSource || target.Filter is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
+            if (target.Filter is DefendingPlayerPermanentSelector)
+                return TriggerOffer.DefendingPlayer;
+            else if (target.Rules.NotItsSource || target.Filter is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
                 return TriggerOffer.Source;
         return TriggerOffer.None;
     }

@@ -29,9 +29,9 @@ internal static class TurnChangeRows
         var (power, toughness) = (0, 0);
         if (pump is not null)
         {
-            if (pump.Duration != DurationDef.UntilEndOfTurn || pump.Power is not QuantityDef.Fixed p
-                || pump.Toughness is not QuantityDef.Fixed t || p.Value == 0 && t.Value == 0) return null;
-            (power, toughness) = (p.Value, t.Value);
+            if (pump.Duration != DurationDef.UntilEndOfTurn || Number(pump.Power) is not { } p
+                || Number(pump.Toughness) is not { } t || p == 0 && t == 0) return null;
+            (power, toughness) = (p, t);
         }
 
         if (grant is not null && (grant.Duration != DurationDef.UntilEndOfTurn
@@ -43,6 +43,14 @@ internal static class TurnChangeRows
             ? new TurnChange(who, power, toughness, [.. grant?.Keywords.Select(k => k.Name) ?? []])
             : null;
     }
+
+    // "-0" is printed beside a negative number ("-3/-0") and reads as a negated zero, which is zero.
+    private static int? Number(QuantityDef quantity) => quantity switch
+    {
+        QuantityDef.Fixed fixedNumber => fixedNumber.Value,
+        QuantityDef.Negated { Inner: QuantityDef.Fixed { Value: 0 } } => 0,
+        _ => null,
+    };
 
     /// <summary>What "you may" asks before an effect of this list (CR 603.5); null for any other effect.</summary>
     internal static string? Question(EffectDef effect, IReadOnlyList<Targeting.TargetSpec> targets)

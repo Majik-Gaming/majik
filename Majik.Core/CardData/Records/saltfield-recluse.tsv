@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saltfield Recluse	hash	7c04025692b4c674	
+Saltfield Recluse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Rebel Cleric 1/2
+Saltfield Recluse	1	family:pump-activation(target;{T}: Target creature gets -2/-0 until end of turn.)	{T}: Target creature gets -2/-0 until end of turn.
