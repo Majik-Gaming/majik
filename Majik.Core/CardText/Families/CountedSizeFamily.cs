@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -5,83 +7,153 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A creature's own characteristic-defining paragraph whose stars are a counted number: "~'s power and toughness are each
-/// equal to [value]." (both stars) and "~'s power is equal to [value]." (the power star beside a printed toughness), on a
-/// one-faced creature (CR 208.2a, 604.3, 613.4a). The value is "your life total" or "the number of [noun]", a noun of
-/// <see cref="CountNoun"/>. The ability word "Domain" may stand before the line.
-/// <para>Left unread: "Forests you control" for both stars, which is <see cref="ForestCountCharacteristicFamily"/>'s; "that
-/// number plus 1", "1 plus", "twice", a sum of two nouns; a count of counters, of this turn's events, of a chosen player or
-/// of an exiled card; a greatest or total value; and any word after the noun.</para>
-/// <para>Parameters: <c>each</c> or <c>power</c>, "Domain " when the ability word is printed, then the value's words:
-/// <c>each the number of lands you control</c>.</para>
+/// A creature's own characteristic-defining paragraph whose stars are a counted number (CR 208.2a, 604.3, 613.4a), on a
+/// one-faced creature: "~'s power and toughness are each equal to [value].", "~'s power is equal to [value].", "~'s toughness
+/// is equal to [value]." and "~'s power is equal to [value] and its toughness is equal to that number plus 1.".
+/// <para>The value is "your life total", "the number of [noun]", "twice the number of [noun]", "[N] plus the number of
+/// [noun]" or "the number of [noun] plus the number of [noun]", a noun of <see cref="CountNoun"/>. The ability word "Domain"
+/// may stand before the line. The stars the card prints are the ones the value supplies: "N plus" is printed "N+*".</para>
+/// <para>Left unread: "Forests you control" for both stars, which is <see cref="ForestCountCharacteristicFamily"/>'s; a
+/// noun <see cref="CountNoun"/> does not read; a greatest or total value; devotion; counters; this turn's events; a chosen
+/// player or an exiled card; a transforming, modal or adventure face; a Vehicle; and any word after the value.</para>
+/// <para>Parameters: <c>each</c>, <c>power</c>, <c>toughness</c> or <c>next</c>, "Domain " when the ability word is printed,
+/// then the value's words: <c>each the number of lands you control</c>.</para>
 /// </summary>
-public sealed class CountedSizeFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "counted-size";
     internal const string Project = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348809157";
     private const string Both = "each ";
     private const string PowerOnly = "power ";
+    private const string ToughnessOnly = "toughness ";
+    private const string NextOne = "next ";
     private const string Domain = "Domain ";
     private const string DomainLabel = "Domain — ";
     private const string BothEnding = "'s power and toughness are each equal to ";
     private const string PowerEnding = "'s power is equal to ";
+    private const string ToughnessEnding = "'s toughness is equal to ";
+    private const string AndNext = " and its toughness is equal to that number plus 1";
     private const string Life = "your life total";
     private const string Number = "the number of ";
+    private const string Twice = "twice the number of ";
+    private const string PlusNumber = " plus the number of ";
+
+    private enum Stats { Each, Power, Toughness, Next }
+
+    [GeneratedRegex(@"^(?<k>[1-9]) plus the number of (?<noun>.+)$")]
+    private static partial Regex PlusValue();
 
     public CountedSizeFamily() : base(FamilyName, "CR 208.2a", "CR 604.3", "CR 613.4a", "CR 109.5") =>
         Info = Info with { Item = Project };
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is not { Layout: null or "normal", Power: "*", Faces.Count: 0 } || printed.Face is not null
-            || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature") || CountNoun.Waits(card)) return null;
+        if (card is not { Layout: null or "normal", Faces.Count: 0, Power: not null, Toughness: not null }
+            || printed.Face is not null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
         var line = Normalised(text, card);
         var domain = line.StartsWith(DomainLabel, StringComparison.Ordinal);
         if (domain) line = line[DomainLabel.Length..];
-        var both = line.StartsWith(OwnName + BothEnding, StringComparison.Ordinal);
-        if (!both && !line.StartsWith(OwnName + PowerEnding, StringComparison.Ordinal)) return null;
+        if (!line.EndsWith('.')) return null;
+        var (stats, value) = Split(line[..^1]);
+        if (value is null) return null;
+        var reading = new LineReading(Name, Prefix(stats) + (domain ? Domain : "") + value, OwnName);
         // The stars the line supplies are the ones the card prints.
-        if (both ? card.Toughness != "*" : !int.TryParse(card.Toughness, out _)) return null;
-        var value = line[(OwnName + (both ? BothEnding : PowerEnding)).Length..];
-        if (!value.EndsWith('.')) return null;
-        var reading = new LineReading(Name, (both ? Both : PowerOnly) + (domain ? Domain : "") + value[..^1], OwnName);
+        if (Parse(reading.Parameters) is not var (_, _, quantity) || !PrintsTheStars(stats, quantity, card)) return null;
         return PrintLine(reading) == line.Insert(0, domain ? DomainLabel : "") ? reading : null;
     }
 
-    private static (bool Both, bool Domain, Quantity Value)? Parse(string parameters)
+    private static (Stats Stats, string? Value) Split(string line)
     {
-        var both = parameters.StartsWith(Both, StringComparison.Ordinal);
-        if (!both && !parameters.StartsWith(PowerOnly, StringComparison.Ordinal)) return null;
-        var words = parameters[(both ? Both : PowerOnly).Length..];
+        if (After(line, BothEnding) is { } each) return (Stats.Each, each);
+        if (After(line, PowerEnding) is { } power)
+            return power.EndsWith(AndNext, StringComparison.Ordinal)
+                ? (Stats.Next, power[..^AndNext.Length]) : (Stats.Power, power);
+        return (Stats.Toughness, After(line, ToughnessEnding));
+
+        static string? After(string line, string ending) =>
+            line.StartsWith(OwnName + ending, StringComparison.Ordinal) ? line[(OwnName + ending).Length..] : null;
+    }
+
+    // CR 208.2a: a value that adds a printed number is printed with that number beside the star.
+    private static bool PrintsTheStars(Stats stats, Quantity value, CardEntity card)
+    {
+        var star = value is Quantity.Sum { A: Quantity.Constant { Value: var added } } ? $"{added}+*" : "*";
+        return stats switch
+        {
+            Stats.Each => card.Power == star && card.Toughness == star,
+            Stats.Power => card.Power == star && int.TryParse(card.Toughness, out _),
+            Stats.Toughness => int.TryParse(card.Power, out _) && card.Toughness == star,
+            _ => star == "*" && card.Power == "*" && card.Toughness is "1+*" or "*+1",
+        };
+    }
+
+    private static string Prefix(Stats stats) => stats switch
+    {
+        Stats.Each => Both, Stats.Power => PowerOnly, Stats.Toughness => ToughnessOnly, _ => NextOne,
+    };
+
+    private static (Stats Stats, bool Domain, Quantity Value)? Parse(string parameters)
+    {
+        Stats? stats = null;
+        foreach (var each in Enum.GetValues<Stats>())
+            if (parameters.StartsWith(Prefix(each), StringComparison.Ordinal)) stats = each;
+        if (stats is not { } kind) return null;
+        var words = parameters[Prefix(kind).Length..];
         var domain = words.StartsWith(Domain, StringComparison.Ordinal);
         if (domain) words = words[Domain.Length..];
-        var value = words == Life ? Quantity.YourLife
-            : words.StartsWith(Number, StringComparison.Ordinal) ? CountNoun.Read(words[Number.Length..], plural: true) : null;
         // One family for a line: the Forest count of both stars has a family of its own.
-        return value is null || both && words == Number + "Forests you control" ? null : (both, domain, value);
+        if (kind == Stats.Each && words == Number + "Forests you control") return null;
+        return Value(words) is { } value ? (kind, domain, value) : null;
+    }
+
+    private static Quantity? Value(string words)
+    {
+        if (words == Life) return Quantity.YourLife;
+        if (words.StartsWith(Twice, StringComparison.Ordinal))
+            return Counted(words[Twice.Length..]) is { } twice ? twice * 2 : null;
+        if (PlusValue().Match(words) is { Success: true } plus)
+            return Counted(plus.Groups["noun"].Value) is { } counted
+                ? Quantity.Of(int.Parse(plus.Groups["k"].Value, CultureInfo.InvariantCulture)) + counted : null;
+        if (!words.StartsWith(Number, StringComparison.Ordinal)) return null;
+        var nouns = words[Number.Length..].Split(PlusNumber);
+        if (nouns.Length == 1) return Counted(nouns[0]);
+        return nouns.Length == 2 && Counted(nouns[0]) is { } first && Counted(nouns[1]) is { } second ? first + second : null;
+
+        static Quantity? Counted(string noun) => CountNoun.Read(noun, plural: true);
     }
 
     protected override string SelfOf(CardEntity? card) => OwnName;
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading.Rest is not null || Parse(reading.Parameters) is not var (both, domain, _)) return null;
-        var value = reading.Parameters[((both ? Both : PowerOnly).Length + (domain ? Domain.Length : 0))..];
-        return (domain ? DomainLabel : "") + OwnName + (both ? BothEnding : PowerEnding) + value + ".";
+        if (reading.Rest is not null || Parse(reading.Parameters) is not var (stats, domain, _)) return null;
+        var value = reading.Parameters[(Prefix(stats).Length + (domain ? Domain.Length : 0))..];
+        var ending = stats switch { Stats.Each => BothEnding, Stats.Toughness => ToughnessEnding, _ => PowerEnding };
+        return (domain ? DomainLabel : "") + OwnName + ending + value + (stats == Stats.Next ? AndNext : "") + ".";
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Family == Name && Parse(reading.Parameters) is var (both, _, value)
-            ? Seq.Of<AbilityDef>(new CountedPowerToughnessDef(value, both ? value : null)) : null;
+        reading.Family == Name && Parse(reading.Parameters) is var (stats, _, value)
+            ? Seq.Of<AbilityDef>(stats switch
+            {
+                Stats.Each => new CountedPowerToughnessDef(value, value),
+                Stats.Power => new CountedPowerToughnessDef(value, null),
+                Stats.Toughness => new CountedPowerToughnessDef(null, value),
+                _ => new CountedPowerToughnessDef(value, OneMore(value)),
+            }) : null;
+
+    private static Quantity OneMore(Quantity value) => value + Quantity.Of(1);
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not CountedPowerToughnessDef { Power: var power, Toughness: var toughness }
-            || toughness is not null && toughness != power) return null;
+            || power is not null && toughness is not null && toughness != power && toughness != OneMore(power)) return null;
         var writer = new DefinitionSourceWriter(cardName);
-        if (QuantitySource.Write(power, writer) is not { } value) return null;
+        var first = power is null ? "null" : QuantitySource.Write(power, writer);
+        var second = toughness is null ? "null" : QuantitySource.Write(toughness, writer);
+        if (first is null || second is null) return null;
         return AbilitySourceCall.Needing(
-            $"WithAbility(new CountedPowerToughnessDef({value},\n            {(toughness is null ? "null" : value)}))",
+            $"WithAbility(new CountedPowerToughnessDef({first},\n            {second}))",
             [.. writer.Namespaces, "Majik.Core.Layers"]);
     }
 }

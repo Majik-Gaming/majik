@@ -35,7 +35,7 @@ public static class WildfireWickerfolkFactory
     public static bool IsDeliriumActive(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        return TarmogoyfFactory.CountDistinctCardTypes(
+        return Majik.Core.Rules.CardTypeCount.Distinct(
             controller.Zones.Graveyard.GetCards()) >= DeliriumThreshold;
     }
 }

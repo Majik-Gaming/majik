@@ -358,6 +358,18 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             issue => issue.Contains("unexpected string", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void AStarredCreaturesStatsMustBeTheCardsOwnPrintedOnes()
+    {
+        var row = WriterTestKit.Pool("Wintermoor Commander");
+        var written = WriterTestKit.FileOf(row);
+
+        Assert.Contains("CreatureWithStarStats(CardName", written);
+        Assert.Empty(UnexpectedWriter(written, row));
+        Assert.Contains(UnexpectedWriter(written.Replace("\"2\", \"*\")", "\"*\", \"2\")", StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("#if false\nWithKeyword(\"Flying\");\n#endif", "disabled text")]
     [InlineData("new AbilityDef.Keyword(\"Flying\";", "malformed generated source")]

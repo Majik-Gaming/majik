@@ -55,7 +55,8 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
     public int? Power => Printed.FirstOrDefault()?.Power;
     public int? Toughness => Printed.FirstOrDefault()?.Toughness;
     public (int Power, int Toughness)? Stats => Printed.FirstOrDefault() is { PrintedPower: not null, PrintedToughness: not null } p
-        ? (p.Power ?? 0, p.Toughness ?? 0) : null;
+        ? (p.Power ?? PrintedFace.WithoutTheStar(p.PrintedPower) ?? 0,
+            p.Toughness ?? PrintedFace.WithoutTheStar(p.PrintedToughness) ?? 0) : null;
 
     internal SelectedFaces ForReceiver(Permanent receiver) =>
         IsRoom ? this with { Selection = receiver.UnlockedDoors }

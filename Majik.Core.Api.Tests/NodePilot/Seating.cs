@@ -75,7 +75,7 @@ internal sealed class Table
         var table = new Table(game, variant);
         Tables.Add(game, table);
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);
-        if (Opened.Value is { } count) count.Value++;
+        Count();
         return game;
     }
 
@@ -93,6 +93,12 @@ internal sealed class Table
     }
 
     public static Table Of(TestGame game) => Tables.GetValue(game, g => new Table(g, Variant.Plain));
+
+    /// <summary>Counts a game opened without <see cref="New"/>.</summary>
+    internal static void Count()
+    {
+        if (Opened.Value is { } count) count.Value++;
+    }
 
     /// <summary>Counts the games opened from here on in this test.</summary>
     public static StrongBox<int> CountGames() => Opened.Value = new StrongBox<int>();
@@ -145,7 +151,12 @@ internal sealed class Table
     /// <summary>Gives each of <paramref name="players"/> some of what <paramref name="name"/> counts, if it counts.</summary>
     internal static void Sustain(TestGame game, string name, params Player[] players)
     {
-        if (!Counted.TryGetValue(name, out var fodder)) return;
+        if (!Counted.TryGetValue(name, out var fodder))
+        {
+            if (WholeCards.CountedSizeGame.Fodder(name) is not { } made) return;
+            fodder = made;
+        }
+
         foreach (var player in players.Distinct())
             for (var i = 0; i < 4; i++)
                 game.Place(player, fodder.Card, fodder.Zone);

@@ -570,7 +570,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
         string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // One that counts its caster's hand needs a card there.
-        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
+        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
@@ -696,9 +696,9 @@ public sealed partial class CharacteristicsInAGameTests
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
-        // CR 704.5f. Sturmgeist, Soramaro, Psychosis Crawler and Tishana are as large as their caster's hand.
+        // CR 704.5f. Sturmgeist, Soramaro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
-                or "Tishana, Voice of Thunder"
+                or "Tishana, Voice of Thunder" or "Masumaro, First to Live"
             ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first

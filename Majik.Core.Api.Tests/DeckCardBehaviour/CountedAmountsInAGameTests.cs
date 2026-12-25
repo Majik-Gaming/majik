@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Majik.Core.Api.Tests.WholeCards;
 using System.Threading.Channels;
 using Majik.Core.Api.Commands;
@@ -47,6 +47,20 @@ public sealed class CountedAmountsInAGameTests
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
         ["Akiri, Line-Slinger"] = (2, 3),           // Alice's artifacts: Ornithopter, Sol Ring
+        ["Allosaurus Rider"] = (4, 4),              // 1 plus three lands
+        ["An-Havva Constable"] = (2, 5),            // 1 plus three green creatures and itself
+        ["Aven Trailblazer"] = (2, 3),              // Forest, Swamp, Mountain
+        ["Aysen Crusader"] = (2, 2),                // 2 plus no Soldier or Warrior but its Knight
+        ["Darksteel Juggernaut"] = (3, 3),          // Ornithopter, Sol Ring and itself
+        ["Lhurgoyf"] = (2, 3),                      // a creature card in each graveyard
+        ["Masumaro, First to Live"] = (6, 6),       // twice three cards in hand
+        ["People of the Woods"] = (1, 2),           // Forest and Stomping Ground
+        ["Soulless One"] = (1, 1),                  // itself
+        ["Tarmogoyf"] = (4, 5),                     // creature, land, instant, enchantment
+        ["Territorial Maro"] = (6, 6),              // twice three basic land types
+        ["Treefolk Seedlings"] = (2, 2),
+        ["Wight of the Reliquary"] = (3, 3),        // one creature card in Alice's graveyard
+        ["Wintermoor Commander"] = (2, 1),          // itself
         ["Battle Squadron"] = (8, 8),               // Alice's seven creatures and itself
         ["Braulios of Pheres Band"] = (3, 3),       // Alice's three lands
         ["Cantivore"] = (2, 2),                     // a Pacifism in two graveyards
@@ -141,7 +155,7 @@ public sealed class CountedAmountsInAGameTests
             .Order(StringComparer.Ordinal));
 
     private static void AssertSame(IEnumerable<string> expected, IEnumerable<string> actual) =>
-        Assert.Equal(string.Join("; ", expected), string.Join("; ", actual));
+        Assert.Empty(expected.Except(actual).Select(c => "-" + c).Concat(actual.Except(expected).Select(c => "+" + c)));
 
     [Theory]
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]

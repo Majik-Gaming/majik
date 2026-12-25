@@ -1,0 +1,4 @@
+card	line	proved by	text
+Territorial Maro	hash	383daf407de69540	
+Territorial Maro	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elemental */*
+Territorial Maro	1	family:counted-size(each Domain twice the number of basic land types among lands you control)	Domain — Territorial Maro's power and toughness are each equal to twice the number of basic land types among lands you control.

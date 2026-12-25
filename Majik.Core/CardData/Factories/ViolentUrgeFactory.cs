@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 613.1c). Both expire at the cleanup step (CR 514.2).
 /// - Delirium (CR 702.105) sampled at resolution time: count distinct
 ///   <see cref="CardType"/> values across cards in the caster's graveyard
-///   via <see cref="TarmogoyfFactory.CountDistinctCardTypes"/> (the shared
+///   via <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> (the shared
 ///   helper Unholy Heat already routes through). When the count is ≥ 4,
 ///   the target ALSO gains Double strike until end of turn. Per CR 702.4b
 ///   a creature with both First strike and Double strike just has Double
@@ -152,13 +152,13 @@ public static class ViolentUrgeFactory
     /// Sample the controller's graveyard for delirium (CR 702.105):
     /// true iff there are 4+ distinct <see cref="CardType"/> values
     /// across cards in <paramref name="controller"/>'s graveyard.
-    /// Reuses <see cref="TarmogoyfFactory.CountDistinctCardTypes"/>
+    /// Reuses <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>
     /// (the same helper Unholy Heat routes through).
     /// </summary>
     public static bool IsDeliriumActive(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        var count = TarmogoyfFactory.CountDistinctCardTypes(
+        var count = Majik.Core.Rules.CardTypeCount.Distinct(
             controller.Zones.Graveyard.GetCards());
         return count >= DeliriumThreshold;
     }
