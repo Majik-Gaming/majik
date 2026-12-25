@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oketra's Monument	hash	f7de4fca75edb23d	
+Oketra's Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Oketra's Monument	1	family:spell-cost-reduction(1;white creature)	White creature spells you cast cost {1} less to cast.
+Oketra's Monument	2	family:triggered(watched-event;Whenever you cast a creature spell^ create a 1/1 white Warrior creature token with vigilance.)	Whenever you cast a creature spell, create a 1/1 white Warrior creature token with vigilance.

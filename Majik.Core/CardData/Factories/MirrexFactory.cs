@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   by the optional <paramref name="colorPicker"/> callback, defaulting to
 ///   <see cref="LotusCobraFactory.DefaultColor"/> (Green) when absent — the
 ///   same v1 deferral as those cards (no agent colour-prompt hook yet).</item>
-/// <item><see cref="ServoSchematicFactory"/> — the 1/1 colourless
+/// <item>Servo Schematic — the 1/1 colourless
 ///   artifact-creature token mint. <see cref="TokenFactory"/> creates a
 ///   Creature shell; Artifact is stamped additively (CR 111.1) so the token
 ///   reports Artifact + Creature — Phyrexian Mite.</item>

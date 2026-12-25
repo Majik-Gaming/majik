@@ -25,26 +25,20 @@ namespace Majik.Core.Tests.CardData;
 ///   - Identity (Goblin Warrior 1/1, {1}{R}, owner/controller).
 ///   - <see cref="NamedCardFactory"/> dispatch.
 ///   - Echo keyword marker (shape-only — no upkeep loop yet).
-///   - TWO triggers: ETB (Battlefield active) + dies (Battlefield +
-///     Graveyard active — Wurmcoil posture).
+///   - One trigger for "enters or dies", beside Echo.
 ///   - ETB trigger condition matches CardMovedEvent into the battlefield.
 ///   - Dies trigger condition matches CardMovedEvent Battlefield → Graveyard.
-///   - Resolving each trigger creates exactly one 1/1 red Goblin creature
-///     token under the card's controller.
+/// The token itself is played in real games: WatchedDeathInAGameTests and TriggeredLineProofTests claim the card's line.
 /// </summary>
 public class MoggWarMarshalTests
 {
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
 
-    private static TriggeredAbility GetEtbTrigger(Creature c) =>
+    // CR 603.2: one ability for both events.
+    private static TriggeredAbility GetTokenTrigger(Creature c) =>
         c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition.ZoneTiming == ZoneTriggerTiming.Ordinary
-                    && t.Condition.EventType == typeof(CardMovedEvent));
-
-    private static TriggeredAbility GetDiesTrigger(Creature c) =>
-        c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition.ZoneTiming == ZoneTriggerTiming.LookBack);
+            .Single(t => t.Condition.EventType == typeof(CardMovedEvent));
 
     private static TriggeredAbility GetEchoTrigger(Creature c) =>
         c.Abilities.OfType<TriggeredAbility>()
@@ -186,25 +180,13 @@ public class MoggWarMarshalTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void MoggWarMarshal_HasThreeTriggers_OneEtb_OneDies_OneEcho()
+    public void MoggWarMarshal_HasTwoTriggers_OneForItsTokenLine_OneEcho()
     {
         var mwm = MoggWarMarshalFactory.Create(_alice);
 
-        var triggers = mwm.Abilities.OfType<TriggeredAbility>().ToList();
-        triggers.Should().HaveCount(3,
-            "one ETB trigger + one dies trigger (shared token body) + one Echo " +
-            "upkeep trigger (CR 702.49a).");
-
-        // ETB trigger: ActiveZones = {Battlefield} only.
-        var etb = GetEtbTrigger(mwm);
-        etb.ActiveZones.Should().BeEquivalentTo(new[] { ZoneType.Battlefield });
-
-        // Dies trigger: ActiveZones = {Battlefield, Graveyard} (Wurmcoil
-        // posture so the zone-guard still matches after ZoneService stamps
-        // Zone = Graveyard pre-publish).
-        var dies = GetDiesTrigger(mwm);
-        dies.ActiveZones.Should().BeEquivalentTo(
-            new[] { ZoneType.Battlefield });
+        mwm.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
+            "\"enters or dies\" is one ability (CR 603.2), and Echo is the other (CR 702.49a)");
+        GetTokenTrigger(mwm).ActiveZones.Should().BeEquivalentTo(new[] { ZoneType.Battlefield });
     }
 
     [Fact]
@@ -216,7 +198,7 @@ public class MoggWarMarshalTests
         // before publishing the CardMovedEvent).
         mwm.SetZone(ZoneType.Battlefield);
 
-        var etb = GetEtbTrigger(mwm);
+        var etb = GetTokenTrigger(mwm);
         var enter = new CardMovedEvent(mwm, ZoneType.Hand, ZoneType.Battlefield);
         etb.IsTriggered(enter).Should().BeTrue(
             "ETB trigger fires when Mogg War Marshal enters the battlefield " +
@@ -233,74 +215,10 @@ public class MoggWarMarshalTests
         // Graveyard at IsTriggered time.
         mwm.SetZone(ZoneType.Graveyard);
 
-        var dies = GetDiesTrigger(mwm);
+        var dies = GetTokenTrigger(mwm);
         var died = new CardMovedEvent(mwm, ZoneType.Battlefield, ZoneType.Graveyard);
         dies.IsTriggered(died).Should().BeTrue(
             "dies trigger fires Battlefield → Graveyard (CR 603.6c / CR 700.4).");
-    }
-
-    // -----------------------------------------------------------------------
-    // Token creation — ETB trigger
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void MoggWarMarshal_EtbResolve_CreatesOneOneRedGoblinToken()
-    {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
-        mwm.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(mwm);
-
-        var goblinsBefore = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken);
-
-        var etb = GetEtbTrigger(mwm);
-        foreach (var e in etb.Effects) e.Execute();
-
-        var tokens = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken)
-            .ToList();
-        tokens.Should().HaveCount(goblinsBefore + 1,
-            "ETB trigger creates exactly one 1/1 Goblin token.");
-
-        var token = tokens.Last();
-        token.BasePower.Should().Be(1);
-        token.BaseToughness.Should().Be(1);
-        token.HasSubtype(CardSubtype.Goblin).Should().BeTrue();
-        token.Controller.Should().BeSameAs(_alice);
-    }
-
-    // -----------------------------------------------------------------------
-    // Token creation — dies trigger
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void MoggWarMarshal_DiesResolve_CreatesOneOneRedGoblinToken()
-    {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
-        mwm.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(mwm);
-
-        var goblinsBefore = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken);
-
-        var dies = GetDiesTrigger(mwm);
-        foreach (var e in dies.Effects) e.Execute();
-
-        var tokens = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.HasSubtype(CardSubtype.Goblin) && c.IsToken)
-            .ToList();
-        tokens.Should().HaveCount(goblinsBefore + 1,
-            "dies trigger creates exactly one 1/1 Goblin token.");
-
-        var token = tokens.Last();
-        token.BasePower.Should().Be(1);
-        token.BaseToughness.Should().Be(1);
-        token.HasSubtype(CardSubtype.Goblin).Should().BeTrue();
-        token.Controller.Should().BeSameAs(_alice);
     }
 
     // -----------------------------------------------------------------------
@@ -314,7 +232,7 @@ public class MoggWarMarshalTests
         var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         bears.SetOwner(_alice);
 
-        var etb = GetEtbTrigger(mwm);
+        var etb = GetTokenTrigger(mwm);
         var other = new CardMovedEvent(bears, ZoneType.Hand, ZoneType.Battlefield);
         etb.IsTriggered(other).Should().BeFalse(
             "the ETB trigger is self-match — other creatures entering don't fire it.");

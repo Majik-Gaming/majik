@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talrand, Sky Summoner	hash	9cba9157d2fdf750	
+Talrand, Sky Summoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Legendary Creature — Merfolk Wizard 2/2
+Talrand, Sky Summoner	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ create a 2/2 blue Drake creature token with flying.)	Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.

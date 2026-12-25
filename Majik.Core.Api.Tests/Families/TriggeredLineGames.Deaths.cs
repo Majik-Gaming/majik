@@ -88,6 +88,14 @@ internal static partial class TriggeredLineGames
             victims.AddRange(theirs);
             using (game.Game.EnterScope())
                 victims.AddRange(TokenFactory.CreateCopies(theirs[3], player, 1, game.Services.Zones));
+            // "Nontoken creature ... with a +1/+1 counter": a token that has one is missed by that word alone.
+            if (words.Trigger.Contains("+1/+1 counter", StringComparison.Ordinal))
+            {
+                using var scope = game.Game.EnterScope();
+                var countered = TokenFactory.CreateCopies(theirs[3], player, 1, game.Services.Zones).Single();
+                countered.Counters.Add(CounterType.PlusOnePlusOne, 1);
+                victims.Add(countered);
+            }
             foreach (Match word in Regex.Matches(subject, @"\b[A-Z]\w+\b"))
                 if (Enum.TryParse<CardSubtype>(word.Value, out var subtype))
                 {
@@ -243,7 +251,7 @@ internal static partial class TriggeredLineGames
                 {
                     Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [], Own = null,
                     Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null, Dealt = null,
-                    Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null,
+                    Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null, Token = words.Token is { } token ? token with { Count = 0 } : null,
                 }, before with { Named = [] }, after);
         }
 

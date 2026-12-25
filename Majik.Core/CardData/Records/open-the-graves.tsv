@@ -1,0 +1,4 @@
+card	line	proved by	text
+Open the Graves	hash	dc4b7e75f71f2497	
+Open the Graves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Open the Graves	1	family:triggered(watched-event;Whenever a nontoken creature you control dies^ create a 2/2 black Zombie creature token.)	Whenever a nontoken creature you control dies, create a 2/2 black Zombie creature token.
