@@ -1,0 +1,4 @@
+card	line	proved by	text
+Argivian Archaeologist	hash	acda637d2a06e8fd	
+Argivian Archaeologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Artificer 1/1
+Argivian Archaeologist	1	family:simple-activation(graveyard-return;{W}{W}%2C {T}: Return target artifact card from your graveyard to your hand.)	{W}{W}, {T}: Return target artifact card from your graveyard to your hand.

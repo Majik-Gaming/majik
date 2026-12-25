@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sun-Crested Pterodon	hash	d4c12213ada48082	
+Sun-Crested Pterodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Dinosaur 2/5
+Sun-Crested Pterodon	1	family:combat-keyword(flying)	Flying
+Sun-Crested Pterodon	2	family:conditional-self-static(last;;vigilance;you control another Dinosaur;)	This creature has vigilance as long as you control another Dinosaur.

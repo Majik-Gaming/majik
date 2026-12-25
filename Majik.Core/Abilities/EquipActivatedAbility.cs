@@ -190,63 +190,43 @@ public sealed class EquipActivatedAbility : ActivatedAbility
         {
             new Effect(
                 $"{source.Name}: equip — attach to target creature you control",
-                () => AttachOnResolve(source, onAttached, attachRestriction))
+                ctx =>
+                {
+                    AttachOnResolve(ctx, source, onAttached, attachRestriction);
+                    return ValueTask.CompletedTask;
+                })
         };
     }
 
-    /// <summary>
-    /// Resolution shape (CR 608) — attach <paramref name="source"/> to the
-    /// chosen target if one was supplied; otherwise fall back to the
-    /// deterministic-first-controller-creature picker that the legacy
-    /// hand-rolled equip ability used (so shape-only tests that build an
-    /// equipment and call <c>activated.Resolve()</c> without an agent loop
-    /// still observe an attach).
-    /// </summary>
     private static void AttachOnResolve(
-        Permanent source,
+        ResolutionContext context,
+        Permanent binding,
         Action<Permanent, Permanent>? onAttached,
         Func<Permanent, bool>? attachRestriction)
     {
-        var you = source.Controller ?? source.Owner;
-        if (you == null) return;
-        // CR 301.5c — an Equipment that became a creature (Karn's animation) can't equip a creature.
-        if (source.IsEffectivelyCreature()) return;
+        // CR 400.7, 701.3, 702.6. Only this activation's Equipment and target can attach.
+        if (context.CurrentSource(binding) is not { } source || source.IsEffectivelyCreature()) return;
+        var you = context.You(source);
+        bool Legal(Permanent creature) => creature.Zone == Zones.ZoneType.Battlefield
+            && creature.IsEffectivelyCreature() && !ReferenceEquals(creature, source)
+            && ReferenceEquals(creature.Controller, you) && (attachRestriction?.Invoke(creature) ?? true);
 
-        // Pull the chosen target from the most-recently-activated equip
-        // ability hung off the source, if any. Effects don't have a
-        // back-pointer to their owning ability, so the fallback path is
-        // identical to the legacy factory shape.
+        // Only a direct resolution outside the stack can omit the announced target.
         Permanent? bearer = null;
-
-        foreach (var ability in source.Abilities)
+        if (context.ChosenTargets is [[Permanent chosen]])
         {
-            if (ability is EquipActivatedAbility eq
-                && ReferenceEquals(eq.Source, source)
-                && eq.ChosenTargets.Count > 0
-                && eq.ChosenTargets[0].Count > 0
-                && eq.ChosenTargets[0][0] is Permanent chosen
-                && chosen.Zone == Majik.Core.Zones.ZoneType.Battlefield
-                && chosen.IsEffectivelyCreature()
-                && !ReferenceEquals(chosen, source) // CR 301.5c — it can't equip itself
-                && ReferenceEquals(chosen.Controller, you)
-                // CR 702.6e / 608.2b — a chosen target that no longer meets
-                // the equip restriction on resolution is illegal; reject it
-                // so the attach is a no-op rather than an illegal attach.
-                && (attachRestriction == null || attachRestriction(chosen)))
+            if (Legal(chosen)) bearer = chosen;
+        }
+        else if (context.SourceObject is null && context.ChosenTargets.Count == 0)
+        {
+            foreach (var card in you.Zones.Battlefield.GetCards())
             {
-                bearer = chosen;
+                if (card is not Permanent candidate || !Legal(candidate)) continue;
+                bearer = candidate;
                 break;
             }
         }
-
-        bearer ??= you.Zones.Battlefield.GetCards()
-            .Creatures()
-            .Where(c => ReferenceEquals(c.Controller, you) && !ReferenceEquals(c, source))
-            // CR 702.6e — the deterministic-fallback picker must also honour
-            // the equip restriction.
-            .FirstOrDefault(c => attachRestriction == null || attachRestriction(c));
-
-        if (bearer == null) return; // No legal target → no-op (CR 608.2b).
+        if (bearer is null) return;
         source.AttachTo(bearer);
         onAttached?.Invoke(source, bearer);
     }

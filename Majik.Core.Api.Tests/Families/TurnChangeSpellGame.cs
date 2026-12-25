@@ -21,8 +21,9 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         ("Memnite", 1, 1, ["creature", "artifact", "permanent"]),
         ("Savannah Lions", 2, 1, ["creature", "white", "permanent"]),
         ("Walking Corpse", 2, 2, ["creature", "black", "permanent"]),
-        ("Hill Giant", 3, 3, ["creature", "permanent"]),
-        ("Gigantosaurus", 10, 10, ["creature", "permanent"]),
+        ("Hill Giant", 3, 3, ["creature", "red", "permanent"]),
+        ("Gigantosaurus", 10, 10, ["creature", "green", "permanent"]),
+        ("Watchwolf", 3, 3, ["creature", "green", "white", "multicolored", "permanent"]),
         ("Sol Ring", null, null, ["artifact", "permanent"]),
         ("Forest", null, null, ["permanent"]),
     ];
@@ -54,6 +55,8 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         var who = read.Groups["who"].Value.Replace(" each", "", StringComparison.Ordinal);
         var mine = who.EndsWith(" you control", StringComparison.Ordinal);
         if (mine) who = who[..^" you control".Length];
+        var theirs = who.EndsWith(" you don't control", StringComparison.Ordinal);
+        if (theirs) who = who[..^" you don't control".Length];
         var targeted = who.Contains("target ", StringComparison.Ordinal);
         var count = who.StartsWith("two ", StringComparison.Ordinal) || who.StartsWith("up to two ", StringComparison.Ordinal)
             || who.StartsWith("one or two ", StringComparison.Ordinal) ? 2 : 1;
@@ -72,10 +75,12 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         if (nouns.Contains("attacking") || nouns.Contains("blocking"))
         {
             Subject On(Player player, string name) => subjects.Single(s => s.Holder == player && s.Card.Name == name);
-            attackers = [On(casters[0], "Hill Giant"), On(casters[0], "Savannah Lions")];
-            blockers = [On(foe, "Hill Giant"), On(foe, "Walking Corpse")];
+            // "Blocking creature you control" blocks another player's attack.
+            var (attacking, defending) = mine && nouns.Contains("blocking") ? (foe, casters[0]) : (casters[0], foe);
+            attackers = [On(attacking, "Hill Giant"), On(attacking, "Savannah Lions")];
+            blockers = [On(defending, "Hill Giant"), On(defending, "Walking Corpse")];
             using var scope = game.Game.EnterScope();
-            LiveAttack.Declare(casters[0], foe, [.. attackers.Select(a => a.Card)]);
+            LiveAttack.Declare(attacking, defending, [.. attackers.Select(a => a.Card)]);
             LiveAttack.Block(blockers[0].Card, attackers[0].Card);
             LiveAttack.Block(blockers[1].Card, attackers[1].Card);
         }
@@ -84,13 +89,15 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         {
             "attacking" => attackers.Contains(subject),
             "blocking" => blockers.Contains(subject),
+            _ when noun.StartsWith("non", StringComparison.Ordinal) => !subject.Is.Contains(noun[3..]),
             _ => subject.Is.Contains(noun),
         });
 
-        var named = subjects.Where(s => Named(s) && (!mine || !targeted || s.Holder == casters[0])).ToList();
+        var named = subjects.Where(s => Named(s) && (!mine || !targeted || s.Holder == casters[0])
+            && (!theirs || s.Holder != casters[0])).ToList();
         var chosen = targeted ? named.Take(count).ToList() : [];
         // Each spell that resolves changes what it names, or the chosen target that is still legal for it (CR 608.2b).
-        int Times(Subject subject) => casters.Count(caster => (!mine || subject.Holder == caster)
+        int Times(Subject subject) => casters.Count(caster => (!mine || subject.Holder == caster) && (!theirs || subject.Holder != caster)
             && (targeted ? chosen.Contains(subject) : Named(subject)));
 
         var power = read.Groups["p"].Success ? int.Parse(read.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;

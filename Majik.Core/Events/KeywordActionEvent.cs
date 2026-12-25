@@ -33,6 +33,23 @@ public sealed class KeywordActionEvent : GameEvent
     /// creatures that fought, the Clue created, the permanents chosen.</summary>
     public IReadOnlyList<ICard> Objects { get; }
 
+    /// <summary>CR 400.7, 701.44c, 701.50b. The object that explored, connived or adapted, even
+    /// when the card in <see cref="Objects"/> already represents a later object.</summary>
+    public ObjectRef? Subject => (Objects as PermanentSubject)?.Reference;
+
+    internal KeywordActionEvent(string action, Player player, int amount, Card card, ObjectRef subject)
+        : this(action, player, amount, new PermanentSubject(card, subject)) { }
+
+    // Carry the reference in place of the singleton list. Other actions keep their existing storage.
+    private sealed class PermanentSubject(Card card, ObjectRef reference) : IReadOnlyList<ICard>
+    {
+        internal ObjectRef Reference { get; } = reference;
+        public int Count => 1;
+        public ICard this[int index] => index == 0 ? card : throw new ArgumentOutOfRangeException(nameof(index));
+        public IEnumerator<ICard> GetEnumerator() { yield return card; }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     public KeywordActionEvent(string action, Player player, int amount, IReadOnlyList<ICard> objects)
     {
         Action = action ?? throw new ArgumentNullException(nameof(action));

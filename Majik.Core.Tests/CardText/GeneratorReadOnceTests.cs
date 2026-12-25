@@ -10,7 +10,8 @@ namespace Majik.Core.Tests.CardText;
 /// line once a card, not once an asker.</summary>
 public sealed class GeneratorReadOnceTests
 {
-    private const string Words = "Zz Fixture gets -1/-0 until end of turn and can't be blocked this turn";
+    // No row or family reads "this combat" as a duration.
+    private const string Words = "Zz Fixture gets -1/-0 until end of turn and can't be blocked this combat";
 
     private static CardEntity Card() => new() { Name = "Zz Fixture", TypeLine = "Creature — Bird", OracleText = "Flying" };
 

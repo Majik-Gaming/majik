@@ -1338,6 +1338,8 @@ public static class LandActivatedAbilityBinder
             $"become a {basePower}/{baseToughness} {subtype} creature until EOT (still a land)",
             async ctx =>
             {
+                // CR 400.7. Both instructions concern the original land.
+                if (!ctx.SourceIsStillThatPermanent(land)) return;
                 // Step 1 (mandatory, CR 122) — accumulate the +1/+1 counters.
                 CountersService.Add(land, CounterType.PlusOnePlusOne, counterCount);
 
@@ -1350,7 +1352,7 @@ public static class LandActivatedAbilityBinder
                         decisions, ctrl, ctx.Game,
                         $"Have {land.Name} become a {basePower}/{baseToughness} {subtype} creature until end of turn?",
                         BotIntent.Buff, land.Name, ctx.Ct).ConfigureAwait(false);
-                if (!animate) return;
+                if (!animate || !ctx.SourceIsStillThatPermanent(land)) return;
 
                 // CR 613.1c — additive Creature + Elemental on top of the printed
                 // Land ("It's still a land"); CR 613.7b — set-base P/T. Both lift

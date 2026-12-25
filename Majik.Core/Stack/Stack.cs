@@ -122,8 +122,34 @@ public class Stack
     // stack until its last step. A spell that moved its own card has left already, and so has what a
     // player who left the game controlled (CR 800.4a).
     private IStackObject? ResolvingStillOnStack =>
-        CurrentlyResolving is { Controller.HasLost: true } or Spell { IsCopy: false, Card.Zone: not Zones.ZoneType.Stack }
+        ResolvingExiled || CurrentlyResolving is { Controller.HasLost: true } or Spell { IsCopy: false, Card.Zone: not Zones.ZoneType.Stack }
             ? null : CurrentlyResolving;
+
+    /// <summary>CR 725.1b — the resolving object was exiled with the stack: it has no last step
+    /// (CR 608.2n). Set by <see cref="RemoveEverything"/>, scoped by the resolver.</summary>
+    internal bool ResolvingExiled { get; set; }
+
+    /// <summary>
+    /// CR 725.1b — every object leaves the stack at once, the resolving one included. Returns the
+    /// spells that are represented by cards, which the caller moves; the rest cease to exist.
+    /// </summary>
+    internal IReadOnlyList<Spell> RemoveEverything()
+    {
+        var spells = OnStack().OfType<Spell>().Where(static spell => !spell.IsCopy).ToList();
+        if (CurrentlyResolving is not null) ResolvingExiled = true;
+        var any = _objects.Count > 0;
+        using (var ids = _entryIds.GetEnumerator())
+            foreach (var entry in _objects)
+            {
+                ids.MoveNext();
+                (entry as Majik.Core.Abilities.TriggeredAbility)?.ForgetStackEntry(ids.Current);
+            }
+        _objects.Clear();
+        _entryIds.Clear();
+        CurrentlyResolvingIndex = 0;
+        if (any) _eventBus?.Publish(new StackClearedEvent());
+        return spells;
+    }
 
     /// <summary>
     /// CR 608.2n — every object on the stack, BOTTOM to TOP, the one resolving included: what a

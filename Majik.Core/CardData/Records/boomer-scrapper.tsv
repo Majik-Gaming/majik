@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boomer Scrapper	hash	ca215dc00d2a019d	
+Boomer Scrapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Human Soldier 1/1
+Boomer Scrapper	1	family:triggered(watched-event;Whenever ~ enters or attacks^ you lose 1 life and create a Junk token.)	Whenever this creature enters or attacks, you lose 1 life and create a Junk token.
+Boomer Scrapper	2	family:triggered(watched-event;Whenever a token you control leaves the battlefield^ put a +1/+1 counter on ~.)	Whenever a token you control leaves the battlefield, put a +1/+1 counter on this creature.

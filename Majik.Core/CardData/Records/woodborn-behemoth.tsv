@@ -1,0 +1,4 @@
+card	line	proved by	text
+Woodborn Behemoth	hash	f478ff601e5ccbd1	
+Woodborn Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elemental 4/4
+Woodborn Behemoth	1	family:conditional-self-static(first;+4/+4;trample;you control eight or more lands;)	As long as you control eight or more lands, this creature gets +4/+4 and has trample.

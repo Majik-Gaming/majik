@@ -1,0 +1,4 @@
+card	line	proved by	text
+Adun Oakenshield	hash	437ea5e38cfd8124	
+Adun Oakenshield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G} Legendary Creature — Human Knight 1/2
+Adun Oakenshield	1	family:simple-activation(graveyard-return;{B}{R}{G}%2C {T}: Return target creature card from your graveyard to your hand.)	{B}{R}{G}, {T}: Return target creature card from your graveyard to your hand.

@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Definitions;
@@ -101,7 +102,8 @@ public class ActivatedAbilityDefinitionTests
             },
         };
 
-        var card = (Creature)CardDefinitionFactory.Build(def, Alice);
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, (Creature)CardDefinitionFactory.Build(def, game.Alice));
         var activated = card.Abilities.OfType<ActivatedAbility>().Single();
 
         // Directly invoke each effect's Execute to verify the closure

@@ -27,13 +27,36 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
     {
         await Play(name, Variant.Plain);
         // An ability the line quotes does what it says while the condition holds, and is not there without it.
-        foreach (var quote in lines.Select(line => ConditionalSelfStaticFamily.Parse(line.Parameters)!.Quote).OfType<string>())
+        foreach (var line in lines)
+        {
+            var parts = ConditionalSelfStaticFamily.Parse(line.Parameters)!;
+            if (parts.Quote is not { } quote) continue;
             await (name switch
             {
+                _ when quote == "When this creature dies, draw a card." => DrawsOnDeath(name, parts.Condition),
                 "Tyrant's Familiar" => TheFamiliarsAbility(),
                 "Goddric, Cloaked Reveler" => new GoddricInAGameTests().TheAbilityPumpsEveryDragonYouControlAsItResolves(2),
                 _ => throw new NotSupportedException($"{name}: no game plays the ability its line quotes: {quote}"),
             });
+        }
+
+        // CR 603.10a. Look back at the condition immediately before the creature died.
+        static async Task DrawsOnDeath(string name, string condition)
+        {
+            var filter = ConditionPhrases.Condition(condition, EmbeddedCardRepository.Shared.GetByName(name)!)!.AsFilter();
+            foreach (var enabled in new[] { false, true })
+            {
+                using var game = Table.New(deck: ["Forest", "Forest"]);
+                var table = Table.Of(game);
+                var card = table.Arrive(name);
+                var undo = ConditionArrangement.Satisfy(game, table.You, card, filter);
+                if (!enabled) undo();
+                var before = table.You.Zones.Hand.Count;
+                game.Leave(card, ZoneType.Graveyard);
+                await game.ResolveAsync();
+                table.You.Zones.Hand.Count.Should().Be(before + (enabled ? 1 : 0), $"{name}: {condition} was {enabled}");
+            }
+        }
 
         static async Task TheFamiliarsAbility()
         {
@@ -69,24 +92,32 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             using var game = Table.New(variant, commanders: condition.AsFilter() == Core.Targeting.ObjectFilter.YouControlYourCommander
                 ? [mine, mine, mine] : null);
             var table = Table.Of(game);
-            var card = table.Arrive(name);
-            var before = Read(card);
+            // CR 111.1, 707.2: a token copy can itself satisfy "you control a token". The
+            // original shows the unmodified size, and the copy keeps the bonus even on its own.
+            var original = variant == Variant.Copy && condition.AsFilter() is
+                Core.Targeting.ObjectFilter.YouControlOne { Matching: Core.Targeting.ObjectFilter.IsAToken }
+                ? table.Stage(name) : null;
+            var card = original is null ? table.Arrive(name) : table.TakeNow(original);
+            var before = Read(original ?? card);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
                 Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
                 Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
+
+            var alone = original is null ? before : has;
+            if (original is not null) Expect(card, has, $"{name}: the copy is itself a token");
 
             // "It's enchanted" asks the creature, whoever controls the Aura; the others ask for your permanents.
             if (condition.AsFilter() is Core.Targeting.ObjectFilter.YouControlOne or Core.Targeting.ObjectFilter.YouControlSeveral
                 or Core.Targeting.ObjectFilter.NonlandEntriesForYou)
             {
                 ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
-                Expect(card, before, $"{name}: an opponent's permanents do not count");
+                Expect(card, alone, $"{name}: an opponent's permanents do not count");
             }
             var undo = ConditionArrangement.Satisfy(game, table.You, card, condition.AsFilter());
             Expect(card, has, $"{name}: {parts.Condition} is true");
             undo();
-            Expect(card, before, $"{name}: {parts.Condition} is false again");
+            Expect(card, alone, $"{name}: the added permanent is gone");
             game.Leave(card, ZoneType.Graveyard);
         }
         return Task.CompletedTask;

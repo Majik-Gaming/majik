@@ -108,8 +108,7 @@ public static class TurnChangePolicy
             : theirs.Sum() - killed.Where(p => p.Controller == self).Sum(p => (double)SacrificeTradePolicy.Value(p));
     }
 
-    private static bool IsProtective(string keyword) => keyword is "Hexproof" or "Shroud" or "Indestructible"
-        || keyword.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase);
+    private static bool IsProtective(string keyword) => keyword is "Hexproof" or "Shroud" or "Indestructible";
 
     // CR 608.2: what waits on the stack and aims at it, or for indestructible a spell of an opponent's that aims at nothing
     // and may destroy it. A spell whose data says it destroys and shrinks nothing is no threat.

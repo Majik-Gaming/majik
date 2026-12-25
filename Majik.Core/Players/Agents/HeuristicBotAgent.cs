@@ -522,7 +522,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // No mill, and no look into an empty library.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
-            .Where(a => TapCostPolicy.HasCountedTap(a)
+            .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
                     && TapCostPolicy.WorthActivating(a, ctx)
                 : a.Costs.All(cost => cost.CanPay(self)))
@@ -556,6 +556,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => !LifeLossRule.Refuses(ctx, self, new PriorityAction.ActivateAbility(a, [])))
             // Nor damage that could only hit the bot's own, or a source sacrificed for nothing.
             .Where(a => TargetedDamageActivationPolicy.WorthActivating(a, ctx))
+            .Where(a => GraveyardReturnPolicy.Gain(a, ctx) is not <= 0)
             // Nor a harm that must have more targets than opponents have to lose.
             .Where(a => RequiredTargetsPolicy.WorthActivating(a, ctx))
             .ToList();
@@ -779,6 +780,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     }
                 }
             }
+            if (request.Effect is Definitions.EffectDef.ReturnFromGraveyard back)
+                return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
+                    .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
+                    .OrderByDescending(c => c.Value).Take(request.MaxTargets)
+                    .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList());
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
             return Task.FromResult<IReadOnlyList<object>>(SeveralTargets(ordered, request, ctx)
                 ?? ordered.Take(request.MinTargets).ToList());

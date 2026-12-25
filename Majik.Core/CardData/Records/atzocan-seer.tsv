@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atzocan Seer	hash	24a2adb897e091cf	
+Atzocan Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Druid 2/3
+Atzocan Seer	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Atzocan Seer	2	family:simple-activation(graveyard-return;Sacrifice this creature: Return target Dinosaur card from your graveyard to your hand.)	Sacrifice this creature: Return target Dinosaur card from your graveyard to your hand.

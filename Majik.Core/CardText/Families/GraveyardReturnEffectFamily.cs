@@ -15,6 +15,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
     private const string ToBattlefield = " to the battlefield";
     private const string Tapped = " to the battlefield tapped";
     private const string Put = "put ";
+    private const string OnBottom = " on the bottom of your library";
     private const string OnTop = " on top of your library";
 
     public string Id => "effect.return-from-graveyard";
@@ -25,7 +26,7 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 110.4", "CR 115.1", "CR 400.7", "CR 603.6a", "CR 608.2b"],
+        Rules = ["CR 110.4", "CR 115.1", "CR 400.7", "CR 401.4", "CR 603.6a", "CR 608.2b"],
         Item = GraveyardReturnSpellFamily.Item,
         // The enclosing whole-line family's games prove it.
         Form = ProofForm.PerCardGames,
@@ -37,7 +38,8 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
         var verb = text.StartsWith(Put, StringComparison.Ordinal) ? Put : Verb;
         if (!text.StartsWith(verb, StringComparison.Ordinal)) return null;
         var (suffix, to) = verb == Put
-            ? text.EndsWith(OnTop, StringComparison.Ordinal) ? (OnTop, (ReturnTo)new ReturnTo.LibraryTop()) : ("", null!)
+            ? text.EndsWith(OnTop, StringComparison.Ordinal) ? (OnTop, (ReturnTo)new ReturnTo.LibraryTop())
+            : text.EndsWith(OnBottom, StringComparison.Ordinal) ? (OnBottom, new ReturnTo.LibraryBottom()) : ("", null!)
             : text.EndsWith(Tapped, StringComparison.Ordinal) ? (Tapped, new ReturnTo.Battlefield(Tapped: true))
             : text.EndsWith(ToBattlefield, StringComparison.Ordinal) ? (ToBattlefield, new ReturnTo.Battlefield())
             : text.EndsWith(ToHand, StringComparison.Ordinal) ? (ToHand, new ReturnTo.Hand())
@@ -57,10 +59,11 @@ public sealed class GraveyardReturnEffectFamily : INodeFamily<EffectDef.ReturnFr
             || GraveyardTargetPhrase.Print(spec) is not { } words
             || node.To is ReturnTo.Battlefield && !GraveyardTargetPhrase.NamesPermanentCards(spec))
             throw new InvalidOperationException($"\"Return\" names chosen graveyard targets, not {node}.");
-        return (node.To is ReturnTo.LibraryTop ? Put : Verb) + words + node.To switch
+        return (node.To is ReturnTo.LibraryTop or ReturnTo.LibraryBottom ? Put : Verb) + words + node.To switch
         {
             ReturnTo.Hand => ToHand,
             ReturnTo.LibraryTop => OnTop,
+            ReturnTo.LibraryBottom => OnBottom,
             ReturnTo.Battlefield { Tapped: true } => Tapped,
             _ => ToBattlefield,
         };

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
@@ -11,8 +12,32 @@ namespace Majik.Core.Tests.Simulation;
 /// (CR 608.2b).</summary>
 public sealed class GraveyardReturnForkTests
 {
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#6068")]
+    public async Task APaidReturnOnTheStackResolvesInBothForks()
+    {
+        using var live = new TestGame(carol: new());
+        var land = live.Place(live.Alice, "Buried Ruin");
+        var target = live.Place(live.Alice, "Mind Stone", ZoneType.Graveyard);
+        live.AddMana(live.Alice, "2");
+        var ability = land.Abilities.OfType<ActivatedAbility>().Single(a => a.TargetRequests.Count == 1);
+        (await live.ActivateAsync(live.Alice, ability, target)).Should().BeTrue();
+        var fork = StackForkKnownGapsTests.Fork(live.Game);
+        var child = StackForkKnownGapsTests.Fork(fork.Game);
+        foreach (var branch in new[] { child, fork })
+        {
+            branch.State.StackCopyIssues.Should().BeEmpty();
+            using (branch.Driver.Open()) await branch.Driver.PriorityRoundAsync();
+            branch.State.CardMap[target.InstanceId].Zone.Should().Be(ZoneType.Hand);
+            branch.State.CardMap[land.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
+        }
+        target.Zone.Should().Be(ZoneType.Graveyard);
+        await live.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Hand);
+    }
+
     [Theory]
     [InlineData("Dutiful Return", "4B", ZoneType.Hand)]
+    [InlineData("Reinforcements", "W", ZoneType.Library)]
     [InlineData("Zombify", "3B", ZoneType.Battlefield)]
     public async Task ASpellOnTheStack_ReturnsItsTargets_InEveryBranch(string name, string mana, ZoneType to)
     {

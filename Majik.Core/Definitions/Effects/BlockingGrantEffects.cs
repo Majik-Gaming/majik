@@ -14,6 +14,8 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
     {
+        internal override Referent NextReferent => Who.AsAntecedent;
+
         internal override string? SelfWords => Who.SelfWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who

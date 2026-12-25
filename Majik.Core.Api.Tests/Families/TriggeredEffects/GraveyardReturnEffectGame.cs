@@ -33,7 +33,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
     // Every card put into a graveyard here: what is not chosen stays there.
     private static readonly ConditionalWeakTable<TestGame, List<Card>> Stocked = [];
 
-    [GeneratedRegex(@"^(?<may>you may )?(?:return|put) (?<subject>(?:another |up to (?:one|two) )?target .*?cards?(?: with mana value \d+ or less)?) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on top of your library)$")]
+    [GeneratedRegex(@"^(?<may>you may )?(?:return|put) (?<subject>(?:another |up to (?:one|two) )?target .*?cards?(?: with mana value \d+ or less)?) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on (?:top|the bottom) of your library)$")]
     private static partial Regex Returns();
 
     internal override string Id => "graveyard-return";
@@ -59,7 +59,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         var picks = subject.StartsWith("up to two ", StringComparison.Ordinal) ? 2 : 1;
         var to = match.Groups["to"].Value;
         Asked.GetOrCreateValue(game).Value = (to == "to your hand" ? ZoneType.Hand
-            : to == "on top of your library" ? ZoneType.Library : ZoneType.Battlefield, picks,
+            : to.EndsWith("of your library", StringComparison.Ordinal) ? ZoneType.Library : ZoneType.Battlefield, picks,
             to.EndsWith(" tapped", StringComparison.Ordinal));
         var chosen = Choices.GetOrCreateValue(game);
         game.Script(you).OtherTargets = request =>
@@ -91,7 +91,11 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         Assert.Equal(firings * picks, moved.Length);
         Assert.All(moved, card => Assert.Equal((to, you), (card.Zone, card.Owner)));
         if (to == ZoneType.Library)
-            Assert.Equal(moved.ToHashSet(), you.Zones.Library.GetCards().Cast<Card>().Take(moved.Length).ToHashSet());
+        {
+            var library = you.Zones.Library.GetCards().Cast<Card>();
+            var bottom = words.OwnWords!.EndsWith("on the bottom of your library", StringComparison.Ordinal);
+            Assert.Equal(moved.ToHashSet(), (bottom ? library.TakeLast(moved.Length) : library.Take(moved.Length)).ToHashSet());
+        }
         if (to == ZoneType.Battlefield)
         {
             // CR 614.12: an opponent's Thalia, Heretic Cathar has your creatures and nonbasic lands enter tapped.

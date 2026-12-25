@@ -71,8 +71,26 @@ public sealed class SimpleActivationFamilyTests
     }
 
     [Theory]
-    [InlineData("{T}: Return target creature to your hand.")]
     [InlineData("{T}: Return target creature card from your graveyard to your hand.")]
+    [InlineData("{2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand.")]
+    [InlineData("{1}{U}, {T}: Put target artifact card from your graveyard on top of your library.")]
+    [InlineData("{2}: Put target card from your graveyard on the bottom of your library.")]
+    public void AGraveyardTargetRoundTrips(string line)
+    {
+        var row = Row("Land", line);
+        var printed = PrintedLines.Of(row).Single(occurrence => occurrence.Number > 0);
+        var reading = Family.Read(row, printed).Should().BeOfType<LineReading>().Which;
+        Family.PartitionOf(reading).Should().Be("graveyard-return");
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+        var frame = Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Targets.Should().ContainSingle();
+        frame.Effect.Should().BeOfType<EffectDef.ReturnFromGraveyard>();
+    }
+
+    [Theory]
+    [InlineData("{T}: Return target creature to your hand.")]
+    [InlineData("{T}: Return target creature card from a graveyard to your hand.")]
     [InlineData("{T}: Return two target creatures to their owners' hands.")]
     [InlineData("{T}: Return target creature to its owner's hand. Draw a card.")]
     [InlineData("{T}: Return it to its owner's hand.")]
@@ -143,6 +161,8 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Target player mills two cards.")]
     [InlineData("{T}: Each opponent mills two cards.")]
     [InlineData("{T}: Mill a card, then you gain 1 life.")]
+    [InlineData("{T}: Return target artifact card from your graveyard to your hand tapped.")]
+    [InlineData("{T}: Put target card from your graveyard on top of your library instead.")]
     [InlineData("{T}: Look at the top card of your library.")]
     [InlineData("{T}, Sacrifice a creature: You gain 1 life and draw a card.")]
     // Restrictions this frame leaves to others, and words before a dash (CR 207.2c, 207.2d).
@@ -174,6 +194,7 @@ public sealed class SimpleActivationFamilyTests
     [Theory]
     [InlineData("Artifact", "{1}, {T}, Sacrifice this artifact: Draw a card.")]
     [InlineData("Land", "{1}, {T}, Sacrifice this land: Draw a card.")]
+    [InlineData("Land", "{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand.")]
     [InlineData("Land", "{1}{U}, {T}: Surveil 1.")]
     public void AnEarlierDrawFamilyKeepsItsLines(string type, string line)
     {

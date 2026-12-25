@@ -123,6 +123,15 @@ internal abstract class BoardSpellGame : SpellRowGame
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
         if (lines.Any(line => line.Game.TargetsAnOpponent))
             casters = [.. casters.Where(c => !ReferenceEquals(c, foe))];
+        // CR 707.10, 608.2b: the copy returns every shared target. The original cannot offer
+        // a free cast. Return the original caster's cards so the copier has just its own hand.
+        var originalAsked = false;
+        if (variant == Variant.Copy && lines is [(ReturnToHandSpellGame, _), (CastFromHandSpellGame, _)])
+        {
+            casters = [you];
+            foe = owner;
+            game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
+        }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
@@ -182,6 +191,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         if (restInPeace) Put(game, foe, ScenarioKit.GraveyardReplacement);
         await game.ResolveAsync();
         await board.Then();
+        originalAsked.Should().BeFalse("an original with no legal target does not resolve");
         var expected = board.Expected;
         // CR 704.5f: the copy resolves first, so a 3/3 it lets its controller cast is there for the original's -3/-3.
         if (variant == Variant.Copy && words.StartsWith("all creatures get -3/-3 until end of turn. you may cast", StringComparison.Ordinal))

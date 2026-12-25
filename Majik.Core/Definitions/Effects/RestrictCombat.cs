@@ -42,6 +42,8 @@ public abstract partial record EffectDef
         /// <summary>How long it lasts; null means this turn.</summary>
         public DurationDef.Conditional? Duration { get; }
 
+        internal override Referent NextReferent => Who.AsAntecedent;
+
         internal override string? SelfWords => Who.SelfWords ?? Duration?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)

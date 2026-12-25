@@ -1,0 +1,5 @@
+card	line	proved by	text
+Valiant Knight	hash	46376b036be10b3f	
+Valiant Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/4
+Valiant Knight	1	family:static-bonus(group-pt-other Knight +1/+1)	Other Knights you control get +1/+1.
+Valiant Knight	2	family:pump-activation(group;{3}{W}{W}: Knights you control gain double strike until end of turn.)	{3}{W}{W}: Knights you control gain double strike until end of turn.

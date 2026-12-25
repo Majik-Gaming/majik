@@ -1,0 +1,6 @@
+card	line	proved by	text
+Barrow Naughty	hash	3fcc53d1e541b89b	
+Barrow Naughty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Faerie 1/3
+Barrow Naughty	1	family:combat-keyword(flying)	Flying
+Barrow Naughty	2	family:conditional-self-static(last;;lifelink;you control another Faerie;)	This creature has lifelink as long as you control another Faerie.
+Barrow Naughty	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{2}{B})	{2}{B}: This creature gets +1/+0 until end of turn.

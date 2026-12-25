@@ -121,15 +121,13 @@ public static class AdaptFactory
             ctx =>
             {
                 var subject = (ctx.Source as Permanent) ?? source;
-                // CR 400.7 — a permanent that left and came back is a new object.
-                if (ctx.SourceHasLeft(subject)) return ValueTask.CompletedTask;
 
                 // #4187: the services of the game the ability resolves in, not
                 // the ones captured at build (null for a deck-built card): the
                 // counter is replaced (Hardened Scales) and announced
                 // (CounterAddedEvent: Basking Broodscale) in that game.
                 AdaptAction.Adapt(
-                    subject, amount,
+                    subject, subject.ObjectMeant(ctx.SourceObject), amount,
                     ResolvingGame.Replacements(ctx, replacements), ResolvingGame.Services(ctx)?.EventBus);
                 return ValueTask.CompletedTask;
             });

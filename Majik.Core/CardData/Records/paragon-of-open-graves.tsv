@@ -1,0 +1,5 @@
+card	line	proved by	text
+Paragon of Open Graves	hash	04fd4661a3d3d65e	
+Paragon of Open Graves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Skeleton Warrior 2/2
+Paragon of Open Graves	1	family:static-bonus(of other_black_creatures_you_control +1/+1)	Other black creatures you control get +1/+1.
+Paragon of Open Graves	2	family:pump-activation(target;{2}{B}%2C {T}: Another target black creature you control gains deathtouch until end of turn.)	{2}{B}, {T}: Another target black creature you control gains deathtouch until end of turn.

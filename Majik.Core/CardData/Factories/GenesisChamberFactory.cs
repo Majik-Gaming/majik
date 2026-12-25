@@ -149,8 +149,8 @@ public static class GenesisChamberFactory
             effects: new IEffect[] { mintEffect },
             // CR 603.4 — intervening-if "if this artifact is untapped",
             // re-checked at trigger time AND on resolution.
-            interveningIf: () => !abilitySource.IsTapped,
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield },
+            interveningIfFor: SourceStatusIf.Untapped);
 
         card.AddAbility(entersTrigger);
         triggers?.RegisterTriggeredAbility(entersTrigger);

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -15,16 +16,18 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>A graveyard return spell in a saved game: the log saved at the target prompt is played again to the same offer,
 /// the same returned card and the same state (CR 601.2c, 608.2b).</summary>
+[OwnCardRows("snapshot replay at the target prompt for each destination with the same offered cards and final fingerprint")]
 public sealed class GraveyardReturnSpellReplayTests
 {
     private const int Seed = 348809445;
 
     [Theory]
     [InlineData("Disentomb", ZoneType.Hand)]
+    [InlineData("Reclaim", ZoneType.Library)]
     [InlineData("Zombify", ZoneType.Battlefield)]
     public async Task SavedAtTheTargetPrompt_TheSameCardReturns(string name, ZoneType to)
     {
-        GameFacade Position() => LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Swamp", "Swamp", "Swamp", "Swamp"],
+        GameFacade Position() => LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Forest", "Swamp", "Swamp", "Swamp"],
             Graveyard: ["Grizzly Bears", "Hill Giant"]), new Seat()).Facade;
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));

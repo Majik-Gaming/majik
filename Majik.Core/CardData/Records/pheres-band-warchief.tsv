@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pheres-Band Warchief	hash	3523239326ac70cd	
+Pheres-Band Warchief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur Warrior 3/3
+Pheres-Band Warchief	1	family:combat-keyword(vigilance;trample)	Vigilance, trample
+Pheres-Band Warchief	2	family:static-bonus(of other_Centaur_creatures_you_control +1/+1 vigilance|trample)	Other Centaur creatures you control get +1/+1 and have vigilance and trample.

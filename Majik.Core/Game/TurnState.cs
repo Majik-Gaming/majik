@@ -53,10 +53,24 @@ public sealed class TurnState
     // record "you attacked with N or more creatures this turn" reads.
     private readonly Dictionary<Guid, HashSet<ObjectRef>> _attackersDeclaredBy = new();
 
-    /// <summary>Records one creature as declared, before publishing any attack event (CR 508.1k, 508.1m).</summary>
-    internal void RecordAttackerDeclared(Guid attackingPlayer, ObjectRef attacker)
+    // CR 508.6: the opponents each player declared one or more attackers at this turn, over every combat of the turn. A planeswalker
+    // or battle attacked adds no player. Null until the first player is attacked.
+    private Dictionary<Guid, HashSet<Guid>>? _opponentsAttacked;
+
+    /// <summary>Records one creature as declared, before publishing any attack event (CR 508.1k, 508.1m).
+    /// <paramref name="attackedOpponent"/> is the player it was declared attacking, or null when it was declared
+    /// attacking a planeswalker or a battle (CR 508.6).</summary>
+    internal void RecordAttackerDeclared(Guid attackingPlayer, ObjectRef attacker, Guid? attackedOpponent)
     {
         RecordAttackersDeclared(1);
+        if (attackedOpponent is { } opponent)
+        {
+            _opponentsAttacked ??= new();
+            if (!_opponentsAttacked.TryGetValue(attackingPlayer, out var attacked))
+                _opponentsAttacked[attackingPlayer] = attacked = new();
+            attacked.Add(opponent);
+        }
+
         if (!_attackersDeclaredBy.TryGetValue(attackingPlayer, out var seen)) _attackersDeclaredBy[attackingPlayer] = seen = new();
         seen.Add(attacker);
     }
@@ -64,6 +78,11 @@ public sealed class TurnState
     /// <summary>How many different creatures <paramref name="player"/> has declared as attackers this turn, in any combat (CR 508.1).</summary>
     internal int CreaturesDeclaredAsAttackersBy(Player player) =>
         _attackersDeclaredBy.TryGetValue(player.Id, out var seen) ? seen.Count : 0;
+
+    /// <summary>How many different opponents <paramref name="player"/> has attacked this turn (CR 508.6). One who has
+    /// since left the game still counts (CR 800.4i).</summary>
+    internal int OpponentsAttackedThisTurnBy(Player player) =>
+        _opponentsAttacked is { } attacked && attacked.TryGetValue(player.Id, out var opponents) ? opponents.Count : 0;
 
     /// <summary>Combat phases begun this turn (CR 506.1): 1 during the first.</summary>
     public int CombatPhasesThisTurn { get; private set; }
@@ -635,12 +654,19 @@ public sealed class TurnState
         CombatPhasesThisTurn = src.CombatPhasesThisTurn;
         foreach (var (origId, attackers) in src._attackersDeclaredBy)
             _attackersDeclaredBy[idRemap.TryGetValue(origId, out var copiedId) ? copiedId : origId] = new HashSet<ObjectRef>(attackers);
+        if (src._opponentsAttacked is { } attacked)
+        {
+            _opponentsAttacked = new(attacked.Count);
+            foreach (var (origId, opponents) in attacked)
+                _opponentsAttacked[Mapped(origId)] = opponents.Select(Mapped).ToHashSet();
+        }
         // An ObjectRef is the same in a copy (ObjectRef.CardId); only the player ids differ.
         foreach (var row in src._damage)
             _damage.Add(row with { Player = Copied(row.Player), SourceController = Copied(row.SourceController) });
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
 
         Guid? Copied(Guid? seat) => seat is { } id && idRemap.TryGetValue(id, out var clone) ? clone : seat;
+        Guid Mapped(Guid seat) => idRemap.TryGetValue(seat, out var clone) ? clone : seat;
 
         // ── Guid-keyed counter dictionaries — remap keys ─────────────────────
         CopyRemapCounters(src._creatureExitsByController,  _creatureExitsByController,  idRemap);
@@ -767,6 +793,7 @@ public sealed class TurnState
         PermanentsLeftBattlefieldThisTurn = 0;
         CombatPhasesThisTurn = 0;
         _attackersDeclaredBy.Clear();
+        _opponentsAttacked?.Clear();
         _damage.Clear();
         DamageVersion++;
         _creatureExitsByController.Clear();

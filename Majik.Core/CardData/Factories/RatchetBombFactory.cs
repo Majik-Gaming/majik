@@ -101,10 +101,10 @@ public static class RatchetBombFactory
         // ----------------------------------------------------------------
         var chargeEffect = new Effect(
             $"{CardName}: put a charge counter ({{T}})",
-            () =>
+            ctx =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
-                CountersService.Add(abilitySource, CounterType.Charge, 1);
+                CountersService.AddToSource(ctx, abilitySource, CounterType.Charge);
+                return ValueTask.CompletedTask;
             });
 
         bomb.AddAbility(new ActivatedAbility(

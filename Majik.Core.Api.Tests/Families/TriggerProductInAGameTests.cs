@@ -52,6 +52,9 @@ public sealed class TriggerProductInAGameTests
         string[] noPermanent = ["self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
+            || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
+                && pair.Words.Contains("this creature", StringComparison.Ordinal)
+            || pair.Then == "restrict-combat" && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"

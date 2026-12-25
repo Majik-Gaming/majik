@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -87,7 +88,8 @@ public class TriskelionTests
     [Fact]
     public void Triskelion_EtbTrigger_AddsThreePlusOnePlusOneCounters_OnResolve()
     {
-        var trike = TriskelionFactory.Create(_alice);
+        using var game = new TestGame();
+        var trike = game.Place(game.Alice, TriskelionFactory.Create(game.Alice));
 
         var etb = trike.Abilities.OfType<TriggeredAbility>().Single();
         etb.Resolve();

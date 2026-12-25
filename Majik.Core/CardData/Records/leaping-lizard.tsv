@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leaping Lizard	hash	be24ae3bde6f6870	
+Leaping Lizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Lizard 2/3
+Leaping Lizard	1	family:pump-activation(self;{1}{G}: This creature gets -0/-1 and gains flying until end of turn.)	{1}{G}: This creature gets -0/-1 and gains flying until end of turn.

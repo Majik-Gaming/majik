@@ -1821,7 +1821,6 @@ public static class OracleActivatedAbilityBinder
         Match match, Permanent bearer, Player controller)
     {
         if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
-        var creatureBearer = bearer;
 
         var rawKeyword = match.Groups[2].Value.Trim();
         if (!GrantableKeywords.TryGetValue(rawKeyword, out var keyword)) return null;
@@ -1831,13 +1830,11 @@ public static class OracleActivatedAbilityBinder
 
         var grantEffect = new Effect(
             $"Granted: this creature gains {keyword} until end of turn",
-            () =>
+            rc =>
             {
-                // CR 613.1f Layer 6 — register against the BEARER's own effects
-                // service. null ActiveEffects (shape-only path) → the grant
-                // silently no-ops, same posture as the self-pump rebuild.
-                creatureBearer.ActiveEffects?.Register(
-                    AbilityEffects.GrantUntilEndOfTurn(creatureBearer, keyword));
+                if (rc.CurrentSource(bearer) is { } self)
+                    self.ActiveEffects?.Register(AbilityEffects.GrantUntilEndOfTurn(self, keyword));
+                return ValueTask.CompletedTask;
             });
 
         return new ActivatedAbility(
@@ -1929,7 +1926,6 @@ public static class OracleActivatedAbilityBinder
         Match match, Permanent bearer, Player controller)
     {
         if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
-        var creatureBearer = bearer;
 
         var costs = TryBuildCostList(match.Groups[1].Value, bearer, controller);
         if (costs == null) return null; // unsound cost token — skip
@@ -1940,14 +1936,10 @@ public static class OracleActivatedAbilityBinder
 
         var counterEffect = new Effect(
             $"Granted: put {count} +1/+1 counter(s) on this creature",
-            () =>
+            rc =>
             {
-                // CR 122.1 / 613.1f — place the counter directly on the BEARER's
-                // own counter collection. No effects-service dependency: a +1/+1
-                // counter is a persistent characteristic-defining object on the
-                // permanent, not an until-end-of-turn registration.
-                CountersService.Add(creatureBearer,
-                    Counters.CounterType.PlusOnePlusOne, count);
+                CountersService.AddToSource(rc, bearer, Counters.CounterType.PlusOnePlusOne, count);
+                return ValueTask.CompletedTask;
             });
 
         return new ActivatedAbility(
@@ -2806,21 +2798,17 @@ public static class OracleActivatedAbilityBinder
         Player controller)
     {
         if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
-        var creatureBearer = bearer;
 
         ActivatedAbility? ability = null;
         var fightEffect = new Effect(
             "Granted: this creature fights target creature",
-            () =>
+            rc =>
             {
-                if (ability == null) return;
-                if (ability.ChosenTargets.Count == 0) return;
-                if (ability.ChosenTargets[0].Count == 0) return;
-
-                // CR 701.12 — the BEARER is the fight source (it both deals and
-                // takes the fight damage). A non-creature chosen target no-ops.
-                var target = ability.ChosenTargets[0][0] is Permanent chosen && chosen.IsEffectivelyCreature() ? chosen : null;
-                Fx.Fight(creatureBearer, target);
+                // CR 400.7, 701.14. Both the bearer and the chosen opponent must still be there.
+                if (rc.CurrentSource(bearer) is not { } self) return ValueTask.CompletedTask;
+                var targets = rc.ChosenTargets.Count == 0 ? ability?.ChosenTargets : rc.ChosenTargets;
+                if (targets is [[Permanent target]] && target.IsEffectivelyCreature()) Fx.Fight(self, target);
+                return ValueTask.CompletedTask;
             });
 
         ability = new ActivatedAbility(

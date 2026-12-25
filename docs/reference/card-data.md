@@ -30,6 +30,10 @@ The ordinary trigger binder (`OracleTriggeredAbilityBinder`) scans the card's ow
 
 The vanilla-shell classifier ignores reminder text when it checks whether an abilityless permanent has rules text (CR 207.2a). A snow mana cost still requires a unit from a snow source (CR 107.4h). An unconditional tapped-entry paragraph can use `EntersTappedDef` to install the permanent's own replacement during deck build (CR 614.1c, 614.12).
 
+The trigger product reads a combat restriction on the source, the entrant or each legal target in a single target slot. A pump and evasion with the same subject share one instruction. A restriction takes effect on resolution and expires in cleanup. A block already declared stands (CR 509.1b, 509.1h, 514.2, 611.2a).
+
+In joined instructions, “it” in a later step refers to the single object an earlier step changed, however the steps are joined; a draw, life or scry between them changes nothing about it (CR 608.2c). A counter on the source therefore makes the source the subject of the next sentence even when a different permanent entered. An ambiguous subject or a target without a matching reference is refused. Each step still has to accept the event and its targets.
+
 Surrak and Goreclaw uses the filtered entry frame to name the exact nontoken creature that entered. The counter placement and temporary haste resolve in printed order on that incarnation. The haste instruction still applies if counter placement is prevented (CR 400.7, 603.6a, 608.2c, 609.3). Its static keyword grant uses the live creature group with the source excluded (CR 109.5, 611.3a, 613.1f).
 
 ## Legality is per format

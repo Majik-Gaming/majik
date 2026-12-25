@@ -1,0 +1,4 @@
+card	line	proved by	text
+Expedition Skulker	hash	827d758250fb735b	
+Expedition Skulker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Rogue 2/2
+Expedition Skulker	1	family:conditional-self-static(last;;deathtouch;you control another Rogue;)	This creature has deathtouch as long as you control another Rogue.

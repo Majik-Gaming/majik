@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hana Kami	hash	7ee85c59024e21e7	
+Hana Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spirit 1/1
+Hana Kami	1	family:simple-activation(graveyard-return;{1}{G}%2C Sacrifice this creature: Return target Arcane card from your graveyard to your hand.)	{1}{G}, Sacrifice this creature: Return target Arcane card from your graveyard to your hand.
