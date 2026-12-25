@@ -82,6 +82,10 @@ public sealed class KeywordSet : ISet<string>, IReadOnlySet<string>
     /// <summary>The origin keywords added now take; null while the copiable values are made (native).</summary>
     public AbilityOrigin? Applying { get; set; }
 
+    /// <summary>Set while a keyword the object prints under a symbol is put into the set: it is native even when an
+    /// effect gave it first.</summary>
+    internal bool ApplyingPrinted { get; set; }
+
     /// <summary>The keywords an effect added, with the origin of each.</summary>
     public IReadOnlyDictionary<string, AbilityOrigin> Added =>
         _added ?? (IReadOnlyDictionary<string, AbilityOrigin>)System.Collections.Immutable.ImmutableDictionary<string, AbilityOrigin>.Empty;
@@ -105,7 +109,11 @@ public sealed class KeywordSet : ISet<string>, IReadOnlySet<string>
 
     public bool Add(string item)
     {
-        if (!_names.Add(item)) return false;
+        if (!_names.Add(item))
+        {
+            if (ApplyingPrinted) _added?.Remove(item);
+            return false;
+        }
         if (Applying is { } origin) (_added ??= new(StringComparer.OrdinalIgnoreCase))[item] = origin;
         return true;
     }
