@@ -9,13 +9,9 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>A bot whose declarations are judged by <see cref="TollJudge"/>: it declares only what it will pay for, so it
-/// agrees to the cost it is then asked (CR 508.1j, 509.1f).</summary>
-internal interface ITollPayingAgent : IPlayerAgent;
-
 /// <summary>
 /// The bots' one judge of what a declaration costs (CR 508.1g-j, 509.1d-f). It takes the declaration a policy picked and
-/// answers the one the bot will pay for: a taxed attacker goes to a defender who asks nothing, is paid for when that is
+/// answers the one the bot will pay for, so a bot agrees to the cost it is then asked (CR 508.1j, 509.1f): a taxed attacker goes to a defender who asks nothing, is paid for when that is
 /// worth the mana, or stays home; a taxed block is made when it is worth the mana. No player is required to pay (CR 508.1d,
 /// 509.1c), so leaving a creature out is always legal. Asked again about a declaration that was reversed for a cost not paid
 /// (CR 732.1), it pays nothing, so no declaration is repeated. It reads the board and the bot's own hand only.
@@ -84,7 +80,7 @@ public static class TollJudge
     private static int Toll(AttackRequest request, AttackerDeclaration attack) =>
         Generic(request.CostOf(new CombatPlan([attack])));
 
-    private static int Generic(ManaCost? cost) => cost?.TotalValue ?? 0;
+    private static int Generic(ManaCost? cost) => cost?.CheapestTotal ?? 0;
 
     private static int Damage(AttackerDeclaration attack) => OpponentThreat.AttackDamage(attack.Attacker);
 
@@ -136,7 +132,7 @@ public static class TollJudge
         bool Payable(ManaCost cost) =>
             Payment.IsPayable(TotalCost.OfMana(cost, ManaSpendContext.None, what: "casting"), payment);
         return self.Zones.Hand.GetCards().Any(card => IsInstantSpeed(card)
-            && ManaCost.Parse(card.ManaCost ?? "") is var cost && cost.TotalValue > 0
+            && ManaCost.Parse(card.ManaCost ?? "") is var cost && cost.CheapestTotal > 0
             && Payable(cost) && !Payable(cost.AddGenericCost(toll)));
     }
 

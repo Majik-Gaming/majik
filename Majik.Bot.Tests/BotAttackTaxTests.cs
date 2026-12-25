@@ -98,6 +98,24 @@ public sealed class BotAttackTaxTests
         game.Players.Skip(2).Sum(p => 20 - p.LifeTotal).Should().Be(3, "Hill Giant attacked a player who asks nothing");
     }
 
+    /// <summary>CR 508.1b — Propaganda does not protect its controller's planeswalker.</summary>
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnUntaxedPlaneswalker_IsAttackedInsteadOfItsController(bool clientBot)
+    {
+        using var game = Seated(clientBot);
+        Board(game, game.Alice, "Hill Giant");
+        var walker = (Permanent)game.Enter(game.Bob, "Jace Beleren");
+        Board(game, game.Bob, "Propaganda");
+        var reversals = game.Record<DeclarationReversedEvent>();
+        var attacked = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        reversals.Should().BeEmpty();
+        attacked.Should().ContainSingle().Which.DefendingPlayerOrPlaneswalker.Should().BeSameAs(walker);
+    }
+
     /// <summary>A kill is taken before an untaxed attack elsewhere (the client bot's table attack finds it).</summary>
     [Fact]
     public async Task ATaxedDefenderItCanKill_IsStillAttacked_AtATable()

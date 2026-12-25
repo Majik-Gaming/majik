@@ -28,7 +28,7 @@ namespace Majik.Core.Players.Agents;
 /// Everything else delegates to the default no-op behaviour from
 /// <see cref="DeterministicBotAgent"/>.
 /// </summary>
-public sealed class HeuristicBotAgent : ICastJudgingAgent, ITollPayingAgent
+public sealed class HeuristicBotAgent : ICastJudgingAgent
 {
     bool ICastJudgingAgent.WouldCast(GameContext game, ICard card) => CastJudge.WouldCast(game, card);
 
