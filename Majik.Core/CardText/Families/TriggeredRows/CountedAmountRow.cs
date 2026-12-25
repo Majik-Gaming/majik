@@ -26,5 +26,5 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
 
     private static bool ReadsTheSource(QuantityDef amount) =>
         amount.AsCounted?.Expression is Layers.Quantity.CountOf { Selector: Targeting.ZoneSelector { Filter: var filter } }
-        && LiveDefinition.ReadsTheSource(filter);
+        && !LiveDefinition.NeedsNoSource(filter);
 }

@@ -486,7 +486,8 @@ internal static class LiveDefinition
     /// <summary>The number of objects of the live game <paramref name="selector"/> picks.</summary>
     private static int Count(ZoneSelector selector, in LiveScope scope)
     {
-        var count = 0;
+        var count = selector.Zone == ZoneType.Battlefield && scope.Entering is { } entering
+            && Matches(selector.Filter, scope, entering) ? 1 : 0;
         // "Attached to it" is asked first: it needs no layer, and few objects pass it.
         var worn = selector.Filter is ObjectFilter.And { B: ObjectFilter.IsAttachedToTheSource };
         foreach (var player in scope.Players)
@@ -494,7 +495,8 @@ internal static class LiveDefinition
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
                 if (cards[i] is Card card && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
-                    && !ReferenceEquals(card, scope.ProposedSpell) && Matches(selector.Filter, scope, card)) count++;
+                    && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
+                    && Matches(selector.Filter, scope, card)) count++;
         }
         return count;
     }

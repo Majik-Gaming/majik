@@ -15,6 +15,12 @@ public abstract partial record QuantityDef
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
+        // Before the cast: the card is still where it is cast from, and is not counted there (CR 601.2a). A count that reads
+        // its source is not known yet.
+        internal override bool AboveZero(Game.SpellEmptinessProbe probe) =>
+            Expression is not Quantity.CountOf { Selector: ZoneSelector zone } || !LiveDefinition.NeedsNoSource(zone.Filter)
+            || LiveDefinition.Evaluate(Expression, new LiveScope(null, probe.Caster, null) { ProposedSpell = probe.Spell }) > 0;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => Expression switch
         {
             Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => SourceOf("GreatestPower", zone, writer),
