@@ -59,10 +59,8 @@ public static class TargetPoolDefaults
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
         if (definition.Modes.Count > 0) return true;
-        foreach (var request in definition.TargetRequests)
+        foreach (var pool in RequiredPools(definition, ctx))
         {
-            if (request.MinTargets <= 0) continue;
-            var pool = Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
             if (pool.Count == 0 || !pool.All(o => o is IStackObject)) continue;
             // #4299 / CR 701.5b: nor does it aim at an uncounterable spell (the counter
             // would change nothing); every bot's choice of what to counter goes through here.
@@ -70,6 +68,11 @@ public static class TargetPoolDefaults
         }
         return true;
     }
+
+    private static IEnumerable<IReadOnlyList<object>> RequiredPools(
+        Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx) =>
+        definition.TargetRequests.Where(request => request.MinTargets > 0).Select(request =>
+            Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true));
 
     /// <summary>True when a required target of a non-modal spell is the object resolving now or
     /// the asked player's own: cast during that resolution (CR 608.2g), the spell would do nothing
@@ -79,10 +82,8 @@ public static class TargetPoolDefaults
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
         if (definition.Modes.Count > 0) return false;
-        foreach (var request in definition.TargetRequests)
+        foreach (var pool in RequiredPools(definition, ctx))
         {
-            if (request.MinTargets <= 0) continue;
-            var pool = Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
             if (pool.Any(o => o is IStackObject s && ctx.Stack.IsResolving(s))
                 && pool.All(o => o is IStackObject s && (ctx.Stack.IsResolving(s) || ReferenceEquals(s.Controller, ctx.Self))))
                 return true;
