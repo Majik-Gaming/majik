@@ -30,6 +30,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>#348769603 slice A — "Whenever you, an opponent or a player draws a card", and the nth card each turn (CR 121.1,
 /// 121.2, 603.2). The product's pairs are played by <c>TriggerProductInAGameTests</c>; here are the rules around them.</summary>
 [OwnCardRows("each new card at four seats, which WholeCardInAGame does not play")]
+[Trait("NotAGuard", "plays named cards and fixtures")]
 public sealed class PlayerDrawTriggerRulesTests
 {
     private const string Counter = "put a +1/+1 counter on this creature";
