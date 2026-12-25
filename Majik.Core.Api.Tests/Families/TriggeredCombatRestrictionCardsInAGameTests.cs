@@ -18,6 +18,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The printed cards of the restriction row in games their line proofs do not play: an object that left and came
 /// back, copies, a change of control, both colours of a hybrid spell, menace and attacks on permanents.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a source or target that left and came back, before and after the trigger resolved, which its line game does not play, "
+    + "and the spells of another kind or player that do not set it off")]
 public sealed class TriggeredCombatRestrictionCardsInAGameTests
 {
     private static TestGame Table(int seats) => new(new TestSeat(Deck: ScenarioKit.Library), new TestSeat(Deck: ScenarioKit.Library),
