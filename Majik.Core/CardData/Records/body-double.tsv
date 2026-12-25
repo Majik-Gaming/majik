@@ -1,0 +1,4 @@
+card	line	proved by	text
+Body Double	hash	8be7b1b9ef5518b6	
+Body Double	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Shapeshifter 0/0
+Body Double	1	family:enters-as-copy(;this creature;;any;Graveyard/Anyone;:Creature:;it;)	You may have this creature enter as a copy of any creature card in a graveyard.

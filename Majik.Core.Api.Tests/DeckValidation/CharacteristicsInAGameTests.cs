@@ -254,6 +254,11 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
+        var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
+        if (mayCopy)
+            t.ChoiceAnswer = p => p.Label?.Contains("enter as a copy", StringComparison.Ordinal) == true
+                ? new ChoiceCommand(p.ChoiceView!.Kind, []) : null;
         // CR 601.2c: with nothing else to destroy, "up to one" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
@@ -291,6 +296,12 @@ public sealed partial class CharacteristicsInAGameTests
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed));
+        }
+        else if (mayCopy && printed.Toughness == 0)
+        {
+            asEntered.Should().NotBeNull($"{printed.Name} entered");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield");
+            card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} copied nothing and has toughness 0 (CR 704.5f)");
         }
         else if (printed.IsPermanent)
         {
