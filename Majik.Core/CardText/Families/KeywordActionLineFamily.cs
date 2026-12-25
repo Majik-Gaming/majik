@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -204,9 +207,34 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
     }
 }
 
-public sealed class ScryFamily() : KeywordActionLineFamily(KeywordActionFamilies.Scry);
+/// <summary>Scry and surveil: the line about the permanent's own entry or death has a definition form, the triggered frame of
+/// the product (CR 603.2), which the triggered family writes. The other lines of the family have none.</summary>
+public abstract class LibraryLookLineFamily : KeywordActionLineFamily
+{
+    private readonly LibraryOperation _operation;
 
-public sealed class SurveilFamily() : KeywordActionLineFamily(KeywordActionFamilies.Surveil);
+    private protected LibraryLookLineFamily(string action, LibraryOperation operation) : base(action) => _operation = operation;
+
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (reading.Self is not { } kind || TryRender(reading) is not { } line || ReadAction(line) is not { Who: "you" } action)
+            return null;
+        var self = "this " + kind;
+        TriggerDef? when = action.Trigger switch
+        {
+            "enters" => new TriggerDef.EntersSelf(self),
+            "dies" => new TriggerDef.DiesSelf(self),
+            "enters or dies" => new TriggerDef.EntersOrDiesSelf(self),
+            _ => null,
+        };
+        return when is null ? null
+            : Seq.Of<AbilityDef>(new TriggeredAbilityDef(when, new EffectDef.LibraryLook(_operation, QuantityDef.Of(action.Amount))));
+    }
+}
+
+public sealed class ScryFamily() : LibraryLookLineFamily(KeywordActionFamilies.Scry, LibraryOperation.Scry);
+
+public sealed class SurveilFamily() : LibraryLookLineFamily(KeywordActionFamilies.Surveil, LibraryOperation.Surveil);
 
 public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill);
 
