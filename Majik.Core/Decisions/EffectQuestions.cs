@@ -317,7 +317,7 @@ internal static class EffectQuestions
         CancellationToken ct = default)
     {
         var card = HandCard(player, null, candidates, intent, optional: true, otherwise: null);
-        return decisions.Ask(card with { Context = card.Context with { View = view } }, ct);
+        return decisions.Ask(card with { Context = card.Context with { View = view, CastsNow = true } }, ct);
     }
 
     /// <summary>CR 401.4 — <paramref name="count"/> cards of the player's hand,

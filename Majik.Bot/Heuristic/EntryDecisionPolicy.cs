@@ -30,7 +30,7 @@ internal static class EntryDecisionPolicy
             ChooseOne<ManaColor> color => ChooseColor(color),
             ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand } reveal =>
                 reveal.Options.OrderBy(SpellManaValue.Of).FirstOrDefault(),
-            ChooseOne<ICard> { Context.Reason: DecisionReason.FromHand } cast when view is not null => ChooseCast(cast, view),
+            ChooseOne<ICard> { Context.CastsNow: true } cast when view is not null => ChooseCast(cast, view),
             ChooseOne<ICard> card => ChooseCard(card),
             ChooseOne<Player> player => ChoosePlayer(player),
             YesNo { Offer: { } offer } => await agent.ChooseToPayAsync(view, offer, ct).ConfigureAwait(false),

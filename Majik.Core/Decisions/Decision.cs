@@ -142,6 +142,9 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     /// with no game).</summary>
     public GameContext? View { get; init; }
 
+    /// <summary>Whether the card chosen is cast at once, as something resolves (CR 608.2g).</summary>
+    public bool CastsNow { get; init; }
+
     /// <summary>The card that asks, when the question has one.</summary>
     public ICard? Source { get; init; }
 

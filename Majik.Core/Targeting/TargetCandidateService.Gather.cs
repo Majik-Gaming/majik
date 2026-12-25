@@ -94,7 +94,7 @@ public static partial class TargetCandidateService
                 .Concat(GatherCandidates(PermanentHalfOfSpellOrPermanent(description), ctx, caster, announcedX)),
             TargetCategory.NoncreatureSpell => Spells().Where(s => !SpellIsCreature(s)),
             TargetCategory.CreatureSpell => Spells().Where(SpellIsCreature),
-            TargetCategory.StackObject => ctx.Stack.TargetableEntries().Where(o => IsStackKind(o, description)),
+            TargetCategory.StackObject => ctx.Stack.TargetableOnStack().Where(o => IsStackKind(o, description)),
             TargetCategory.GraveyardCard => GraveyardCards(description, ctx, caster),
             _ => Array.Empty<object>(),
         };

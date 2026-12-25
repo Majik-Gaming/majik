@@ -287,13 +287,19 @@ public class Stack
     }
 
     /// <summary>
-    /// Each entry on the stack as a target, BOTTOM to TOP (CR 113.7, 603.3, 608.2n;
-    /// <see cref="OnStack"/>):
+    /// Each entry waiting on the stack as a target, BOTTOM to TOP (CR 113.7, 603.3):
     /// a spell as itself (it is on the stack once), an ability as a
     /// <see cref="StackEntry"/> naming that one firing or activation.
     /// </summary>
     public IReadOnlyList<IStackObject> TargetableEntries() =>
-        OnStack().Zip(OnStackEntryIds(), (o, id) => o is Majik.Core.Spells.ISpell ? o : new StackEntry(o, id))
+        AsTargets(GetAll(), GetEntryIds());
+
+    /// <summary><see cref="TargetableEntries"/> of <see cref="OnStack"/>: what "target ability" or
+    /// "target spell or ability" is chosen from (CR 608.2n).</summary>
+    public IReadOnlyList<IStackObject> TargetableOnStack() => AsTargets(OnStack(), OnStackEntryIds());
+
+    private static IReadOnlyList<IStackObject> AsTargets(IReadOnlyList<IStackObject> objects, IReadOnlyList<Guid> ids) =>
+        objects.Zip(ids, (o, id) => o is Majik.Core.Spells.ISpell ? o : new StackEntry(o, id))
             .ToList().AsReadOnly();
 
     /// <summary>
