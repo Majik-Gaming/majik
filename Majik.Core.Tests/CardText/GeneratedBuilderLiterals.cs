@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput, StackSpell, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
+        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -146,7 +146,6 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PlainKeyword => IsPlainKeyword(value),
             Rule.FilterKeyword => Keywords.Contains(value),
             Rule.TargetCreature => value == "target creature",
-            Rule.StackSpell => StackTargetPhrase.Read(value) is not null,
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
             // CR 208.2a: the starred numbers as the card prints them.
             Rule.PrintedPower => CardAt(literal)?.Power == value,
@@ -208,8 +207,6 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         if (member.Name is GenericNameSyntax && member.Name.Identifier.ValueText != nameof(Seq.Of)) return Rule.Refuse;
         return member.Name.Identifier.ValueText switch
         {
-            // A spell on the stack has no typed filter: its requirement is one of a closed set of phrases.
-            nameof(TargetSpec.Target) when NamesType(member.Expression, typeof(TargetSpec)) && list.Arguments.Count == 1 => Rule.StackSpell,
             nameof(CardDefinitionBuilder.WithKeyword) when IsCardBuilder(member.Expression) => Bind(WithKeyword, list, argument),
             nameof(EffectDef.Grant) when NamesType(member.Expression, typeof(EffectDef)) => Bind(Grant, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),

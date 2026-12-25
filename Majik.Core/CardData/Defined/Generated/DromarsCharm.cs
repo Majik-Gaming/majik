@@ -15,6 +15,6 @@ public static partial class DromarsCharm
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{W}{U}{B}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
                 EffectDef.Modal.CreateMode(default, new EffectDef.GainLife(new QuantityDef.Fixed(5))),
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target spell")), new EffectDef.CounterSpell(0), CardName),
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.CreaturePermanent), new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.Fixed(-2), new QuantityDef.Fixed(-2), DurationDef.UntilEndOfTurn)))));
 }

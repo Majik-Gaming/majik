@@ -14,7 +14,7 @@ public static partial class Spellgyre
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{U}{U}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target spell")), new EffectDef.CounterSpell(0), CardName),
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName),
                 EffectDef.Modal.CreateMode(default, new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LibraryLook(LibraryOperation.Surveil, new QuantityDef.Fixed(2)),
                 new EffectDef.Draw(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, CardName))));
 }

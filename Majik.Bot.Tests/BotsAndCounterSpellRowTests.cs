@@ -41,6 +41,17 @@ public sealed class BotsAndCounterSpellRowTests
         counter.Zone.Should().Be(ends == ZoneType.Graveyard ? ZoneType.Graveyard : ZoneType.Hand);
     }
 
+    // CR 107.3a, 202.3: the X that names a spell there is; a kicker only where the spell needs it; the mode that names it.
+    [Theory]
+    [InlineData("Spell Blast", "Grizzly Bears", ZoneType.Graveyard)]
+    [InlineData("Spell Blast", "Craw Wurm", ZoneType.Battlefield)]
+    [InlineData("Highly Illogical", "Grizzly Bears", ZoneType.Graveyard)]
+    [InlineData("Highly Illogical", "Craw Wurm", ZoneType.Graveyard)]
+    [InlineData("Change the Equation", "Craw Wurm", ZoneType.Graveyard)]
+    [InlineData("Gainsay", "Grizzly Bears", ZoneType.Battlefield)]
+    public Task ABot_NamesASpellItsCounterspellCan(string card, string theirs, ZoneType ends) =>
+        ABot_CountersAnOpponentsSpellThatCanBeCountered(card, theirs, ends);
+
     [Theory]
     [InlineData("Mystic Denial")]
     [InlineData("Launch Mishap")]

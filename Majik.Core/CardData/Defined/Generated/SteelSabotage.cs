@@ -13,6 +13,6 @@ public static partial class SteelSabotage
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{U}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target artifact spell")), new EffectDef.CounterSpell(0), CardName),
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(ObjectFilter.Is(CardType.Artifact)), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Artifact)), 1, 1, new TargetRules()))), new EffectDef.ReturnToOwnersHand(new Affected.Target(0))))));
 }

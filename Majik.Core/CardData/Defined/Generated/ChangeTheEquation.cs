@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Defined.Generated;
 
@@ -13,6 +14,6 @@ public static partial class ChangeTheEquation
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{U}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target spell with mana value 2 or less")), new EffectDef.CounterSpell(0), CardName),
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target red or green spell with mana value 6 or less")), new EffectDef.CounterSpell(0), CardName))));
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(ObjectFilter.SpellManaValueAtMost(2)), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName),
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(((ObjectFilter.Is(ManaColor.Red) | ObjectFilter.Is(ManaColor.Green)) & ObjectFilter.SpellManaValueAtMost(6))), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName))));
 }

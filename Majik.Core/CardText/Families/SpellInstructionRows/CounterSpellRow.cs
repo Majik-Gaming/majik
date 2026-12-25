@@ -17,7 +17,7 @@ internal sealed class CounterSpellRow : SpellInstructionRow
             ? new EffectDef.CounterSpell(grammar.DeclareTarget(target)) : null;
 
     internal override bool Accepts(SpellDef spell) => spell is { Targets: [var target], Effect: EffectDef.CounterSpell { Slot: 0 } }
-        && StackTargetPhrase.Read(target.Description) == target;
+        && StackTargetPhrase.Print(target) is { } printed && StackTargetPhrase.Read(printed) == target;
 
-    internal override string Render(SpellDef spell) => Verb + spell.Targets[0].Description;
+    internal override string Render(SpellDef spell) => Verb + StackTargetPhrase.Print(spell.Targets[0]);
 }

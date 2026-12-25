@@ -13,6 +13,6 @@ public static partial class UrzasRebuff
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{U}{U}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target spell")), new EffectDef.CounterSpell(0), CardName),
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 0, 2, new TargetRules()))), new EffectDef.Tap(new Affected.Target(0, Distributive: true))))));
 }

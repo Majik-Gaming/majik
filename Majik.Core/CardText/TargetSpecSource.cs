@@ -29,8 +29,9 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
-        // A spell on the stack is its printed words (CR 115.1).
-        if (StackTargetPhrase.Read(spec.Description) == spec) return $"TargetSpec.Target({DefinitionLiterals.Literal(spec.Description)})";
+        if (spec.Filter is SpellSelector spells)
+            return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
+                ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;
         if (spec is not { Filter: ZoneSelector selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
@@ -101,6 +102,13 @@ internal static class TargetSpecSource
         ObjectFilter.PermanentManaValue { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PermanentManaValue{(atLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
             + $"({DefinitionLiterals.Number(value)})",
+        ObjectFilter.SpellManaValue { Value: var value, AtLeast: var atLeast } => (value, atLeast) switch
+        {
+            (null, null) => "ObjectFilter.SpellManaValueIsX",
+            (null, _) => $"ObjectFilter.SpellManaValueAt{(atLeast.Value ? "Least" : "Most")}X",
+            ({ } number, _) => $"ObjectFilter.SpellManaValue{(atLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
+                + $"({DefinitionLiterals.Number(number)})",
+        },
         ObjectFilter.ToughnessCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.ToughnessAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
         ObjectFilter.CardManaValue { Value: var value } =>

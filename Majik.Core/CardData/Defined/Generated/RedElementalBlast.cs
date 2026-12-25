@@ -14,6 +14,6 @@ public static partial class RedElementalBlast
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{R}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Target("target blue spell")), new EffectDef.CounterSpell(0), CardName),
+                EffectDef.Modal.CreateMode(Seq.Of(StackTargetPhrase.Describe(new TargetSpec(Selector.Spells(ObjectFilter.Is(ManaColor.Blue)), 1, 1, new TargetRules()))), new EffectDef.CounterSpell(0), CardName),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(ManaColor.Blue) & ObjectFilter.Any)), 1, 1, new TargetRules()))), new EffectDef.Destroy(new Affected.Target(0))))));
 }
