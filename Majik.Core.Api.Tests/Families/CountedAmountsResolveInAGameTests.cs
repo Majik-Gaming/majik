@@ -118,4 +118,26 @@ public sealed class CountedAmountsResolveInAGameTests
                 .Should().BeFalse(text);
         }
     }
+
+    /// <summary>Amounts that wait for their own reading: a line that prints one is not read, by any family of its frame.</summary>
+    [Theory]
+    [InlineData("Draw a card for each attacking creature you control.")]
+    [InlineData("You gain 1 life for each attacking creature you control.")]
+    [InlineData("Draw a card for each creature sacrificed this way.")]
+    [InlineData("You gain life equal to the number of cards discarded this way.")]
+    [InlineData("Draw X cards, where X is the number of creatures you control.")]
+    [InlineData("You gain X life, where X is the number of creatures you control.")]
+    [InlineData("You gain life equal to the greatest toughness among creatures you control.")]
+    [InlineData("Draw a card for each opponent you have.")]
+    [InlineData("You gain 1 life for each creature your opponents control.")]
+    [InlineData("Target player loses 1 life for each creature you control.")]
+    [InlineData("Target opponent loses life equal to the number of creatures you control.")]
+    public void AnAmountWithNoReadingYet_IsRefused(string line)
+    {
+        var card = new CardEntity { Name = "Counted Fixture", TypeLine = "Sorcery", ManaCost = "{1}", OracleText = line };
+        FamilyRegistry.Reader<InstructionSpellFamily>().Reads(card, line).Should().BeFalse();
+        var trigger = "When this creature enters, " + char.ToLowerInvariant(line[0]) + line[1..];
+        var creature = new CardEntity { Name = "Counted Fixture", TypeLine = "Creature", ManaCost = "{1}", OracleText = trigger };
+        FamilyRegistry.Reader<TriggeredLineFamily>().Reads(creature, trigger).Should().BeFalse();
+    }
 }
