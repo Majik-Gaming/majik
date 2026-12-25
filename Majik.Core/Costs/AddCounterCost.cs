@@ -61,18 +61,14 @@ public sealed class AddCounterCost : ICost, IRebindableCost
             ? $"Put a {CounterType.Name} counter on {_source.Name}"
             : $"Put {Amount} {CounterType.Name} counters on {_source.Name}";
 
-    /// <summary>
-    /// CR 118.3 — the source must still be the permanent the ability names (it is
-    /// not after it left the battlefield, CR 400.7) and able to receive counters
-    /// when this cost is paid.
-    /// </summary>
-    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield
-        && CountersService.CanPut(new CounterAddIntent(_source, CounterType, Amount) { ByEffect = false, PutBy = player }, _replacements);
+    // Both preflight and commitment ask about the same placement, including its payer (CR 118.3).
+    private CounterAddIntent Placement(Player player) =>
+        new(_source, CounterType, Amount) { ByEffect = false, PutBy = player, IsCost = true };
 
-    public void Pay(Player player)
-    {
-        CountersService.Add(_source, CounterType, Amount, _replacements, byEffect: false, putBy: player);
-    }
+    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield
+        && CountersService.CanPut(Placement(player), _replacements);
+
+    public void Pay(Player player) => CountersService.Add(Placement(player), _replacements);
 
     /// <inheritdoc/>
     public bool SpendsOtherPermanent(object source) => !ReferenceEquals(_source, source);

@@ -24,12 +24,14 @@ public sealed class PutCountersCostFacadeTests
 {
     private const int Seed = 352461831;
 
-    private static LiveTable Position(int seats)
+    private static LiveTable Position(int seats, bool borrowed = false)
     {
-        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var table = LiveTable.CreateWithRepository(CardData.EmbeddedCardRepository.Shared,
             [new Seat(Battlefield: ["Island", "Island"]), .. Enumerable.Repeat(new Seat(), seats - 1)]);
-        table.Facade.Place(table.Alice, DefinitionBuild.Build(BookDefinition(), table.Alice), ZoneType.Battlefield);
+        var owner = borrowed ? table.Bob : table.Alice;
+        var source = (Permanent)DefinitionBuild.Build(BookDefinition(), owner);
+        table.Facade.Place(owner, source, ZoneType.Battlefield);
+        if (borrowed) table.Facade.Game.Services.Effects.Register(ControlEffects.Gain(source, table.Alice));
         return table;
     }
 
@@ -45,21 +47,24 @@ public sealed class PutCountersCostFacadeTests
         using var game = table.Facade;
         var book = Source(game);
         var cancelled = false;
-        table.CancelAt = p => cancelled = p.ExpectedKinds.Contains(nameof(ChooseManaCommand));
+        table.CancelAt = p => p.ExpectedKinds.Contains(nameof(ChooseManaCommand)) && (cancelled = true);
         await table.RunAsync(table.InMain(() => Activate(book)));
         table.Problems.Should().BeEmpty();
         cancelled.Should().BeTrue();
         game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Should().OnlyContain(p => !p.IsTapped);
         book.Counters.Count(CounterType.Page).Should().Be(0);
+        game.Alice.ManaPool.Total.Should().Be(0);
+        game.LiveStack.IsEmpty.Should().BeTrue();
     }
 
     [Theory]
     [InlineData(0, 4)]
     [InlineData(1, 3)]
     [InlineData(-1, 0)]
-    public async Task OrderingTwoOneShotReplacementsCommitsOnceUnlessThePayerLeaves(int order, int expected)
+    [InlineData(-1, 0, true)]
+    public async Task OrderingTwoOneShotReplacementsCommitsOnceUnlessThePayerLeaves(int order, int expected, bool borrowed = false)
     {
-        var table = Position(3);
+        var table = Position(3, borrowed);
         using var game = table.Facade;
         var book = Source(game);
         foreach (var change in new Func<int, int>[] { n => n + 1, n => n * 2 })
@@ -88,6 +93,11 @@ public sealed class PutCountersCostFacadeTests
             game.Replacements.Registered<CounterAddIntent>().Should().HaveCount(2);
             placements.Should().BeEmpty();
             game.LiveStack.IsEmpty.Should().BeTrue();
+            if (borrowed)
+            {
+                book.Controller.Should().BeSameAs(game.Bob);
+                book.Counters.Count(CounterType.Page).Should().Be(0);
+            }
             return;
         }
         placements.Should().ContainSingle().Which.Amount.Should().Be(expected);
@@ -96,12 +106,16 @@ public sealed class PutCountersCostFacadeTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task SavedPaymentReplaysOnceBeforeTheDraw(int seats)
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public async Task SavedPaymentReplaysOnceBeforeTheInstruction(int seats, bool draw)
     {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var live = Position(seats).Facade;
         var book = Source(live);
+        var ability = draw ? Draw(book) : Scry(book);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
@@ -109,12 +123,14 @@ public sealed class PutCountersCostFacadeTests
         while (prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == book.InstanceId) != true)
             prompt = await Answer(live, prompts, prompt);
         var hand = live.Alice.Zones.Hand.Count;
-        prompt = await Answer(live, prompts, prompt, Activate(book));
-        while (!prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+        prompt = await Answer(live, prompts, prompt, new ActivateAbilityCommand(book.InstanceId, ability.Id));
+        if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
             prompt = await Answer(live, prompts, prompt, new ChooseManaCommand([]));
+        prompt.ExpectedKinds.Should().Contain(nameof(PassPriorityCommand));
         live.LiveStack.Count.Should().Be(1);
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var restored = Channel.CreateUnbounded<PromptDto>();
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var replay = await GameFacade.FromSnapshot(snapshot, () => Position(seats).Facade,
             f => f.SubscribePrompts(p => restored.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         var current = await Next(restored);
@@ -126,9 +142,21 @@ public sealed class PutCountersCostFacadeTests
             game.Alice.Zones.Hand.Count.Should().Be(hand);
             source.IsTapped.Should().BeTrue();
             source.Counters.Count(CounterType.Page).Should().Be(1);
-            while (!game.LiveStack.IsEmpty) at = await Answer(game, queue, at, new PassPriorityCommand());
+            var top = game.Alice.Zones.Library.GetCards().First();
+            while (at.ScryView is null && !game.LiveStack.IsEmpty)
+                at = await Answer(game, queue, at, new PassPriorityCommand());
+            if (!draw)
+            {
+                at.PlayerId.Should().Be(game.Alice.Id);
+                at.ScryView.Should().ContainSingle().Which.InstanceId.Should().Be(top.InstanceId);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => game.SubmitAsync(
+                    new ChooseScryCommand([source.InstanceId], []) { PlayerId = at.PlayerId }));
+                await Answer(game, queue, at, new ChooseScryCommand([top.InstanceId], []));
+                game.Alice.Zones.Library.GetCards().Last().Should().BeSameAs(top);
+            }
+            game.LiveStack.IsEmpty.Should().BeTrue();
             source.Counters.Count(CounterType.Page).Should().Be(1);
-            game.Alice.Zones.Hand.Count.Should().Be(hand + 1);
+            game.Alice.Zones.Hand.Count.Should().Be(hand + (draw ? 1 : 0));
             return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         }
         (await Resolve(replay, restored, current)).Should().Be(await Resolve(live, prompts, prompt));

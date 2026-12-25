@@ -53,6 +53,10 @@ public sealed record CounterAddIntent(
     /// "if an effect would put" replacements (Doubling Season) leave alone.</summary>
     public bool ByEffect { get; init; } = true;
 
+    // CR 118.11, 614.16. Replacements may change ByEffect while the payer is still paying.
+    // Damage and turn-based placements can also start with ByEffect false.
+    internal bool IsCost { get; init; }
+
     /// <summary>CR 122.1, 122.6 — the player who puts these counters, for the
     /// replacements that read "if you would put" (Innkeeper's Talent) and "if an
     /// opponent would put": the controller of the spell or ability that

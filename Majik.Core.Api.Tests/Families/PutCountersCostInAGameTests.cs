@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -52,6 +53,9 @@ public sealed class PutCountersCostInAGameTests
         return builder.Build();
     }
 
+    internal static ActivatedAbility Scry(Permanent book) => book.Abilities.OfType<ActivatedAbility>()
+        .Single(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.LibraryLook });
+
     internal static ActivatedAbility Draw(Permanent book) => book.Abilities.OfType<ActivatedAbility>()
         .Single(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.Draw });
 
@@ -65,6 +69,10 @@ public sealed class PutCountersCostInAGameTests
         CountersService.Add(book, CounterType.Page, 3);
         game.AddMana(game.Alice, "2");
         var ability = Draw(book);
+        var frame = (ActivatedAbilityDef)ability.Definition!;
+        InstalledActivation.Difference(frame, ability).Should().BeNull();
+        var withoutPlacement = new ActivatedAbilityDef(Seq.Of(frame.Costs[0], frame.Costs[1]), frame.Targets, frame.Effect, frame.Timing);
+        InstalledActivation.Difference(withoutPlacement, ability).Should().NotBeNull("dropping the placement changes the price");
         new OfferDryRun(game.Context(game.Alice), game.Services.Effects).WhyNotActivate(ability).Should().BeNull();
         book.Counters.Count(CounterType.Page).Should().Be(3);
         (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
@@ -97,7 +105,7 @@ public sealed class PutCountersCostInAGameTests
         game.Place(game.Alice, "Doubling Season");
         var library = game.Alice.Zones.Library.GetCards().ToList();
         var placements = game.Record<CounterAddedEvent>();
-        var scry = book.Abilities.OfType<ActivatedAbility>().Single(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.LibraryLook });
+        var scry = Scry(book);
         (await game.ActivateAsync(game.Alice, scry)).Should().BeTrue();
         book.Counters.Count(CounterType.Page).Should().Be(1, "the cost is not an effect (CR 614.16)");
         game.Alice.Zones.Library.GetCards().Should().Equal(library);
@@ -234,8 +242,16 @@ public sealed class PutCountersCostInAGameTests
         game.AddMana(game.Alice, "2");
         (await game.ActivateAsync(game.Alice, Draw(book))).Should().BeTrue();
         var fork = Fork(game.Game);
-        fork.State.StackCopyIssues.Should().Equal(new StackCopyIssue(0, game.Services.Stack.GetEntryIds().Single(),
-            StackCopyKind.Activation, StackCopyReason.UnsupportedActivation));
+        var issue = new StackCopyIssue(0, game.Services.Stack.GetEntryIds().Single(),
+            StackCopyKind.Activation, StackCopyReason.UnsupportedActivation);
+        foreach (var copy in new[] { fork, Fork(fork.Game) })
+        {
+            copy.State.StackCopyIssues.Should().Equal(issue);
+            Assert.Throws<IncompleteStackCopyException>(() => copy.Driver);
+            var paid = (Permanent)copy.State.CardMap[book.InstanceId];
+            paid.IsTapped.Should().BeTrue();
+            paid.Counters.Count(CounterType.Page).Should().Be(1);
+        }
         await game.ResolveAsync();
         game.Alice.Zones.Hand.Count.Should().Be(1);
     }

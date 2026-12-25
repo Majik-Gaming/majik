@@ -12,3 +12,5 @@ Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs	Majik.Core.Tests	class	Car
 Majik.Core.Tests/Definitions/Cases/CostDefPutCountersCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Project 352461831: marker placement as an activation cost
 Majik.Core/Costs/AddCounterCost.cs	Majik.Bot.Tests	class	Search.CounterCostOfferTests	-	Project 352461831: payable offers and draw risk
 Majik.Core/Costs/AddCounterCost.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostFacadeTests	-	Project 352461831: cancellation, replacement order and replay
+Majik.Core/Effects/CounterAddIntent.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostFacadeTests	-	Project 352461831: a departed player cannot finish paying
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostFacadeTests	-	Project 352461831: a departed player cannot finish paying

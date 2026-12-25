@@ -484,6 +484,11 @@ public sealed class ReplacementBus
                 var asked = step.Player!;
                 var recipient = Cards.TrackedObject.Of((step.Event as DamageIntent)?.TargetPermanent);
                 step.Choose(!skipChoices ? OrderChooser?.Invoke(asked, step.Labels) ?? 0 : 0);
+                // CR 601.2h, 602.2b, 800.4a. A departed payer cannot finish paying, even if the
+                // permanent survives under its owner. Abort the proposal before using a one-shot.
+                if (intent is CounterAddIntent { IsCost: true } cost
+                    && (cost.PutBy?.HasLost == true || cost.Target.HasLeftTheGame))
+                    throw new InvalidOperationException("The counter cost cannot be paid after a player leaves (CR 800.4a).");
                 // CR 104.3a, 800.4a: they can concede at that question. As in ApplyAsync, stop before
                 // spending a shield on what has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;

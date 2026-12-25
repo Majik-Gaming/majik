@@ -44,6 +44,8 @@ public sealed class PutSourceCountersCostFamilyTests
     {
         var card = Row(line);
         var reading = Family.Read(card, line).Should().BeOfType<LineReading>().Which;
+        DefinitionGenerator.Readers.Where(family => family.Read(card, line) is not null)
+            .Select(family => family.Name).Should().Equal(Family.Name);
         Family.TryRender(reading).Should().Be(line);
         Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
         var frame = Family.From(reading)!;
@@ -82,9 +84,14 @@ public sealed class PutSourceCountersCostFamilyTests
     [InlineData("{T}, Put a page counter on this artifact: Put a +1/+1 counter on target creature.")]
     [InlineData("{T}, Put a page counter on this artifact: Target creature can't block this turn.")]
     [InlineData("{T}, Put a page counter on this artifact: Destroy target creature.")]
+    [InlineData("{T}, Put a page counter on this artifact: Put a +1/+1 counter on target creature. It can't block this turn.")]
+    [InlineData("{T}, Put a page counter on this artifact: Search your library for a basic land card, put it onto the battlefield, then shuffle.")]
+    [InlineData("{T}, Put a page counter on this permanent: You may play the exiled card without paying its mana cost if each player has no cards in hand.")]
+    [InlineData("{X}, {T}, Put a page counter on this artifact: Draw a card.")]
+    [InlineData("{T}, Put a page counter on this artifact, Put a page counter on this artifact: Draw a card.")]
     [InlineData("{T}, Put a page counter on this artifact: Draw a card. Then untap this artifact.")]
     public void UnprovedPairsAreNotClaimed(string line) =>
-        DefinitionGenerator.Generate(Row(line)).Card.Should().BeNull();
+        DefinitionGenerator.Readers.Where(reader => reader.Read(Row(line), line) is not null).Should().BeEmpty();
 
     private static CardEntity Row(string line) => new()
     {
