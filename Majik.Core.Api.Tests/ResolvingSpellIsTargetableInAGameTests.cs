@@ -20,21 +20,28 @@ namespace Majik.Core.Api.Tests;
 [Trait("Category", "Guard")]
 public sealed class ResolvingSpellIsTargetableInAGameTests
 {
-    private const string Expertise = "Rishkar's Expertise";
+    private const string Rishkar = "Rishkar's Expertise";
+    private const string Sram = "Sram's Expertise";
+
+    private static string CostOf(string expertise) => expertise == Rishkar ? "4GG" : "2WW";
 
     private static TestGame Table(int seats) => new(
         carol: seats > 2 ? new TestSeat() : null, dave: seats > 3 ? new TestSeat() : null);
 
     [Theory]
-    [InlineData(2, "Counterspell")]
-    [InlineData(4, "Counterspell")]
-    [InlineData(2, "Reverberate")]
-    [InlineData(4, "Reverberate")]
-    public async Task TheFreeSpellMayTargetTheOneStillResolving_AndThenFindsItGone(int seats, string name)
+    [InlineData(2, "Counterspell", Rishkar)]
+    [InlineData(2, "Counterspell", Sram)]
+    [InlineData(2, "Reverberate", Rishkar)]
+    [InlineData(2, "Reverberate", Sram)]
+    [InlineData(4, "Counterspell", Rishkar)]
+    [InlineData(4, "Counterspell", Sram)]
+    [InlineData(4, "Reverberate", Rishkar)]
+    [InlineData(4, "Reverberate", Sram)]
+    public async Task TheFreeSpellMayTargetTheOneStillResolving_AndThenFindsItGone(int seats, string name, string expertiseName)
     {
         using var game = Table(seats);
         var free = game.Place(game.Alice, name, ZoneType.Hand);
-        var cast = (await ScenarioKit.Cast(game, game.Alice, Expertise, "4GG"));
+        var cast = await ScenarioKit.Cast(game, game.Alice, expertiseName, CostOf(expertiseName));
         var expertise = (Majik.Core.Spells.Spell)game.Services.Stack.Top!;
         var casts = game.Record<SpellCastEvent>();
         var countered = game.Record<SpellCounteredEvent>();
@@ -97,14 +104,14 @@ public sealed class ResolvingSpellIsTargetableInAGameTests
     }
 
     [Theory]
-    [InlineData(2, "Counterspell")]
-    [InlineData(4, "Reverberate")]
-    public async Task ABotLeavesAloneASpellThatCouldOnlyAimAtTheOneResolving(int seats, string wasted)
+    [InlineData(2, "Counterspell", Rishkar)]
+    [InlineData(4, "Reverberate", Sram)]
+    public async Task ABotLeavesAloneASpellThatCouldOnlyAimAtTheOneResolving(int seats, string wasted, string expertiseName)
     {
         using var game = Table(seats);
         var counter = game.Place(game.Alice, wasted, ZoneType.Hand);
         var bolt = game.Place(game.Alice, "Shock", ZoneType.Hand);
-        await ScenarioKit.Cast(game, game.Alice, Expertise, "4GG");
+        await ScenarioKit.Cast(game, game.Alice, expertiseName, CostOf(expertiseName));
         var casts = game.Record<SpellCastEvent>();
         game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false)));
 
