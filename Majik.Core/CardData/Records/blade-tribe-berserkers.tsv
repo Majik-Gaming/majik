@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blade-Tribe Berserkers	hash	f582f71830d12a0b	
+Blade-Tribe Berserkers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Berserker 3/3
+Blade-Tribe Berserkers	1	family:triggered(watched-event;Metalcraft — When ~ enters^ if you control three or more artifacts^ ~ gets +3/+3 and gains haste until end of turn.)	Metalcraft — When this creature enters, if you control three or more artifacts, this creature gets +3/+3 and gains haste until end of turn.

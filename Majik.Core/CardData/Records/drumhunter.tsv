@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drumhunter	hash	9a15cbf6adc2e9e4	
+Drumhunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Druid Warrior 2/2
+Drumhunter	1	family:triggered(watched-event;At the beginning of your end step^ if you control a creature with power 5 or greater^ you may draw a card.)	At the beginning of your end step, if you control a creature with power 5 or greater, you may draw a card.
+Drumhunter	2	family:tap-for-mana(C)	{T}: Add {C}.

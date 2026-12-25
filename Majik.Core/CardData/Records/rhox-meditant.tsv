@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rhox Meditant	hash	a2665770ccee63b2	
+Rhox Meditant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Rhino Monk 2/4
+Rhox Meditant	1	family:triggered(watched-event;When ~ enters^ if you control a green permanent^ draw a card.)	When this creature enters, if you control a green permanent, draw a card.

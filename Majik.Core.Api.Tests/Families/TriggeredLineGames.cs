@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -106,7 +107,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// source ("~"), the permanent that entered ("it") or the target the subject names.</summary>
     public (int Count, bool Entrant)? Copies { get; init; }
 
-    [GeneratedRegex(@"^create (?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
+    [GeneratedRegex(@"^(?<may>you may )?create (?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
     private static partial Regex Copy();
 
     /// <summary>The damage the source deals to one recipient the words name (CR 120.1); an X nothing announced is 0
@@ -227,6 +228,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @" (?:until end of turn|for as long as .+)$")]
     private static partial Regex Changes();
 
+    [GeneratedRegex(@"^if (?<if>[^,]+), (?<rest>.+)$")]
+    private static partial Regex InterveningIf();
+
     /// <summary>The words of a canonical line: the source is "~".</summary>
     public static TriggeredWords Of(string line)
     {
@@ -242,6 +246,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { SelfEntryMinimumPower = entry.MinimumPower };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.ReadLandToken(effect) is { } landToken)
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepLandToken = landToken };
+        // CR 603.4: an intervening "if". The game makes it true before the event and reads the rest as the instruction;
+        // its false side is TriggerConditionsOnCardsInAGameTests'.
+        if (InterveningIf().Match(effect) is { Success: true } asked && TriggeredIfWitness.Knows(asked.Groups["if"].Value))
+            return Of($"{trigger}, {asked.Groups["rest"].Value}.") with { If = asked.Groups["if"].Value };
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         if (Copy().Match(effect) is { Success: true } copy)
@@ -250,7 +258,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var entrant = of is "that creature" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
                 && !trigger.Contains("~ enters", StringComparison.Ordinal);
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
-                { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant) };
+                { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
         }
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
@@ -760,6 +768,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         var board = Board.Of(game, you, foe);
+        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
         {
@@ -946,17 +955,25 @@ internal static partial class TriggeredLineGames
         if (words.Optional) game.Script(you).QueueYesNo(true);
         Moment? before = null;
         Snap? after = null;
-        game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
+            // CR 724.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
+            if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { Source: "The monarch" })
+            {
+                Watch();
+                return PriorityAction.Pass;
+            }
+
             if (sourceLeaves) Leave(game, source);
             before = Look(game, words, source, you, targets, [], board);
+            game.Script(you).QueuePriorityAt(step, _ =>
+            {
+                after = Capture(game, words);
+                return PriorityAction.Pass;
+            });
             return PriorityAction.Pass;
         });
-        game.Script(you).QueuePriorityAt(step, _ =>
-        {
-            after = Capture(game, words);
-            return PriorityAction.Pass;
-        });
+        Watch();
         await game.BeginStepAsync(step);
         before.Should().NotBeNull($"priority comes in {step} with the ability on the stack");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");

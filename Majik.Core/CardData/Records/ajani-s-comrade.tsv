@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ajani's Comrade	hash	597c5e2c446195d9	
+Ajani's Comrade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Soldier 2/2
+Ajani's Comrade	1	family:combat-keyword(trample)	Trample
+Ajani's Comrade	2	family:triggered(watched-event;At the beginning of combat on your turn^ if you control an Ajani planeswalker^ put a +1/+1 counter on ~.)	At the beginning of combat on your turn, if you control an Ajani planeswalker, put a +1/+1 counter on this creature.

@@ -931,6 +931,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         "Unblockable" => "can't be blocked",
         "AttacksEachCombat" => "attacks each combat",
         "CantBlock" => "can't block",
+        "CanBlockOnlyFlying" => "can block only creatures with flying",
         _ => keyword,
     };
 

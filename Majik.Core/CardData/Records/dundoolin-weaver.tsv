@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dundoolin Weaver	hash	4f963cf8e7dc11c8	
+Dundoolin Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Kithkin Druid 2/1
+Dundoolin Weaver	1	family:triggered(watched-event;When ~ enters^ if you control three or more creatures^ return target permanent card from your graveyard to your hand.)	When this creature enters, if you control three or more creatures, return target permanent card from your graveyard to your hand.

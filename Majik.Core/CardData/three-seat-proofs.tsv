@@ -196,6 +196,7 @@ Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_I
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
+Ghitu Journeymage	1	each opponent	ThreeSeatTriggerConditionTests.GhituJourneymage_DealsDamageToEachOpponent	When this creature enters, if you control another Wizard, this creature deals 2 damage to each opponent.
 Ghoulcaller's Bell	1	each player	LibraryActivationThreeSeatTests.GhoulcallersBell_EachOfTheThreeMillsACard	{T}: Each player mills a card.
 Gibbering Descent	1	each player	ThreeSeatEachPlayerTests.GibberingDescent_AtEachPlayersUpkeep_ThatPlayerLosesOneAndDiscards	At the beginning of each player's upkeep, that player loses 1 life and discards a card.
 Gifts Ungiven	1	target opponent	ThreeSeatTargetOpponentTests.GiftsUngiven_TheTargetedOpponentChoosesTheTwo	Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.
@@ -324,6 +325,7 @@ Mind Sculpt	1	target opponent	ThreeSeatTargetOpponentTests.MindSculpt_TheTargete
 Mindcrank	1	an opponent	ThreeSeatAnOpponentTests.Mindcrank_MillsWhicheverOpponentLostLife	Whenever an opponent loses life, that player mills that many cards.
 Mogg Jailer	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 2 or less.
 Molten Gatekeeper	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature you control enters, this creature deals 1 damage to each opponent.
+Moonlit Scavengers	1	an opponent	ThreeSeatTriggerConditionTests.MoonlitScavengers_ReturnsACreatureOfTheSecondOpponent	When this creature enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.
 Morphic Pool	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Nadier's Nightblade	1	each opponent	ThreeSeatEachOpponentTests.NadiersNightblade_WhenATokenLeaves_EachOpponentLosesOne	Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.
 Narset, Parter of Veils	1	each opponent	ThreeSeatEachOpponentTests.Narset_EachOpponentDrawsNoMoreThanOneCardATurn	Each opponent can't draw more than one card each turn.
@@ -506,9 +508,11 @@ Turbulent Springs	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsA
 Turbulent Steppe	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
 Turbulent Wetlands	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
 Turbulent Wilderness	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
+Turret Ogre	2	each opponent	ThreeSeatTriggerConditionTests.TurretOgre_DealsDamageToEachOpponent	When this creature enters, if you control another creature with power 4 or greater, this creature deals 2 damage to each opponent.
 Twinflame Tyrant	2	an opponent	ThreeSeatAnOpponentTests.DamageToEitherOpponent_OrToTheirPermanents_IsDoubled	If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.
 Tyrant's Familiar	2	defending player	ThreeSeatDefendingPlayerTests.TyrantsFamiliar_DamagesACreatureOfTheAttackedPlayer	Lieutenant — As long as you control your commander, this creature gets +2/+2 and has "Whenever this creature attacks, it deals 7 damage to target creature defending player controls."
 U.S.S. Excelsior, Cutting Edge	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When U.S.S. Excelsior enters, destroy target tapped creature an opponent controls.
+Ubul Sar Gatekeepers	1	an opponent	ThreeSeatTriggerConditionTests.UbulSarGatekeepers_ShrinksACreatureOfTheSecondOpponent	When this creature enters, if you control two or more Gates, target creature an opponent controls gets -2/-2 until end of turn.
 Ulamog, the Ceaseless Hunger	3	defending player	ThreeSeatDefendingPlayerTests.Ulamog_ExilesTwentyOfTheAttackedPlayersCards	Whenever Ulamog attacks, defending player exiles the top twenty cards of their library.
 Undergrowth Stadium	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Underworld Dreams	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this enchantment deals 1 damage to that player.

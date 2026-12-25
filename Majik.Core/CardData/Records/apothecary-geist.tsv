@@ -1,0 +1,5 @@
+card	line	proved by	text
+Apothecary Geist	hash	fd9c0838296c1be5	
+Apothecary Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 2/3
+Apothecary Geist	1	family:combat-keyword(flying)	Flying
+Apothecary Geist	2	family:triggered(watched-event;When ~ enters^ if you control another Spirit^ you gain 3 life.)	When this creature enters, if you control another Spirit, you gain 3 life.

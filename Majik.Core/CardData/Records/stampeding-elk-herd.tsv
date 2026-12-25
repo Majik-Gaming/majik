@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stampeding Elk Herd	hash	38804fedaa4a06ea	
+Stampeding Elk Herd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elk 5/5
+Stampeding Elk Herd	1	family:triggered(watched-event;Formidable — Whenever ~ attacks^ if creatures you control have total power 8 or greater^ creatures you control gain trample until end of turn.)	Formidable — Whenever this creature attacks, if creatures you control have total power 8 or greater, creatures you control gain trample until end of turn.

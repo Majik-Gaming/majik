@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scute Mob	hash	0170c2a99dcc3d2e	
+Scute Mob	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Insect 1/1
+Scute Mob	1	family:triggered(watched-event;At the beginning of your upkeep^ if you control five or more lands^ put four +1/+1 counters on ~.)	At the beginning of your upkeep, if you control five or more lands, put four +1/+1 counters on this creature.
