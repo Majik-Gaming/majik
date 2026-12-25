@@ -54,14 +54,16 @@ internal static partial class RouteComparison
     private static readonly string[] Basics = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
 
     // CR 614.1c — a land's entry condition reads the board, so each answer it can give needs a board that asks for it:
-    // none, one and two lands, each basic type on its own, two lands with no basic type, lands the opponents alone
-    // hold, and a controller who can or can barely pay life. The full board above holds five.
+    // none, one, two and three lands, each basic type on its own, two lands with no basic type, every basic type on
+    // nonbasic lands alone (CR 205.4c: "a Plains" is not "a basic Plains"), lands the opponents alone hold, and a
+    // controller who can or can barely pay life. The full board above holds five.
     private static readonly EntryBoard[] EntryBoards =
     [
         new("no lands", [], []),
         .. Basics.Select(basic => new EntryBoard($"one {basic}", [basic], [])),
         new("two lands", ["Plains", "Island"], ["Plains", "Island"]),
         new("two lands with no basic type", ["Wastes", "Mutavault"], Basics),
+        new("three nonbasic lands with every basic type", ["Temple Garden", "Steam Vents", "Blood Crypt"], []),
         new("only its opponents have lands", [], Basics),
         new("at 2 life", Basics, Basics, Life: 2),
         new("at 1 life", Basics, Basics, Life: 1),

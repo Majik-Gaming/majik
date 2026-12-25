@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ConditionalEntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/>. Predicate: enters untapped iff the
 ///   controller controls another permanent with the Swamp OR Mountain
-///   land subtype. Mirrors the the check lands
+///   land subtype. Mirrors the check lands
 ///   two-subtype "unless you control an X or a Y" shape using
 ///   <c>HasSubtype</c> (not <c>HasSupertype(Basic)</c>) so any land
 ///   with the named subtype qualifies (CR 205.3i — land subtypes).

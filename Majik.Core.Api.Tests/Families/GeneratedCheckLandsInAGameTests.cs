@@ -241,6 +241,53 @@ public sealed class GeneratedCheckLandsInAGameTests
         }
     }
 
+    /// <summary>CR 707.2, 707.5 — the token a real copying spell makes is a creature too, and still asks for its own
+    /// controller's lands, not those of the copied land's controller.</summary>
+    [Theory]
+    [InlineData(2, null, true)]
+    [InlineData(4, "Wastes", true)]
+    [InlineData(2, "Mountain", false)]
+    [InlineData(4, "Plains", false)]
+    public async Task ATokenMadeByWillOfTheTemur_IsJudgedByItsOwnController(int seats, string? mine, bool tapped)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Bob, "Mountain");
+        var original = game.Place(game.Bob, Retreat);
+        if (mine is not null) game.Place(game.Alice, mine);
+        var will = game.Place(game.Alice, "Will of the Temur", ZoneType.Hand);
+        game.AddMana(game.Alice, "{C}{C}{C}{C}{C}{U}");
+        game.Script(game.Alice).QueueMode(0);
+
+        (await game.CastAsync(game.Alice, will, original)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken);
+        token.Name.Should().Be(Retreat);
+        token.IsTapped.Should().Be(tapped);
+    }
+
+    /// <summary>CR 305.6, 305.7, 613.1d — types are read as they are now: an effect gives a land the named type or takes
+    /// it away, and the entering land is never its own answer (CR 614.12).</summary>
+    [Theory]
+    [InlineData("Leyline of the Guildpact", null, true)]
+    [InlineData("Leyline of the Guildpact", "Wastes", false)]
+    [InlineData("Harbinger of the Seas", null, false)]
+    [InlineData("Sea's Claim", "Plains", true)]
+    public async Task ChangedLandTypes_AreReadAsTheyAreNow(string changer, string? mine, bool tapped)
+    {
+        using var game = new TestGame();
+        var land = mine is null ? null : game.Place(game.Alice, mine);
+        if (changer == "Sea's Claim")
+        {
+            game.AddMana(game.Alice, "{U}");
+            (await game.CastAsync(game.Alice, game.Place(game.Alice, changer, ZoneType.Hand), land!)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+        else await game.EnterAsync(game.Alice, changer);
+
+        ((Permanent)await game.EnterAsync(game.Alice, Retreat)).IsTapped.Should().Be(tapped);
+    }
+
     /// <summary>CR 109.5, 614.12 — under a player who does not own it, that player's lands are counted.</summary>
     [Theory]
     [InlineData(true)]
