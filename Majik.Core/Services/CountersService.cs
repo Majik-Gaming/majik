@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
@@ -22,6 +23,15 @@ namespace Majik.Core.Services;
 /// </summary>
 public static class CountersService
 {
+    /// <summary>CR 122.1, 400.7. A resolving "on this permanent" instruction. The original
+    /// binding supplies the source only when resolving an effect directly.</summary>
+    internal static void AddToSource(ResolutionContext resolution, ICard binding,
+        CounterType type, int amount = 1, ReplacementBus? replacements = null)
+    {
+        if (resolution.CurrentSource(binding) is { } self)
+            Add(self, type, amount, replacements);
+    }
+
     /// <summary>
     /// Place <paramref name="amount"/> counters of <paramref name="type"/> on
     /// <paramref name="target"/>. Returns the amount placed (which may differ

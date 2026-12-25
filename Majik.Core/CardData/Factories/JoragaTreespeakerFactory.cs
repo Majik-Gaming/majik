@@ -133,9 +133,7 @@ public static class JoragaTreespeakerFactory
             $"{CardName}: put a level counter on self",
             ctx =>
             {
-                var self = (ctx.Source as Permanent) ?? abilitySource;
-                Majik.Core.Services.CountersService.Add(
-                    self, CounterType.Level, 1, ResolvingGame.Replacements(ctx, null), ResolvingGame.EventBus(ctx, null));
+                Majik.Core.Services.CountersService.AddToSource(ctx, abilitySource, CounterType.Level);
                 return ValueTask.CompletedTask;
             });
 

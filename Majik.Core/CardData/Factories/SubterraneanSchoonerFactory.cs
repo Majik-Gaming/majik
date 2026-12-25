@@ -117,15 +117,7 @@ public static class SubterraneanSchoonerFactory
                     ?? DefaultPickCrewmate(controller, vehicle: abilitySource);
                 if (explorer is null) return;
 
-                await ExploreAction.ExploreAsync(
-                    creature: explorer,
-                    controller: controller,
-                    decisions: ctx.Decisions,
-                    game: ctx.Game,
-                    replacements: null,
-                    eventBus: ResolvingGame.EventBus(ctx, null),
-                    zones: ZoneServiceRegistry.Get(controller),
-                    ct: ctx.Ct).ConfigureAwait(false);
+                await ExploreAction.ExploreAsync(explorer, explorer.Ref, ctx).ConfigureAwait(false);
             });
 
         var attackTrigger = new TriggeredAbility(

@@ -606,7 +606,7 @@ public class FxTests
         var spell = new Instant("Some Spell", "{R}");
         _game.Place(p, spell, ZoneType.Library);
 
-        Fx.ConniveAsync(creature, 1).Sync();
+        Fx.ConniveAsync(creature, creature.Ref, 1).Sync();
 
         creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
@@ -619,7 +619,7 @@ public class FxTests
         creature.SetOwner(p);
         creature.SetController(p);
 
-        Fx.ConniveAsync(creature, 0).Sync();
+        Fx.ConniveAsync(creature, creature.Ref, 0).Sync();
 
         creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
     }
@@ -627,7 +627,7 @@ public class FxTests
     [Fact]
     public void Connive_NullCreature_Throws()
     {
-        Action act = () => Fx.ConniveAsync(null!, 1).Sync();
+        Action act = () => Fx.ConniveAsync(null!, default, 1).Sync();
         act.Should().Throw<ArgumentNullException>();
     }
 

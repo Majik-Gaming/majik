@@ -3,7 +3,6 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Services;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
 
@@ -32,10 +31,10 @@ public static class AdaptAction
     /// replacement effect put none).
     /// </summary>
     public static int Adapt(
-        Permanent permanent, int count, ReplacementBus? replacements = null, IEventBus? eventBus = null)
+        Permanent permanent, ObjectRef subject, int count, ReplacementBus? replacements = null, IEventBus? eventBus = null)
     {
         ArgumentNullException.ThrowIfNull(permanent);
-        if (count <= 0 || permanent.Zone != ZoneType.Battlefield) return 0;
+        if (count <= 0 || TrackedObject.OnBattlefield(permanent, subject) is null) return 0;
 
         var put = permanent.Counters.Count(CounterType.PlusOnePlusOne) > 0
             ? 0
@@ -44,7 +43,7 @@ public static class AdaptAction
         if ((permanent.Controller ?? permanent.Owner) is { } controller)
         {
             (eventBus ?? controller.Bus)?.Publish(
-                new KeywordActionEvent(KeywordActionFamilies.Adapt, controller, count, [permanent]));
+                new KeywordActionEvent(KeywordActionFamilies.Adapt, controller, count, permanent, subject));
         }
         return put;
     }

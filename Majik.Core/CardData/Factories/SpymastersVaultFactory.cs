@@ -143,7 +143,7 @@ public static class SpymastersVaultFactory
             async rc =>
             {
                 if (ability == null) return;
-                var chosen = ability.ChosenTargets;
+                var chosen = rc.ChosenTargets.Count == 0 ? ability.ChosenTargets : rc.ChosenTargets;
                 if (chosen.Count == 0 || chosen[0].Count == 0) return;
                 // CR 205.1b / 613.1d — a creature by current type (#4348).
                 if (chosen[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
@@ -164,7 +164,7 @@ public static class SpymastersVaultFactory
                 // is used as a fallback only when no live context is available.
                 var x = rc.Game?.TurnState?.CreaturesDiedThisTurn
                     ?? turnState?.CreaturesDiedThisTurn ?? 0;
-                await Fx.ConniveAsync(target, x).ConfigureAwait(false);
+                await Fx.ConniveAsync(target, target.Ref, x).ConfigureAwait(false);
             });
 
         ability = new ActivatedAbility(

@@ -490,7 +490,7 @@ public static class ManlandBinder
         // (CR 107.1b) clamps the body to a minimum 1/1.
         Func<ResolutionContext, ValueTask> resolve = ctx =>
         {
-            if (grantedAttackQuote is not null && !ctx.SourceIsStillThatPermanent(abilitySource))
+            if (!ctx.SourceIsStillThatPermanent(abilitySource))
                 return ValueTask.CompletedTask;
 
             // CR 613.1c — Great Hall's conditional: do nothing if the land is
@@ -1313,7 +1313,7 @@ public static class ManlandBinder
                 land, rc.You(land), ResolvingGame.Effects(rc, effects), costText,
                 resolve: ctx =>
                 {
-                    if (land.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                    if (!ctx.SourceIsStillThatPermanent(land)) return ValueTask.CompletedTask;
                     // CR 107.3 — the +X ties to the same {X} paid for the
                     // ability; read it from the per-activation X ledger.
                     var amount = isXPump ? Math.Max(0, ctx.ChosenX ?? 0) : fixedPump;
@@ -1331,7 +1331,7 @@ public static class ManlandBinder
                 land, rc.You(land), ResolvingGame.Effects(rc, effects), costText,
                 resolve: ctx =>
                 {
-                    if (land.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                    if (!ctx.SourceIsStillThatPermanent(land)) return ValueTask.CompletedTask;
                     ResolvingGame.Effects(ctx, effects).Register(Majik.Core.Effects.PtEffects.AnimatedSwitchPt(land));
                     return ValueTask.CompletedTask;
                 });
@@ -1439,8 +1439,11 @@ public static class ManlandBinder
             var madeFor = rc.You(land);
             var pump = Effect.WithContext(
                 $"{land.Name}: +{p}/+{t} until end of turn (cast instant or sorcery, CR 603.1)",
-                ctx => ResolvingGame.Effects(ctx, effects).Register(
-                    Majik.Core.Effects.PtEffects.AnimatedPump(land, p, t)));
+                ctx =>
+                {
+                    if (ctx.CurrentSource(land) is { } self)
+                        ResolvingGame.Effects(ctx, effects).Register(Majik.Core.Effects.PtEffects.AnimatedPump(self, p, t));
+                });
 
             // CR 300.1 / 307.1 / 112.1 — match the controller's own cast of a
             // spell whose card has the Instant or Sorcery type. Same predicate

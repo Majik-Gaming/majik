@@ -16,7 +16,7 @@ public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
     /// <summary>The named permanent while it is on the battlefield, else null. A face-down permanent turned face up since
     /// is still that object, under the card it represented (CR 708.8).</summary>
     internal Cards.Permanent? OnTheBattlefield =>
-        Cards.TrackedObject.Of(this).Current is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } permanent ? permanent : null;
+        Cards.TrackedObject.OnBattlefield(Card, Object);
 
     /// <summary>The controller of this battlefield object, using its last known information after it leaves.</summary>
     internal Player? BattlefieldControllerIn(Game.Game game) =>

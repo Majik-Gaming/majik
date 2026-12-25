@@ -1553,7 +1553,7 @@ public static class CardDefRuntime
             PreventDamageTargetEffectDef prevent => BuildPreventDamageTargetEffect(prevent, card, replacements, targetRequestIndex),
             GainControlEffectDef control => BuildGainControlEffect(control, card, controller, targetRequestIndex, continuous),
             FightEffectDef fight => BuildFightEffect(fight, card, targetRequestIndex),
-            ExploreSelfEffectDef exploreSelf => BuildExploreSelfEffect(exploreSelf, card, controller),
+            ExploreSelfEffectDef exploreSelf => BuildExploreSelfEffect(exploreSelf, card),
             ExploreTargetEffectDef explore => BuildExploreTargetEffect(explore, card, targetRequestIndex),
             PumpTargetEffectDef pump => BuildPumpTargetEffect(pump, card, targetRequestIndex),
             PumpSelfEffectDef pumpSelf => BuildPumpSelfEffect(pumpSelf, card),
@@ -1601,18 +1601,7 @@ public static class CardDefRuntime
 
     private static IEffect BuildConniveSelfEffect(ConniveSelfEffectDef def, ICard card)
     {
-        // STAGE 3 (re-sourceable abilities) — "this creature connives" resolves
-        // its subject off ResolutionContext.Source (CR 113.7) so the SAME effect
-        // connives the BEARER when re-homed by Agatha's grant. Falls back to the
-        // captured card on the normal / legacy-null-context paths.
-        var amount = def.Amount;
-        return new Effect(
-            $"{card.Name}: connive x{amount}",
-            async ctx =>
-            {
-                var creature = ctx.Source ?? (card as Permanent);
-                if (creature != null) await Fx.ConniveAsync(creature, amount).ConfigureAwait(false);
-            });
+        return NodeEffect($"{card.Name}: connive x{def.Amount}", card, new Majik.Core.Definitions.EffectDef.ConniveSelf(def.Amount));
     }
 
     private static IEffect BuildConniveTargetEffect(
@@ -1647,7 +1636,7 @@ public static class CardDefRuntime
                     // fixed amount; an unknown / unavailable count ⇒ 0 (Fx.ConniveAsync
                     // no-ops on amount <= 0).
                     var x = ResolveConniveAmount(amountSource, amount, ctx);
-                    await Fx.ConniveAsync(target, x).ConfigureAwait(false);
+                    await Fx.ConniveAsync(target, target.Ref, x).ConfigureAwait(false);
                 }
             });
     }
@@ -2266,50 +2255,8 @@ public static class CardDefRuntime
             });
     }
 
-    private static IEffect BuildExploreSelfEffect(
-        ExploreSelfEffectDef def, ICard card, Player controller)
-    {
-        // CR 701.40 — the self explore verb. The exploring permanent is the
-        // ability's source; it explores Count times in sequence (Count: 2 =
-        // Jadelight Ranger's "explores, then it explores again"). The +1/+1
-        // counter (non-land branch, CR 701.40c) lands on the source itself, and
-        // a CreatureExploredEvent is published per explore so "Whenever a
-        // creature you control explores" payoffs fire (CR 701.40e). Resolution
-        // re-resolves the source's live controller (a control change since the
-        // ability was put on the stack carries, CR 701.40a). This is the
-        // declarative form of the shared ExploreEtb body (PR #2237) — the SAME
-        // ExploreAction primitive Seekers' Squire / Merfolk Branchwalker run.
-        // STAGE 3 (re-sourceable abilities) — the exploring permanent is read
-        // off ResolutionContext.Source (CR 113.7), so a re-homed activated
-        // explore (Agatha's grant) explores the BEARER. Falls back to the
-        // captured card on the normal / legacy-null-context paths.
-        var count = Math.Max(1, def.Count);
-        return new Effect(
-            count == 1 ? $"{card.Name}: explores" : $"{card.Name}: explores {count}x",
-            async ctx =>
-            {
-                var explorer = (ctx.Source as ICard) ?? card;
-                // CR 701.44a — the exploring permanent's controller explores: its
-                // live controller while it is on the battlefield (a steal in
-                // response carries), else the resolving ability's (#5238).
-                var explorerController = explorer is Permanent { Zone: ZoneType.Battlefield, Controller: { } live }
-                    ? live
-                    : YouOf(ctx, explorer, controller);
-                for (var i = 0; i < count; i++)
-                {
-                    await Majik.Core.Keywords.ExploreAction.ExploreAsync(
-                        creature: explorer,
-                        controller: explorerController,
-                        decisions: ctx.Decisions,
-                        game: ctx.Game,
-                        replacements: null,
-                        eventBus: null,
-                        zones: ZoneServiceRegistry.Get(explorerController),
-                        ct: ctx.Ct,
-                        permanentHasLeft: explorer is Card self && ctx.SourceHasLeft(self)).ConfigureAwait(false);
-                }
-            });
-    }
+    private static IEffect BuildExploreSelfEffect(ExploreSelfEffectDef def, ICard card) =>
+        NodeEffect($"{card.Name}: explores", card, new Majik.Core.Definitions.EffectDef.ExploreSelf(Math.Max(1, def.Count)));
 
     private static IEffect BuildExploreTargetEffect(
         ExploreTargetEffectDef def, ICard card, int targetRequestIndex)
@@ -2339,20 +2286,7 @@ public static class CardDefRuntime
                     return;
                 }
 
-                // CR 701.40a — explore under the exploring permanent's own
-                // controller (a control change since announcement carries here).
-                var controller = target.Controller;
-                if (controller is null) return;
-
-                await Majik.Core.Keywords.ExploreAction.ExploreAsync(
-                    creature: target,
-                    controller: controller,
-                    decisions: ctx.Decisions,
-                    game: ctx.Game,
-                    replacements: null,
-                    eventBus: null,
-                    zones: ZoneServiceRegistry.Get(controller),
-                    ct: ctx.Ct).ConfigureAwait(false);
+                await Majik.Core.Keywords.ExploreAction.ExploreAsync(target, target.Ref, ctx).ConfigureAwait(false);
             });
     }
 
@@ -3211,10 +3145,7 @@ public static class CardDefRuntime
             $"{card.Name}: put {amount} {def.Counter} counter(s) on self",
             ctx =>
             {
-                if ((ctx.Source ?? card as Permanent) is { } permanent)
-                {
-                    CountersService.Add(permanent, counterType, amount, ResolvingGame.Replacements(ctx, replacements));
-                }
+                CountersService.AddToSource(ctx, card, counterType, amount, ResolvingGame.Replacements(ctx, replacements));
                 return ValueTask.CompletedTask;
             });
     }
@@ -3300,8 +3231,7 @@ public static class CardDefRuntime
                 {
                     // self-source: the fighter is this card; it must still be a
                     // creature on the battlefield (CR 701.12c).
-                    fighter = (ctx.Source ?? card as Permanent) is Permanent self
-                              && self.Zone == ZoneType.Battlefield
+                    fighter = ctx.CurrentSource(card) is { } self
                               && self.IsEffectivelyCreature()
                         ? self
                         : null;

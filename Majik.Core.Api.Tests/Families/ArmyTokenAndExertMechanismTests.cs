@@ -212,11 +212,11 @@ public sealed class ArmyTokenAndExertMechanismTests
         // with the counters gone it adapts again.
         using var scope = game.Game.EnterScope();
         var bears = (Creature)game.Place(game.Alice, "Grizzly Bears");
-        AdaptAction.Adapt(bears, F.Get(F.Adapt).MaxAmount).Should().Be(F.Get(F.Adapt).MaxAmount);
+        AdaptAction.Adapt(bears, bears.Ref, F.Get(F.Adapt).MaxAmount).Should().Be(F.Get(F.Adapt).MaxAmount);
         Counters(bears).Should().Be(F.Get(F.Adapt).MaxAmount);
-        AdaptAction.Adapt(bears, 1).Should().Be(0);
+        AdaptAction.Adapt(bears, bears.Ref, 1).Should().Be(0);
         CountersService.Remove(bears, CounterType.PlusOnePlusOne, F.Get(F.Adapt).MaxAmount);
-        AdaptAction.Adapt(bears, 1).Should().Be(1);
+        AdaptAction.Adapt(bears, bears.Ref, 1).Should().Be(1);
         Counters(bears).Should().Be(1);
     }
 

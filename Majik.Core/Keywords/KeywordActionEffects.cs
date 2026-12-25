@@ -58,7 +58,8 @@ public sealed class AdaptEffect(int count) : IEffect
     public ValueTask ExecuteAsync(ResolutionContext ctx)
     {
         // CR 400.7 — a permanent that left and came back is a new object.
-        if (ctx.Source is { } permanent && !ctx.SourceHasLeft(permanent)) AdaptAction.Adapt(permanent, Count);
+        if (ctx.Source is { } permanent)
+            AdaptAction.Adapt(permanent, permanent.ObjectMeant(ctx.SourceObject), Count);
         return ValueTask.CompletedTask;
     }
 }
