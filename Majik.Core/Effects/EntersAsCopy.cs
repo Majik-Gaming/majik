@@ -54,7 +54,9 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
         return players
             .SelectMany(p => p.Zones.GetZone(Zone).GetCards())
             .OfType<Permanent>()
-            .Where(p => !ReferenceEquals(p, entering) && AnyOf.Any(kind => kind.Matches(p))
+            // CR 614.12a: the choice is made before the permanent enters, so a card entering from a graveyard is
+            // still a card there and may be chosen. On the battlefield the entrant is not one of them yet.
+            .Where(p => (Zone == ZoneType.Graveyard || !ReferenceEquals(p, entering)) && AnyOf.Any(kind => kind.Matches(p))
                 && (MinimumPower is not { } power || p.GetEffectivePower() >= power))
             .ToList();
     }

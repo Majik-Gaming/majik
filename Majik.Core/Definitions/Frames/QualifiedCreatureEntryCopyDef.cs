@@ -14,11 +14,10 @@ public sealed record QualifiedCreatureEntryCopyDef(
     {
         if (AddedKeyword.Value is not null || !GrantedAbility.WorksFromItsMarker(AddedKeyword.Name))
             throw new NotSupportedException($"The copy exception requires a standalone keyword marker: {AddedKeyword.Name}.");
-        var services = context.Build.Services;
         var rule = new EntersAsCopy(
             new CopySources(ZoneType.Battlefield, CopyFrom.You, [new CopyKind(CardType.Creature)])
                 { MinimumPower = MinimumPower },
             new CopyExceptions(AddSubtypes: [AddedSubtype], AddKeywords: [AddedKeyword.Name]));
-        context.Replace(new EntersAsCopyReplacement(context.Card, rule, services.Effects, services.Replacements, Origin));
+        EntersAsCopyDef.Register(context, rule, Origin);
     }
 }

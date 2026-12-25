@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voq, Torchbearer	hash	679c26dfba7459cc	
+Voq, Torchbearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Klingon Spy 4/3
+Voq, Torchbearer	1	family:combat-keyword(menace)	Menace
+Voq, Torchbearer	2	family:enters-as-copy(ChoH'a';~;;a;Graveyard/Anyone;:Creature:;he;sub=Klingon|sub=Spy|kw=Menace)	ChoH'a' — You may have Voq enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.

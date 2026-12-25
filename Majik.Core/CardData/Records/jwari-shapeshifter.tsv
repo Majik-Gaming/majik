@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jwari Shapeshifter	hash	06a56efb95a9bf5d	
+Jwari Shapeshifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Shapeshifter Ally 0/0
+Jwari Shapeshifter	1	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;:Creature:Ally;it;)	You may have this creature enter as a copy of any Ally creature on the battlefield.
