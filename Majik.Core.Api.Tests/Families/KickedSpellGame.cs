@@ -21,7 +21,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The games of the <c>kicked</c> row (CR 702.33e, 702.33g): a spell is cast with and without its kicker on one board, and
 /// what it may target and what it leaves behind are worked out here from the printed words, not from the engine's reading.
 /// </summary>
-internal sealed class KickedSpellGame : SpellRowGame
+internal sealed partial class KickedSpellGame : SpellRowGame
 {
     private const string Fixture = "Kicked Fixture";
     private const string Kicker = "{1}";
@@ -98,20 +98,16 @@ internal sealed class KickedSpellGame : SpellRowGame
             await Cast(name, null, variant, seats, kicked, restInPeace);
     }
 
-    internal static Both Of(string name)
+    // The family supplies the same paragraph on its own, including when it plays the fixture without the line.
+    private static string WordsOf(string name, Scene? scene)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var paragraph = row.OracleText!.Split('\n').Single(line => line.Contains("If this spell was kicked", StringComparison.Ordinal));
-        return Said(paragraph.TrimEnd('.'), name);
-    }
-
-    // The board of one paragraph, without its last period, on a card of that name.
-    private static Both Said(string paragraph, string? name)
-    {
-        var words = name is null ? paragraph : paragraph.Replace(name, "~", StringComparison.Ordinal);
-        if (!words.StartsWith('~')) words = char.ToLowerInvariant(words[0]) + words[1..];
-        return Printed.TryGetValue(words, out var both) ? both
-            : throw new InvalidOperationException($"No board says \"{words}\".");
+        var words = scene is null
+            ? EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Split('\n')
+                .Single(line => line.Contains("was kicked,", StringComparison.Ordinal)).TrimEnd('.')
+            : (string)scene.Facts["words"]!;
+        var self = scene is null ? name : (string?)scene.Facts["self"];
+        if (self is not null) words = words.Replace(self, "~", StringComparison.Ordinal);
+        return words.StartsWith('~') ? words : char.ToLowerInvariant(words[0]) + words[1..];
     }
 
     private sealed class Board
@@ -199,14 +195,26 @@ internal sealed class KickedSpellGame : SpellRowGame
         var foe = at.Players.First(player => !ReferenceEquals(player, caster));
         // The copy's controller resolves first, then the spell it copied.
         Player[] casters = variant == Variant.Copy ? [you, owner] : [caster];
-        var both = scene is null ? Of(name) : Said((string)scene.Facts["words"]!, (string?)scene.Facts["self"]);
+        var words = WordsOf(name, scene);
+        Card PlaceSpell()
+        {
+            if (scene is not null) return (Card)at.Place(you, DefinitionBuild.Build(FixtureOf(fixture), you), ZoneType.Hand);
+            var card = (Card)at.Place(owner, name, ReferenceEquals(owner, caster) ? ZoneType.Hand : ZoneType.Exile);
+            if (card.Zone == ZoneType.Exile) ExilePlayPermission.Grant(card, caster, PermittedCastPrice.ItsManaCost);
+            return card;
+        }
+
+        if (AmountOf(words) is { } amount)
+        {
+            await CastAmount(at, table, PlaceSpell(), amount, kicked, restInPeace, countered, scene,
+                omitLine: scene is not null && fixture is null);
+            return;
+        }
+
+        if (!Printed.TryGetValue(words, out var both)) throw new InvalidOperationException($"No board says \"{words}\".");
         var way = kicked ? both.Kicked : both.Plain;
         var board = new Board(at, foe, casters);
-
-        var spell = scene is null
-            ? (Card)at.Place(owner, name, variant == Variant.Copy || ReferenceEquals(owner, caster) ? ZoneType.Hand : ZoneType.Exile)
-            : (Card)at.Place(you, DefinitionBuild.Build(FixtureOf(fixture), you), ZoneType.Hand);
-        if (spell.Zone == ZoneType.Exile) ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
+        var spell = PlaceSpell();
         if (countered) kicked = true;
         var first = countered ? both.Kicked : way;
         Pay(at, caster, spell, kicked);
@@ -248,8 +256,7 @@ internal sealed class KickedSpellGame : SpellRowGame
         // Counters put on each creature of its controller by both spells land on each one's own.
         var seen = board.Observe(casters);
         var expected = Board.Expect(casters, ways, gone, way.ToHand && casters.Contains(foe) ? foe : null);
-        if (scene is not null) (scene.Facts["seen"], scene.Facts["expected"]) = (seen, expected);
-        else seen.Should().Be(expected, $"{name}, kicked: {kicked}, {variant}, {seats} seats");
+        Verify(scene, () => seen.Should().Be(expected, $"{name}, kicked: {kicked}, {variant}, {seats} seats"));
         at.Services.Stack.GetAll().Should().BeEmpty();
         at.Players.All(player => player.ManaPool.IsEmpty).Should().BeTrue($"{name}: every pool was spent");
     }
@@ -286,7 +293,14 @@ internal sealed class KickedSpellGame : SpellRowGame
     internal override async Task PlaySpell(SpellDef? spell, Scene scene) =>
         await Cast(Fixture, spell, Variant.Plain, 2, kicked: true, scene: scene);
 
-    internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
+    // A whole-card game checks at once. The proof runner calls Check after taking the scene's snapshot.
+    private static void Verify(Scene? scene, System.Action check)
+    {
+        if (scene is null) check();
+        else scene.Facts["check"] = check;
+    }
+
+    internal void Check(Scene scene) => ((System.Action)scene.Facts["check"]!)();
 
     internal override void Check(Snapshot before, Snapshot after) =>
         throw new InvalidOperationException("A board game is checked against its scene.");
