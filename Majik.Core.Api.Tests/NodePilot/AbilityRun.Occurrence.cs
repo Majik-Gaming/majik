@@ -107,6 +107,21 @@ public sealed partial class AbilityRun
 
     private async Task PlaceOccurrence(Permanent source)
     {
+        var auraHost = _host is not null && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura) ? _host : null;
+        var needsSupport = _linkedCreature is null && auraHost is null && source is Creature { BaseToughness: <= 0 };
+        if (needsSupport)
+        {
+            // CR 614.12, 704.5f, 707.2: use normal entry, including modular and other replacements.
+            // A standing toughness bonus keeps both the donor and its fresh, counterless copy viable.
+            foreach (var seat in new[] { Owner, You }.Distinct())
+                Game.Services.Effects.Register(PtEffects.EmblemAnthem(seat, null, power: 0, toughness: 1));
+        }
+
+        // CR 611.3b, 113.7a. At resolution the standing bonus remains and the source's
+        // static bonus is gone. Remember bystanders before the source enters so an
+        // unrelated change during activation or departure still fails the proof.
+        if (Variant == Variant.SourceLeaves) RecordBefore(Zoo.All);
+
         if (_linkedCreature is { } linked)
         {
             var choice = ReferenceEquals(Owner, You) ? linked : Game.Place(Owner, "Grizzly Bears", Zones.ZoneType.Battlefield);
@@ -118,19 +133,13 @@ public sealed partial class AbilityRun
             Game.Script(Owner).QueueChoice(_ => [choice]);
             await Game.EnterAsync(Owner, source);
         }
-        else if (_host is not null && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura))
+        else if (auraHost is not null)
         {
-            Game.Services.Zones.PutNewObjectOntoBattlefield(source, Owner, auraEntry: AuraEntry.AttachedTo(_host));
-            source.AttachedTo.Should().BeSameAs(_host, "the Aura enters attached to the legal host (CR 303.4f)");
+            Game.Services.Zones.PutNewObjectOntoBattlefield(source, Owner, auraEntry: AuraEntry.AttachedTo(auraHost));
+            source.AttachedTo.Should().BeSameAs(auraHost, "the Aura enters attached to the legal host (CR 303.4f)");
         }
-        else if (source is Creature { BaseToughness: <= 0 })
-        {
-            // CR 614.12, 704.5f, 707.2: use normal entry, including modular and other replacements.
-            // A standing toughness bonus keeps both the donor and its fresh, counterless copy viable.
-            foreach (var seat in new[] { Owner, You }.Distinct())
-                Game.Services.Effects.Register(PtEffects.EmblemAnthem(seat, null, power: 0, toughness: 1));
+        else if (needsSupport)
             Game.Services.Zones.PutNewObjectOntoBattlefield(source, Owner);
-        }
         else if (source.GetEffectiveSubtypes().Contains(CardSubtype.Siege))
         {
             // CR 310.11a: its controller chooses a protector as it enters, so the entry is awaited.

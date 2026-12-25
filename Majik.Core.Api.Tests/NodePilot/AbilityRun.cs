@@ -679,12 +679,17 @@ public sealed partial class AbilityRun
         }
         _snapshot = Scene.Snapshot();
         await RefuseNearMisses();
-        RecordBefore();
+        RecordBefore(Universe);
         game.Script(You).DiscardQueuedAnswers();
         if (UsesX(tree)) game.Script(You).QueueX(X);
         QueueChoices();
         var accepted = await ActivateWithPicks(targets);
         accepted.Should().BeTrue($"the ability is activated with everything it needs; battlefield: {string.Join(", ", Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().Select(c => $"{p.Name}:{c.Name}:{(c as Permanent)?.Controller?.Name}:{string.Join('/', c.CardTypes)}")))}; pool {You.ManaPool}; chosen {string.Join(',', _chosen.Select(c => c.Name))}");
+        // What a source sacrificed as the cost gave by its static ability left with it, before anything resolves (CR 604.2).
+        if (tree.Costs.Any(c => c is CostDef.SacrificeSelf))
+            foreach (var obj in _before.Keys.Where(o => o.Zone == ZoneType.Battlefield).ToArray())
+                _before[obj] = ObjectBefore.Of(obj, Granted);
+
         CheckReturned();
 
         foreach (var source in _manaWitness.OfType<Permanent>())
@@ -692,11 +697,6 @@ public sealed partial class AbilityRun
 
         // Between the activation and the resolution (CR 608.2b, 113.7a).
         if (Variant == Variant.SourceLeaves && Source.Zone == ZoneType.Battlefield) { ScenarioKit.Leave(game, Source); _left.Add(Source); }
-        // CR 611.3b, 113.7a: whether sacrificed as a cost or removed in response, the source's
-        // static bonus has ended. Measure the pending ability against the board without that bonus.
-        if (tree.Costs.Any(c => c is CostDef.SacrificeSelf) || _left.Contains(Source))
-            foreach (var obj in _before.Keys.Where(o => o.Zone == ZoneType.Battlefield).ToArray())
-                _before[obj] = ObjectBefore.Of(obj, Granted);
         if (Variant == Variant.TargetLeaves)
             foreach (var target in _chosen.SelectMany((chosen, slot) => Picks(slot, chosen)).Distinct())
             {
@@ -1040,9 +1040,10 @@ public sealed partial class AbilityRun
         }
     }
 
-    private void RecordBefore()
+    private void RecordBefore(IEnumerable<(Permanent Object, Traits Traits)> objects)
     {
-        foreach (var (obj, _) in Universe) _before[obj] = ObjectBefore.Of(obj, Granted);
+        foreach (var (obj, _) in objects)
+            if (!_before.ContainsKey(obj)) _before[obj] = ObjectBefore.Of(obj, Granted);
     }
 
     private IEnumerable<(Permanent Object, Traits Traits)> Universe =>

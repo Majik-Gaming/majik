@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Majik.Core.CardText;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Zones;
 using Majik.Core.Api.Tests.Families;
 using Xunit;
 using Xunit.Abstractions;
@@ -151,6 +154,27 @@ public sealed class PerCardGames(ITestOutputHelper output)
             var failure = await Record.ExceptionAsync(() => run.Play(game.Tree));
             failure.Should().BeOfType<Xunit.Sdk.XunitException>("each independent field change must break an observed band boundary or grant");
         }
+    }
+
+    // CR 113.7a, 611.3b. A departing source loses its anthem. A stray change to a
+    // bystander at that moment must not become part of the expected board.
+    [Fact]
+    public async Task SourceLeavingDoesNotHideAnUnprintedCounter()
+    {
+        const string name = "Valiant Knight";
+        using var scene = new Scene();
+        var game = Games.Single(g => g.Card == name);
+        var run = AbilityRun.ArrangeOccurrence(scene, game, Variant.SourceLeaves, byName: true, index: 0);
+        var bystander = run.Zoo.All.First(pair => !pair.Traits.Mine).Object;
+        scene.Game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == run.Source && move.FromZone == ZoneType.Battlefield)
+                bystander.Counters.Add(CounterType.PlusOnePlusOne);
+        });
+
+        await run.Play(game.Tree);
+        bystander.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        Assert.Throws<Xunit.Sdk.XunitException>(run.Check).Message.Should().Contain(bystander.Name);
     }
 
     public static TheoryData<string> Scenarios() => new() { "ControlChange", "ThreeSeats", "SourceLeaves", "TargetLeaves", "Replaced" };

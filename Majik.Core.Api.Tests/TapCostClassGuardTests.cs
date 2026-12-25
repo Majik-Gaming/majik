@@ -16,7 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// #4485 â€” the class guard for costs that tap untapped permanents the player
+/// #4485 — the class guard for costs that tap untapped permanents the player
 /// chooses: every card in the pool that prints crew or saddle, and every
 /// implemented card with another such cost, is offered at a priority prompt when
 /// the cost can be paid and not offered when it cannot.
@@ -27,9 +27,9 @@ public sealed class TapCostClassGuardTests
     private static readonly EmbeddedCardRepository Repo = new();
 
     // Not implemented cards the keyword is not bound on:
-    // Unlicensed Hearse â€” its power and toughness are a characteristic-defining
+    // Unlicensed Hearse — its power and toughness are a characteristic-defining
     // ability the engine does not have, so there is nothing to crew it into.
-    // Luxurious Locomotive â€” "Crew 1. Activate only once each turn."
+    // Luxurious Locomotive — "Crew 1. Activate only once each turn."
     private static readonly HashSet<string> Unbound = ["Unlicensed Hearse", "Luxurious Locomotive"];
 
     private static IEnumerable<(string Name, string Keyword, int Number, CardEntity Entity)> CrewAndSaddleCards() =>
