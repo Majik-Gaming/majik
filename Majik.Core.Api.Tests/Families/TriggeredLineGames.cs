@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -947,17 +948,25 @@ internal static partial class TriggeredLineGames
         if (words.Optional) game.Script(you).QueueYesNo(true);
         Moment? before = null;
         Snap? after = null;
-        game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
+            // CR 724.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
+            if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { Source: "The monarch" })
+            {
+                Watch();
+                return PriorityAction.Pass;
+            }
+
             if (sourceLeaves) Leave(game, source);
             before = Look(game, words, source, you, targets, [], board);
+            game.Script(you).QueuePriorityAt(step, _ =>
+            {
+                after = Capture(game, words);
+                return PriorityAction.Pass;
+            });
             return PriorityAction.Pass;
         });
-        game.Script(you).QueuePriorityAt(step, _ =>
-        {
-            after = Capture(game, words);
-            return PriorityAction.Pass;
-        });
+        Watch();
         await game.BeginStepAsync(step);
         before.Should().NotBeNull($"priority comes in {step} with the ability on the stack");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");

@@ -1,13 +1,16 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
-using Majik.Core.Domain;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -17,50 +20,82 @@ internal sealed partial record TriggeredWords
     public string? If { get; init; }
 }
 
-/// <summary>What one game of a triggered line adds for "you" so that the words after "if" are true. The board already has
-/// an artifact creature of every creature type, an enchantment, a green creature, a Forest and more than 8 power.</summary>
-internal static class TriggeredIfWitness
+/// <summary>
+/// The words after "if", read for the games: how many of what "you" must control. <see cref="Arrange"/> makes them true
+/// on the line games' board; <see cref="Check"/> asks a reading's condition of boards that just meet and just miss the
+/// words, which a condition one stricter or one looser answers differently.
+/// </summary>
+internal static partial class TriggeredIfWitness
 {
-    private static readonly Dictionary<string, Action<TestGame, Player>> Arrangements = new(StringComparer.Ordinal)
-    {
-        ["you control an artifact"] = Board,
-        ["you control an artifact or enchantment"] = Board,
-        ["you control an enchantment"] = Board,
-        ["you control a green permanent"] = Board,
-        ["you control a Dinosaur"] = Board,
-        ["you control another Spirit"] = Board,
-        ["you control another Wizard"] = Board,
-        ["you control another Pirate"] = Board,
-        ["you control another Human"] = Board,
-        ["you control three or more creatures"] = Board,
-        ["you control a creature with power 4 or greater"] = Board,
-        ["you control a creature with power 5 or greater"] = Board,
-        ["you control another creature with power 4 or greater"] = Board,
-        ["creatures you control have total power 8 or greater"] = Board,
-        ["you control an Equipment"] = (game, you) => Add(game, you,
-            CardDefinition.Artifact("Fixture Blade", "{1}").WithSubtypes(CardSubtype.Equipment)),
-        ["you control three or more artifacts"] = (game, you) => Times(3, i =>
-            Add(game, you, CardDefinition.Artifact($"Fixture Relic {i}", "{1}"))),
-        ["you control three or more tokens"] = (game, you) => Times(3, _ => TokenFactory.CreateClue(you, game.Services.Zones)),
-        ["you control a blue permanent"] = (game, you) => Add(game, you, CardDefinition.Enchantment("Fixture Tide", "{U}")),
-        ["you control an Island"] = (game, you) => game.Place(you, "Island"),
-        ["you control two or more Islands"] = (game, you) => Times(2, _ => game.Place(you, "Island")),
-        ["you control two or more Mountains"] = (game, you) => Times(2, _ => game.Place(you, "Mountain")),
-        ["you control two or more Gates"] = (game, you) => Times(2, i =>
-            Add(game, you, CardDefinition.Land($"Fixture Gate {i}").WithSubtypes(CardSubtype.Gate))),
-        ["you control five or more lands"] = (game, you) => Times(4, _ => game.Place(you, "Forest")),
-        ["you control a Basri planeswalker"] = (game, you) => Walker(game, you, CardSubtype.Basri),
-        ["you control an Ajani planeswalker"] = (game, you) => Walker(game, you, CardSubtype.Ajani),
-        ["you control a Teferi planeswalker"] = (game, you) => Walker(game, you, CardSubtype.Teferi),
-        ["you control a Chandra planeswalker"] = (game, you) => Walker(game, you, CardSubtype.Chandra),
-        [Entries] = (game, you) => Times(2, i =>
-            game.Enter(you, (Card)DefinitionBuild.Build(CardDefinition.Artifact($"Fixture Guest {i}", "{1}").Build(), you))),
-    };
-
     private const string Entries = "two or more nonland permanents entered the battlefield under your control this turn";
 
-    public static bool Knows(string condition) => Arrangements.ContainsKey(condition);
+    /// <summary>"N or more" of a thing; <see cref="Things"/> lists each thing the words allow ("artifact or
+    /// enchantment").</summary>
+    private sealed record Count(int Needed, bool Another, IReadOnlyList<Thing> Things);
 
+    private sealed record Thing(CardType Type, CardSubtype[] Subtypes, int Power = 1, bool Green = false, bool Blue = false,
+        bool Token = false);
+
+    public static bool Knows(string condition) =>
+        condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries
+        || TotalPower().IsMatch(condition) || Read(condition) is not null;
+
+    [GeneratedRegex(@"^creatures you control have total power (?<n>\d+) or greater$")]
+    private static partial Regex TotalPower();
+
+    [GeneratedRegex(@"^you control (?<n>an?|another|two|three|four|five|six|seven|eight|nine|ten)(?: or more)? (?<what>.+)$")]
+    private static partial Regex Controls();
+
+    private static readonly string[] Numbers =
+        ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+    private static Count? Read(string condition)
+    {
+        if (Controls().Match(condition) is not { Success: true } match) return null;
+        var n = match.Groups["n"].Value;
+        var needed = n is "a" or "an" or "another" ? 1 : Array.IndexOf(Numbers, n);
+        var what = match.Groups["what"].Value;
+        if (Regex.Match(what, @"^creature with power (\d+) or greater$") is { Success: true } power)
+            return new(needed, n == "another", [new(CardType.Creature, [],
+                int.Parse(power.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))]);
+        var things = what.Split(" or ").Select(ThingOf).ToArray();
+        return things.Any(thing => thing is null) ? null : new(needed, n == "another", things!);
+    }
+
+    private static Thing? ThingOf(string words)
+    {
+        if (words.EndsWith(" planeswalker", StringComparison.Ordinal))
+            return SubtypeOf(words[..^" planeswalker".Length]) is { } walker ? new(CardType.Planeswalker, [walker]) : null;
+        return words switch
+        {
+            "artifact" or "artifacts" => new(CardType.Artifact, []),
+            "enchantment" => new(CardType.Enchantment, []),
+            "creature" or "creatures" => new(CardType.Creature, []),
+            "lands" => new(CardType.Land, []),
+            "tokens" => new(CardType.Artifact, [], Token: true),
+            "green permanent" => new(CardType.Enchantment, [], Green: true),
+            "blue permanent" => new(CardType.Enchantment, [], Blue: true),
+            _ => SubtypeOf(words) is { } type ? new(TypeOf(type), [type]) : null,
+        };
+    }
+
+    private static CardSubtype? SubtypeOf(string words)
+    {
+        var name = words == "Wolves" ? "Wolf" : words;
+        return Enum.TryParse<CardSubtype>(name, out var type)
+            || name.EndsWith('s') && Enum.TryParse(name[..^1], out type) ? type : null;
+    }
+
+    private static CardType TypeOf(CardSubtype subtype) => subtype switch
+    {
+        CardSubtype.Equipment or CardSubtype.Attraction => CardType.Artifact,
+        CardSubtype.Island or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Gate => CardType.Land,
+        _ => CardType.Creature,
+    };
+
+    /// <summary>Makes the words true for <paramref name="you"/> on the line games' board, which already has an artifact
+    /// creature of every creature type, an enchantment, green creatures and power to spare. Only permanents that are no
+    /// creature are added, so no line's "creatures you control" counts a new one.</summary>
     public static void Arrange(TestGame game, Player you, TriggeredWords words)
     {
         var condition = words.If!;
@@ -69,31 +104,99 @@ internal static class TriggeredIfWitness
         {
             game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
             {
-                Arrangements[condition](game, you);
+                Enter(game, you, 2);
                 return PriorityAction.Pass;
             });
             return;
         }
-        Arrangements[condition](game, you);
+
+        if (condition == Entries) Enter(game, you, 2);
+        else if (condition == "you're the monarch") Crown(game, you);
+        else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
+        else if (condition == "you have max speed") you.Speed = 4;
+        else if (Read(condition) is { } count && count.Things[0].Type != CardType.Creature)
+            for (var i = 0; i < count.Needed; i++) Place(game, you, Fixture(you, count.Things[0], i));
     }
 
-    private static void Board(TestGame game, Player you)
+    /// <summary>The reading's condition is true of each board that just meets the words and false of each that just misses
+    /// them, for a source that would count if "another" were not said.</summary>
+    public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        var count = Read(condition);
+        var total = TotalPower().Match(condition) is { Success: true } sum
+            ? int.Parse(sum.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) : (int?)null;
+        foreach (var thing in count?.Things ?? [new Thing(CardType.Creature, [])])
+        foreach (var met in new[] { false, true })
+        {
+            using var game = new TestGame();
+            var you = game.Alice;
+            // The source is one of the things only where the words say "another" or count more than one.
+            var source = count is { Another: true }
+                ? Fixture(you, thing, 100)
+                : Fixture(you, new(CardType.Creature, [], total is null ? 1 : 2), 100);
+            Place(game, you, source);
+            if (total is { } power)
+                Place(game, you, Fixture(you, new(CardType.Creature, [], power - (met ? 2 : 3)), 0));
+            else if (condition == "you're the monarch") { if (met) Crown(game, you); }
+            else if (condition == "you control your commander")
+            {
+                var commander = Fixture(you, new(CardType.Enchantment, []), 0);
+                Commander(game, you, commander);
+                if (!met) game.Leave(commander, Majik.Core.Zones.ZoneType.Command);
+            }
+            else if (condition == "you have max speed") you.Speed = met ? 4 : 3;
+            else if (condition == Entries) Enter(game, you, met ? 2 : 1);
+            else
+            {
+                var counted = !count!.Another && Is(source, thing) ? 1 : 0;
+                for (var i = counted; i < count.Needed - (met ? 0 : 1); i++) Place(game, you, Fixture(you, thing, i));
+            }
+
+            Assert.True(frame.If!.Holds(source, you) == met, $"'{condition}' is {(met ? "true" : "false")} here");
+        }
     }
 
-    private static void Times(int count, Action<int> add)
+    private static bool Is(Permanent source, Thing thing) =>
+        thing is { Type: CardType.Creature, Subtypes.Length: 0 } && source.GetEffectivePower() >= thing.Power;
+
+    private static Permanent Fixture(Player you, Thing thing, int number)
     {
-        for (var i = 0; i < count; i++) add(i);
+        var name = $"Fixture Thing {number}";
+        var cost = thing.Green ? "{G}" : thing.Blue ? "{U}" : "{1}";
+        var builder = thing.Type switch
+        {
+            CardType.Creature => CardDefinition.Creature(name, cost, thing.Power, 8),
+            CardType.Planeswalker => CardDefinition.Planeswalker(name, cost, 3),
+            CardType.Artifact => CardDefinition.Artifact(name, cost),
+            CardType.Land => CardDefinition.Land(name),
+            _ => CardDefinition.Enchantment(name, cost),
+        };
+        if (thing.Subtypes.Length > 0) builder.WithSubtypes(thing.Subtypes);
+        var card = (Permanent)DefinitionBuild.Build(builder.Build(), you);
+        card.IsToken = thing.Token;
+        return card;
     }
 
-    private static void Add(TestGame game, Player you, CardDefinitionBuilder definition) =>
-        game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you));
-
-    private static void Walker(TestGame game, Player you, CardSubtype subtype)
+    private static void Place(TestGame game, Player you, Permanent card)
     {
-        var walker = (Permanent)DefinitionBuild.Build(
-            CardDefinition.Planeswalker($"Fixture {subtype}", "{3}", 3).WithSubtypes(subtype).Build(), you);
-        game.Place(you, (Card)walker);
-        using (game.Game.EnterScope()) walker.Counters.Add(CounterType.Loyalty, 3);
+        game.Place(you, (Card)card);
+        if (!card.HasType(CardType.Planeswalker)) return;
+        using (game.Game.EnterScope()) card.Counters.Add(CounterType.Loyalty, 3);
+    }
+
+    private static void Enter(TestGame game, Player you, int count)
+    {
+        for (var i = 0; i < count; i++) game.Enter(you, (Card)Fixture(you, new(CardType.Artifact, []), i));
+    }
+
+    private static void Crown(TestGame game, Player you)
+    {
+        using (game.Game.EnterScope()) Assert.True(game.Game.BecomeMonarch(you));
+    }
+
+    private static void Commander(TestGame game, Player you, Permanent commander)
+    {
+        game.Game.Commanders.Designate((Card)commander, you, cards: null);
+        game.Place(you, (Card)commander);
     }
 }
