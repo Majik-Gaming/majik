@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauntless Unity	hash	1a4ed44d0e79a0f0	
+Dauntless Unity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Dauntless Unity	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Dauntless Unity	2	family:spell-instruction(kicked;creatures you control get +1/+1 until end of turn. If this spell was kicked%2C those creatures get +2/+1 until end of turn instead)	Creatures you control get +1/+1 until end of turn. If this spell was kicked, those creatures get +2/+1 until end of turn instead.

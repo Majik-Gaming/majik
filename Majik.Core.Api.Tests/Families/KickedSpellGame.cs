@@ -21,7 +21,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The games of the <c>kicked</c> row (CR 702.33e, 702.33g): a spell is cast with and without its kicker on one board, and
 /// what it may target and what it leaves behind are worked out here from the printed words, not from the engine's reading.
 /// </summary>
-internal sealed class KickedSpellGame : SpellRowGame
+internal sealed partial class KickedSpellGame : SpellRowGame
 {
     private const string Fixture = "Kicked Fixture";
     private const string Kicker = "{1}";
@@ -199,6 +199,12 @@ internal sealed class KickedSpellGame : SpellRowGame
         var foe = at.Players.First(player => !ReferenceEquals(player, caster));
         // The copy's controller resolves first, then the spell it copied.
         Player[] casters = variant == Variant.Copy ? [you, owner] : [caster];
+        if (scene is null && AmountOf(name) is { } amount)
+        {
+            await CastAmount(at, table, name, amount, kicked, restInPeace, countered);
+            return;
+        }
+
         var both = scene is null ? Of(name) : Said((string)scene.Facts["words"]!, (string?)scene.Facts["self"]);
         var way = kicked ? both.Kicked : both.Plain;
         var board = new Board(at, foe, casters);

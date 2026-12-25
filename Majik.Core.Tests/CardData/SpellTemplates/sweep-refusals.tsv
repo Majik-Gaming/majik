@@ -1,7 +1,9 @@
 card	implemented	refused by	would otherwise bind
 Ashling's Command	no	DealsDamageEachCreature	ModalChooseOne
 Austere Command	no	DestroyAllCreatures	ModalChooseOne
-Cinderclasm	no	DealsDamageEachCreature	DealsDamageEachCreature
+Breath of Darigaaz	yes	DealsDamageEachCreature	DealsDamageEachCreature
+Canopy Surge	yes	DealsDamageEachCreature	DealsDamageEachCreature
+Cinderclasm	yes	DealsDamageEachCreature	DealsDamageEachCreature
 End the Festivities	no	DealsDamageEachCreature	DealsNDamageEachOpponent
 Flames of the Raze-Boar	no	DealsDamageEachCreature	DamageTargetCreature
 Into the Fire	no	DealsDamageEachCreature	ModalChooseOne
