@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stolen Grain	hash	4e2d78e6584f6bba	
+Stolen Grain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Stolen Grain	1	family:ordered-steps-spell(Stolen Grain deals 5 damage to target opponent or planeswalker. You gain 5 life)	Stolen Grain deals 5 damage to target opponent or planeswalker. You gain 5 life.

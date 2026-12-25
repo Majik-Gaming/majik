@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winter's Intervention	hash	63d455ab3fac4f96	
+Winter's Intervention	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Winter's Intervention	1	family:ordered-steps-spell(Winter's Intervention deals 2 damage to target creature. You gain 2 life)	Winter's Intervention deals 2 damage to target creature. You gain 2 life.

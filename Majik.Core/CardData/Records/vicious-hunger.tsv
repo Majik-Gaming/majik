@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vicious Hunger	hash	8fcfc591ec5bd74f	
+Vicious Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Sorcery
+Vicious Hunger	1	family:ordered-steps-spell(Vicious Hunger deals 2 damage to target creature and you gain 2 life)	Vicious Hunger deals 2 damage to target creature and you gain 2 life.

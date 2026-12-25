@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fell the Pheasant	hash	44fbd9c536987041	
+Fell the Pheasant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Fell the Pheasant	1	family:ordered-steps-spell(Fell the Pheasant deals 5 damage to target creature with flying. Create a Food token)	Fell the Pheasant deals 5 damage to target creature with flying. Create a Food token.

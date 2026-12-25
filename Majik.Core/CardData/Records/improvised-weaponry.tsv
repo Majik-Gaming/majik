@@ -1,0 +1,4 @@
+card	line	proved by	text
+Improvised Weaponry	hash	d42b0d5c879f93b5	
+Improvised Weaponry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Improvised Weaponry	1	family:ordered-steps-spell(Improvised Weaponry deals 2 damage to any target. Create a Treasure token)	Improvised Weaponry deals 2 damage to any target. Create a Treasure token.

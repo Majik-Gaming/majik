@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morbid Hunger	hash	03145a8e9c1a389e	
+Morbid Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Morbid Hunger	1	family:ordered-steps-spell(Morbid Hunger deals 3 damage to any target. You gain 3 life)	Morbid Hunger deals 3 damage to any target. You gain 3 life.
+Morbid Hunger	2	family:flashback-keyword({7}{B}{B})	Flashback {7}{B}{B}

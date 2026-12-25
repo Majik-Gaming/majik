@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Offering	hash	96e724f46b742f79	
+Dark Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Dark Offering	1	family:ordered-steps-spell(destroy target nonblack creature. You gain 3 life)	Destroy target nonblack creature. You gain 3 life.
