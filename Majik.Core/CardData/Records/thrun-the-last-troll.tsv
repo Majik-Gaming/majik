@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thrun, the Last Troll	hash	4406ba97febfeb3e	
+Thrun, the Last Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Troll Shaman 4/4
+Thrun, the Last Troll	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Thrun, the Last Troll	2	family:static-keyword(hexproof)	Hexproof
+Thrun, the Last Troll	3	family:regenerate-self({1}{G})	{1}{G}: Regenerate Thrun.

@@ -1,6 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 
 namespace Majik.Core.Rules;
@@ -14,34 +14,29 @@ namespace Majik.Core.Rules;
 public sealed class SpellsCannotBeCounteredAbility : IStaticAbility
 {
     /// <param name="source">The permanent that has the ability.</param>
-    /// <param name="yoursOnly">"You control": only its controller's spells (CR 109.5).</param>
-    /// <param name="types">The card types covered, any one of which is enough; none for every spell.</param>
-    public SpellsCannotBeCounteredAbility(Permanent source, bool yoursOnly, params CardType[] types)
+    /// <param name="definition">Which spells, and whose.</param>
+    public SpellsCannotBeCounteredAbility(Permanent source, SpellsCannotBeCounteredDef definition)
     {
         Permanent = source ?? throw new ArgumentNullException(nameof(source));
-        YoursOnly = yoursOnly;
-        Types = [.. types];
+        Definition = definition ?? throw new ArgumentNullException(nameof(definition));
     }
 
     public Permanent Permanent { get; }
-    public bool YoursOnly { get; }
-    public IReadOnlyList<CardType> Types { get; }
+    public SpellsCannotBeCounteredDef Definition { get; }
 
     public object Source => Permanent;
     public Player Controller => Permanent.Controller ?? Permanent.Owner!;
     public string Description =>
-        $"{(Types.Count == 0 ? "" : string.Join(" and ", Types) + " ")}spells{(YoursOnly ? " you control" : "")} can't be countered";
+        $"{Definition.Filter} spells{(Definition.YoursOnly ? " you control" : "")} can't be countered";
     public bool IsActive() => true;
     public void ApplyEffect() { }
 
     /// <summary>Whether this ability covers <paramref name="spell"/> as things are now.</summary>
     private bool Covers(Majik.Core.Spells.Spell spell)
     {
-        if (YoursOnly && !ReferenceEquals(Controller, spell.Controller)) return false;
-        if (Types.Count == 0) return true;
-        foreach (var type in Types)
-            if (CurrentTypes.HasType(spell.Card, type)) return true;
-        return false;
+        if (Definition.YoursOnly && !ReferenceEquals(Controller, spell.Controller)) return false;
+        IReadOnlySet<ValueObjects.ManaColor>? colors = null;
+        return Definition.Filter.Matches(spell.Card, ref colors);
     }
 
     /// <summary>True when a permanent's ability says <paramref name="spell"/> can't be countered now. It reads the

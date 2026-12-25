@@ -123,9 +123,9 @@ public class DeckCardBuilderParityTests
     [Fact]
     public void Build_Instant_CarriesTheCastabilitySurface()
     {
-        var facadeCard = BuildViaFacadeDeckPath("Abrupt Decay");
+        var facadeCard = BuildViaFacadeDeckPath("Dovin's Veto");
         var owner = _game.Alice;
-        var built = BuildViaBuilder("Abrupt Decay", owner, withOptionalServices: true);
+        var built = BuildViaBuilder("Dovin's Veto", owner, withOptionalServices: true);
 
         built.Should().BeOfType<Instant>();
         facadeCard.Should().BeOfType<Instant>();

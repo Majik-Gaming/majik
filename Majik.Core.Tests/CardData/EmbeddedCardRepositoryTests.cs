@@ -187,7 +187,7 @@ public class EmbeddedCardRepositoryTests
 
         EmbeddedCardRepository.DeriveImplemented(hasFactory)
             .HasRules.Should().BeTrue(
-                "Abrupt Decay has a [CardName] factory regardless of the stored flag");
+                "Abrupt Decay has a [CardName] class regardless of the stored flag");
         EmbeddedCardRepository.DeriveImplemented(noFactory)
             .HasRules.Should().BeFalse(
                 "an unimplemented card stays false even if the seed stored true");
@@ -200,8 +200,8 @@ public class EmbeddedCardRepositoryTests
         // proving the flag is recomputed from the [CardName] registry
         // rather than trusted from the gz.
         var repo = new EmbeddedCardRepository();
-        repo.HasRules("Abrupt Decay").Should().BeTrue(
-            "AbruptDecayFactory carries [CardName(\"Abrupt Decay\")]");
+        repo.HasRules("Dovin's Veto").Should().BeTrue(
+            "DovinsVetoFactory carries [CardName(\"Dovin's Veto\")]");
         repo.HasRules("Forest").Should().BeTrue(
             "basic lands have inline fallbacks in NamedCardFactory");
     }

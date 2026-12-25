@@ -1,0 +1,5 @@
+card	line	proved by	text
+Obliterate	hash	b7406d910fc773cf	
+Obliterate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Sorcery
+Obliterate	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Obliterate	2	family:group-removal(destroy-no-regeneration;all artifacts+ creatures+ and lands)	Destroy all artifacts, creatures, and lands. They can't be regenerated.

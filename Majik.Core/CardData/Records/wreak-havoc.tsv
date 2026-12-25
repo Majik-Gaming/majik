@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wreak Havoc	hash	c3901ff6eb3302cc	
+Wreak Havoc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Sorcery
+Wreak Havoc	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Wreak Havoc	2	family:destroy-target(artifact or land)	Destroy target artifact or land.

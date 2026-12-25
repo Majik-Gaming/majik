@@ -1,0 +1,5 @@
+card	line	proved by	text
+Terra Stomper	hash	0540b278686fe84f	
+Terra Stomper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{G} Creature — Beast 8/8
+Terra Stomper	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Terra Stomper	2	family:combat-keyword(trample)	Trample
