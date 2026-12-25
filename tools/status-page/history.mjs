@@ -81,6 +81,7 @@ export function readCatalogHistory({ git, ref, now = Date.now() }) {
     for (const row of rows) if (!times.has(row.key)) times.set(row.key, time);
     newest = rows;
   }
+  if (!newest.length) throw new Error('The catalog history holds no line that can be read.');
   return newest.map(({ key, playable, total }) => ({ time: times.get(key), playable, total }))
     .sort((a, b) => a.time - b.time);
 }

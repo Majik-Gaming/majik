@@ -81,6 +81,9 @@ test('a missing branch and a bad newest file are refused; a bad older one is pas
   assert.throws(read);
   commit('metrics', historyFile, file(line('2027-01-02', 200)), '2027-01-02T12:00:00Z');
   assert.equal(read().length, 1);
+  // A file with its columns and no usable line is no history either: the page warns and leaves the graphs out.
+  commit('metrics', historyFile, file(line('2027-01-03', 'many')), '2027-01-03T12:00:00Z');
+  assert.throws(read, /no line that can be read/);
 });
 
 const progress = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));

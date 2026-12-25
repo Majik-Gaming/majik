@@ -105,3 +105,40 @@ test('the graphs draw with whole numbers at a narrow and a wide width, and answe
     }
   }
 });
+
+test('decks ready is drawn as steps between whole decks, and the range stands clear above the pool line', () => {
+  const source = fs.readFileSync(new URL('progress-charts.js', import.meta.url), 'utf8');
+  for (const width of [300, 1100]) {
+    const document = fakeDocument(width);
+    const { data } = renderProgress({ catalog: { readings: steady, openOneOff: 2000 }, decks });
+    new Function('D', 'document', 'window', source)({ progress: data }, document, { addEventListener() {} });
+    const nodes = id => flatten(document.elements.get(id));
+    const corners = id => nodes(id).find(n => n.attributes.class === 'series').attributes.d
+      .split(/[ML]/).filter(Boolean).map(p => p.split(' ').map(Number));
+    const ready = corners('chart-ready');
+    assert.equal(ready.length, 3);
+    assert.deepEqual([ready[1][1], ready[1][0]], [ready[0][1], ready[2][0]], 'flat until the next reading, then up');
+    assert.equal(corners('chart-missing').length, 2);
+    const chart = nodes('chart-playable');
+    const range = chart.find(n => n.textContent === data.cards.range);
+    const pool = chart.find(n => n.attributes.class === 'pool').attributes.d.match(/^M[\d.]+ ([\d.]+)/)[1];
+    assert.ok(Number(range.attributes.y) < Number(pool) - 4, `${range.attributes.y} above ${pool}`);
+  }
+});
+
+test('the keys start on the newest reading, and the values read as sentences', () => {
+  const source = fs.readFileSync(new URL('progress-charts.js', import.meta.url), 'utf8');
+  const document = fakeDocument(1100);
+  const { data } = renderProgress({ catalog: { readings: steady, openOneOff: 2000 }, decks });
+  new Function('D', 'document', 'window', source)({ progress: data }, document, { addEventListener() {} });
+  const read = (id, ...keys) => {
+    const box = document.elements.get(id);
+    box.onfocus();
+    for (const key of keys) box.onkeydown({ key, preventDefault() {} });
+    return flatten(box).find(n => n.className === 'chart-tip').textContent;
+  };
+  assert.match(read('chart-playable'), /: 2,400 of 10,000 playable$/);
+  assert.match(read('chart-playable', 'End'), /estimate: all 10,000$/);
+  assert.match(read('chart-ready', 'Home'), /: 1 deck ready$/);
+  assert.match(read('chart-ready', 'End'), /: 4 decks ready$/);
+});

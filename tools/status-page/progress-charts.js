@@ -42,7 +42,7 @@ function drawProgress(data) {
   }
 
   /** The frame every graph shares: the axes, and the values on hover or with the arrow keys. */
-  function frame(box, { height, t0, t1, top, bottom = 0, stops }) {
+  function frame(box, { height, t0, t1, top, bottom = 0, stops, start = stops.length - 1 }) {
     box.textContent = '';
     const width = Math.max(box.clientWidth, 200);
     const margin = { left: 44, right: 14, top: 22, bottom: 24 };
@@ -91,7 +91,7 @@ function drawProgress(data) {
       show(best);
     };
     box.onpointerleave = box.onblur = hide;
-    box.onfocus = () => show(current < 0 ? stops.length - 1 : current, true);
+    box.onfocus = () => show(current < 0 ? start : current, true);
     box.onkeydown = event => {
       const to = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: stops.length - 1 }[event.key];
       if (event.key === 'Escape') hide();
@@ -106,8 +106,12 @@ function drawProgress(data) {
     node(svg, 'circle', { class: hollow ? 'dot-hollow' : 'dot-series', cx: x, cy: y, r: 4 });
   }
 
-  function series(svg, x, y, readings, key) {
-    node(svg, 'path', { class: 'series', d: line(readings.map(r => [x(r.time), y(r[key])])) });
+  /** `steps` holds each value until the next reading, for counts that change a whole thing at a time. */
+  function series(svg, x, y, readings, key, steps = false) {
+    const points = readings.flatMap((r, i) => steps && i
+      ? [[x(r.time), y(readings[i - 1][key])], [x(r.time), y(r[key])]]
+      : [[x(r.time), y(r[key])]]);
+    node(svg, 'path', { class: 'series', d: line(points) });
     dot(svg, x(readings.at(-1).time), y(readings.at(-1)[key]));
   }
 
@@ -126,11 +130,14 @@ function drawProgress(data) {
       for (let i = 1; i <= 24; i++) {
         const t = last.time + (range.to - last.time) * i / 24;
         const [low, high] = [faster(t), slower(t)].map(v => Math.min(v, last.total)).sort((a, b) => a - b);
-        stops.push([t, `${short(t)} ${new Date(t).getUTCFullYear()}, estimate: about ${about(low)} to ${about(high)}`]);
+        const cards = low >= last.total ? `all ${num(last.total)}`
+          : about(low) === about(high) ? `about ${about(low)}` : `about ${about(low)} to ${about(high)}`;
+        stops.push([t, `${short(t)} ${new Date(t).getUTCFullYear()}, estimate: ${cards}`]);
       }
     }
     const top = Math.max(...readings.map(r => r.total));
-    const { svg, x, y, width, margin } = frame(box, { height: 280, t0, t1, top, stops });
+    // The keys start on the newest reading, not on the far end of the estimate.
+    const { svg, x, y, width, margin } = frame(box, { height: 280, t0, t1, top, stops, start: readings.length - 1 });
     if (range) {
       const start = [x(last.time), y(last.playable)];
       const week = [start, [x(range.week), y(last.total)]];
@@ -147,7 +154,9 @@ function drawProgress(data) {
     node(svg, 'text', { class: 'strong', x: x(last.time) + (near ? -8 : 9), y: y(last.playable) - (near ? 9 : -14),
       'text-anchor': near ? 'end' : 'start' }, num(last.playable));
     if (range) {
-      node(svg, 'text', { class: 'strong', x: width - margin.right, y: y(last.total) + 20, 'text-anchor': 'end' }, cards.range);
+      // Above the pool line, which no part of the estimate crosses; a row higher where it would meet the pool's label.
+      node(svg, 'text', { class: 'strong', x: width - margin.right, y: Math.max(12, y(last.total) - (width < 480 ? 24 : 9)),
+        'text-anchor': 'end' }, cards.range);
     }
   }
 
@@ -171,10 +180,10 @@ function drawProgress(data) {
       num(latest.perDay));
   }
 
-  function decks(box, readings, key, unit, top) {
-    const stops = readings.map(r => [r.time, `${r.label}: ${num(r[key])} ${unit}`]);
+  function decks(box, readings, key, unit, top, steps) {
+    const stops = readings.map(r => [r.time, `${r.label}: ${num(r[key])} ${r[key] === 1 ? unit.replace(/^(card|deck)s/, '$1') : unit}`]);
     const { svg, x, y } = frame(box, { height: 190, t0: readings[0].time, t1: readings.at(-1).time, stops, top });
-    series(svg, x, y, readings, key);
+    series(svg, x, y, readings, key, steps);
     node(svg, 'text', { class: 'strong', x: x(readings.at(-1).time), y: y(readings.at(-1)[key]) - 9, 'text-anchor': 'end' },
       num(readings.at(-1)[key]));
   }
@@ -197,7 +206,7 @@ function drawProgress(data) {
     add('chart-missing', 'Graph of cards still missing', box =>
       decks(box, readings, 'missing', 'cards missing', Math.max(...readings.map(r => r.missing))));
     add('chart-ready', 'Graph of decks ready', box =>
-      decks(box, readings, 'ready', 'decks ready', Math.max(...readings.map(r => r.decks))));
+      decks(box, readings, 'ready', 'decks ready', Math.max(...readings.map(r => r.decks)), true));
   }
   const redraw = () => {
     for (const drawing of drawings) {
