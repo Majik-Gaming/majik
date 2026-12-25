@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sram's Expertise	hash	b3adcc06305b7a65	
+Sram's Expertise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Sram's Expertise	1	family:fixed-creature-token-spell(Create three 1/1 colorless Servo artifact creature tokens.)	Create three 1/1 colorless Servo artifact creature tokens.
+Sram's Expertise	2	family:spell-instruction(cast-from-hand;you may cast a spell with mana value 3 or less from your hand without paying its mana cost)	You may cast a spell with mana value 3 or less from your hand without paying its mana cost.

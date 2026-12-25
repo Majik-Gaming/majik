@@ -107,7 +107,7 @@ public static class TamiyoInquisitiveStudentFactory
             // CR 121.2 — cards are drawn one at a time, so the tally is 3 at
             // exactly one draw a turn.
             condition: new EventTriggerCondition<CardDrawnEvent>((e, _) =>
-                ReferenceEquals(e.Player, card.Controller ?? owner) && e.Player.CardsDrawnThisTurn == 3),
+                ReferenceEquals(e.Player, card.Controller ?? owner) && e.Ordinal == 3),
             effects: new IEffect[]
             {
                 Fx.Inline($"{FrontName}: exile her, then return her transformed", async rc =>

@@ -203,6 +203,39 @@ public sealed class RouteComparisonTests
         result.NotPlayed.Should().HaveCount(2).And.OnlyContain(n => n.Contains("never activated"));
     }
 
+    /// <summary>A fast or slow land's condition one land off, turned the other way round or counting the wrong
+    /// thing is told apart: every board the cohort comparison relies on for these two shapes.</summary>
+    [Theory]
+    [InlineData("Blackcleave Cliffs", "one less")]
+    [InlineData("Blackcleave Cliffs", "one more")]
+    [InlineData("Blackcleave Cliffs", "two more")]
+    [InlineData("Blackcleave Cliffs", "or more")]
+    [InlineData("Blackcleave Cliffs", "opponents")]
+    [InlineData("Blackcleave Cliffs", "basic only")]
+    [InlineData("Haunted Ridge", "one less")]
+    [InlineData("Haunted Ridge", "one more")]
+    [InlineData("Haunted Ridge", "or fewer")]
+    [InlineData("Haunted Ridge", "opponents")]
+    [InlineData("Haunted Ridge", "basic only")]
+    public async Task ALandCountLandWithAWrongCondition_IsReported(string card, string wrong)
+    {
+        var own = Own(card);
+        var lands = ObjectFilter.Is(CardType.Land);
+        var printed = (PermanentsControlled)own.Faces[0].Abilities.OfType<EntersTappedUnlessDef>().Single().Condition;
+        var condition = wrong switch
+        {
+            "one less" => printed with { Count = 1 },
+            "one more" => printed with { Count = 3 },
+            "two more" => printed with { Count = 4 },
+            "or more" or "or fewer" => printed with { AtMost = !printed.AtMost },
+            "opponents" => printed with { Whose = CountedControl.YourOpponents },
+            _ => printed with { Filter = lands & ObjectFilter.Is(CardSupertype.Basic) },
+        };
+        var abilities = own.Faces[0].Abilities.Select(a => a is EntersTappedUnlessDef ? new EntersTappedUnlessDef(condition) : a);
+
+        (await RouteComparison.CompareAsync(card, own, With(own, abilities))).Differences.Should().NotBeEmpty();
+    }
+
     [Fact]
     public async Task TheCohortNamedByTheEnvironment_PlaysAlikeOnBothRoutes()
     {

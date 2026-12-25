@@ -1776,7 +1776,6 @@ public static partial class PartialTemplateBinds
         @"Spring Cleaning",
         @"Squash",
         @"Squelch",
-        @"Sram's Expertise",
         @"Stabbing Pain",
         @"Stall Out",
         @"Stall for Time",

@@ -31,8 +31,9 @@ public abstract partial record EffectDef
             var answer = await resolution.Decisions.MayFromHandAsync(
                 you, [.. allowed.Keys], BotIntent.CardAdvantage, resolution.Ct).ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
-                || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || whyNot(you, chosen, free) is not null) return;
+                || chosen.Ref != reference || chosen.Zone != ZoneType.Hand) return;
 
+            // The cast lists the ways again (ResolvingCasts), so one that became illegal meanwhile is not made.
             await cast(you, chosen, free, resolution.Ct).ConfigureAwait(false);
         }
     }

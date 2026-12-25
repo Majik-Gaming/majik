@@ -127,7 +127,7 @@ public class EventSeqTests
         card.SetOwner(alice);
 
         var bus = facade.EventBus;
-        bus.Publish(new Majik.Core.Events.CardDrawnEvent(card, alice));
+        bus.Publish(new Majik.Core.Events.CardDrawnEvent(card, alice, 1));
         var after = DateTime.UtcNow;
 
         var withVariants = envelopes.Where(env => env.PerPlayer != null).ToList();
@@ -163,7 +163,7 @@ public class EventSeqTests
         card.SetOwner(alice);
 
         var bus = facade.EventBus;
-        bus.Publish(new Majik.Core.Events.CardDrawnEvent(card, alice));
+        bus.Publish(new Majik.Core.Events.CardDrawnEvent(card, alice, 1));
 
         var withVariants = envelopes.Where(env => env.PerPlayer != null).ToList();
         withVariants.Should().NotBeEmpty("a CardDrawnEvent produces masked per-player variants");

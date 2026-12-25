@@ -120,7 +120,7 @@ public class EventPayloadTests
         var alice = game.Alice;
         var card = new Card("Lightning Bolt", "R");
         card.SetOwner(alice);
-        var e = new CardDrawnEvent(card, alice);
+        var e = new CardDrawnEvent(card, alice, 1);
 
         var payload = EventPayloadBuilder.Build(e, alice);
 
@@ -140,7 +140,7 @@ public class EventPayloadTests
         var bob = game.Bob;
         var card = new Card("Lightning Bolt", "R");
         card.SetOwner(alice);
-        var e = new CardDrawnEvent(card, alice);
+        var e = new CardDrawnEvent(card, alice, 1);
 
         var payload = EventPayloadBuilder.Build(e, bob);
 
@@ -157,7 +157,7 @@ public class EventPayloadTests
         var alice = game.Alice;
         var card = new Card("Lightning Bolt", "R");
         card.SetOwner(alice);
-        var e = new CardDrawnEvent(card, alice);
+        var e = new CardDrawnEvent(card, alice, 1);
 
         var payload = EventPayloadBuilder.Build(e, viewer: null);
 
@@ -173,7 +173,7 @@ public class EventPayloadTests
         card.SetOwner(alice);
 
         // CardDrawnEvent → always per-viewer (library → hand).
-        EventPayloadBuilder.RequiresPerViewerMasking(new CardDrawnEvent(card, alice))
+        EventPayloadBuilder.RequiresPerViewerMasking(new CardDrawnEvent(card, alice, 1))
             .Should().BeTrue();
 
         // CardMovedEvent — only when both zones hidden.
@@ -830,7 +830,7 @@ public class EventPayloadTests
         var bolt = new Instant("Lightning Bolt", "{R}") { Owner = facade.Alice };
         facade.Place(facade.Alice, bolt, ZoneType.Hand);
 
-        facade.EventBus.Publish(new CardDrawnEvent(bolt, facade.Alice));
+        facade.EventBus.Publish(new CardDrawnEvent(bolt, facade.Alice, 1));
 
         var env = envelopes.Single(e => e.Public.Type == nameof(CardDrawnEvent));
         env.Public.Payload.GetProperty("cardName").GetString().Should().Be("Lightning Bolt");

@@ -31,11 +31,43 @@ public abstract class EntersTappedUnlessLandCountFamily(string name, string what
             : null;
 }
 
+/// <summary>
+/// "... unless you control N or more other lands." and "... N or fewer other lands." as one definition form: your own
+/// lands are counted, the entering one never among them (CR 614.12), with <paramref name="atMost"/> the only difference.
+/// </summary>
+public abstract class EntersTappedUnlessOtherLandsFamily(string name, string what, bool atMost)
+    : EntersTappedUnlessLandCountFamily(name, what), IAbilitySourceWriter
+{
+    private static readonly ObjectFilter Lands = ObjectFilter.Is(CardType.Land);
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is null ? null
+            : Seq.Of<AbilityDef>(new EntersTappedUnlessDef(new PermanentsControlled(CountedControl.You,
+                int.Parse(reading.Parameters, CultureInfo.InvariantCulture), Lands, atMost)));
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not EntersTappedUnlessDef
+            {
+                Condition: PermanentsControlled { Whose: CountedControl.You, Count: >= 2 and <= 5 } condition,
+            }
+            || condition.AtMost != atMost || condition.Filter != Lands) return null;
+
+        var filter = TargetSpecSource.WriteFilter(condition.Filter)!;
+        return AbilitySourceCall.Needing(
+            "WithAbility(new EntersTappedUnlessDef(new Effects.PermanentsControlled(Effects.CountedControl.You, "
+            + $"{DefinitionLiterals.Number(condition.Count)}, {filter}{(atMost ? ", AtMost: true" : "")})))",
+            "Majik.Core.Targeting", "Majik.Core.Cards.Types");
+    }
+}
+
 /// <summary>"... unless you control two or more other lands." (a slow land).</summary>
-public sealed class EntersTappedUnlessMoreOtherLandsFamily() : EntersTappedUnlessLandCountFamily("enters-tapped-unless-more-other-lands", "or more other lands");
+public sealed class EntersTappedUnlessMoreOtherLandsFamily()
+    : EntersTappedUnlessOtherLandsFamily("enters-tapped-unless-more-other-lands", "or more other lands", atMost: false);
 
 /// <summary>"... unless you control two or fewer other lands." (a fast land).</summary>
-public sealed class EntersTappedUnlessFewerOtherLandsFamily() : EntersTappedUnlessLandCountFamily("enters-tapped-unless-fewer-other-lands", "or fewer other lands");
+public sealed class EntersTappedUnlessFewerOtherLandsFamily()
+    : EntersTappedUnlessOtherLandsFamily("enters-tapped-unless-fewer-other-lands", "or fewer other lands", atMost: true);
 
 /// <summary>"... unless you control two or more basic lands." (a battle land).</summary>
 public sealed class EntersTappedUnlessBasicLandsFamily()
