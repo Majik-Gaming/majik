@@ -361,7 +361,7 @@ public sealed class DiscardHistoryCostModifiersInAGameTests(ITestOutputHelper ou
         Quote(game, game.Alice, Hand(game, game.Alice, Hollow)).Should().Be("{1}", "two discards this turn");
     }
 
-    /// <summary>CR 732.1 — a discard that paid for an activation which is then reversed is taken back, and so is
+    /// <summary>CR 734.1 — a discard that paid for an activation which is then reversed is taken back, and so is
     /// its discount. No card pays a discard before a cost that can fail, so the failing cost is the test's own.
     /// Regression guard (passes on main).</summary>
     [Fact]

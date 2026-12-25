@@ -25,7 +25,7 @@ namespace Majik.Bot.Tests.Invariants;
 ///
 /// <para>All mana abilities together count as one of the offered actions (then
 /// one source at random), so a board of lands does not crowd out the rest. It
-/// never cancels a cast (CR 732.1). It asks for the engine's whole target pool,
+/// never cancels a cast (CR 734.1). It asks for the engine's whole target pool,
 /// as a person's seat does.</para>
 /// </summary>
 public sealed class ChaosAgent : Majik.TestSupport.StubAgent, IPlayerAgent

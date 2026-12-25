@@ -141,7 +141,7 @@ public sealed class ArchonOfEmeriaOneSpellPerTurnEffect
         else if (!shouldBeActive && _active)
         {
             _active = false;
-            // Source left the battlefield — lift the restriction (CR 611.2g —
+            // Source left the battlefield — lift the restriction (CR 611.3b —
             // the static stops applying). Remove only this source's entries so a
             // second cap source (another Archon / an Eidolon) is untouched.
             CastingRestrictions.RemoveSpellsPerTurnCap(_token);

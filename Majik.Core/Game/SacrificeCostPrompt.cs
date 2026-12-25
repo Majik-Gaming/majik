@@ -26,7 +26,7 @@ namespace Majik.Core.Game;
 /// (<c>ActivationManaAbilities</c>), mana abilities activated while paying, and the additional costs of a spell
 /// (<see cref="AdditionalCostChooserPrompt"/>). A cancel throws
 /// <see cref="CastCancelledException"/> before anything is paid, which backs
-/// out of the cast or activation (CR 732.1).</para>
+/// out of the cast or activation (CR 734.1).</para>
 ///
 /// <para>The same holds for a cost that discards a card the player chooses
 /// (<see cref="IChooseCardToDiscardCost"/>: "Discard a card", "Discard a
@@ -98,7 +98,7 @@ public static class SacrificeCostPrompt
     /// total cost is determined (CR 601.2f) and before any permanent or card
     /// is asked for. Only options that can be paid are offered; a single
     /// payable option is taken without asking. Cancel throws
-    /// <see cref="CastCancelledException"/> with nothing paid (CR 732.1).
+    /// <see cref="CastCancelledException"/> with nothing paid (CR 734.1).
     /// A cost whose option is already chosen is skipped unless
     /// <paramref name="reask"/>. An option is payable only when the whole
     /// total cost with it chosen can be paid now (<paramref name="canAffordTotal"/>,
@@ -178,7 +178,7 @@ public static class SacrificeCostPrompt
     /// through the one card-choice path (<see cref="CardChoice"/>). Cards in
     /// <paramref name="taken"/> (already chosen by an earlier cost of the same
     /// spell) are not offered. A cancel throws
-    /// <see cref="CastCancelledException"/>: nothing is paid (CR 732.1).
+    /// <see cref="CastCancelledException"/>: nothing is paid (CR 734.1).
     /// </summary>
     public static async Task ChooseDiscardAsync(
         IChooseCardToDiscardCost discard,

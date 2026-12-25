@@ -264,7 +264,7 @@ public class TestGameTests
     public async Task Activate_TheGameRefuses_ReportsFalse()
     {
         // The activation dispatcher reverses a refused activation and tells
-        // the player (CR 732.1) without reporting it to the loop: the
+        // the player (CR 734.1) without reporting it to the loop: the
         // harness must still say it was refused, or a test asserting a
         // refusal passes on a successful activation and the reverse.
         var game = new TestGame();

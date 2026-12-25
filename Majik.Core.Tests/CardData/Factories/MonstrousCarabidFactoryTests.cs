@@ -100,7 +100,7 @@ public class MonstrousCarabidFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycling drew a card");
-        captured.Should().NotBeNull("CR 702.32d publication — the Living End enabler surface");
+        captured.Should().NotBeNull("CR 702.29d publication — the Living End enabler surface");
         captured!.Card.Should().BeSameAs(carabid);
         captured.Player.Should().BeSameAs(_alice);
     }

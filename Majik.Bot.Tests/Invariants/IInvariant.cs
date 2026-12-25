@@ -91,7 +91,7 @@ public sealed class TakenAction
     public required int LandPlaysAllowed { get; init; }
     public required int LandPlaysCounted { get; init; }
 
-    /// <summary>Why the engine said it reversed the action (CR 732.1).</summary>
+    /// <summary>Why the engine said it reversed the action (CR 734.1).</summary>
     public List<string> Reversals { get; } = new();
 
     /// <summary>For a cast or activation: the state when it was chosen
@@ -101,7 +101,7 @@ public sealed class TakenAction
     /// <summary>The source's default activator as the proposal began (CR 602.2).</summary>
     public Player? ActivatorBefore { get; init; }
 
-    /// <summary>What the engine said it could not take back (CR 732.1).</summary>
+    /// <summary>What the engine said it could not take back (CR 734.1).</summary>
     public List<string> Kept { get; } = new();
 
     /// <summary>The engine announced the cast, activation or turn face up.</summary>

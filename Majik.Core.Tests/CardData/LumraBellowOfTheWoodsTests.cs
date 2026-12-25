@@ -68,7 +68,7 @@ public class LumraBellowOfTheWoodsTests
         lumra.HasSubtype(CardSubtype.Elemental).Should().BeTrue();
         lumra.HasSubtype(CardSubtype.Bear).Should().BeTrue();
         lumra.ManaCost.Should().Be("{4}{G}{G}");
-        // Printed P/T is */* — seeded 0/0 (CR 208.2c).
+        // Printed P/T is */* — seeded 0/0 (CR 208.2a).
         lumra.BasePower.Should().Be(0);
         lumra.BaseToughness.Should().Be(0);
     }

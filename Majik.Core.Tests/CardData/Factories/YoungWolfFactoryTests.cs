@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Tests for Young Wolf (Innistrad, {G}):
 ///   - 1/1 Wolf shape, {G} cost, Undying keyword marker present.
 ///   - Dies with 0 +1/+1 counters → returns to battlefield with a +1/+1
-///     counter (CR 702.93b).
+///     counter (CR 702.93a).
 ///   - Dies with a +1/+1 counter → stays dead (CR 702.93 / 603.4 — intervening-if).
 ///   - Bounce / exile bypass Undying (only Battlefield → Graveyard triggers).
 ///   - Dispatcher entry on NamedCardFactory returns a Young Wolf.
@@ -64,7 +64,7 @@ public class YoungWolfFactoryTests
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// CR 702.93b — when Young Wolf dies with no +1/+1 counters, it returns
+    /// CR 702.93a — when Young Wolf dies with no +1/+1 counters, it returns
     /// to the battlefield under its owner's control with one +1/+1 counter.
     /// </summary>
     [Fact]
@@ -134,7 +134,7 @@ public class YoungWolfFactoryTests
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// CR 702.93b only triggers on "dies" — the Battlefield → Graveyard
+    /// CR 702.93a only triggers on "dies" — the Battlefield → Graveyard
     /// transition (CR 700.4). Bouncing the wolf to its owner's hand must
     /// NOT trigger Undying.
     /// </summary>
@@ -160,7 +160,7 @@ public class YoungWolfFactoryTests
     }
 
     /// <summary>
-    /// CR 702.93b only triggers on "dies" — exile via removal effects (e.g.
+    /// CR 702.93a only triggers on "dies" — exile via removal effects (e.g.
     /// Path to Exile) bypasses the graveyard and must NOT trigger Undying.
     /// </summary>
     [Fact]

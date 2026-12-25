@@ -40,7 +40,7 @@ public sealed class SiegeCombatTests
         game.Alice.LifeTotal.Should().Be(alice + 4);
     }
 
-    // CR 506.4, 704.5x: the Siege leaves combat with its controller, its new protector doesn't join it.
+    // CR 506.4, 704.5y: the Siege leaves combat with its controller, its new protector doesn't join it.
     [Fact]
     public async Task AControlChangeDuringCombatEndsTheAttack_AndTheNewProtectorIsNoDefendingPlayer()
     {
@@ -102,7 +102,7 @@ public sealed class SiegeCombatTests
         var card = game.Place(game.Bob, spell, ZoneType.Hand);
         game.AddMana(game.Bob, mana);
         if (spell == "Prismari Charm") game.Script(game.Bob).QueueMode(1);
-        // CR 310.11b: Helix removes the last counter, and the offer that follows is declined.
+        // CR 310.12b: Helix removes the last counter, and the offer that follows is declined.
         if (defense == 0) game.Script(game.Alice).QueueYesNo(false);
 
         (await game.CastAsync(game.Bob, card, siege)).Should().BeTrue();

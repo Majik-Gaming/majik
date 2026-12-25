@@ -50,7 +50,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// not a color; CR 601.2g), never colored or non-colorless generic mana, and
     /// a "spend as any color" permission doesn't help (it widens color, not
     /// type). Conversely colorless mana freely pays a generic {N} pip
-    /// (CR 106.1c). As a produced-mana descriptor this marks the unit colorless
+    /// (CR 107.4b). As a produced-mana descriptor this marks the unit colorless
     /// (Eye of Ugin, Wastes, Karn's Bastion).</para>
     /// </summary>
     public int Colorless { get; }
@@ -502,7 +502,7 @@ public class ManaCost : IEquatable<ManaCost>
     }
 
     /// <summary>
-    /// CR 702.102b / CR 712.4 — combine this cost with <paramref name="other"/>
+    /// CR 702.102b / CR 702.102c — combine this cost with <paramref name="other"/>
     /// into a single cost that is the SUM of both, component by component. Used
     /// to build a split card's <b>Fuse</b> cost — "the combined mana cost of
     /// both halves" — from its two halves' printed costs (CR 702.102b), and any
@@ -597,7 +597,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// <summary>Construct a new ManaCost with a different generic component
     /// (other components preserved). Used by cost-reduction effects. Generic
     /// reduction never eats {C} colorless pips (they remain part of Generic as a
-    /// subset, CR 106.1b / 117.7e), so newGeneric is clamped to at least the
+    /// subset, CR 106.1b / 118.7a), so newGeneric is clamped to at least the
     /// colorless count to preserve the Colorless ≤ Generic invariant. Nor does
     /// it eat {S} symbols (CR 107.4h).</summary>
     public ManaCost WithGeneric(int newGeneric)
@@ -772,7 +772,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// mana is spent on this cost, in brace form (<c>{0}</c> when the pool covers
     /// it). Coloured pips take their own colour, {C} pips take colorless mana, and
     /// whatever is left pays {S} if it is snow mana (CR 107.4h), then generic
-    /// (CR 106.1c). Hybrid and Phyrexian pips are
+    /// (CR 107.4b). Hybrid and Phyrexian pips are
     /// shown unpaid: how they are paid is the player's choice.
     /// </summary>
     public string RemainingAfter(ManaCounts pool)

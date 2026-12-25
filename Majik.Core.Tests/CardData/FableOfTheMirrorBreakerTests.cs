@@ -105,7 +105,7 @@ public class FableOfTheMirrorBreakerTests
         var fable = (Enchantment)_game.Game.CreateCard(_alice, "Fable of the Mirror-Breaker");
         _zones.MoveCard(fable, ZoneType.Library, ZoneType.Battlefield, _alice);
 
-        // CR 714.2b — chapter I is enqueued as a triggered ability. Drain it
+        // CR 715.2b — chapter I is enqueued as a triggered ability. Drain it
         // onto the stack and resolve to spawn the Goblin token.
         var resolver = _game.Services.Resolver;
         triggers.PutPendingTriggersOnStack(_alice);

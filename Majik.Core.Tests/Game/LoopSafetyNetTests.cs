@@ -14,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Tests.Game;
 
 /// <summary>
-/// LoopSafetyNet: a hard cap, not CR 732. A step that never ends (a runaway
+/// LoopSafetyNet: a hard cap, not CR 733. A step that never ends (a runaway
 /// activate-resolve loop, or a stack that only grows) ends the game as a draw
 /// (CR 104.4b) and is published as a LoopSafetyNetTrippedEvent. An ordinary
 /// step does not trip it.

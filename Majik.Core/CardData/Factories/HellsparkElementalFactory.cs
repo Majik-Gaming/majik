@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   activated-ability shape as <see cref="SqueeDubiousMonarchFactory"/> /
 ///   <see cref="PriestOfFellRitesFactory"/>; same delayed end-step pattern
 ///   as <see cref="SneakAttackFactory"/>, but the unearth rider <b>exiles</b>
-///   (CR 702.84c) rather than sacrifices.
+///   (CR 702.84a) rather than sacrifices.
 ///
 /// ## Deferred (v1 gaps — mirror the existing unearth-style factories)
 /// - <b>Zone-scoped activation</b>: the engine does not yet gate activated
@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 ///   so spurious activations are no-op-shaped (same caveat as Priest of Fell
 ///   Rites / Squee, Dubious Monarch).
 /// - <b>"…or if it would leave the battlefield" exile rider</b>: the
-///   "exile at the next end step" half of unearth (CR 702.84c) is wired via
+///   "exile at the next end step" half of unearth (CR 702.84a) is wired via
 ///   the delayed end-step trigger. The "or if it would leave the
 ///   battlefield" half is a replacement-style effect (CR 614) that needs a
 ///   per-permanent leaves-the-battlefield replacement hook the engine does
@@ -124,7 +124,7 @@ public static class HellsparkElementalFactory
     /// relevant zone-change events / ETB triggers fire (CR 603.6a). When
     /// <paramref name="triggers"/> is supplied the end-step sacrifice
     /// trigger is registered, and each unearth activation registers its own
-    /// one-shot delayed end-step <b>exile</b> trigger (CR 603.7 / 702.84c).
+    /// one-shot delayed end-step <b>exile</b> trigger (CR 603.7 / 702.84a).
     /// In a game (the prod effects-aware
     /// build) the end-step self-sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).

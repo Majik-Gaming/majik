@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller. Wired via <see cref="CharacteristicPowerToughness"/> whose
 ///   evaluators read the controller's battlefield artifacts live at
 ///   compute time (mirrors <see cref="MortivoreFactory"/>'s graveyard
-///   scan). Printed P/T is */* (CR 208.2c); we seed
+///   scan). Printed P/T is */* (CR 208.2a); we seed
 ///   <c>BasePower=0, BaseToughness=0</c> as harmless placeholders since
 ///   Layer 7a overwrites them on every
 ///   <see cref="ContinuousEffectsService.Compute(Permanent)"/>.

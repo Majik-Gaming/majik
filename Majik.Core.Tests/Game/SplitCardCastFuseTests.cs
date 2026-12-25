@@ -136,9 +136,9 @@ public class SplitCardCastFuseTests
         }
 
         artifact.Zone.Should().Be(ZoneType.Graveyard,
-            because: "the fused cast does what Wear does (CR 702.102e)");
+            because: "the fused cast does what Wear does (CR 702.102d)");
         enchantment.Zone.Should().Be(ZoneType.Graveyard,
-            because: "the fused cast ALSO does what Tear does (CR 702.102e)");
+            because: "the fused cast ALSO does what Tear does (CR 702.102d)");
     }
 
     // ── End-to-end: cast Wear // Tear FUSED through SpellCastFlow ───────────
@@ -192,9 +192,9 @@ public class SplitCardCastFuseTests
         spell.Resolve();
 
         artifact.Zone.Should().Be(ZoneType.Graveyard,
-            because: "the fused cast does what Wear does (CR 702.102e)");
+            because: "the fused cast does what Wear does (CR 702.102d)");
         enchantment.Zone.Should().Be(ZoneType.Graveyard,
-            because: "the fused cast ALSO does what Tear does (CR 702.102e)");
+            because: "the fused cast ALSO does what Tear does (CR 702.102d)");
     }
 
     // ── Beck // Call fused resolution — untargeted both halves ─────────────
@@ -226,6 +226,6 @@ public class SplitCardCastFuseTests
         // Call's four 1/1 Birds entered under the caster.
         _alice.Zones.Battlefield.GetCards()
             .Count(c => c.Name == "Bird Token").Should().Be(4,
-            because: "the fused cast does what Call does (CR 702.102e)");
+            because: "the fused cast does what Call does (CR 702.102d)");
     }
 }

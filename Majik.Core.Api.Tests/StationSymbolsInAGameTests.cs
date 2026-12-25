@@ -26,8 +26,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 721 — station symbols: while a permanent has N or more charge counters it has the abilities under "N+", and
-/// with a power/toughness box it is also a creature with that base power and toughness (CR 721.2a, 721.2b). The ship
+/// CR 722 — station symbols: while a permanent has N or more charge counters it has the abilities under "N+", and
+/// with a power/toughness box it is also a creature with that base power and toughness (CR 722.2a, 722.2b). The ship
 /// is a test definition: 2+ "Other creatures you control get +1/+1", 5+ flying and a 4/4 creature.
 /// </summary>
 public sealed class StationSymbolsInAGameTests
@@ -77,7 +77,7 @@ public sealed class StationSymbolsInAGameTests
     // ── Plan tests 14 to 19: the abilities and the creature come and go with the counters ──
 
     [Fact]
-    public void Rule721_2a_TheCreaturePartAndItsAbilitiesComeAndGoWithTheCounters()
+    public void Rule722_2a_TheCreaturePartAndItsAbilitiesComeAndGoWithTheCounters()
     {
         using var game = new TestGame();
         var ship = Put(game, Standard());
@@ -86,13 +86,13 @@ public sealed class StationSymbolsInAGameTests
         Read(game, ship).Should().Be((false, (int?)null, (int?)null, false));
         Charge(ship, 5);
         Read(game, ship).Should().Be((true, (int?)4, (int?)4, true));
-        game.Services.Effects.EffectiveTypes(ship).Contains(CardType.Artifact).Should().BeTrue("the creature part only adds a type (CR 721.2b)");
+        game.Services.Effects.EffectiveTypes(ship).Contains(CardType.Artifact).Should().BeTrue("the creature part only adds a type (CR 722.2b)");
         Charge(ship, 4);
         Read(game, ship).Should().Be((false, (int?)null, (int?)null, false));
     }
 
     [Fact]
-    public void Rule721_2a_ALowerSymbolStaysOnAboveTheNextOne()
+    public void Rule722_2a_ALowerSymbolStaysOnAboveTheNextOne()
     {
         using var game = new TestGame();
         var ship = Put(game, Standard());
@@ -424,7 +424,7 @@ public sealed class StationSymbolsInAGameTests
     [InlineData(ZoneType.Library)]
     [InlineData(ZoneType.Graveyard)]
     [InlineData(ZoneType.Exile)]
-    public void Rule721_2c_AStationCardHasNoPowerOrToughnessOffTheBattlefield(ZoneType zone)
+    public void Rule722_2c_AStationCardHasNoPowerOrToughnessOffTheBattlefield(ZoneType zone)
     {
         using var game = new TestGame();
         var card = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(Standard(), game.Alice), zone);
@@ -538,7 +538,7 @@ public sealed class StationSymbolsInAGameTests
     }
 
     [Fact]
-    public void Rule721_2b_TheCreatureSymbolNeedNotBeTheHighestOne()
+    public void Rule722_2b_TheCreatureSymbolNeedNotBeTheHighestOne()
     {
         using var game = new TestGame();
         var definition = Definition((4, new StationCreature(6, 6), []), (8, null, [new AbilityDef.Keyword("Flying")]));

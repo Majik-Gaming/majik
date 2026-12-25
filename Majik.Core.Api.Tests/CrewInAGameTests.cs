@@ -138,7 +138,7 @@ public sealed class CrewInAGameTests
 
         t.Problems.Should().BeEmpty();
         asked.Should().NotBeNull();
-        asked!.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 732.1)");
+        asked!.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 734.1)");
         asked.Candidates!.Select(c => c.InstanceId).Should().BeEquivalentTo(
             memnites.Select(c => c.InstanceId).Append(giant.InstanceId), "the Vehicle itself can't crew");
         asked.ChoiceView!.Min.Should().Be(1);
@@ -150,7 +150,7 @@ public sealed class CrewInAGameTests
     }
 
     [Fact]
-    public async Task Rule732_1_CancellingTheCrewChoiceTapsNothing()
+    public async Task Rule734_1_CancellingTheCrewChoiceTapsNothing()
     {
         var t = LiveTable.Create(new Seat(Battlefield: ["Smuggler's Copter", "Grizzly Bears", "Hill Giant"]), new Seat());
         var copter = On(t, "Smuggler's Copter");

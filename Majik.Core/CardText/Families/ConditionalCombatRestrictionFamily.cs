@@ -88,7 +88,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         return CanRead(card) ? Parse(bare, card, attackOnly: false) : null;
     }
 
-    // CR 201.5, 712.8: a face's line names that face and is that face's ability.
+    // CR 201.5, 712.6: a face's line names that face and is that face's ability.
     private static LineReading? ReadFaceLine(PrintedLine paragraph, CardEntity card)
     {
         if (LineText.FaceEntity(card, paragraph.Face) is not { } face || !LineText.IsA(face, "Creature")) return null;
@@ -276,7 +276,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         }
     }
 
-    // CR 712.8a: a permanent built from a double-faced card is its front face.
+    // CR 712.6a: a permanent built from a double-faced card is its front face.
     private static void BindFrontFace(CardEntity entity, Permanent permanent, ContinuousEffectsService effects)
     {
         var front = entity.Faces[0].Name;

@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cost that can't be paid → cast is illegal). Payment happens at the
 ///   CR 601.2h point, after target collection (CR 601.2c), so an illegal
 ///   targeted cast rewinds with the sacrifice / mana still unpaid
-///   (CR 731.1).
+///   (CR 734.1).
 /// - <b>Destroy target creature or planeswalker</b> —
 ///   <see cref="BuildDefinition"/> declares a single 1..1 "target creature
 ///   or planeswalker" <see cref="TargetRequest"/> (Intent:

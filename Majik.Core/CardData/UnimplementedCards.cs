@@ -208,7 +208,7 @@ public static class UnimplementedCards
 
     /// <summary>The <see cref="Lines"/> entry for <paramref name="name"/>; a
     /// transforming card's "Front // Back" pool row is refused by its front
-    /// face's name, the name it has outside the battlefield (CR 712.8a).</summary>
+    /// face's name, the name it has outside the battlefield (CR 712.6a).</summary>
     public static bool TryGetLine(string name, out Gap gap) =>
         Lines.TryGetValue(name, out gap!)
         || (name.IndexOf(" // ", StringComparison.Ordinal) is var i and > 0

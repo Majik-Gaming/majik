@@ -162,7 +162,7 @@ public sealed class InvariantMonitor : IGameObserver
         }
     }
 
-    /// <summary>The same card, or a face standing for it (CR 712.8a).</summary>
+    /// <summary>The same card, or a face standing for it (CR 712.6a).</summary>
     private static bool Is(ICard? moved, ICard? chosen) =>
         moved is not null && chosen is not null
         && (ReferenceEquals(moved, chosen) || (moved is Card face && ReferenceEquals(face.BackFaceOf, chosen)));

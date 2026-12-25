@@ -14,12 +14,12 @@ using Majik.TestSupport;
 using Majik.Core.Payments;
 
 /// <summary>
-/// CR 720 ("Controlling Another Player") — the ControlPlayer primitive.
+/// CR 724 ("Controlling Another Player") — the ControlPlayer primitive.
 /// Mindslaver / Emrakul, the Promised End grant one player control of
 /// another player's next turn: during that turn the controller makes every
-/// decision the controlled player would normally make (CR 720.1), but the
+/// decision the controlled player would normally make (CR 724.1), but the
 /// controlled player's cards, hand, life, and library remain theirs
-/// (CR 720.2 / CR 720.3 — only decision-making is reassigned).
+/// (CR 724.3 / CR 724.5 — only decision-making is reassigned).
 ///
 /// These tests pin the routing primitive in isolation: a registry of grants,
 /// the agent-map view that reroutes decisions, and an end-to-end scripted
@@ -52,7 +52,7 @@ public class ControlPlayerTests
         var bob = _game.Bob;
         var reg = new ControlPlayerRegistry();
 
-        // CR 720.1 — Alice gains control of Bob's next turn.
+        // CR 724.1 — Alice gains control of Bob's next turn.
         reg.GrantControl(controller: alice, controlled: bob);
         reg.HasPendingControl(bob).Should().BeTrue();
         // Not active until Bob's turn actually starts.
@@ -66,7 +66,7 @@ public class ControlPlayerTests
         reg.ActivelyControlled.Should().BeSameAs(bob);
         reg.ActiveController.Should().BeSameAs(alice);
 
-        // CR 720.1 — Bob's decisions now route to Alice; Alice still makes
+        // CR 724.1 — Bob's decisions now route to Alice; Alice still makes
         // her own.
         reg.EffectiveDecisionMaker(bob).Should().BeSameAs(alice);
         reg.EffectiveDecisionMaker(alice).Should().BeSameAs(alice);
@@ -110,7 +110,7 @@ public class ControlPlayerTests
         reg.GrantControl(alice, bob);
         reg.ConsumeControlFor(bob, out _);
 
-        // CR 720.1 — Bob's decisions route to Alice's agent.
+        // CR 724.1 — Bob's decisions route to Alice's agent.
         map[bob].Should().BeSameAs(aliceAgent);
         map[alice].Should().BeSameAs(aliceAgent);
         // TryGetValue honours control too.
@@ -126,10 +126,10 @@ public class ControlPlayerTests
     // -----------------------------------------------------------------
 
     /// <summary>
-    /// CR 720.1 — during a controlled turn the controller's agent is the one
+    /// CR 724.1 — during a controlled turn the controller's agent is the one
     /// solicited for the controlled player's priority decisions. Here it's
     /// Bob's turn but Alice controls him; Alice's scripted agent plays a land
-    /// out of BOB's hand. The land (Bob's card — CR 720.2) ends up on Bob's
+    /// out of BOB's hand. The land (Bob's card — CR 724.3) ends up on Bob's
     /// battlefield, proving Alice's agent drove Bob's play. Bob's own agent
     /// only ever passes, so if control weren't routed the land would stay in
     /// hand.
@@ -163,7 +163,7 @@ public class ControlPlayerTests
         _game.SetAgent(alice, aliceAgent);
         _game.SetAgent(bob, bobAgent);
 
-        // CR 720.1 — Alice gains control of Bob's next turn.
+        // CR 724.1 — Alice gains control of Bob's next turn.
         reg.GrantControl(controller: alice, controlled: bob);
 
         // Run Bob's (controlled) turn.
@@ -175,7 +175,7 @@ public class ControlPlayerTests
         aliceAgent.PriorityCalls.Should().BeGreaterThan(0);
         bobAgent.PriorityCalls.Should().Be(0);
 
-        // CR 720.2 — a land entered BOB's battlefield (the controller drove
+        // CR 724.3 — a land entered BOB's battlefield (the controller drove
         // the play out of Bob's hand), and it is BOB's card under BOB's
         // control — control only moved the decision, not ownership. (The
         // exact card may be the turn-2 drawn Mountain rather than the
@@ -190,12 +190,12 @@ public class ControlPlayerTests
         alice.Zones.Battlefield.GetCards()
             .Should().NotContain(c => c.HasType(Majik.Core.Cards.Types.CardType.Land));
 
-        // CR 720.1 — control reverts when the turn ends.
+        // CR 724.1 — control reverts when the turn ends.
         reg.HasActiveControl.Should().BeFalse();
     }
 
     /// <summary>
-    /// CR 720.1 — control lasts exactly one turn. After Bob's controlled turn
+    /// CR 724.1 — control lasts exactly one turn. After Bob's controlled turn
     /// ends, Bob's own agent makes his decisions again on his following turn.
     /// </summary>
     [Fact]
@@ -227,10 +227,10 @@ public class ControlPlayerTests
         bobAgent.PriorityCalls.Should().Be(0);
 
         // Bob's NEXT own turn — no grant pending, so Bob makes his own
-        // decisions again (CR 720.1 — control lasts a single turn).
+        // decisions again (CR 724.1 — control lasts a single turn).
         await _game.RunTurnAsync(bob, turn: 4);
 
-        // CR 720.1 — control has reverted: Bob's agent is now the one
+        // CR 724.1 — control has reverted: Bob's agent is now the one
         // solicited for Bob's priority. (Alice's agent is still legitimately
         // called for ALICE's own priority windows on Bob's turn — she's the
         // opponent — so we don't assert her call count is frozen.)

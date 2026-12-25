@@ -10,7 +10,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Sagas;
 
-/// <summary>The lore and chapters of a Saga's current battlefield object (CR 714).</summary>
+/// <summary>The lore and chapters of a Saga's current battlefield object (CR 715).</summary>
 public sealed class SagaState(Permanent source)
 {
     internal Permanent Source => source;
@@ -18,7 +18,7 @@ public sealed class SagaState(Permanent source)
 
     public int FinalChapter => FinalChapterOf(source.Abilities);
 
-    // CR 714.2d. A chapter whose effect is not read is still a chapter ability of the Saga.
+    // CR 715.2d. A chapter whose effect is not read is still a chapter ability of the Saga.
     internal static int FinalChapterOf(IEnumerable<IAbility> abilities) => abilities.Select(ability => ability switch
     {
         ITriggeredAbility { Condition: SagaChapter chapter } => chapter.Number,
@@ -44,7 +44,7 @@ public sealed class SagaState(Permanent source)
         };
 }
 
-/// <summary>CR 714.2b and 702.155a. A chapter sees the actual lore placement.</summary>
+/// <summary>CR 715.2b and 702.155a. A chapter sees the actual lore placement.</summary>
 internal sealed record SagaChapter(int Number) : ITriggerCondition
 {
     public Type EventType => typeof(CounterAddedEvent);

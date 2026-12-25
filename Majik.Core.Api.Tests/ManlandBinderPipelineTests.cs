@@ -1160,7 +1160,7 @@ public class ManlandBinderPipelineTests
             .Should().NotContain(CardType.Creature, "animation expires at end of turn");
         live.Abilities.OfType<ActivatedAbility>()
             .Where(a => !ReferenceEquals(a, animate))
-            .Should().BeEmpty("the granted firebreathing ability is revoked at end of turn (CR 613.6e)");
+            .Should().BeEmpty("the granted firebreathing ability is revoked at end of turn (CR 613.1f)");
     }
 
     private const string WanderingFumaroleOracle =

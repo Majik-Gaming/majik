@@ -20,7 +20,7 @@ public static class OverabundanceFactory
             static (_, mana) => TriggeredManaAbility.OneOfProduced(mana),
             rider: static (trigger, mana) =>
             {
-                // CR 732.1: an ordinary damage rider is reversible. A replacement
+                // CR 734.1: an ordinary damage rider is reversible. A replacement
                 // may consume a shield or redirect damage to a permanent.
                 var replacements = mana.Player.Game?.Services.Replacements;
                 var reversible = replacements is null

@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// <para>"Basic land" = a land with the Basic supertype (CR 205.4a / 305.6).
 /// The condition is "an opponent controls no basic lands": one such
 /// opponent is enough. Coloured pips ({B}{B}) are
-/// untouched (CR 117.7c); floor-at-zero is enforced by
+/// untouched (CR 118.7a); floor-at-zero is enforced by
 /// <see cref="CostReduction.GetEffectiveCost(ICard, Player,
 /// System.Collections.Generic.IEnumerable{Player})"/>. When the cost-calc
 /// caller threads no roster (shape tests / affordability probes), the context

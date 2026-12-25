@@ -154,7 +154,7 @@ public sealed class ChapterLineInAGameTests
             .Should().Contain("new ReadAheadDef()");
     }
 
-    // CR 714.2, 714.3, 714.4: I on entry, II and III on the next two turns, then sacrificed after III resolves.
+    // CR 715.2, 715.3, 715.4: I on entry, II and III on the next two turns, then sacrificed after III resolves.
     [Fact]
     public async Task AGeneratedSagaRunsItsChaptersAndIsSacrificed()
     {
@@ -190,7 +190,7 @@ public sealed class ChapterLineInAGameTests
         saga.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    // CR 500.7, 714.3: an extra turn has its own counter and chapter.
+    // CR 500.7, 715.3: an extra turn has its own counter and chapter.
     [Fact]
     public async Task AnExtraTurnHasItsOwnCounterAndChapter()
     {
@@ -206,7 +206,7 @@ public sealed class ChapterLineInAGameTests
         Army(game.Alice).Should().Be((1, 1, 1));
     }
 
-    // CR 714.2: from one to two counters by proliferate triggers II.
+    // CR 715.2: from one to two counters by proliferate triggers II.
     [Fact]
     public async Task ProliferateCrossesTheNextChapter()
     {
@@ -223,7 +223,7 @@ public sealed class ChapterLineInAGameTests
         Army(game.Alice).Should().Be((1, 1, 0));
     }
 
-    // CR 714.2: a counter past the final chapter's count triggers nothing.
+    // CR 715.2: a counter past the final chapter's count triggers nothing.
     [Fact]
     public async Task ACounterPastTheFinalChapterTriggersNothing()
     {
@@ -265,7 +265,7 @@ public sealed class ChapterLineInAGameTests
         entered[0].Should().StartWith(first);
     }
 
-    // CR 714.4: a counter removed in response to the final chapter stops the sacrifice; it triggers again when it returns.
+    // CR 715.4: a counter removed in response to the final chapter stops the sacrifice; it triggers again when it returns.
     [Fact]
     public async Task ALoreCounterRemovedUnderTheFinalChapterDelaysTheSacrifice()
     {
@@ -289,7 +289,7 @@ public sealed class ChapterLineInAGameTests
         saga.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    // CR 714.4: a countered final chapter has left the stack, so the Saga is sacrificed.
+    // CR 715.4: a countered final chapter has left the stack, so the Saga is sacrificed.
     [Fact]
     public async Task ACounteredFinalChapterStillSacrificesTheSaga()
     {
@@ -313,7 +313,7 @@ public sealed class ChapterLineInAGameTests
         saga.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    // CR 305.7, 714.3, 714.4: a land with the generated chapters under Blood Moon loses them: no counter on a turn and
+    // CR 305.7, 715.3, 715.4: a land with the generated chapters under Blood Moon loses them: no counter on a turn and
     // no sacrifice.
     [Fact]
     public async Task ASagaThatLosesItsAbilitiesGetsNoCounterAndIsNotSacrificed()

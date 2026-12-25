@@ -99,7 +99,7 @@ public class ColorIdentityByRuleTests
         (ColorSet.Red | ColorSet.Blue).IsWithin(ColorSet.Red | ColorSet.Green).Should().BeFalse();
     }
 
-    /// <summary>The back of a meld pair (CR 712.5) is a row of the seed but
+    /// <summary>The back of a meld pair (CR 713.2) is a row of the seed but
     /// never a card of a deck; it has no cost or indicator of its own and the
     /// seed gives it the identity of its two fronts.</summary>
     private static bool IsMeldedBack(CardEntity card) => card.Layout == "meld" && card.ManaCost is null;

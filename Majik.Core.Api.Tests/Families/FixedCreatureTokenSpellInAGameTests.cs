@@ -113,7 +113,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
         var expected = PrintedTokens(LineText.Bare(printed.Text));
         expected.Compare(game.Alice, Tokens(game), expected.Count);
-        // CR 715.3d: a resolved Adventure is exiled.
+        // CR 716.3d: a resolved Adventure is exiled.
         spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ZoneType.Graveyard);
     }
 

@@ -16,7 +16,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// CR 305.2 / 720 — "you may play N additional lands on each of your turns"
+/// CR 305.2 — "you may play N additional lands on each of your turns"
 /// battlefield static. Covers Azusa, Lost but Seeking (+2) and Dryad of the
 /// Ilysian Grove (+1) plus the LandDropTracker integration: cap raised while
 /// the source is on the battlefield, lifts on leave, stacks additively, and

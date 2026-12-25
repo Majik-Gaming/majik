@@ -34,12 +34,12 @@ public static class LineText
     }
 
     /// <summary>Whether the card can be a creature on the battlefield: it is one, its crew line makes it one (CR
-    /// 702.122a), or a station symbol does (CR 721.2b). A family that reads what only a creature does asks this.</summary>
+    /// 702.122a), or a station symbol does (CR 722.2b). A family that reads what only a creature does asks this.</summary>
     public static bool CanBeCreature(CardEntity card) =>
         BeforeDash(card.TypeLine).Contains("Creature", StringComparison.Ordinal) || CrewFamily.Crews(card)
         || StationSections.Of(card, out _) is { CreatureAt: not null };
 
-    // CR 714.2: a chapter is an ability of the Saga; its own section is all that sets it apart.
+    // CR 715.2: a chapter is an ability of the Saga; its own section is all that sets it apart.
     internal static bool IsChapter(PrintedLine line) =>
         line is { Number: > 0, Section.Kind: SectionKind.Chapter, IsGrouped: false, Context: PrintedParagraphContext.None };
 
@@ -56,7 +56,7 @@ public static class LineText
             Context: PrintedParagraphContext.None, UnquotedText: null, Quotations.Count: 0,
         });
 
-    // A short self-reference must resolve only within the face the paragraph is on (CR 201.5, 712.8).
+    // A short self-reference must resolve only within the face the paragraph is on (CR 201.5, 712.6).
     internal static CardEntity? FaceEntity(CardEntity card, string? name)
     {
         if (name is null) return card.Faces.Count == 0 && HasOneFace(card) ? card : null;
@@ -65,7 +65,7 @@ public static class LineText
             : null;
     }
 
-    // CR 715.2b, 720.2b. A face of an adventurer card, as a card with only its own characteristics.
+    // CR 716.2b, 721.2b. A face of an adventurer card, as a card with only its own characteristics.
     internal static CardEntity AdventurerFace(CardEntityFace face) => new()
     {
         Name = face.Name,

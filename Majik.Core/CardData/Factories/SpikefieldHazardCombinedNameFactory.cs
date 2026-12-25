@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="Majik.Core.CardData.MDFCs.MdfcState"/> wiring, including a
 ///     castable back-face land descriptor so
 ///     <see cref="Majik.Core.Game.MdfcCastFlow"/> can offer the
-///     cast-either-face choice (CR 712.3 / 712.4).</item>
+///     cast-either-face choice (CR 712.3 / 712.6e).</item>
 ///   <item><see cref="SpikefieldCaveFactory"/> — the BACK face
 ///     (Land: "This land enters tapped."; "{T}: Add {R}").</item>
 /// </list>
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 /// "Ral, Monsoon Mage // Ral, Leyline Prodigy"). The front-face card already
 /// carries the complete MDFC face tracker + castable back-face land
 /// descriptor, so the cast-either-face flow (CR 712.3 — choose which face to
-/// cast/play) is fully preserved. No transform happens (CR 712.4 — MDFC faces
+/// cast/play) is fully preserved. No transform happens (CR 712.6e — MDFC faces
 /// don't transform); the chosen face is simply the one that exists.
 ///
 /// The JSON-definition load path

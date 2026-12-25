@@ -41,7 +41,7 @@ public sealed class BlockRequest
 
     public Player Defender { get; }
 
-    /// <summary>An answer to this declaration was reversed because its cost was not paid (CR 732.1).</summary>
+    /// <summary>An answer to this declaration was reversed because its cost was not paid (CR 734.1).</summary>
     internal bool Unpaid { get; set; }
 
     public IReadOnlyList<Permanent> Attackers { get; }

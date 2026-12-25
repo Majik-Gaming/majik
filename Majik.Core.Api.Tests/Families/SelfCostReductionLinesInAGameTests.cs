@@ -38,7 +38,7 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    /// <summary>A line of a level or a chapter acts only while its section does (CR 716, 711, 719, 714).</summary>
+    /// <summary>A line of a level or a chapter acts only while its section does (CR 717, 711, 720, 715).</summary>
     public static bool Plays(CardEntity card, PrintedLine line) => line.Section.Kind == SectionKind.None;
 
     private static SelfCostReductionFamily Family => FamilyRegistry.Reader<SelfCostReductionFamily>();

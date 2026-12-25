@@ -273,7 +273,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return IsSymbolBuilder(expression);
     }
 
-    // CR 721.2 — the lambda of WithStationSymbol writes what the permanent has under that symbol on a card builder.
+    // CR 722.2 — the lambda of WithStationSymbol writes what the permanent has under that symbol on a card builder.
     private static bool IsSymbolBuilder(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax identifier
         && expression.FirstAncestorOrSelf<LambdaExpressionSyntax>() is SimpleLambdaExpressionSyntax lambda

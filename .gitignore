@@ -50,10 +50,10 @@ data/modern-*.txt
 
 # Wizards of the Coast Comprehensive Rules text — copyright Wizards of the
 # Coast LLC. Not redistributed here under the Fan Content Policy. Contributors
-# who want the file locally should download the latest TXT from
-# https://magic.wizards.com/en/rules and place it at the repo root. See
-# RULES_REFERENCE.md.
+# who want the file locally should get the edition in RULES_REFERENCE.md from
+# https://magic.wizards.com/en/rules and keep it private.
 MagicCompRules*.txt
+CR-????-??-??.txt
 
 # Modern banned-and-restricted list (Scryfall authoritative dump) — fetched
 # locally for dev reference. Card text/legality data is freely reusable, but

@@ -5,7 +5,7 @@ namespace Majik.Core.Services;
 
 /// <summary>
 /// Primitive for "change the target of target spell with a single target"
-/// effects (CR 114.6 — changing targets).
+/// effects (CR 115.7 — changing targets).
 ///
 /// Binds the Deflection / Imp's Mischief / Shunt / Swerve family.
 ///

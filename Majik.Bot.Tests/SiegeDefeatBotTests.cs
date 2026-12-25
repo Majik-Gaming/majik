@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Majik.Bot.Tests;
 
-/// <summary>CR 310.11b. A bot takes the free cast a defeated Siege offers.</summary>
+/// <summary>CR 310.12b. A bot takes the free cast a defeated Siege offers.</summary>
 [Trait("Category", "Guard")]
 public sealed class SiegeDefeatBotTests
 {

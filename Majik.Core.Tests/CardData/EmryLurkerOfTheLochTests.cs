@@ -134,7 +134,7 @@ public class EmryLurkerOfTheLochTests
         var effective = CostReduction.GetEffectiveCost(emry, _alice);
 
         effective.Generic.Should().Be(0, "{2} generic reduced by 2 → {0}");
-        effective.Blue.Should().Be(1, "coloured pip untouched (CR 117.7c)");
+        effective.Blue.Should().Be(1, "coloured pip untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(1);
     }
 
@@ -154,7 +154,7 @@ public class EmryLurkerOfTheLochTests
 
         var effective = CostReduction.GetEffectiveCost(emry, _alice);
 
-        effective.Generic.Should().Be(0, "{2} reduced by 5 → floor at 0 (CR 117.7c)");
+        effective.Generic.Should().Be(0, "{2} reduced by 5 → floor at 0 (CR 118.7a)");
         effective.Blue.Should().Be(1, "coloured pip never reduced");
         effective.TotalValue.Should().Be(1);
     }

@@ -1102,8 +1102,6 @@ Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	DeckCard
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Tests	class	Combat.TriggeringPermanentControllerTests	-	CR 608.2h: damage to the named permanent's controller
 Majik.Core/Definitions/Affected/TriggeringPlayer.cs	Majik.Core.Tests	class	Combat.TriggeringPermanentControllerTests	-	CR 400.7: the recipient follows only the recorded object
 Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Combat.TriggeringPermanentControllerTests	-	CR 608.2h: read live or last known controller
-Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Multiplayer.MonarchCombatTests	-	CR 724.2: the controller at resolution receives the designation
-Majik.Core/Game/MonarchTriggers.cs	Majik.Core.Tests	class	Multiplayer.MonarchCombatTests	-	CR 724.2: the recorded damage source controls the transfer
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: distinct source and recipient target slots
 Majik.Core/Definitions/Affected/Target.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: a legal target can deal damage
 Majik.Core/Definitions/Quantities/TargetPower.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#3846: live power and illegal target checks
@@ -1135,7 +1133,6 @@ Majik.Core/CardData/Defined/Generated/RipjawRaptor.cs	Majik.Core.Api.Tests	class
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: departure characteristics reuse unchanged sets
 Majik.Core/Game/Casting/ChooseTargets.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c: targets are matched before spell costs
 Majik.Core/Game/Activating/ActivationStages.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 602.2b: targets are matched before activation costs
-Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.2e and 732.1: commit a targeting event only once
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.3b: pre-payment targeting and payment triggers enter APNAP order
 Majik.Core/Domain/DomainEvents/TargetsChosenEvent.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c and 602.2b: one committed event from provisional target choices
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.MixedControllerTriggerModeReplayTests	-	#6586: replay modes chosen in APNAP order after a control change

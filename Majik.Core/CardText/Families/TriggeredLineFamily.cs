@@ -419,7 +419,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     protected override bool ReadsModalParagraphs => true;
 
-    // CR 715.2b: a face of an adventurer card is read for the partitions proved on one.
+    // CR 716.2b: a face of an adventurer card is read for the partitions proved on one.
     protected override bool ReadsInsetFaces => true;
 
     protected override bool ClaimsOnInsetFace(LineReading reading) =>

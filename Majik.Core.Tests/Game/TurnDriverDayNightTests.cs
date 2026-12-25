@@ -11,7 +11,7 @@ using Xunit;
 
 /// <summary>
 /// Integration tests for the day/night untap-step check wired into
-/// <see cref="TurnDriver"/> (CR 502.2 / 730.2). Drives real turns and asserts
+/// <see cref="TurnDriver"/> (CR 502.2 / 732.2). Drives real turns and asserts
 /// the <see cref="TurnDriver.DayNight"/> designation transitions based on the
 /// PREVIOUS turn's active player's spell count, and that a
 /// <see cref="DayNightChangedEvent"/> is published on each change.
@@ -133,7 +133,7 @@ public class TurnDriverDayNightTests
     public async Task Neither_StaysNeitherAcrossTurns()
     {
         var h = new Harness();
-        // No BecomeDay/BecomeNight — game starts "neither" (CR 730.1 / 730.2c).
+        // No BecomeDay/BecomeNight — game starts "neither" (CR 732.1 / 732.2c).
 
         await h.Driver.RunTurnAsync(h.Alice, turnNumber: 1);
         await h.Driver.RunTurnAsync(h.Bob, turnNumber: 2);

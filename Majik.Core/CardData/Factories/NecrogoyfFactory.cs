@@ -58,7 +58,7 @@ public static class NecrogoyfFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("necrogoyf");
 
-    /// <summary>Fixed printed toughness (CR 208.2c — only power is CDA).</summary>
+    /// <summary>Fixed printed toughness (CR 208.2a — only power is CDA).</summary>
     public const int FixedToughness = 4;
 
     /// <summary>Build the card, with its characteristic-defining ability.</summary>

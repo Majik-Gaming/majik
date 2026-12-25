@@ -223,7 +223,7 @@ public sealed class EffectsEndWhenTheObjectChangesZonesInAGameTests
     [Fact]
     public async Task GiantGrowth_OnDelver_KeepsTheBonus_WhenItTransforms()
     {
-        // Transforming is not a zone change (CR 712.18): the pump stays.
+        // Transforming is not a zone change (CR 712.15): the pump stays.
         var t = LiveTable.Create(
             new Seat(Hand: ["Giant Growth"], Battlefield: ["Delver of Secrets", "Forest"]),
             new Seat());

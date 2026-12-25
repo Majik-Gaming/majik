@@ -10,7 +10,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// CR 716.2a. A class level bar, "[cost]: Level N", and the abilities printed under it: the activated ability
+/// CR 717.2a. A class level bar, "[cost]: Level N", and the abilities printed under it: the activated ability
 /// that makes the Class level N (<see cref="ClassLevelUp"/>), and the abilities it has while it is level N or
 /// greater. The level itself is the permanent's (<see cref="ClassState"/>), never the definition's.
 /// </summary>
@@ -45,7 +45,7 @@ public sealed record ClassLevelDef : FrameDef
     {
         if (context.Card is not Permanent card)
             throw new NotSupportedException($"{context.Card.Name}: only a permanent has a level.");
-        // A permanent that already has a level keeps it as it becomes a copy (CR 716.2b).
+        // A permanent that already has a level keeps it as it becomes a copy (CR 717.2b).
         var state = card.ClassState;
         if (state is null) card.AttachClassState(state = new ClassState(1));
         state.AddLevelBar(Level, ManaCost.Parse(Cost.Cost));
@@ -55,7 +55,7 @@ public sealed record ClassLevelDef : FrameDef
     }
 }
 
-/// <summary>CR 716.2a, 603.2. "When this Class becomes level N, [effect]."</summary>
+/// <summary>CR 717.2a, 603.2. "When this Class becomes level N, [effect]."</summary>
 public sealed record BecomesClassLevelDef : FrameDef
 {
     public BecomesClassLevelDef(int level, string text, EffectDef effect, Seq<TargetSpec> targets = default)

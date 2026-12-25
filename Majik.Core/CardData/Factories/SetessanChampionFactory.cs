@@ -95,7 +95,7 @@ public static class SetessanChampionFactory
         // ----------------------------------------------------------------
         // Constellation trigger — "Whenever Setessan Champion or another
         // enchantment enters under your control, you may pay 1 life. If
-        // you do, draw a card." (CR 702.144, 603.6a, 117.11)
+        // you do, draw a card." (CR 702.144, 603.6a, 118.12)
         // ----------------------------------------------------------------
         var constellationCondition = Triggers.AfterZoneChange((e, _) =>
         {

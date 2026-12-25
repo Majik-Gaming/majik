@@ -16,7 +16,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.Game;
 
 /// <summary>
-/// CR 732.1 — a card cast from the graveyard (or exile) is moved to the stack
+/// CR 734.1 — a card cast from the graveyard (or exile) is moved to the stack
 /// late, once its costs are paid. If the cast then fails before the spell is
 /// pushed, the card goes back to the zone it came from instead of being left
 /// in the Stack zone with no stack object (issue 3609).

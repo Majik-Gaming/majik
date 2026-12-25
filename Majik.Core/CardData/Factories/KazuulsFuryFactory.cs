@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="KazuulsCliffsFactory"/> (Land —
 /// "This land enters tapped." / "{T}: Add {R}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Cast-either-face modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — same architecture as
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="BuildSpellDefinition"/>):
 ///     <list type="bullet">
 ///       <item>The damage amount is the sacrificed creature's power
-///         (CR 112.7a — last-known information: the creature has already
+///         (CR 608.2h — last-known information: the creature has already
 ///         left the battlefield as part of the cost, so its
 ///         last-known power on the battlefield is used; for a vanilla
 ///         creature <see cref="Creature.Power"/> returns its base power
@@ -109,7 +109,7 @@ public static class KazuulsFuryFactory
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name (Kazuul's Cliffs) is observable from the
         // front-face card object. Starts on the front face.
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (deferral #3, real cast-either-face). The
         // back face is the LAND back face played with no stack; MdfcCastFlow
         // offers the controller a face choice at cast time and materializes
@@ -178,7 +178,7 @@ public static class KazuulsFuryFactory
                             // the test / dispatcher path uses the closure cost.
                             var sacrificed = paidForThis ?? ResolveSacrificed(chosen, sacrificeCost);
 
-                            // CR 112.7a — last-known information. The creature
+                            // CR 608.2h — last-known information. The creature
                             // has left the battlefield as part of the cost, so
                             // its last-known power is used (CR 608.2h).
                             var damage = sacrificed?.View.Power ?? 0;

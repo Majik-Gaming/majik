@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <em>not</em> doubled — Demilich's reducer is the same shape but with
 ///   a different printed multiplier; both wrap into the same
 ///   <see cref="CostReduction.GetEffectiveCost"/> floor-at-zero pipeline).
-///   Coloured pips are untouched (CR 117.7c) — the two {U} pips remain
+///   Coloured pips are untouched (CR 118.7a) — the two {U} pips remain
 ///   regardless of graveyard size; the printed {6} generic collapses to
 ///   zero once there are six or more instants / sorceries in the
 ///   graveyard, giving the canonical "turn-3 / turn-4 Terror" tempo line

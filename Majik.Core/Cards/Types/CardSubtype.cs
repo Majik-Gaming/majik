@@ -382,7 +382,7 @@ public enum CardSubtype
     /// Curse, Curse of Misfortunes, ...). Always paired with the
     /// Enchantment type + Aura subtype.</summary>
     Curse,
-    /// <summary>Class enchantment subtype — CR 716. Multi-level enchantment
+    /// <summary>Class enchantment subtype — CR 717. Multi-level enchantment
     /// shape (Stormchaser's Talent, Modern Horizons 3 and the Adventures in
     /// the Forgotten Realms cycle). CR 205.3h.</summary>
     Class,
@@ -959,7 +959,7 @@ public enum CardSubtype
     Walrus,
     Windgrace,
 
-    // The cards only Commander has (#4882). Attraction is an artifact subtype (CR 717.1).
+    // The cards only Commander has (#4882). Attraction is an artifact subtype (CR 718.1).
     Arzakon,
     Attraction,
     Dyfed,

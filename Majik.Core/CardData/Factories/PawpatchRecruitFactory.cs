@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="NaduWingedWisdomFactory"/> / <see cref="HeartfireHeroFactory"/>).
 /// The earlier deferral (no "becomes the target" event existed) is obsolete:
 /// <see cref="TargetsChosenEvent"/> already locks the targeting source +
-/// targets at CR 601.2c / 603.3e. Pawpatch's distinguishing filters layered on
+/// targets at CR 601.2c / 603.3d. Pawpatch's distinguishing filters layered on
 /// top of the Nadu shape:
 /// <list type="bullet">
 ///   <item><b>opponent-controlled source</b> (CR 109.5) — the stack object's
@@ -182,7 +182,7 @@ public static class PawpatchRecruitFactory
                 if (!ReferenceEquals(targetCreature.Controller, rabbit.Controller)) continue;
 
                 // Each firing names its own creature. An action reversed during payment
-                // discards its provisional match (CR 732.1).
+                // discards its provisional match (CR 734.1).
                 ((TriggeredAbility)ability).SetTriggeringObject(targetCreature);
                 return true;
             }

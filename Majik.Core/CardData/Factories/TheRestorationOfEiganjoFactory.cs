@@ -39,9 +39,9 @@ namespace Majik.Core.CardData.Factories;
 ///       optional discard is agent-driven (declining honours the "you may" and
 ///       the reflexive "when you do" never fires).
 ///     * <b>III</b> — exile the Saga and return the same card with its
-///       creature face up under the chapter controller's control (CR 712.14a).
+///       creature face up under the chapter controller's control (CR 712.11a).
 ///
-/// ## Chapter abilities on the stack (CR 714.2b)
+/// ## Chapter abilities on the stack (CR 715.2b)
 /// When a <see cref="TriggerManager"/> is supplied, the
 /// chapter ability is enqueued as a triggered ability and resolves off the
 /// stack, so an opponent gets a priority window to respond before it resolves —
@@ -81,7 +81,7 @@ public static class TheRestorationOfEiganjoFactory
     /// tutor, chapter-II reanimation, and chapter-III exile/return through
     /// <see cref="ZoneService"/> so <see cref="CardMovedEvent"/> publishes.</param>
     /// <param name="triggers">Optional trigger manager — routes the chapter
-    /// abilities through the stack (CR 714.2b) and registers the transformed
+    /// abilities through the stack (CR 715.2b) and registers the transformed
     /// Architect's attacks-or-blocks Spirit triggers.</param>
     public static Enchantment Create(
         Player owner,

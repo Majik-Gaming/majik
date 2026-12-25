@@ -644,7 +644,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
             new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
 
-    // A Class section's cast and enter triggers (CR 716.3). A record with anything more than these words has no spelling.
+    // A Class section's cast and enter triggers (CR 717.3). A record with anything more than these words has no spelling.
     internal override string? SourceIn(CardText.DefinitionSourceWriter writer)
     {
         var trigger = When switch

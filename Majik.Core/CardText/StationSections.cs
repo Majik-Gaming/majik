@@ -5,13 +5,13 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText;
 
-/// <summary>A printed line under a station symbol (CR 721.2a): the line, the symbol's number, the words after the
+/// <summary>A printed line under a station symbol (CR 722.2a): the line, the symbol's number, the words after the
 /// symbol and whether the line is the symbol's own.</summary>
 internal sealed record StationLine(PrintedLine Line, int Counters, string Body, bool IsSymbol);
 
 /// <summary>
-/// CR 721 — the station sections of a card with one face: each symbol "N+ |" with every paragraph up to the next one,
-/// and which symbol makes the permanent a creature (CR 721.2b). The number is the one the reminder names and must be a
+/// CR 722 — the station sections of a card with one face: each symbol "N+ |" with every paragraph up to the next one,
+/// and which symbol makes the permanent a creature (CR 722.2b). The number is the one the reminder names and must be a
 /// printed symbol; without a reminder the card's only symbol is it. Anything else, and power and toughness with no such
 /// symbol, is refused: the number is never inferred from the order of the symbols.
 /// </summary>
@@ -25,7 +25,7 @@ internal sealed record StationSections(IReadOnlyList<StationLine> Lines, int? Cr
     internal StationCreature? BoxOf(int counters) => counters == CreatureAt ? Creature : null;
 
     /// <summary>Whether a permanent with the abilities under the symbol of <paramref name="counters"/> is by then a
-    /// creature (CR 721.2a: it has them from that number on).</summary>
+    /// creature (CR 722.2a: it has them from that number on).</summary>
     internal bool IsCreatureAt(int counters) => CreatureAt is { } at && counters >= at;
 
     /// <summary>The sections of <paramref name="card"/>; null when it has no station line, no symbol, or the reason

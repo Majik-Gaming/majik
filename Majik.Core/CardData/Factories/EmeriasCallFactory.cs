@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// "As this land enters, you may pay 3 life. If you don't, it enters
 /// tapped." / "{T}: Add {W}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Cast-either-face is modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — the same architecture as
@@ -116,7 +116,7 @@ public static class EmeriasCallFactory
 
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name is observable from the front-face card object.
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (deferral #3, real cast-either-face). The
         // back face is the LAND back face played with no stack; MdfcCastFlow
         // offers the controller a face choice at cast time and materializes

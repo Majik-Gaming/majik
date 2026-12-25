@@ -33,7 +33,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   * ETB trigger structure (1..1 "target spell that targets only a single
 ///     creature", active zone = battlefield).
 ///   * Resolve: redirect a single-creature-target spell to Muck Drubb
-///     (CR 114.6 — the spell's chosen target is rewritten in place).
+///     (CR 115.7 — the spell's chosen target is rewritten in place).
 ///   * Candidate gate: a spell that targets a NON-creature, or two targets,
 ///     or zero targets, is not a legal target (printed predicate).
 ///   * Resolve: target spell off-stack at resolution → clean no-op (608.2b).
@@ -141,7 +141,7 @@ public class MuckDrubbFactoryTests
 
         boltSpell.ChosenTargets.Should().ContainSingle()
             .Which.Should().BeSameAs(m,
-                because: "CR 114.6 — the spell's target is changed to Muck Drubb");
+                because: "CR 115.7 — the spell's target is changed to Muck Drubb");
         boltSpell.ChosenTargets.Should().NotContain(aliceBear,
             because: "the original creature target was redirected away");
     }
@@ -214,7 +214,7 @@ public class MuckDrubbFactoryTests
         m.Damage.Should().Be(3,
             because: "the redirected spell's EFFECT (not just its ChosenTargets) "
                 + "now lands on Muck Drubb — the non-lossy SpellTargetRedirector "
-                + "guarantee (CR 114.6 + live ChosenTargets read at ResolveAsync)");
+                + "guarantee (CR 115.7 + live ChosenTargets read at ResolveAsync)");
         aliceBear.Damage.Should().Be(0,
             because: "the original creature was redirected away before the spell resolved");
     }

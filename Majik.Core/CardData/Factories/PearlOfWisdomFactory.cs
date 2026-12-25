@@ -61,7 +61,7 @@ public static class PearlOfWisdomFactory
     public const string Slug = "pearl-of-wisdom";
 
     /// <summary>Generic reduction granted when the caster controls an Otter
-    /// (CR 117.7a).</summary>
+    /// (CR 118.7).</summary>
     public const int OtterReduction = 1;
 
     /// <summary>

@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Sorcery shape. Profane Tutor prints with NO mana cost (Scryfall
 ///   <c>mana_cost == ""</c>, distinct from <c>"{0}"</c> which renders the
-///   zero pip). Per CR 117.7c / 202.1a a card with no mana cost can't be
+///   zero pip). Per CR 118.6 / 202.1a a card with no mana cost can't be
 ///   cast for its mana cost, so the ONLY legal cast path is the Suspend
 ///   alt-cost. We stamp <see cref="ZoneType.Hand"/> via
 ///   <see cref="Card.AddRestrictedCastZone"/> (same plumbing as Lotus
@@ -72,7 +72,7 @@ public static class ProfaneTutorFactory
     /// Profane Tutor has no printed mana cost (Scryfall <c>mana_cost</c> is
     /// the empty string). Distinct from <c>"{0}"</c> (which renders the
     /// zero pip) — it can ONLY be cast via the Suspend alt-cost
-    /// (CR 117.7c / 202.1a).
+    /// (CR 118.6 / 202.1a).
     /// </summary>
     public const string PrintedManaCost = "";
 
@@ -93,7 +93,7 @@ public static class ProfaneTutorFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7c / 202.1a — no printed mana cost, so it can't be cast
+        // CR 118.6 / 202.1a — no printed mana cost, so it can't be cast
         // from hand for its mana cost. Suspend is the only legal cast path;
         // a suspend cast originates from exile and bypasses this restriction.
         card.AddRestrictedCastZone(ZoneType.Hand);

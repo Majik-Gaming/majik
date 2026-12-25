@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 /// "Exile another target creature you control, then return that card to
 /// the battlefield under its owner's control" — a single 1..1 target
 /// slot scoped to creatures the Sword's controller controls
-/// (CR 115.5b — "another" excludes the equipped creature itself; the
+/// (CR 601.2c — "another" excludes the equipped creature itself; the
 /// rider is intentionally a "blink" effect that flickers a different
 /// permanent than the equipped attacker). On resolution the chosen
 /// creature is exiled then returned to the battlefield under its
@@ -162,7 +162,7 @@ public static class SwordOfHearthAndHomeFactory
 
                 // 1) Exile target creature you control, then return it.
                 //    "Another" — must not be the equipped creature
-                //    (CR 115.5b enforced at target-selection time; the
+                //    (CR 601.2c enforced at target-selection time; the
                 //    resolve path additionally guards so a stale target
                 //    no-ops).
                 var slots = combatTrigger.ChosenTargets;

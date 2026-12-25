@@ -58,7 +58,7 @@ internal sealed record SpellProgram(
             proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value);
     }
 
-    // CR 709.3, 712.3 and 715.3: record the way the spell was cast while its
+    // CR 709.3, 712.3 and 716.3: record the way the spell was cast while its
     // selected face is known. Binding a rules copy must work after the card leaves.
     private static SpellProgramOrigin? OriginOf(CastProposal proposal) => proposal.Alternative switch
     {
@@ -228,7 +228,7 @@ internal sealed record SpellProgram(
 
         internal IAlternativeCost? Bind(GameServices services, ICard card) => Cleanup switch
         {
-            // CR 715.3d: grant the caster permission to play the card from exile.
+            // CR 716.3d: grant the caster permission to play the card from exile.
             StackCleanup.Adventure when card is Card { AdventureSpec: { } adventure } => new AdventureAlternativeCost(adventure),
             StackCleanup.Flashback => new FlashbackAlternativeCost(Mana!),
             StackCleanup.Harmonize => new HarmonizeAlternativeCost(Mana!),
@@ -280,7 +280,7 @@ internal sealed record SpellProgram(
         return combined;
     }
 
-    /// <summary>CR 702.34b / 702.27c — append what a resolving spell does for the
+    /// <summary>CR 702.34a / 702.27a — append what a resolving spell does for the
     /// costs paid: the alternative cost's OnResolved and buyback's return. What
     /// was paid is not cleared here: it is gone when the card changes zones
     /// (CR 400.7, <see cref="ObjectState.CarryOver"/>).</summary>
@@ -299,7 +299,7 @@ internal sealed record SpellProgram(
                 rc => alternativeCost.OnResolved(card, rc.YouOf(caster)))).ToList();
         }
 
-        // CR 702.27c — Buyback. If the optional buyback additional cost was
+        // CR 702.27a — Buyback. If the optional buyback additional cost was
         // paid, the spell returns to its owner's hand instead of the graveyard
         // as it resolves. Appended as the LAST printed-body effect so the
         // spell's own body resolves first, then the return-to-hand fires before
@@ -308,7 +308,7 @@ internal sealed record SpellProgram(
         if (buyback != null)
         {
             finalEffects = finalEffects.Append(Effect.WithContext(
-                "Buyback — return spell to hand on resolve (CR 702.27c)",
+                "Buyback — return spell to hand on resolve (CR 702.27a)",
                 rc => buyback.ReturnOnResolve(rc.YouOf(caster)))).ToList();
         }
 

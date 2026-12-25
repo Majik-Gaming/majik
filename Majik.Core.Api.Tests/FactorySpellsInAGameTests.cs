@@ -64,12 +64,12 @@ public partial class FactorySpellsInAGameTests
         /// the excess is filler first, so the script's own cards stay in hand.</summary>
         public string[] Discard { get; init; } = [];
         /// <summary>Answer the first mana prompt with one source only (an
-        /// underpayment: the cast is reversed, CR 732.1).</summary>
+        /// underpayment: the cast is reversed, CR 734.1).</summary>
         public bool UnderpayFirstMana { get; init; }
         /// <summary>Answer mana prompts with auto-pay (no sources) when it is
         /// available, so only the lands the cost needs are tapped.</summary>
         public bool AutoPay { get; init; }
-        /// <summary>Cancel the cast at the first mana prompt (CR 732.1: the
+        /// <summary>Cancel the cast at the first mana prompt (CR 734.1: the
         /// cast is reversed and nothing is paid).</summary>
         public bool CancelFirstMana { get; init; }
         /// <summary>Cancel the cast at the first target prompt (#4416).</summary>
@@ -345,7 +345,7 @@ public partial class FactorySpellsInAGameTests
                     answer = new ChoiceCommand(view.Kind, ordered.Take(view.Min).Select(c => c.InstanceId).ToList());
                 }
                 else if (seat.DeclineChoices)
-                    // A choice made while paying a cost offers Cancel (CR 732.1).
+                    // A choice made while paying a cost offers Cancel (CR 734.1).
                     answer = Expects(nameof(CancelCastCommand))
                         ? new CancelCastCommand { PlayerId = me.Id }
                         : new ChoiceCommand(view.Kind, Array.Empty<Guid>());

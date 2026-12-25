@@ -28,7 +28,7 @@ namespace Majik.Core.Costs;
 /// zone gate but does NOT exile the card after resolution — an escaped
 /// creature goes to the battlefield like any normal cast (CR 608.2,
 /// permanents → battlefield, instants/sorceries → graveyard). The
-/// post-resolution exile rider is Flashback-specific (CR 702.34b);
+/// post-resolution exile rider is Flashback-specific (CR 702.34a);
 /// Escape has no analogous rider in CR 702.138.
 ///
 /// The "exile N other cards from your graveyard" portion is the player's

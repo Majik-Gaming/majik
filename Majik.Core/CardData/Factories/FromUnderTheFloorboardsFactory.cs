@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AvacynsJudgmentFactory"/> — no new engine mechanic needed.
 /// - <b>Tokens (CR 111 / CR 111.4)</b>: create <c>count</c> 2/2 black Zombie
 ///   creature tokens (same token shape as Grave Titan),
-///   each <b>tapped</b> on entry (CR 110.5h — a token told to enter tapped is
+///   each <b>tapped</b> on entry (CR 110.5 — a token told to enter tapped is
 ///   tapped via <see cref="Permanent.Tap()"/> immediately after creation).
 /// - <b>Gain life (CR 119.3)</b>: the controller gains <c>count</c> life —
 ///   3 on a normal cast, X on a madness cast.
@@ -121,7 +121,7 @@ public static class FromUnderTheFloorboardsFactory
 
     /// <summary>
     /// Build the resolve effect: create <paramref name="count"/> tapped 2/2 black
-    /// Zombie creature tokens (CR 111 / CR 111.4 / CR 110.5h) on the caster's
+    /// Zombie creature tokens (CR 111 / CR 111.4 / CR 110.5) on the caster's
     /// battlefield and gain <paramref name="count"/> life (CR 119.3). CR 107.3 —
     /// X is locked at cast time; a count of 0 creates no tokens and gains no life.
     /// </summary>
@@ -155,7 +155,7 @@ public static class FromUnderTheFloorboardsFactory
     }
 
     /// <summary>
-    /// CR 111 / CR 111.4 / CR 110.5h — create one 2/2 black Zombie creature token
+    /// CR 111 / CR 111.4 / CR 110.5 — create one 2/2 black Zombie creature token
     /// under <paramref name="controller"/> and tap it (the token is told to enter
     /// tapped). Black colour is stamped via
     /// <see cref="TokenFactory.TokenSpec.Colors"/> (CR 105 / CR 111.4).

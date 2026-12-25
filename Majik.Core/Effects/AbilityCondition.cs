@@ -8,7 +8,7 @@ namespace Majik.Core.Effects;
 
 /// <summary>
 /// CR 611.3a — what must be true for an object to have the abilities printed under a condition: max speed
-/// (CR 702.178) or N or more charge counters (a station symbol, CR 721.2). The one shape of such a condition; each
+/// (CR 702.178) or N or more charge counters (a station symbol, CR 722.2). The one shape of such a condition; each
 /// ability under it is a <see cref="ConditionalSelfGrant"/>.
 /// </summary>
 /// <param name="Holds">Asked of the permanent that prints the condition.</param>
@@ -50,7 +50,7 @@ internal sealed record AbilityCondition(
     internal string? GrantedText(string? printed) =>
         printed?.StartsWith(Prefix, StringComparison.Ordinal) == true ? printed[Prefix.Length..] : null;
 
-    /// <summary>"N+ | …" (CR 721.2a); <paramref name="creature"/> for the symbol with the power and toughness box.</summary>
+    /// <summary>"N+ | …" (CR 722.2a); <paramref name="creature"/> for the symbol with the power and toughness box.</summary>
     internal static AbilityCondition ChargeCounters(int counters, bool creature) => new(
         new ChargeGate(counters).Holds,
         GrantMutation.Counters,

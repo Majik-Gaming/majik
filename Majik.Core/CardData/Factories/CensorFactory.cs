@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + a <see cref="KeywordAbility"/>
 ///   "Cycling" marker, layers the <see cref="DiscardSelfCost"/> hand-zone
 ///   gate (CR 702.32a) onto the cost stack, and on resolve publishes
-///   <see cref="CardCycledEvent"/> for CR 702.32d subscribers (Lightning
+///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers (Lightning
 ///   Rift, Curator of Mysteries, Living End, etc.).
 ///
 /// ## Wiring overloads
@@ -61,7 +61,7 @@ public static class CensorFactory
     /// <summary>
     /// Construct Censor. In a game the
     /// cycling resolve body publishes <see cref="CardCycledEvent"/> so
-    /// CR 702.32d "Whenever a player cycles a card" triggers fire.
+    /// CR 702.29d "Whenever a player cycles a card" triggers fire.
     /// </summary>
     public static Instant Create(Player owner)
     {
@@ -75,7 +75,7 @@ public static class CensorFactory
         // Cycling {1} — CR 702.32. Routed through the shared
         // CyclingFactory primitive; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
-        // CardCycledEvent publish (CR 702.32d) automatically.
+        // CardCycledEvent publish (CR 702.29d) automatically.
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 

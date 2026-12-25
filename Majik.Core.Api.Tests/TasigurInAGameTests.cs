@@ -45,7 +45,7 @@ public sealed class TasigurInAGameTests
         var libraryBefore = alice.Zones.Library.Count;
         var ability = tasigur.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
         await facade.SubmitAsync(new ActivateAbilityCommand(tasigur.InstanceId, ability.Id) { PlayerId = alice.Id });
-        // CR 602.2g — pay {2}{G/U}{G/U} (hybrid pips are paid from chosen sources) with the four Islands.
+        // CR 602.2b — pay {2}{G/U}{G/U} (hybrid pips are paid from chosen sources) with the four Islands.
         await facade.SubmitAsync(new ChooseManaCommand(islands.Select(i => i.InstanceId).ToList()) { PlayerId = alice.Id });
         facade.LiveStack.Count.Should().Be(1, "the ability is activated at instant speed with four Islands paying {2}{G/U}{G/U}");
 

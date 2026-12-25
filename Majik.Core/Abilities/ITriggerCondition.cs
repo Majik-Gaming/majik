@@ -47,7 +47,7 @@ public interface ITriggerCondition
 internal interface ICopiableRulesTrigger : ITriggerCondition;
 
 /// <summary>A trigger that records an actual firing. A legality query must leave
-/// that record alone, and reversing the action must undo it (CR 732.1).</summary>
+/// that record alone, and reversing the action must undo it (CR 734.1).</summary>
 internal interface IRecordsTriggerFiring : ITriggerCondition
 {
     void Queued(ITriggeredAbility firing);

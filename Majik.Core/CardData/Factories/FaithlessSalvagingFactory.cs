@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   separate <see cref="DiscardFilteredCost"/> that
 ///   callers thread through <see cref="Majik.Core.Game.SpellCastFlow"/>'s
 ///   <c>additionalCosts</c> parameter when flashbacking. The post-resolve
-///   exile (CR 702.34b) runs through the cost's <c>OnResolved</c> hook.
+///   exile (CR 702.34a) runs through the cost's <c>OnResolved</c> hook.
 ///
 /// ## Deferred (v1 gaps)
 /// - "Discard a card" pick prompt — currently first-in-hand. Real agent-
@@ -140,7 +140,7 @@ public static class FaithlessSalvagingFactory
     /// <see cref="BuildFlashbackAdditionalCosts"/>; callers compose both
     /// when wiring the flashback cast through
     /// <see cref="Majik.Core.Game.SpellCastFlow"/>. Post-resolve exile
-    /// (CR 702.34b) is handled by the cost's <c>OnResolved</c> hook (same
+    /// (CR 702.34a) is handled by the cost's <c>OnResolved</c> hook (same
     /// as Faithless Looting / Reckless Charge / Cabal Therapy).
     /// </summary>
     public static FlashbackAlternativeCost BuildFlashbackCost() =>

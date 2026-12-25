@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData;
 /// Verifies the deferral pay-down end to end through the PROD binder path
 /// (<see cref="OracleSpellBinder.Bind"/> → <c>CopyTargetSpellTemplate</c> →
 /// <c>SpellCopier.PushCopyOfTopSpell</c>): the copy is a DISTINCT stack object
-/// (CR 706.10a) that resolves first and then ceases to exist (CR 707.10c),
+/// (CR 707.10) that resolves first and then ceases to exist (CR 707.10c),
 /// leaving the original spell on the stack.
 /// </summary>
 public class TwincastReverberateTests
@@ -89,7 +89,7 @@ public class TwincastReverberateTests
             PaymentPlan.Empty);
         foreach (var e in def!.EffectFactory(chosen)) e.Execute();
 
-        // CR 706.10a — a distinct copy is now on the stack ABOVE Bob's Bolt.
+        // CR 707.10 — a distinct copy is now on the stack ABOVE Bob's Bolt.
         stack.Count.Should().Be(2, "Twincast put a distinct copy on the stack");
         var copy = stack.Top.Should().BeOfType<Majik.Core.Spells.Spell>().Subject;
         copy.IsCopy.Should().BeTrue();

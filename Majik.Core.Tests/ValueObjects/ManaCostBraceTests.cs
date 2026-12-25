@@ -5,7 +5,7 @@ using Xunit;
 namespace Majik.Core.Tests.ValueObjects;
 
 /// <summary>CR 107.4 — mana costs in mana-symbol (brace) form, and what is
-/// left unpaid after the floating pool (CR 601.2g-h, CR 106.1c).</summary>
+/// left unpaid after the floating pool (CR 601.2g-h, CR 107.4b).</summary>
 public class ManaCostBraceTests
 {
     [Theory]

@@ -186,7 +186,7 @@ public class MysticalDisputeTests
         effective.Generic.Should().Be(0,
             because: "Mystical Dispute targeting a blue spell drops {2} from the generic cost ({2}{U} → {U})");
         effective.Blue.Should().Be(1,
-            because: "the coloured pip is untouched (CR 117.7c)");
+            because: "the coloured pip is untouched (CR 118.7a)");
     }
 
     [Fact]

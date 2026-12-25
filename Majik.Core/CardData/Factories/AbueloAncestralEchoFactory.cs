@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Wired as an <see cref="ActivatedAbility"/> with a <see cref="ManaCostCost"/>
 ///   of {1}{W}{U} and a single 1-of target request. The target gatherer offers
 ///   creatures and artifacts the controller controls, excluding Abuelo itself
-///   ("another" — CR 115.5b). On resolution the chosen permanent is exiled
+///   ("another" — CR 601.2c). On resolution the chosen permanent is exiled
 ///   (owner-routed zone moves so LTB events fire), and — when a
 ///   <see cref="TriggerManager"/> is wired — a
 ///   <see cref="DelayedTriggeredAbility"/> is registered that returns it to its
@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///     the type filter accepts <see cref="Creature"/> OR <see cref="Artifact"/>
 ///     (an Artifact Creature qualifies under either clause). Re-checked at
 ///     resolution (CR 608.2b).
-///   - "another" — distinct object from Abuelo itself (CR 115.5b).
+///   - "another" — distinct object from Abuelo itself (CR 601.2c).
 ///   - "under its owner's control" (CR 108.3 / CR 614) — the return routes
 ///     through the <em>owner's</em> zones, not necessarily the controller's, so
 ///     a control-swapped permanent goes back to its true owner.
@@ -172,7 +172,7 @@ public static class AbueloAncestralEchoFactory
                 // "another target creature or artifact you control" —
                 // controller-scoped (CR 109.5); a permanent that is a Creature
                 // OR an Artifact qualifies; Abuelo itself is excluded
-                // ("another" — CR 115.5b).
+                // ("another" — CR 601.2c).
                 TargetRequest.For(
                     TargetSpec.Matching(
                         "another target creature or artifact you control",

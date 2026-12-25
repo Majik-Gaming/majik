@@ -21,7 +21,7 @@ public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.Y
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 109.5", "CR 603.4", "CR 719.3a"],
+        Rules = ["CR 109.5", "CR 603.4", "CR 720.3a"],
         Item = "Majik-Gaming/majik#5540",
         Form = ProofForm.PerCardGames,
     };

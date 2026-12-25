@@ -116,7 +116,7 @@ public class CeremoniousRejectionTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         // CR 601.2c — a colored spell is not a legal target for "target colorless spell":
-        // the cast is illegal and is reversed (CR 732.1).
+        // the cast is illegal and is reversed (CR 734.1).
         var cast = () => _flow.CastAsync(
             _alice, card,
             CeremoniousRejectionFactory.BuildSpellDefinition(o => o, _stack),

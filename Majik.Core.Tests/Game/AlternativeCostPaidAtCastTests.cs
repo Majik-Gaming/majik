@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.Game;
 /// CR 601.2h — an alternative cost's non-mana part (a pitched card, a
 /// sacrificed permanent, life) is paid as the spell is cast, not when it
 /// resolves; one that can no longer be paid makes the cast illegal and it is
-/// reversed with nothing paid (CR 732.1). Issue 3605.
+/// reversed with nothing paid (CR 734.1). Issue 3605.
 /// </summary>
 public class AlternativeCostPaidAtCastTests
 {
@@ -82,7 +82,7 @@ public class AlternativeCostPaidAtCastTests
             OnBobsTurn(), alternativeCost: cost);
 
         (await cast.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("can no longer be paid");
-        fon.Zone.Should().Be(ZoneType.Hand, "CR 732.1 — the illegal cast is reversed");
+        fon.Zone.Should().Be(ZoneType.Hand, "CR 734.1 — the illegal cast is reversed");
         opt.Zone.Should().Be(ZoneType.Hand, "nothing was paid");
         cost.Paid.Should().BeFalse();
         _stack.GetAll().Should().ContainSingle().Which.Should().BeSameAs(target);

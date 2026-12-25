@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Domain.DomainEvents.TargetsChosenEvent"/> wired by
 ///   the shared <see cref="WardTriggerWiring.Attach"/> helper. The bound
 ///   <see cref="WardEffect"/> charges a <see cref="DiscardACardCost"/>
-///   (CR 702.21c) when an opponent's spell OR ability targets Maha; if the
+///   (CR 702.21a) when an opponent's spell OR ability targets Maha; if the
 ///   opponent can't (or won't) discard, the spell/ability is countered
 ///   (CR 701.5b). Maha's printed ward reads "a spell or ability" (the default
 ///   <see cref="WardTriggerWiring.WardTriggerKind.SpellOrAbility"/>), unlike
@@ -127,7 +127,7 @@ public static class MahaItsFeathersNightFactory
         card.AddAbility(new KeywordAbility("Ward", card, owner));
 
         // ----------------------------------------------------------------
-        // Ward—Discard a card — CR 702.21e/702.21c/701.5b.
+        // Ward—Discard a card — CR 702.21a/701.5b.
         //   "Whenever this permanent becomes the target of a spell or ability
         //    an opponent controls, counter that spell or ability unless its
         //    controller discards a card."

@@ -15,7 +15,7 @@ using Majik.Core.Primitives;
 
 namespace Majik.Core.CardData;
 
-/// <summary>CR 714.2. Bind chapter thresholds and available chapter bodies to their printed faces.</summary>
+/// <summary>CR 715.2. Bind chapter thresholds and available chapter bodies to their printed faces.</summary>
 public static partial class SagaBinder
 {
     public static bool Bind(
@@ -128,7 +128,7 @@ public static partial class SagaBinder
     ///     <paramref name="rummageChoice"/> (clamped to [0, 2] and to the
     ///     hand size); the default deterministic policy discards as many as
     ///     possible (up to two) — i.e. always rummages.
-    /// III — Exile this Saga and return it back face up (CR 712.14a).
+    /// III — Exile this Saga and return it back face up (CR 712.11a).
     /// </summary>
     private static Func<int, ResolutionContext, ValueTask> MakeFableChapterHandler(
         Permanent perm,
@@ -288,7 +288,7 @@ public static partial class SagaBinder
     ///     same Cleanup-counting shape as <see cref="LightUpTheStageFactory"/>.
     /// II — Add one mana of any color (CR 106.1). Color chosen via
     ///     <paramref name="colorChoice"/>; default {R}.
-    /// III — Exile this Saga and return it back face up (CR 712.14a).
+    /// III — Exile this Saga and return it back face up (CR 712.11a).
     /// </summary>
     private static Func<int, ResolutionContext, ValueTask> MakeRokuChapterHandler(
         Permanent perm,
@@ -362,7 +362,7 @@ public static partial class SagaBinder
     ///     tapped (CR 701.7 discard + reflexive "when you do"). The discard is
     ///     agent-driven; declining honours the "you may" and the reflexive
     ///     reanimation never fires.
-    /// III — Exile this Saga and return it back face up (CR 712.14a).
+    /// III — Exile this Saga and return it back face up (CR 712.11a).
     /// </summary>
     private static Func<int, ResolutionContext, ValueTask> MakeEiganjoChapterHandler(
         Permanent perm,
@@ -490,7 +490,7 @@ public static partial class SagaBinder
     ///     end of turn (CR 613 layered until-EOT pump + keyword grant), chosen as
     ///     the chapter goes on the stack (<see cref="LegacyTargets"/>).
     /// After chapter III resolves the Saga self-sacrifices via the generic
-    /// Saga-sacrifice SBA (CR 714.5 / 704.5r) — it does NOT transform, so
+    /// Saga-sacrifice SBA (CR 715.4 / 704.5r) — it does NOT transform, so
     /// <see cref="SagaState"/> is left intact for the SBA to consume.
     /// </summary>
     private static Func<int, ResolutionContext, ValueTask> MakeHuntsmansRedemptionChapterHandler(

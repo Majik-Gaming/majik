@@ -42,7 +42,7 @@ internal sealed record World(string Label, Thing[]? Yours = null, Thing[]? Their
     public bool Poisoned { get; init; }
     public bool TheyArePoisoned { get; init; }
 
-    /// <summary>Who is the monarch: "you", "they" or nobody (CR 724.1).</summary>
+    /// <summary>Who is the monarch: "you", "they" or nobody (CR 726.1).</summary>
     public string Monarch { get; init; } = "";
 
     public Thing[] Mine => Yours ?? [];
@@ -384,7 +384,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
             if (world.Poisoned) you.AddPoisonCounters(1, byEffect: false);
             if (world.TheyArePoisoned)
                 foreach (var other in others) other.AddPoisonCounters(1, byEffect: false);
-            // The monarch is the opponent the attack is asked about (CR 724.1: there is at most one).
+            // The monarch is the opponent the attack is asked about (CR 726.1: there is at most one).
             if (world.Monarch.Length > 0) game.Game.BecomeMonarch(world.Monarch == "you" ? you : others[0]);
         }
 

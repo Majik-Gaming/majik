@@ -39,7 +39,7 @@ internal interface IAnnouncesProposal;
 /// <summary>
 /// CR 601.2, 602.2b — a spell is cast and an ability is activated by the same
 /// procedure: the stages run in order, and one that cannot be completed
-/// reverses the whole proposal from the journal (CR 732.1). The one runner of
+/// reverses the whole proposal from the journal (CR 734.1). The one runner of
 /// both (<see cref="Casting.CastPipeline"/>,
 /// <see cref="Activating.ActivationPipeline"/>).
 /// </summary>
@@ -79,7 +79,7 @@ internal static class ProposalPipeline
         if (!await game.DrainDeparturesAsync(point, ct).ConfigureAwait(false)) return false;
         var cards = game.IndexAnnouncementCards();
         if (held.Objects.Any(reference => !cards.ContainsKey(reference)))
-            throw new InvalidOperationException("A target of the proposal changed zones (CR 400.7, 732.1).");
+            throw new InvalidOperationException("A target of the proposal changed zones (CR 400.7, 734.1).");
         RequireLiveTargets(held.Chosen, game.Services.Stack);
         return true;
     }
@@ -98,14 +98,14 @@ internal static class ProposalPipeline
     internal static void RequireLiveProposal(IPayingProposal proposal)
     {
         RequireLivePlayer(proposal.PayingPlayer);
-        // CR 113.7a, 601.5, 602.2b — once the activation was found legal
+        // CR 113.7a, 601.6, 602.2b — once the activation was found legal
         // (601.2e) and its total is locked in (601.2f), it can continue after
         // its source leaves; a cost still needs whatever it asks the player to
         // pay. Before that the source must still be there to have the ability.
         // A spell always needs its card.
         var pastLegality = proposal is Activating.ActivationProposal { ToPay: not null };
         if (!pastLegality && proposal.Source is Card { HasLeftTheGame: true })
-            throw new InvalidOperationException("The proposed action's source left the game (CR 800.4a, 732.1).");
+            throw new InvalidOperationException("The proposed action's source left the game (CR 800.4a, 734.1).");
     }
 
     internal static void RequireLiveTargets(IReadOnlyList<IReadOnlyList<object>> targets, Majik.Core.Stack.Stack stack)
@@ -114,7 +114,7 @@ internal static class ProposalPipeline
         foreach (var target in slot)
             if (target is Card { HasLeftTheGame: true } or Player { HasLost: true }
                 || target is Majik.Core.Stack.IStackObject entry && !stack.Contains(entry))
-                throw new InvalidOperationException("A target of the proposal has left the game (CR 601.2c, 732.1).");
+                throw new InvalidOperationException("A target of the proposal has left the game (CR 601.2c, 734.1).");
     }
 
     /// <summary>The proposal after all the steps run dry, or the first refusal.</summary>
@@ -185,7 +185,7 @@ internal static class ProposalPipeline
         }
         catch (DecisionInterrupted) when (!happened())
         {
-            var ex = new InvalidOperationException("The proposal could not continue after a player left (CR 732.1).");
+            var ex = new InvalidOperationException("The proposal could not continue after a player left (CR 734.1).");
             var kept = context.Journal.Reverse();
             libraryTopSight.Dispose();
             reversed(proposal, rule, ex, kept);

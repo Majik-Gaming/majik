@@ -82,7 +82,7 @@ public static class CultivatorColossusFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        // Base P/T = 0/0 (CR 208.2c — printed */* treated as 0; the Layer 7a
+        // Base P/T = 0/0 (CR 208.2a — printed */* treated as 0; the Layer 7a
         // CDA overwrites on every Compute).
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         Permanent abilitySource = card;
@@ -174,7 +174,7 @@ public static class CultivatorColossusFactory
     private static async ValueTask PutLandLoopAsync(Player controller, ZoneService? zoneService, ResolutionContext ctx)
     {
 
-        // CR 720 / 718 — guard against an unbounded loop from a faulty zone
+        // CR 733 — guard against an unbounded loop from a faulty zone
         // service. Each successful iteration nets at most one extra card into
         // hand (draw 1, played 1), so the library size is a hard upper bound on
         // how many NEW lands can ever appear; cap defensively well above that.

@@ -134,7 +134,7 @@ public class CommanderCastFromCommandZoneTests
         CountIs(t, isamaru, 2);
     }
 
-    // CR 732.1: a reversed proposal is no cast.
+    // CR 734.1: a reversed proposal is no cast.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -302,7 +302,7 @@ public class CommanderCastFromCommandZoneTests
         CountIs(t, kariZev, 1);
     }
 
-    // CR 903.8 / 712.8a: a modal double-faced commander's back face is cast
+    // CR 903.8 / 712.6a: a modal double-faced commander's back face is cast
     // from the command zone too, and counts as that commander.
     [Theory]
     [InlineData(2)]
@@ -333,7 +333,7 @@ public class CommanderCastFromCommandZoneTests
         CountIs(t, birgi, 1);
     }
 
-    // CR 903.8 / 715.3 / 118.9a: an adventurer commander's adventure is cast from
+    // CR 903.8 / 716.3 / 118.9a: an adventurer commander's adventure is cast from
     // the command zone too, and counts as a cast of that commander (#5284).
     [Theory]
     [InlineData(2)]

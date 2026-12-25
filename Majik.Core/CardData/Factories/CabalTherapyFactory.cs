@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ships as a separate <see cref="SacrificeACreatureAdditionalCost"/>
 ///   that callers thread through <see cref="SpellCastFlow"/>'s
 ///   <c>additionalCosts</c> parameter when flashbacking. The post-resolve
-///   exile (CR 702.34b) runs through the cost's <c>OnResolved</c> hook.
+///   exile (CR 702.34a) runs through the cost's <c>OnResolved</c> hook.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>"You may name any card" prompt</b>: agent-side card-name picker
@@ -172,7 +172,7 @@ public static class CabalTherapyFactory
     /// rider ships separately via
     /// <see cref="BuildFlashbackAdditionalCosts"/>; callers compose both
     /// when wiring the flashback cast through <see cref="SpellCastFlow"/>.
-    /// Post-resolve exile (CR 702.34b) is handled by the cost's
+    /// Post-resolve exile (CR 702.34a) is handled by the cost's
     /// <c>OnResolved</c> hook (same as Faithless Looting / Reckless
     /// Charge).
     /// </summary>

@@ -266,7 +266,7 @@ public class MalevolentRumbleTests : IDisposable
         bear.SetZone(ZoneType.Library);
 
         var agent = new ScriptedAgent();
-        // CR 116.1b — decline the "you may" clause; bear stays in the
+        // CR 608.2d — decline the "you may" clause; bear stays in the
         // graveyard with the rest of the reveal pile.
         agent.QueueFromRevealed((ICard?)null);
         AgentRegistry.Set(alice, agent);

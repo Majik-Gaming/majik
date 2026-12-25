@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Persist" keyword marker and the Battlefield → Graveyard death trigger with
 ///   the "no -1/-1 counter" interveningIf gate (CR 603.4). On resolution the
 ///   creature returns to the battlefield with exactly one -1/-1 counter
-///   (CR 702.79b).
+///   (CR 702.79a).
 /// </summary>
 [CardName("Safehold Elite")]
 public static class SafeholdEliteFactory

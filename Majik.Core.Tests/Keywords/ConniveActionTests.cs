@@ -154,7 +154,7 @@ public class ConniveActionTests
         var bear = _game.Place(alice, new Creature("Bear", "1G", 2, 2));
 
         // Connive 2: draws 2 cards (a land + a nonland), THEN discards 2.
-        // Per CR 701.50b the draws happen first as a batch, so the agent sees
+        // Per CR 701.50d the draws happen first as a batch, so the agent sees
         // BOTH drawn cards in hand before any discard.
         var land = new Land("Forest"); land.SetOwner(alice);
         _game.Place(alice, land, ZoneType.Library);
@@ -170,7 +170,7 @@ public class ConniveActionTests
         ConniveAction.ApplyNAsync(bear, 2).Sync();
 
         maxHandSeen.Should().Be(2,
-            "connive 2 draws both cards BEFORE discarding (CR 701.50b) — the agent's first discard prompt sees a 2-card hand");
+            "connive 2 draws both cards BEFORE discarding (CR 701.50d) — the agent's first discard prompt sees a 2-card hand");
         alice.Zones.Hand.GetCards().Should().BeEmpty("both drawn cards were discarded");
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "exactly one of the two discarded cards was a nonland → one +1/+1 counter");

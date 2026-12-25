@@ -42,7 +42,7 @@ internal abstract class Activatable
     public abstract ActivationRefusal? WhyNot(Player activator, GameContext game);
 
     /// <summary>The announced choices are also kept where the ability's effects
-    /// read them; the journal puts back what was there (CR 732.1).</summary>
+    /// read them; the journal puts back what was there (CR 734.1).</summary>
     public virtual void KeepChoices(ProposalJournal journal) { }
 
     public virtual void Chose(IReadOnlyList<IReadOnlyList<object>> targets) { }
@@ -134,7 +134,7 @@ internal abstract class Activatable
                 ChosenX = proposal.X,
                 CopyEffect = _concrete?.CopyEffect ?? default, // CR 707.7: the same set of linked abilities.
             };
-            // CR 701.27f — how often its source had transformed as it went on the stack.
+            // CR 701.27g — how often its source had transformed as it went on the stack.
             onStack.SourceTransformsWhenActivated = (ability.Source as Card)?.MdfcState?.TransformCount;
             onStack.SourceObject = proposal.SourceObject;
             onStack.PaidObjects = proposal.PaidObjects;

@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Rules;
 
-/// <summary>CR 310.11b, 704.5v, 712.11a. Defeating a Siege and casting its back.</summary>
+/// <summary>CR 310.12b, 704.5v, 712.8a. Defeating a Siege and casting its back.</summary>
 public sealed class SiegeDefeatTests
 {
     private const string Gobakhan = "Invasion of Gobakhan // Lightshield Array";
@@ -422,7 +422,7 @@ public sealed class SiegeDefeatTests
         casts.Should().BeEmpty();
     }
 
-    // CR 202.3b, 712.8e: a permanent that copies the back face has mana value 0, also when its own
+    // CR 202.3b, 712.6d: a permanent that copies the back face has mana value 0, also when its own
     // card is double-faced; the cast card still counts its front face.
     [Theory]
     [InlineData("Grizzly Bears", false)]
@@ -589,7 +589,7 @@ public sealed class SiegeDefeatTests
         casts.Should().BeEmpty();
     }
 
-    // CR 310.11b, 704.5v: no counter was ever removed from one that enters with none.
+    // CR 310.12b, 704.5v: no counter was ever removed from one that enters with none.
     [Fact]
     public async Task ASiegeThatEntersWithNoDefense_IsNotDefeated()
     {
@@ -633,7 +633,7 @@ public sealed class SiegeDefeatTests
         removals.Should().BeEmpty();
     }
 
-    // CR 714.2b, 704.5s: a Saga whose lore counter is removed and put back runs that chapter once more.
+    // CR 715.2b, 704.5s: a Saga whose lore counter is removed and put back runs that chapter once more.
     [Fact]
     public async Task ASagaChapter_StillTriggersOncePerPlacement()
     {

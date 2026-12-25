@@ -322,7 +322,7 @@ public class BerserkFactoryTests
         stack.Count.Should().Be(0,
             "CR 601.3 — Berserk can't be cast during the combat damage step");
         berserk.Zone.Should().Be(ZoneType.Hand,
-            "CR 731.1 — a rejected hand cast is rewound off the stack");
+            "CR 734.1 — a rejected hand cast is rewound off the stack");
     }
 
     [Fact]

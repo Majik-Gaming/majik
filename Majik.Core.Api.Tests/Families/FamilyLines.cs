@@ -158,7 +158,7 @@ public static class FamilyLines
         return [.. found.OrderBy(l => l.Card, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }
 
-    // CR 715.3, 720.3. A game of an adventurer card built without its inset is not a game of the card: the committed
+    // CR 716.3, 721.3. A game of an adventurer card built without its inset is not a game of the card: the committed
     // table of faces not built says which those are (PrintedStructureTests keeps it current). A family that reads one
     // face alone also needs the card's definition: its plays do not yet cast a hand-built card face by face.
     private static readonly Lazy<HashSet<string>> FacesNotBuilt = new(() => Ratchet.Rows(

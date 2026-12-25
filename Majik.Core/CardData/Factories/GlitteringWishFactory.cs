@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Sorcery shape, mana cost {G}{W}.
 /// - Resolve: delegates to <see cref="WishTutorEffect"/> with
-///   <see cref="WishTutorEffect.Predicates.MulticoloredCard"/> (CR 105.1c —
+///   <see cref="WishTutorEffect.Predicates.MulticoloredCard"/> (CR 105.2b —
 ///   multicolored = ≥2 distinct colours, evaluated via
 ///   <see cref="Majik.Core.Cards.CardColors.GetColors"/>).
 ///

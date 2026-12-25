@@ -91,7 +91,7 @@ public sealed class TotalCostPaymentsInAGameTests
         (await game.CastAsync(game.Alice, angler)).Should().BeFalse("three cards and {B} do not pay {6}{B}");
 
         angler.Zone.Should().Be(ZoneType.Hand);
-        game.Alice.Zones.Graveyard.GetCards().Should().HaveCount(3, "CR 732.1: nothing was exiled");
+        game.Alice.Zones.Graveyard.GetCards().Should().HaveCount(3, "CR 734.1: nothing was exiled");
         game.Alice.Zones.Exile.GetCards().Should().BeEmpty();
         game.Alice.ManaPool.Total.Should().Be(1, "the mana was not spent");
     }
@@ -274,7 +274,7 @@ public sealed class TotalCostPaymentsInAGameTests
 
         (await game.ActAsync(game.Alice, Escape(phoenix))).Should().Be(cast, "{2}{R}{R} costs {3}{R}{R}");
 
-        game.Alice.Zones.Exile.GetCards().Should().HaveCount(cast ? 3 : 0, "CR 732.1: a reversed cast exiles nothing");
+        game.Alice.Zones.Exile.GetCards().Should().HaveCount(cast ? 3 : 0, "CR 734.1: a reversed cast exiles nothing");
         phoenix.Zone.Should().Be(cast ? ZoneType.Stack : ZoneType.Graveyard);
     }
 

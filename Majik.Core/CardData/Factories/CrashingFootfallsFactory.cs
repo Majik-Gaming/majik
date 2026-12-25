@@ -33,7 +33,7 @@ public static class CrashingFootfallsFactory
     public const string CardName = "Crashing Footfalls";
 
     /// <summary>
-    /// CR 202.1a / 117.7c — Crashing Footfalls has NO printed mana cost
+    /// CR 202.1a / 118.6 — Crashing Footfalls has NO printed mana cost
     /// (Scryfall <c>mana_cost == ""</c>, mana value 0). The empty string is
     /// the first-class no-mana-cost shape: a genuinely empty cost makes the
     /// card uncastable from hand for its mana cost — its only legal cast
@@ -59,7 +59,7 @@ public static class CrashingFootfallsFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 601.2a / 117.7c — no printed mana cost means there is no mana
+        // CR 601.2a / 118.6 — no printed mana cost means there is no mana
         // cost to pay, so Crashing Footfalls can't be cast from hand for its
         // mana cost. The alternative-cast free cast (Suspend / cascade)
         // resolves from Exile, which this restriction does not touch. Mirrors

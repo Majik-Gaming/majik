@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData;
 /// - Flash keyword marker.
 /// - Disjoint ETB-or-attacks trigger condition: matches both
 ///   CardMovedEvent (self → Battlefield) and CreatureAttacksEvent (self).
-/// - Trigger body: each opponent mills 2 (CR 701.13b) per fire.
+/// - Trigger body: each opponent mills 2 (CR 701.17a) per fire.
 /// - Conditional self-buff predicate: opponent's graveyard count threshold.
 ///     * Below threshold → base 1/1, no deathtouch.
 ///     * At or above threshold → +2/+1 (=3/2) and gains Deathtouch.

@@ -46,12 +46,12 @@ namespace Majik.Core.CardData.Factories;
 ///   matches the printed text for cards stolen via Threaten / Control
 ///   Magic before dying.
 ///
-/// - <b>Adventure cast pipeline (CR 715)</b>: the Dread Whispers half is
+/// - <b>Adventure cast pipeline (CR 716)</b>: the Dread Whispers half is
 ///   attached as an <see cref="AdventureSpec"/> on the card. The cast
 ///   flow (<see cref="Costs.AdventureAlternativeCost"/> +
 ///   <see cref="Game.SpellCastFlow"/>) routes Dread Whispers through the
 ///   standard Rule 601 sequence with the Adventure mana cost, exiles
-///   the card on resolve (CR 715.3d), and grants the owner a runtime
+///   the card on resolve (CR 716.3d), and grants the owner a runtime
 ///   "may cast from exile" permission for the printed Mosswood
 ///   Dreadknight cost via
 ///   <see cref="Card.GrantRuntimeExileCast"/>. Mirrors
@@ -180,7 +180,7 @@ public static class MosswoodDreadknightFactory
         triggers?.RegisterTriggeredAbility(diesTrigger);
 
         // ----------------------------------------------------------------
-        // CR 715 — attach the Dread Whispers Adventure half. The
+        // CR 716 — attach the Dread Whispers Adventure half. The
         // AdventureSpec only carries the alternative characteristics +
         // an effects-factory closure; the cast path is driven by
         // AdventureAlternativeCost + SpellCastFlow.

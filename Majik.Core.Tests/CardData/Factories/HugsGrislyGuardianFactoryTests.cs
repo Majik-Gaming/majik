@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - X = 0 / no PendingCastX: clean no-op.
 /// - "Until end of your next turn" cleanup: first Cleanup of the controller's
 ///   current turn keeps the grant; second (the controller's next turn) clears it.
-/// - Extra-land static: +1 land play (CR 720) while on the battlefield.
+/// - Extra-land static: +1 land play (CR 305.2) while on the battlefield.
 /// </summary>
 [Trait("Color", "M")]
 public class HugsGrislyGuardianFactoryTests
@@ -78,7 +78,7 @@ public class HugsGrislyGuardianFactoryTests
     {
         var hugs = HugsGrislyGuardianFactory.Create(_alice);
 
-        // CR 720 — "You may play an additional land on each of your turns."
+        // CR 305.2 — "You may play an additional land on each of your turns."
         // Summed live by LandDropTracker; +1 (Azusa is +2).
         hugs.AdditionalLandPlaysGranted.Should().Be(1);
     }
