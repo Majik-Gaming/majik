@@ -6,6 +6,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -25,6 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 205.3i, 305.6–7. Test against the printed types, since both layer readers can agree on the same mistake.</summary>
 [Trait("Category", "Guard")]
+[OwnCardRows("how each land interacts with type setters in both entry orders, including copies, payment and restoration")]
 public sealed class LandRetypingInAGameTests
 {
     private const string Planet = "Shore Leave Planet";

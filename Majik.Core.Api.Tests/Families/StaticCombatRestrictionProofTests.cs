@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRestrictionFamily>
 {
     private sealed record Probe(string Card, bool Yours = false, CounterType? Counter = null,
-        bool Aura = false, ManaColor[]? Colors = null);
+        bool Aura = false, ManaColor[]? Colors = null, CardSubtype? AddedType = null);
 
     private static readonly Probe[] Probes =
     [
@@ -31,12 +31,15 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         new("Grizzly Bears", Counter: CounterType.MinusOneMinusOne),
         new("Grizzly Bears", Yours: true, Counter: CounterType.MinusOneMinusOne),
         new("Grizzly Bears", Counter: CounterType.Stun), new("Grizzly Bears", Aura: true),
+        new("Memnite", Yours: true, AddedType: CardSubtype.Sculpture),
+        new("Memnite", AddedType: CardSubtype.Sculpture),
     ];
 
     private static bool Matches(string subject, Probe probe) => subject switch
     {
         "Creatures" => true,
         "Beasts" => probe.Card == "Rumbling Baloth",
+        "Sculptures you control" => probe.Yours && probe.AddedType == CardSubtype.Sculpture,
         "Blue creatures you control" => probe.Yours && probe.Card == "Merfolk of the Pearl Trident",
         "Black creatures" => probe.Card == "Scathe Zombies",
         "White creatures and blue creatures" => probe.Card is "Merfolk of the Pearl Trident" or "Serra Angel" or "Wall of Omens" || probe.Colors is not null,
@@ -94,6 +97,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         {
             var controller = probe.Yours ? game.Alice : game.Bob;
             var creature = (Permanent)game.Place(controller, probe.Card);
+            if (probe.AddedType is { } type) effects.Register(TypeEffects.AddSubtype(creature, type));
             if (probe.Aura) ((Permanent)game.Place(controller, "Rancor")).AttachTo(creature);
             if (probe.Counter is { } counter) CountersService.Add(creature, counter, 1);
             if (probe.Colors is { } colors) effects.Register(ColorEffects.BecomesColors(creature, colors));
@@ -138,9 +142,10 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     public async Task EveryPoolReadingRoundTripsAndProhibitsOnlyItsPrintedGroup()
     {
         var proof = new StaticCombatRestrictionProof();
-        Assert.Equal(16, proof.PoolReadings.Count());
+        Assert.Equal(17, proof.PoolReadings.Count());
         var cards = StaticCombatRestrictionInAGameTests.Readings.Select(r => (string)r[0]).ToArray();
         Assert.Equal(cards.Length + 7, proof.CardsIn("").Count);
+        var played = new HashSet<LineReading>();
         foreach (var card in cards)
         {
             var entity = EmbeddedCardRepository.Shared.GetByName(card)!;
@@ -149,9 +154,10 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
             Assert.Equal(line.Text, Family.TryRender(reading));
             Assert.Equal(reading, Family.Uncite(Family.Cite(reading), entity));
             await ProofRunner.For(proof).Baseline(reading);
+            played.Add(reading);
         }
-        foreach (var reading in proof.PoolReadings.Where(r => r.Parameters.StartsWith("Enchanted ", StringComparison.Ordinal)
-                     || r.Parameters.StartsWith("Equipped ", StringComparison.Ordinal)))
+        // Include readings on cards whose other lines are still unproved.
+        foreach (var reading in proof.PoolReadings.Except(played))
         {
             Assert.Equal(reading, Family.Uncite(Family.Cite(reading)));
             await ProofRunner.For(proof).Baseline(reading);

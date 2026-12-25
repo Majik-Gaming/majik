@@ -308,10 +308,10 @@ Legion Leadership	1	Static	cannot tell	multi-faced card: the card data has no or
 Leyline Binding	1	Keyword:Flash	present	offered as a response	Flash
 Leyline Binding	2	CastCost	cannot tell	a cost written in text: not visible as an object	Domain — This spell costs {1} less to cast for each basic land type among lands you control.
 Leyline Binding	3	Triggered	present	triggered ability	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
-Leyline of the Guildpact	1	Static	present	static ability or continuous effect	If this card is in your opening hand, you may begin the game with it on the battlefield.
+Leyline of the Guildpact	1	Static	present	opening-hand Leyline marker	If this card is in your opening hand, you may begin the game with it on the battlefield.
 Leyline of the Guildpact	2	Static	present	static ability or continuous effect	Each nonland permanent you control is all colors.
 Leyline of the Guildpact	3	Static	present	static ability or continuous effect	Lands you control are every basic land type in addition to their other types.
-Leyline of the Void	1	Static	cannot tell	no object of its shape; left over: 3 event handlers	If this card is in your opening hand, you may begin the game with it on the battlefield.
+Leyline of the Void	1	Static	present	opening-hand Leyline marker	If this card is in your opening hand, you may begin the game with it on the battlefield.
 Leyline of the Void	2	Static	cannot tell	no object of its shape; left over: 3 event handlers	If a card would be put into an opponent's graveyard from anywhere, exile it instead.
 Lightning Bolt	1	SpellText	judged by the cast	spell text: judged by the cast	Lightning Bolt deals 3 damage to any target.
 Liquimetal Coating	1	Activated	present	activated: resolved and changed the game	{T}: Target permanent becomes an artifact in addition to its other types until end of turn.
