@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eat to Extinction	hash	50d14aa48aebb73e	
+Eat to Extinction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Eat to Extinction	1	family:ordered-steps-spell(exile target creature or planeswalker. Surveil 1)	Exile target creature or planeswalker. Surveil 1.

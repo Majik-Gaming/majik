@@ -1,0 +1,4 @@
+card	line	proved by	text
+Contract Killing	hash	a1825cba263a5043	
+Contract Killing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Contract Killing	1	family:ordered-steps-spell(destroy target creature. Create two Treasure tokens)	Destroy target creature. Create two Treasure tokens.

@@ -1,0 +1,114 @@
+using System.Text.RegularExpressions;
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The steps of a spell paragraph: the ones <see cref="OrderedSteps.Independent"/> lists, read by the grammar, and any
+/// instruction that a line family claims alone as a whole paragraph of the same card (CR 113.3a). The family's own reading
+/// is taken as it is, so a family's step needs no game beyond its own; only the joining is new (CR 608.2c). A spell with a
+/// family's step has at most that one target (slot 0), and a step that reads what an earlier one did is refused.
+/// </summary>
+internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets) : IStepReader
+{
+    private static GrammarStepReader Listed => new(OrderedSteps.Independent);
+
+    // "It", "its controller", "this way" and the like name what another instruction did or chose.
+    [GeneratedRegex(@"\b(it|that|those|them|they|instead|if|unless|where|its controller|its owner(?!'s hand)|this way"
+        + @"|for each|equal to|all other|each other creature|the other|the rest)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Leans();
+
+    public EffectDef? Read(Phrase words, IGrammar grammar)
+    {
+        // The grammar is tried apart, so that a step it reads and this one does not take declares no target. No listed
+        // step has a claimed verb, so those words are not parsed twice (GeneratedSourceReviewGuardTests).
+        if (!NamesAClaimedVerb(words.Text)
+            && Listed.Read(words, Grammar.Engine.Start(words.Card)) is { } tried && OrderedSteps.Independent(tried))
+            return Listed.Read(words, grammar);
+        // "Return a creature you control to its owner's hand" (CR 608.2d): no card prints it alone, so no family claims it;
+        // the joined games play it.
+        if (words.Text.Contains(" you control", StringComparison.Ordinal)
+            && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
+        if (Claim(words.Text, words.Card) is not { } spell) return null;
+        if (spell.Targets.Count == 0) return spell.Effect;
+        // The claim's effect names slot 0: it is read so only as the spell's first and only target.
+        if (grammar.Targets.Count != 0) return null;
+        grammar.DeclareTarget(spell.Targets[0]);
+        return spell.Effect;
+    }
+
+    public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> declared) => step is not EffectDef.Instructions;
+
+    public string? Render(EffectDef step, IRenderer renderer)
+    {
+        if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
+        if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
+        // The words a family writes the step as, then the grammar's.
+        foreach (var family in Families.Value)
+        {
+            if (family is not SpellLineFamily spells) continue;
+            if (spells.StepWords(new SpellDef(default, step), face) is { } plain) return Named(plain);
+            if (targets.Count == 1 && spells.StepWords(new SpellDef(new Seq<TargetSpec>(targets), step), face) is { } aimed)
+                return Named(aimed);
+        }
+
+        try { return renderer.Render(NodeKind.Effect, step); }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    // Some families write the card's own name as the mark (CR 201.5).
+    private string Named(string words) => words.Replace(WholeLineFamily.OwnName, face, StringComparison.Ordinal);
+
+    private static readonly Lazy<IReadOnlyList<WholeLineFamily>> Families = new(() =>
+        [.. DefinitionGenerator.Readers.Where(family => family is not OrderedStepsSpellFamily
+            && family.GetType().GetMethod(nameof(WholeLineFamily.DefineSpell))!.DeclaringType != typeof(WholeLineFamily))]);
+
+    /// <summary>The spell a line family makes of <paramref name="words"/> alone, a whole paragraph of a card like
+    /// <paramref name="face"/>, or null. Two families that make different spells of them are a conflict.</summary>
+    internal static SpellDef? Claim(string words, CardEntity? face)
+    {
+        // A claim is one sentence.
+        if (face is null || words.Contains(". ", StringComparison.Ordinal) || !NamesAClaimedVerb(words) || Leans().IsMatch(words)) return null;
+        if (LineReadingCache.Current is not { } cache) return ClaimOnce(words, face);
+        if (cache.Claims.TryGetValue((face, words), out var held)) return held;
+        return cache.Claims[(face, words)] = ClaimOnce(words, face);
+    }
+
+    // The verbs of the kinds below. Asked first: asking every family costs an allocation that most cards would pay
+    // for nothing (GeneratedSourceReviewGuardTests).
+    private static bool NamesAClaimedVerb(string words) =>
+        words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("exile ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("return ", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" deals ", StringComparison.Ordinal);
+
+    // The kinds of claimed instruction that the joined games play; another is refused until they play it.
+    private static bool HasJoinedGames(EffectDef effect) => effect is
+        EffectDef.DealDamage { Amount: QuantityDef.Fixed }
+        or EffectDef.Destroy
+        or EffectDef.Exile
+        or EffectDef.ReturnToOwnersHand;
+
+    private static SpellDef? ClaimOnce(string words, CardEntity face)
+    {
+        var paragraph = SliceInfo.Sentence(words) + ".";
+        var alone = new CardEntity
+        {
+            Name = face.Name, TypeLine = face.TypeLine, ManaCost = face.ManaCost, OracleText = paragraph,
+        };
+        SpellDef? found = null;
+        string? by = null;
+        foreach (var family in Families.Value)
+        {
+            if (family.Read(alone, paragraph) is not { } reading || family.DefineSpell(reading) is not { } spell) continue;
+            if (spell.Kicked is not null || spell.Targets.Count > 1 || !HasJoinedGames(spell.Effect)) return null;
+            if (found is not null && found != spell)
+                throw new Grammar.ConflictException(words, [by!, family.Name]);
+            (found, by) = (spell, family.Name);
+        }
+
+        return found;
+    }
+}

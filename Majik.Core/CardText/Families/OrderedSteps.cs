@@ -59,7 +59,11 @@ internal static partial class OrderedSteps
 
     /// <summary>As above, for a frame with games for other steps than <see cref="Independent"/>'s: <paramref name="joins"/>
     /// says which.</summary>
-    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, Func<EffectDef, bool> joins)
+    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, Func<EffectDef, bool> joins) =>
+        Read(phrase, grammar, new GrammarStepReader(joins));
+
+    /// <summary>As above, each step read by <paramref name="reader"/>.</summary>
+    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, IStepReader reader)
     {
         var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
@@ -87,7 +91,7 @@ internal static partial class OrderedSteps
             {
                 if (!probes.TryGetValue((start, end, afterYou), out var probe))
                     probes[(start, end, afterYou)] = probe =
-                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou, joins) is { } read ? IsYours(read.Step) : null;
+                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou, reader) is { } read ? IsYours(read.Step) : null;
                 if (probe is not { } yours) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
@@ -109,7 +113,7 @@ internal static partial class OrderedSteps
         foreach (var (from, to) in found[0])
         {
             // A step that is one only with the first target slot is none after another target.
-            if (ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, joins) is not { } read) return null;
+            if (ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, reader) is not { } read) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
@@ -131,7 +135,7 @@ internal static partial class OrderedSteps
             or EffectDef.CreatePredefinedTokens or EffectDef.CreateCreatureTokens;
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        Phrase phrase, IGrammar grammar, bool afterYou, Func<EffectDef, bool> joins)
+        Phrase phrase, IGrammar grammar, bool afterYou, IStepReader reader)
     {
         var piece = phrase.Text;
         var subject = EffectDef.StepSubject.Usual;
@@ -143,18 +147,23 @@ internal static partial class OrderedSteps
             (piece, subject) = (You + piece, EffectDef.StepSubject.Shared);
         }
 
-        if (grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = piece, AsStep = true }) is not { } step
-            || !joins(step)) return null;
+        if (reader.Read(phrase with { Text = piece, AsStep = true }, grammar) is not { } step
+            || !reader.Joins(step, grammar.Targets)) return null;
         return (step, subject);
     }
 
     /// <summary>The words of <paramref name="node"/> as <see cref="Read"/> takes them.</summary>
-    internal static string Render(EffectDef.Instructions node, IRenderer renderer)
+    internal static string Render(EffectDef.Instructions node, IRenderer renderer) =>
+        Render(node, renderer, new GrammarStepReader(Independent))
+            ?? throw new InvalidOperationException("A step has no words.");
+
+    /// <summary>As above, each step printed by <paramref name="reader"/>; null when one of them has no words.</summary>
+    internal static string? Render(EffectDef.Instructions node, IRenderer renderer, IStepReader reader)
     {
         var text = new System.Text.StringBuilder();
         for (var i = 0; i < node.Steps.Count; i++)
         {
-            var words = renderer.Render(NodeKind.Effect, node.Steps[i]);
+            if (reader.Render(node.Steps[i], renderer) is not { } words) return null;
             var subject = node.Subjects.Count == 0 ? EffectDef.StepSubject.Usual : node.Subjects[i];
             words = subject switch
             {

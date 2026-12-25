@@ -1,0 +1,4 @@
+card	line	proved by	text
+Artisan's Sorrow	hash	3788b73eb1bebf55	
+Artisan's Sorrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Artisan's Sorrow	1	family:ordered-steps-spell(destroy target artifact or enchantment. Scry 2)	Destroy target artifact or enchantment. Scry 2.

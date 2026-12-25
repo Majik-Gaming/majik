@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sorin's Vengeance	hash	81f51792a5cf479f	
+Sorin's Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B}{B} Sorcery
+Sorin's Vengeance	1	family:ordered-steps-spell(Sorin's Vengeance deals 10 damage to target player or planeswalker and you gain 10 life)	Sorin's Vengeance deals 10 damage to target player or planeswalker and you gain 10 life.

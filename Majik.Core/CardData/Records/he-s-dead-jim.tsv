@@ -1,0 +1,4 @@
+card	line	proved by	text
+He's Dead, Jim	hash	3e9b33a94bdfe63d	
+He's Dead, Jim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+He's Dead, Jim	1	family:ordered-steps-spell(destroy target creature. Surveil 1)	Destroy target creature. Surveil 1.
