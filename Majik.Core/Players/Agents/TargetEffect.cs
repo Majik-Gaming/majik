@@ -146,8 +146,8 @@ public readonly record struct TargetEffect(
     /// </summary>
     public static TargetEffect Of(ICard card, TargetRequest request, int slot, int slotCount)
     {
-        if (card.HasType(CardType.Enchantment) && card.HasSubtype(CardSubtype.Aura)) return OfAura(card);
-        if (!card.HasType(CardType.Instant) && !card.HasType(CardType.Sorcery)) return Unknown;
+        if (CurrentTypes.HasType(card, CardType.Enchantment) && CurrentTypes.HasSubtype(card, CardSubtype.Aura)) return OfAura(card);
+        if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return Unknown;
         var text = Cache.GetOrAdd(card.Name, static name => Read(name));
 
         // A mode's request reads its own bullet; two requirements with a

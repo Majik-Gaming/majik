@@ -101,7 +101,7 @@ public static partial class LifeLossRule
     // A spell's own instruction, or what a permanent must do as it enters.
     private static bool TakesLife(ICard card, SpellDefinition? definition)
     {
-        if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
+        if (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))
             return definition?.Effect?.TakesLife() == true;
         var abilities = card.Abilities;
         for (var i = 0; i < abilities.Count; i++)
@@ -110,12 +110,12 @@ public static partial class LifeLossRule
     }
 
     private static IReadOnlyList<EffectDef> EffectsOf(ICard card, SpellDefinition? definition) =>
-        card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery)
+        CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)
             ? definition?.Effect is { } effect ? [effect] : []
             : [.. card.Abilities.OfType<TriggeredAbility>().Select(t => t.MandatoryEntryEffect).OfType<EffectDef>()];
 
     private static IReadOnlyList<TargetRequest> RequestsOf(ICard card, SpellDefinition? definition) =>
-        card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery)
+        CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)
             ? definition?.TargetRequests ?? []
             : [.. card.Abilities.OfType<TriggeredAbility>().Where(t => t.MandatoryEntryEffect is not null)
                 .SelectMany(t => t.TargetRequests)];
