@@ -4,3 +4,4 @@ Majik.Core.Api.Tests/NodePilot/Seating.cs	Majik.Core.Api.Tests	class	Families.St
 Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypeInAGameTests	-	CR 613.4b and 613.6 group base size and type, including the layer 7b continuation
 Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypeInAGameTests	-	CR 613.8a a creature type grant depends on another type change
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypePerformanceTests	-	The cost of one group setting power, toughness and type across forty creatures
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypeDependencyInAGameTests	-	CR 613.8 group membership and competing type changes in both timestamp orders
