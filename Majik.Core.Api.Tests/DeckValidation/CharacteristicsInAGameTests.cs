@@ -674,7 +674,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
         // CR 704.5f. Sturmgeist is as large as its caster's hand.
-        var held = printed.Name == "Sturmgeist" ? new[] { "Grizzly Bears" } : [];
+        var held = printed.Name is "Sturmgeist" or "Tishana, Voice of Thunder" ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.

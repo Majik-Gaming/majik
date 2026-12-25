@@ -17,6 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// a line with a word the reader does not know stays refused whole.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class CountedAmountsResolveInAGameTests
 {
     private const string Bears = "Grizzly Bears";

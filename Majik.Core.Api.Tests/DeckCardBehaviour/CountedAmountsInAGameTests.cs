@@ -115,6 +115,7 @@ public sealed class CountedAmountsInAGameTests
         ["Soulsurge Elemental"] = (8, 1),
         ["Spellheart Chimera"] = (1, 3),
         ["Territorial Kavu"] = (3, 3),
+        ["Tishana, Voice of Thunder"] = (3, 3),     // three cards in hand
         ["Uril, the Miststalker"] = (5, 5),
     };
 
