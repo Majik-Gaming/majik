@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lossarnach Captain	hash	717d9f9e77c5f475	
+Lossarnach Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/1
+Lossarnach Captain	1	family:combat-keyword(first strike)	First strike
+Lossarnach Captain	2	family:triggered(watched-event;Whenever ~ or another Human you control enters^ tap target creature an opponent controls.)	Whenever this creature or another Human you control enters, tap target creature an opponent controls.
+Lossarnach Captain	3	family:triggered(watched-event;At the beginning of your upkeep^ create a 1/1 white Human Soldier creature token.)	At the beginning of your upkeep, create a 1/1 white Human Soldier creature token.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sigil of the Empty Throne	hash	e6c4f251a15a1b1e	
+Sigil of the Empty Throne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Sigil of the Empty Throne	1	family:triggered(watched-event;Whenever you cast an enchantment spell^ create a 4/4 white Angel creature token with flying.)	Whenever you cast an enchantment spell, create a 4/4 white Angel creature token with flying.

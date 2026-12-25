@@ -1692,7 +1692,6 @@ non-static card lambda	CardData/Factories/MizziumMortarsFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/MizzixsMasteryFactory.cs	4
 non-static card lambda	CardData/Factories/MizzixsMasteryFactory.cs	2
 non-static card lambda	CardData/Factories/MoggFanaticFactory.cs	1
-non-static card lambda	CardData/Factories/MoggWarMarshalFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/MoltenRainFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/MoltenRainFactory.cs	1
 non-static card lambda	CardData/Factories/MoltenRainFactory.cs	2

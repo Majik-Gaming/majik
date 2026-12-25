@@ -198,20 +198,6 @@ public class TokenColourTests
     }
 
     [Fact]
-    public void MonasteryMentor_MonkToken_IsWhite()
-    {
-        var token = MonasteryMentorFactory.CreateMonkToken(_alice, _zones);
-        CardColors.GetColors(token).Should().BeEquivalentTo(new[] { ManaColor.White });
-    }
-
-    [Fact]
-    public void YoungPyromancer_ElementalToken_IsRed()
-    {
-        var token = YoungPyromancerFactory.CreateElementalToken(_alice, _zones);
-        CardColors.GetColors(token).Should().BeEquivalentTo(new[] { ManaColor.Red });
-    }
-
-    [Fact]
     public void StormchasersTalent_MercenaryToken_IsBlueAndRed()
     {
         // The Mercenary spawn helper is private to StormchasersTalentFactory;

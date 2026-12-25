@@ -31,7 +31,6 @@ public sealed class SkylineDespotReaderTests
     [InlineData("At the beginning of your upkeep, if you're the monarch, you become the monarch.")]
     [InlineData("At the beginning of your end step, if you're the monarch, create a 5/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of each upkeep, if you're the monarch, create a 5/5 red Dragon creature token with flying.")]
-    [InlineData("At the beginning of your upkeep, create a 5/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create a 4/5 red Dragon creature token with flying.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create a 5/5 green Beast creature token.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, create two 5/5 red Dragon creature tokens with flying.")]

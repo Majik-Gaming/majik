@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zuko, Avatar Hunter	hash	de3ed53389337606	
+Zuko, Avatar Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Human Noble 4/5
+Zuko, Avatar Hunter	1	family:combat-keyword(reach)	Reach
+Zuko, Avatar Hunter	2	family:triggered(watched-event;Whenever you cast a red spell^ create a 2/2 red Soldier creature token.)	Whenever you cast a red spell, create a 2/2 red Soldier creature token.

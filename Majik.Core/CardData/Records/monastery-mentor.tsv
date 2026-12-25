@@ -1,5 +1,5 @@
 card	line	proved by	text
 Monastery Mentor	hash	7a23897bdfe1947f	
-Monastery Mentor	0	-	{2}{W} Creature — Human Monk 2/2
+Monastery Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk 2/2
 Monastery Mentor	1	family:prowess(prowess)	Prowess
-Monastery Mentor	2	-	Whenever you cast a noncreature spell, create a 1/1 white Monk creature token with prowess.
+Monastery Mentor	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ create a 1/1 white Monk creature token with prowess.)	Whenever you cast a noncreature spell, create a 1/1 white Monk creature token with prowess.
