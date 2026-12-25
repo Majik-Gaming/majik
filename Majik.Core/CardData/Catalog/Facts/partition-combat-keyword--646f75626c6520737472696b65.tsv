@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	double strike	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	double strike	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	double strike	LastKnownInformation	passed	CombatKeywordCells.DoubleStrikeLostAfterTheFirstStepDealsNoSecondDamage | CombatKeywordCells.DoubleStrikeThatLeavesBetweenTheStepsGainsLifeOnlyOnce	-
+combat-keyword	double strike	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	double strike	Replacement	passed	CombatKeywordCells.PreventionChangesDamageAfterItIsAssigned	-
+combat-keyword	double strike	Copy	passed	CombatKeywordCells.Copy	-

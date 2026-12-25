@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	target-draws	Baseline	passed	InstructionRowProofTests.TargetDraws_Baseline	-
+spell-instruction	target-draws	ControlChange	passed	InstructionRowProofTests.TargetDraws_ControlChange	-
+spell-instruction	target-draws	LastKnownInformation	passed	InstructionRowProofTests.TargetDraws_Countered	-
+spell-instruction	target-draws	ThreeSeats	passed	InstructionRowProofTests.TargetDraws_ThreeSeats	-
+spell-instruction	target-draws	Replacement	passed	InstructionRowProofTests.TargetDraws_RestInPeace	-
+spell-instruction	target-draws	Copy	passed	InstructionRowProofTests.TargetDraws_Copy	-

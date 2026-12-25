@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	haste	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	haste	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	haste	LastKnownInformation	passed	CombatKeywordCells.KeywordChangeAfterAttacksKeepsTheDeclaration	-
+combat-keyword	haste	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	haste	Replacement	excluded	-	CR 702.10b–c, 508.1a, 614.1: haste permits declarations and activations and produces no event
+combat-keyword	haste	Copy	passed	CombatKeywordCells.Copy	-

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	prevent-combat-damage	Baseline	passed	InstructionRowProofTests.Fog_Baseline	-
+spell-instruction	prevent-combat-damage	ControlChange	passed	InstructionRowProofTests.Fog_ControlChange	-
+spell-instruction	prevent-combat-damage	LastKnownInformation	passed	InstructionRowProofTests.Fog_Countered	-
+spell-instruction	prevent-combat-damage	ThreeSeats	passed	InstructionRowProofTests.Fog_ThreeSeats	-
+spell-instruction	prevent-combat-damage	Replacement	passed	InstructionRowProofTests.Fog_RestInPeace	-
+spell-instruction	prevent-combat-damage	Copy	passed	InstructionRowProofTests.Fog_Copy	-

@@ -55,6 +55,7 @@ public sealed class LifePaymentGateGuardTests
         "Definitions/PrintedFlipFaces.cs",                         // state trigger life threshold
         "Effects/EntersUntappedCondition.cs",                      // #6489: life threshold
         "Players/Agents/HeuristicBotAgent.cs",                     // bot evaluation
+        "Players/Agents/LifeLossRule.cs",                          // bot evaluation: what a cast or activation takes
         "Players/Agents/OpponentThreat.cs",                        // bot evaluation: lethal damage
         "Players/Agents/SacrificeGain.cs",                         // bot evaluation: what a sacrifice kills
         "Players/Player.cs",                                       // life bookkeeping

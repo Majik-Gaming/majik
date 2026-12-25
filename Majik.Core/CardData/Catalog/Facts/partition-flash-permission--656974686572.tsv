@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+flash-permission	either	Baseline	passed	FlashPermissionLinesInAGameTests.Baseline_EveryReading_OffersExactlyTheSpellsItNames	-
+flash-permission	either	ControlChange	passed	FlashPermissionLinesInAGameTests.ControlChange_TheControllerHasThePermission	-
+flash-permission	either	LastKnownInformation	excluded	-	CR 611.3a, 702.8a: only a current battlefield ability permits the cast.
+flash-permission	either	ThreeSeats	passed	FlashPermissionLinesInAGameTests.ThreeSeats_NoOtherPlayerGetsIt	-
+flash-permission	either	Replacement	excluded	-	CR 601.3, 609.4, 614.1: the permission changes legal timing and produces no event.
+flash-permission	either	Copy	passed	FlashPermissionLinesInAGameTests.Copy_TheTokensControllerHasThePermission	-

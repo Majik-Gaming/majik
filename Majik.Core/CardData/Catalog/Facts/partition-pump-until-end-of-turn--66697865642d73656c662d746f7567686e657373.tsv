@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-until-end-of-turn	fixed-self-toughness	Baseline	passed	PumpUntilEndOfTurnProofTests.Baseline_AReadingFromEachPartition	-
+pump-until-end-of-turn	fixed-self-toughness	ControlChange	passed	PumpUntilEndOfTurnProofTests.StolenSourcesStillUseTheRightObjectAndController	-
+pump-until-end-of-turn	fixed-self-toughness	LastKnownInformation	passed	PumpUntilEndOfTurnProofTests.TheReturningCreatureIsANewObject	-
+pump-until-end-of-turn	fixed-self-toughness	ThreeSeats	passed	PumpUntilEndOfTurnProofTests.ThirdSeatCanActivateItsOwnAbilities	-
+pump-until-end-of-turn	fixed-self-toughness	Replacement	passed	PumpUntilEndOfTurnProofTests.TheReturningCreatureIsANewObject	-
+pump-until-end-of-turn	fixed-self-toughness	Copy	passed	PumpUntilEndOfTurnProofTests.TokenCopiesHaveTheirOwnActivations	-

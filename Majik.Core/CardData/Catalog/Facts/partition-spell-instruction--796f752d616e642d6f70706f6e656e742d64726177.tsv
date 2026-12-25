@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	you-and-opponent-draw	Baseline	passed	PlayersDrawRowProofTests.YouAndOpponentDraw_Baseline	-
+spell-instruction	you-and-opponent-draw	ControlChange	passed	PlayersDrawRowProofTests.YouAndOpponentDraw_ControlChange	-
+spell-instruction	you-and-opponent-draw	LastKnownInformation	passed	PlayersDrawRowProofTests.YouAndOpponentDraw_Countered	-
+spell-instruction	you-and-opponent-draw	ThreeSeats	passed	PlayersDrawRowProofTests.YouAndOpponentDraw_ThreeSeats	-
+spell-instruction	you-and-opponent-draw	Replacement	passed	PlayersDrawRowProofTests.YouAndOpponentDraw_RestInPeace	-
+spell-instruction	you-and-opponent-draw	Copy	passed	PlayersDrawRowProofTests.YouAndOpponentDraw_Copy	-

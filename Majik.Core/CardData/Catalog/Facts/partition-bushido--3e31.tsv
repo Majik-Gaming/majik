@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+bushido	>1	Baseline	passed	BushidoProofTests.Baseline_EveryReadingGetsOneBonusPerInstance	-
+bushido	>1	ControlChange	passed	BushidoProofTests.ControlChange_EveryClaimedCard	-
+bushido	>1	LastKnownInformation	passed	BushidoProofTests.LastKnownInformation_TheOldTriggerCannotPumpASuccessor	-
+bushido	>1	ThreeSeats	passed	BushidoProofTests.ThreeSeats_EveryClaimedCard	-
+bushido	>1	Replacement	passed	BushidoProofTests.Replacement_RegenerationKeepsTheSameObjectAndTheFiring	-
+bushido	>1	Copy	passed	BushidoProofTests.Copy_EveryClaimedCard	-

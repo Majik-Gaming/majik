@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+tap-cost-effect	pump	Baseline	passed	TapCostEffectProofTests.EveryDistinctReadingTapsWhatItPrintsAndChangesOneObject	-
+tap-cost-effect	pump	ControlChange	passed	TapCostEffectProofTests.EveryPumpCardUnderAnotherControllersControl	-
+tap-cost-effect	pump	LastKnownInformation	passed	TapCostEffectProofTests.TheSourceChangesWhileTheActivationIsOnTheStack	-
+tap-cost-effect	pump	ThreeSeats	passed	TapCostEffectProofTests.EveryPumpCardAtThreeSeats	-
+tap-cost-effect	pump	Replacement	excluded	-	CR 611.1, 614.1: a power change is a continuous effect, not an event.
+tap-cost-effect	pump	Copy	passed	TapCostEffectProofTests.EveryPumpCardAsATokenCopy	-

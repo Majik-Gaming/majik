@@ -1,0 +1,6 @@
+card	line	proved by	text
+K't'inga-Class Battle Cruiser	hash	f475ba86a8eeaa9c	
+K't'inga-Class Battle Cruiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Spacecraft 5/5
+K't'inga-Class Battle Cruiser	1	family:triggered(enters-or-attacks;Whenever ~ enters or attacks^ one or two target Klingons and/or Warriors you control gain flying until end of turn.)	Whenever this Spacecraft enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.
+K't'inga-Class Battle Cruiser	2	family:station()	Station
+K't'inga-Class Battle Cruiser	3	family:station-symbol(4|5/5|1|family:combat-keyword(flying))	4+ | Flying

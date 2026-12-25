@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghitu Journeymage	hash	11585616b44e7173	
+Ghitu Journeymage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 3/2
+Ghitu Journeymage	1	family:triggered(watched-event;When ~ enters^ if you control another Wizard^ ~ deals 2 damage to each opponent.)	When this creature enters, if you control another Wizard, this creature deals 2 damage to each opponent.

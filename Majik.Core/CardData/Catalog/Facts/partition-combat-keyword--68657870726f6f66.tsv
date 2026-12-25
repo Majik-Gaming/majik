@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	hexproof	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	hexproof	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	hexproof	LastKnownInformation	passed	CombatKeywordCells.HexproofGainedAfterTheSpellTargetedItStopsTheSpell	-
+combat-keyword	hexproof	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	hexproof	Replacement	excluded	-	CR 702.11b, 115, 614.1: target legality creates no event to replace
+combat-keyword	hexproof	Copy	passed	CombatKeywordCells.Copy	-

@@ -116,7 +116,7 @@ internal static class DiscoverAction
         var card = exile.Card;
         if (context.Game is { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game
             && whyNot(player, card, free) is null
-            && await context.Decisions.MayAsync(player, game, $"Cast {card.Name} without paying its mana cost?",
+            && await context.Decisions.MayCastAsync(player, game, card, free, $"Cast {card.Name} without paying its mana cost?",
                 BotIntent.CardAdvantage, context.SourceCard?.Name ?? context.Source?.Name, context.Ct).ConfigureAwait(false)
             && !player.HasLost && exile.IsFaceUp && whyNot(player, card, free) is null
             && await cast(player, card, free, context.Ct).ConfigureAwait(false))

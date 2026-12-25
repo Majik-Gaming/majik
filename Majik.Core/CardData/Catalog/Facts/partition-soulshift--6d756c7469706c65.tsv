@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+soulshift	multiple	Baseline	passed	SoulshiftProofTests.Baseline_EachReadingOffersItsOwnManaValueLimit	-
+soulshift	multiple	ControlChange	passed	SoulshiftProofTests.ControlChange_UsesTheLastController	-
+soulshift	multiple	LastKnownInformation	passed	SoulshiftProofTests.LastKnownInformation_HeldTargetCannotBecomeItsNewObject	-
+soulshift	multiple	ThreeSeats	passed	SoulshiftProofTests.ThreeSeats_UsesOnlyTheControllersGraveyard	-
+soulshift	multiple	Replacement	passed	SoulshiftProofTests.Replacement_ADeathReplacedByExileProducesNoFiring	-
+soulshift	multiple	Copy	passed	SoulshiftProofTests.Copy_TriggersEvenAfterTheTokenCeasesToExist	-

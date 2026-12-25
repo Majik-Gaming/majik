@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -106,7 +107,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// source ("~"), the permanent that entered ("it") or the target the subject names.</summary>
     public (int Count, bool Entrant)? Copies { get; init; }
 
-    [GeneratedRegex(@"^create (?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
+    [GeneratedRegex(@"^(?<may>you may )?create (?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
     private static partial Regex Copy();
 
     /// <summary>The damage the source deals to one recipient the words name (CR 120.1); an X nothing announced is 0
@@ -177,7 +178,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     }
 
     [GeneratedRegex(@"^(?<may>you may )?(?<verb>destroy|exile) "
-        + @"(?<subject>(?:another |up to (?:one|two) (?:other )?|two )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
+        + @"(?<subject>(?:another |up to (?:one|two|three) (?:other )?|one or two |two |three )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
     private static partial Regex Destroy();
 
     [GeneratedRegex(@"^(?<may>you may )?exile (?<subject>(?:another |up to one (?:other )?)?target .+?)(?:, then return|\. Return) "
@@ -227,6 +228,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @" (?:until end of turn|for as long as .+)$")]
     private static partial Regex Changes();
 
+    [GeneratedRegex(@"^if (?<if>[^,]+), (?<rest>.+)$")]
+    private static partial Regex InterveningIf();
+
     /// <summary>The words of a canonical line: the source is "~".</summary>
     public static TriggeredWords Of(string line)
     {
@@ -242,6 +246,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { SelfEntryMinimumPower = entry.MinimumPower };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.ReadLandToken(effect) is { } landToken)
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepLandToken = landToken };
+        // CR 603.4: an intervening "if". The game makes it true before the event and reads the rest as the instruction;
+        // its false side is TriggerConditionsOnCardsInAGameTests'.
+        if (InterveningIf().Match(effect) is { Success: true } asked && TriggeredIfWitness.Knows(asked.Groups["if"].Value))
+            return Of($"{trigger}, {asked.Groups["rest"].Value}.") with { If = asked.Groups["if"].Value };
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         if (Copy().Match(effect) is { Success: true } copy)
@@ -250,7 +258,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var entrant = of is "that creature" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
                 && !trigger.Contains("~ enters", StringComparison.Ordinal);
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
-                { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant) };
+                { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
         }
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
@@ -424,6 +432,9 @@ internal static partial class TriggeredLineGames
     {
         // "nonland, nontoken permanent": the comma joins two adjectives of one noun.
         var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
+        // "A and/or B" of several targets: each one is one of the two.
+        rest = Regex.Replace(rest.Replace(" and/or ", " or ", StringComparison.Ordinal),
+            @"\b(artifact|enchantment|creature|planeswalker)s\b", "$1");
         bool Take(string pattern)
         {
             var found = Regex.IsMatch(rest, pattern);
@@ -436,7 +447,7 @@ internal static partial class TriggeredLineGames
         if (Take(@"\byou own\b")) ok &= ReferenceEquals(p.Owner, you);
         if (Take(@"\bnonenchantment\b")) ok &= !p.HasType(CardType.Enchantment);
         // No seat of these games has a teammate, so every other controller is an opponent (CR 102.2).
-        if (Take(@"\b(an opponent controls|you don't control)\b")) ok &= !ReferenceEquals(p.Controller, you);
+        if (Take(@"\b(an opponent controls|your opponents control|you don't control)\b")) ok &= !ReferenceEquals(p.Controller, you);
         if (Take(@"\bwithout flying\b")) ok &= !CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith flying\b")) ok &= CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith toxic\b")) ok &= CombatAbilities.HasKeyword(p, "Toxic");
@@ -546,7 +557,8 @@ internal static partial class TriggeredLineGames
     {
         var at = Regex.Match(subject, @"\btargets?\b ?");
         var before = subject[..at.Index];
-        return (Regex.IsMatch(before, @"\bthree\b") ? 3 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1,
+        return (Regex.IsMatch(before, @"\bseven\b") ? 7 : Regex.IsMatch(before, @"\bthree\b") ? 3
+                : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1,
             $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim());
     }
 
@@ -559,17 +571,20 @@ internal static partial class TriggeredLineGames
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou (control|own)\b|\battacking\b")
-            || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|you don't control)\b");
+            || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|your opponents control|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is TapEffectGame)
+        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is TapEffectGame
+            || count > 1)
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
         }
         var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray()))
             .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
-        picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
+        // "Up to seven" and "one or two" take what there is.
+        if (Regex.IsMatch(subject, @"^(one or two|up to \w+|each of up to \w+) ")) picked.Should().NotBeEmpty($"the board holds what '{subject}' can name");
+        else picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
         return picked;
     }
 
@@ -753,6 +768,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         var board = Board.Of(game, you, foe);
+        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
         {
@@ -939,17 +955,25 @@ internal static partial class TriggeredLineGames
         if (words.Optional) game.Script(you).QueueYesNo(true);
         Moment? before = null;
         Snap? after = null;
-        game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
+            // CR 724.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
+            if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { Source: "The monarch" })
+            {
+                Watch();
+                return PriorityAction.Pass;
+            }
+
             if (sourceLeaves) Leave(game, source);
             before = Look(game, words, source, you, targets, [], board);
+            game.Script(you).QueuePriorityAt(step, _ =>
+            {
+                after = Capture(game, words);
+                return PriorityAction.Pass;
+            });
             return PriorityAction.Pass;
         });
-        game.Script(you).QueuePriorityAt(step, _ =>
-        {
-            after = Capture(game, words);
-            return PriorityAction.Pass;
-        });
+        Watch();
         await game.BeginStepAsync(step);
         before.Should().NotBeNull($"priority comes in {step} with the ability on the stack");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");

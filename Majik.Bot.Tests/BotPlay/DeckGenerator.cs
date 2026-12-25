@@ -121,7 +121,7 @@ public static class DeckGenerator
     private static bool IsLand(CardEntity card) => FrontType(card).Contains("Land", StringComparison.Ordinal);
     private static bool IsCreature(CardEntity card) => FrontType(card).Contains("Creature", StringComparison.Ordinal);
 
-    private static bool IsFillerBasic(string name) =>
+    internal static bool IsFillerBasic(string name) =>
         name == ColourlessBasic || Basics.Any(b => b.Name == name);
 
     private static int Count(ColorSet set) => Colours.Count(c => (set & c) != 0);

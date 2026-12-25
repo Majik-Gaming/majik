@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sabertooth Outrider	hash	0712056f11be5cbc	
+Sabertooth Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Warrior 4/2
+Sabertooth Outrider	1	family:combat-keyword(trample)	Trample
+Sabertooth Outrider	2	family:triggered(watched-event;Formidable — Whenever ~ attacks^ if creatures you control have total power 8 or greater^ ~ gains first strike until end of turn.)	Formidable — Whenever this creature attacks, if creatures you control have total power 8 or greater, this creature gains first strike until end of turn.

@@ -11,6 +11,7 @@ NoChange|Activation|Engineered Explosives	Defect	4036	the bot activates it at 0 
 NoChange|Activation|Fulminator Mage	LegitimateNoOp	-	the targeted land is sacrificed in response, for the flashback cost of Lava Dart (CR 702.34a), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Ghost Quarter	LegitimateNoOp	-	the targeted land is sacrificed in response (an earthbent land fed to Yawgmoth), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Mistrise Village	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
+NoChange|Activation|Mutavault	LegitimateNoOp	-	Flickerwisp exiles the Mutavault in response, so the ability no longer finds the object it would animate and does nothing (CR 400.7)
 NoChange|Activation|Psychic Frog	Undiagnosed	3661	not yet diagnosed; no gate game reached it on 2026-12-08
 NoChange|Activation|Tamiyo, Seasoned Scholar	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
 NoChange|Activation|Yawgmoth, Thran Physician	LegitimateNoOp	-	the targeted creature is sacrificed in response, so the ability has no legal target on resolution and draws nothing (CR 608.2b)

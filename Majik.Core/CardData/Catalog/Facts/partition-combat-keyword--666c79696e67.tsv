@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	flying	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	flying	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	flying	LastKnownInformation	passed	CombatKeywordCells.LosingFlyingOrReachAfterBlocksKeepsTheBlock	-
+combat-keyword	flying	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	flying	Replacement	excluded	-	CR 702.9b, 509.1b, 614.1: flying changes which blocks are legal and produces no event
+combat-keyword	flying	Copy	passed	CombatKeywordCells.Copy	-

@@ -44,6 +44,8 @@ internal sealed class ReturnToHandSpellGame : BoardSpellGame
             "target permanent you control" => ReferenceEquals(c.Controller, me),
             "target artifact" => Is(c, "Artifact"),
             "two target creatures" or "up to two target creatures" or "up to three target creatures" => Is(c, "Creature"),
+            "up to three target creatures and/or enchantments" => Is(c, "Creature") || Is(c, "Enchantment"),
+            "up to three target artifacts and/or creatures" => Is(c, "Artifact") || Is(c, "Creature"),
             "target creature or enchantment an opponent controls" =>
                 (Is(c, "Creature") || Is(c, "Enchantment")) && !ReferenceEquals(c.Controller, me),
             _ => throw new InvalidOperationException($"No board names \"{phrase}\"."),

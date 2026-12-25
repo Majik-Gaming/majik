@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sedraxis Alchemist	hash	f239dc5f946b1ccb	
+Sedraxis Alchemist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Wizard 2/2
+Sedraxis Alchemist	1	family:triggered(watched-event;When ~ enters^ if you control a blue permanent^ return target nonland permanent to its owner's hand.)	When this creature enters, if you control a blue permanent, return target nonland permanent to its owner's hand.

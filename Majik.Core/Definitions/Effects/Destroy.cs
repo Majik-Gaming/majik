@@ -35,7 +35,7 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override Affected.Each? Removes => Who as Affected.Each;
         internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;
-        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
+        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false, Destroys: true);
 
         internal override ValueTask Resolve(EffectContext context)
         {

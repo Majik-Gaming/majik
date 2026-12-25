@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	exile-group	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	exile-group	ControlChange	passed	SimpleActivationProofTests.ExileGroupUnderAnotherControllersControl	-
+simple-activation	exile-group	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	exile-group	ThreeSeats	passed	SimpleActivationProofTests.ExileGroupAtThreeSeats	-
+simple-activation	exile-group	Replacement	passed	SimpleActivationProofTests.EveryExileGroupCardWithTheInstructionReplaced	-
+simple-activation	exile-group	Copy	passed	SimpleActivationProofTests.ExileGroupAsATokenCopy	-

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	gain-life	Baseline	passed	InstructionRowProofTests.GainLife_Baseline	-
+spell-instruction	gain-life	ControlChange	passed	InstructionRowProofTests.GainLife_ControlChange	-
+spell-instruction	gain-life	LastKnownInformation	passed	InstructionRowProofTests.GainLife_Countered	-
+spell-instruction	gain-life	ThreeSeats	passed	InstructionRowProofTests.GainLife_ThreeSeats	-
+spell-instruction	gain-life	Replacement	passed	InstructionRowProofTests.GainLife_RestInPeace	-
+spell-instruction	gain-life	Copy	passed	InstructionRowProofTests.GainLife_Copy	-
