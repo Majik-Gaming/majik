@@ -1554,6 +1554,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private static bool TurnChangeHurtsTheController(
         ResolutionContext context, Player controller, Definitions.EffectDef effect)
     {
+        foreach (var slot in context.ChosenTargets)
+        foreach (var chosen in slot)
+            if (Players.Agents.TurnChangePolicy.WorthOfATrade(effect, chosen, controller) is < 1) return true;
         var first = effect is Definitions.EffectDef.Sequence sequence ? sequence.Steps[0] : effect;
         if (first is not (Definitions.EffectDef.ModifyPt or Definitions.EffectDef.GrantKeywords)
             || first.DescribeRecipientChange() is not { Who: Definitions.Affected.Target } change) return false;

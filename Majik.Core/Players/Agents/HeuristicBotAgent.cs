@@ -761,7 +761,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                     }
                 }
             }
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent);
+            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
             return Task.FromResult<IReadOnlyList<object>>(
                 ordered.Take(request.MinTargets).ToList());
         }
@@ -801,13 +801,15 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// damage opponent.</summary>
     private static IEnumerable<object> RankCandidates(
         IReadOnlyList<object> candidates, GameContext ctx, Player? opponent,
-        bool preferSelf, string label, BotIntent intent = BotIntent.None)
+        bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null)
     {
         var self = ctx.Self;
+        var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
         return candidates.OrderByDescending(c =>
         {
+            if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
             double score = Score(c, self, opponent, preferSelf, label, intent);
-            return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c) is { } lent ? lent : score;
+            return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });
     }
 
