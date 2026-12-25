@@ -1,0 +1,5 @@
+card	line	proved by	text
+Liliana the Faultless	hash	8717bf3b8b782b3f	
+Liliana the Faultless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Creature — Human Cleric 1/1
+Liliana the Faultless	1	family:triggered(object-enters-yours;Whenever another creature or planeswalker you control enters^ you gain 1 life.)	Whenever another creature or planeswalker you control enters, you gain 1 life.
+Liliana the Faultless	2	family:pump-activation(target;{1}%2C {T}%2C Discard a card: Another target creature or planeswalker you control gains hexproof until end of turn.)	{1}, {T}, Discard a card: Another target creature or planeswalker you control gains hexproof until end of turn.
