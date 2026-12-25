@@ -16,7 +16,9 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -137,6 +139,80 @@ public sealed class HandEntryRulesInAGameTests
         ring.Zone.Should().Be(targetStays ? ZoneType.Graveyard : ZoneType.Hand);
         land.Zone.Should().Be(targetStays ? ZoneType.Battlefield : ZoneType.Hand);
         bond.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 603.10a: a card that dies together with the others sees them die. Its own death puts in a creature card whose
+    // mana value is 3 or less; the damage is dealt to each opponent.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CurzonDax_DamagesForEachOther_AndPutsACheapCreatureWhenItDies(int seats)
+    {
+        using var game = NewGame(seats);
+        var curzon = (Permanent)game.Place(game.Alice, "Curzon Dax, Bound by Blood");
+        var klingon = (Permanent)game.Place(game.Alice, "Warship Flight Crew");
+        var warrior = (Permanent)game.Place(game.Alice, "Elvish Warrior");
+        var early = (Permanent)game.Place(game.Alice, "Elvish Warrior");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var theirs = (Permanent)game.Place(game.Bob, "Elvish Warrior");
+        var cheap = game.Place(game.Alice, "Centaur Courser", ZoneType.Hand);
+        game.Place(game.Alice, "Air Elemental", ZoneType.Hand);
+        game.Place(game.Alice, "Forest", ZoneType.Hand);
+
+        Die(game, bear, theirs);
+        game.Services.Triggers.PendingCount.Should().Be(0, "neither noun, and another player's Warrior");
+        Die(game, early);
+        await game.ResolveAsync();
+        game.Players.Select(player => player.LifeTotal).Should().Equal(
+            [20, .. Enumerable.Repeat(19, seats - 1)], "each opponent, once");
+
+        IReadOnlyList<ICard>? offered = null;
+        game.Script(game.Alice).QueueFromHand(options => { offered = options; return options.Single(); });
+        Die(game, curzon, klingon, warrior);
+        game.Services.Triggers.PendingCount.Should().Be(3, "two others, and its own death");
+        await game.ResolveAsync();
+
+        game.Players.Select(player => player.LifeTotal).Should().Equal([20, .. Enumerable.Repeat(17, seats - 1)]);
+        offered.Should().Equal(cheap);
+        cheap.Zone.Should().Be(ZoneType.Battlefield);
+        curzon.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static void Die(TestGame game, params Permanent[] dying)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCardsTo([.. dying.Select(card => new ZoneMove(card, ZoneType.Graveyard, card.Owner!))]);
+    }
+
+    // CR 603.2: only its controller's second draw of the turn fires it, once; the card that draw drew may be the land put in.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OnTheTrail_PutsALandTapped_AtTheSecondDrawOnly(int seats)
+    {
+        using var game = NewGame(seats, top: "Forest");
+        game.Place(game.Alice, "On the Trail");
+        void Draw(Player player, int count)
+        {
+            using var scope = game.Game.EnterScope();
+            Fx.DrawCards(player, count);
+        }
+
+        Draw(game.Bob, 2);
+        Draw(game.Alice, 1);
+        game.Services.Triggers.PendingCount.Should().Be(0, "another player's draws, and a first draw");
+        Draw(game.Alice, 1);
+        Draw(game.Alice, 1);
+        game.Services.Triggers.PendingCount.Should().Be(1, "the second draw, not the third");
+        IReadOnlyList<ICard>? offered = null;
+        game.Script(game.Alice).QueueFromHand(options => { offered = options; return options[0]; });
+        await game.ResolveAsync();
+
+        offered.Should().HaveCount(3);
+        var put = (Permanent)offered![0];
+        put.Zone.Should().Be(ZoneType.Battlefield);
+        put.IsTapped.Should().BeTrue();
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
     }
 
     // 3. CR 400.2: an opponent sees the same game whether the hand had no such card or its player declined.
