@@ -20,6 +20,8 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
 
     private const string Number = "the number of ";
     private const string ForEach = " for each ";
+    // CR 508.6: a count of the turn's history, not of objects, so it is its own quantity and no CountNoun.
+    private static readonly QuantityDef.OpponentsAttackedThisTurn Attacked = new();
 
     [GeneratedRegex(@"^[1-9][0-9]?$")]
     private static partial Regex Printed();
@@ -52,17 +54,20 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     private static QuantityDef.Fixed? Printing(string text) =>
         Printed().IsMatch(text) ? new QuantityDef.Fixed(int.Parse(text, CultureInfo.InvariantCulture)) : null;
 
-    private static QuantityDef.InView? Counted(string noun, bool plural) =>
-        CountNoun.Read(noun, plural, asItResolves: true) is { } counted ? new QuantityDef.InView(counted) : null;
+    private static QuantityDef? Counted(string noun, bool plural)
+    {
+        if (noun == Attacked.CountedNoun(plural)) return Attacked;
+        return CountNoun.Read(noun, plural, asItResolves: true) is { } counted ? new QuantityDef.InView(counted) : null;
+    }
 
     /// <summary>Whether <paramref name="amount"/> is a counted one this family writes.</summary>
     internal static bool IsCounted(QuantityDef amount) => CountedWords(amount) is not null;
 
     private static string? CountedWords(QuantityDef amount)
     {
-        if (amount.AsCounted is not var (expression, each) || each is < 1 or > Largest
-            || CountNoun.Print(expression, plural: each is null, asItResolves: true) is not { } noun)
-            return null;
+        var (counted, each) = amount is QuantityDef.Scaled scaled ? (scaled.Inner, (int?)scaled.Multiplier) : (amount, null);
+        if (each is < 1 or > Largest) return null;
+        if (counted.CountedNoun(plural: each is null) is not { } noun) return null;
         return each is { } times ? times.ToString(CultureInfo.InvariantCulture) + ForEach + noun : Number + noun;
     }
 

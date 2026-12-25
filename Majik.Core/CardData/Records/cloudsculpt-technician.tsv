@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudsculpt Technician	hash	189b7a0fd437b8ed	
+Cloudsculpt Technician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Jellyfish Artificer 1/4
+Cloudsculpt Technician	1	family:combat-keyword(flying)	Flying
+Cloudsculpt Technician	2	family:conditional-self-static(first;+1/+0;;you control an artifact;)	As long as you control an artifact, this creature gets +1/+0.

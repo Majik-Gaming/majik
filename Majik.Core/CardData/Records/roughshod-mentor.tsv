@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roughshod Mentor	hash	2431f21466d45fba	
+Roughshod Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Giant Warrior 5/4
+Roughshod Mentor	1	family:static-bonus(of green_creatures_you_control trample)	Green creatures you control have trample.

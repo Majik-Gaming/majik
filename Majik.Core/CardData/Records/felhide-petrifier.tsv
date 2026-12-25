@@ -1,0 +1,5 @@
+card	line	proved by	text
+Felhide Petrifier	hash	01f433934e19b11f	
+Felhide Petrifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Minotaur Warrior 2/3
+Felhide Petrifier	1	family:combat-keyword(deathtouch)	Deathtouch
+Felhide Petrifier	2	family:static-bonus(of other_Minotaur_creatures_you_control deathtouch)	Other Minotaur creatures you control have deathtouch.

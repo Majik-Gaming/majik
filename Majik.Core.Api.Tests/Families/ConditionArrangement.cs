@@ -35,7 +35,12 @@ internal static class ConditionArrangement
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:
-                return Leaving(game, [.. Enumerable.Range(0, several.Count).Select(_ => Make(game, player, several.Matching))]);
+                // CR 109.5, 611.3a: a source of the required type counts toward its controller's
+                // threshold. Put exactly enough beside it so that removing one turns the bonus off.
+                var includesSource = several.Matching is ObjectFilter.HasCardType type
+                    && bearer.Controller == player && bearer.HasType(type.Type);
+                var needed = several.Count - (includesSource ? 1 : 0);
+                return Leaving(game, [.. Enumerable.Range(0, needed).Select(_ => Make(game, player, several.Matching))]);
             case ObjectFilter.WithAttached worn:
                 var attachment = Make(game, player, worn.Attachment);
                 using (game.Game.EnterScope()) attachment.AttachTo(bearer);

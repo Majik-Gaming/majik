@@ -270,13 +270,15 @@ public sealed class CombatState
         if (you.Id != AttackingPlayerId) return opponents;
         foreach (var (_, attack) in _data.EverAttacking)
         {
-            if (attack is { Declared: true, Target.IsPlayer: true }
-                && attack.Target.DefendingPlayer != you.Id
-                && !opponents.Contains(attack.Target.DefendingPlayer))
-                opponents.Add(attack.Target.DefendingPlayer);
+            if (attack.Declared && OpponentAttacked(attack.Target, you.Id) is { } opponent && !opponents.Contains(opponent))
+                opponents.Add(opponent);
         }
         return opponents;
     }
+
+    // CR 508.6 — the player a declared attack was on, other than the attacker; null for a planeswalker or a battle.
+    private static Guid? OpponentAttacked(AttackTarget target, Guid attackingPlayer) =>
+        target.IsPlayer && target.DefendingPlayer != attackingPlayer ? target.DefendingPlayer : null;
 
     /// <summary>Every creature that has been blocking in this combat, also once
     /// it has left combat.</summary>
@@ -504,7 +506,8 @@ public sealed class CombatState
                     nameof(declared));
             if (!AddAttack(attack.Attacker, target, declared: true)) continue;
             attack.Attacker.NoteAttackedOnTurn(Game.TurnNumber);
-            Game.Services.TurnState.RecordAttackerDeclared(AttackingPlayerId, attack.Attacker.Ref);
+            Game.Services.TurnState.RecordAttackerDeclared(AttackingPlayerId, attack.Attacker.Ref,
+                OpponentAttacked(target, AttackingPlayerId));
         }
     }
 

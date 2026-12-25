@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ant-Man, Elusive Avenger	hash	a3a4f667bdf3e66e	
+Ant-Man, Elusive Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Human Rogue Hero 1/2
+Ant-Man, Elusive Avenger	1	family:blocking-pair(by;creatures with greater power)	Ant-Man can't be blocked by creatures with greater power.
+Ant-Man, Elusive Avenger	2	family:triggered(combat-damage-predefined-tokens;Whenever ~ deals combat damage to a player^ create that many Treasure tokens.)	Whenever Ant-Man deals combat damage to a player, create that many Treasure tokens.

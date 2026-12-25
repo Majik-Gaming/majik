@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hyalopterous Lemure	hash	4db463bb67676fdb	
+Hyalopterous Lemure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Spirit 4/3
+Hyalopterous Lemure	1	family:pump-activation(self;{0}: This creature gets -1/-0 and gains flying until end of turn.)	{0}: This creature gets -1/-0 and gains flying until end of turn.

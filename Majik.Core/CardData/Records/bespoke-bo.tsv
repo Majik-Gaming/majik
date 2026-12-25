@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bespoke Bō	hash	dd26ddba463523b6	
+Bespoke Bō	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact — Equipment
+Bespoke Bō	1	family:triggered(watched-event;When ~ enters^ return up to one other target nonland permanent to its owner's hand.)	When this Equipment enters, return up to one other target nonland permanent to its owner's hand.
+Bespoke Bō	2	family:static-bonus(equipped +2/+1 vigilance)	Equipped creature gets +2/+1 and has vigilance.
+Bespoke Bō	3	family:equip({3})	Equip {3}

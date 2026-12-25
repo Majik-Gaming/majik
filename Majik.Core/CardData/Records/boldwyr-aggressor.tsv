@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boldwyr Aggressor	hash	54c93cddbacc12a2	
+Boldwyr Aggressor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Giant Warrior 2/5
+Boldwyr Aggressor	1	family:combat-keyword(double strike)	Double strike
+Boldwyr Aggressor	2	family:static-bonus(of other_Giants_you_control double strike)	Other Giants you control have double strike.

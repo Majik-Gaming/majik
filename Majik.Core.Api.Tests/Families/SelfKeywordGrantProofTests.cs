@@ -182,11 +182,14 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
     [InlineData(3)]
     public void TheCompleteDefinitionsAndClaimsArePlayable(int seats)
     {
-        Family.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(Unlocked.Add(ReckonerStillOpen));
         var names = SelfKeywordGrantInventory.Lines.Select(line => line.Card).Distinct().ToArray();
+        // The release lists are independent of the reader and its claims. A released card in the
+        // printed inventory must be both claimed here and playable, even if a later family completed it.
+        var unlocked = Unlocked.Union(names.Intersect(ReleasedCardsAtFourSeatsInAGameTests.Names)).ToArray();
+        Family.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(unlocked.Append(ReckonerStillOpen));
         var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
         foreach (var card in refused) output.WriteLine($"{seats} seats: {card.Name}: {card.Reason}");
-        refused.Select(result => result.Name).Should().BeEquivalentTo(names.Except(Unlocked));
+        refused.Select(result => result.Name).Should().BeEquivalentTo(names.Except(unlocked));
     }
 
     public static TheoryData<string, string, string?> MarkerReadings => Readings(Marker);

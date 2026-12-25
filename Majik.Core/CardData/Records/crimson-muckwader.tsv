@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crimson Muckwader	hash	7a9f84641ee94861	
+Crimson Muckwader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard 2/1
+Crimson Muckwader	1	family:conditional-self-static(last;+1/+1;;you control a Swamp;)	This creature gets +1/+1 as long as you control a Swamp.
+Crimson Muckwader	2	family:regenerate-self({2}{B})	{2}{B}: Regenerate this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Paragon of Eternal Wilds	hash	650c325c0ef4ab86	
+Paragon of Eternal Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Druid 2/2
+Paragon of Eternal Wilds	1	family:static-bonus(of other_green_creatures_you_control +1/+1)	Other green creatures you control get +1/+1.
+Paragon of Eternal Wilds	2	family:pump-activation(target;{G}%2C {T}: Another target green creature you control gains trample until end of turn.)	{G}, {T}: Another target green creature you control gains trample until end of turn.

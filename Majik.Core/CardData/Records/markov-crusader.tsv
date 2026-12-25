@@ -1,0 +1,5 @@
+card	line	proved by	text
+Markov Crusader	hash	aaaa503cfc389a82	
+Markov Crusader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Knight 4/3
+Markov Crusader	1	family:combat-keyword(lifelink)	Lifelink
+Markov Crusader	2	family:conditional-self-static(last;;haste;you control another Vampire;)	This creature has haste as long as you control another Vampire.

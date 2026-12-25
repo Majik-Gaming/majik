@@ -471,6 +471,10 @@ public sealed class PriorityLoop
                 MakeContext(activePlayer, activePlayer),
                 ct).ConfigureAwait(false);
 
+            // CR 725.1f, 725.2f — what resolved ended the turn or the combat phase: nobody gets
+            // priority and no trigger goes on the stack until the turn has skipped ahead.
+            if (activePlayer.Game?.PeriodEnding is not null) return;
+
             if (countAction() > LoopSafetyNet.ActionLimit)
             {
                 TripSafetyNet($"{LoopSafetyNet.ActionLimit} actions and resolutions without the step ending", LoopSafetyNet.ActionLimit + 1);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battleground Geist	hash	993397b40fd4781e	
+Battleground Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Spirit 3/3
+Battleground Geist	1	family:combat-keyword(flying)	Flying
+Battleground Geist	2	family:static-bonus(of other_Spirit_creatures_you_control +1/+0)	Other Spirit creatures you control get +1/+0.

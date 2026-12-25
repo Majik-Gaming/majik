@@ -146,6 +146,8 @@ public sealed class CombatFlow
         if (grantStepPriority != null)
         {
             await grantStepPriority(StepStateType.DeclareAttackers, ct);
+            // CR 725 — the turn or combat phase was ended: no further step of it begins.
+            if (attacker.Game?.PeriodEnding is not null) return;
         }
 
         // CR 508.8 — the declaration already happened. Even if every
@@ -266,6 +268,8 @@ public sealed class CombatFlow
         if (grantStepPriority != null)
         {
             await grantStepPriority(StepStateType.DeclareBlockers, ct);
+            // CR 725 — the turn or combat phase was ended: no further step of it begins.
+            if (attacker.Game?.PeriodEnding is not null) return;
         }
 
         await RunCombatDamageAsync(attacker, agents, ctx, ct, grantStepPriority, enterStep);
@@ -314,7 +318,7 @@ public sealed class CombatFlow
             if (game.Players.Count(p => !p.HasLost) < 2) return;
             if (grantStepPriority is not null) await grantStepPriority(StepStateType.CombatDamage, ct);
             ct.ThrowIfCancellationRequested();
-            if (game.Players.Count(p => !p.HasLost) < 2 || game.Combat != combat) return;
+            if (game.Players.Count(p => !p.HasLost) < 2 || game.Combat != combat || game.PeriodEnding is not null) return;
             enterStep?.Invoke(StepStateType.CombatDamage);
 
             // CR 510.4 checks first-step eligibility as that step began, and double strike now.

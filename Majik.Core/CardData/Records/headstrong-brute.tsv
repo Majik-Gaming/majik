@@ -1,0 +1,5 @@
+card	line	proved by	text
+Headstrong Brute	hash	8e766b86b46f50d1	
+Headstrong Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc Pirate 3/3
+Headstrong Brute	1	family:blocking-restriction(cant-block)	This creature can't block.
+Headstrong Brute	2	family:conditional-self-static(last;;menace;you control another Pirate;)	This creature has menace as long as you control another Pirate.

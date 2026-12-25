@@ -338,6 +338,23 @@ public class TriggerManager
     }
 
     /// <summary>
+    /// CR 725.1a, 725.2a — the abilities that have triggered and wait cease to exist. Unlike
+    /// <see cref="Withdraw"/> nothing is undone: each did trigger, so a limited use stays used.
+    /// Registered and delayed abilities stay.
+    /// </summary>
+    internal void ForgetWaitingTriggers()
+    {
+        if (_pending.Count == 0) return;
+        foreach (var firing in _pending.OfType<TriggeredAbility>())
+        {
+            firing.ForgetQueuedFirings();
+            if (firing.ModeTurnLedger is not null) firing.DiscardModeAnnouncement();
+        }
+        _pending.Clear();
+        _turnUses.Clear();
+    }
+
+    /// <summary>
     /// CR 734.1 — the action returned undoes what has triggered, what is owed (CR 610.3) and
     /// which delayed abilities have been used up since now. The cards are back already.
     /// </summary>

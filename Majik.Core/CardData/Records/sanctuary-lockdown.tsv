@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sanctuary Lockdown	hash	940c64442eebd031	
+Sanctuary Lockdown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Sanctuary Lockdown	1	family:static-bonus(of Humans_you_control +1/+1)	Humans you control get +1/+1.
+Sanctuary Lockdown	2	family:simple-activation(tap-target;{2}%2C Tap two untapped Humans you control: Tap target creature an opponent controls.)	{2}, Tap two untapped Humans you control: Tap target creature an opponent controls.

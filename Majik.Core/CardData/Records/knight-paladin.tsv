@@ -1,0 +1,6 @@
+card	line	proved by	text
+Knight Paladin	hash	55b13b5fcf12ae2a	
+Knight Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Vehicle 6/6
+Knight Paladin	1	family:combat-keyword(trample)	Trample
+Knight Paladin	2	family:triggered(watched-event;Rapid-fire Battle Cannon — When ~ enters^ it deals 4 damage to each opponent.)	Rapid-fire Battle Cannon — When this Vehicle enters, it deals 4 damage to each opponent.
+Knight Paladin	3	family:crew(1)	Crew 1

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood-Cursed Knight	hash	d7f0535d480b7a63	
+Blood-Cursed Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Vampire Knight 3/2
+Blood-Cursed Knight	1	family:conditional-self-static(first;+1/+1;lifelink;you control an enchantment;)	As long as you control an enchantment, this creature gets +1/+1 and has lifelink.
