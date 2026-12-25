@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	self-counter-state-exile-life	Baseline	passed	PageCounterStateTriggerInAGameTests.TheStateTriggerDoesWhatItsLineSays	-
+triggered	self-counter-state-exile-life	ControlChange	passed	PageCounterStateTriggerInAGameTests.AThirdSeatThatGainedControlIsTheOneWhoGains	-
+triggered	self-counter-state-exile-life	LastKnownInformation	passed	PageCounterStateTriggerInAGameTests.ATomeGoneBeforeResolutionGainsNothing	-
+triggered	self-counter-state-exile-life	ThreeSeats	passed	PageCounterStateTriggerInAGameTests.AThirdSeatThatGainedControlIsTheOneWhoGains	-
+triggered	self-counter-state-exile-life	Replacement	passed	PageCounterStateTriggerInAGameTests.AReplacementOfTheLifeGainAppliesToIt	-
+triggered	self-counter-state-exile-life	Copy	passed	PageCounterStateTriggerInAGameTests.ACopyHasItsOwnTrigger	-
