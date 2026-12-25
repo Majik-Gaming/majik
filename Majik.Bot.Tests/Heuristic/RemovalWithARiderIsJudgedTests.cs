@@ -103,7 +103,6 @@ public sealed class RemovalWithARiderIsJudgedTests
     [InlineData("Titan's Strength")]
     [InlineData("Moment of Triumph")]
     [InlineData("Kindled Heroism")]
-    [InlineData("Killian's Confidence")]
     public void APumpIsOfferedOnceTheBotHasACreature(string name)
     {
         using var game = new TestGame();

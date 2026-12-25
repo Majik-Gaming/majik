@@ -153,10 +153,12 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.Sequence sequence)
             {
-                // A step on a target that would only hurt the bot's own or help the other side (a removal, a pump, a
-                // counter, a tap) is not paid for by the life, card or token beside it.
+                // A removal that could only take the bot's own is not paid for by the life, card or token beside it; nor,
+                // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)
-                    if (ActsOnATarget(step) && Effect(step) == Impact.WrongSide)
+                    if ((step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage
+                            || sequence is EffectDef.Instructions && ActsOnATarget(step))
+                        && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
                 if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
