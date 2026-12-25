@@ -34,7 +34,7 @@ public static class HandPickPolicy
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(wouldCast);
 
-        var game = Now(chooser);
+        var game = Now(chooser, withDefinitions: intent.HasAny(CastFree));
         ICard? best = null, any = null;
         foreach (var card in candidates)
         {
@@ -77,12 +77,12 @@ public static class HandPickPolicy
         WastedAtZero(card) || ManaCost.Parse(card.ManaCost ?? "").HasX
         && (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery));
 
-    /// <summary>The board as <paramref name="self"/> sees it while something resolves, with the game's spell definitions;
-    /// null for a player in no game.</summary>
-    private static GameContext? Now(Player self)
+    /// <summary>The board as <paramref name="self"/> sees it while something resolves, with the game's spell definitions for
+    /// a cast; null for a player in no game.</summary>
+    private static GameContext? Now(Player self, bool withDefinitions)
     {
         if (self.Game is not { } game) return null;
-        var resolve = SpellDefinitionResolverFactory.Create(game.Services.Cards, game.Services);
+        var resolve = withDefinitions ? SpellDefinitionResolverFactory.Create(game.Services.Cards, game.Services) : null;
         return new GameContext(self, game.Players, self, turnNumber: 0, currentPhase: null, game.Services.Stack)
         {
             SpellDefinitions = resolve is null ? null : (card, caster) => resolve(card, caster, game.Services.Stack),
