@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -30,6 +31,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// what a source that left or lost its abilities does, and payments that need the extra mana (CR 106.12a, 605.1b,
 /// 605.4a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("what a payment counts when a watcher is sacrificed for the mana ability it watches: which spells are then refused")]
 public sealed class TappedForManaAdversarialTests
 {
     private const string Monument = "Forsaken Monument";
