@@ -245,7 +245,8 @@ public sealed class ComposedSpellForkTests
         Assert.True(copy.IsCopy);
         Assert.NotEqual(original.Id, copy.Id);
         Assert.Same(live.Bob, copy.Controller);
-        Assert.Equal(retainCast, copy.RetainedCopyValues is not null);
+        // CR 707.10: a split half keeps its values from the cast, asked for or not.
+        Assert.NotNull(copy.RetainedCopyValues);
         Assert.Equal(new object[] { replacement, enchantment }, copy.ChosenTargets);
         Assert.Equal(new object[] { artifact, enchantment }, original.ChosenTargets);
         live.Leave(enchantment, ZoneType.Exile);

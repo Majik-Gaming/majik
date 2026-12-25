@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saheeli, Jewel of Avishkar	hash	9a1589656c6b38c4	
+Saheeli, Jewel of Avishkar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Legendary Creature — Human Artificer 2/4
+Saheeli, Jewel of Avishkar	1	family:static-bonus(of Thopters_you_control haste)	Thopters you control have haste.
+Saheeli, Jewel of Avishkar	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ create a 1/1 colorless Thopter artifact creature token with flying.)	Whenever you cast a noncreature spell, create a 1/1 colorless Thopter artifact creature token with flying.

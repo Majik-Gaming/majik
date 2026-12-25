@@ -101,9 +101,22 @@ public static class SpellCopier
     private static Majik.Core.Events.IEventBus? EventsOf(Spell copy) => copy.Controller?.Game?.Services.EventBus;
 
     /// <summary>
+    /// CR 707.2, 707.10, 608.2h. A spell cast from a card with another face keeps its
+    /// copiable values from the cast: once the card leaves the stack it reads as the card
+    /// is there, and every copy effect that runs later (storm, "when you next cast") would
+    /// copy that instead. A card with one face reads the same, so nothing is kept for it.
+    /// </summary>
+    internal static void RetainFaces(Spell spell)
+    {
+        if (spell.Card is Card { CastFace: not null } or Card { AdventureSpec: not null }
+            or Card { MdfcState.CastableBackFace.IsLand: false })
+            spell.CopyObservation = SpellCopyValues.Capture(spell);
+    }
+
+    /// <summary>
     /// CR 400.7, 608.2h, 707.10. A matched effect that can outlast this cast asks
     /// the exact spell to keep its copiable values while its stack face is available.
-    /// Ordinary casts and copy effects need no such capture.
+    /// A cast from a card with another face has its values already (<see cref="RetainFaces"/>).
     /// </summary>
     internal static void RetainCast(Spell spell)
     {

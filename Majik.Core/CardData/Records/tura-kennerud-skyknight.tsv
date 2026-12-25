@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tura Kennerüd, Skyknight	hash	bbd0cca8ebaccfae	
+Tura Kennerüd, Skyknight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U}{U} Legendary Creature — Human Knight 3/3
+Tura Kennerüd, Skyknight	1	family:combat-keyword(flying)	Flying
+Tura Kennerüd, Skyknight	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ create a 1/1 white Soldier creature token.)	Whenever you cast an instant or sorcery spell, create a 1/1 white Soldier creature token.

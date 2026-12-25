@@ -1,0 +1,4 @@
+card	line	proved by	text
+Golgari Germination	hash	9168fcaf364ad0cb	
+Golgari Germination	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Enchantment
+Golgari Germination	1	family:triggered(watched-event;Whenever a nontoken creature you control dies^ create a 1/1 green Saproling creature token.)	Whenever a nontoken creature you control dies, create a 1/1 green Saproling creature token.

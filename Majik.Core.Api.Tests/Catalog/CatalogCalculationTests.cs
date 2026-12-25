@@ -129,6 +129,12 @@ public sealed class CatalogCalculationTests
         var families = Catalog.Rows.Where(r => Real(r.Family)).GroupBy(r => r.Family).ToList();
         expected[AbilityCatalog.FamiliesMetric] = (families.Count(f => f.All(r => r.Done)), families.Count);
 
+        var open = pool.Where(c => !c.IsAnotherPrinting && !(Record(c) is { } record
+            && PrintedLines.Of(c).All(l => record.Lines.Any(p => p.Line == l.Number && p.IsProved)))).Select(c => c.Name).ToList();
+        var alone = Catalog.Index.Nodes.Where(n => n.Value.Select(o => o.Card).Distinct(StringComparer.Ordinal).Count() == 1)
+            .Select(n => n.Value[0].Card).ToHashSet(StringComparer.Ordinal);
+        expected[AbilityCatalog.OpenOneOffCards] = (open.Count(alone.Contains), open.Count);
+
         var summary = Catalog.Summary.ToDictionary(m => m.Metric, m => (m.Done, m.Total), StringComparer.Ordinal);
         foreach (var (metric, figure) in expected) summary.Should().Contain(metric, figure);
     }

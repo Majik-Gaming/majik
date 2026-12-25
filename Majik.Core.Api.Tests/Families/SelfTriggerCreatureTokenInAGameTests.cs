@@ -315,9 +315,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
     [InlineData("When this creature enters, create eleven 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create X 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create a tapped 1/1 red Goblin creature token.")]
-    [InlineData("When this creature enters or dies, create three 1/1 red Goblin creature tokens.")]
     [InlineData("Whenever another creature you control enters, create three 1/1 red Goblin creature tokens.")]
-    [InlineData("Whenever this creature deals combat damage to an opponent, create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create three 1/1 red Goblin creature tokens with \"This token can't block.\"")]
     public void EveryOtherFrameIsNotProved(string text)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ravenous Robots	hash	426becf0920aba1e	
+Ravenous Robots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact Creature — Robot 2/1
+Ravenous Robots	1	family:triggered(watched-event;Whenever you cast an artifact spell^ create a 1/1 colorless Robot artifact creature token.)	Whenever you cast an artifact spell, create a 1/1 colorless Robot artifact creature token.
+Ravenous Robots	2	family:pump-activation(group;{R}%2C {T}: Creature tokens you control gain haste until end of turn.)	{R}, {T}: Creature tokens you control gain haste until end of turn.

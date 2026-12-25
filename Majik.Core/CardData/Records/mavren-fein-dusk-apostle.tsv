@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mavren Fein, Dusk Apostle	hash	eb46e89570b0387b	
+Mavren Fein, Dusk Apostle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Vampire Cleric 2/2
+Mavren Fein, Dusk Apostle	1	family:triggered(watched-event;Whenever one or more nontoken Vampires you control attack^ create a 1/1 white Vampire creature token with lifelink.)	Whenever one or more nontoken Vampires you control attack, create a 1/1 white Vampire creature token with lifelink.

@@ -13,6 +13,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `card-guards.sh` | Runs the per-card guards over only the cards your diff changes, against `origin/main` (or a base you name). | `scripts/covering-tests.py --self-test`, `CardFilterTests` |
 | `full-check.sh` | Before a push: builds the projects you changed against `origin/main` with analyzers on, which a local build skips. | `tools/full-check.tests.sh` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
+| `status-page/history.mjs`, `estimate.mjs`, `progress.mjs`, `progress-charts.js` | The page's progress graphs and rough estimate ([below](#the-ability-status-page)). | `status-page/history.test.mjs`, `status-page/estimate.test.mjs`, `status-page/progress.test.mjs` |
 | `status-page/refresh-commander.mjs` | Measures the status page's Commander figures from the private deck fixtures after each merge and publishes a change to the `status-data` branch ([how it runs](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs`, `status-page/commander-push.test.mjs` (real git, a local remote) |
 | `status-page/fetch-retry.mjs` | Tries a `git fetch` again when its ref lock was refused or the ref moved (another fetch of the same clone); nothing else. `pr-refresh.sh` (`fetch_retry`) holds the same rule in shell. | `status-page/fetch-retry.test.mjs` (real git), `pr-refresh.tests.sh` |
 | `status-page/commander-data.mjs` | The strict check of the published figures, and the choice between the branch and the checked-in copy. | `status-page/commander-data.test.mjs`, `status-page/commander-publication.test.mjs` |
@@ -123,6 +124,16 @@ tools/test-slot.sh --light -- node --test tools/status-page/*.test.mjs
 
 The generator checks counts, reconciles row and family totals and rejects unknown row statuses. A new
 status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) is added to its `stages` map.
+
+**Progress graphs.** Built from two branches, read as data that could hold anything (`history.mjs` checks every value):
+`metrics` (`catalog-history.tsv`, `HISTORY_DATA_REF`) for the card pool and the history of `status-data`
+(`COMMANDER_DATA_REF`) for the decks. A source that cannot be read leaves its graphs out with a warning; a local build
+without the two variables has no graphs. A reading's time is that of the commit that first wrote it. Catalog readings
+later than the built commit are dropped, so a page rebuilt later is byte for byte the same. A history line without the
+one-card-only count is older counting and is not drawn. The estimate (`estimate.mjs`) is a range between two
+assumptions, the last 7 days' pace, and the last 14 days' pace falling to a third for the cards not yet playable with a
+reading of one card only (summary metric `cards not yet playable with a reading of one card only`); it says
+"No estimate" with under three days of readings, no gain, or an end more than ten years away.
 
 `catalog-current.yml` checks the published revision, page HTML and every report daily. It independently builds the pinned main
 revision and compares the bytes before any repair. If it fails, dispatch `status-page` on current `main` and rerun

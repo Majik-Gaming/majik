@@ -9,6 +9,7 @@
   --link: #4837ac;
   --accent: #5a49c9;
   --accent-soft: #eeebfb;
+  --series: #5a49c9;
   --track: #e7e8f2;
   --hero: #211d43;
   --hero-ink: #fff;
@@ -37,6 +38,7 @@
     --link: #cdc2ff;
     --accent: #a694fa;
     --accent-soft: #373059;
+    --series: #8a74e8;
     --track: #39405b;
     --hero: #242047;
     --warning: #ffbf8e;
@@ -258,7 +260,36 @@ button:disabled { color: var(--muted); opacity: .55; cursor: default; }
 .report-links a span { color: var(--muted); font: .71rem ui-monospace, monospace; }
 footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 22px; color: var(--muted); font-size: .76rem; }
 
+.progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; padding: 0; margin: 0; list-style: none; }
+.progress-stats li { display: flex; flex-direction: column; gap: 4px; padding: 15px 18px; }
+.progress-stats strong { font-size: clamp(1.4rem, 2.6vw, 2.1rem); line-height: 1.15; letter-spacing: -.04em; }
+.progress-stats span { color: var(--muted); font-size: .82rem; }
+.estimate-note { max-width: 90ch; margin-top: 10px; font-size: .83rem; }
+.chart-panel { margin-top: 14px; padding: 16px 18px; }
+.chart-summary { margin-top: 4px; font-size: .84rem; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0; margin: 10px 0 0; list-style: none; color: var(--muted); font-size: .8rem; }
+.key { display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--series); }
+.key.pool { border-top-color: var(--muted); }
+.key.guess { height: 9px; border-top: 2px dashed var(--series); background: color-mix(in srgb, var(--series) 14%, transparent); }
+.chart { position: relative; min-width: 0; margin-block: 8px; touch-action: pan-y; }
+.chart svg { display: block; max-width: 100%; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.chart text.strong { fill: var(--ink); font-weight: 650; }
+.chart .grid { stroke: var(--border); }
+.chart .axis, .chart .marker { stroke: var(--muted); }
+.chart .series { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; }
+.chart .pool { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.chart .guess { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart .guess-band { fill: var(--series); opacity: .14; }
+.chart .column { fill: var(--series); }
+.chart .dot-series { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.chart .dot-hollow { fill: var(--surface); stroke: var(--series); stroke-width: 2; }
+.chart-tip { position: absolute; top: 0; z-index: 1; max-width: 100%; padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); font-size: .76rem; pointer-events: none; }
+.chart-table { max-height: 260px; overflow: auto; margin-top: 8px; }
+.chart-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+
 @media (max-width: 900px) {
+  .chart-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .coverage-grid, .next-grid, .finished-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand-context { display: none; }
 }
@@ -270,6 +301,8 @@ footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 
   .report-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
+  .progress-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .chart-panel { padding-inline: 12px; }
   .hero { display: block; margin-top: 16px; min-height: 0; padding: 23px 20px; }
   .hero-link { display: inline-block; margin-top: 14px; }
   .next-grid, .finished-list { grid-template-columns: minmax(0, 1fr); }
@@ -285,6 +318,9 @@ footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 
   .report-links { grid-template-columns: minmax(0, 1fr); }
 }
 @media (forced-colors: active) {
+  .chart :is(.series, .pool, .guess, .grid, .axis, .marker) { stroke: CanvasText; }
+  .chart .column { fill: CanvasText; }
+  .chart text { fill: CanvasText; }
   .hero { background: Canvas; border: 1px solid CanvasText; }
   .hero :is(h1, p, a) { color: CanvasText; }
   .hero::after { display: none; }

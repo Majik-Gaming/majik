@@ -1,0 +1,58 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"create [a creature token]" (CR 111.2, 111.3, 111.4, 701.7a). Every token has the name, size, colours, types
+/// and keywords written out beside its wording, and "you" alone gets one.</summary>
+internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
+{
+    private sealed record Token(int Count, string Name, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
+        bool Artifact, string[] Keywords);
+
+    private static readonly Dictionary<string, Token> Wordings = new(StringComparer.Ordinal)
+    {
+        ["create a 1/1 white Monk creature token with prowess"] =
+            new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        ["create a 1/1 colorless Soldier artifact creature token"] =
+            new(1, "Soldier Token", 1, 1, [], [CardSubtype.Soldier], true, []),
+        ["create a 1/1 red Elemental creature token"] =
+            new(1, "Elemental Token", 1, 1, [ManaColor.Red], [CardSubtype.Elemental], false, []),
+        ["create two 4/4 white and blue Angel Warrior creature tokens with flying and vigilance"] =
+            new(2, "Angel Warrior Token", 4, 4, [ManaColor.White, ManaColor.Blue], [CardSubtype.Angel, CardSubtype.Warrior],
+                false, ["Flying", "Vigilance"]),
+    };
+
+    internal override string Id => "creature-tokens";
+
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var token = Wordings[words];
+        Permanent[] Tokens() =>
+            [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
+        var before = Tokens().ToHashSet();
+        return times =>
+        {
+            var made = Tokens().Where(card => !before.Contains(card)).ToArray();
+            Assert.Equal(times * token.Count, made.Length);
+            Assert.All(made, card =>
+            {
+                Assert.Same(you, card.Controller);
+                Assert.Equal(token.Name, card.Name);
+                var body = Assert.IsAssignableFrom<Creature>(card);
+                Assert.Equal((token.Power, token.Toughness), (body.Power, body.Toughness));
+                Assert.Equal(token.Colors.Order(), card.GetEffectiveColors().Order());
+                Assert.Equal(token.Subtypes, card.Subtypes);
+                Assert.Equal(token.Artifact, card.CardTypes.Contains(CardType.Artifact));
+                Assert.All(token.Keywords, keyword => Assert.True(Majik.Core.Combat.CombatAbilities.HasKeyword(card, keyword), keyword));
+                Assert.False(card.IsTapped);
+            });
+        };
+    }
+}

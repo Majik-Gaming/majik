@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TokenFactory.CreateOnBattlefield"/> (CR 111.1 / CR 111.4) — the
 ///   <see cref="CardSubtype.Myr"/> creature shell is additively stamped
 ///   <see cref="CardType.Artifact"/> for the artifact-creature multi-type,
-///   mirroring <see cref="ServoSchematicFactory"/>'s Servo wiring.
+///   mirroring Servo Schematic's Servo wiring.
 /// - <b>Dies trigger — CR 603.6c</b>: "When this artifact is put into a
 ///   graveyard from the battlefield, you may pay {W}. If you do, draw a card."
 ///   Fires on a Battlefield → Graveyard <see cref="CardMovedEvent"/> matching
@@ -192,7 +192,7 @@ public static class OriginSpellbombFactory
     /// mints a <see cref="CardSubtype.Myr"/> creature shell with an explicit
     /// colourless colour set; <see cref="CardType.Artifact"/> is stamped
     /// additively for the artifact-creature multi-type (same multi-type stamp
-    /// as <see cref="ServoSchematicFactory"/>'s Servo).
+    /// as Servo Schematic's Servo).
     /// </summary>
     private static void CreateMyrToken(Player controller, ZoneService? zones)
     {
