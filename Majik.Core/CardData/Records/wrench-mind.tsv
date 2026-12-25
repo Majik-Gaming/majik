@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wrench Mind	hash	9d5753498ec5f5c8	
+Wrench Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Sorcery
+Wrench Mind	1	family:spell-instruction(target-discards;target player discards two cards unless they discard an artifact card)	Target player discards two cards unless they discard an artifact card.

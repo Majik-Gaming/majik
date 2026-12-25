@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thirst for Identity	hash	cabaf441f99f8c47	
+Thirst for Identity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Thirst for Identity	1	family:spell-instruction(draw-discard-unless;draw three cards. Then discard two cards unless you discard a creature card)	Draw three cards. Then discard two cards unless you discard a creature card.

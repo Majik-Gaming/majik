@@ -516,7 +516,7 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
         Task? conceded = null;
         t.CancelPrompt = prompt =>
         {
-            if (conceded is not null || prompt.Label != "choose from hand")
+            if (conceded is not null || !DiscardChoiceInAGameTests.IsDiscardQuestion(prompt))
                 return false;
             conceded = facade.ConcedeAsync(t.Alice.Id);
             return true;
@@ -564,7 +564,7 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
                 if (p.ExpectedKinds.Contains(nameof(MulliganCommand))) answer = new MulliganCommand(true);
                 else if (p.ExpectedKinds.Contains(nameof(ChooseModeCommand))) answer = new ChooseModeCommand(2);
                 else if (p.ManaPayment is not null) answer = new ChooseManaCommand([]);
-                else if (p.ChoiceView is { } view && p.Label == "choose from hand")
+                else if (p.ChoiceView is { } view && DiscardChoiceInAGameTests.IsDiscardQuestion(p))
                 {
                     var pick = chosen == default ? Held(Temper) : original.Alice.Zones.Hand.GetCards().First(c => c.InstanceId != chosen);
                     if (chosen == default) chosen = pick.InstanceId;
