@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Defiant, Tough Little Ship	hash	8976fbc63ad13122	
+U.S.S. Defiant, Tough Little Ship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Legendary Artifact — Spacecraft 7/4
+U.S.S. Defiant, Tough Little Ship	1	family:triggered(watched-event;When ~ enters^ destroy up to one target artifact or enchantment.)	When U.S.S. Defiant enters, destroy up to one target artifact or enchantment.
+U.S.S. Defiant, Tough Little Ship	2	family:station()	Station
+U.S.S. Defiant, Tough Little Ship	3	family:station-symbol(5|7/4|1|family:combat-keyword(flying;hexproof))	5+ | Flying, hexproof

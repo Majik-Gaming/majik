@@ -20,7 +20,9 @@ public sealed class DiscardChoiceInAGameTests
 
     /// <summary>The prompts that offer a seat cards of its hand to choose from (the only such choice in these games is the discard).</summary>
     internal static bool IsDiscardQuestion(PromptDto p) =>
-        p.ExpectedKinds.Contains(nameof(ChoiceCommand)) && p.Label == "choose from hand";
+        p.ExpectedKinds.Contains(nameof(ChoiceCommand)) && p.Label is { } label
+        && label.Contains("discard", StringComparison.OrdinalIgnoreCase)
+        && !label.Contains("maximum hand size", StringComparison.Ordinal);
 
     private static LiveTable CopterTable()
     {

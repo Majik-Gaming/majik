@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lumen-Class Frigate	hash	8c7ac5121403c32e	
+Lumen-Class Frigate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Spacecraft 3/5
+Lumen-Class Frigate	1	family:station()	Station
+Lumen-Class Frigate	2	family:station-symbol(2|-|1|family:static-bonus(of other_creatures_you_control +1/+1))	2+ | Other creatures you control get +1/+1.
+Lumen-Class Frigate	3	family:station-symbol(12|3/5|1|family:combat-keyword(flying;lifelink))	12+ | Flying, lifelink

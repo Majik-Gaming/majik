@@ -1,0 +1,6 @@
+card	line	proved by	text
+Borg Scout Sphere	hash	358d6c7589a1e76d	
+Borg Scout Sphere	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact — Spacecraft 5/5
+Borg Scout Sphere	1	family:enters-draw(1)	When this Spacecraft enters, draw a card.
+Borg Scout Sphere	2	family:station()	Station
+Borg Scout Sphere	3	family:station-symbol(6|5/5|1|family:static-bonus(of artifact_creatures_you_control flying))	6+ | Artifact creatures you control have flying.
