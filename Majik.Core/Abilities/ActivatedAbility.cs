@@ -51,6 +51,19 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
 
     internal void SetActivatedFrom(Guid abilityId) => ActivatedFromId = abilityId;
 
+    /// <summary>The X announced for this ability on the stack (CR 107.3a, 602.2b); null for one with none.</summary>
+    public int? AnnouncedX => (this as StackActivation)?.ChosenX;
+
+    /// <summary>The ability of its source this one on the stack was activated from, which says what it does
+    /// (<see cref="Definition"/>); itself when that is gone or this is not on the stack.</summary>
+    public ActivatedAbility AsPrinted()
+    {
+        if (ActivatedFromId is not { } from || Source is not Cards.ICard source) return this;
+        foreach (var ability in source.Abilities)
+            if (ability is ActivatedAbility printed && printed.Id == from) return printed;
+        return this;
+    }
+
     /// <summary>
     /// CR 613.1f / 607.2a — set when this ability is one an object has because
     /// an effect gives it "all activated abilities of" another card (Agatha's

@@ -42,6 +42,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Then?.CardsTakenFromLibrary(probe, player) ?? 0;
 
+        public override bool TakesLife() => Then?.TakesLife() == true;
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Math.Min(0, Then?.LifeChange(probe, player) ?? 0);
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Amount.SourceIn(writer) is not { } amount) return null;

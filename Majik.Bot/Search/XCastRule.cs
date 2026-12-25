@@ -98,6 +98,12 @@ internal static class XCastRule
         var ability = source.Abilities.OfType<ActivatedAbility>()
             .FirstOrDefault(a => a.Costs.OfType<ManaCostCost>().Any(m => m.Cost.HasX));
         if (ability is null) return otherwise?.Invoke() ?? ChooseX(ctx, self, source);
+        // CR 704.5a — never an X that takes the bot's last life.
+        return LifeLossRule.CapX(ctx, self, ability, ForAbility(ctx, self, ability, source));
+    }
+
+    private static int ForAbility(GameContext ctx, Player self, ActivatedAbility ability, Permanent source)
+    {
         if (GroupOf(ability) is { } group) return ChooseSweep(ctx, self, ability, source, group) ?? 0;
         var costs = ability.Costs.OfType<ManaCostCost>().Where(m => m.Cost.HasX).ToList();
         var available = LegalActionEnumerator.UntappedManaSources(self);
@@ -137,7 +143,8 @@ internal static class XCastRule
     // it counted, the ability would be activated for an X that is then out of reach.
     private static int? ChooseSweep(GameContext ctx, Player self, ActivatedAbility ability, Permanent source, XGroup group) =>
         XSweep.Choose(ctx, self, group,
-            () => ctx.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, ctx, LegalActionEnumerator.LayersOf(ctx)) ?? 0,
+            () => LifeLossRule.CapX(ctx, self, ability,
+                ctx.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, ctx, LegalActionEnumerator.LayersOf(ctx)) ?? 0),
             _ => true, GivenUp(ability, source));
 
     // A cost that sacrifices the source takes it from its controller whether or not the group does.
@@ -153,7 +160,8 @@ internal static class XCastRule
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(ctx, self, card)) return 0;
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
-        int Largest() => WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative));
+        int Largest() => LifeLossRule.CapX(ctx, self, card, definition,
+            WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative)));
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
         // least, when none does (EmptySpellRule keeps such a cast from being proposed).
         if (definition is { HasVariableX: true } && definition.Effect?.DescribeXGroup() is { } group)

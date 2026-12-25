@@ -47,6 +47,8 @@ internal static class EmptySpellRule
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
+        // CR 704.5a — nor a cast that takes the bot's last life.
+        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX)) return true;
         if (announced is not { } definition) return false;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;

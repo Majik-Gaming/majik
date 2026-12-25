@@ -57,6 +57,19 @@ public abstract partial record EffectDef
                     ? $"new EffectDef.LoseLife(LifeLosers.Target, {amount}, {DefinitionLiterals.Number(Slot)})"
                     : $"new EffectDef.LoseLife(LifeLosers.{Who}, {amount})";
 
+        public override bool TakesLife() => true;
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player)
+        {
+            var named = Who switch
+            {
+                LifeLosers.You => ReferenceEquals(player, probe.Controller),
+                LifeLosers.EachOpponent => !ReferenceEquals(player, probe.Controller),
+                _ => probe.Targeted.Contains(player),
+            };
+            return named ? -LifeAmount(probe, Amount) : 0;
+        }
+
         internal override ValueTask Resolve(EffectContext context)
         {
             var amount = Amount.Evaluate(context);
