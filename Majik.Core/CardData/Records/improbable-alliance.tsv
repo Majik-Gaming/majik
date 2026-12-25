@@ -1,0 +1,5 @@
+card	line	proved by	text
+Improbable Alliance	hash	73aec9b0cbc3ffa2	
+Improbable Alliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Enchantment
+Improbable Alliance	1	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 1/1 blue Faerie creature token with flying.)	Whenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.
+Improbable Alliance	2	family:activated-loot({4}{U}{R};0;1)	{4}{U}{R}: Draw a card, then discard a card.

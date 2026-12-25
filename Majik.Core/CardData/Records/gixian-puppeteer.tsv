@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gixian Puppeteer	hash	2eb70331c43341d8	
+Gixian Puppeteer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Warlock 4/3
+Gixian Puppeteer	1	family:triggered(watched-event;Whenever you draw your second card each turn^ each opponent loses 2 life and you gain 2 life.)	Whenever you draw your second card each turn, each opponent loses 2 life and you gain 2 life.
+Gixian Puppeteer	2	family:triggered(watched-event;When ~ dies^ return another target creature card with mana value 3 or less from your graveyard to the battlefield.)	When this creature dies, return another target creature card with mana value 3 or less from your graveyard to the battlefield.

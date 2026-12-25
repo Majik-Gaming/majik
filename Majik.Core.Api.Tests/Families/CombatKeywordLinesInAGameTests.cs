@@ -857,11 +857,13 @@ public sealed class CombatKeywordLinesInAGameTests
         return card;
     }
 
-    // Represent a viable X creature already on the battlefield in these keyword
-    // scenarios. The actual X-entry effect has its own games.
+    // Represent a viable X creature, or a printed 0/0 that takes its body as it enters as a copy, already on the
+    // battlefield in these keyword scenarios. The actual entry effect has its own games.
     private static void SupplySetupCounter(Permanent card)
     {
-        if (card.ManaCostValue.HasX && card.IsEffectivelyCreature() && card.GetEffectiveToughness() == 0)
+        var takesItsBodyOnEntry = card.ManaCostValue.HasX
+            || (card as Card)?.Definition?.Faces[0].Abilities.OfType<Majik.Core.Definitions.EntersAsCopyDef>().Any() == true;
+        if (takesItsBodyOnEntry && card.IsEffectivelyCreature() && card.GetEffectiveToughness() == 0)
             card.Counters.Add(CounterType.PlusOnePlusOne);
     }
 

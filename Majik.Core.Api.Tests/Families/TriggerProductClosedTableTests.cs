@@ -51,7 +51,7 @@ public sealed partial class TriggerProductClosedTableTests
     [Fact]
     public void TheTwoOldPartitionsAreRowsOfTheProduct()
     {
-        Assert.Equal(["marker-counter", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
+        Assert.Equal(["attacking-hand-entry", "grouped-damage-hand-entry", "marker-counter", "not-put-with-hand-entry", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
         Assert.DoesNotContain(TriggeredLinePartition.All, partition => partition.Id is "marker-counter" or "self-trigger-creature-token");
     }
 
@@ -91,6 +91,7 @@ public sealed partial class TriggerProductClosedTableTests
         "Landfall — Whenever a land you control enters, draw a card.",
         "Whenever you cast a creature spell, draw a card.",
         "Whenever you expend 4, draw a card.",
+        "Whenever an opponent draws a card, draw a card.",
     ];
 
     // The acceptance criterion: an effect in no row is refused with every event.

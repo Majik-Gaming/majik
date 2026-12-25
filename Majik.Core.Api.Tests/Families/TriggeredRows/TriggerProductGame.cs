@@ -63,6 +63,9 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// ability is put on the stack (CR 603.3d).</summary>
     internal virtual void Arrange(TestGame game, Player you, Permanent source, string head, string words) { }
 
+    /// <summary>Queues the refusal of an instruction whose "you may" is its own choice and no yes or no (CR 603.5).</summary>
+    internal virtual void Decline(TestGame game, Player you) { }
+
     /// <summary>Reads the board now; the returned check asserts that the instruction happened this many times since, and
     /// reached no other player.</summary>
     internal abstract Action<int> Watch(TestGame game, Player you, Permanent source, string words);
@@ -128,6 +131,7 @@ internal static class TriggerProductGame
             for (var i = 0; i < 16; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;
         then.Arrange(game, you, source, head, words);
+        if (!accepts) then.Decline(game, you);
 
         await on.CauseHalf(half, game, you, source, head, () =>
         {

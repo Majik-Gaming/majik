@@ -1,0 +1,4 @@
+card	line	proved by	text
+Copy Artifact	hash	840fd83c7948ecec	
+Copy Artifact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Copy Artifact	1	family:enters-as-copy(;this enchantment;;any;Battlefield/Anyone;:Artifact:;it;type=Enchantment)	You may have this enchantment enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.

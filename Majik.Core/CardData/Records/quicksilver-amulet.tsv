@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quicksilver Amulet	hash	b65a129bf63579d9	
+Quicksilver Amulet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Quicksilver Amulet	1	family:simple-activation(hand-entry;{4}%2C {T}: You may put a creature card from your hand onto the battlefield.)	{4}, {T}: You may put a creature card from your hand onto the battlefield.

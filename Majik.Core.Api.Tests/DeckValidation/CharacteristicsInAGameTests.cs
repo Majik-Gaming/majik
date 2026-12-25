@@ -254,6 +254,11 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
+        var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
+        if (mayCopy)
+            t.ChoiceAnswer = p => p.Label?.Contains("enter as a copy", StringComparison.Ordinal) == true
+                ? new ChoiceCommand(p.ChoiceView!.Kind, []) : null;
         // CR 601.2c: with nothing else to destroy, "up to one" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
@@ -291,6 +296,12 @@ public sealed partial class CharacteristicsInAGameTests
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed));
+        }
+        else if (mayCopy && printed.Toughness == 0)
+        {
+            asEntered.Should().NotBeNull($"{printed.Name} entered");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield");
+            card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} copied nothing and has toughness 0 (CR 704.5f)");
         }
         else if (printed.IsPermanent)
         {
@@ -557,9 +568,9 @@ public sealed partial class CharacteristicsInAGameTests
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
-        string[] counted = printed.Name is "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
+        string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // One that counts its caster's hand needs a card there.
-        string[] held = printed.Name is "Soramaro, First to Dream" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
+        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
@@ -685,8 +696,9 @@ public sealed partial class CharacteristicsInAGameTests
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
-        // CR 704.5f. Sturmgeist, Soramaro and Tishana are as large as their caster's hand.
-        var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Tishana, Voice of Thunder"
+        // CR 704.5f. Sturmgeist, Soramaro, Psychosis Crawler and Tishana are as large as their caster's hand.
+        var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
+                or "Tishana, Voice of Thunder"
             ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first

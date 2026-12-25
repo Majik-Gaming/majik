@@ -105,7 +105,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         // "if it wasn't put onto the battlefield with this ability" is a qualification of the entry and no condition of the
         // board: the clause is read whole with what follows it.
-        if (!effect.StartsWith(IfWord, StringComparison.Ordinal) || effect == NotPutWithHandEntryPartition.Instruction)
+        if (!effect.StartsWith(IfWord, StringComparison.Ordinal)
+            || TriggerProduct.OwnEventRows.Any(row => row.ReadsItsOwnIf(effect)))
             return ReadEffect(phrase, head, effect, word, condition: null);
 
         // CR 603.4: "[head], if [condition], [effect]" cut at each comma after the "if"; each cut is a reading of its own.
@@ -144,15 +145,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
-        if (trigger is TriggerDef.ObjectLeaves)
+        // A player's draw has no owner but the watched events either.
+        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws)
             return condition is null ? WatchedEventPartition.Read(phrase, session, trigger, effect, word) : null;
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
-        if (AttackingHandEntryPartition.Read(trigger, effect, word, condition) is { } attacking) return (attacking, []);
+        var after = new TriggeredWordsAfter(trigger, effect, word, condition, phrase);
+        foreach (var row in TriggerProduct.OwnEventRows)
+            if (row.Read(after) is { } own) return (own, []);
         // Pack tactics is proved with the attacking hand entry only.
         if (condition is { AsksTheAttack: true }) return null;
-        if (effect == NotPutWithHandEntryPartition.Instruction)
-            return word is null && NotPutWithHandEntryPartition.FrameOf(trigger) is { } entry ? (entry, []) : null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
             return (tokens, []);
         if (effect == ArtifactManaValueAttackPartition.EffectText)
@@ -169,13 +171,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
         }
-        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer grouped)
-        {
-            if (grouped.To != TriggerPlayer.APlayer || word is not null || condition is not null
-                || effect != GroupedDamageHandEntryPartition.Instruction) return null;
-            return (new TriggeredAbilityDef(trigger,
-                new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())), []);
-        }
+        // A group's hit has one instruction, its own row's.
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer) return null;
         if (effect == OwnedCommanderEntryPartition.Instruction)
         {
             if (word is not null || condition is not null || phrase.Card is { } card && !LineText.IsA(card, "Creature")) return null;
@@ -290,9 +287,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
-            ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
-            ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
-            ?? AttackingHandEntryPartition.Render(node)
+            ?? TriggerProduct.OwnEventRowOf(node)?.Render(node)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
             ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)

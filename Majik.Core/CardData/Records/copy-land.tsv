@@ -1,0 +1,4 @@
+card	line	proved by	text
+Copy Land	hash	11728106bbd8a338	
+Copy Land	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Copy Land	1	family:enters-as-copy(;this enchantment;;any;Battlefield/Anyone;:Land:;it;type=Enchantment)	You may have this enchantment enter as a copy of any land on the battlefield, except it's an enchantment in addition to its other types.

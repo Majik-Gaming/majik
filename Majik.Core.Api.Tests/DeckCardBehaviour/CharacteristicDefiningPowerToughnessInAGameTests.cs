@@ -38,6 +38,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         {
             // The counted sizes of #6936, each worked from the board above.
             ["Battle Squadron"] = ((4, 4), (3, 3), (3, 3)),
+            ["Braulios of Pheres Band"] = ((5, 5), (5, 5), (5, 5)),
             ["Cantivore"] = ((0, 0), (0, 0), (0, 0)),
             ["Cephalopod Sentry"] = ((3, 5), (2, 5), (2, 5)),
             ["Cognivore"] = ((1, 1), (1, 1), (1, 1)),
@@ -76,6 +77,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Soramaro, First to Dream"] = ((0, 0), (1, 1), (0, 0)),
             ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),
             ["Tishana, Voice of Thunder"] = ((0, 0), (1, 1), (0, 0)),
+            ["Psychosis Crawler"] = ((0, 0), (1, 1), (0, 0)),
             ["Sylvan Yeti"] = ((0, 4), (1, 4), (0, 4)),
             ["Terravore"] = ((1, 1), (1, 1), (1, 1)),
             ["Adeline, Resplendent Cathar"] = ((4, 4), (3, 4), (3, 4)),

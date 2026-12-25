@@ -14,8 +14,6 @@ public sealed record TemporaryCreatureEntryCopyDef(string Origin, AbilityDef.Key
         if (AddedKeyword.Value is not null || !GrantedAbility.WorksFromItsMarker(AddedKeyword.Name))
             throw new NotSupportedException($"The copy exception requires a standalone keyword marker: {AddedKeyword.Name}.");
 
-        var services = context.Build.Services;
-        context.Replace(new EntersAsCopyReplacement(context.Card, EntersAsCopy.TemporaryCreature(AddedKeyword.Name),
-            services.Effects, services.Replacements, Origin));
+        EntersAsCopyDef.Register(context, EntersAsCopy.TemporaryCreature(AddedKeyword.Name), Origin);
     }
 }

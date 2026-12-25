@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krosan Wayfarer	hash	18de9d9de82146fa	
+Krosan Wayfarer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Druid 1/1
+Krosan Wayfarer	1	family:simple-activation(hand-entry;Sacrifice this creature: You may put a land card from your hand onto the battlefield.)	Sacrifice this creature: You may put a land card from your hand onto the battlefield.

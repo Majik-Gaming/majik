@@ -63,8 +63,8 @@ public class TriggersTests
 
         var cond = Triggers.OnCardDrawnByPlayer(_alice);
 
-        cond.Matches(new CardDrawnEvent(card, _alice), _ability.Object).Should().BeTrue();
-        cond.Matches(new CardDrawnEvent(card, _bob), _ability.Object).Should().BeFalse();
+        cond.Matches(new CardDrawnEvent(card, _alice, 1), _ability.Object).Should().BeTrue();
+        cond.Matches(new CardDrawnEvent(card, _bob, 1), _ability.Object).Should().BeFalse();
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class TriggersTests
 
         cond.Matches(new SpellCastEvent(spell), _ability.Object).Should().BeTrue();
         var unrelatedCard = new Instant("X", "1") { Owner = _alice };
-        cond.Matches(new CardDrawnEvent(unrelatedCard, _alice), _ability.Object).Should().BeFalse();
+        cond.Matches(new CardDrawnEvent(unrelatedCard, _alice, 1), _ability.Object).Should().BeFalse();
     }
 
     [Fact]

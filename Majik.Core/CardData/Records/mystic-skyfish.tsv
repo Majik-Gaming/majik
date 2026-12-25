@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Skyfish	hash	ccb9686b68562755	
+Mystic Skyfish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Fish 3/1
+Mystic Skyfish	1	family:triggered(watched-event;Whenever you draw your second card each turn^ ~ gains flying until end of turn.)	Whenever you draw your second card each turn, this creature gains flying until end of turn.
