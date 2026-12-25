@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+destroy-target	paid-sacrifice	Baseline	passed	DestroyTargetScenarioTests.Baseline_EachReadingUsesExactlyItsPrintedTargets	-
+destroy-target	paid-sacrifice	ControlChange	passed	DestroyTargetScenarioTests.AStolenTargetGoesToItsOwnersGraveyard	-
+destroy-target	paid-sacrifice	LastKnownInformation	passed	DestroyTargetScenarioTests.ATargetThatReturnedIsANewObject	-
+destroy-target	paid-sacrifice	ThreeSeats	passed	DestroyTargetScenarioTests.TheThirdSeatDestroysOnlyTheChosenPermanent	-
+destroy-target	paid-sacrifice	Replacement	passed	DestroyTargetScenarioTests.RestInPeaceExilesTheDestroyedPermanentInstead	-
+destroy-target	paid-sacrifice	Copy	passed	DestroyTargetScenarioTests.ACopyDestroysFirstAndTheOriginalHasNoTarget	-

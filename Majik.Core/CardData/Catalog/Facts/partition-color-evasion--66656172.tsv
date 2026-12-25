@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+color-evasion	fear	Baseline	passed	ColorEvasionLinesInAGameTests.PrintedReading_FollowsItsBlockingRule	-
+color-evasion	fear	ControlChange	passed	ColorEvasionLinesInAGameTests.ControlChange	-
+color-evasion	fear	LastKnownInformation	passed	ColorEvasionLinesInAGameTests.TheLiveColorsAndArtifactTypeDetermineBlocks	-
+color-evasion	fear	ThreeSeats	passed	ColorEvasionLinesInAGameTests.ThreeSeats	-
+color-evasion	fear	Replacement	excluded	-	CR 509.1b, 614.1: block legality produces no event to replace
+color-evasion	fear	Copy	passed	ColorEvasionLinesInAGameTests.Copy	-

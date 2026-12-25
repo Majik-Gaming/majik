@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-until-end-of-turn	spell-grant	Baseline	passed	PumpUntilEndOfTurnProofTests.Baseline_AReadingFromEachPartition	-
+pump-until-end-of-turn	spell-grant	ControlChange	passed	PumpUntilEndOfTurnProofTests.SpellsUseTheirControllerAndFollowTheChosenCreature	-
+pump-until-end-of-turn	spell-grant	LastKnownInformation	passed	PumpUntilEndOfTurnProofTests.RedirectingTheTargetToExileMakesTheWholeSpellFail	-
+pump-until-end-of-turn	spell-grant	ThreeSeats	passed	PumpUntilEndOfTurnProofTests.ThirdSeatCanCastEachSpell	-
+pump-until-end-of-turn	spell-grant	Replacement	passed	PumpUntilEndOfTurnProofTests.RedirectingTheTargetToExileMakesTheWholeSpellFail	-
+pump-until-end-of-turn	spell-grant	Copy	passed	PumpUntilEndOfTurnProofTests.CopiesChooseTheirOwnCreatures	-

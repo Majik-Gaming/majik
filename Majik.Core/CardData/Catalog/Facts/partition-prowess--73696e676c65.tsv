@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+prowess	single	Baseline	passed	ProwessProofTests.Baseline_EveryPrintedList	-
+prowess	single	ControlChange	passed	ProwessProofTests.ControlChange_EveryCard_ForAPlayerWhoDoesNotOwnIt	-
+prowess	single	LastKnownInformation	passed	ProwessProofTests.LastKnownInformation_ABlinkedSourceGetsNothingFromItsEarlierTriggers	-
+prowess	single	ThreeSeats	passed	ProwessProofTests.ThreeSeats_EveryCard_ForTheThirdSeat	-
+prowess	single	Replacement	passed	ProwessProofTests.Replacement_ASpellExiledInsteadOfBuried_PumpsOnceForEachInstance	-
+prowess	single	Copy	passed	ProwessProofTests.Copy_EveryCard_AsATokenCopy	-

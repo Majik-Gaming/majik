@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	battle cry	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	battle cry	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	battle cry	LastKnownInformation	passed	CombatKeywordCells.ABattleCrySourceThatLeftStillPumpsTheOtherAttackers	-
+combat-keyword	battle cry	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	battle cry	Replacement	excluded	-	CR 702.91a, 611.2, 614.1: the trigger creates a continuous power and toughness effect and no event to replace
+combat-keyword	battle cry	Copy	passed	CombatKeywordCells.Copy	-

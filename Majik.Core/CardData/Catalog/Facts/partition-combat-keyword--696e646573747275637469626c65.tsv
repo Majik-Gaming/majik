@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	indestructible	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	indestructible	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	indestructible	LastKnownInformation	passed	CombatKeywordCells.LosingIndestructibleWithLethalDamageMarkedDestroysIt	-
+combat-keyword	indestructible	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	indestructible	Replacement	excluded	-	CR 702.12b, 614.1: a permanent with indestructible is not destroyed, so there is no event to replace
+combat-keyword	indestructible	Copy	passed	CombatKeywordCells.Copy	-

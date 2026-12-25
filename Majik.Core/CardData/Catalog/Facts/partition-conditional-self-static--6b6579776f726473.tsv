@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+conditional-self-static	keywords	Baseline	passed	ConditionalSelfStaticProofTests.Baseline_EveryReadingHoldsOnlyWhileItsConditionDoes	-
+conditional-self-static	keywords	ControlChange	passed	ConditionalSelfStaticProofTests.ControlChange_EveryCard	-
+conditional-self-static	keywords	LastKnownInformation	passed	ConditionalSelfStaticProofTests.ADepartingCreatureKeepsWhatTheStaticGaveIt	-
+conditional-self-static	keywords	ThreeSeats	passed	ConditionalSelfStaticProofTests.ThreeSeats_EveryCard	-
+conditional-self-static	keywords	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+conditional-self-static	keywords	Copy	passed	ConditionalSelfStaticProofTests.Copy_EveryCard	-

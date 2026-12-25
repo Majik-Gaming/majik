@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+tap-for-mana	any color for a named creature type	Baseline	passed	TapForManaProofTests.Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach	-
+tap-for-mana	any color for a named creature type	ControlChange	passed	TapForManaProofTests.ControlChange_TheControllerAndNotTheOwnerGetsTheMana	-
+tap-for-mana	any color for a named creature type	LastKnownInformation	passed	RestrictedTapManaInAGameTests.FloatingManaKeepsItsRestrictionAfterTheLandLeaves	-
+tap-for-mana	any color for a named creature type	ThreeSeats	passed	TapForManaProofTests.ThreeSeats_OnlyTheThirdSeatGetsTheMana	-
+tap-for-mana	any color for a named creature type	Replacement	passed	RestrictedTapManaInAGameTests.ReplacingTheColorLeavesTheRestrictionOnTheMana	-
+tap-for-mana	any color for a named creature type	Copy	passed	TapForManaProofTests.Copy_ATokenCopysControllerGetsTheMana	-

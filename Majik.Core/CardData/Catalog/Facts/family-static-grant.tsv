@@ -1,2 +1,2 @@
 family	standing	cells	exclusions	blocks
-static-grant	family proved	10/10	1	-
+static-grant	family proved	per partition	per partition	-

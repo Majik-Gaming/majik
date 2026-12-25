@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+self-pt-trade	toughness-up	Baseline	passed	SelfPtTradeProofTests.Baseline_TheTypedFrameChangesBothStats	-
+self-pt-trade	toughness-up	ControlChange	passed	SelfPtTradeProofTests.EveryCardUnderAnotherController	-
+self-pt-trade	toughness-up	LastKnownInformation	passed	SelfPtTradeProofTests.TheOldObjectLeavesWithItsPaidActivationPending	-
+self-pt-trade	toughness-up	ThreeSeats	passed	SelfPtTradeProofTests.EveryCardInSeatThree	-
+self-pt-trade	toughness-up	Replacement	passed	SelfPtTradeProofTests.ABoostedTyrranaxSurvivesUntilDamageReachesItsNewToughness	-
+self-pt-trade	toughness-up	Copy	passed	SelfPtTradeProofTests.EveryCardAsACopy	-

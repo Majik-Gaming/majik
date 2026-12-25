@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-until-end-of-turn	team	Baseline	passed	PumpUntilEndOfTurnProofTests.Baseline_AReadingFromEachPartition	-
+pump-until-end-of-turn	team	ControlChange	passed	PumpUntilEndOfTurnProofTests.StolenSourcesStillUseTheRightObjectAndController	-
+pump-until-end-of-turn	team	LastKnownInformation	passed	PumpUntilEndOfTurnProofTests.TeamWithoutItsSourceKeepsExactlyTheCreaturesItsActivatorControlledOnResolution	-
+pump-until-end-of-turn	team	ThreeSeats	passed	PumpUntilEndOfTurnProofTests.ThirdSeatCanActivateItsOwnAbilities	-
+pump-until-end-of-turn	team	Replacement	passed	PumpUntilEndOfTurnProofTests.TeamWithoutItsSourceKeepsExactlyTheCreaturesItsActivatorControlledOnResolution	-
+pump-until-end-of-turn	team	Copy	passed	PumpUntilEndOfTurnProofTests.TokenCopiesHaveTheirOwnActivations	-

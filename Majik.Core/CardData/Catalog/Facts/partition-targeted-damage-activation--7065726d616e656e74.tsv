@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+targeted-damage-activation	permanent	Baseline	passed	TargetedDamageActivationProofTests.Baseline_EveryReadingPaysAndDealsWhatItsWordsName	-
+targeted-damage-activation	permanent	ControlChange	passed	TargetedDamageActivationProofTests.ControlChange_EveryCard	-
+targeted-damage-activation	permanent	LastKnownInformation	passed	TargetedDamageActivationProofTests.LastKnownInformation_EveryCard_TargetBlinkedAndSourceGone	-
+targeted-damage-activation	permanent	ThreeSeats	passed	TargetedDamageActivationProofTests.ThreeSeats_EveryCard	-
+targeted-damage-activation	permanent	Replacement	passed	TargetedDamageActivationProofTests.Replacement_EveryCard_WithDamageDoubled	-
+targeted-damage-activation	permanent	Copy	passed	TargetedDamageActivationProofTests.Copy_EveryCard	-
