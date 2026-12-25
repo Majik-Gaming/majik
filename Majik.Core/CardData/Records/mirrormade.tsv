@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirrormade	hash	a1c82ad5a82b5b6a	
+Mirrormade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment
+Mirrormade	1	family:enters-as-copy(;this enchantment;;any;Battlefield/Anyone;:Artifact:|:Enchantment:;it;)	You may have this enchantment enter as a copy of any artifact or enchantment on the battlefield.

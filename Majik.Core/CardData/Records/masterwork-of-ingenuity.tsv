@@ -1,0 +1,4 @@
+card	line	proved by	text
+Masterwork of Ingenuity	hash	0869686d9389239c	
+Masterwork of Ingenuity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Masterwork of Ingenuity	1	family:enters-as-copy(;this Equipment;;any;Battlefield/Anyone;::Equipment;it;)	You may have this Equipment enter as a copy of any Equipment on the battlefield.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Malleable Impostor	hash	cc803355a5167a6f	
+Malleable Impostor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Faerie Shapeshifter 0/0
+Malleable Impostor	1	family:flash(this)	Flash
+Malleable Impostor	2	family:combat-keyword(flying)	Flying
+Malleable Impostor	3	family:enters-as-copy(;this creature;;a;Battlefield/Opponent;:Creature:;it+subject;sub=Faerie|sub=Shapeshifter|kw=Flying)	You may have this creature enter as a copy of a creature an opponent controls, except it's a Faerie Shapeshifter in addition to its other types and it has flying.

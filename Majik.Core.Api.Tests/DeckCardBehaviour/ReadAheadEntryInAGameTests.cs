@@ -197,6 +197,26 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
+    /// <summary>CR 614.12, 707.5, 702.155a. A permanent that enters as a copy of a Saga asks for the copy's chapter.</summary>
+    [Theory]
+    [InlineData("Copy Enchantment")]
+    [InlineData("Mirrormade")]
+    [InlineData("Clever Impersonator")]
+    public async Task ASagaCopiedAsItEnters_AsksForItsChapter(string route)
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: [route], Battlefield: ["Island", "Island", "Island", "Island", "Island"]),
+            new Seat(Battlefield: [War]));
+        table.ModeAnswer = 1;
+
+        await table.RunAsync(table.InMain(() => Cast(table, route)));
+
+        table.Problems.Should().BeEmpty();
+        var saga = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.SagaState is not null)
+            .Should().ContainSingle(route).Subject;
+        saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
+    }
+
     /// <summary>CR 702.155a, 714.3a. Cast, with chapters the engine reads: only the chosen chapter
     /// triggers. This Saga prints no read ahead: it has it from Barbara
     /// Wright (a printed one is played by <c>ElderDragonWarInAGameTests</c>).</summary>
