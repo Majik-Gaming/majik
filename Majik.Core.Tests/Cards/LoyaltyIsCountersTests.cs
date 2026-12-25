@@ -81,7 +81,7 @@ public class LoyaltyIsCountersTests
         ral.MdfcState!.Transform();
 
         // CR 306.5b is an "enters with" effect; a transform is not an entry
-        // (CR 712.18), so it has no counters and loyalty 0 (CR 306.5c).
+        // (CR 712.15), so it has no counters and loyalty 0 (CR 306.5c).
         ral.GetEffectiveLoyalty().Should().Be(0);
         ral.Counters.Count(CounterType.Loyalty).Should().Be(0);
         ral.IsLoyaltyDead().Should().BeTrue("CR 704.5i puts it into the graveyard");
@@ -102,7 +102,7 @@ public class LoyaltyIsCountersTests
 
         _zones.MoveCard(copy, ZoneType.Hand, ZoneType.Battlefield, _alice);
 
-        copy.GetEffectiveLoyalty().Should().Be(expected, "CR 306.5b, 707.2, 712.8e");
+        copy.GetEffectiveLoyalty().Should().Be(expected, "CR 306.5b, 707.2, 712.6d");
     }
 
     [Theory]

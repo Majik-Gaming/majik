@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>CR 724.2. The end-step draw in a running game.</summary>
+/// <summary>CR 726.2. The end-step draw in a running game.</summary>
 public sealed class MonarchDrawTests
 {
     [Theory]

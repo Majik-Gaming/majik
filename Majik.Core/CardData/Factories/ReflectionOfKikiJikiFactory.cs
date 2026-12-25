@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// front = "Fable of the Mirror-Breaker", back = "Reflection of
 /// Kiki-Jiki", pre-flipped to the back face — Reflection of Kiki-Jiki
 /// only ever exists as the transformed (back) face on the battlefield
-/// (CR 712.4). <see cref="FableOfTheMirrorBreakerFactory"/>'s chapter III
+/// (CR 712.6). <see cref="FableOfTheMirrorBreakerFactory"/>'s chapter III
 /// builds this permanent when the Saga transforms.
 ///
 /// ## Wiring overloads
@@ -94,7 +94,7 @@ public static class ReflectionOfKikiJikiFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        // CR 712.4 — Reflection of Kiki-Jiki is a nonlegendary Enchantment
+        // CR 712.6 — Reflection of Kiki-Jiki is a nonlegendary Enchantment
         // Creature — Goblin Shaman 2/2. Built as a Creature (carries P/T)
         // with the Enchantment card type added (CR 205.2a).
         var card = new Creature(

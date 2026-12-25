@@ -38,9 +38,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + a <see cref="KeywordAbility"/>
 ///   "Cycling" marker, layers the <see cref="DiscardSelfCost"/> hand-zone
 ///   gate (CR 702.32a) onto the cost stack, and on resolve publishes
-///   <see cref="CardCycledEvent"/> for CR 702.32d subscribers.
+///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
 /// - <b>"When you cycle this card, counter target activated or triggered
-///   ability you don't control." trigger</b> (CR 702.32d / CR 603.6):
+///   ability you don't control." trigger</b> (CR 702.29c / CR 603.6):
 ///   wired as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> gated to
 ///   <c>ReferenceEquals(e.Card, card)</c> (the printed self-cycle gate)
@@ -151,7 +151,7 @@ public static class NimbleObstructionistFactory
 
         // ----------------------------------------------------------------
         // "When you cycle this card, counter target activated or triggered
-        // ability you don't control." (CR 702.32d / CR 603.6)
+        // ability you don't control." (CR 702.29c / CR 603.6)
         //
         // EventTriggerCondition<CardCycledEvent> gated to:
         //   1. ReferenceEquals(e.Card, card) — the printed self-cycle gate.
@@ -216,7 +216,7 @@ public static class NimbleObstructionistFactory
         // Cycling {2}{U} — CR 702.32. Routed through the shared
         // CyclingFactory primitive; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
-        // CardCycledEvent publish (CR 702.32d) automatically.
+        // CardCycledEvent publish (CR 702.29d) automatically.
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 

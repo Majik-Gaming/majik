@@ -21,6 +21,8 @@ public abstract partial record EffectDef
     public sealed record CreatePredefinedTokens(
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
+
         public PredefinedToken Token { get; } = Check(Token, Tapped, Investigate);
         public bool Tapped { get; } = Tapped;
         public bool Investigate { get; } = Investigate;

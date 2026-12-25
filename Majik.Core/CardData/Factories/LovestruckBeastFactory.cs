@@ -46,12 +46,12 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"This creature can't attack unless you control a 1/1 creature"
 ///   (CR 508.1c)</b>: the rule of <see cref="CardText.Families.ConditionalCombatRestrictionFamily"/>,
 ///   registered only when a <see cref="ContinuousEffectsService"/> is supplied.
-/// - <b>Heart's Desire Adventure half (CR 715)</b>: attached as an
+/// - <b>Heart's Desire Adventure half (CR 716)</b>: attached as an
 ///   <see cref="AdventureSpec"/>. The cast flow
 ///   (<see cref="Costs.AdventureAlternativeCost"/> + <see cref="SpellCastFlow"/>)
 ///   routes Heart's Desire through the standard Rule 601 sequence at the
 ///   Adventure mana cost ({G}, sorcery-speed — Heart's Desire is a Sorcery),
-///   exiles the card on resolve (CR 715.3d), and grants the owner a runtime
+///   exiles the card on resolve (CR 716.3d), and grants the owner a runtime
 ///   "may cast the creature later from exile" permission for the printed
 ///   Lovestruck Beast cost via <see cref="Card.GrantRuntimeExileCast"/> — the
 ///   same exile-cast probe Bonecrusher Giant / Mosswood Dreadknight reuse.
@@ -137,7 +137,7 @@ public static class LovestruckBeastFactory
                 entity: null, card, continuousEffects, lineNumber: 1, RestrictionText);
 
         // ----------------------------------------------------------------
-        // CR 715 — attach the Heart's Desire Adventure half for the cast
+        // CR 716 — attach the Heart's Desire Adventure half for the cast
         // pipeline. The AdventureSpec carries the alternative characteristics
         // ({G}, Sorcery) + an effects-factory closure; the cast path is driven
         // by AdventureAlternativeCost + SpellCastFlow.

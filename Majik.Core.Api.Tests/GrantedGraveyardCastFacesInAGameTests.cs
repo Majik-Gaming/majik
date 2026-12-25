@@ -19,7 +19,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 702.34a, 702.138a, 709.3, 715.3a, 712.8 — a flashback or escape an effect
+/// CR 702.34a, 702.138a, 709.3, 716.3a, 712.6 — a flashback or escape an effect
 /// gives a card prices whichever spell of the card is cast, as it is cast.
 /// </summary>
 public sealed class GrantedGraveyardCastFacesInAGameTests
@@ -195,7 +195,7 @@ public sealed class GrantedGraveyardCastFacesInAGameTests
         game.Alice.Zones.Exile.GetCards().Should().HaveCount(3);
     }
 
-    // CR 715.3, 715.3d, 702.138a — the Adventure escapes; its exile then casts the creature.
+    // CR 716.3, 716.3d, 702.138a — the Adventure escapes; its exile then casts the creature.
     [Fact]
     public async Task AGrantedEscape_CastsTheAdventure()
     {
@@ -263,7 +263,7 @@ public sealed class GrantedGraveyardCastFacesInAGameTests
         (await Propose(game, giant, new FlashbackAlternativeCost(ManaCost.Parse("{2}{R}")))).Should().BeFalse();
     }
 
-    // CR 702.34a, 715.3d — an Adventure flashed back is exiled, and its exile casts the creature.
+    // CR 702.34a, 716.3d — an Adventure flashed back is exiled, and its exile casts the creature.
     [Fact]
     public async Task AFlashedBackAdventure_IsExiled_AndItsCreatureMayBeCast()
     {

@@ -18,7 +18,7 @@ namespace Majik.Bot.Tests.Search;
 
 /// <summary>
 /// A search copy made inside a step is in that step: its turn-based actions (a Saga's lore counter, the draw,
-/// a declaration) happened and it began once (CR 500, 703, 714.3b). Each copy here is taken from a game being
+/// a declaration) happened and it began once (CR 500, 703, 715.3c). Each copy here is taken from a game being
 /// played, at the decision the live bot would search from.
 /// </summary>
 public sealed class ResumedStepTests

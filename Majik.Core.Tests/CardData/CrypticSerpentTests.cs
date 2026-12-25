@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Card identity (Serpent 6/5, {5}{U}{U}, owner / controller).
 ///   - <see cref="NamedCardFactory"/> dispatch.
 ///   - Cost reduction at 0 / 4 / 5 / 8 instants+sorceries in the caster's
-///     graveyard (floor at the two blue pips per CR 117.7c).
+///     graveyard (floor at the two blue pips per CR 118.7a).
 ///   - Non-instant/sorcery cards in graveyard do not reduce.
 /// </summary>
 public class CrypticSerpentTests
@@ -114,7 +114,7 @@ public class CrypticSerpentTests
     public void CrypticSerpent_EightInstantsOrSorceriesInGraveyard_FloorsAtColouredPips()
     {
         // 8 → reduction = 8 generic. Printed generic = 5; floors at 0.
-        // Coloured pips untouched (CR 117.7c) — still pays {U}{U}.
+        // Coloured pips untouched (CR 118.7a) — still pays {U}{U}.
         var serpent = CrypticSerpentFactory.Create(_alice);
         SeedGraveyardWithSpells(_alice, instants: 4, sorceries: 4);
 

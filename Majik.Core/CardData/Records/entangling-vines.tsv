@@ -1,0 +1,5 @@
+card	line	proved by	text
+Entangling Vines	hash	a521a3d8375a2a01	
+Entangling Vines	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Entangling Vines	1	family:enchant-creature(tapped creature)	Enchant tapped creature
+Entangling Vines	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

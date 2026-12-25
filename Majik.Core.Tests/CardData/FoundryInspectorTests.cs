@@ -176,7 +176,7 @@ public class FoundryInspectorTests
     public void ColourlessArtifact_FloorsAtZero()
     {
         // A {1} artifact. Reducer drives generic to 0; floor-at-zero
-        // (CR 117.7c) — never negative.
+        // (CR 118.7a) — never negative.
         var inspector = (Creature)_game.Game.CreateCard(_alice, "Foundry Inspector");
         PutOnBattlefield(_alice, inspector);
 
@@ -184,7 +184,7 @@ public class FoundryInspectorTests
 
         var effective = CostReduction.GetEffectiveCost(artifact, _alice);
 
-        effective.Generic.Should().Be(0, "{1} reduced by 1 → {0}; floor-at-zero (CR 117.7c)");
+        effective.Generic.Should().Be(0, "{1} reduced by 1 → {0}; floor-at-zero (CR 118.7a)");
         effective.TotalValue.Should().Be(0);
     }
 
@@ -200,7 +200,7 @@ public class FoundryInspectorTests
         var effective = CostReduction.GetEffectiveCost(artifact, _alice);
 
         effective.Generic.Should().Be(1, "{2} generic reduced by 1 → {1}");
-        effective.Blue.Should().Be(1, "coloured pip untouched (CR 117.7c)");
+        effective.Blue.Should().Be(1, "coloured pip untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 

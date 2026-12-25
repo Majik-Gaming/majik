@@ -223,7 +223,7 @@ public sealed class ObjectChoicesAndExileLinksTests
     [Fact]
     public void AReversedCast_FromExile_IsStillExiledWithItsSource()
     {
-        // CR 732.1 — the card is back as the object it was, so still linked.
+        // CR 734.1 — the card is back as the object it was, so still linked.
         var valgavoth = (Creature)_game.Place(Alice, "Valgavoth, Terror Eater");
         var bears = Dies(_game.Place(Bob, "Grizzly Bears"));
         var checkpoint = CastCheckpoint.Of(bears);

@@ -42,6 +42,8 @@ public static class CastJudge
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
+        // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
+        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
@@ -96,7 +98,7 @@ public static class CastJudge
     }
 
     /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an
-    /// adventure, a half, a back face: CR 709.3, 712.3, 715.3) and that face's definition, or as the card itself.</summary>
+    /// adventure, a half, a back face: CR 709.3, 712.3, 716.3) and that face's definition, or as the card itself.</summary>
     public static bool AsAnnounced(GameContext game, PriorityAction.CastSpell cast, Func<GameContext, bool> judge)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -183,7 +185,7 @@ public static class CastJudge
     // ── which way (CR 601.2b) ────────────────────────────────────────────────
 
     /// <summary>Whether <paramref name="card"/>, which <paramref name="effect"/> lets its holder cast, has a way the bot would
-    /// take: an adventure, a half of a split card, a back face (CR 709.3, 712.3, 715.3).</summary>
+    /// take: an adventure, a half of a split card, a back face (CR 709.3, 712.3, 716.3).</summary>
     internal static bool WouldCastSomeWay(
         GameContext game, ICard card, EffectCast effect, Func<GameContext, ICard, bool> wouldCast)
     {
@@ -246,7 +248,7 @@ public static class CastJudge
         return question.Options.Count > ways.Count ? [ways.Count] : null;
     }
 
-    // Both halves of a split card before one; an adventure, which leaves the creature to cast later (CR 715.3d), before the
+    // Both halves of a split card before one; an adventure, which leaves the creature to cast later (CR 716.3d), before the
     // creature; then the larger spell.
     private static (int, int) Rank(CastOption way) =>
         (way.Kind == CastOptions.FuseKind ? 2 : way.Kind == CastOptions.AdventureKind ? 1 : 0, way.ManaCost.CheapestTotal);

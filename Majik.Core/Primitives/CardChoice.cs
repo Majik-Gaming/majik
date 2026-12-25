@@ -16,7 +16,7 @@ public static class CardChoice
     /// Ask <paramref name="chooser"/> for exactly <paramref name="count"/> of
     /// <paramref name="eligible"/>. When there are no more eligible cards than
     /// needed there is nothing to choose and they are returned as they are.
-    /// The prompt is cancellable (CR 732.1: nothing is paid yet): a cancel
+    /// The prompt is cancellable (CR 734.1: nothing is paid yet): a cancel
     /// throws <see cref="CastCancelledException"/>.
     /// </summary>
     public static async Task<IReadOnlyList<ICard>> ChooseForCostAsync(

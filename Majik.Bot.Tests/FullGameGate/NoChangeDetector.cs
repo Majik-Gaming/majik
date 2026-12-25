@@ -21,7 +21,7 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// and mana being spent.</item>
 /// <item><c>NoChange|Reversed|name</c>: a card moved to the stack to be cast
 /// (CR 601.2a) that went back without ever becoming cast (CR 601.2i), so the
-/// cast was undone (CR 731.1).</item>
+/// cast was undone (CR 734.1).</item>
 /// <item><c>NoChange|Activation|name</c>: an activated ability of that card
 /// (CR 602) that resolved without changing the game.</item>
 /// </list>

@@ -153,7 +153,7 @@ public sealed class ModalAndMeldGameTests
     [InlineData("Barkchannel Pathway // Tidechannel Pathway")]
     public void AModalCardOffTheBattlefield_HasOnlyItsFrontsCharacteristics(string name)
     {
-        // CR 712.8a. Nothing of the back shows in any of these zones, and nothing offers it (#5485).
+        // CR 712.6a. Nothing of the back shows in any of these zones, and nothing offers it (#5485).
         using var game = new TestGame();
         var print = Row(name).Print;
         var (front, back) = (print.Faces[0].Printed, print.Faces[1].Printed);

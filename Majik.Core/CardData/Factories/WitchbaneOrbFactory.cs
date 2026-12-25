@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"You have hexproof" (CR 702.11)</b> — wired via the reusable
 ///   <see cref="PlayerHexproofEffect"/>, exactly as Leyline of Sanctity does.
 ///   While the Orb is on the battlefield, its current controller (resolved
-///   at sync time per CR 605.1c so a post-control-change ownership shift is
+///   at sync time per CR 109.5 so a post-control-change ownership shift is
 ///   picked up the next time the source flickers) is registered into
 ///   <see cref="Majik.Core.Rules.PlayerStaticAbilities"/>.
 ///   <see cref="Majik.Core.Rules.ActionValidator"/> rejects opponent-
@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Targeting.TargetLegality"/> also rejects the
 ///   player at resolution-time legality recheck (CR 608.2b). Self-targeting
 ///   is untouched — hexproof only blocks opponent-controlled targeted
-///   effects (CR 113.5b).
+///   effects (CR 702.11c).
 /// - <b>"When this artifact enters, destroy all Curses attached to you"
 ///   (CR 603.6a / CR 701.7)</b> — a self-ETB <see cref="TriggeredAbility"/>
 ///   (<see cref="Triggers.OnEnterBattlefieldSelf"/>) whose body destroys
@@ -99,7 +99,7 @@ public static class WitchbaneOrbFactory
         orb.SetController(owner);
 
         // ----------------------------------------------------------------
-        // "You have hexproof." CR 702.11 / CR 605.1c. The grant is
+        // "You have hexproof." CR 702.11 / CR 109.5. The grant is
         // registered against the current controller at sync time so a
         // control-change effect lights up hexproof for the new controller
         // on the next sync. Same reusable lifecycle as Leyline of Sanctity.

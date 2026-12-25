@@ -1,0 +1,4 @@
+card	line	proved by	text
+Command Decision	hash	3334ef5456f97763	
+Command Decision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Command Decision	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target creature with power 4 or greater|draw-cards~Draw a card)	Choose one — • Destroy target creature with power 4 or greater. • Draw a card.

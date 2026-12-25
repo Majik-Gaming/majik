@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Last-known-information when Spikeshot has left the battlefield</b>:
 ///   the closure reads <see cref="Creature.Power"/> directly. If Spikeshot
 ///   somehow leaves the battlefield after activation but before resolution
-///   (the ability is independent of the source — CR 112.7a), the live
+///   (the ability is independent of the source — CR 608.2h), the live
 ///   <c>Power</c> still reflects last-known base/0 rather than a formal
 ///   CR 608.2h last-known-information snapshot. There is no scenario on this
 ///   card that detaches the ability from the source mid-resolution under v1

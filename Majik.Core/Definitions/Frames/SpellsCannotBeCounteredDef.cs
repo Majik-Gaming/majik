@@ -9,7 +9,7 @@ namespace Majik.Core.Definitions;
 /// something would counter it (<see cref="CounterRules.CanBeCountered"/>).
 /// </summary>
 /// <param name="Filter">The spells covered. Only the filters that read the spell alone are accepted; the spell is read
-/// as it is on the stack, so an Adventure of a creature card is no creature spell (CR 715.3b).</param>
+/// as it is on the stack, so an Adventure of a creature card is no creature spell (CR 716.3b).</param>
 /// <param name="YoursOnly">"You control": only its controller's spells (CR 109.5).</param>
 public sealed record SpellsCannotBeCounteredDef(CostSpellFilter Filter, bool YoursOnly) : FrameDef
 {

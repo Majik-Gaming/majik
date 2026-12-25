@@ -21,7 +21,7 @@ from pathlib import Path
 
 RULE = re.compile(r"^([1-9]\d\d\.\d+[a-z]{0,2})\.?(\s|$)")
 HEADER = (
-    "# The numbers of the Comprehensive Rules (2025-11-14) that govern play: sections 1 to 9, rules and lettered\n"
+    "# The numbers of the Comprehensive Rules (see RULES_REFERENCE.md) that govern play: sections 1 to 9, rules and lettered\n"
     "# subrules. Numbers only; the rules text is not redistributed. Written by extract-rule-numbers.py from a\n"
     "# private copy of the text; read by RulesMap. One number to a line.\n"
 )
@@ -51,6 +51,12 @@ def sort_key(number: str):
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--self-test"]:
+        sample = "1. Game Concepts\n1. Game Concepts\n704.5a X\n704.5aa Y\nGlossary\n704.5ab Z"
+        assert numbers(sample) == ["704.5a", "704.5aa"]
+        assert sorted(["704.5aa", "704.5z"], key=sort_key) == ["704.5z", "704.5aa"]
+        print("rule numbers: two-letter suffix and ordering passed")
+        return 0
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 1:
         print(__doc__)

@@ -333,7 +333,7 @@ public sealed partial class Game
 
     private void RestoreGoadIndex(ICard card)
     {
-        // CR 732.1 â€” the rollback restored the original object's mask, so the
+        // CR 734.1 â€” the rollback restored the original object's mask, so the
         // index must again name that object.
         if (card is not Permanent { Zone: ZoneType.Battlefield } creature) return;
         if (ResolvedGoadersOf(creature) == 0) return;
@@ -349,7 +349,7 @@ public sealed partial class Game
         if (!status.ConditionalGoads.IsEmpty) TrackConditionalGoad(tracked);
     }
 
-    // CR 732.1 — keep duration checkpoints from observing a partially restored
+    // CR 734.1 — keep duration checkpoints from observing a partially restored
     // board. The object snapshots restore the bindings as well as the masks.
     internal void BeginGoadReversal()
     {

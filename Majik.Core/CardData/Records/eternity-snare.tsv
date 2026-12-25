@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eternity Snare	hash	3891d01590bef406	
+Eternity Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Enchantment — Aura
+Eternity Snare	1	family:enchant-creature(creature)	Enchant creature
+Eternity Snare	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Eternity Snare	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

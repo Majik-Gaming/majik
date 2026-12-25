@@ -223,7 +223,7 @@ public class CardsBehindSharedMechanismsTests
         Alice.ManaPool.Colorless.Should().Be(0);
     }
 
-    // ── A Saga returns transformed (CR 714.4, 712.8) ───────────────────────
+    // ── A Saga returns transformed (CR 715.4, 712.6) ───────────────────────
 
     [Theory]
     [InlineData("Fable of the Mirror-Breaker", "Reflection of Kiki-Jiki")]

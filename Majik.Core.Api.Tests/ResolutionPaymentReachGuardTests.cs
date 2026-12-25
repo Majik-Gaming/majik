@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -136,6 +137,7 @@ public sealed class ResolutionPaymentReachGuardTests
         s["Krenko, Baron of Tin Street"] = () => AliceActivates("Nihil Spellbomb", battlefield: ["Krenko, Baron of Tin Street", "Nihil Spellbomb"]);
         s["Leyline of Lightning"] = () => AliceCasts("Grizzly Bears", battlefield: ["Leyline of Lightning"]);
         s["Leyline Tyrant"] = LeylineTyrantPayment;
+        s["Mana Vault"] = ManaVaultPayment;
         s["Mentor of the Meek"] = () => AliceCasts("Grizzly Bears", battlefield: ["Mentor of the Meek"]);
         s["Mishra's Self-Replicator"] = () => AliceCasts("Ornithopter", battlefield: ["Mishra's Self-Replicator"]);
         s["Seer's Sundial"] = () => AlicePlaysLand("Wastes", battlefield: ["Seer's Sundial", "Wastes", "Wastes", "Wastes"]);
@@ -258,6 +260,22 @@ public sealed class ResolutionPaymentReachGuardTests
     // ------------------------------------------------------------------
     // Scenario shapes
     // ------------------------------------------------------------------
+
+    private static async Task<(LiveTable, Func<PromptDto, bool>?)> ManaVaultPayment()
+    {
+        const string name = "Mana Vault";
+        // CR 502.3, 605.3a. Tap the Vault for mana and pay from lands at the next upkeep.
+        var (table, _) = await Play(
+            new Seat(Battlefield: [name, "Wastes", "Wastes", "Wastes", "Wastes"]), new Seat(),
+            t => t.InMain(() => new ActivateManaAbilityCommand(t.In(t.Alice, ZoneType.Battlefield, name).InstanceId, "C")),
+            maxTurns: 3);
+
+        table.Problems.Should().BeEmpty();
+        var vault = table.In(table.Alice, ZoneType.Battlefield, name);
+        table.Prompts.Should().Contain(p => p.ManaPayment != null && p.ManaPayment.SourceCardId == vault.InstanceId);
+        table.Alice.Zones.Battlefield.GetCards().OfType<Land>().Count(l => l.IsTapped).Should().Be(4);
+        return (table, p => p.YesNoView!.SourceCardName == name && p.YesNoView.Question.Contains("{4}"));
+    }
 
     private static async Task<(LiveTable, Func<PromptDto, bool>?)> LeylineTyrantPayment()
     {

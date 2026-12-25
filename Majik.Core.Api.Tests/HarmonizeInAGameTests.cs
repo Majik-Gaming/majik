@@ -201,7 +201,7 @@ public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
         }
 
         cast.Should().BeFalse();
-        giant.IsTapped.Should().BeFalse("CR 732.1");
+        giant.IsTapped.Should().BeFalse("CR 734.1");
         lands.Should().OnlyContain(land => !land.IsTapped);
         card.Zone.Should().Be(ZoneType.Graveyard);
         game.Services.Stack.GetAll().Should().BeEmpty();

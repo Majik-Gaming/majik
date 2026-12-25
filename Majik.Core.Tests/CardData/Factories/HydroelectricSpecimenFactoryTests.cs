@@ -160,7 +160,7 @@ public class HydroelectricSpecimenFactoryTests : IDisposable
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { spell } });
         foreach (var eff in etb.Effects) eff.Execute();
 
-        // CR 114.6 — the bolt's single chosen target is now the Specimen.
+        // CR 115.7 — the bolt's single chosen target is now the Specimen.
         spell.ChosenTargets.Should().ContainSingle();
         spell.ChosenTargets[0].Should().BeSameAs(specimen,
             "the ETB changed the spell's target to Hydroelectric Specimen");

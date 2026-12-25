@@ -43,7 +43,7 @@ public static class EvokeFactory
         var condition = Triggers.AfterZoneChange(
             (e, _) => ReferenceEquals(e.Card, source) && e.ToZone == ZoneType.Battlefield);
 
-        var effect = new Effect("Evoke — sacrifice (CR 702.74b)", async ctx =>
+        var effect = new Effect("Evoke — sacrifice (CR 702.74a)", async ctx =>
         {
             // CR 400.7 — "sacrifice it" is the permanent that entered: one that has
             // left is not sacrificed, also when it is back (a blink in response).

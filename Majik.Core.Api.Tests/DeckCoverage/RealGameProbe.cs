@@ -299,7 +299,7 @@ public static class RealGameProbe
             {
                 if (activating is not { ReachedStack: false } a) return;
                 a.ReachedStack = true;
-                // CR 602.2h — costs are paid by now: "before" is taken here so
+                // CR 602.2b — costs are paid by now: "before" is taken here so
                 // a tap, a sacrifice or mana spent is not counted as the effect.
                 a.Before = Fingerprint.Take(f, subject, includeSubject: true);
             }

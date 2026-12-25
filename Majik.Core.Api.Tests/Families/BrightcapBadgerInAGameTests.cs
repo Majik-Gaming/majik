@@ -26,7 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// Brightcap Badger // Fungus Frolic: each Fungus and Saproling its controller has gains "{T}: Add {G}." (CR 611.3a,
 /// 605.1a, 302.6), its controller's end step creates a Saproling (CR 513.1), and the Adventure creates two and leaves
-/// the card castable from exile (CR 715.3d).
+/// the card castable from exile (CR 716.3d).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -120,7 +120,7 @@ public sealed class BrightcapBadgerInAGameTests
         saproling.IsTapped.Should().BeFalse();
         spell.Zone.Should().Be(ZoneType.Hand);
 
-        // CR 732.1: a payment that loses the grant part way, here because the source is sacrificed for mana first, is
+        // CR 734.1: a payment that loses the grant part way, here because the source is sacrificed for mana first, is
         // reversed with the Saproling's tap.
         var altar = (Permanent)game.Place(you, "Phyrexian Altar");
         var two = Spell(game, "{G}{G}");

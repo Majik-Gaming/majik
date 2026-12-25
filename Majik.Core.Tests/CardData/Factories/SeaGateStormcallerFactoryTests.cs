@@ -117,7 +117,7 @@ public class SeaGateStormcallerFactoryTests
         triggers.PendingCount.Should().Be(1, "delayed trigger fired on the qualifying instant cast");
 
         triggers.PutPendingTriggersOnStack(_alice);
-        // The copy trigger pushes a distinct copy stack object (CR 706.10a);
+        // The copy trigger pushes a distinct copy stack object (CR 707.10);
         // draining the stack resolves it (then it ceases to exist, CR 707.10c).
         new Majik.Core.Services.StackResolver(bus).ResolveAll(stack);
 
@@ -144,7 +144,7 @@ public class SeaGateStormcallerFactoryTests
         bus.Publish(new SpellCastEvent(spell));
         triggers.PutPendingTriggersOnStack(_alice);
         // Kicked → the trigger pushes TWO distinct copy stack objects; drain
-        // the stack to resolve both (CR 706.10a / 707.10c).
+        // the stack to resolve both (CR 707.10 / 707.10c).
         new Majik.Core.Services.StackResolver(bus).ResolveAll(stack);
 
         count[0].Should().Be(2, "kicked Stormcaller copies the spell twice (CR 707.10)");
@@ -170,7 +170,7 @@ public class SeaGateStormcallerFactoryTests
         triggers.PendingCount.Should().Be(1, "MV-2 sorcery qualifies");
         triggers.PutPendingTriggersOnStack(_alice);
         // copyCount:2 → two distinct copy stack objects pushed; drain both
-        // (CR 706.10a / 707.10c).
+        // (CR 707.10 / 707.10c).
         new Majik.Core.Services.StackResolver(bus).ResolveAll(stack);
 
         box[0].Should().Be(2);

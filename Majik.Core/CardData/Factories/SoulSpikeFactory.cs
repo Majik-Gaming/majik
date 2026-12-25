@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {3}{B}{B}.
-/// - <b>Pitch alt-cost (CR 117.11 + CR 701.21)</b>: callers supply
+/// - <b>Pitch alt-cost (CR 118.9 + CR 701.21)</b>: callers supply
 ///   <see cref="Majik.Core.Costs.ExileTwoColoredCardsAlternativeCost"/>
 ///   with <see cref="ManaColor.Black"/> + two distinct black cards from
 ///   hand to <see cref="SpellCastFlow.CastAsync"/>; the alt-cost exiles

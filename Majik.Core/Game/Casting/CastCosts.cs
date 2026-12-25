@@ -150,7 +150,7 @@ internal static class CastCosts
     private static bool IsHalfOf(SplitCardCastCost split, ICard card) =>
         SplitCards.For(card) is { } spec && spec.Equals(split.Spec);
 
-    // A face's own cost, for a face the card has (CR 709.3, 715.3).
+    // A face's own cost, for a face the card has (CR 709.3, 716.3).
     private static bool IsSpellCost(IAlternativeCost proposed, ICard card, Player caster) => proposed switch
     {
         RoomDoorCastCost door => !door.WithoutPayingManaCost && door.ConditionsHold(card, caster),

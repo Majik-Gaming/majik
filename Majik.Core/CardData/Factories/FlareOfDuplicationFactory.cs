@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   battlefield instead of paying {1}{R}{R}. No printed timing clause —
 ///   CR 118.9 applies, same posture as Flare of Denial.
 /// - <b>Resolve — "copy target instant or sorcery spell"</b> (CR 707.10 /
-///   706.10a): a distinct copy of the targeted instant/sorcery is put on the
+///   707.10c): a distinct copy of the targeted instant/sorcery is put on the
 ///   stack above it, controlled by Flare of Duplication's controller, and
 ///   resolves first then ceases to exist (CR 707.10c). Shared with
 ///   Twincast / Reverberate via
@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// CR citations:
 ///   CR 118.9  — alternative cost
 ///   CR 701.18 — sacrifice
-///   CR 707.10 / 706.10a — copy a spell + new targets for the copy
+///   CR 707.10 / 707.10c — copy a spell + new targets for the copy
 /// </summary>
 [CardName("Flare of Duplication")]
 public static class FlareOfDuplicationFactory

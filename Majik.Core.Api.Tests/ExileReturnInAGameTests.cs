@@ -252,7 +252,7 @@ public sealed class ExileReturnInAGameTests
         if (host) aura.AttachedTo.Should().BeSameAs(other);
     }
 
-    // CR 712.14: it returns with its front face up. CR 712.14b: an instant front face cannot be put there at all.
+    // CR 712.11: it returns with its front face up. CR 712.11b: an instant front face cannot be put there at all.
     [Theory]
     [InlineData("Momentary Blink", "Delver of Secrets // Insectile Aberration", ZoneType.Battlefield)]
     [InlineData("Turn to Mist", "Delver of Secrets // Insectile Aberration", ZoneType.Battlefield)]
@@ -353,7 +353,7 @@ public sealed class ExileReturnInAGameTests
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
 
-    // CR 712.14b: a modal card returns by its front face, and an instant front cannot be put onto the battlefield.
+    // CR 712.11b: a modal card returns by its front face, and an instant front cannot be put onto the battlefield.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -617,7 +617,7 @@ public sealed class ExileReturnInAGameTests
         game.Bob.LifeTotal.Should().Be(21);
     }
 
-    // CR 712.14b: every way onto the battlefield refuses an instant front, one a card's own code moves included.
+    // CR 712.11b: every way onto the battlefield refuses an instant front, one a card's own code moves included.
     [Fact]
     public async Task AModalLandWithAnInstantFront_ReturnedByAnotherCard_StaysInExile()
     {

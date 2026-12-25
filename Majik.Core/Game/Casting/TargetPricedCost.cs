@@ -12,7 +12,7 @@ namespace Majik.Core.Game.Casting;
 /// only the targets whose total can be paid. With more than one target
 /// ("up to two target nonland permanents") any of them may earn the reduction,
 /// so none is withheld and a choice that cannot be paid is reversed
-/// (CR 732.1). One request only.
+/// (CR 734.1). One request only.
 /// </summary>
 internal static class TargetPricedCost
 {

@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildResolveEffect"/> is built on demand and scans every
 ///   supplied player's battlefield (typically <c>Game.Players</c> since
 ///   the wrath is symmetric — CR 109.5). Each <see cref="Creature"/>'s
-///   controller is snapshotted BEFORE the destroy (CR 112.7a / CR 608.2g
+///   controller is snapshotted BEFORE the destroy (CR 608.2h / CR 608.2g
 ///   — last-known-information once the card leaves the battlefield), the
 ///   creature is routed to its owner's graveyard via
 ///   <see cref="OracleSpellBinder.MoveToGraveyard"/> with
@@ -48,8 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + a <see cref="KeywordAbility"/>
 ///   "Cycling" marker, layers <see cref="DiscardSelfCost"/> (CR 702.32a
 ///   hand-zone gate) on the cost stack, and on resolve publishes
-///   <see cref="CardCycledEvent"/> for CR 702.32d subscribers.
-/// - <b>"When you cycle this card" trigger</b> (CR 702.32d / CR 603.6):
+///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
+/// - <b>"When you cycle this card" trigger</b> (CR 702.29c / CR 603.6):
 ///   wired as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> gated to
 ///   <c>ReferenceEquals(e.Card, card)</c> (the printed self-cycle gate —
@@ -86,13 +86,13 @@ namespace Majik.Core.CardData.Factories;
 ///   The discard-prompt pipeline will route through the controller's
 ///   <see cref="Majik.Core.Players.Agents.IPlayerAgent"/> once the
 ///   choose-card-from-hand surface ships.
-/// - <b>"When you cycle" stack-on-top ordering</b> (CR 702.32d second
+/// - <b>"When you cycle" stack-on-top ordering</b> (CR 702.29c second
 ///   sentence — "put on the stack on top of the cycling activated
 ///   ability") — the engine currently publishes the event AFTER the
 ///   cycling resolve body runs, so the on-cycle trigger queues onto an
 ///   empty / nearly-empty stack; mechanically equivalent to "trigger
 ///   resolves first" for every cycle card in the Modern pool. Same
-///   surface every CR 702.32d consumer documents (Lightning Rift,
+///   surface every CR 702.29d consumer documents (Lightning Rift,
 ///   Astral Slide).
 ///
 /// CR rule references: 109.5 (symmetric sweep), 117.5 (mana cost),
@@ -142,13 +142,13 @@ public static class DecreeOfPainFactory
         // Cycling {3}{B}{B} — CR 702.32. Routed through the shared
         // CyclingFactory primitive; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
-        // CardCycledEvent publish (CR 702.32d) automatically.
+        // CardCycledEvent publish (CR 702.29d) automatically.
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         // ----------------------------------------------------------------
         // "When you cycle this card, all creatures get -2/-2 until end of
-        // turn." (CR 702.32d / CR 603.6)
+        // turn." (CR 702.29c / CR 603.6)
         //
         // EventTriggerCondition<CardCycledEvent> gated to
         // ReferenceEquals(e.Card, card) — printed self-cycle gate.
@@ -194,7 +194,7 @@ public static class DecreeOfPainFactory
     /// deferred).
     ///
     /// Snapshotting the controller BEFORE the destroy is required per
-    /// CR 112.7a — the destroyed creature has no controller once it's
+    /// CR 608.2h — the destroyed creature has no controller once it's
     /// in the graveyard, so the discard target must be captured at
     /// announcement time.
     /// </summary>
@@ -213,7 +213,7 @@ public static class DecreeOfPainFactory
                 async rc =>
                 {
                     // Snapshot every battlefield up front + capture each
-                    // creature's controller (CR 112.7a — controller is
+                    // creature's controller (CR 608.2h — controller is
                     // null once the card hits the graveyard, so it has
                     // to be captured before the move).
                     var pairs = new List<(Permanent creature, Player controller)>();
@@ -251,7 +251,7 @@ public static class DecreeOfPainFactory
     /// <summary>
     /// Build the on-cycle -2/-2 sweep effect.
     ///
-    /// CR 702.32d — "When you cycle this card, all creatures get -2/-2
+    /// CR 702.29c — "When you cycle this card, all creatures get -2/-2
     /// until end of turn." Registers a
     /// <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(c, -2, -2) per creature on
     /// every supplied player's battlefield against the engine's

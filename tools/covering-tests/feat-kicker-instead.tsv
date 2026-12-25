@@ -1,0 +1,18 @@
+# Project 352984695 slice 2b, the amounts in the announced spell
+Majik.Core/CardText/Families/SpellInstructionRows/KickedAmountForms.cs	Majik.Core.Api.Tests	class	Families.KickedAmountInAGameTests	-	Project 352984695 slice 2b
+Majik.Core/CardText/Families/SpellInstructionRows/KickedAmountForms.cs	Majik.Core.Api.Tests	class	Families.KickedSpellProofTests	-	Project 352984695 slice 2b
+Majik.Core/CardText/Families/SpellInstructionRows/KickedSpellRow.cs	Majik.Core.Api.Tests	class	Families.KickedAmountInAGameTests	-	Project 352984695 slice 2b
+Majik.Core/CardText/Families/SpellInstructionRows/KickedSpellRow.cs	Majik.Core.Api.Tests	class	Families.KickedSpellProofTests	-	Project 352984695 slice 2b
+Majik.Core.Api.Tests/Families/KickedSpellGame.cs	Majik.Core.Api.Tests	class	Families.KickedAmountInAGameTests	-	Project 352984695 slice 2b
+Majik.Core.Api.Tests/Families/KickedSpellGame.cs	Majik.Core.Api.Tests	class	Families.KickedSpellProofTests	-	Project 352984695 slice 2b
+Majik.Core.Api.Tests/Families/KickedSpellGame.Amounts.cs	Majik.Core.Api.Tests	class	Families.KickedAmountInAGameTests	-	Project 352984695 slice 2b
+Majik.Core.Api.Tests/Families/KickedSpellGame.Amounts.cs	Majik.Core.Api.Tests	class	Families.KickedSpellProofTests	-	Project 352984695 slice 2b
+Majik.Core/Players/Agents/ReturnToHandActivationPolicy.cs	Majik.Bot.Tests	class	Heuristic.KickedAmountBotTests	-	Project 352984695 slice 2b
+Majik.Core/Players/Agents/TargetEffect.cs	Majik.Bot.Tests	class	Heuristic.KickedAmountBotTests	-	Project 352984695 slice 2b
+Majik.Core/Definitions/SpellDef.cs	Majik.Bot.Tests	class	Heuristic.KickedAmountBotTests	-	Project 352984695 slice 2b
+Majik.Core/Game/SpellDefinition.cs	Majik.Bot.Tests	class	Heuristic.KickedAmountBotTests	-	Project 352984695 slice 2b
+Majik.Core/CardText/Families/SpellInstructionRows/KickedAmountForms.cs	Majik.Core.Api.Tests	class	Families.KickedAmountReplayTests	-	Project 352984695 slice 2b
+Majik.Bot/Heuristic/TargetPolicy.cs	Majik.Bot.Tests	class	Heuristic.KickedAmountBotTests	-	Project 352984695 slice 2b
+Majik.Core/Players/Agents/TargetRequest.cs	Majik.Bot.Tests	class	Heuristic.KickedAmountBotTests	-	Project 352984695 slice 2b
+Majik.Core.Tests/CardData/SpellTemplates/sweep-refusals.tsv	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateRefusalGuardTests	-	Project 352984695 slice 2b
+Majik.Core.Api.Tests/DeckCardBehaviour/sweeper-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.SweeperInventoryInAGameTests	-	Project 352984695 slice 2b

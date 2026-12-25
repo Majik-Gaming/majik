@@ -258,7 +258,7 @@ public class NewObjectOnBattlefieldEntryTests
     [Fact]
     public void AReturningClass_IsLevelOne()
     {
-        // CR 716.2a / 400.7 — a Class enters as a level-1 Class; the level the
+        // CR 717.2a / 400.7 — a Class enters as a level-1 Class; the level the
         // old object reached does not come back with it.
         var talent = new Enchantment("Bandit's Talent", "{1}{B}");
         talent.AttachClassState(new Majik.Core.CardData.Classes.ClassState(4));

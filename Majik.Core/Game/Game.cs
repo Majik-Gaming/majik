@@ -440,7 +440,7 @@ public sealed partial class Game
     /// CR 903.3, 903.3e — the objects the commanders <paramref name="player"/> began the game with are now, in the
     /// order the player's commanders are listed. One in a hidden zone or under another player's control is found too.
     /// A face-down permanent or a back face is the commander it stands for (<see cref="CommanderState.Of(ICard)"/>,
-    /// CR 708.2, 712.8a), with the characteristics it has as that object.
+    /// CR 708.2, 712.6a), with the characteristics it has as that object.
     /// </summary>
     public IReadOnlyList<Card> CommanderCardsOf(Player player)
     {

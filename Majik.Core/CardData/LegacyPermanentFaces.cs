@@ -11,7 +11,7 @@ using Majik.Core.Services;
 
 namespace Majik.Core.CardData;
 
-/// <summary>CR 712.8f and 712.9. Both faces of a legacy permanent register on the physical card.</summary>
+/// <summary>CR 712.6e and 712.9. Both faces of a legacy permanent register on the physical card.</summary>
 internal static class LegacyPermanentFaces
 {
     private static readonly Regex OptionalLife = new(

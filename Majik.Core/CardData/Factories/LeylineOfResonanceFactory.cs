@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///         that targets a non-creature, or one targeting a creature an opponent
 ///         controls does NOT qualify.
 ///   On resolution <see cref="SpellCopier.PushCopyOfTopSpellAsync"/> pushes a
-///   distinct copy of the captured spell onto the stack (CR 706.10a / 707.10),
+///   distinct copy of the captured spell onto the stack (CR 707.10),
 ///   honouring "you may choose new targets for the copy" (CR 707.10a) via the
 ///   copier's per-slot retarget prompt when a live agent + game context are
 ///   available; with no live decision surface the copy keeps the original's
@@ -146,7 +146,7 @@ public static class LeylineOfResonanceFactory
                 var stack = rc.Game?.Stack;
                 if (stack is null) return;
 
-                // CR 706.10a / 707.10 — push a distinct copy above the original.
+                // CR 707.10 — push a distinct copy above the original.
                 // CR 707.10a — "you may choose new targets for the copy": the
                 // copier prompts the copy's controller per retained target slot
                 // when a live agent + game context are supplied, else keeps the

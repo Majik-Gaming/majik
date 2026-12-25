@@ -80,7 +80,7 @@ public class LumberingWorldwagonFactoryTests
         wagon.HasType(CardType.Creature).Should().BeFalse(
             "CR 301.7: a Vehicle is not a creature until it is crewed");
         wagon.HasSubtype(CardSubtype.Vehicle).Should().BeTrue();
-        // Printed power is "*" (CDA) — seeded 0 per CR 208.2c; toughness 4.
+        // Printed power is "*" (CDA) — seeded 0 per CR 208.2a; toughness 4.
         wagon.PrintedPowerToughness.Should().Be((0, 4));
         LumberingWorldwagonFactory.CrewCost.Should().Be(4, "Crew 4 — CR 702.122");
     }

@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Pure-mana evoke alt-cost wired via
 ///   <see cref="Majik.Core.Costs.EvokeAlternativeCost"/> at the call site
 ///   (mirrors classic Lorwyn evokers like Mulldrifter — non-pitch). The
-///   evoke sacrifice trigger (CR 702.74b) is attached here via
+///   evoke sacrifice trigger (CR 702.74a) is attached here via
 ///   <see cref="EvokeFactory.Build"/>.
 /// - <b>ETB triggered ability</b>: 0..1 "target artifact or enchantment"
 ///   <see cref="TargetRequest"/> (the printed "you may" collapses to
@@ -82,7 +82,7 @@ public static class FoundationBreakerFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // Pure-mana evoke ({1}{G}) — the alt-cost is announced at cast

@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///       (CR 106.1). The color is supplied by the chapter-II color chooser
 ///       (default {R} — matches the deck's red theme).
 ///     * <b>III</b> — exile the Saga and return the same card with its
-///       creature face up under the chapter controller's control (CR 712.14a).
+///       creature face up under the chapter controller's control (CR 712.11a).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Stack-driven chapter triggers</b>: chapters resolve synchronously on

@@ -59,14 +59,14 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     protected virtual bool ReadsAnchoredChoices => false;
 
-    /// <summary>CR 714.2 — whether the family reads Saga chapter lines. A family opts in with its own proof.</summary>
+    /// <summary>CR 715.2 — whether the family reads Saga chapter lines. A family opts in with its own proof.</summary>
     protected virtual bool ReadsChapters => false;
 
-    /// <summary>CR 715.2b, 720.2b — whether a line of one face of an adventurer card is read against that face
+    /// <summary>CR 716.2b, 721.2b — whether a line of one face of an adventurer card is read against that face
     /// alone, as the line of a one-face card. A family opts in with its own proof.</summary>
     protected virtual bool ReadsInsetFaces => false;
 
-    /// <summary>CR 721.2a — whether the family reads the lines under a station symbol.</summary>
+    /// <summary>CR 722.2a — whether the family reads the lines under a station symbol.</summary>
     protected virtual bool ReadsStationSections => false;
 
     internal bool ReadsFacesAlone => ReadsInsetFaces;
@@ -110,6 +110,14 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// (CR 113.3a, 608.2c) and not an ability of the card, or null (#5990). A reading gives the generator either
     /// abilities (<see cref="Define"/>) or one spell, never both; a family that has neither has no definition form yet.</summary>
     public virtual Definitions.SpellDef? DefineSpell(LineReading reading) => null;
+
+    /// <summary>Why a line that this family's header claims is not read, for the generator's refusal; null when the
+    /// line is not the family's.</summary>
+    internal virtual string? Refusal(CardEntity card, PrintedLine line) => null;
+
+    /// <summary>The paragraph a spell of this family prints, for the card named <paramref name="self"/>, or null when the
+    /// spell is not this family's: what a mode's words are (<see cref="Definitions.EffectDef.Modal"/>).</summary>
+    internal virtual string? PrintSpell(Definitions.SpellDef spell, string self) => null;
 
     public LineReading? Read(Phrase phrase, IGrammar grammar)
     {

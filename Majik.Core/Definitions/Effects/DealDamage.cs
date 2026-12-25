@@ -26,6 +26,11 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        // The players it also hits are counted beside the permanents, or alone when it reaches none.
+        internal override double ModeWorth(Majik.Core.Players.Agents.ModeJudge.View view) =>
+            view.Recipients(this) is not { } reached ? view.Players(Players)
+                : DescribeRecipientChange() is { Who: Affected.Each } ? reached + view.Players(Players) : reached;
+
         public DealDamage(Affected Recipient, QuantityDef Amount, Affected? Dealer = null)
         {
             this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each

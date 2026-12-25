@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hurly-Burly	hash	cf03df68550f3856	
+Hurly-Burly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Hurly-Burly	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-damage~Hurly-Burly deals 1 damage to each creature without flying|group-damage~Hurly-Burly deals 1 damage to each creature with flying)	Choose one — • Hurly-Burly deals 1 damage to each creature without flying. • Hurly-Burly deals 1 damage to each creature with flying.

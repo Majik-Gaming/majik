@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Green instant — reduced by {1} generic, coloured pip untouched.
 /// - Green creature — reduced by {1} (any green spell, not just I/S).
 /// - Red spell — NOT reduced (predicate rejects non-green).
-/// - {G} spell floors at zero — coloured pip untouched (CR 117.7c).
+/// - {G} spell floors at zero — coloured pip untouched (CR 118.7a).
 /// - Off-battlefield Medallion — no reduction (rider inert).
 /// - Two Medallions stack ({2} reduction).
 /// - Opponent's Medallion doesn't discount your spells.
@@ -110,7 +110,7 @@ public class EmeraldMedallionFactoryTests
     public void GreenSpell_FloorsAtZero_ColouredPipUntouched()
     {
         // {G}, no generic. Cost floors at 0 and the coloured pip is
-        // untouched (CR 117.7c).
+        // untouched (CR 118.7a).
         var medallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 

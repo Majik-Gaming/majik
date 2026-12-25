@@ -100,7 +100,7 @@ public sealed record ChoiceRequest(
     /// <summary>
     /// The choice is made while announcing an activation, before anything is
     /// paid (a cost's choice: the card to discard, CR 602.2b), so the player
-    /// may back out (CR 732.1): a person's prompt offers
+    /// may back out (CR 734.1): a person's prompt offers
     /// <c>CancelCastCommand</c>, and cancelling throws
     /// <see cref="CastCancelledException"/>, which the dispatcher treats as an
     /// activation that never happened.

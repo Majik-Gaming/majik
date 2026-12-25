@@ -15,7 +15,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
-/// #4492 — a mana ability whose own mana cost is refused (CR 602.2b, 732.1)
+/// #4492 — a mana ability whose own mana cost is refused (CR 602.2b, 734.1)
 /// while it pays for something makes the payment fail; the refusal does not
 /// escape the resolver and tear the cast down halfway.
 /// </summary>

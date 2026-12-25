@@ -2,10 +2,13 @@ using FluentAssertions;
 using Majik.Bot;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
+using Majik.Core.Effects;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -21,15 +24,17 @@ public sealed class BotCastJudgeTests
 {
     public static TheoryData<bool, int> Bots => new() { { true, 2 }, { true, 4 }, { false, 2 }, { false, 4 } };
 
+    private static IPlayerAgent BotFor(Player player, bool clientBot) => clientBot
+        ? new BotPlayerAgent(player, new BotConfig("Default"))
+        : new HeuristicBotAgent();
+
     private static TestGame Seated(bool clientBot, int seats, int life = 20)
     {
         var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 10)], Life: life);
         var other = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 10)]);
         var game = new TestGame(alice: deck, bob: other, carol: seats > 2 ? other : null, dave: seats > 3 ? other : null);
         foreach (var player in game.Players)
-            game.SetAgent(player, clientBot
-                ? new BotPlayerAgent(player, new BotConfig("Default"))
-                : new HeuristicBotAgent());
+            game.SetAgent(player, BotFor(player, clientBot));
         game.SetTurn(game.Alice);
         return game;
     }
@@ -46,6 +51,50 @@ public sealed class BotCastJudgeTests
     }
 
     // ── at priority ──────────────────────────────────────────────────────────
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnAuraThatHoldsItsHostTargetsTheStrongestOpposingAttacker(bool clientBot, int seats)
+    {
+        // Isolate the static line. The tap on entry has no part in this targeting decision.
+        var definition = CardDefinition.Enchantment("Claustrophobia", "{1}{U}{U}").WithSubtype(CardSubtype.Aura)
+            .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            .WithAbility(RuleEffects.StaticDoesNotUntap(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature))))
+            .Build();
+        foreach (var (hasEnemy, tapped) in new[] { (true, true), (true, false), (false, false) })
+        {
+            using var game = Seated(clientBot, seats);
+            game.Place(game.Alice, "Craw Wurm");
+            Permanent? attacker = null;
+            if (hasEnemy)
+            {
+                game.Place(game.Bob, "Grizzly Bears");
+                attacker = (Permanent)game.Place(game.Players[^1], "Hill Giant");
+                if (tapped) attacker.Tap();
+            }
+            // #4895 refuses even a test cast until the entire Aura is proved. Check the
+            // decision on the defined card and play the same rule on a complete Aura.
+            var fixture = DefinitionBuild.Build(definition, game.Alice);
+            var context = game.Context(game.Alice);
+            var target = Assert.Single(context.SpellDefinitions!(fixture, game.Alice)!.TargetRequests);
+            Assert.Equal(TargetPolarity.Harmful, TargetEffect.OfSpell(fixture, target, 0, 1).Polarity);
+            Assert.Equal(hasEnemy, CastJudge.WouldCast(context, fixture));
+            if (hasEnemy)
+            {
+                var creatures = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).Cast<object>().ToArray();
+                context.Stack.BeginCast(fixture, game.Alice, fixture.InstanceId);
+                var choice = await BotFor(game.Alice, clientBot).ChooseTargetsAsync(context, target.WithCandidates(creatures));
+                context.Stack.EndCast(fixture);
+                Assert.Same(attacker, Assert.Single(choice));
+            }
+
+            Lands(game, "Island", 4);
+            var aura = (Permanent)game.Place(game.Alice, "Dehydration", ZoneType.Hand);
+            await game.ResolveAsync();
+            Assert.Equal(hasEnemy ? ZoneType.Battlefield : ZoneType.Hand, aura.Zone);
+            Assert.Same(attacker, aura.AttachedTo);
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Bots))]

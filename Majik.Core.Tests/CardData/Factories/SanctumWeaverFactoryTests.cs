@@ -323,7 +323,7 @@ public class SanctumWeaverFactoryTests
     [Fact]
     public void Activate_OnlyWeaver_ProducesOne_FromSelfCount()
     {
-        // CR 605.1c — activation is always legal. With only the Weaver on the
+        // CR 605.2 — activation is always legal. With only the Weaver on the
         // battlefield, X = 1: an Enchantment Creature counts itself (Deferral
         // #10), so the ability produces one mana rather than zero.
         var weaver = PlaceOnBattlefield();
@@ -333,7 +333,7 @@ public class SanctumWeaverFactoryTests
             .Single(a => a.ColorPip == "G");
 
         ability.CanActivate().Should().BeTrue(
-            because: "activation is always legal per CR 605.1c");
+            because: "activation is always legal per CR 605.2");
 
         var mana = ability.Activate();
 

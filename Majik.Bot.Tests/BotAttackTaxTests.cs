@@ -178,7 +178,7 @@ public sealed class BotAttackTaxTests
         game.Bob.LifeTotal.Should().Be(after);
     }
 
-    /// <summary>CR 732.1 — after a payment that was not made, the judge declares nothing it would have to pay for.</summary>
+    /// <summary>CR 734.1 — after a payment that was not made, the judge declares nothing it would have to pay for.</summary>
     [Fact]
     public void AfterAnUnpaidCost_NoTaxedAttackIsDeclaredAgain()
     {
@@ -328,7 +328,7 @@ public sealed class BotAttackTaxTests
         game.SetAgent(game.Alice, script);
     }
 
-    /// <summary>CR 732.1. Backing out at the mana step tests the whole retry, including the held attack tap.</summary>
+    /// <summary>CR 734.1. Backing out at the mana step tests the whole retry, including the held attack tap.</summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]

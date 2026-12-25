@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crosis's Charm	hash	a06b1ea091c15cac	
+Crosis's Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B}{R} Instant
+Crosis's Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Return target permanent to its owner's hand|targeted-removal-spell~Destroy target nonblack creature. It can't be regenerated|destroy-target~Destroy target artifact)	Choose one — • Return target permanent to its owner's hand. • Destroy target nonblack creature. It can't be regenerated. • Destroy target artifact.

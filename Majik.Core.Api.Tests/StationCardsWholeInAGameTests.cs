@@ -20,7 +20,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 702.184 and 721 on the printed cards together: every station card with a definition compared through the layer
+/// CR 702.184 and 722 on the printed cards together: every station card with a definition compared through the layer
 /// shadow below, at and above each number and with its abilities lost before and after; a printed ship stationed twice
 /// and attacking; a copy; a commander that is a Spacecraft; and its controller leaving with the ability on the stack.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class StationCardsWholeInAGameTests
 
     public static TheoryData<string> StationCards() => [.. Cards()];
 
-    // CR 603.6a, 721.2: the entry ability of each ship with and without its target, and the symbol's number from one counter
+    // CR 603.6a, 722.2: the entry ability of each ship with and without its target, and the symbol's number from one counter
     // below, at it and back below.
     [Theory]
     [InlineData("Pinnacle Kill-Ship", 2, true)]

@@ -40,7 +40,7 @@ Surrak and Goreclaw uses the filtered entry frame to name the exact nontoken cre
 
 Each row carries Scryfall's `legalities` per format (`CardEntity.Legalities`; read it through `LegalityIn(GameFormat)`). A game has a format (`GameOptions.Format`, `GameFacade.Format`; Modern by default). Legality is deck construction: `Majik.Core.Rules.DeckValidator` checks it and `Majik.Core.Api.DeckCheck`, which a client runs before building a game, adds the cards the engine cannot play. `GameFacade.Create` checks no deck and no rule of play refuses a card for its legality.
 
-How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRules`: size, copy limit, whether the deck has a commander), which `DeckValidator` reads. Commander (`GameFormat.Commander`, CR 903.3 to 903.5, 702.124) is one such set: a deck list marks its commander or partner pair (`DeckListEntry.IsCommander`), and the check holds every card to their colour identity. Colour identity is card data, `CardEntity.Identity`, read once from the seed's `colorIdentity`; `ColorIdentityByRuleTests` recomputes it by rule over the pool. Banned cards are the seed's `commander` legality (Mana Crypt is refused, Sol Ring is not), and the pool holds the cards only Commander has (#4882); an Attraction card is no card of a deck (CR 717.2), and a sticker sheet is not a card, so the exporter leaves it out (CR 123.2). Do not add a second deck check for a format: add its `DeckRules`.
+How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRules`: size, copy limit, whether the deck has a commander), which `DeckValidator` reads. Commander (`GameFormat.Commander`, CR 903.3 to 903.5, 702.124) is one such set: a deck list marks its commander or partner pair (`DeckListEntry.IsCommander`), and the check holds every card to their colour identity. Colour identity is card data, `CardEntity.Identity`, read once from the seed's `colorIdentity`; `ColorIdentityByRuleTests` recomputes it by rule over the pool. Banned cards are the seed's `commander` legality (Mana Crypt is refused, Sol Ring is not), and the pool holds the cards only Commander has (#4882); an Attraction card is no card of a deck (CR 718.2), and a sticker sheet is not a card, so the exporter leaves it out (CR 123.2). Do not add a second deck check for a format: add its `DeckRules`.
 
 ## Adding card behaviour
 
@@ -55,7 +55,7 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
   The reviewed file name and generated class must identify the same exact printed card as its `CardName` constant.
   A `Seq.Of(...)` keyword list is valid only in an approved keyword parameter. The card supplies the context for its
   self-references and printed ability labels. Writer fixtures run the same review on the emitted source in memory.
-- <a id="generated-classes"></a>**Generated Class (CR 716):** a card of the `class` layout is read by its whole sections (`ClassSectionSource`), never line by line, since a level bar owns the lines under it. It is written only when `PrintedClassAndCaseFaces` reads every printed line once, its levels are in order and each record has a spelling (`FrameDef.SourceIn`). No family claims its lines: its done record holds a game for each.
+- <a id="generated-classes"></a>**Generated Class (CR 717):** a card of the `class` layout is read by its whole sections (`ClassSectionSource`), never line by line, since a level bar owns the lines under it. It is written only when `PrintedClassAndCaseFaces` reads every printed line once, its levels are in order and each record has a spelling (`FrameDef.SourceIn`). No family claims its lines: its done record holds a game for each.
 - <a id="family-definition-writers"></a>**Each family writes its own abilities (#6076).** `DefinitionSource` writes only the file's envelope (header, imports, class, card characteristics); the C# of an ability comes from the family that defines it, so a family pull request never edits a file another family's pull request edits.
   - Fixed predefined-token creation on entry keeps its whole-line citation. Generated cards use the shared triggered frame and `EffectDef.CreatePredefinedTokens` (CR 603.6a and 111.10).
   - *Placement.* In the family's own file, next to `Define`, implement `IAbilitySourceWriter` explicitly: `AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)`. It is pure (no state, no side effects) and returns the builder call without its leading dot, or null for an ability that is not the family's shape; `AbilitySourceCall.Needing(call, namespaces...)` adds the namespaces the call needs beyond `Majik.Core.Definitions`. Discovery finds it with the family (`NodeFamilyRegistry`): there is no list to add to and no shared file to edit. Spell numbers and strings with `DefinitionLiterals` (`Literal`, `Number`, `SelfReference`), never with the current culture.
@@ -101,7 +101,7 @@ A deck card, sideboard card or card built by name carries its physical print in 
 
 Flip printings (CR 710) build both halves through the face materializer. The battlefield object's flipped status selects its alternate name, types, text and stats. Its top half supplies its mana cost and colors. Copies carry both halves and select using the receiving permanent's own status. The missing-face ledger lists each unsupported printed paragraph.
 
-`DefinitionBuild` handles the normal, transform, flip, modal double-faced, meld, Saga, Class and Case layouts; `DefinitionLayoutGuardTests` lists the pool's layouts it has no handler for, and that list only shrinks. A modal card is built as its front with both faces' abilities on their own face. The build adds no way to cast or play the back: the casting and land paths own that (#5485), and an instant or sorcery front is not an object that can enter the battlefield yet. A meld card is one printed face tied to its pair in `CardDefinition.Meld` (read from the card data, `MeldPairs`); the build refuses a meld card without its pair. The melded result is a card of its own, never a face of either front (CR 712.4). No meld action exists yet.
+`DefinitionBuild` handles the normal, transform, flip, modal double-faced, meld, Saga, Class and Case layouts; `DefinitionLayoutGuardTests` lists the pool's layouts it has no handler for, and that list only shrinks. A modal card is built as its front with both faces' abilities on their own face. The build adds no way to cast or play the back: the casting and land paths own that (#5485), and an instant or sorcery front is not an object that can enter the battlefield yet. A meld card is one printed face tied to its pair in `CardDefinition.Meld` (read from the card data, `MeldPairs`); the build refuses a meld card without its pair. The melded result is a card of its own, never a face of either front (CR 713.1). No meld action exists yet.
 
 `Card.Definition` identifies a card whose behavior was built by L5. A factory or binder can carry the same printed fields while its existing implementation and proof gates govern play. Both routes use the same typed shell constructor. Physical printing comparisons and runtime characteristic comparisons run over the cards returned by the player deck build.
 
@@ -122,7 +122,7 @@ the chapter numbers it names and the effect the grammar reads from it, read
 ahead, and a Saga creature's keywords. `FaceDef.FinalChapter` is the greatest
 number those lines name. A chapter whose effect the grammar cannot read is on
 the card as an unread chapter: it still counts towards the final chapter
-(CR 714.2d) and refuses the card. A read `ChapterDef` holds the effect and the
+(CR 715.2d) and refuses the card. A read `ChapterDef` holds the effect and the
 words the line calls its Saga by, not the printed line. Its chapter abilities
 carry a program (`TriggerProgram.OfChapter`), so a copy of a game has them on
 the stack; a targeted chapter and a chapter from a hand-written body do not yet.
@@ -130,10 +130,10 @@ Deck cards of the pool are still built by their factories or the binder.
 
 Class and Case faces are read the same way, by the sections the line splitter
 gives (`PrintedClassAndCaseFaces`). A `ClassLevelDef` is one level bar: its
-level, its cost and the abilities under it (CR 716.2a); it feeds the one level
+level, its cost and the abilities under it (CR 717.2a); it feeds the one level
 mechanism, `ClassState` and `ClassLevelUp`. A `CaseToSolveDef` is the "To solve"
 line and its `ConditionDef`; it is the one way a permanent becomes solved
-(`Permanent.IsSolved`, CR 719.3a). A `CaseSolvedDef` is the "Solved" section.
+(`Permanent.IsSolved`, CR 720.3a). A `CaseSolvedDef` is the "Solved" section.
 The permanent has a section's abilities only at that level or higher, or while
 solved, and none of them once it has lost its abilities (`SectionGate`). Level
 and solved belong to the permanent: neither is copied, and a new object has
@@ -141,12 +141,12 @@ neither. A line or condition the grammar cannot read refuses the card (#5544).
 A section cannot hold a static or replacement ability yet (#5544).
 
 Lore is a named counter kind. EntryCounters adds it to the incoming Saga
-through the ordinary counter replacements (CR 122.6, 714.3a). Precombat main
-adds it through CountersService as a turn-based action (CR 714.3b). Chapter
+through the ordinary counter replacements (CR 122.6, 715.3a). Precombat main
+adds it through CountersService as a turn-based action (CR 715.3c). Chapter
 abilities match the committed counter event and use the ordinary trigger
-queue and stack (CR 603.3, 714.2b). The sacrifice check uses the current
+queue and stack (CR 603.3, 715.2b). The sacrifice check uses the current
 final chapter and the live pending and stack entries for that battlefield
-object (CR 714.4, 704.5s). The facade exposes the counter kind as Lore.
+object (CR 715.4, 704.5s). The facade exposes the counter kind as Lore.
 
 An awaited entry asks for the starting chapter when the Saga has read ahead.
 A synchronous entry cannot ask and throws. The ten printed read-ahead Sagas are

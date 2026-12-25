@@ -1,0 +1,5 @@
+card	line	proved by	text
+Colossal Growth	hash	984e309c1a953ba6	
+Colossal Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Colossal Growth	1	family:kicker-keyword({R})	Kicker {R}
+Colossal Growth	2	family:spell-instruction(kicked;target creature gets +3/+3 until end of turn. If this spell was kicked%2C instead that creature gets +4/+4 and gains trample and haste until end of turn)	Target creature gets +3/+3 until end of turn. If this spell was kicked, instead that creature gets +4/+4 and gains trample and haste until end of turn.

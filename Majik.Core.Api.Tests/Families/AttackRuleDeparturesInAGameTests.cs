@@ -219,7 +219,7 @@ public sealed class AttackRuleDeparturesInAGameTests
         Assert.Empty(Request(game.Alice).Eligible);
     }
 
-    // CR 508.5, 310.8 — who defends is read as attackers are declared: a planeswalker under a new controller and a Siege
+    // CR 508.5, 310.9 — who defends is read as attackers are declared: a planeswalker under a new controller and a Siege
     // with a new protector change what may be attacked.
     [Fact]
     public async Task ANewPlaneswalkerControllerAndANewProtectorChangeTheDefenders()
@@ -303,7 +303,7 @@ public sealed class AttackRuleDeparturesInAGameTests
         Assert.Equal(new object[] { game.Bob, walker }, Request(game.Alice).DefendersFor(wall));
     }
 
-    // CR 732.1 — a payment that is undone puts back what ended while it was made: the rule and the permission apply again, once.
+    // CR 734.1 — a payment that is undone puts back what ended while it was made: the rule and the permission apply again, once.
     [Fact]
     public void ARuleThatEndedInAPaymentThatIsUndoneAppliesAgain()
     {

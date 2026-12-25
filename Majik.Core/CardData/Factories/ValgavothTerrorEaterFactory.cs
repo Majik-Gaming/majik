@@ -34,12 +34,12 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flying</b> (CR 702.9) + <b>Lifelink</b> (CR 702.15) shipped as
 ///   <see cref="KeywordAbility"/> markers consumed by CombatValidator /
 ///   CombatAbilities.
-/// - <b>Ward—Sacrifice three nonland permanents (CR 702.21c).</b> Shipped as a
+/// - <b>Ward—Sacrifice three nonland permanents (CR 702.21a).</b> Shipped as a
 ///   <see cref="KeywordAbility"/>("Ward") marker plus a real battlefield-attached
 ///   ward trigger (<see cref="WardTriggerWiring.Attach"/>) whose payment is a
 ///   <see cref="SacrificeFilteredCost"/>(3). An opponent's targeting
 ///   spell/ability is countered unless its controller sacrifices three nonland
-///   permanents (CR 702.21f). Same posture as Sire of Seven Deaths (Ward—Pay 7
+///   permanents (CR 702.21a). Same posture as Sire of Seven Deaths (Ward—Pay 7
 ///   life).
 /// - <b>Replacement — opponent-grave-bound → exile (CR 614).</b> Registered on
 ///   the <see cref="ReplacementBus"/> (when supplied), mirroring Dauthi
@@ -83,14 +83,14 @@ public static class ValgavothTerrorEaterFactory
     public const int Toughness = 9;
 
     /// <summary>Number of nonland permanents an opponent sacrifices to pay
-    /// Valgavoth's Ward (CR 702.21c).</summary>
+    /// Valgavoth's Ward (CR 702.21a).</summary>
     public const int WardSacrificeCount = 3;
 
     /// <summary>
     /// CR 702.21 — Valgavoth's printed "Ward—Sacrifice three nonland
     /// permanents" effect, bound to the supplied <paramref name="card"/>. The
     /// ward cost is a non-mana <see cref="SacrificeFilteredCost"/>(3)
-    /// (CR 702.21c); the mana portion is
+    /// (CR 702.21a); the mana portion is
     /// <see cref="Majik.Core.ValueObjects.ManaCost.Zero"/>.
     /// <see cref="WardEffect.Resolve"/> counters an opponent's targeting
     /// spell/ability unless they sacrifice three nonland permanents.
@@ -151,7 +151,7 @@ public static class ValgavothTerrorEaterFactory
         card.AddAbility(new KeywordAbility("Flying", card, owner));
         card.AddAbility(new KeywordAbility("Lifelink", card, owner));
 
-        // CR 702.21c — Ward—Sacrifice three nonland permanents. Marker keyword
+        // CR 702.21a — Ward—Sacrifice three nonland permanents. Marker keyword
         // plus the real battlefield-attached ward trigger; an opponent's
         // targeting spell/ability is countered unless they sacrifice three
         // nonland permanents (same wiring as Sire of Seven Deaths' pay-life ward).

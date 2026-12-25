@@ -36,7 +36,7 @@ namespace Majik.Core.Tests.CardData;
 /// - NamedCardFactory dispatch.
 /// - Flash keyword marker present (CR 702.8).
 /// - Domain cost reduction (CR 702.16 / CR 117.7): 0/3/5 basic types,
-///   floor preserving the single coloured W pip (CR 117.7c).
+///   floor preserving the single coloured W pip (CR 118.7a).
 /// - Exile until the source leaves (CR 610.3):
 ///     * ETB exiles a target nonland permanent an opponent controls.
 ///     * ETB rejects lands (CR 608.2b) + controller-side permanents.
@@ -111,7 +111,7 @@ public class LeylineBindingTests
         var effective = CostReduction.GetEffectiveCost(lb, _alice);
 
         effective.Generic.Should().Be(5, "no basic land types → no Domain reduction");
-        effective.White.Should().Be(1, "the single coloured W pip is untouched (CR 117.7c)");
+        effective.White.Should().Be(1, "the single coloured W pip is untouched (CR 118.7a)");
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class LeylineBindingTests
         var effective = CostReduction.GetEffectiveCost(lb, _alice);
 
         effective.Generic.Should().Be(2, "{5} generic − {3} for three basic land types");
-        effective.White.Should().Be(1, "coloured pips never reduce (CR 117.7c)");
+        effective.White.Should().Be(1, "coloured pips never reduce (CR 118.7a)");
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class LeylineBindingTests
         effective.Generic.Should().Be(0,
             "{5} generic − {5} for all five basic land types floors at zero");
         effective.White.Should().Be(1,
-            "CR 117.7c — Domain only reduces generic mana; the W pip remains");
+            "CR 118.7a — Domain only reduces generic mana; the W pip remains");
     }
 
     [Fact]

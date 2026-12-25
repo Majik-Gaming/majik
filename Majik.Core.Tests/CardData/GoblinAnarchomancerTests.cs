@@ -167,7 +167,7 @@ public class GoblinAnarchomancerTests
     [Fact]
     public void TwoAnarchomancers_ReductionStacks()
     {
-        // Two reducers each contribute {1}. CR 117.7d only counts the SAME
+        // Two reducers each contribute {1}. CR 601.2f only counts the SAME
         // reducer once per spell — but two copies are two distinct
         // permanents so each contributes.
         var m1 = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
@@ -189,7 +189,7 @@ public class GoblinAnarchomancerTests
     public void RedBolt_FloorsAtZero_ColouredPipUntouched()
     {
         // Lightning Bolt — {R}, no generic. Cost floors at 0 and the
-        // coloured pip is untouched (CR 117.7c).
+        // coloured pip is untouched (CR 118.7a).
         var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, mancer);
 

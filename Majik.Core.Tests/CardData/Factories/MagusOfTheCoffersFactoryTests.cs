@@ -116,7 +116,7 @@ public class MagusOfTheCoffersFactoryTests
     [Fact]
     public void Activate_ZeroSwamps_Legal_AddsNoMana_StillPaysTwo()
     {
-        // CR 605.1c — activating a mana ability that yields no mana is legal.
+        // CR 605.2 — activating a mana ability that yields no mana is legal.
         var magus = PlaceOnBattlefield();
         _alice.AddManaToPool(ManaCost.Parse("2"));
 

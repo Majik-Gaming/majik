@@ -14,10 +14,10 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Whose use is counted, and when (CR 602.5b, 602.5c, 601.2i, 732.1).</summary>
+/// <summary>Whose use is counted, and when (CR 602.5b, 602.5c, 601.2i, 734.1).</summary>
 public sealed partial class ActivatedRestrictionTests
 {
-    /// <summary>CR 732.1: a cost that stops being payable once <paramref name="land"/> is tapped for the mana.</summary>
+    /// <summary>CR 734.1: a cost that stops being payable once <paramref name="land"/> is tapped for the mana.</summary>
     private sealed class WhileUntapped(Permanent land) : ICost
     {
         public bool SpendsOtherPermanent(object source) => false;

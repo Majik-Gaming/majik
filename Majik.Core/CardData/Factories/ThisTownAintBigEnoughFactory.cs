@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   collection and before cost calculation — CR 601.2c then 601.2f). If any
 ///   picked target is a <see cref="Permanent"/> controlled by the caster, the
 ///   reducer returns 3 ({4}{U} → {1}{U}). Otherwise zero. Floor-at-zero and
-///   the coloured-pip protection (CR 117.7c) are enforced by
+///   the coloured-pip protection (CR 118.7a) are enforced by
 ///   <see cref="CostReduction"/>.
 /// - <b>Bounce (CR 701.10)</b>: <see cref="BuildDefinition"/> declares one
 ///   0..2 "up to two target nonland permanents" <see cref="TargetRequest"/>
@@ -90,7 +90,7 @@ public static class ThisTownAintBigEnoughFactory
         // necessarily the printed owner (relevant if cast via a steal effect).
         // Returns 3 when any chosen target is a permanent the caster controls,
         // else 0. Floor-at-zero is enforced by CostReduction.GetEffectiveCost
-        // so {4}{U} → {1}{U} (not below; the {U} pip is untouched, CR 117.7c).
+        // so {4}{U} → {1}{U} (not below; the {U} pip is untouched, CR 118.7a).
         card.AddAbility(new CostReductionAbility(
             totalReducer: caster => TargetsPermanentCasterControls(card, caster)
                 ? OwnPermanentTargetGenericReduction

@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cost is payable only when the controller controls at least three Foods
 ///   (CR 117.1 — see <see cref="CanPayAllFoodCosts"/>). On resolution a
 ///   <em>historic</em> card (Artifact / Legendary / Saga — CR 205.2b / 205.4 /
-///   714, via <see cref="MonumentalHengeFactory.IsHistoric"/>) is returned
+///   715, via <see cref="MonumentalHengeFactory.IsHistoric"/>) is returned
 ///   from the controller's graveyard to their hand (EternalWitness-style
 ///   Graveyard → Hand move, CR 608.2b illegal-on-resolution guard).
 ///

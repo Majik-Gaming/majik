@@ -986,7 +986,7 @@ internal static partial class TriggeredLineGames
         Snap? after = null;
         void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
-            // CR 724.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
+            // CR 726.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
             if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { Source: "The monarch" })
             {
                 Watch();

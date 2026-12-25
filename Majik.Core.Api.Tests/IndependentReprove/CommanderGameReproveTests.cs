@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.IndependentReprove;
 /// Probe of a Commander game at three seats (Majik-Gaming/majik#4771), played
 /// through the wire only (<see cref="WireTable"/>): every seat reads the game
 /// from its own snapshot and prompts and acts by commands. Expectations are
-/// formed from the Comprehensive Rules (2025-11-14), CR 903, and the cards'
+/// formed from the canonical Comprehensive Rules, CR 903, and the cards'
 /// Oracle text, not from the engine's own tests.
 /// <para>
 /// The line of the item is: cast the commander, it dies and returns, cast it

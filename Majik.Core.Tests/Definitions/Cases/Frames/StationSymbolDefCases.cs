@@ -5,7 +5,7 @@ using Majik.Core.Effects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
-/// <summary>The frame cases of the records declared in StationSymbolDef (CR 721).</summary>
+/// <summary>The frame cases of the records declared in StationSymbolDef (CR 722).</summary>
 internal static class StationSymbolDefCases
 {
     internal sealed class StationSymbolDefCase : FrameCase<StationSymbolDef>
@@ -22,7 +22,7 @@ internal static class StationSymbolDefCases
         protected override StationSymbolDef Make() =>
             new(8, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying")), new StationCreature(4, 4));
 
-        // CR 721.2: the creature symbol's static ability, then each ability under the symbol, gated on the counters.
+        // CR 722.2: the creature symbol's static ability, then each ability under the symbol, gated on the counters.
         protected override Shown<BuiltAbility> Built(StationSymbolDef frame)
         {
             var parts = new List<BuiltAbility>();

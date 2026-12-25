@@ -27,7 +27,7 @@ internal interface ICastStage : IStage<CastProposal, CastStageContext>, IDryStag
 
 /// <summary>
 /// CR 601.2 — casting a spell is these steps, in this order. A step that cannot
-/// be completed reverses the whole proposal from the journal (CR 732.1). The
+/// be completed reverses the whole proposal from the journal (CR 734.1). The
 /// same steps run dry say whether a cast is offered (<see cref="DryRun"/>).
 /// </summary>
 internal static class CastPipeline

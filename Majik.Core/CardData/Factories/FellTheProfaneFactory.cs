@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="FellMireFactory"/> (Land — "As this land enters,
 /// you may pay 3 life. If you don't, it enters tapped." / "{T}: Add {B}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 /// Two-factory dispatch: casting the front face resolves "Fell the Profane"
 /// → this factory → an <see cref="Instant"/> with the destroy effect.
 /// Playing the back face resolves "Fell Mire" → <see cref="FellMireFactory"/>
@@ -73,7 +73,7 @@ public static class FellTheProfaneFactory
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name (Fell Mire) is observable from the front-face card
         // object. Starts on the front face.
-        // CR 712.3, 712.4 — the land back face is played with no stack
+        // CR 712.3, 712.6e — the land back face is played with no stack
         // (MdfcCastFlow): without this descriptor it could not be played at
         // all (#4006 review: the inventory's face check).
         card.MdfcState = new MdfcState(CardName, BackName,

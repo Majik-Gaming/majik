@@ -221,7 +221,7 @@ public sealed class ZenithFestivalInAGameTests
         mountain.Zone.Should().Be(ZoneType.Battlefield, "it may still be played in your next turn");
     }
 
-    /// <summary>CR 709.4b, 715.3d, 611.2a: each face of a card with several is offered from exile at its own price, and
+    /// <summary>CR 709.4b, 716.3d, 611.2a: each face of a card with several is offered from exile at its own price, and
     /// none once the permission has ended.</summary>
     [Fact]
     public async Task CardsWithSeveralFaces_OfferEachFace_WhileThePermissionLasts()

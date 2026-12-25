@@ -39,16 +39,18 @@ internal static class RuleEffectsCases
 
     internal sealed class EnchantCreatureCase : FrameCase<EnchantCreatureFamily.EnchantCreatureDef>
     {
+        private static readonly string[] Words = [.. Enum.GetValues<EnchantCreatureFamily.Host>()
+            .Select(host => new EnchantCreatureFamily.EnchantCreatureDef(host).Words)];
         private static readonly CopyReading Enchant = new("its enchant ability",
-            (copy, _) => copy.HasEffectiveKeyword("Enchant creature") ? ["Enchant creature"] : [], eachOnce: true);
+            (copy, _) => Words.Where(copy.HasEffectiveKeyword), eachOnce: true);
 
         protected override EnchantCreatureFamily.EnchantCreatureDef Make() => new();
 
         protected override Shown<BuiltAbility> Built(EnchantCreatureFamily.EnchantCreatureDef frame) =>
-            Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(keyword => keyword.Keyword, "Enchant creature"));
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(keyword => keyword.Keyword, frame.Words));
 
         protected override Shown<CopySighting> OnACopy(EnchantCreatureFamily.EnchantCreatureDef frame) =>
-            Shown<CopySighting>.Of(new CopySighting(Enchant, "Enchant creature"));
+            Shown<CopySighting>.Of(new CopySighting(Enchant, frame.Words));
     }
 
     // CR 508.1c, 611.3a: one static ability, a rule between the attacker and what it attacks, live on a copy (CR 707.2).

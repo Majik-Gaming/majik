@@ -612,7 +612,7 @@ public sealed class YawgmothRemainingLinesInAGameTests
 
         bears.Counters.Remove(CounterType.PlusOnePlusOne, 1);
         t.Facade.ContinuousEffects.Compute(bears);
-        bears.EffectiveAbilities.OfType<IManaAbility>().Should().BeEmpty("without its counter the creature no longer has it (CR 613.6e)");
+        bears.EffectiveAbilities.OfType<IManaAbility>().Should().BeEmpty("without its counter the creature no longer has it (CR 613.1f)");
 
         using (t.Facade.Game.EnterScope())
             t.Facade.Game.Services.Zones.MoveCard(cauldron, ZoneType.Battlefield, ZoneType.Graveyard);

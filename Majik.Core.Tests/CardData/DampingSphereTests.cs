@@ -188,7 +188,7 @@ public class DampingSphereTests
         var first = CostReduction.GetEffectiveCost(
             lightningBolt, _alice, new[] { _alice, _bob });
         first.Generic.Should().Be(0, "1st spell — 0 OTHER spells cast → no rider");
-        first.Red.Should().Be(1, "coloured pips are untouched (CR 117.7c)");
+        first.Red.Should().Be(1, "coloured pips are untouched (CR 118.7a)");
 
         // After recording the 1st cast, the 2nd cast pays +1 generic.
         turnState.RecordSpellCast(_alice, new HashSet<Majik.Core.ValueObjects.ManaColor>());

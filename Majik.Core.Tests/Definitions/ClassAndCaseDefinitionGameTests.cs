@@ -18,7 +18,7 @@ using Xunit;
 namespace Majik.Core.Tests.Definitions;
 
 /// <summary>
-/// #5540, CR 716 and 719. Classes and Cases built from their definitions, played in a game, as the card and as
+/// #5540, CR 717 and 720. Classes and Cases built from their definitions, played in a game, as the card and as
 /// a copy of it. No pool card of either layout has every line in the grammar yet, so the level and solve rules
 /// are played with real cards where the line in question is read (level bars, "you control three or more
 /// artifacts") and with cards made for the test, whose lines are read by the same build path, for the abilities
@@ -44,7 +44,7 @@ public sealed class ClassAndCaseDefinitionGameTests
 
     // ── Class ────────────────────────────────────────────────────────────
 
-    /// <summary>CR 716.2a. Wizard Class, whose level bars are {2}{U} and {4}{U}.</summary>
+    /// <summary>CR 717.2a. Wizard Class, whose level bars are {2}{U} and {4}{U}.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -72,7 +72,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         await Reach(game, game.Alice, wizard, 3, "4U");
     }
 
-    /// <summary>CR 716.2a, 716.3. The top section's ability is always there; a level's from that level on.</summary>
+    /// <summary>CR 717.2a, 717.3. The top section's ability is always there; a level's from that level on.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -102,7 +102,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         bears.GetEffectiveToughness().Should().Be(6);
     }
 
-    /// <summary>CR 716.2b. A level is a designation: no counter, and no copiable value.</summary>
+    /// <summary>CR 717.2b. A level is a designation: no counter, and no copiable value.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -125,7 +125,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         Has(copy, LevelTwoAbility).Should().BeTrue();
     }
 
-    /// <summary>CR 716.2b, 400.7. The permanent that returns is a new object, with no level.</summary>
+    /// <summary>CR 717.2b, 400.7. The permanent that returns is a new object, with no level.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -156,7 +156,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         await Reach(game, game.Alice, pupil, 2, "1W");
     }
 
-    /// <summary>CR 613.1f, 716.2b. A Class with no abilities has no level bar and nothing from its levels, and
+    /// <summary>CR 613.1f, 717.2b. A Class with no abilities has no level bar and nothing from its levels, and
     /// keeps its level.</summary>
     [Theory]
     [InlineData(false)]
@@ -183,7 +183,7 @@ public sealed class ClassAndCaseDefinitionGameTests
 
     // ── Case ─────────────────────────────────────────────────────────────
 
-    /// <summary>CR 719.3a. Case of the Filched Falcon: "To solve — You control three or more artifacts."</summary>
+    /// <summary>CR 720.3a. Case of the Filched Falcon: "To solve — You control three or more artifacts."</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -210,7 +210,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         falcon.IsSolved.Should().BeTrue();
     }
 
-    /// <summary>CR 603.4, 719.3a. The condition is checked again as the ability resolves.</summary>
+    /// <summary>CR 603.4, 720.3a. The condition is checked again as the ability resolves.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -234,7 +234,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         theCase.IsSolved.Should().BeFalse("two artifacts as it resolves");
     }
 
-    /// <summary>CR 719.3b, 719.3c, 702.169d. Solved stays until it leaves, and gives the ability.</summary>
+    /// <summary>CR 720.3b, 720.3c, 702.169d. Solved stays until it leaves, and gives the ability.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -291,7 +291,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         triggered.Should().ContainSingle();
     }
 
-    /// <summary>CR 719.3b. Solved is no copiable value.</summary>
+    /// <summary>CR 720.3b. Solved is no copiable value.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -314,7 +314,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         Has(copy, LevelTwoAbility).Should().BeTrue();
     }
 
-    /// <summary>CR 719.3b, 613.1f. A Case with no abilities does not solve; one that was solved stays so,
+    /// <summary>CR 720.3b, 613.1f. A Case with no abilities does not solve; one that was solved stays so,
     /// with no "solved" ability while it has none.</summary>
     [Theory]
     [InlineData(false)]
@@ -345,7 +345,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         (await game.ActivateAsync(game.Alice, solved, bears)).Should().BeFalse("it has lost the ability");
     }
 
-    /// <summary>CR 109.5, 719.3a. "Your end step" and "you control" are its controller's.</summary>
+    /// <summary>CR 109.5, 720.3a. "Your end step" and "you control" are its controller's.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -379,7 +379,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         hers.GetEffectiveToughness().Should().Be(4, "the ability is its controller's");
     }
 
-    /// <summary>CR 603.2, 719.3a. Each Case solves for itself; one that enters during the end step missed its
+    /// <summary>CR 603.2, 720.3a. Each Case solves for itself; one that enters during the end step missed its
     /// beginning.</summary>
     [Fact]
     public async Task EachCaseSolvesForItself_AndOneThatEntersDuringTheEndStepWaits()
@@ -422,7 +422,7 @@ public sealed class ClassAndCaseDefinitionGameTests
         theCase.IsSolved.Should().BeTrue();
     }
 
-    /// <summary>CR 603.10a, 716.2a. A section's leaves-the-battlefield ability looks back at the level the Class
+    /// <summary>CR 603.10a, 717.2a. A section's leaves-the-battlefield ability looks back at the level the Class
     /// was as it left.</summary>
     [Theory]
     [InlineData(1, 0)]

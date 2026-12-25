@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - "You have hexproof" static (CR 702.11) — ETB registers the grant on
 ///   the controller, LTB drops it; opponent Bolt naming the controller is
-///   rejected; self-target stays legal (CR 113.5b); two Orbs stack
+///   rejected; self-target stays legal (CR 702.11c); two Orbs stack
 ///   idempotently.
 /// - ETB Curse-destroy trigger shape: exactly one battlefield-active
 ///   <see cref="TriggeredAbility"/> firing on enter-self.
@@ -121,7 +121,7 @@ public class WitchbaneOrbFactoryTests : IDisposable
     [Fact]
     public void WitchbaneOrb_OnBattlefield_AllowsControllerToTargetThemselves()
     {
-        // CR 113.5b — hexproof only blocks spells/abilities controlled by
+        // CR 702.11c — hexproof only blocks spells/abilities controlled by
         // opponents; the controller may still target themselves.
         PlaceOrb(_alice);
 

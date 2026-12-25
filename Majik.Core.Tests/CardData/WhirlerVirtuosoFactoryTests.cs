@@ -89,7 +89,7 @@ public class WhirlerVirtuosoFactoryTests
         foreach (var effect in etb.Effects) effect.Execute();
 
         alice.EnergyCounters.Should().Be(3,
-            "ETB grants the controller three energy (CR 106.13b)");
+            "ETB grants the controller three energy (CR 107.14)");
     }
 
     // -----------------------------------------------------------------------

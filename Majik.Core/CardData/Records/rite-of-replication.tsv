@@ -1,5 +1,5 @@
 card	line	proved by	text
 Rite of Replication	hash	ed1d37d8ca9cd3ba	
-Rite of Replication	0	-	{2}{U}{U} Sorcery
+Rite of Replication	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
 Rite of Replication	1	family:kicker-keyword({5})	Kicker {5}
-Rite of Replication	2	-	Create a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead.
+Rite of Replication	2	family:spell-instruction(kicked;create a token that's a copy of target creature. If this spell was kicked%2C create five of those tokens instead)	Create a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead.

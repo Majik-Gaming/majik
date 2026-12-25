@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - 4/2 Creature — Specter Rogue at {6}{B}, black, Flying.
 /// - <b>Graveyard cost reduction</b>: generic mana drops {1} per creature card
-///   in the caster's graveyard; {B} pip untouched (CR 117.7c). Tolerates a
+///   in the caster's graveyard; {B} pip untouched (CR 118.7a). Tolerates a
 ///   null roster / graveyard (shape-only + pre-board affordability calls).
 /// - <b>ETB trigger (CR 603.6a)</b>: a single 0..int.MaxValue "any number of
 ///   target opponents" <see cref="TargetRequest"/>. On resolution each chosen

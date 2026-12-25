@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// controller is assessed on the current battlefield state on every
 /// Compute, so a control-change re-points the scan automatically).
 ///
-/// Printed P/T is 0/1 (CR 208.2c — when a CDA defines a value, the
+/// Printed P/T is 0/1 (CR 208.2a — when a CDA defines a value, the
 /// printed value is treated as that value; we keep <c>BasePower=0,
 /// BaseToughness=1</c> as harmless seed values, since Layer 7a will
 /// overwrite them on every

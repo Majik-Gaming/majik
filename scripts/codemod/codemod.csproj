@@ -14,4 +14,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="rules-2026/*.tsv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

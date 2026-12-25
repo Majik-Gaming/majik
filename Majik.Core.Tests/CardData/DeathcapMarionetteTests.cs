@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData;
 /// - Deathtouch keyword marker (CR 702.2) — gameplay-effective via
 ///   <c>CombatAbilities.HasDeathtouch</c>.
 /// - Optional ETB trigger "you may mill two":
-///     * Agent says YES → controller mills 2 from their own library (CR 701.13b).
+///     * Agent says YES → controller mills 2 from their own library (CR 701.17a).
 ///     * Agent says NO  → no mill (the "may" is declined, CR 601.2b).
 ///     * Self-mill — an opponent is never milled.
 /// </summary>

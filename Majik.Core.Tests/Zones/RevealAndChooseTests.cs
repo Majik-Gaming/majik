@@ -223,7 +223,7 @@ public class RevealAndChooseTests : IDisposable
             sourceTag: "test");
 
         result.Should().BeNull();
-        // CR 116.1b — "you may" decline. Bear goes to graveyard with rest.
+        // CR 608.2d — "you may" decline. Bear goes to graveyard with rest.
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
         _alice.Zones.Graveyard.GetCards().Should().Contain(bear);
     }

@@ -19,7 +19,7 @@ public class Creature : Permanent
     /// </summary>
     public int BasePower
     {
-        get => ShowsFaceDown ? Effects.ContinuousEffectsService.FaceDownSize : SelectedPrint?.Power ?? (UpBackFace is { IsCreature: true } back ? back.Power : _basePower); // CR 712.8e
+        get => ShowsFaceDown ? Effects.ContinuousEffectsService.FaceDownSize : SelectedPrint?.Power ?? (UpBackFace is { IsCreature: true } back ? back.Power : _basePower); // CR 712.6d
         set
         {
             _basePower = value;
@@ -56,7 +56,7 @@ public class Creature : Permanent
         UpBackFace is { IsCreature: false } || SelectedPrint is { IsFlip: true, Stats: null } || IsCastAsABodilessFace
             ? null : (Power, Toughness);
 
-    // CR 715.3b, 720.3b, 712.8: a spell cast as a noncreature face has that face's characteristics only. A face that
+    // CR 716.3b, 721.3b, 712.6: a spell cast as a noncreature face has that face's characteristics only. A face that
     // prints power and toughness without being a creature (a Vehicle) keeps them.
     private bool IsCastAsABodilessFace =>
         CastFace is { } face && !face.CardTypes.Contains(CardType.Creature) && SelectedPrint?.Stats is null;

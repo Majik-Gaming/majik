@@ -310,7 +310,7 @@ public sealed class DecisionRecordsTests : IDisposable
     [Fact]
     public void ChooseTargets_OfAnAnnouncement_MayBackOut_AndFallsBackToThat()
     {
-        // CR 601.2c / 732.1
+        // CR 601.2c / 734.1
         var request = new TargetRequest("two target creatures", 2, 2, new object[] { _bears, _elves, _theirs });
         var decision = new ChooseTargets(Alice, Because(DecisionReason.Targets), request) { MayBackOut = true };
 
@@ -395,7 +395,7 @@ public sealed class DecisionRecordsTests : IDisposable
     [Fact]
     public void ChooseTargets_OfACast_IsReversedOnAnIllegalPick_AlsoWhenNoneIsNeeded()
     {
-        // CR 732.1
+        // CR 734.1
         var request = new TargetRequest("up to one target creature", 0, 1, new object[] { _bears });
         var decision = Announcing(request);
 

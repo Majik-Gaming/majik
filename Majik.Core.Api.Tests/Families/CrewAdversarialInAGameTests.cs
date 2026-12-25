@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #6450 — the crew cost and its result where the plain game says nothing
-/// (CR 702.122a–c, 602.2b, 732.1): an illegal choice taps nothing and keeps the
+/// (CR 702.122a–d, 602.2b, 734.1): an illegal choice taps nothing and keeps the
 /// prompt, a creature's power is read through the layers, a Vehicle that is
 /// tapped can still be crewed; who the Vehicle's controller is when the ability
 /// resolves (CR 109.5), a removed ability (CR 113.7a), a Vehicle that left and
@@ -375,7 +375,7 @@ public sealed class CrewAdversarialInAGameTests
     }
 
     [Fact]
-    public async Task Rule732_1_ASavedGameAtTheCrewChoiceReplaysTheSameAnswer()
+    public async Task Rule734_1_ASavedGameAtTheCrewChoiceReplaysTheSameAnswer()
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         LiveTable Position() => LiveTable.Create(new Seat(Battlefield: [Crusher, "Hill Giant", "Grizzly Bears"]), new Seat());

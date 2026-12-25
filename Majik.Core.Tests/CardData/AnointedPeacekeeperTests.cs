@@ -118,7 +118,7 @@ public class AnointedPeacekeeperTests
 
         effective.Generic.Should().Be(2,
             "Anointed Peacekeeper taxes spells with the chosen name +{2} generic");
-        effective.Red.Should().Be(1, "coloured pips are untouched (CR 117.7c)");
+        effective.Red.Should().Be(1, "coloured pips are untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(3);
     }
 

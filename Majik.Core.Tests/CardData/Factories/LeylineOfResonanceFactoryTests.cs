@@ -126,7 +126,7 @@ public class LeylineOfResonanceFactoryTests
         var trigger = leyline.Abilities.OfType<TriggeredAbility>().Single();
         await trigger.ResolveAsync(agent: null, LiveContext(_alice, _bob, stack));
 
-        // CR 706.10a / 707.10 — a distinct copy spell now sits above the original.
+        // CR 707.10 — a distinct copy spell now sits above the original.
         stack.Count.Should().Be(2, "the trigger pushes a distinct copy spell onto the stack");
         var copy = stack.Top.Should().BeOfType<Majik.Core.Spells.Spell>().Subject;
         copy.IsCopy.Should().BeTrue("the pushed object is a copy (CR 707)");

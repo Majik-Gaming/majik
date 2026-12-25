@@ -640,7 +640,7 @@ public sealed class GrothamaInAGameTests
 
     // CR 201.5a. A save is a command log. With a Grothama on each side, saved with both granted triggers on the stack and
     // again with the question open, each restored game plays to the same end and the same Grothama takes the damage.
-    // Nothing here can be taken back: no prompt offers it (CR 732.1 reverses only a cast or an activation).
+    // Nothing here can be taken back: no prompt offers it (CR 734.1 reverses only a cast or an activation).
     [Fact]
     public async Task ASaveWithTwoGrothamasPlaysOnToTheSameEnd()
     {

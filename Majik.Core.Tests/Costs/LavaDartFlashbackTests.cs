@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.Costs;
 ///   3. Mountain leaves the battlefield as part of cost payment (CR 601.2f).
 ///   4. The spell resolves and deals 1 damage to the chosen target.
 ///   5. Post-resolution, Lava Dart is exiled — NOT sent to graveyard
-///      (CR 702.34b).
+///      (CR 702.34a).
 /// </summary>
 public class LavaDartFlashbackTests
 {
@@ -167,7 +167,7 @@ public class LavaDartFlashbackTests
         // 1 damage dealt to Bob.
         bob.LifeTotal.Should().Be(bobStartingLife - 1);
 
-        // Card exiled, NOT to graveyard (CR 702.34b).
+        // Card exiled, NOT to graveyard (CR 702.34a).
         lavaDart.Zone.Should().Be(ZoneType.Exile);
         alice.Zones.Exile.GetCards().Should().Contain(lavaDart);
         alice.Zones.Graveyard.GetCards().Should().NotContain(lavaDart);

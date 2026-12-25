@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaCostCost"/>("{U}"). The primitive attaches the
 ///   <see cref="ActivatedAbility"/> + a <see cref="KeywordAbility"/>
 ///   "Cycling" marker and on resolve publishes
-///   <see cref="CardCycledEvent"/> for CR 702.32d subscribers.
+///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
 /// - <b>"Whenever you cycle ... another card, scry 1" trigger</b>
 ///   (CR 603.1): wired as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> filtered to

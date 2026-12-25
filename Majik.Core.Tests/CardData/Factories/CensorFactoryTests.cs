@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     (no mana → countered into graveyard, CR 701.5).
 ///   * Cycling {1} activated ability shape (CR 702.32: {1}, Discard self).
 ///   * Cycling end-to-end: pays {1}, discards self, draws one card,
-///     publishes <see cref="CardCycledEvent"/> on the bus (CR 702.32d).
+///     publishes <see cref="CardCycledEvent"/> on the bus (CR 702.29d).
 /// </summary>
 [Trait("Color", "U")]
 public class CensorFactoryTests
@@ -192,7 +192,7 @@ public class CensorFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycling drew a card");
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(censor);
         captured.Player.Should().BeSameAs(_alice);
     }

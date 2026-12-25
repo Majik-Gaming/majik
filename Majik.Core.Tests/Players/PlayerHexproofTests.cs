@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.Players;
 ///   with <see cref="RuleViolation"/> 702.11.
 /// - <see cref="TargetLegality"/> resolution-time recheck (CR 608.2b)
 ///   honours player-hexproof.
-/// - Self-targeting (CR 113.5b — "controlled by opponents" only)
+/// - Self-targeting (CR 702.11c — "controlled by opponents" only)
 ///   bypasses hexproof.
 /// - Multiple Leylines stack idempotently — hexproof is binary
 ///   (CR 702.11b); removing one keeps the other's grant live.
@@ -137,7 +137,7 @@ public class PlayerHexproofTests : IDisposable
     [Fact]
     public void LeylineOfSanctity_OnBattlefield_AllowsControllerToTargetThemselves()
     {
-        // CR 113.5b — hexproof only blocks spells/abilities "controlled
+        // CR 702.11c — hexproof only blocks spells/abilities "controlled
         // by opponents". The controller is free to target themselves
         // (e.g. their own draw-3-pay-3-life spell, their own Healing
         // Salve).

@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.Simulation;
 /// that is not "a card in a zone": a face-down permanent and the card it
 /// represents (CR 708.2; manifest CR 701.40, cloak CR 701.58), one that has
 /// died (its last known information, CR 708.9), a back-face object standing in
-/// for its card (CR 712.8a), cards exiled with a permanent "until it leaves"
+/// for its card (CR 712.6a), cards exiled with a permanent "until it leaves"
 /// and imprinted on one (CR 607.2a, 610.3), a card exiled face down that one
 /// player may look at (CR 406.3), Auras and Equipment (CR 301.5, 303.4), a
 /// copy of a permanent and a copy of a spell (CR 707), a spell that targets a
@@ -116,7 +116,7 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
         state.StackCopyIssues[^1].Reasons.Should().Be(StackCopyReason.MissingSpellProgram | StackCopyReason.UnmappedOperand);
     }
 
-    // CR 310.11b: the one kind of ability a copy carries is built over the copy's own Siege, also
+    // CR 310.12b: the one kind of ability a copy carries is built over the copy's own Siege, also
     // for a token that left (CR 111.7) and is in no zone the copy was made from.
     [Theory]
     [InlineData(false, false)]
@@ -262,7 +262,7 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
         var diedRef = died.Ref;
         zones.MoveCard(died, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        // CR 712.8a — a back-face object standing in for its card.
+        // CR 712.6a — a back-face object standing in for its card.
         var front = new Creature("Front", manaCost: "{1}{R}", power: 1, toughness: 1);
         var back = new Artifact("Back", manaCost: "{2}{R}");
         back.ChangeOwner(alice);

@@ -140,7 +140,7 @@ public static class BoromirWardenOfTheTowerFactory
         {
             if (e.Spell is not Majik.Core.Spells.Spell s) return false;
             if (!s.WasFreeCast) return false;
-            // "an opponent" — only opponents of Boromir's controller (CR 102.5).
+            // "an opponent" — only opponents of Boromir's controller (CR 102.3).
             if (ReferenceEquals(s.Controller, abilitySource.Controller ?? owner)) return false;
             if (s.Card is Card named) (ability as TriggeredAbility)?.SetTriggeringObject(named);
             return true;

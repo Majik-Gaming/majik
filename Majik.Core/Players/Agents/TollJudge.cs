@@ -12,7 +12,7 @@ namespace Majik.Core.Players.Agents;
 /// <summary>
 /// The bots' one judge of what a declaration costs (CR 508.1g-j, 509.1d-f). The bot agrees to the cost
 /// of the declaration it returns. No requirement forces payment (CR 508.1d, 509.1c). After a reversal
-/// for nonpayment (CR 732.1) it chooses only free attacks and blocks. It reads public information and
+/// for nonpayment (CR 734.1) it chooses only free attacks and blocks. It reads public information and
 /// the bot's own hand.
 /// </summary>
 public static class TollJudge

@@ -8,7 +8,7 @@ namespace Majik.Core.Costs;
 /// <summary>
 /// The face a cast puts on the stack, and the cost of that cast.
 /// A split card's half or both halves fused (CR 709.3, 702.102) and an
-/// adventure (CR 715.3) are spells with their own characteristics
+/// adventure (CR 716.3) are spells with their own characteristics
 /// (<see cref="SpellFace"/>); a split card cast with no half chosen is cast
 /// as its left half.
 /// </summary>
@@ -25,7 +25,7 @@ public static class CastFaces
             _ => SplitCards.For(card)?.Left.Face,
         };
 
-    /// <summary>CR 712.8 — the face a modal double-faced card's back-face cast
+    /// <summary>CR 712.6 — the face a modal double-faced card's back-face cast
     /// puts on the stack, or null when the card has no castable back face.</summary>
     public static SpellFace? BackFace(ICard card, Player caster) =>
         card is Card { MdfcState.CastableBackFace: { } back } ? back.SpellFace : null;
@@ -33,8 +33,8 @@ public static class CastFaces
     /// <summary>
     /// CR 601.3e — whether <paramref name="card"/> may be cast as at least one
     /// of the spells it can be: its printed self, an adventurer's adventure
-    /// (CR 715.3), either half of a split card (CR 709.3) or a modal
-    /// double-faced card's back spell face (CR 712.8). A permission's own
+    /// (CR 716.3), either half of a split card (CR 709.3) or a modal
+    /// double-faced card's back spell face (CR 712.6). A permission's own
     /// filter ("creature spells", "artifact spells") is judged against the
     /// spell as it will be cast, so each face is read as it would be cast
     /// while <paramref name="meets"/> is asked.

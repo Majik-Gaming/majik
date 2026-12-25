@@ -149,7 +149,7 @@ public class KindredCardTypeTests
     }
 
     [Theory]
-    // CR 712.8a: a double-faced card's other face adds no type. A row this
+    // CR 712.6a: a double-faced card's other face adds no type. A row this
     // factory builds as its back face keeps only that type (#3869).
     [InlineData("Beyeen Veil // Beyeen Coast", CardType.Land)]
     [InlineData("Azor's Gateway // Sanctum of the Sun", CardType.Land)]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shredded Sails	hash	bf8d7525cb71b50a	
+Shredded Sails	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Shredded Sails	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|targeted-damage~Shredded Sails deals 4 damage to target creature with flying)	Choose one — • Destroy target artifact. • Shredded Sails deals 4 damage to target creature with flying.
+Shredded Sails	2	family:cycling({2})	Cycling {2}

@@ -191,7 +191,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => _strategy.PickMode(ctx, _self, modes), ct);
+        => WrapAsync(() => JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], 1) is [var mode, ..]
+            ? mode : _strategy.PickMode(ctx, _self, modes), ct);
 
     /// <summary>
     /// CR 601.2c / 700.2 (#3900) - the bot chooses only among the modes the
@@ -208,6 +209,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
+            if (JudgedModes(ctx, modes, offered, 1) is [var mode, ..]) return mode;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return _strategy.PickMode(ctx, _self, modes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
@@ -226,11 +228,16 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var offered = WithinReachOfX(ctx, modes, minModes, BotModeChoice.Choosable(modes.Count, unavailableReasons));
+            if (JudgedModes(ctx, modes, offered, minModes) is { } judged) return judged;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
             return BotModeChoice.FromOffered(best, offered, modes.Count, minModes);
         }, ct);
+
+    // The modes the bot's judge takes, by the rules that let it cast the spell (EmptySpellRule).
+    private IReadOnlyList<int>? JudgedModes(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<int> offered, int count) =>
+        ModeJudge.Choose(ctx, _self, modes, offered, count, (cast, mode) => Search.EmptySpellRule.HoldsMode(ctx, _self, cast, mode));
 
     /// <summary>
     /// CR 601.2b-c — modes are named before X, so the engine offers a mode that
@@ -260,7 +267,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes), ct);
+        => WrapAsync(() => JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+            ?? BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes), ct);
 
     /// <summary>
     /// CR 614.12 / CR 201.4 — "choose a card name" heuristic. The engine

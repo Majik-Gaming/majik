@@ -73,7 +73,7 @@ public static class PriorityKinds
         // mana-source check entirely: the user might legitimately want
         // to float mana / activate a ritual first.
         var hasCastable = hand.Any(c => sorceryWindow
-            // CR 715.3, 720.3 — an inset is a spell of its own, on a land too.
+            // CR 716.3, 721.3 — an inset is a spell of its own, on a land too.
             ? !c.HasType(CardType.Land) || c is Card { AdventureSpec: not null }
             : AnySpellAtInstantSpeed(c, ctx.Self));
         // So does a cast an effect permits from outside the hand (CR 601.3),
@@ -228,7 +228,7 @@ public static class PriorityKinds
                 || FaceDownCastCost.Of(card) is not null)
             && CastFaces.AnyFaceMeets(card, caster, face => AtInstantSpeed(face, caster));
 
-    // CR 118.6 — judged on the spell that would be cast (a back face of a land, CR 712.8).
+    // CR 118.6 — judged on the spell that would be cast (a back face of a land, CR 712.6).
     private static bool OfferedCostUnpayable(CastOption option, Player caster)
     {
         var face = option.BackFace == true

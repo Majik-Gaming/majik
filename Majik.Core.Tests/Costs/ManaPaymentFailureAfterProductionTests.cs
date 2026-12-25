@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.Costs;
 /// sources stay tapped; everything they produced, and everything that was
 /// floating before, stays in the pool; and the cast is reversed (the card goes
 /// back to hand, nothing on the stack, no SpellCastEvent). That is the legal
-/// outcome under CR 732.1-732.2 (formerly 729): the payments of the illegal
+/// outcome under CR 734.1-734.2 (formerly 729): the payments of the illegal
 /// action are cancelled, and reversing the mana abilities activated during it
 /// is the player's option, so keeping the mana is allowed. The mana empties at
 /// the end of the step (CR 500.4) as usual.
@@ -96,7 +96,7 @@ public class ManaPaymentFailureAfterProductionTests
         _alice.Zones.Hand.GetCards().Should().Contain(bolt);
         stack.IsEmpty.Should().BeTrue();
         casts.Should().Be(0);
-        // CR 732.1 — a tap-only mana ability is taken back with the cast.
+        // CR 734.1 — a tap-only mana ability is taken back with the cast.
         land.IsTapped.Should().BeFalse();
         _alice.ManaPool.Total.Should().Be(0);
     }

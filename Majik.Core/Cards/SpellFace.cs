@@ -6,7 +6,7 @@ namespace Majik.Core.Cards;
 /// The characteristics a card has as a spell when it is cast as something
 /// other than its printed self: one half of a split card (CR 709.3a), both
 /// halves fused (CR 709.4d / 702.102c) or an adventurer card's adventure
-/// (CR 715.3b). While the card is cast this way, its name, mana cost (and so
+/// (CR 716.3b). While the card is cast this way, its name, mana cost (and so
 /// mana value and colours, CR 105.2 / 202.3), types and subtypes are this
 /// face's, and only this face's (<see cref="Card.CastFace"/>).
 /// </summary>

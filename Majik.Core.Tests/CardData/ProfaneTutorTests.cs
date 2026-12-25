@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 ///  - Identity (Sorcery, no printed mana cost, non-legendary) + dispatch.
 ///  - Hand cast restriction (only castable via Suspend / cast-from-exile,
-///    CR 117.7c / 202.1a — Profane Tutor prints with no mana cost).
+///    CR 118.6 / 202.1a — Profane Tutor prints with no mana cost).
 ///  - Suspend alt-cost shape (2 time counters, {1}{B} mana cost).
 ///  - Resolve body: search any card from library -> hand, then shuffle
 ///    (CR 701.19a / 701.20a). No life loss (unlike Grim Tutor).
@@ -89,7 +89,7 @@ public class ProfaneTutorTests
         var card = ProfaneTutorFactory.Create(owner);
 
         card.RestrictedCastZones.Should().Contain(ZoneType.Hand,
-            "Profane Tutor has no printed mana cost — only castable via Suspend (CR 117.7c)");
+            "Profane Tutor has no printed mana cost — only castable via Suspend (CR 118.6)");
     }
 
     // --------------------------------------------------------------

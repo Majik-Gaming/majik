@@ -30,13 +30,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// The mill-and-choose half routes through the shared
 /// <see cref="RevealAndChoose.RevealTopAndChooseAsync"/> primitive — the same
-/// entry point <see cref="MalevolentRumbleFactory"/> uses. CR 701.13b: "mill
+/// entry point <see cref="MalevolentRumbleFactory"/> uses. CR 701.17a: "mill
 /// four cards" = put the top four cards of the library into the graveyard.
 /// Routing the unpicked cards to <see cref="ZoneType.Graveyard"/> (and the
 /// chosen permanent to <see cref="ZoneType.Hand"/>) is mechanically identical
 /// to "mill four, then put a permanent card from among the cards milled this
 /// way into your hand" — the chosen card never has to pass through the
-/// graveyard to be picked (CR 701.13c — "from among the cards milled this way"
+/// graveyard to be picked (CR 701.17 — "from among the cards milled this way"
 /// is a selection over the four cards involved in the mill). The primitive
 /// returns the picked card, which is exactly the hook the Squirrel rider needs
 /// to detect "returned a Squirrel card to your hand this way".
@@ -94,12 +94,12 @@ public static class CacheGrabFactory
                 "Squirrel card to your hand.",
                 async ctx =>
                 {
-                    // CR 701.13b — "mill four cards": put the top four cards of
+                    // CR 701.17a — "mill four cards": put the top four cards of
                     // the library into the graveyard. The shared helper moves
                     // the unpicked cards to the graveyard (= milled) and the
                     // chosen permanent to hand. It handles library underflow
                     // (fewer than four cards), the printed "you may" opt-out
-                    // (CR 116.1b), agent prompting (including the empty-eligible
+                    // (CR 608.2d), agent prompting (including the empty-eligible
                     // mill so the player still sees the milled pile), and routes
                     // zone moves through ZoneServiceRegistry when registered.
                     // Returns the card put into hand (null when declined / no

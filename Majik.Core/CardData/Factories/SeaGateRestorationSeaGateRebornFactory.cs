@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// does, including the <see cref="MdfcState"/> back-face-land descriptor (the
 /// back face is the LAND Sea Gate, Reborn). At cast time
 /// <see cref="MdfcCastFlow"/> consults that descriptor to offer the controller
-/// a face choice (CR 712.3 / 712.4 — cast either face; no transform happens).
+/// a face choice (CR 712.3 / 712.6e — cast either face; no transform happens).
 ///
 /// The mirror of the single-face front factory — see
 /// <see cref="SinkIntoStuporFactory"/> for the same combined-name MDFC posture
@@ -72,7 +72,7 @@ public static class SeaGateRestorationSeaGateRebornFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        // CR 712.3 / 712.4 — the combined printed name resolves to the FRONT
+        // CR 712.3 / 712.6e — the combined printed name resolves to the FRONT
         // face. Reuse the single-face front factory verbatim so identity,
         // MdfcState back-face-land wiring, and the resolve-time draw all stay
         // in one place.

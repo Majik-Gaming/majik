@@ -121,7 +121,7 @@ public class GhostfireBladeFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Colorless-target equip cost reduction (CR 118.5 / 117.7c)
+    // Colorless-target equip cost reduction (CR 118.5 / 118.7a)
     // -----------------------------------------------------------------------
 
     [Fact]

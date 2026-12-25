@@ -14,7 +14,7 @@ namespace Majik.Core.Game;
 /// before anything is paid, through the shared cost prompts
 /// (<see cref="CardChoice.ChooseForCostAsync"/>,
 /// <see cref="SacrificeChoice.ChooseForCostAsync"/>), so a person may Cancel
-/// (CR 732.1) and a bot answers the same prompts.
+/// (CR 734.1) and a bot answers the same prompts.
 /// </summary>
 public static class AlternativeCostChoice
 {

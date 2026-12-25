@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// Reveillark is the white half of the Lorwyn-block evoke cycle and the
 /// canonical "evoke for the leaves-the-battlefield value" engine: hard-cast
 /// {4}{W} for a 4/3 flier, or evoke {5}{W} so it enters and is immediately
-/// sacrificed (CR 702.74b) — its sacrifice IS a leaves-the-battlefield event
+/// sacrificed (CR 702.74a) — its sacrifice IS a leaves-the-battlefield event
 /// that returns up to two small creatures, so the evoke line is the whole
 /// point of the card.
 ///
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ("Evoke"). The pure-mana evoke alt-cost is announced at cast time via
 ///   <see cref="EvokeAlternativeCost"/>(ManaCost.Parse("{5}{W}")); the
 ///   printed "when this enters, if its evoke cost was paid, sacrifice it"
-///   trigger (CR 702.74b) is attached via <see cref="EvokeFactory.Build"/>
+///   trigger (CR 702.74a) is attached via <see cref="EvokeFactory.Build"/>
 ///   (same shape as Mulldrifter). The evoke sacrifice IS the trigger for
 ///   the LTB reanimation below.
 /// - <b>LTB triggered ability (CR 603.6c / CR 603.10c)</b>: fires whenever
@@ -138,7 +138,7 @@ public static class ReveillarkFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // Pure-mana evoke ({5}{W}) — alt-cost announced at cast time via

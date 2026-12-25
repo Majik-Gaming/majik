@@ -335,7 +335,7 @@ public partial class CastOptionsInAGameTests
             });
 
         cancelled.Should().BeTrue();
-        zoneAfterCancel.Should().Be(ZoneType.Hand, "CR 732.1 — the cancelled cast is reversed");
+        zoneAfterCancel.Should().Be(ZoneType.Hand, "CR 734.1 — the cancelled cast is reversed");
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.HasSubtype(CardSubtype.Mountain)).Should().Be(3, "no Mountain was sacrificed");
         t.Bob.LifeTotal.Should().Be(20);
         offeredAfterCancel.Should().BeTrue("the alternative cost is still available");

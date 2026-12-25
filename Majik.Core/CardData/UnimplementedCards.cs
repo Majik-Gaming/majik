@@ -161,7 +161,6 @@ public static class UnimplementedCards
         ["Golgari Grave-Troll"] = new(4796, "This creature enters with a +1/+1 counter on it for each creature card in your graveyard."),
         ["Hammer of Nazahn"] = new(4796, "Equipped creature gets +2/+0 and has indestructible."),
         ["Lurrus of the Dream-Den"] = new(4796, "Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."),
-        ["Mana Vault"] = new(4796, "This artifact doesn't untap during your untap step."),
         ["Mox Diamond"] = new(4796, "If this artifact would enter, you may discard a land card instead."),
         ["Nadu, Winged Wisdom"] = new(4796, "This ability triggers only twice each turn."),
         ["Null Rod"] = new(4796, "Activated abilities of artifacts can't be activated."),
@@ -209,7 +208,7 @@ public static class UnimplementedCards
 
     /// <summary>The <see cref="Lines"/> entry for <paramref name="name"/>; a
     /// transforming card's "Front // Back" pool row is refused by its front
-    /// face's name, the name it has outside the battlefield (CR 712.8a).</summary>
+    /// face's name, the name it has outside the battlefield (CR 712.6a).</summary>
     public static bool TryGetLine(string name, out Gap gap) =>
         Lines.TryGetValue(name, out gap!)
         || (name.IndexOf(" // ", StringComparison.Ordinal) is var i and > 0

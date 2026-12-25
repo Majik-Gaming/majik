@@ -86,7 +86,7 @@ public static class VivienReidFactory
         // underflow). Routed through the shared RevealAndChoose primitive: it
         // prompts the registered agent (deterministic first-eligible when none
         // is wired), puts the pick into hand, and re-bottoms the rest. "You
-        // may" ⇒ empty eligible / decline is a legal no-op (CR 116.1b). The
+        // may" ⇒ empty eligible / decline is a legal no-op (CR 608.2d). The
         // printed "in a random order" re-bottom is order-preserving here (see
         // class xmldoc) — library order is hidden, so it's cosmetic.
         vivien.AddAbility(new LoyaltyAbility(vivien, Plus1Loyalty, async rc =>

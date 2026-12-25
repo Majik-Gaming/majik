@@ -226,7 +226,7 @@ public static class TotalCostPayments
     /// allowed. Nothing is asked when nothing could be paid this way (an empty
     /// graveyard, no generic mana in the total). A cancel or an answer naming
     /// something that was not offered throws <see cref="CastCancelledException"/>
-    /// (CR 732.1).
+    /// (CR 734.1).
     /// </summary>
     /// <param name="alternative">The alternative cost of the cast: one that
     /// exiles graveyard cards itself (escape) keeps that many back.</param>
@@ -326,7 +326,7 @@ public static class TotalCostPayments
     /// to be asked, those that pay as the first. First with the mana that takes
     /// no other object; if that finds nothing, with the mana that taps another
     /// permanent or is made to be spent as well. Neither: nothing (the bot's
-    /// mana cannot pay what is left, and the cast is reversed, CR 732.1).
+    /// mana cannot pay what is left, and the cast is reversed, CR 734.1).
     /// </summary>
     private static IReadOnlyList<ICard> Recommend(
         ICard spell, Player caster, TotalCost total, IAlternativeCost? alternative, PaymentContext payment,

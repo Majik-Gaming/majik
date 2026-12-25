@@ -22,6 +22,7 @@ public sealed class PermanentCardTypesGuardTests
     private static readonly string[] PrintedWithoutBattle =
     [
         "AjaniNacatlPariahFactory.cs", // "chooses an artifact, a creature, an enchantment, and a planeswalker"
+        "MercilessEviction.cs", // one mode each: "Exile all artifacts", "creatures", "enchantments", "planeswalkers"
         "ScryfallCardFactory.cs", // an order of preference, which falls back to the printed type
     ];
 

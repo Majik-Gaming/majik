@@ -39,13 +39,13 @@ namespace Majik.Core.CardData.Factories;
 ///   "side spell" path even though the engine has no Adventure cast
 ///   pipeline yet (see Deferred).
 ///
-/// - <b>Adventure cast pipeline (CR 715)</b>: the Swift End half is
+/// - <b>Adventure cast pipeline (CR 716)</b>: the Swift End half is
 ///   attached as an <see cref="AdventureSpec"/> on the card. The cast
 ///   flow (<see cref="Costs.AdventureAlternativeCost"/> +
 ///   <see cref="SpellCastFlow"/>) routes Swift End through the standard
 ///   Rule 601 sequence with the Adventure mana cost (cast at instant
 ///   speed — Swift End is an Instant), exiles the card on resolve
-///   (CR 715.3d), and grants the adventure's caster a runtime "may cast from exile"
+///   (CR 716.3d), and grants the adventure's caster a runtime "may cast from exile"
 ///   permission for the printed Murderous Rider cost via
 ///   <see cref="Card.GrantRuntimeExileCast"/>.
 ///
@@ -97,7 +97,7 @@ public static class MurderousRiderFactory
         // its controller to gain that much life.
         card.AddAbility(new KeywordAbility("Lifelink", card, owner));
 
-        // CR 715 — Swift End Adventure attached for the cast pipeline.
+        // CR 716 — Swift End Adventure attached for the cast pipeline.
         card.AdventureSpec = new AdventureSpec(
             Name: AdventureName,
             ManaCost: ManaCost.Parse(AdventureManaCost),

@@ -159,7 +159,7 @@ public class AttackEffectivePlaneswalkerTests
 
         dfc.Counters.Count(Majik.Core.Counters.CounterType.Loyalty).Should().Be(0);
         dfc.Zone.Should().Be(ZoneType.Graveyard);
-        dfc.GetEffectiveLoyalty().Should().BeNull("CR 712.8a: in the graveyard it is its creature front face");
+        dfc.GetEffectiveLoyalty().Should().BeNull("CR 712.6a: in the graveyard it is its creature front face");
     }
 
     [Fact]

@@ -19,8 +19,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Covers the card's UNIQUE behaviour:
 ///   - Identity (name, Sorcery type, mana cost {2}{U}).
-///   - Otter-conditional cost reduction (CR 117.7a) — generic reduced by {1}
-///     iff the caster controls an Otter; floor / {U} pip preserved (CR 117.7c);
+///   - Otter-conditional cost reduction (CR 118.7) — generic reduced by {1}
+///     iff the caster controls an Otter; floor / {U} pip preserved (CR 118.7a);
 ///     non-Otter permanents do not trigger it.
 ///   - Resolve effect draws two cards from top of library.
 ///   - Empty / one-card library mid-resolve flags the SBA-driven loss.
@@ -68,7 +68,7 @@ public class PearlOfWisdomFactoryTests
     }
 
     // -------------------------------------------------------------------------
-    // Conditional cost reduction (CR 117.7a) — "{1} less if you control an Otter"
+    // Conditional cost reduction (CR 118.7) — "{1} less if you control an Otter"
     // -------------------------------------------------------------------------
 
     [Fact]
@@ -81,7 +81,7 @@ public class PearlOfWisdomFactoryTests
         var effective = CostReduction.GetEffectiveCost(pearl, _alice);
 
         effective.Generic.Should().Be(2);
-        effective.Blue.Should().Be(1, "the {U} pip is unaffected (CR 117.7c — only generic reduces)");
+        effective.Blue.Should().Be(1, "the {U} pip is unaffected (CR 118.7a — only generic reduces)");
         effective.TotalValue.Should().Be(3);
     }
 
@@ -114,8 +114,8 @@ public class PearlOfWisdomFactoryTests
 
         var effective = CostReduction.GetEffectiveCost(pearl, _alice);
 
-        effective.Generic.Should().Be(1, "{2} reduced by 1 → {1} (CR 117.7a)");
-        effective.Blue.Should().Be(1, "the {U} pip is unaffected (CR 117.7c)");
+        effective.Generic.Should().Be(1, "{2} reduced by 1 → {1} (CR 118.7)");
+        effective.Blue.Should().Be(1, "the {U} pip is unaffected (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 
@@ -123,7 +123,7 @@ public class PearlOfWisdomFactoryTests
     public void Reduction_MultipleOtters_StillOnlyOneReduction()
     {
         // "if you control an Otter" is a single boolean condition — controlling
-        // several Otters does not stack the reduction (CR 117.7a).
+        // several Otters does not stack the reduction (CR 118.7).
         var pearl = PearlOfWisdomFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(pearl);
         pearl.SetZone(ZoneType.Hand);

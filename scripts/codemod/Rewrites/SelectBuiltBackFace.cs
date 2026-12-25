@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Majik.Codemod.Rewrites;
 
-/// <summary>Select the back face on newly built cards, without a battlefield turn (CR 712.8, 712.14a).</summary>
+/// <summary>Select the back face on newly built cards, without a battlefield turn (CR 712.6, 712.11a).</summary>
 public sealed class SelectBuiltBackFace : Rewrite
 {
     public override string Name => "select-built-back-face";

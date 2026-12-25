@@ -267,7 +267,7 @@ public class MalakirRebirthFactoryTests
         effects.ExpireEndOfTurn();
 
         bear.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
-            "the until-end-of-turn grant is revoked at cleanup (CR 514.2 / CR 613.6e)");
+            "the until-end-of-turn grant is revoked at cleanup (CR 514.2 / CR 613.1f)");
     }
 
     // =========================================================================

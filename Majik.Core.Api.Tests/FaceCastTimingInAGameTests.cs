@@ -19,7 +19,7 @@ using FluentAssertions;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 117.1a, 709.3a, 715.3b — a card read as another face (a split half, an inset) has that face's timing:
+/// CR 117.1a, 709.3a, 716.3b — a card read as another face (a split half, an inset) has that face's timing:
 /// its own type and Flash, and the permissions that cover that spell. Flash on the front is not lent to it.
 /// Every case asks both the offer and the real cast.
 /// </summary>
@@ -139,7 +139,7 @@ public sealed class FaceCastTimingInAGameTests
         var card = Give(game, Adventurer(frontCost: "{4}{G}"));
         BobsUpkeep(game);
 
-        await InsetIs(game, card, castable: false, "the inset is not a creature spell (CR 715.3b)");
+        await InsetIs(game, card, castable: false, "the inset is not a creature spell (CR 716.3b)");
         game.AddMana(game.Alice, "4G");
         Options(game, card).Select(o => o.Kind).Should().Equal([CastOptions.NormalKind], "the green front has flash");
     }
@@ -348,7 +348,7 @@ public sealed class FaceCastTimingInAGameTests
         (await Cast(game, card, new SplitCardCastCost(SplitCards.For(card)!, fused: true))).Should().Be(permission);
     }
 
-    /// <summary>The back is an artifact spell and the front a creature spell (CR 712.8).</summary>
+    /// <summary>The back is an artifact spell and the front a creature spell (CR 712.6).</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -394,7 +394,7 @@ public sealed class FaceCastTimingInAGameTests
     }
 
     /// <summary>CR 305.9: a permission that only the land itself meets lets nothing be cast, and one with a
-    /// price of its own casts the inset at that price (CR 715.3a).</summary>
+    /// price of its own casts the inset at that price (CR 716.3a).</summary>
     [Theory]
     [InlineData(TopPlayFilter.Any, false, true)]
     [InlineData(TopPlayFilter.Colorless, false, false)]

@@ -14,7 +14,7 @@ namespace Majik.Core.Players.Agents;
 public sealed class ScriptedAgent : IPlayerAgent
 {
     /// <summary>Every reason the engine gave for reversing an action this
-    /// agent started (CR 732.1), in order.</summary>
+    /// agent started (CR 734.1), in order.</summary>
     public List<string> ActionsReversed { get; } = new();
 
     /// <inheritdoc/>

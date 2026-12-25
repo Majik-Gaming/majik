@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// Whirlwing Stormbrood // Dynamic Soar: the creature's flash permission reaches a sorcery inset and a Dragon creature
-/// spell (CR 609.4, 715.3b), and the inset is a sorcery of its own that the creature's flash does not reach
+/// spell (CR 609.4, 716.3b), and the inset is a sorcery of its own that the creature's flash does not reach
 /// (CR 117.1a). Two copies of the card: one on the battlefield grants, the other's inset is cast.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -44,7 +44,7 @@ public sealed class WhirlwingStormbroodInAGameTests
         await game.ResolveAsync();
 
         mine.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3);
-        second.Zone.Should().Be(ZoneType.Library, "the Omen is shuffled into its owner's library (CR 720.3d)");
+        second.Zone.Should().Be(ZoneType.Library, "the Omen is shuffled into its owner's library (CR 721.3d)");
         first.Zone.Should().Be(ZoneType.Battlefield);
     }
 

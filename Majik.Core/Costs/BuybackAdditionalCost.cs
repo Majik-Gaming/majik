@@ -8,7 +8,7 @@ namespace Majik.Core.Costs;
 /// <summary>
 /// CR 702.27 — Buyback. Optional additional cost. If paid, the spell
 /// returns to its owner's hand instead of going to the graveyard as it
-/// resolves (CR 702.27c). Implemented as an <see cref="IAdditionalCost"/>
+/// resolves (CR 702.27a). Implemented as an <see cref="IAdditionalCost"/>
 /// whose mana is part of the total cost (CR 601.2f) and that queues a
 /// return-to-hand on resolve.
 ///

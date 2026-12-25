@@ -26,9 +26,9 @@ namespace Majik.Core.CardData.Factories;
 /// - 3/2 Elemental Incarnation with Menace + Evoke keyword markers.
 /// - Evoke alt-cost (<see cref="Majik.Core.Costs.EvokeAlternativeCost"/>):
 ///   exile a black card from hand replaces the {2}{B} mana cost
-///   (CR 702.74 + CR 117.11).
+///   (CR 702.74 + CR 118.9).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature
-///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74b).
+///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74a).
 /// - ETB triggered ability: target opponent reveals their hand; the
 ///   controller chooses a nonland card from it and that player discards it
 ///   (CR 701.20a, 701.9a).
@@ -64,7 +64,7 @@ public static class GriefFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // Reuses the shared EvokeFactory helper — same wiring Solitude /

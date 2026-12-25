@@ -61,7 +61,7 @@ public sealed class CommanderState
     /// CR 903.3 — whether <paramref name="card"/> is a commander. Asked of the
     /// card an object is, never of its characteristics: a face-down permanent
     /// is the card it represents (CR 708.2) and a back-face object the
-    /// double-faced card it is a face of (CR 712.8a), while a copy of a
+    /// double-faced card it is a face of (CR 712.6a), while a copy of a
     /// commander, token or not, is another card and so is not one (CR 707.2).
     /// </summary>
     public bool IsCommander(ICard card) => Of(card) is not null;
