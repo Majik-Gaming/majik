@@ -419,6 +419,160 @@ public sealed class EndPeriodInAGameTests
     }
 
     [Theory]
+    [InlineData(2, StepStateType.PreCombatMain, true)]
+    [InlineData(4, StepStateType.DeclareBlockers, true)]
+    [InlineData(2, StepStateType.DeclareBlockers, false)]
+    [InlineData(4, StepStateType.EndOfCombat, true)]
+    [InlineData(4, StepStateType.EndOfCombat, false)]
+    [InlineData(4, StepStateType.Cleanup, true)]
+    public async Task AForkMadeWhileThePeriodIsBeingEndedEndsItToo(int seats, StepStateType at, bool endsTurn)
+    {
+        using var game = NewGame(seats);
+        var (alice, bob) = (game.Alice, game.Bob);
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(bears, bob)]));
+        SandboxGame? fork = null;
+        SandboxGame? nested = null;
+        // The instruction after the ending asks something: the copy is made there.
+        var source = (Card)game.Place(alice, new Artifact("Hourglass", "{0}"));
+        IEffect[] effects =
+        [
+            new Effect("End it", ctx => EndPeriod.RunAsync(ctx, endsTurn ? EndedPeriod.Turn : EndedPeriod.CombatPhase)),
+            new Effect("Copy the game", () =>
+            {
+                if (fork is null) game.AddMana(alice, "G");
+                fork ??= SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true });
+                nested ??= SandboxGame.From(fork.State.Players, new Majik.Core.Random.GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true });
+            }),
+        ];
+        game.Services.Triggers.RegisterDelayed(new DelayedTriggeredAbility(source, alice,
+            Triggers.OnStepBegin(alice, at), About.NoObject, effects: effects));
+        await game.RunTurnAsync(alice);
+        var life = bob.LifeTotal;
+
+        foreach (var copy in new[] { nested!, fork! })
+        {
+            var steps = new List<StepStateType>();
+            var asked = new List<StepStateType>();
+            var pool = -1;
+            copy.Bus.Subscribe<StepStartedEvent>(e =>
+            {
+                if (steps.Count == 0) pool = copy.State.Players.Single(p => p.Id == alice.Id).ManaPool.Units.Count();
+                steps.Add(e.StepType);
+            });
+            copy.Bus.Subscribe<Majik.Core.Domain.DomainEvents.PriorityReceivedEvent>(_ => asked.Add(steps.Count == 0 ? at : steps[^1]));
+
+            await copy.ResumeAsync(at.ToPhaseStateType(), copy.State.Players.Single(p => p.Id == alice.Id), 2, maxTurns: 2, within: at);
+
+            pool.Should().Be(0, "the mana of the step that was ended is gone (CR 500.5)");
+            asked.Should().NotContain(at, "nobody gets priority in what was ended");
+            steps.Should().Equal(endsTurn
+                ? [StepStateType.Cleanup]
+                : [StepStateType.PostCombatMain, StepStateType.End, StepStateType.Cleanup]);
+            copy.State.Players.Single(p => p.Id == bob.Id).LifeTotal.Should().Be(life);
+            copy.Game.PeriodEnding.Should().BeNull();
+            copy.Game.Combat.Should().BeNull();
+        }
+        game.Game.PeriodEnding.Should().BeNull();
+    }
+
+    // The bots' planning search plays its copies on with this resume.
+    [Theory]
+    [InlineData(2, StepStateType.DeclareBlockers, true)]
+    [InlineData(4, StepStateType.DeclareBlockers, false)]
+    [InlineData(2, StepStateType.CombatDamage, false)]
+    [InlineData(4, StepStateType.End, true)]
+    public async Task AResumedForkEndsThePeriodAsTheGameDoes(int seats, StepStateType at, bool endsTurn)
+    {
+        using var game = NewGame(seats);
+        var (alice, bob) = (game.Alice, game.Bob);
+        var ace = (Permanent)game.Place(alice, "Fencing Ace");
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(ace, bob)]));
+        SandboxGame? fork = null;
+        game.Script(alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            fork = SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true });
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(alice);
+        var mine = fork!.State.PlayerFor(alice);
+        var steps = new List<StepStateType>();
+        fork.Bus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        fork.Game.Services.Triggers.RegisterDelayed(new DelayedTriggeredAbility(
+            mine.Zones.Battlefield.GetCards().Single(), mine, Triggers.OnStepBegin(mine, at), About.NoObject,
+            effects: [new Effect("End it", ctx => EndPeriod.RunAsync(ctx, endsTurn ? EndedPeriod.Turn : EndedPeriod.CombatPhase))]));
+
+        await fork.ResumeAsync(PhaseStateType.Combat, mine, 2, maxTurns: 2, within: StepStateType.DeclareAttackers);
+
+        steps.Skip(steps.IndexOf(at) + 1).Should().Equal(endsTurn
+            ? [StepStateType.Cleanup]
+            : [StepStateType.PostCombatMain, StepStateType.End, StepStateType.Cleanup]);
+        fork.State.PlayerFor(bob).LifeTotal.Should().Be(at switch
+        {
+            StepStateType.CombatDamage => 19,
+            StepStateType.End => 18,
+            _ => 20,
+        });
+    }
+
+    [Theory]
+    [InlineData(2, StepStateType.PreCombatMain)]
+    [InlineData(4, StepStateType.End)]
+    public async Task TheInstructionsAfterTheEndingAreFollowed_AndTheirDelayedAbilityWaitsForTheNextEndStep(
+        int seats, StepStateType at)
+    {
+        using var game = NewGame(seats);
+        var alice = game.Alice;
+        var spell = new Instant("Last Bow", "{0}");
+        var lost = 0;
+        game.Script(alice).QueuePriorityAt(at, _ =>
+        {
+            game.PushSpell(alice, spell,
+                new Effect("End the turn", ctx => EndPeriod.RunAsync(ctx, EndedPeriod.Turn)),
+                new Effect("Combat has nothing to end", ctx => EndPeriod.RunAsync(ctx, EndedPeriod.CombatPhase)),
+                new Effect("At your next end step", () => game.Services.Triggers.RegisterDelayed(
+                    new DelayedTriggeredAbility(spell, alice, Triggers.OnStepBegin(alice, StepStateType.End), About.NoObject,
+                        effects: [new Effect("Note it", () => lost++)]))));
+            return PriorityAction.Pass;
+        });
+        var steps = Steps(game);
+
+        await game.RunTurnAsync(alice);
+
+        spell.Zone.Should().Be(ZoneType.Exile);
+        lost.Should().Be(0);
+        steps.Skip(steps.IndexOf(at) + 1).Should().Equal(StepStateType.Cleanup);
+
+        await game.RunTurnAsync(alice, 3);
+
+        lost.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStateTriggerDuringTheProcessWaitsForCleanup(int seats)
+    {
+        using var game = NewGame(seats);
+        var alice = game.Alice;
+        var steps = Steps(game);
+        var holds = false;
+        var resolvedIn = new List<StepStateType>();
+        var source = (Card)game.Place(alice, new Artifact("Full Tome", "{0}"));
+        game.Services.Triggers.RegisterTriggeredAbility(new TriggeredAbility(source, alice,
+            new StateChangeTriggerCondition(() => holds),
+            effects: [new Effect("Empty it", () => { holds = false; resolvedIn.Add(steps[^1]); })]));
+        // CR 603.8 — it holds during the process: it triggers then and waits for the cleanup step.
+        ActivateAt(game, alice, StepStateType.Upkeep, Clock(game, alice, EndedPeriod.Turn,
+            new Effect("Fill it", () => holds = true)));
+
+        await game.RunTurnAsync(alice);
+
+        resolvedIn.Should().Equal(StepStateType.Cleanup);
+        steps.Should().EndWith([StepStateType.Cleanup, StepStateType.Cleanup]);
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public async Task TheSameScriptEndsInTheSamePositionEveryTime(int seats)

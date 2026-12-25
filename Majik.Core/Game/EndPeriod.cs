@@ -29,9 +29,9 @@ internal static class EndPeriod
         ArgumentNullException.ThrowIfNull(ctx);
         if (ctx.Controller?.Game is not { } game) return;
 
-        // CR 725.2g — outside a combat phase there is no combat phase to end: nothing happens.
+        // CR 725.2g — outside a combat phase, or once it was ended, there is no combat phase to end: nothing happens.
         if (period == EndedPeriod.CombatPhase
-            && ctx.Game?.CurrentPhase?.ToPhaseStateType() != PhaseStateType.Combat) return;
+            && (game.PeriodEnding is not null || ctx.Game?.CurrentPhase?.ToPhaseStateType() != PhaseStateType.Combat)) return;
 
         var services = game.Services;
         // CR 725.1a, 725.2a — what triggered before this began and waits never goes on the stack.

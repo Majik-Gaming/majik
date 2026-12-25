@@ -487,6 +487,12 @@ public sealed class TurnDriver
         // it runs its combat phases from their beginning, with no creature
         // attacking until one is declared (CR 506.1, 508.1).
         if (!(_resumedIn is not null && resume == ResumePoint.Combat)) activePlayer.Game?.EndCombat();
+        // CR 725.2d — resumed past the combat phase that was being ended, there is none left to end.
+        if (resume != ResumePoint.Combat && activePlayer.Game is { PeriodEnding: EndedPeriod.CombatPhase } resumed)
+            resumed.PeriodEnding = null;
+        // CR 725.1d, 500.5 — the step that was being ended is in progress: its mana empties as it ends.
+        if (_resumedIn is { } ended && PeriodEnded(activePlayer))
+            (_currentTurnState, _currentPhase, _stepInProgress) = (ended.ToPhaseStateType(), ended, true);
         // CR 104.1 / 104.2a — same between-phase game-over halt as
         // RunTurnAsync (this is the bot-search resume path; a cloned position
         // can end mid-turn too).
@@ -653,7 +659,8 @@ public sealed class TurnDriver
     /// </summary>
     private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct)
     {
-        if (TurnEnded(activePlayer)) return;
+        // A copy made in the combat that was being ended still has to leave it (CR 725.1d).
+        if (TurnEnded(activePlayer) && _resumedIn?.ToPhaseStateType() != PhaseStateType.Combat) return;
         await RunOneCombatPhaseAsync(activePlayer, ct);
         // CR 104.1 / 104.2a — combat is the most common game-ender;
         // GameDriver finalizes the result from the survivor count.
@@ -788,6 +795,7 @@ public sealed class TurnDriver
     // CR 725.1d, 725.2d — the combat phase ends here. What is left of the turn's end is its cleanup step.
     private void LeaveEndedCombat(Player activePlayer)
     {
+        _resumedIn = null;
         LeaveCombat(activePlayer);
         // CR 500.5, 106.4 — the phase ends, so mana that lasts through combat empties too.
         EndStep(Majik.Core.Mana.ManaDuration.Combat);
@@ -1071,8 +1079,12 @@ public sealed class TurnDriver
         }
     }
 
-    private async Task PriorityRound(Player activePlayer, CancellationToken ct) =>
+    private async Task PriorityRound(Player activePlayer, CancellationToken ct)
+    {
+        // CR 725.1f, 725.2f — a copy made while the turn or the combat phase was being ended: nobody gets priority.
+        if (PeriodEnded(activePlayer)) return;
         await CreatePriorityLoop(ct).RunUntilRoundEndsAsync(activePlayer, ct);
+    }
 
     // ── One step, one action at a time (GameDriver's SetPosition, ActAsync,
     //    PriorityRoundAsync): a turn taken apart, not a second rules path ──
@@ -1104,8 +1116,12 @@ public sealed class TurnDriver
     internal void BeginStep(StepStateType step) => SetPhase(step);
 
     /// <summary>A priority round in the current step (CR 117).</summary>
-    internal Task PriorityRoundAsync(CancellationToken ct) =>
-        PriorityRound(_activePlayerForStepEvents!, ct);
+    internal Task PriorityRoundAsync(CancellationToken ct)
+    {
+        // CR 725 — no turn is running that would skip ahead.
+        if (_activePlayerForStepEvents!.Game is { } game) game.PeriodEnding = null;
+        return PriorityRound(_activePlayerForStepEvents, ct);
+    }
 
     /// <summary>The context a priority round gives <paramref name="self"/> in the current step.</summary>
     internal GameContext ContextFor(Player self) =>
@@ -1664,8 +1680,9 @@ public sealed class TurnDriver
         const int maxCleanupSteps = 32;
         for (var step = 0; step < maxCleanupSteps; step++)
         {
-            // CR 725.1d — a turn ended during cleanup gets a new cleanup step, which is this one.
-            if (activePlayer.Game is { } ended) ended.PeriodEnding = null;
+            // CR 725.1d — a turn ended during cleanup gets a new cleanup step, which is this one,
+            // unless this is a copy still in the cleanup step that was ended.
+            if (_resumedIn != StepStateType.Cleanup && activePlayer.Game is { } ended) ended.PeriodEnding = null;
             // A copy made in a cleanup step was made at its priority round (CR 514.3a).
             if (Begin(StepStateType.Cleanup))
             {
