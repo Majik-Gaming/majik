@@ -84,13 +84,14 @@ public sealed class GeneratedFastAndSlowLandsInAGameTests
         return data;
     }
 
-    public static TheoryData<string, string> Colours()
+    public static TheoryData<string, string, int> Colours()
     {
-        var data = new TheoryData<string, string>();
+        var data = new TheoryData<string, string, int>();
         foreach (var land in Lands)
+        foreach (var seats in new[] { 2, 4 })
         {
-            data.Add(land.Name, land.FirstColour);
-            data.Add(land.Name, land.SecondColour);
+            data.Add(land.Name, land.FirstColour, seats);
+            data.Add(land.Name, land.SecondColour, seats);
         }
 
         return data;
@@ -139,9 +140,9 @@ public sealed class GeneratedFastAndSlowLandsInAGameTests
     /// <summary>CR 605.1a — tapped it pays nothing; untapped, each colour pays once.</summary>
     [Theory]
     [MemberData(nameof(Colours))]
-    public async Task EachMana_IsOneManaOfIt_AndTappedItPaysNothing(string name, string colour)
+    public async Task EachMana_IsOneManaOfIt_AndTappedItPaysNothing(string name, string colour, int seats)
     {
-        using var game = new TestGame();
+        using var game = Seats(seats);
         foreach (var land in Others[..(Row(name).Fast ? 3 : 1)]) game.Place(game.Alice, land);
         var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
         (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(card))).Should().BeTrue();
@@ -175,14 +176,14 @@ public sealed class GeneratedFastAndSlowLandsInAGameTests
     /// <summary>CR 614.12 — lands entering at the same time are not there yet, in either order: two fast lands beside
     /// two other lands both enter untapped, two slow lands beside one other land both enter tapped.</summary>
     [Theory]
-    [MemberData(nameof(Names))]
-    public void LandsEnteringAtTheSameTime_AreNotCounted(string name)
+    [MemberData(nameof(NamesAtSeats))]
+    public void LandsEnteringAtTheSameTime_AreNotCounted(string name, int seats)
     {
         var fast = Row(name).Fast;
         var already = fast ? 2 : 1;
         foreach (var landFirst in new[] { false, true })
         {
-            using var game = new TestGame();
+            using var game = Seats(seats);
             foreach (var land in Others[..already]) game.Place(game.Alice, land);
             var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
             var twin = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
