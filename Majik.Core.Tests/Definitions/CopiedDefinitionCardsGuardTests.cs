@@ -152,11 +152,11 @@ public class CopiedDefinitionCardsGuardTests
     public void ADirectFactoryCopyKeepsTheSelectedOverloadsStaticRegistrations(bool withEffects, int expectedPower)
     {
         using var game = new TestGame();
-        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
-        var wake = (Permanent)NamedCardFactory.Create("Mirari's Wake", game.Bob, withEffects ? game.Services.Effects : null);
-        game.Place(game.Bob, wake);
-        TokenFactory.CreateCopies(wake, game.Alice);
-        bear.Power.Should().Be(expectedPower);
+        var cat = (Creature)game.Place(game.Alice, "Savannah Lions");
+        var anthem = (Permanent)NamedCardFactory.Create("Kaheera, the Orphanguard", game.Bob, withEffects ? game.Services.Effects : null);
+        game.Place(game.Bob, anthem);
+        TokenFactory.CreateCopies(anthem, game.Alice);
+        cat.Power.Should().Be(expectedPower);
     }
 
     [Fact]

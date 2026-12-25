@@ -104,6 +104,8 @@ internal static class TargetSpecSource
         ObjectFilter.Not { A: ObjectFilter.HasCardType type } => $"!{WriteFilter(type)}",
         ObjectFilter.Not { A: ObjectFilter.HasCardSupertype supertype } => $"!{WriteFilter(supertype)}",
         ObjectFilter.Not { A: ObjectFilter.HasColor color } => $"!{WriteFilter(color)}",
+        // "Colorless": none of the five colors (CR 105.2c).
+        ObjectFilter.Not { A: var colors } when filter.Equals(Families.TargetPhraseFamily.Colorless) => WriteFilter(colors) is { } any ? $"!{any}" : null,
         ObjectFilter.AnyObject => "ObjectFilter.Any",
         ObjectFilter.And(var left, var right) => Join(left, "&", right),
         ObjectFilter.Or(var left, var right) => Join(left, "|", right),

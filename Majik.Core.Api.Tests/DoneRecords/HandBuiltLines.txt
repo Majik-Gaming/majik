@@ -11,7 +11,6 @@ Atog: line 1
 Aurelia, the Warleader: line 2
 Aven Trooper: line 2
 Badgermole Cub: line 1
-Badgermole Cub: line 2
 Barbarian Ring: line 1
 Barbarian Ring: line 2
 Beast Within: line 1

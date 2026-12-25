@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zendikar Resurgent	hash	fede82cc2c4694ae	
+Zendikar Resurgent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Enchantment
+Zendikar Resurgent	1	family:tapped-for-mana(YouTap;land;mana;produced;plain)	Whenever you tap a land for mana, add one mana of any type that land produced.
+Zendikar Resurgent	2	family:triggered(spell-cast-draw;Whenever you cast a creature spell^ draw a card.)	Whenever you cast a creature spell, draw a card.

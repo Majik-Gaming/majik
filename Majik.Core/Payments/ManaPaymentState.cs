@@ -523,9 +523,13 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         // CR 605.3a, 608.2h. This payment may end or begin the effect that makes a
         // source a Treasure: its units are marked as it will be.
         var rereads = TreasuresCanChange(Payer);
-        IEnumerable<(IManaAbility Step, ManaPool After)> Activate(IManaAbility projected, ManaPaymentState paid) =>
-            (rereads ? MarkedAs(projected, paid) : projected) is { } made
+        IEnumerable<(IManaAbility Step, ManaPool After)> Activate(IManaAbility projected, ManaPaymentState paid)
+        {
+            projected = ProjectedManaAbility.WithoutTriggersOf(projected, paid.Unavailable);
+            return (rereads ? MarkedAs(projected, paid) : projected) is { } made
                 ? Payment.ActivateFrom(Pool, made, mana, anySource) : [];
+        }
+
         var production = postCost is not null ? null
             : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
