@@ -148,7 +148,7 @@ public class LavaDartFactoryTests
     /// <summary>
     /// End-to-end: cast Lava Dart from graveyard via flashback, sacrifice
     /// a Mountain as the rider, the spell resolves dealing 1 damage to
-    /// Bob, and Lava Dart is exiled post-resolution (CR 702.34b).
+    /// Bob, and Lava Dart is exiled post-resolution (CR 702.34a).
     /// </summary>
     [Fact]
     public async Task LavaDart_FlashbackCast_FullPath_SacrificesMountain_DealsOneDamage_ThenExiled()
@@ -198,7 +198,7 @@ public class LavaDartFactoryTests
         // Damage dealt.
         _bob.LifeTotal.Should().Be(19);
 
-        // CR 702.34b — flashback exiles the card after resolution, NOT
+        // CR 702.34a — flashback exiles the card after resolution, NOT
         // graveyard.
         dart.Zone.Should().Be(ZoneType.Exile);
         _alice.Zones.Exile.GetCards().Should().Contain(dart);

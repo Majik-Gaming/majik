@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bonds of Quicksilver	hash	07d313a81a6f409c	
+Bonds of Quicksilver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Bonds of Quicksilver	1	family:flash(this)	Flash
+Bonds of Quicksilver	2	family:enchant-creature(creature)	Enchant creature
+Bonds of Quicksilver	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grixis Charm	hash	794d8b842f9ca0be	
+Grixis Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B}{R} Instant
+Grixis Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Return target permanent to its owner's hand|target-creature-gets~Target creature gets -4/-4 until end of turn|pump-until-end-of-turn~Creatures you control get +2/+0 until end of turn)	Choose one — • Return target permanent to its owner's hand. • Target creature gets -4/-4 until end of turn. • Creatures you control get +2/+0 until end of turn.

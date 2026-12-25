@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Power-4+-enters draw trigger: draws when ANOTHER power-4+ creature you
 ///     control enters; does NOT draw for a power-3 creature, an opponent's
 ///     creature, or the Trailblazer's own ETB ("another creature").
-///   - Plot (CR 718) deferral guardrail — no activated ability from hand.
+///   - Plot (CR 702.170) deferral guardrail — no activated ability from hand.
 /// </summary>
 [Trait("Color", "G")]
 public class OutcasterTrailblazerFactoryTests
@@ -211,7 +211,7 @@ public class OutcasterTrailblazerFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Plot deferral guardrail (CR 718) — no activated ability from hand.
+    // Plot deferral guardrail (CR 702.170) — no activated ability from hand.
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -220,7 +220,7 @@ public class OutcasterTrailblazerFactoryTests
         var card = OutcasterTrailblazerFactory.Create(_alice);
 
         card.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
-            "Plot (CR 718) is deferred — no activated-from-hand alt-cost yet");
+            "Plot (CR 702.170) is deferred — no activated-from-hand alt-cost yet");
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2);
     }
 }

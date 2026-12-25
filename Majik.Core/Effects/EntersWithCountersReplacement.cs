@@ -55,7 +55,7 @@ public sealed class EntersWithCountersReplacement : IReplacementEffect<ZoneMoveI
     /// <summary>
     /// Dynamic count of an arbitrary counter type — the count is evaluated
     /// once, lazily, when the ETB intent is being replaced (CR 614.1d /
-    /// CR 702.32c). Everflowing Chalice keys this on
+    /// CR 702.33d). Everflowing Chalice keys this on
     /// <see cref="Card.TimesKicked"/>.
     /// </summary>
     public EntersWithCountersReplacement(ICard card, CounterType type, Func<int> amount)

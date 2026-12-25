@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    return it to the battlefield tapped under its owner's control with a
 ///    +1/+1 counter on it.'"
 ///
-/// Unlike the intrinsic Undying keyword (CR 702.93b, Young Wolf), the granted
+/// Unlike the intrinsic Undying keyword (CR 702.93a, Young Wolf), the granted
 /// ability:
 ///   - returns the creature TAPPED;
 ///   - has NO "if it had no +1/+1 counters" intervening-if — it returns

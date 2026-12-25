@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inertia Bubble	hash	ca5765ee730bc615	
+Inertia Bubble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Inertia Bubble	1	family:enchant-creature(artifact)	Enchant artifact
+Inertia Bubble	2	family:static-does-not-untap(Enchanted artifact)	Enchanted artifact doesn't untap during its controller's untap step.

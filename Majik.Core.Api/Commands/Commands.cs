@@ -98,7 +98,7 @@ public sealed record ChooseManaCommand(
     Majik.Core.Api.Dtos.PaymentPlanDto? Plan = null) : GameCommand;
 
 /// <summary>
-/// CR 601.2 / CR 727 — bail out of an in-flight cast while the engine is
+/// CR 601.2 / CR 734 — bail out of an in-flight cast while the engine is
 /// still at the cost-payment step. Only valid as a response to a
 /// <see cref="ChooseManaCommand"/> prompt; the engine refunds any
 /// pool-deducted mana and returns the spell to the player's hand. No

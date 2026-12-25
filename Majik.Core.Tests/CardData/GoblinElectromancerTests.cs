@@ -95,7 +95,7 @@ public class GoblinElectromancerTests
         var effective = CostReduction.GetEffectiveCost(cancel, _alice);
 
         effective.Generic.Should().Be(0, "{1} generic reduced by 1 → {0}");
-        effective.Blue.Should().Be(2, "coloured pips untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 
@@ -113,7 +113,7 @@ public class GoblinElectromancerTests
         var effective = CostReduction.GetEffectiveCost(sorcery, _alice);
 
         effective.Generic.Should().Be(1, "{2} generic reduced by 1 → {1}");
-        effective.Black.Should().Be(1, "coloured pips untouched (CR 117.7c)");
+        effective.Black.Should().Be(1, "coloured pips untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 
@@ -180,7 +180,7 @@ public class GoblinElectromancerTests
     public void RedInstant_FloorsAtZero_ColouredPipUntouched()
     {
         // Lightning Bolt — {R}, 0 generic. Reducer can't drive coloured pip
-        // below its printed minimum (CR 117.7c) and the generic bucket
+        // below its printed minimum (CR 118.7a) and the generic bucket
         // floors at 0.
         var electromancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         PutOnBattlefield(_alice, electromancer);
@@ -191,7 +191,7 @@ public class GoblinElectromancerTests
 
         var effective = CostReduction.GetEffectiveCost(bolt, _alice);
 
-        effective.Generic.Should().Be(0, "no generic to reduce — floor-at-zero (CR 117.7c)");
+        effective.Generic.Should().Be(0, "no generic to reduce — floor-at-zero (CR 118.7a)");
         effective.Red.Should().Be(1, "coloured pip untouched");
         effective.TotalValue.Should().Be(1);
     }

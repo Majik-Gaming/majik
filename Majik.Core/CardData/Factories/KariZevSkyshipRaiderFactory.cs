@@ -97,7 +97,7 @@ public static class KariZevSkyshipRaiderFactory
         card.AddAbility(new KeywordAbility("Menace", card, owner));
 
         // ----------------------------------------------------------------
-        // CR 508.3g — "Whenever Kari Zev attacks, create Ragavan, a legendary
+        // CR 508.4 — "Whenever Kari Zev attacks, create Ragavan, a legendary
         // 2/1 red Monkey creature token. Ragavan enters tapped and attacking.
         // Exile that token at end of combat."
         // ----------------------------------------------------------------

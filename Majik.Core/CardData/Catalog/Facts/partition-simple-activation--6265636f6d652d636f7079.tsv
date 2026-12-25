@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	become-copy	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	become-copy	ControlChange	passed	SimpleActivationProofTests.BecomeCopyUnderAnotherControllersControl	-
+simple-activation	become-copy	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	become-copy	ThreeSeats	passed	SimpleActivationProofTests.BecomeCopyAtThreeSeats	-
+simple-activation	become-copy	Replacement	excluded	-	CR 614.1: no rule or counter replaces becoming a copy
+simple-activation	become-copy	Copy	passed	SimpleActivationProofTests.BecomeCopyAsATokenCopy	-

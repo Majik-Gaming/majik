@@ -6,7 +6,7 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// CR 716. The generated definition of a Class: the whole ordered sections <see cref="PrintedClassAndCaseFaces"/> reads,
+/// CR 717. The generated definition of a Class: the whole ordered sections <see cref="PrintedClassAndCaseFaces"/> reads,
 /// never a flat list of lines, since a level bar owns the lines under it. The generator writes a Class only when every
 /// printed line is one of the ability records below and this writer spells each, so a Class with an unread, duplicate or
 /// detached line has no file. No line family claims these lines: each is proved by its own games (the done record).

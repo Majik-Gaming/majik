@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Casting a noncreature spell → +3/+0 EOT (power = 4, toughness = 1).
 ///   - Casting a creature spell → no pump.
 ///   - Two noncreature casts in one turn → +6/+0 stacks (power = 7).
-///   - Plot (CR 718) is deferred — documented gap, no plot activation surface.
+///   - Plot (CR 702.170) is deferred — documented gap, no plot activation surface.
 /// </summary>
 [Trait("Color", "R")]
 public class SlickshotShowOffFactoryTests
@@ -161,7 +161,7 @@ public class SlickshotShowOffFactoryTests
 
     // -----------------------------------------------------------------------
     // Plot deferral guardrail — Slickshot ships without Plot activation
-    // (CR 718). This test pins the gap so future Plot wiring (a new
+    // (CR 702.170). This test pins the gap so future Plot wiring (a new
     // activated-from-hand "pay {R}, exile with plot marker" + a sorcery-
     // speed-on-a-later-turn cast-from-exile permission) is observable as
     // a behavioral change.

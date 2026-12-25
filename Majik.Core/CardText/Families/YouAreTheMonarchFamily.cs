@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"You're the monarch" (CR 724). The same words about the defending player are read by the family that wraps
+/// <summary>"You're the monarch" (CR 726). The same words about the defending player are read by the family that wraps
 /// them.</summary>
 public sealed class YouAreTheMonarchFamily : INodeFamily<ConditionDef.YouAreTheMonarch>
 {
@@ -16,7 +16,7 @@ public sealed class YouAreTheMonarchFamily : INodeFamily<ConditionDef.YouAreTheM
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 724.1"],
+        Rules = ["CR 726.1"],
         Item = ConditionPhrases.AttackItem,
         Form = ProofForm.PerCardGames,
     };

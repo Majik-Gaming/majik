@@ -1,0 +1,5 @@
+card	line	proved by	text
+Appendage Amalgam	hash	598f2aae9d012cc8	
+Appendage Amalgam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment Creature — Horror 3/2
+Appendage Amalgam	1	family:flash(this)	Flash
+Appendage Amalgam	2	family:triggered(watched-event;Whenever ~ attacks^ surveil 1.)	Whenever this creature attacks, surveil 1.

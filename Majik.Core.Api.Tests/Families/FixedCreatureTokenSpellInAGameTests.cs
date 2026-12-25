@@ -113,7 +113,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
         var expected = PrintedTokens(LineText.Bare(printed.Text));
         expected.Compare(game.Alice, Tokens(game), expected.Count);
-        // CR 715.3d: a resolved Adventure is exiled.
+        // CR 716.3d: a resolved Adventure is exiled.
         spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ZoneType.Graveyard);
     }
 
@@ -180,7 +180,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     /// <summary>What the printed words promise (CR 111.3, 111.4), read independently of the effect reader and of the
     /// token creation path.</summary>
-    private sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
+    internal sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         CardType? Extra, string[] Keywords)
     {
         [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact )?creature tokens?(?: with (\w+))?\.$")]

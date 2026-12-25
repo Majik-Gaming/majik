@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// Mode 1 — "You gain 5 life": CR 119.3 — <see cref="Player.GainLife"/>.
 ///
 /// Mode 2 — "Destroy target nonland permanent with mana value 2 or less":
-/// mirrors <see cref="AbruptDecayFactory"/>. On resolution the target is
+/// mirrors Abrupt Decay. On resolution the target is
 /// destroyed (CR 701.7) iff it is still on the battlefield, is not a land,
 /// and its mana value is ≤ 2 at resolution (CR 608.2b / CR 202.3).
 /// Indestructible (CR 702.12) and active regeneration shields (CR 701.15)

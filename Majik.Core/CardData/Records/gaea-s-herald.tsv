@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Herald	hash	f8633cb3cc515203	
+Gaea's Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf 1/1
+Gaea's Herald	1	family:spells-cant-be-countered(Creature spells)	Creature spells can't be countered.

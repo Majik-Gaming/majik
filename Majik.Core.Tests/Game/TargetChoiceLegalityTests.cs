@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.Game;
 /// <summary>
 /// #3667 — every chosen target is checked against its request for every seat
 /// kind (CR 601.2c / 602.2b / 115.1): an illegal one makes the cast or
-/// activation illegal, and it is reversed (CR 732.1). In the gate game Burn vs
+/// activation illegal, and it is reversed (CR 734.1). In the gate game Burn vs
 /// Dimir Midrange (seed 1) the bot aimed Counterspell at a triggered ability
 /// on top of the stack; the engine accepted it, Counterspell did nothing and
 /// the spell it was meant for resolved.
@@ -84,7 +84,7 @@ public class TargetChoiceLegalityTests
 
         await cast.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*triggered ability of Monastery Swiftspear is not a legal target for 'target spell'*CR 601.2c*");
-        counterspell.Zone.Should().Be(ZoneType.Hand, "the illegal cast is reversed (CR 732.1)");
+        counterspell.Zone.Should().Be(ZoneType.Hand, "the illegal cast is reversed (CR 734.1)");
         _stack.GetAll().Should().HaveCount(2, "nothing was put on or taken off the stack").And.ContainInOrder(bolt, trigger);
     }
 

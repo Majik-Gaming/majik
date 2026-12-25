@@ -251,7 +251,7 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>#4492 — the mana <paramref name="ability"/> made, or null when
     /// its activation was refused (its mana or energy cost could not be paid,
-    /// CR 602.2b, 732.1). The payment then fails like any other short payment
+    /// CR 602.2b, 734.1). The payment then fails like any other short payment
     /// and the caller reverses it, instead of the throw tearing the cast
     /// down halfway.</summary>
     internal async ValueTask<ManaCost?> TryProduceAsync(IManaAbility ability, Player payer,
@@ -552,7 +552,7 @@ public sealed partial class ManaPaymentResolver
     private static ManaCounts[][] Outputs(IReadOnlyList<IReadOnlyList<IManaAbility>> options) =>
         options.Select(o => o.Select(ProjectedManaAbility.CountsOf).ToArray()).ToArray();
 
-    // CR 106.1c, 107.4c: a matching unit pays its typed pip first. Only
+    // CR 107.4b, 107.4c: a matching unit pays its typed pip first. Only
     // the surplus can pay generic. Equal remainders have equal continuations.
     // CR 107.4h: snow mana pays {S} before generic. One that paid a typed pip
     // is "held": other mana of that type, found later, takes the pip over and

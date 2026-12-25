@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightveil Sprite	hash	5656901eb4a76dc4	
+Nightveil Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Rogue 1/2
+Nightveil Sprite	1	family:combat-keyword(flying)	Flying
+Nightveil Sprite	2	family:triggered(watched-event;Whenever ~ attacks^ surveil 1.)	Whenever this creature attacks, surveil 1.

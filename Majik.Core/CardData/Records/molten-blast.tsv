@@ -1,0 +1,4 @@
+card	line	proved by	text
+Molten Blast	hash	85883067b0baf2bd	
+Molten Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Molten Blast	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Molten Blast deals 2 damage to target creature or planeswalker|destroy-target~Destroy target artifact)	Choose one — • Molten Blast deals 2 damage to target creature or planeswalker. • Destroy target artifact.

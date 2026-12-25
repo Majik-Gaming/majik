@@ -173,7 +173,7 @@ public static class TrashForTreasureFactory
     private static void Resolve(Player caster, ZoneService? zoneService)
     {
         // v1 deterministic pick: first artifact card in caster's graveyard.
-        // Tokens never end up in the graveyard (CR 110.5g), so HasType
+        // Tokens never end up in the graveyard (CR 704.5d), so HasType
         // alone is sufficient — no extra "not a token" filter required.
         var pick = caster.Zones.Graveyard.GetCards()
             .FirstOrDefault(c => c.HasType(CardType.Artifact));

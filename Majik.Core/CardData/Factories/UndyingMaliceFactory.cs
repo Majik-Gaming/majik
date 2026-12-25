@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///    return it to the battlefield tapped under its owner's control with a
 ///    +1/+1 counter on it.'"
 ///
-/// ## Relationship to intrinsic Undying (CR 702.93b)
+/// ## Relationship to intrinsic Undying (CR 702.93a)
 /// The granted ability is a one-shot, turn-scoped variant of Undying
 /// (<see cref="Majik.Core.Keywords.UndyingFactory"/> — Young Wolf). Two
 /// deliberate deltas from the printed keyword:

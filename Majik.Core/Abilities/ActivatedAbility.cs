@@ -104,7 +104,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     public string? KeywordName { get; init; }
 
     /// <summary>
-    /// CR 701.27f — for the object an activation put on the stack, how many
+    /// CR 701.27g — for the object an activation put on the stack, how many
     /// times its source had transformed then; null when the source has one face.
     /// </summary>
     public int? SourceTransformsWhenActivated { get; internal set; }
@@ -628,7 +628,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
         _chosenDamageDivision = division;
     }
 
-    /// <summary>CR 732.1 — an action that puts back the targets, X and division
+    /// <summary>CR 734.1 — an action that puts back the targets, X and division
     /// this ability holds now, for an activation that is reversed.</summary>
     internal Action RestoreChoicesAsNow()
     {

@@ -312,7 +312,7 @@ public class EquipActivatedAbilityTests
     public void CostProvider_Reduction_PreservesColoredPips_AndFloorsAtZero()
     {
         // Cori-Steel Cutter is Equip {1}{R}. Reduced by {3}: the {1} generic
-        // is removed (floor at 0), the {R} pip survives (CR 117.7c).
+        // is removed (floor at 0), the {R} pip survives (CR 118.7a).
         var champ = _game.Place(_alice, new Creature("Fervent Stand-In", "{R}", 1, 1));
         champ.AddAbility(new EquipCostReductionAbility(3));
 

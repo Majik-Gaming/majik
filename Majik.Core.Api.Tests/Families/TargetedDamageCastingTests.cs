@@ -104,7 +104,7 @@ public sealed class TargetedDamageCastingTests
         game.Services.Stack.Count.Should().Be(depth);
     }
 
-    /// <summary>CR 601.2, 732.1: backing out at the target choice puts the card back in hand, spends no mana and deals no damage;
+    /// <summary>CR 601.2, 734.1: backing out at the target choice puts the card back in hand, spends no mana and deals no damage;
     /// the creature is untouched and the spell can be cast again afterwards.</summary>
     [Theory]
     [InlineData(false)]

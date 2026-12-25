@@ -4,7 +4,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Domain.DomainEvents;
 
 /// <summary>
-/// CR 602.2, 732.1 — a proposed activation could not be completed, or its
+/// CR 602.2, 734.1 — a proposed activation could not be completed, or its
 /// player backed out, and was reversed. No ability triggers on it: an undone
 /// action causes nothing.
 /// </summary>
@@ -20,7 +20,7 @@ public class ActivationReversedEvent : GameEvent
 
     public string Reason { get; }
 
-    /// <summary>What the reversal left in place, and why (CR 732.1: mana
+    /// <summary>What the reversal left in place, and why (CR 734.1: mana
     /// abilities that need not, or may not, be reversed). Empty: the game is as
     /// it was before the activation was proposed.</summary>
     public IReadOnlyList<string> Kept { get; }

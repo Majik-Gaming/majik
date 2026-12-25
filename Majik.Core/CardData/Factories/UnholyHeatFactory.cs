@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// ≥ 4, the higher damage value applies instead of the base damage.
 ///
 /// The card-type counting helper is reused from
-/// <see cref="TarmogoyfFactory.CountDistinctCardTypes"/> — same shape
+/// <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> — same shape
 /// of "count distinct types across a card collection", just scoped to
 /// the spell controller's graveyard instead of all graveyards.
 ///
@@ -97,12 +97,12 @@ public static class UnholyHeatFactory
     /// Sample the controller's graveyard for delirium (CR 702.105):
     /// true iff there are 4+ distinct <see cref="CardType"/> values
     /// across cards in <paramref name="controller"/>'s graveyard.
-    /// Reuses <see cref="TarmogoyfFactory.CountDistinctCardTypes"/>.
+    /// Reuses <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>.
     /// </summary>
     public static bool IsDeliriumActive(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        var count = TarmogoyfFactory.CountDistinctCardTypes(
+        var count = Majik.Core.Rules.CardTypeCount.Distinct(
             controller.Zones.Graveyard.GetCards());
         return count >= DeliriumThreshold;
     }

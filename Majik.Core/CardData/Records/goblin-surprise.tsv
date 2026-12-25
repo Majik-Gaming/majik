@@ -1,4 +1,4 @@
 card	line	proved by	text
 Goblin Surprise	hash	c05fd2cc2596680d	
-Goblin Surprise	0	-	{2}{R} Instant
-Goblin Surprise	1	-	Choose one — • Creatures you control get +2/+0 until end of turn. • Create two 1/1 red Goblin creature tokens.
+Goblin Surprise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Goblin Surprise	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +2/+0 until end of turn|fixed-creature-token-spell~Create two 1/1 red Goblin creature tokens)	Choose one — • Creatures you control get +2/+0 until end of turn. • Create two 1/1 red Goblin creature tokens.

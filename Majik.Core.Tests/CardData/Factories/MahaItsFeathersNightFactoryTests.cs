@@ -93,7 +93,7 @@ public class MahaItsFeathersNightFactoryTests
         // Printed cost is non-mana ("discard a card") — mana portion is zero.
         ward.Cost.TotalValue.Should().Be(0);
 
-        // CR 702.21f — opponent with a card discards it → not countered.
+        // CR 702.21a — opponent with a card discards it → not countered.
         var spare = new Creature("Spare", "{1}", 1, 1) { Owner = _bob, Controller = _bob };
         _bob.Zones.Hand.AddCard(spare);
         ward.Resolve(_bob).Should().BeFalse("Bob discards a card to satisfy the ward.");
@@ -108,11 +108,11 @@ public class MahaItsFeathersNightFactoryTests
     {
         // The prod build path (NamedCardFactory.Create → Create(owner)) must
         // produce a card with a real ITriggeredAbility — Ward is a triggered
-        // ability (CR 702.21e). Maha's reads "a spell or ability".
+        // ability (CR 702.21a). Maha's reads "a spell or ability".
         var card = NamedCardFactory.Create("Maha, Its Feathers Night", _alice);
 
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "Ward—Discard a card is a triggered ability (CR 702.21e).");
+            "Ward—Discard a card is a triggered ability (CR 702.21a).");
     }
 
     // ── Opponents'-base-toughness static (CR 613.7b) ────────────────────

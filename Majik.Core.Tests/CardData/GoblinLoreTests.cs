@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Card identity (Sorcery, {1}{R}, MV 2, owner/controller).
 ///   - NamedCardFactory dispatch.
 ///   - Resolve: caster draws four, then discards three of the resulting
-///     hand at random (CR 121.1 draw, CR 701.16/CR 701.16e random discard).
+///     hand at random (CR 121.1 draw, CR 701.16/CR 701.9b random discard).
 ///   - Net hand-size change is +1 (draw 4, discard 3) when the library has
 ///     at least four cards.
 ///   - Random pick is deterministic when the per-game RNG is seeded.

@@ -289,11 +289,11 @@ public static class PrintedStructure
 
     /// <summary>A power or toughness printed as a number is that number. One printed with a star
     /// ("*", "1+*") is a characteristic-defining ability (CR 208.2, 604.3): the card carries the
-    /// number before the star, or 0 (a card that carries only the star's placeholder), and the
+    /// number beside the star (CR 208.2a), or 0 (a card that carries only the star's placeholder), and the
     /// ability is the rules line the star belongs to, proved with that line.</summary>
     private static bool SameStat(string printed, string built) =>
         !printed.Contains('*', StringComparison.Ordinal) ? printed == built
-        : built == "0" || (printed.EndsWith("+*", StringComparison.Ordinal) && built == printed[..^2]);
+        : built == "0" || built == (printed.Split(['+', '-']).FirstOrDefault(part => int.TryParse(part, out _)) ?? "0");
 
     // ── what the card data prints ───────────────────────────────────────
 
@@ -307,7 +307,7 @@ public static class PrintedStructure
     {
         if (row.Faces.Count == 0)
         {
-            // CR 721.2c: the box of a station card is its creature symbol's; the card has no power or toughness.
+            // CR 722.2c: the box of a station card is its creature symbol's; the card has no power or toughness.
             var station = Majik.Core.CardText.PrintedLines.IsStation(row.OracleText);
             var face = Printed(row.Name, row.ManaCost, row.TypeLine, station ? null : row.Power, station ? null : row.Toughness, row.Loyalty, JsonSerializer.Deserialize<string[]>(row.Colors));
             // CR 702.73a, 604.3: a card whose text makes it every creature type carries all of them besides the printed ones.

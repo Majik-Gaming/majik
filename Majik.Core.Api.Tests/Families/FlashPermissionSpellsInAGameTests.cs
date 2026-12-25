@@ -28,7 +28,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// What a flash permission reads (CR 601.3b, 609.4, 702.8a): the spell as it is proposed, from every zone its controller
-/// may cast it from and whatever it costs, and what then becomes of an Omen cast that way (CR 720.3d) on each way off
+/// may cast it from and whatever it costs, and what then becomes of an Omen cast that way (CR 721.3d) on each way off
 /// the stack.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -72,7 +72,7 @@ public sealed class FlashPermissionSpellsInAGameTests
     private static CastOption SoarOf(TestGame game, Player player, ICard card) =>
         Offers(game, player, card).Single(option => option.Alternative is AdventureAlternativeCost);
 
-    // CR 118.9, 601.3b, 720.3a, 720.3d: the player with the permission casts either face for its own cost, and both only
+    // CR 118.9, 601.3b, 721.3a, 721.3d: the player with the permission casts either face for its own cost, and both only
     // while Whirlwing permits sorcery spells or the face has its own flash.
     [Theory]
     [InlineData(2)]
@@ -287,7 +287,7 @@ public sealed class FlashPermissionSpellsInAGameTests
         return (soar, bear);
     }
 
-    // CR 608.2b, 701.6a, 720.3d: only a resolving Omen is shuffled in.
+    // CR 608.2b, 701.6a, 721.3d: only a resolving Omen is shuffled in.
     [Theory]
     [InlineData("Counterspell", ZoneType.Graveyard)]
     [InlineData("Remand", ZoneType.Hand)]
@@ -310,7 +310,7 @@ public sealed class FlashPermissionSpellsInAGameTests
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
     }
 
-    // CR 707.10, 720.3c, 720.3d: the copy moves no card.
+    // CR 707.10, 721.3c, 721.3d: the copy moves no card.
     [Fact]
     public async Task ACopyOfTheSoar_PutsItsCounters_AndOnlyTheCardIsShuffledIn()
     {

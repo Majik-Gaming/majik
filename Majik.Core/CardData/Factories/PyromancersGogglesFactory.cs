@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Copy rider</b> — surfaced as a structural <see cref="TriggeredAbility"/>
 ///   over <see cref="SpellCastEvent"/> gated on (a) the spell's controller
 ///   being the Goggles' controller AND (b) the spell being Instant or Sorcery
-///   (CR 706.10 — "copy" places a copy on the stack). The effect is a
+///   (CR 707.10 — "copy" places a copy on the stack). The effect is a
 ///   <see cref="Effect"/> with a deliberately no-op delegate — the engine
 ///   has no per-mana provenance ledger yet, so we cannot tell whether the
 ///   {R} from this specific source was the mana spent on the spell. The
@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Souls' "creature spell of the chosen type" rider and the Mana
 ///   Confluence / City of Brass life-on-spend riders.
 /// - Stack-copy primitive ("copy that spell"). CR 707.10 — copies a spell
-///   on the stack with the same controller; new-target opt-in (CR 706.10c).
+///   on the stack with the same controller; new-target opt-in (CR 707.10c).
 ///   No <c>SpellCopier</c> service yet.
 /// - "Choose new targets" prompt — depends on the copy primitive above
 ///   plus an agent-driven retarget surface.

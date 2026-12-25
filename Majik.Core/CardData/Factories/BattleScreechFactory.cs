@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   rider ships as a separate <see cref="TapWhiteCreaturesAdditionalCost"/>
 ///   (<see cref="BuildFlashbackAdditionalCosts"/>) that callers thread through
 ///   <see cref="SpellCastFlow"/>'s <c>additionalCosts</c> parameter when
-///   flashbacking. The post-resolve exile (CR 702.34b) runs through the
+///   flashbacking. The post-resolve exile (CR 702.34a) runs through the
 ///   alt-cost's <c>OnResolved</c> hook.
 ///
 /// ## Deferred (v1 gaps)
@@ -119,7 +119,7 @@ public static class BattleScreechFactory
     /// (CR 111 / 111.4). The same body is reused for the printed-cost cast and
     /// the flashback cast; the flashback alt-cost's
     /// <see cref="FlashbackAlternativeCost.OnResolved"/> performs the
-    /// post-resolve exile (CR 702.34b), not this body.
+    /// post-resolve exile (CR 702.34a), not this body.
     /// </summary>
     public static IReadOnlyList<IEffect> BuildResolveEffects(
         Player caster,
@@ -171,7 +171,7 @@ public static class BattleScreechFactory
     /// the returned cost carries <see cref="ManaCost.Zero"/>. The tap rider
     /// ships separately via <see cref="BuildFlashbackAdditionalCosts"/>;
     /// callers compose both when wiring the flashback cast through
-    /// <see cref="SpellCastFlow"/>. Post-resolve exile (CR 702.34b) is handled
+    /// <see cref="SpellCastFlow"/>. Post-resolve exile (CR 702.34a) is handled
     /// by the cost's <c>OnResolved</c> hook (same as
     /// <see cref="CabalTherapyFactory"/>).
     /// </summary>

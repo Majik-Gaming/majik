@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// every action a wire command. The player chooses which cards to exile or
 /// permanents to tap before the mana prompt, which then asks for the rest
 /// (#3858); nothing is exiled or tapped until the costs are paid (CR 601.2h),
-/// so a cancel takes it all back (CR 732.1).
+/// so a cancel takes it all back (CR 734.1).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class CostsPaidWithCardsInAGameTests
@@ -82,7 +82,7 @@ public sealed class CostsPaidWithCardsInAGameTests
             exiled.Append(kept).Select(c => c.InstanceId), "every graveyard card can pay for {1} of {5}{B}");
         prompt.ChoiceView!.Min.Should().Be(0, "delving is optional");
         prompt.ChoiceView.Max.Should().Be(5);
-        prompt.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 732.1)");
+        prompt.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "nothing is paid yet (CR 734.1)");
         ManaPrompt(t).RemainingCost.Should().Be("{1}{B}", "four exiled cards pay for {4}");
 
         tasigur.Zone.Should().Be(ZoneType.Battlefield);
@@ -138,7 +138,7 @@ public sealed class CostsPaidWithCardsInAGameTests
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.Name == "Swamp").Should().OnlyContain(p => p.IsTapped);
     }
 
-    /// <summary>CR 732.1 — cancelling at the delve prompt, or at the mana
+    /// <summary>CR 734.1 — cancelling at the delve prompt, or at the mana
     /// prompt after choosing, exiles nothing and taps nothing.</summary>
     [Theory]
     [InlineData(true)]
@@ -525,7 +525,7 @@ public sealed class CostsPaidWithCardsInAGameTests
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(p => !p.IsTapped);
     }
 
-    /// <summary>CR 732.1 — cancelling an escape at the exile prompt takes it
+    /// <summary>CR 734.1 — cancelling an escape at the exile prompt takes it
     /// back: the card is in the graveyard and nothing is exiled.</summary>
     [Fact]
     public async Task ClingToDust_Escape_Cancelled_ExilesNothing()

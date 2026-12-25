@@ -11,7 +11,7 @@ public sealed class BecomeMonarchEffectFamily : INodeFamily<EffectDef.BecomeMona
     public Type NodeType => typeof(EffectDef.BecomeMonarch);
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 109.5", "CR 724.3"],
+        Rules = ["CR 109.5", "CR 726.3"],
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349352578",
         Form = ProofForm.PerCardGames,
     };

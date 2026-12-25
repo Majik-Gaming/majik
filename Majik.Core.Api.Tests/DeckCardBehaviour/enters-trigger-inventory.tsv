@@ -1,4 +1,5 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
+A.I.M. Synthoids	no-effect
 Acid Web Spider	unmeasured
 Aegis Angel	no-effect
 Ampryn Tactician	no-effect
@@ -30,6 +31,7 @@ Brain Maggot	duration
 Breaching Hippocamp	no-effect
 Brightglass Gearhulk	no-effect
 Bringer of the Last Gift	no-effect
+Bronze Walrus	no-effect
 Bruse Tarl, Boorish Herder	no-effect
 Burner Rocket	no-effect
 Burning-Tree Emissary	no-effect
@@ -89,6 +91,7 @@ Frilled Mystic	no-effect
 Frost Lynx	no-effect
 Gale Swooper	no-effect
 Garruk's Uprising	unmeasured
+Giant's Boulder	no-effect
 Glass Casket	duration
 Glint-Nest Crane	no-effect
 Glint-Sleeve Siphoner	no-effect
@@ -241,6 +244,7 @@ Voltaic Brawler	no-effect
 Voracious Greatshark	unmeasured
 Voracious Vampire	no-effect
 Vulshok Heartstoker	no-effect
+Wakandan Drone Flock	no-effect
 Wary Thespian	no-effect
 Wary Watchdog	no-effect
 Welkin Guide	no-effect
@@ -251,5 +255,6 @@ Wicked Wolf	lost
 Wispweaver Angel	no-effect
 Witching Well	no-effect
 Wood Elves	no-effect
+Wurmwall Sweeper	no-effect
 Yeva's Forcemage	no-effect
 Zealous Conscripts	no-effect

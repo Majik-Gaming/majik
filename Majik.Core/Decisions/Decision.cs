@@ -92,7 +92,7 @@ public abstract record Decision<TAnswer>(Player For, DecisionContext Context) : 
 
     /// <summary>What the code that asked is handed for an answer the channel
     /// took. Throws where taking it undoes what asked (a cast without its
-    /// targets is reversed, CR 732.1).</summary>
+    /// targets is reversed, CR 734.1).</summary>
     internal virtual TAnswer Accepted(TAnswer answer) => answer;
 
     /// <summary>

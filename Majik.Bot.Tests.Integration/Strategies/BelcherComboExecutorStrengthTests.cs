@@ -159,7 +159,7 @@ public sealed class BelcherComboExecutorStrengthTests
     // ── Seeding helpers (mirror ComboLineHarness) ────────────────────────────
 
     /// <summary>A library of <paramref name="count"/> nonland MDFC fronts
-    /// (cycled) — every card is nonland by its front face (CR 712.4a) so the
+    /// (cycled) — every card is nonland by its front face (CR 712.6a) so the
     /// belch reveal is landless / lethal.</summary>
     private static IReadOnlyList<string> BuildNonlandLibrary(int count)
     {

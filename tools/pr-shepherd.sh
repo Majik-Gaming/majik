@@ -52,6 +52,9 @@
 # re-arms it. The event uses the open-list read and writes nothing to GitHub; for a
 # cancelled leg (or a failed guards leg) it reads that job's annotations and, when
 # they name a time limit, its log, once for each head.
+# When at most three checks are unfinished, HUNG names any still running past
+# their job limits, once per attempt (356702757). Uses the same open-list read,
+# including on drafts and held heads. The queue tests a different commit.
 # A green draft (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
@@ -229,6 +232,7 @@
 #   DRAFT-CONFLICT  draft conflicts with main: the watcher refreshes it once its
 #               head has stood 180 s, or says why it does not
 #   DRAFT-RED   a draft is green but for client-contract
+#   HUNG        a check is still running past its job limit (above)
 #   GONE        a PR named on the command line that is not open; with
 #               --wake-on-merge, a number GitHub does not know (not found)
 #   MERGED      a --wake-on-merge pull request was merged
@@ -261,6 +265,7 @@
 #                            With a failed test in that log it is "a test failed
 #                            before the time limit"; with a log that cannot be read,
 #                            "time limit, log not read"
+#   HUNG <number> <check> running <n> min (<sha7>)
 #   REFRESH <number> <what>  information only: a conflicted draft is pending, was
 #                            refreshed (head -> new head, waiting for CI), or the
 #                            refresh was refused or discarded, and why. The first
@@ -730,7 +735,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hung|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -795,13 +800,28 @@ run_recorded() {
     exec "$@"
 }
 
+# TERM can arrive before wait starts, in which case it won't interrupt
+# wait. Cancel only the poll timer. Work already in progress must drain.
+request_stop() {
+    STOP=1
+    # Git Bash can lose even a successful kill while bash hands off to
+    # sleep. Retry only while this shell still lists our timer as running.
+    # The timer has no cleanup of its own. Never signal a whole job group.
+    while [[ -n $NAP_PID ]] && jobs -pr | grep -Fxq "$NAP_PID"; do
+        kill -KILL "$NAP_PID"
+        sleep 0.1
+    done 2>/dev/null
+}
+
 # nap <seconds> — between two passes; a signal to stop ends it.
 nap() {
     ((STOP == 0)) || return 0
     $SLEEP "$1" &
-    local sleeper=$!
-    wait "$sleeper" 2>/dev/null
-    ((STOP == 0)) || kill "$sleeper" 2>/dev/null
+    NAP_PID=$!
+    # A stop between the initial check and the assignment saw no timer.
+    ((STOP == 0)) || request_stop
+    await "$NAP_PID"
+    NAP_PID=''
 }
 
 wait_for_prune() {
@@ -889,6 +909,7 @@ read_wake_file() {
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
 #   RED number head-sha detail     report a required failure from the open-list read
+#   HUNG number key detail         report a job still running past its limit
 #   REC key [epoch]    a fact to put in the state file (when this is no dry run)
 #   TRACK key          a tracking fact to save before writes can be refused
 #   SNAP number hold-hash comment-hash     guards for newly owed writes
@@ -904,11 +925,13 @@ classify() {
     # objects, so that its fetch of a head and of main is small.
     local objects
     objects=$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && objects+=/objects
+    SHEPHERD_LIMITS="$SCRIPT_DIR/../scripts/ci-slow-legs.py" \
     SHEPHERD_CARRY="$CARRY" SHEPHERD_CARRY_URL="${SHEPHERD_CARRY_URL:-https://github.com/$REPO.git}" \
     SHEPHERD_CARRY_DIR="$DIR" SHEPHERD_CARRY_ALTERNATE="$objects" \
     SHEPHERD_REPO="$REPO" SHEPHERD_DRY="$DRY_RUN" "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$DRAFT_QUIET|$((REVIEW_QUIET * 60))|$REVIEW_MARKER|$RED_AFTER" "$routes" "$DIR/owed" "$@" <<'PY'
-import hashlib, json, os, re, subprocess, sys
+import hashlib, json, os, re, runpy, subprocess, sys
 from datetime import datetime, timezone
+from functools import lru_cache
 
 path, state_path, now, ci_jobs, knobs = sys.argv[1:6]
 routes_path, owed_dir = sys.argv[6:8]
@@ -1241,6 +1264,40 @@ def cancelled_red(nodes, complete):
             and any(dco_re.match(judge(n)[0]) for n in nodes)
             and any(n.get('conclusion') == 'CANCELLED' and ci_re.match(n.get('name', '')) for n in nodes))
 
+# Use the same per-leg limits as CI slow legs, including the guards matrix.
+# Load only when a check might be hung and at most once in this pass.
+@lru_cache(maxsize=1)
+def job_limits():
+    limits = {}
+    try:
+        reader = runpy.run_path(os.environ['SHEPHERD_LIMITS'])
+        for path in (reader['ROOT'] / '.github' / 'workflows').glob('*.y*ml'):
+            text = path.read_text(encoding='utf-8')
+            if re.search(r'^  pull_request:|^on: pull_request$', text, re.M):
+                limits.update(reader['leg_limits'](text))
+        return reader['limit_of'], limits
+    except OSError:
+        # A checkout changing under the loop must not stop the rest of the watch.
+        return None, {}
+
+def hung_checks(nodes):
+    pending = [n for n in nodes if not check_finished(n)]
+    if len(pending) > 3:
+        return
+    for n in pending:
+        run = check_suite(n).get('workflowRun') or {}
+        if (n.get('status') != 'IN_PROGRESS' or not n.get('startedAt')
+                or run.get('event') not in (None, 'pull_request')):
+            continue
+        elapsed = now - epoch(n['startedAt'])
+        # A renamed or new check may be missing in the watcher's checkout.
+        limit_of, limits = job_limits()
+        minutes = limit_of and limit_of(limits, n['name'])
+        if elapsed >= 60 * (minutes or 20):
+            attempt = n.get('databaseId') or hashlib.sha256(
+                repr((workflow_of(n), n['name'], n['startedAt'])).encode()).hexdigest()
+            yield attempt, n['name'], elapsed // 60
+
 def listed(names):
     return ', '.join(names[:8]) + (' and %d more' % (len(names) - 8) if len(names) > 8 else '')
 
@@ -1443,6 +1500,13 @@ for pr in (node for page in prs for node in page['nodes']):
     # Keep the same state key when a pull request leaves or returns to draft.
     nodes, checks_complete = current_check_nodes(commit, sha)
     check_verdict = head_verdict(nodes, checks_complete)
+    # The queue checks its merge commit separately. Only the current head's
+    # complete rollup can tell us how many checks are still outstanding.
+    if checks_complete and queue is None and needs_label not in labels:
+        for attempt, name, minutes in hung_checks(nodes):
+            key = 'hung:%d:%s:%s' % (num, sha, attempt)
+            if key not in state:
+                out('HUNG', num, key, '%s running %d min (%s)' % (name, minutes, short(sha)))
     # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
     red_why, red_legs, red_only_if_limit = '', '', ''
     red_noted = any(k.startswith('approval-note:red') and k.endswith(':%d:%s' % (num, sha)) for k in state)
@@ -3233,6 +3297,13 @@ pass() {
         elif [[ $tag == DRAFT ]]; then
             # head, branch, main commit, status (go, wait or no), the builder (or why not), first seen
             DRAFTS[$number]="$STATE_WORD$us$detail$us$action$us$sha$us$why$us$auto"
+        elif [[ $tag == HUNG ]]; then
+            [[ -z ${SENT[$STATE_WORD]-} ]] || continue
+            [[ $MODE != loop ]] || emit HUNG "$number" "$detail" || return 1
+            SENT[$STATE_WORD]=1
+            state_put "$STATE_WORD"
+            WOKEN+=("$number (hung: $detail)")
+            echo "$number HUNG $detail"
         elif [[ $tag == RED ]]; then
             # Use the head from the open list, before lookups, enqueues or
             # refreshes can make that snapshot any older.
@@ -3475,7 +3546,7 @@ cleanup() {
 main() {
     MODE=once DRY_RUN=0 REPO=$DEFAULT_REPO
     local interval=$MIN_INTERVAL argument stop_first=0 stop_only=0
-    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0
+    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0 NAP_PID=''
     TARGETS=() NAMED=()
     while (($#)); do
         argument=$1
@@ -3569,7 +3640,7 @@ main() {
     INTERVAL=$interval
     declare -gA LAST=() SENT=() DRAFTS=()
     trap cleanup EXIT
-    trap 'STOP=1' INT TERM
+    trap request_stop INT TERM
     if [[ $DRY_RUN == 0 ]]; then
         ((!stop_first)) || stop_loop
         take_dir

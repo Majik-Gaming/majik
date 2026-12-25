@@ -13,7 +13,7 @@ namespace Majik.Core.Tests.Decisions;
 /// #5171 — card code takes a card from a library through the decisions
 /// channel. "None" is an answer where the rules allow it (CR 701.23b) and is
 /// refused where a card must be taken ("put one of them", CR 608.2d); a controlled
-/// player's search is answered by the controller (CR 720.1).
+/// player's search is answered by the controller (CR 724.1).
 /// </summary>
 public sealed class LibraryPickDecisionTests
 {

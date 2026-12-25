@@ -1,4 +1,4 @@
 card	line	proved by	text
 Live or Die	hash	d2c49850b96a3fa8	
-Live or Die	0	-	{3}{B}{B} Instant
-Live or Die	1	-	Choose one — • Return target creature card from your graveyard to the battlefield. • Destroy target creature.
+Live or Die	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Instant
+Live or Die	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;graveyard-return-spell~Return target creature card from your graveyard to the battlefield|destroy-target~Destroy target creature)	Choose one — • Return target creature card from your graveyard to the battlefield. • Destroy target creature.

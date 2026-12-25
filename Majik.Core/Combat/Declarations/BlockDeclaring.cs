@@ -54,7 +54,7 @@ internal static class BlockDeclaring
         defender.RefundMana(payment.Spent);
         payment.Mana?.Reverse();
         events.Publish(new DeclarationReversedEvent(defender, "509.1f",
-            "The proposed block could not be completed after a departure (CR 732.1)."));
+            "The proposed block could not be completed after a departure (CR 734.1)."));
     }
 
     public static Task<BlockProposal> RunAsync(BlockRequest request, DeclarationContext context, CancellationToken ct) =>
@@ -152,9 +152,17 @@ internal static class BlockDeclaring
             if (proposal.Cost is not { } cost) return proposal;
             var declared = proposal.Declared!;
             var names = BlockRequest.Names(declared);
-            var receipt = await context.PayAsync(cost, $"Pay {cost.ToBraceString()} to block with {names}?", $"block with {names}",
-                declared.Blockers[0].Blocker, Rule, ct).ConfigureAwait(false);
-            return proposal with { Paid = receipt.Paid, Payment = receipt };
+            try
+            {
+                var receipt = await context.PayAsync(cost, $"Pay {cost.ToBraceString()} to block with {names}?", $"block with {names}",
+                    declared.Blockers[0].Blocker, Rule, ct).ConfigureAwait(false);
+                return proposal with { Paid = receipt.Paid, Payment = receipt };
+            }
+            catch (DeclarationReversedException)
+            {
+                proposal.Request.Unpaid = true;
+                throw;
+            }
         }
     }
 }

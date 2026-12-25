@@ -33,7 +33,7 @@ public static class ControlPlayerRegistryProvider
         internal readonly object Lock = new();
 
         /// <summary>#5824 — a copy of the game finds its own control registry for
-        /// the same players (CR 720); a player keeps their id in a copy.</summary>
+        /// the same players (CR 724); a player keeps their id in a copy.</summary>
         internal void CarryInto(Store copy, SimRebinder rebinder)
         {
             lock (Lock)

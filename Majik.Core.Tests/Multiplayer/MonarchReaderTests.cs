@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.Multiplayer;
 
 public sealed class MonarchReaderTests
 {
-    // CR 724.5 — a static effect can begin applying once there's a monarch.
+    // CR 726.5 — a static effect can begin applying once there's a monarch.
     [Fact]
     public void AStaticReaderDoesNothingWithoutAHolderAndFollowsTheNextHolder()
     {
@@ -44,7 +44,7 @@ public sealed class MonarchReaderTests
         Assert.True(table.Game.BecomeMonarch(table.Carol));
         Powers(2, 2, 3);
 
-        // CR 724.4 — a genuine change to no holder also ends the bonus.
+        // CR 726.4 — a genuine change to no holder also ends the bonus.
         table.SetTurn(table.Carol);
         table.Game.PreventBecomingMonarchThisTurn(table.Alice);
         table.Game.PreventBecomingMonarchThisTurn(table.Bob);

@@ -179,7 +179,7 @@ public sealed class DomriAnarchInAGameTests
         await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", Top(game));
         await game.ResolveAsync();
 
-        giant.Zone.Should().Be(ZoneType.Graveyard, "Stomp is no creature spell (CR 715.3)");
+        giant.Zone.Should().Be(ZoneType.Graveyard, "Stomp is no creature spell (CR 716.3)");
         game.Bob.LifeTotal.Should().Be(20);
     }
 

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Crux of Fate	hash	606b0bd652fb248c	
-Crux of Fate	0	-	{3}{B}{B} Sorcery
-Crux of Fate	1	-	Choose one — • Destroy all Dragon creatures. • Destroy all non-Dragon creatures.
+Crux of Fate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Crux of Fate	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-removal~Destroy all Dragon creatures|group-removal~Destroy all non-Dragon creatures)	Choose one — • Destroy all Dragon creatures. • Destroy all non-Dragon creatures.

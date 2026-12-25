@@ -166,7 +166,7 @@ public class OliphantFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Mountaincycling {1} — CR 702.29 / 702.32d
+    // Mountaincycling {1} — CR 702.29 / 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -176,9 +176,9 @@ public class OliphantFactoryTests
 
         var keywords = card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Mountaincycling",
-            "typed-cycling keyword marker must be surfaced (CR 702.32d)");
+            "typed-cycling keyword marker must be surfaced (CR 702.29e)");
         keywords.Should().Contain("Cycling",
-            "CR 702.32d — typecycling IS Cycling; generic marker also present");
+            "CR 702.29f — typecycling IS Cycling; generic marker also present");
     }
 
     [Fact]
@@ -241,14 +241,14 @@ public class OliphantFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(mountain,
-            "Mountaincycling tutors a Mountain card (CR 702.32d)");
+            "Mountaincycling tutors a Mountain card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(forest,
             "Mountaincycling filters to Mountain subtype only");
         _alice.Zones.Hand.GetCards().Should().NotContain(noise,
             "Mountaincycling does not tutor non-Mountain cards");
         mountain.Zone.Should().Be(ZoneType.Hand);
 
-        captured.Should().NotBeNull("CR 702.32d — CardCycledEvent must be published");
+        captured.Should().NotBeNull("CR 702.29d — CardCycledEvent must be published");
         captured!.Card.Should().BeSameAs(card);
         captured.Player.Should().BeSameAs(_alice);
     }

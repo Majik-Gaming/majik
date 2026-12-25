@@ -18,7 +18,7 @@ namespace Majik.Core.Costs;
 ///      must be supplied and is exiled by <see cref="OnResolved"/>.
 ///   3. On resolution, sets <see cref="Creature.EvokeWasPaid"/> on the spell's
 ///      Creature so the printed "When ~ enters, if evoke was paid, sacrifice it"
-///      trigger (CR 702.74b) can fire after the card enters the battlefield.
+///      trigger (CR 702.74a) can fire after the card enters the battlefield.
 ///
 /// The "sacrifice when it enters" trigger itself is NOT registered by this
 /// cost — it's a printed triggered ability on the creature (see
@@ -33,7 +33,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
     public ManaCost AlternativeManaCost { get; }
 
     /// <summary>When non-null, the evoke cost also requires exiling a card of
-    /// this color from the caster's hand (CR 117.11 + CR 701.21). Null when
+    /// this color from the caster's hand (CR 118.9 + CR 701.21). Null when
     /// the evoke cost is purely mana (e.g. classic Lorwyn evokers like Mulldrifter:
     /// "Evoke {3}{U}").</summary>
     public ManaColor? PitchColor { get; }
@@ -57,7 +57,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
         ExiledCard = null;
     }
 
-    /// <summary>Pitch-style evoke (CR 702.74 + CR 117.11). The caller supplies
+    /// <summary>Pitch-style evoke (CR 702.74 + CR 118.9). The caller supplies
     /// the color requirement and the card chosen for pitch. <paramref name="evokeManaCost"/>
     /// may be <see cref="ManaCost.Zero"/> (Solitude-style) or non-zero
     /// (hypothetical "Evoke {1}{W}, exile a white card" variants).</summary>
@@ -97,7 +97,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
 
     /// <summary>
     /// On resolution, flip <see cref="Creature.EvokeWasPaid"/> so the printed
-    /// evoke sacrifice trigger (CR 702.74b) has a true intervening-if when it
+    /// evoke sacrifice trigger (CR 702.74a) has a true intervening-if when it
     /// evaluates after the card enters the battlefield. The pitched card was
     /// already exiled at cast (<see cref="PayAtCast"/>).
     /// </summary>

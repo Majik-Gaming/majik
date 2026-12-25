@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nirkana Revenant	hash	81e6090969b37e18	
+Nirkana Revenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Vampire Shade 4/4
+Nirkana Revenant	1	family:tapped-for-mana(YouTap;swamp;mana;{B};additional)	Whenever you tap a Swamp for mana, add an additional {B}.
+Nirkana Revenant	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

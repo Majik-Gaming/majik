@@ -28,7 +28,7 @@ public sealed class PrintedClassTreasureGameTests
     private const string LevelTwoBar = "{1}{R}: Level 2";
     private const string LevelThreeBar = "{4}{R}: Level 3";
 
-    // CR 603.6a, 716.3, 111.10a and 614.16.
+    // CR 603.6a, 717.3, 111.10a and 614.16.
     [Fact]
     public async Task PrintedEntryCreatesTwoTappedTreasures()
     {
@@ -150,7 +150,7 @@ public sealed class PrintedClassTreasureGameTests
         Treasures(you).Should().BeEmpty();
     }
 
-    // CR 716.2a: each level bar has its own cost and sorcery-speed activation.
+    // CR 717.2a: each level bar has its own cost and sorcery-speed activation.
     [Fact]
     public async Task PaidLevelBarsAdvanceOnlyOnResolutionInOrder()
     {

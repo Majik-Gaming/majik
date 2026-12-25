@@ -202,7 +202,7 @@ public partial class FactorySpellsInAGameTests
     public async Task OrimsChant_KickedCastReversed_ThenCastNormally_IsNotKicked()
     {
         // The kicked cast is underpaid (one Plains for {W}{W}) and reversed
-        // (CR 732.1); the Chant is then cast normally.
+        // (CR 734.1); the Chant is then cast normally.
         var alice = new Seat { Hand = ["Orim's Chant"], Lands = Lands(CardSubtype.Plains, 2), UnderpayFirstMana = true };
         var bob = new Seat { Battlefield = ["Grizzly Bears"], Attackers = ["Grizzly Bears"] };
         var t = Build(alice, bob);
@@ -217,7 +217,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Orim's Chant", () => true) { OptionKind = "Kicked", Targets = ["Bob"], Expected = false },
             new Step(true, "Orim's Chant", () => true) { OptionKind = "Normal", Targets = ["Bob"] });
 
-        kickedAtResolution.Should().BeFalse("the reversed kicked cast's kicker was undone with it (CR 732.1)");
+        kickedAtResolution.Should().BeFalse("the reversed kicked cast's kicker was undone with it (CR 734.1)");
         chant.WasKicked.Should().BeFalse();
         t.Alice.LifeTotal.Should().Be(18, "cast without kicker, the Chant stops only spells, so the Bears attack");
     }

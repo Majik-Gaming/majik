@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
@@ -40,17 +42,8 @@ namespace Majik.Core.CardData.Factories;
 ///   dealt; on "no" / can't-afford the damage path fires. Same wiring the
 ///   pact cycle / Stasis / Kataki now share.
 ///
-/// - <b>"Doesn't untap during your untap step" static (CR 502.1)</b>:
-///   wired via <see cref="DoesNotUntapStaticEffect"/>. On enter-the-
-///   battlefield the lifecycle registers a per-permanent skip with
-///   <see cref="UntapStepRestrictions"/>; TurnDriver's UntapStep
-///   consults the registry and skips this permanent. On LTB the
-///   registration is removed. Pass an <see cref="IEventBus"/> to
-///   <see cref="Create(Player, TriggerManager?, IEventBus?)"/> to
-///   activate the lifecycle (it sync-attaches via
-///   <see cref="CardMovedEvent"/>); the no-arg overloads still build
-///   shape without auto-attaching so existing structural tests keep
-///   working unchanged.
+/// - <b>"Doesn't untap during your untap step" static (CR 502.3)</b>:
+///   the live static rule uses the shared layer frame.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>No in-trigger tap-lands step</b>: the {4} is paid from whatever is
@@ -69,33 +62,13 @@ public static class ManaVaultFactory
     public const string PrintedManaCost = "{1}";
     public const string UpkeepCost = "{4}";
 
-    /// <summary>
-    /// Construct Mana Vault with no live trigger-manager wiring. The
-    /// upkeep ability is attached to the card's
-    /// <see cref="Card.Abilities"/> collection so structural shape tests
-    /// can observe it; for end-to-end firing pass a live
-    /// <see cref="TriggerManager"/> via the overload.
-    /// </summary>
-    public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+    public static Artifact Create(Player owner) => Build(owner, null, null);
 
-    /// <summary>
-    /// Construct Mana Vault with optional trigger-manager wiring. When
-    /// <paramref name="triggers"/> is supplied, the upkeep triggered
-    /// ability is registered so an Upkeep <see cref="StepStartedEvent"/>
-    /// for the controller surfaces it as pending.
-    /// </summary>
-    public static Artifact Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, triggers, eventBus: null);
+    public static Artifact Create(Player owner, ContinuousEffectsService? effects) => Build(owner, null, effects);
 
-    /// <summary>
-    /// Construct Mana Vault with optional trigger-manager + event-bus
-    /// wiring. When <paramref name="eventBus"/> is supplied, the
-    /// <see cref="DoesNotUntapStaticEffect"/> lifecycle is attached so
-    /// the printed "Mana Vault doesn't untap during your untap step"
-    /// clause activates on ETB and lifts on LTB (CR 502.1).
-    /// </summary>
-    public static Artifact Create(Player owner, TriggerManager? triggers, IEventBus? eventBus)
+    public static Artifact Create(Player owner, TriggerManager? triggers) => Build(owner, triggers, null);
+
+    private static Artifact Build(Player owner, TriggerManager? triggers, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -152,16 +125,8 @@ public static class ManaVaultFactory
             controller: owner,
             manaGenerated: ManaCost.Parse("CCC")));
 
-        // ----------------------------------------------------------------
-        // CR 502.1 — "Mana Vault doesn't untap during your untap step."
-        // Wired via the lifecycle binder; only attaches when an event bus
-        // is supplied so the shape-only constructors stay zero-side-
-        // effect for structural tests that don't drive zone moves.
-        // ----------------------------------------------------------------
-        if (eventBus != null)
-        {
-            new DoesNotUntapStaticEffect(card, eventBus).Attach();
-        }
+        if (effects is not null)
+            RuleEffects.StaticDoesNotUntap(Selector.Source).Materialize(new FrameBuildContext(card, 0, effects));
 
         return card;
     }

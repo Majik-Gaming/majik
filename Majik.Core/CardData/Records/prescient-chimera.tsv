@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prescient Chimera	hash	0a58ff9073082604	
+Prescient Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Chimera 3/4
+Prescient Chimera	1	family:combat-keyword(flying)	Flying
+Prescient Chimera	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ scry 1.)	Whenever you cast an instant or sorcery spell, scry 1.

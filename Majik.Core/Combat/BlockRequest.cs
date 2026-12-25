@@ -41,6 +41,9 @@ public sealed class BlockRequest
 
     public Player Defender { get; }
 
+    /// <summary>An answer to this declaration was reversed because its cost was not paid (CR 734.1).</summary>
+    internal bool Unpaid { get; set; }
+
     public IReadOnlyList<Permanent> Attackers { get; }
 
     public IReadOnlyList<Permanent> Eligible { get; }
@@ -94,7 +97,7 @@ public sealed class BlockRequest
         return Board.Check(plan) ?? Unpayable(plan);
     }
 
-    private string? Unpayable(BlockPlan plan)
+    internal string? Unpayable(BlockPlan plan)
     {
         if (CostOf(plan) is not { } cost) return null;
         var total = TotalCost.OfMana(cost, ManaSpendContext.None, what: "blocking");

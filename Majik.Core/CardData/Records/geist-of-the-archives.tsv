@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geist of the Archives	hash	287de600dc6e49e7	
+Geist of the Archives	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 0/4
+Geist of the Archives	1	family:combat-keyword(defender)	Defender
+Geist of the Archives	2	family:triggered(watched-event;At the beginning of your upkeep^ scry 1.)	At the beginning of your upkeep, scry 1.

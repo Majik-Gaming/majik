@@ -16,7 +16,7 @@ namespace Majik.Bot.Tests.Heuristic;
 /// <summary>
 /// The bot's targets and "may" answers for a trigger that exiles something and returns it: a token never comes back
 /// (CR 111.7), a permanent goes back to its owner (CR 110.2a), and two such entry abilities do not answer each other
-/// for ever (CR 732.2).
+/// for ever (CR 733.2).
 /// </summary>
 public sealed class ExileReturnTriggersAreJudgedTests
 {
@@ -205,7 +205,7 @@ public sealed class ExileReturnTriggersAreJudgedTests
         token.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    // CR 732.2: a player may choose to go on with such a loop for ever; the bot does not start it.
+    // CR 733.2: a player could propose a finite number of repetitions. The bot declines the loop.
     [Theory]
     [InlineData("Felidar Guardian", "Restoration Angel")]
     [InlineData("Restoration Angel", "Felidar Guardian")]
@@ -248,7 +248,7 @@ public sealed class ExileReturnTriggersAreJudgedTests
         theirs?.Zone.Should().Be(ZoneType.Hand);
     }
 
-    // CR 732.2: a return to hand and an exile and return, each an entry ability, do not keep a turn going, in either bot.
+    // CR 733.2: a return to hand and an exile and return, each an entry ability, do not keep a turn going, in either bot.
     [Theory]
     [CombinatorialTurns]
     public async Task ATurnWithBothKindsOfEntryEnds(bool engineBot, bool opposing, string inPlay, string[] hand)

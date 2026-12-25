@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>"Whenever Voja attacks, put X +1/+1 counters on each creature you
 ///   control, where X is the number of Elves you control. Draw a card for each
-///   Wolf you control." (CR 508.1 / 508.3g)</b> — a
+///   Wolf you control." (CR 508.1 / 508.3a)</b> — a
 ///   <see cref="TriggeredAbility"/> scoped to
 ///   <see cref="AttackersDeclaredEvent"/> where Voja is among the declared
 ///   attackers ("Whenever Voja attacks", CR 508.3 — a self-attack trigger, the

@@ -123,7 +123,7 @@ internal static class ActivationTotal
 /// (CR 602.5), and whether the cost can be paid at all (CR 602.2b), is asked
 /// first, before any choice: for a cost that depends on the targets, whether
 /// some legal choice of them makes it payable. A choice that does not is
-/// reversed (CR 732.1).
+/// reversed (CR 734.1).
 /// </summary>
 internal sealed class ProposeTheAbility : IActivationStage
 {
@@ -320,7 +320,7 @@ internal sealed class ActivationManaAbilities : ManaAbilitiesStage<ActivationPro
 
     protected override void Recheck(ActivationProposal proposal, ActivationStageContext context)
     {
-        // CR 601.5 and 602.2b — the permission to begin was checked as the
+        // CR 601.6 and 602.2b — the permission to begin was checked as the
         // activation began. Only the locked costs must still be payable.
         if (!ActivationTotal.IsPayable(proposal.ToPay!, proposal.Costs, proposal.Payer,
                 new ManaAvailability(proposal.Payer), proposal.What.Source as ICard))

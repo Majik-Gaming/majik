@@ -90,7 +90,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             if (build.IsClaimed(line.Number)) continue;
 
             var (abilities, spell) = ConstructedTriggers.Read(row, line, claim);
-            // CR 721.2 — the definition holds one symbol for each number, with every line under it.
+            // CR 722.2 — the definition holds one symbol for each number, with every line under it.
             if (abilities is [StationSymbolDef symbol])
             {
                 if (joined.Contains(symbol.Counters))
@@ -324,6 +324,10 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         {
             (KeywordAbility marker, KeywordAbility installed) =>
                 string.Equals(marker.Keyword, installed.Keyword, StringComparison.OrdinalIgnoreCase) && marker.Arg == installed.Arg
+                && ReferenceEquals(installed.Source, card) && ReferenceEquals(installed.Controller, card.Owner),
+            // A triggered mana ability has no trigger definition: what it watches and adds is compared (CR 605.1b).
+            (TappedForManaAbility watcher, TappedForManaAbility installed) => watcher.Watched is not null
+                && watcher.Watched.Equals(installed.Watched)
                 && ReferenceEquals(installed.Source, card) && ReferenceEquals(installed.Controller, card.Owner),
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
             // CR 702.155: read ahead holds nothing, so the one on the card's face is the one the line declares.

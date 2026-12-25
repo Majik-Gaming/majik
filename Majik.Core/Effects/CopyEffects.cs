@@ -183,7 +183,7 @@ public static class CopyEffects
         var gifts = new CopyGifts(target, tracking);
         if (keeps is not null) gifts.Keep(keeps, effects);
 
-        // CR 712.4, 306.5b — a copy of a transforming card with a planeswalker
+        // CR 712.6, 306.5b — a copy of a transforming card with a planeswalker
         // back face up needs that face's loyalty body and loyalty abilities.
         // Rule 306.5b, 306.5c: any other needs the printed loyalty of a planeswalker front. One that enters gets its counters
         // from it; one already on the battlefield gets none, so with none of its own it goes to the graveyard (704.5i).
@@ -210,7 +210,7 @@ public static class CopyEffects
                 foreach (var ability in BindAbilities(source, target, copied, build, departed))
                     gifts.Add(ability);
                 build?.Give(gifts);
-                // CR 716.2b: a hand-built Class's level bars read the level kept here. It is the copier's own, not copied.
+                // CR 717.2b: a hand-built Class's level bars read the level kept here. It is the copier's own, not copied.
                 if (build?.Printed.ClassState is { } bars && build.Binding.Rebind(bars) is CardData.Classes.ClassState own)
                     gifts.Add(() => target.AdoptClassState(own), () => target.ReturnClassState(own));
             }
@@ -251,7 +251,7 @@ public static class CopyEffects
     /// <summary>
     /// CR 707.2, 707.3 — the copiable values of <paramref name="source"/> now:
     /// the face-down values if it is face down (CR 708.2a), else what it is a
-    /// copy of, else what its card prints on the face that is up (CR 712.8e).
+    /// copy of, else what its card prints on the face that is up (CR 712.6d).
     /// Never what another effect, a counter or damage did to it.
     /// </summary>
     internal static Snapshot CopiableValuesOf(Permanent source, CopyExceptions? except = null, ObjectRef? sourceObject = null)
@@ -289,7 +289,7 @@ public static class CopyEffects
             };
         }
 
-        // CR 707.10f, 712.8: a spell cast with its back face up has only that face's
+        // CR 707.10f, 712.6: a spell cast with its back face up has only that face's
         // characteristics, but its card is turned as it enters. Read the turned print.
         var build = source.BackFaceOf?.PrintedBuild ?? source.PrintedBuild;
         if (build is not null && source is { Zone: Zones.ZoneType.Stack, MdfcState.IsBackFace: false, CastFace.Selection: FaceSelection.Back }
@@ -433,7 +433,7 @@ public static class CopyEffects
             ?? throw new InvalidOperationException("Copy target has no controller/owner to rebind abilities to.");
         // CR 608.2h: what a departed source had is in its copied values. Its card is another object now.
         if (!departed && source.IsFaceDown) return [];
-        // CR 716.2a: the build is a new Class, level 1. The copy has what is under every level bar, each under its bar.
+        // CR 717.2a: the build is a new Class, level 1. The copy has what is under every level bar, each under its bar.
         if (build is not null)
             return BindPrinted(build.Printed, target, controller, build.Binding,
                 [.. RebindablePrintedAbilities(build.Printed), .. build.Printed.AbilitiesInClosedSections]);

@@ -40,8 +40,8 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    /// <summary>A line of a Class level, a level band, a Case or a chapter acts only while its section does (CR 716, 711, 719,
-    /// 714): the games here put the card on the battlefield with none of those states, so they play the lines that stand alone.</summary>
+    /// <summary>A line of a Class level, a level band, a Case or a chapter acts only while its section does (CR 717, 711, 720,
+    /// 715): the games here put the card on the battlefield with none of those states, so they play the lines that stand alone.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) => line.Section.Kind == SectionKind.None;
 
     private static SpellCostReductionFamily Family => FamilyRegistry.Reader<SpellCostReductionFamily>();

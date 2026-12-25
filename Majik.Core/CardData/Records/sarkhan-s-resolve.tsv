@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sarkhan's Resolve	hash	b36a78e413cb0249	
+Sarkhan's Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Sarkhan's Resolve	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;target-creature-gets~Target creature gets +3/+3 until end of turn|targeted-removal-spell~Destroy target creature with flying)	Choose one — • Target creature gets +3/+3 until end of turn. • Destroy target creature with flying.

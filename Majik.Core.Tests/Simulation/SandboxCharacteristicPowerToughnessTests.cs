@@ -26,7 +26,7 @@ public sealed class SandboxCharacteristicPowerToughnessTests
         var alice = _game.Alice;
         var bob = _game.Bob;
         var effects = _game.Services.Effects;
-        var goyf = TarmogoyfFactory.Create(alice).InGame(effects, alice, bob);
+        var goyf = ((Creature)Majik.Core.CardData.Defined.Generated.Tarmogoyf.Create(alice)).InGame(effects, alice, bob);
         _game.Place(alice, goyf);
         var mountain = new Land("Mountain");
         mountain.SetOwner(bob);

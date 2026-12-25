@@ -39,7 +39,9 @@ public static class TargetPolicy
         // within the pool, or the bot would choose nobody. So is an optional
         // pick that gets the bot's own card back ("up to three target land
         // cards from your graveyard", BotIntent.Tutor).
+        // A request carrying the amount of damage to this slot can rank a lethal hit against damage to a player.
         var labelDefaults = request.CandidatesSynthesized && effect.Polarity != TargetPolarity.Beneficial
+            && !(request.Effect is not null && effect.Damage > 0)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
         {
@@ -72,6 +74,7 @@ public static class TargetPolicy
                 if (effect.Polarity == TargetPolarity.Unknown
                     && TurnChangePolicy.WorthOfATrade(request.Effect, c, self) is { } trade)
                     score = trade;
+                if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
                 if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 // CR 704.5j: a second legendary permanent of the name does not stay.
                 if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }

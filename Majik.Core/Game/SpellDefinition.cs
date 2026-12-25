@@ -37,7 +37,7 @@ public sealed record SpellDefinition(
 {
     internal Spells.SpellProgramOrigin? ProgramOrigin { get; init; }
 
-    /// <summary>CR 702.33g: the spell as it reads when it was kicked, or null. See <see cref="AsAnnounced"/>.</summary>
+    /// <summary>CR 702.33g: the spell as it reads when it was kicked, or null. See <see cref="AsAnnounced(IReadOnlyList{IAdditionalCost})"/>.</summary>
     public SpellDefinition? Kicked { get; internal init; }
 
     /// <summary>CR 601.2b: the spell that is announced with these additional costs: the kicked one when a kicker is among
@@ -45,11 +45,32 @@ public sealed record SpellDefinition(
     /// rebuilt, so choosing again from it changes nothing. This is the one place that chooses.</summary>
     public SpellDefinition AsAnnounced(IReadOnlyList<IAdditionalCost>? additional)
     {
-        if (Kicked is not { } kicked || additional is null) return this;
+        if (Kicked is null || additional is null) return this;
         foreach (var cost in additional)
-            if (cost is KickerAdditionalCost)
-                return kicked with { AdditionalCosts = AdditionalCosts, ProgramOrigin = ProgramOrigin, XInManaCost = XInManaCost };
+            if (cost is KickerAdditionalCost) return AsAnnounced(wasKicked: true);
         return this;
+    }
+
+    // A spell already on the stack (including a copy) carries the announced choice itself (CR 707.10).
+    internal SpellDefinition AsAnnounced(bool wasKicked) =>
+        wasKicked && Kicked is { } kicked
+            ? kicked with { AdditionalCosts = AdditionalCosts, ProgramOrigin = ProgramOrigin, XInManaCost = XInManaCost }
+            : this;
+
+    /// <summary>One mode of a modal spell as a spell of its own (CR 700.2, 700.2c): its effect, and only its targets with
+    /// their printed counts. For a judge of what choosing it would do; the cast itself never reads it.</summary>
+    public SpellDefinition OfMode(int mode)
+    {
+        if (Effect is not Definitions.EffectDef.Modal modal || (uint)mode >= (uint)modal.Modes.Count)
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "The spell has no such mode as data.");
+        var effect = modal.Modes[mode].Effect;
+        return this with
+        {
+            Modes = [], ModeIntents = null, MinModes = 1, MaxModes = 1, ModeLimit = null,
+            TargetRequests = [.. TargetRequests.Where(request => request.ModeIndex == mode).Select(request => request with
+                { ModeIndex = null, MinTargets = request.PrintedMinTargets ?? request.MinTargets })],
+            Effect = effect, WouldChangeSomething = effect.WouldChangeSpell,
+        };
     }
 
     /// <summary>CR 601.2b — fewer than <see cref="MaxModes"/> can be chosen while its condition does not hold.

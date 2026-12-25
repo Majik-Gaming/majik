@@ -89,13 +89,13 @@ internal static partial class TriggeredLineGames
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
         bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false,
-        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false);
+        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false);
 
     private static Spec ReadNoun(string noun)
     {
         var words = noun.Split(' ');
         bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
-            token = false, nonBasic = false, planeswalker = false;
+            token = false, nonBasic = false, planeswalker = false, snow = false;
         CardSubtype? subtype = null;
         ManaColor? color = null;
         string? keyword = null;
@@ -112,6 +112,7 @@ internal static partial class TriggeredLineGames
                 case "planeswalker": planeswalker = true; break;
                 case "permanent": permanent = true; break;
                 case "legendary": legendary = true; break;
+                case "snow": snow = true; break;
                 case "nontoken": nonToken = true; break;
                 case "token": token = true; break;
                 case "nonbasic": nonBasic = true; break;
@@ -137,7 +138,7 @@ internal static partial class TriggeredLineGames
             else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land && !planeswalker) creature = true;
         return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,
-            permanent, nonBasic, planeswalker);
+            permanent, nonBasic, planeswalker, snow);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -163,6 +164,7 @@ internal static partial class TriggeredLineGames
         else builder = CardDefinition.Enchantment(name, cost);
         if (spec.Subtype is { } subtype) builder = builder.WithSubtypes(subtype);
         if (spec.Legendary) builder = builder.WithSupertype(CardSupertype.Legendary);
+        if (spec.Snow) builder = builder.WithSupertype(CardSupertype.Snow);
         // A land the words exclude as basic has that supertype (CR 205.4c).
         if (basic)
             builder = builder.WithSupertype(CardSupertype.Basic);
@@ -212,6 +214,7 @@ internal static partial class TriggeredLineGames
             if (spec.Color is { } color)
                 misses.Add(("another color", () => Card(spec with { Color = color == ManaColor.Blue ? ManaColor.Red : ManaColor.Blue })));
             if (spec.Legendary) misses.Add(("not legendary", () => Card(spec with { Legendary = false })));
+            if (spec.Snow) misses.Add(("not snow", () => Card(spec with { Snow = false })));
             if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));
             if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
             if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));

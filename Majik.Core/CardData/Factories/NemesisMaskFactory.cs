@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   re-projecting a fresh <see cref="KeywordAbility"/> onto the live equipped
 ///   creature. The selector reads <see cref="Permanent.AttachedTo"/> at sync
 ///   time, so re-equipping transfers the grant; LTB / detach revoke it via the
-///   service's grant lifecycle (CR 613.6e). The granted marker is the SAME
+///   service's grant lifecycle (CR 613.1f). The granted marker is the SAME
 ///   keyword Breaker of Armies carries printed, so
 ///   <see cref="Majik.Core.Combat.CombatAbilities.MustBeBlockedByAllAble"/>
 ///   reads it through the computed keyword set and <see cref="Majik.Core.Combat.BlockRequest"/>

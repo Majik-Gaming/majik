@@ -1,0 +1,4 @@
+card	line	proved by	text
+A.I.M. Synthoids	hash	c1c0cb20236b4261	
+A.I.M. Synthoids	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Robot Villain 1/3
+A.I.M. Synthoids	1	family:surveil(you;2;this enters)	When this creature enters, surveil 2.

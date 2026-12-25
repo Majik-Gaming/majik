@@ -208,7 +208,7 @@ public sealed class TargetedRemovalActivationAdversarialTests
     private static Permanent On(Player player, string name) =>
         player.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == name);
 
-    // CR 601.2c, 733.1: an activation taken back at its target prompt leaves nothing paid and can be made again. The log
+    // CR 601.2c, 734.1: an activation taken back at its target prompt leaves nothing paid and can be made again. The log
     // saved at the prompt, and with the ability on the stack, is played again to the same offer and the same removal.
     [Fact]
     public async Task TakenBackAtTheTargetPrompt_ThenSavedAndPlayedAgain()

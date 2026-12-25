@@ -8,7 +8,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// CR 715.2b, 720.2b — each face of an adventurer card has its own characteristics, so a family that opted in reads a
+/// CR 716.2b, 721.2b — each face of an adventurer card has its own characteristics, so a family that opted in reads a
 /// face's printed line against that face alone, and the reading stands for that one line of the card.
 /// </summary>
 [Trait("Category", "Guard")]

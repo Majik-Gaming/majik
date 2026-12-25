@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wintermoor Commander	hash	7805ba460d10d9cc	
+Wintermoor Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Human Knight 2/*
+Wintermoor Commander	1	family:combat-keyword(deathtouch)	Deathtouch
+Wintermoor Commander	2	family:counted-size(toughness the number of Knights you control)	Wintermoor Commander's toughness is equal to the number of Knights you control.
+Wintermoor Commander	3	family:triggered(attacks;Whenever ~ attacks^ another target Knight you control gains indestructible until end of turn.)	Whenever this creature attacks, another target Knight you control gains indestructible until end of turn.

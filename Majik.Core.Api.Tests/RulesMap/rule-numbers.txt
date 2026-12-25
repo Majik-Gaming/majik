@@ -1,4 +1,4 @@
-# The numbers of the Comprehensive Rules (2025-11-14) that govern play: sections 1 to 9, rules and lettered
+# The numbers of the Comprehensive Rules (see RULES_REFERENCE.md) that govern play: sections 1 to 9, rules and lettered
 # subrules. Numbers only; the rules text is not redistributed. Written by extract-rule-numbers.py from a
 # private copy of the text; read by RulesMap. One number to a line.
 100.1

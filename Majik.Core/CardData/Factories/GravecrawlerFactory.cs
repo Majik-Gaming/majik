@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 ///
 /// - <b>"You may cast Gravecrawler from your graveyard as long as you
-///   control a Zombie." (CR 112.6 / CR 113.6 — alternate playable zone +
+///   control a Zombie." (CR 113.6 — alternate playable zone +
 ///   predicate gate)</b>: the engine has no general
 ///   <c>Card.GrantPlayCastFromGraveyard</c> primitive yet, and the only
 ///   precedents (Snapcaster Mage / Lurrus / Past in Flames /

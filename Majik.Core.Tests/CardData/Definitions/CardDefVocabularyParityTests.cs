@@ -83,7 +83,7 @@ public class CardDefVocabularyParityTests
     [Theory]
     // Triggered ETB effect shapes (surveil / scry / gain-life / mill /
     // connive / amass) all materialize to a single Effect closure.
-    [InlineData("commercial-district")]   // surveil_self
+    [InlineData("library-surveyor")]      // surveil_self
     [InlineData("crystal-grotto")]        // scry_self
     [InlineData("skyclave-cleric")]       // gain_life_self
     [InlineData("dredgers-insight")]      // mill_then_pick + card_leaves_your_graveyard

@@ -19,7 +19,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// cost moves returns together (CR 601.2h, 610.3), a pass of state-based actions sees what
 /// just returned (CR 704.3), a departure during a question changes the board the others are
 /// asked about (CR 800.4a), a later chooser knows the earlier public answers (CR 101.4b), and
-/// an activation that cannot be paid for is taken back whole (CR 732.1).
+/// an activation that cannot be paid for is taken back whole (CR 734.1).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class EntryQuestionsAndReversalsInAGameTests
@@ -285,7 +285,7 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
         fountain.IsTapped.Should().Be(!pays);
     }
 
-    /// <summary>CR 601.2h, 602.2b, 732.1 — the sacrifice is paid, the held creature returns,
+    /// <summary>CR 601.2h, 602.2b, 734.1 — the sacrifice is paid, the held creature returns,
     /// and the Light can no longer be tapped: nothing of the activation stays, and the Light is
     /// the same object, so it still holds the creature (CR 400.7, 610.3).</summary>
     [Fact]
@@ -362,7 +362,7 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
         table.Bob.LifeTotal.Should().Be(21, "Soul Warden triggers once, for the return that happened");
     }
 
-    /// <summary>CR 732.1, 800.4a — Dan leaves while Carol is asked in the middle of the payment,
+    /// <summary>CR 734.1, 800.4a — Dan leaves while Carol is asked in the middle of the payment,
     /// and the payment fails. Only the payment is undone: Dan and what is Dan's stay out, the
     /// creature Dan had taken is its owner's, and what Dan's own Light held returns.</summary>
     [Fact]
@@ -456,7 +456,7 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
             player.Game!.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Library);
     }
 
-    /// <summary>CR 611.2b, 732.1 — Alice controls Bob's creature for as long as her enchantment
+    /// <summary>CR 611.2b, 734.1 — Alice controls Bob's creature for as long as her enchantment
     /// remains on the battlefield. She sacrifices it and the activation fails: she still controls
     /// the creature, and it is Bob's once the enchantment really leaves.</summary>
     [Fact]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coma Veil	hash	56f07c8c7973cd6e	
+Coma Veil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment — Aura
+Coma Veil	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Coma Veil	2	family:static-does-not-untap(Enchanted permanent)	Enchanted permanent doesn't untap during its controller's untap step.

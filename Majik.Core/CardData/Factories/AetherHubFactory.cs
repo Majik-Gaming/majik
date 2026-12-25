@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CounterType.Energy"/> marker onto the land's
 ///   <see cref="Permanent.Counters"/> bag for shape inspection. The
 ///   printed wording uses "counter on it" oracle phrasing, but the
-///   modern reading (CR 106.13b) treats energy as the
+///   modern reading (CR 107.14) treats energy as the
 ///   player-scoped resource the {E} pip pays out of — both paths are
 ///   surfaced so callers can observe either invariant. Strict CR 122.1g
 ///   "enters with N counters" replacement (Murktide / Chalice shape)

@@ -96,7 +96,7 @@ public class SireOfSevenDeathsFactoryTests
     [Fact]
     public void SireOfSevenDeaths_Ward_OpponentTargets_PaysSevenLifeOrSpellCountered()
     {
-        // CR 702.21c — Ward—Pay 7 life. The bound WardEffect charges a real
+        // CR 702.21a — Ward—Pay 7 life. The bound WardEffect charges a real
         // PayLifeCost(7) on Resolve against an opponent.
         var bob = new Player("Bob", 20);
         var sire = SireOfSevenDeathsFactory.Create(_alice);

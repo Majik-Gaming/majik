@@ -9,7 +9,7 @@ namespace Majik.Core.Primitives;
 
 /// <summary>
 /// "Exile [this permanent], then return it to the battlefield transformed under
-/// its owner's control" (CR 400.7, 712.14a). Two zone changes through the zone
+/// its owner's control" (CR 400.7, 712.11a). Two zone changes through the zone
 /// service, so leaving and entering are seen and replaced, and the permanent
 /// that comes back is a new object: no damage or counters, not yet activated,
 /// summoning sick. It enters with its back face up, so a planeswalker back
@@ -42,7 +42,7 @@ public static class ReturnTransformed
     /// did not come back: the source is no longer the object the ability
     /// triggered for, or it could not be returned. A card that is not a
     /// transforming double-faced card (a copy of one) stays in exile
-    /// (CR 712.14a); so does a token (CR 111.8). A chapter that specifies
+    /// (CR 712.11a); so does a token (CR 111.8). A chapter that specifies
     /// "under your control" supplies its controller in <paramref name="returnController"/>.
     /// </summary>
     public static async ValueTask<bool> ExileThenReturnAsync(ResolutionContext rc, Permanent card,
@@ -66,7 +66,7 @@ public static class ReturnTransformed
         }
         finally
         {
-            // CR 712.8a - if it did not enter, it is front face up where it is.
+            // CR 712.6a - if it did not enter, it is front face up where it is.
             if (card.Zone != ZoneType.Battlefield) faces.ReturnToFrontFace();
         }
     }

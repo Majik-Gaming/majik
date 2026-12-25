@@ -8,7 +8,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Rules.Sba.Checks;
 
-/// <summary>CR 310.9, 704.5v-x. Defense, attachments and protector eligibility.</summary>
+/// <summary>CR 310.10, 704.5v-y. Defense, attachments and protector eligibility.</summary>
 public sealed class BattleDestroyedCheck : IStateBasedActionCheck
 {
     public string Name => "BattleDestroyed";

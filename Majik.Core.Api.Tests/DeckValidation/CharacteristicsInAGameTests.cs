@@ -223,7 +223,7 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     /// <summary>The smallest attack that obeys what the printed card requires of the attacker's seat (CR 508.1d).</summary>
-    private static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
+    internal static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
     {
         if (p.RequirementsToObey is not > 0) return null;
         var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
@@ -344,7 +344,7 @@ public sealed partial class CharacteristicsInAGameTests
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 
-    // An adventurer card is castable when its inset alone is, so its front is asked for by its own option (CR 715.3, 720.3).
+    // An adventurer card is castable when its inset alone is, so its front is asked for by its own option (CR 716.3, 721.3).
     private static bool IsOffered(PromptDto p, ICard card, Printed printed) => printed.Inset is null
         ? p.LegalActions?.CastableCardIds?.Contains(card.InstanceId) == true
         : p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == card.InstanceId && o.Kind == "Normal") == true;
@@ -441,9 +441,9 @@ public sealed partial class CharacteristicsInAGameTests
     private static CastOptionDto? HalfOption(PromptDto p, ICard card, Printed half) =>
         p.LegalActions?.CastOptions?.FirstOrDefault(o => o.CardInstanceId == card.InstanceId && o.Label == $"Cast {half.Name}");
 
-    // ── adventurer cards (CR 715, 720) ──────────────────────────────────
+    // ── adventurer cards (CR 716, 721) ──────────────────────────────────
 
-    // CR 715.3b, 720.3b. The spell has only the inset's characteristics.
+    // CR 716.3b, 721.3b. The spell has only the inset's characteristics.
     private static async Task CastInsetForExactlyItsCost(Printed front, Printed inset)
     {
         var t = Table(front, PayingLands(inset), "Grizzly Bears");
@@ -471,8 +471,8 @@ public sealed partial class CharacteristicsInAGameTests
         t.Problems.Should().BeEmpty($"{inset.Name} is cast for exactly its printed cost");
         option.Should().NotBeNull($"{inset.Name} is offered with lands that make {inset.ManaCost}");
         onStack.Should().NotBeNull($"{inset.Name} was on the stack");
-        Matches(onStack!, inset, stackX: null, where: "on the stack (the inset, CR 715.3b, 720.3b)");
-        // As it resolves an Omen is shuffled into its owner's library and an Adventure is exiled (CR 720.3, 715.3d).
+        Matches(onStack!, inset, stackX: null, where: "on the stack (the inset, CR 716.3b, 721.3b)");
+        // As it resolves an Omen is shuffled into its owner's library and an Adventure is exiled (CR 721.3, 716.3d).
         var (zone, player) = (card.Zone, t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id));
         if (inset.Subtypes.Contains("Omen"))
         {
@@ -480,7 +480,7 @@ public sealed partial class CharacteristicsInAGameTests
             return;
         }
         zone.Should().Be(ZoneType.Exile, $"{inset.Name} is an Adventure");
-        Matches(player.Exile.Cards.Single(c => c.InstanceId == card.InstanceId), front, stackX: null, where: "in exile (the front, CR 715.4)");
+        Matches(player.Exile.Cards.Single(c => c.InstanceId == card.InstanceId), front, stackX: null, where: "in exile (the front, CR 716.4)");
     }
 
     private static async Task InsetNotCastable(Printed front, Printed inset, IReadOnlyList<string> lands, string why)
@@ -570,7 +570,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
         string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // One that counts its caster's hand needs a card there.
-        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
+        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
@@ -689,16 +689,17 @@ public sealed partial class CharacteristicsInAGameTests
         // A spell that returns "target enchanted permanent" has one to aim at, as one that removes it does.
         var returnsEnchanted = text.Contains("Return target enchanted permanent", StringComparison.Ordinal);
         if (removal) enchantment = [];
-        // A spell aimed at "target creature with flying" has one to aim at.
-        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
+        // A spell aimed at "target creature with flying", or at a white or blue one, has one to aim at.
+        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal)
+            || text.Contains("target white or blue creature", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
-        // CR 704.5f. Sturmgeist, Soramaro, Psychosis Crawler and Tishana are as large as their caster's hand.
+        // CR 704.5f. Sturmgeist, Soramaro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
-                or "Tishana, Voice of Thunder"
+                or "Tishana, Voice of Thunder" or "Masumaro, First to Live"
             ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
@@ -708,7 +709,8 @@ public sealed partial class CharacteristicsInAGameTests
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
-            || text.Contains("Return target tapped creature", StringComparison.Ordinal))
+            || text.Contains("Return target tapped creature", StringComparison.Ordinal)
+            || AuraEnchant.Clause(text) == "tapped creature")
             foreach (var creature in t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsEffectivelyCreature()))
                 creature.Tap();
         // "Enchanted permanent" (#348809445): one of Bob's creatures wears an Aura.
@@ -953,7 +955,7 @@ public sealed partial class CharacteristicsInAGameTests
     {
         /// <summary>A split card's halves (CR 709.1); null for any other card.</summary>
         public IReadOnlyList<Printed>? Faces { get; init; }
-        /// <summary>An adventurer card's inset (CR 715.2b, 720.2b), the spell it may be cast as; null for any other card.</summary>
+        /// <summary>An adventurer card's inset (CR 716.2b, 721.2b), the spell it may be cast as; null for any other card.</summary>
         public Printed? Inset { get; init; }
         public bool IsFlip { get; init; }
 
@@ -990,7 +992,7 @@ public sealed partial class CharacteristicsInAGameTests
                     Loyalty = top.Loyalty,
                 }) with { IsFlip = true };
 
-            // CR 715.4, 720.4. In every zone but the stack an adventurer card has only its front's characteristics.
+            // CR 716.4, 721.4. In every zone but the stack an adventurer card has only its front's characteristics.
             if (e.Layout == "adventure" && e.Faces is [var main, var inset])
                 return OfFace(main) with { Inset = OfFace(inset) };
 
@@ -1046,7 +1048,7 @@ public sealed partial class CharacteristicsInAGameTests
             var pips = System.Text.RegularExpressions.Regex.Matches(manaCost, @"\{([^}]+)\}").Select(m => m.Groups[1].Value).ToList();
             var colours = JsonSerializer.Deserialize<string[]>(e.Colors) ?? Array.Empty<string>();
             var offBody = e.OracleText is null ? null : OffBattlefieldLine.Match(e.OracleText);
-            // CR 721.2c: a station card has no power or toughness off the battlefield.
+            // CR 722.2c: a station card has no power or toughness off the battlefield.
             var hasBox = !Majik.Core.CardText.PrintedLines.IsStation(e.OracleText);
             // CR 702.73a, 604.3 — a card whose text makes it every creature type shows them all, in every zone.
             if (ChangelingFamily.Matches(e)) subtypes = [.. subtypes.Union(CreatureTypes.AllSubtypes.Select(SubtypeNames.Printed))];

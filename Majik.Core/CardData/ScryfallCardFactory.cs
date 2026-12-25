@@ -78,7 +78,7 @@ public sealed class ScryfallCardFactory
         var parsed = TypeLineParser.Parse(entity.TypeLine);
         var manaCost = StripBraces(entity.ManaCost ?? "");
 
-        // The front face's types (CR 712.8a). A printed land creature (Dryad
+        // The front face's types (CR 712.6a). A printed land creature (Dryad
         // Arbor) is a creature object, as the deck builder makes it.
         var front = TypeLineParser.Parse(entity.TypeLine.Split(" // ")[0]).Types;
         var primary = front.Contains(CardType.Creature) ? CardType.Creature : PickPrimaryType(parsed.Types);
@@ -142,7 +142,7 @@ public sealed class ScryfallCardFactory
         }
         OracleManaBinder.Bind(card, entity, owner);
         AffinityBinder.Bind(card, entity);
-        // CR 714.2b — pass the live TriggerManager so Saga chapter abilities
+        // CR 715.2b — pass the live TriggerManager so Saga chapter abilities
         // are routed through the stack (an opponent can respond before they
         // resolve), and the event bus so Roku's "until end of next turn" exile
         // grant cleanup schedules. Without a TriggerManager the binder falls
@@ -161,6 +161,7 @@ public sealed class ScryfallCardFactory
         CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
         CardText.Families.ConditionalCombatRestrictionFamily.Bind(card, entity, effects);
         CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
+        CardText.Families.StaticDoesNotUntapFamily.Bind(card, entity, effects);
         CardText.Families.CombatDamageByToughnessFamily.Bind(card, entity, effects);
         if (replacements != null)
         {
@@ -181,7 +182,7 @@ public sealed class ScryfallCardFactory
             // CR 614.12. The declared color choice is independent of how the card enters tapped.
             ChooseColorPermanentBinder.Bind(card, replacements);
 
-            // ETB-as-copy (CR 706.10) — Clone family. Requires the
+            // ETB-as-copy (CR 707.5) — Clone family. Requires the
             // continuous-effects service since the replacement registers a
             // CopyEffects on resolve.
             if (effects != null)
@@ -403,7 +404,7 @@ public sealed class ScryfallCardFactory
     }
 
     private static int ParseStat(string? raw) =>
-        int.TryParse(raw, out var n) ? n : 0;
+        int.TryParse(raw, out var n) ? n : Majik.Core.Definitions.PrintedFace.WithoutTheStar(raw) ?? 0;
 
     private static string StripBraces(string s) =>
         s.Replace("{", "").Replace("}", "");

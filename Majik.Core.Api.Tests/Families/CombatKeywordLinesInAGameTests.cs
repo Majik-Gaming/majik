@@ -1,10 +1,10 @@
 using Majik.Core.Effects;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -143,7 +143,7 @@ public sealed class CombatKeywordLinesInAGameTests
     internal sealed record CombatSubject(string Name, Variant Variant, Func<string, bool> Prints, bool CanBlock,
         CardDefinition? Definition = null, List<Action>? Checks = null, bool RemovedFlying = false)
     {
-        /// <summary>The name the game shows for the permanent: an adventurer card's front (CR 715.4, 720.4).</summary>
+        /// <summary>The name the game shows for the permanent: an adventurer card's front (CR 716.4, 721.4).</summary>
         public string Shown => Definition is null ? FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(Name)!).Name : Name;
 
         public Permanent Put(TestGame game, bool testingDefender = false)
@@ -151,6 +151,9 @@ public sealed class CombatKeywordLinesInAGameTests
             if (Definition is null)
             {
                 var placed = Subject(game, Name);
+                // CR 704.5f. A creature whose size counts permanents starts with one of them when it would have no toughness.
+                if (placed.GetEffectiveToughness() <= 0 && CountedSizeGame.Fodder(Name) is { } fodder)
+                    game.Place(You(game), fodder.Card, fodder.Zone);
                 AnswerOtherLines(game, placed);
                 Crew(game, placed);
                 return placed;

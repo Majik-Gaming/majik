@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Daybound + Nightbound</b> (CR 702.145): the DFC carries a Daybound
 ///   marker (front) and a Nightbound marker (back), consumed by
 ///   <see cref="DayboundNightbound"/>. The game's untap-step day/night check
-///   (CR 502.2 / 730.2, wired in <see cref="Majik.Core.Game.TurnDriver"/>)
+///   (CR 502.2 / 732.2, wired in <see cref="Majik.Core.Game.TurnDriver"/>)
 ///   flips the attached <see cref="MdfcState"/> between
 ///   "Graveyard Trespasser" (front, daybound) and "Graveyard Glutton" (back,
 ///   nightbound) as it becomes day/night.
@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   zero).
 ///
 /// ## Implemented (Ward)
-/// - <b>Ward—Discard a card (CR 702.21c non-mana ward).</b> Shipped as a
+/// - <b>Ward—Discard a card (CR 702.21a non-mana ward).</b> Shipped as a
 ///   <see cref="KeywordAbility"/>("Ward") marker plus a bound
 ///   <see cref="WardEffect"/> (<see cref="BuildWardEffect"/>) whose payment is
 ///   a real <see cref="DiscardACardCost"/>. <see cref="WardEffect.Resolve"/>
@@ -74,7 +74,7 @@ public static class GraveyardTrespasserFactory
     public const int Power = 3;
     public const int Toughness = 3;
 
-    /// <summary>Printed Ward cost — non-mana (discard a card), CR 702.21c.</summary>
+    /// <summary>Printed Ward cost — non-mana (discard a card), CR 702.21a.</summary>
     public const string WardDiscardCost = "Discard a card";
 
     /// <summary>
@@ -146,7 +146,7 @@ public static class GraveyardTrespasserFactory
         card.AddBackFaceAbility(new KeywordAbility(DayboundNightbound.NightboundKeyword, card, owner));
 
         // CR 603.1 / 508.1f — "Whenever this creature enters or attacks, …"
-        // Each face's pair is that face's abilities only (CR 712.8d-e), so only
+        // Each face's pair is that face's abilities only (CR 712.6c-d), so only
         // the face that is up triggers. The two triggers per face share one
         // effect body.
         //   FRONT (Graveyard Trespasser): exile up to ONE; drain ONCE if any

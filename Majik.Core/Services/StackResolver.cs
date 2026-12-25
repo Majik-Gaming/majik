@@ -210,7 +210,7 @@ public class StackResolver
             return;
         }
 
-        // CR 707.10c / CR 110.5g — a COPY of a spell ceases to exist as a
+        // CR 707.10c / CR 704.5e — a COPY of a spell ceases to exist as a
         // state-based action once it finishes resolving; it is never moved to
         // a zone. Its Card is the snapshot shared with the original (still on
         // the stack or already in another zone), so moving it here would drag
@@ -284,13 +284,13 @@ public class StackResolver
     /// Get the zone the spell should move to after resolution.
     /// Permanents go to battlefield, instants/sorceries go to graveyard (Rule 608.2).
     /// An alt-cost may override this via <see cref="Spell.PostResolutionZoneOverride"/>
-    /// (CR 715.3d — Adventure spells exile instead of going to graveyard /
+    /// (CR 716.3d — Adventure spells exile instead of going to graveyard /
     /// battlefield; the override is stamped by <see cref="Game.SpellCastFlow"/>
     /// from <see cref="Costs.IAlternativeCost.PostResolutionZone"/>).
     /// </summary>
     private ZoneType GetSpellDestinationZone(ISpell spell)
     {
-        // CR 715.3d / Flashback / similar — alt-cost-supplied destination
+        // CR 716.3d / Flashback / similar — alt-cost-supplied destination
         // override wins over the printed-type default. We consult Spell
         // directly here (rather than re-threading the alt-cost through
         // StackResolver) because Spell is the only object on the stack

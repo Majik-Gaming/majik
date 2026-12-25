@@ -256,7 +256,7 @@ public sealed class ManaRiderCastInAGameTests
             "two scrys each bottomed the card they looked at");
     }
 
-    // 732.1 — plan 11: a cast backed out of at the payment reverses the mana abilities it used: no trigger is left, and the
+    // 734.1 — plan 11: a cast backed out of at the payment reverses the mana abilities it used: no trigger is left, and the
     // next cast, made again, makes one.
     [Fact]
     public async Task ACastThatIsReversed_MakesNoTrigger_AndTheNextCastMakesOne()
@@ -437,7 +437,7 @@ public sealed class ManaRiderCastInAGameTests
         (await Triggers(game)).Should().HaveCount(2);
     }
 
-    // 732.1 — mana made before the cast is back in the pool with its rider when the cast is reversed.
+    // 734.1 — mana made before the cast is back in the pool with its rider when the cast is reversed.
     [Fact]
     public async Task ManaMadeBeforeAReversedCast_IsBackWithItsRider()
     {
@@ -591,7 +591,7 @@ public sealed class ManaRiderCastInAGameTests
         (await CastWith(game, path, 'W', Vitality, "2")).Should().Be(0);
     }
 
-    // 712.8a, 903.3 — the back face on the stack or the battlefield is the commander, with the face's own types.
+    // 712.6a, 903.3 — the back face on the stack or the battlefield is the commander, with the face's own types.
     [Fact]
     public async Task ACommanderOnItsBackFace_IsReadWithThatFacesTypes()
     {

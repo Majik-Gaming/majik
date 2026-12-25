@@ -113,7 +113,7 @@ public class SedgemoorWitchFactoryTests
     [Fact]
     public void SedgemoorWitch_Ward_OpponentTargets_PaysThreeLifeOrSpellCountered()
     {
-        // CR 702.21c — Ward—Pay 3 life. The bound WardEffect charges a real
+        // CR 702.21a — Ward—Pay 3 life. The bound WardEffect charges a real
         // PayLifeCost(3) on Resolve against an opponent.
         var witch = SedgemoorWitchFactory.Create(_alice);
         witch.SetController(_alice);

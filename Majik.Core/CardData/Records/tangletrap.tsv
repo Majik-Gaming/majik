@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tangletrap	hash	d24615d4c77a9d39	
+Tangletrap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tangletrap	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Tangletrap deals 5 damage to target creature with flying|destroy-target~Destroy target artifact)	Choose one — • Tangletrap deals 5 damage to target creature with flying. • Destroy target artifact.

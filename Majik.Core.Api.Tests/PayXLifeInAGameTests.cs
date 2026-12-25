@@ -85,7 +85,7 @@ public partial class FactorySpellsInAGameTests
         t.Cast.Should().NotContain("Toxic Deluge", "the cast is illegal");
 
         t.Alice.LifeTotal.Should().Be(20, "CR 119.4 — 21 life can't be paid from 20, so nothing is paid");
-        t.Alice.Zones.Hand.GetCards().Should().Contain(c => c.Name == "Toxic Deluge", "the illegal cast is rewound (CR 731.1)");
+        t.Alice.Zones.Hand.GetCards().Should().Contain(c => c.Name == "Toxic Deluge", "the illegal cast is rewound (CR 734.1)");
         bears.Zone.Should().Be(ZoneType.Battlefield);
     }
 

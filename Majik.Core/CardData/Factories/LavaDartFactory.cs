@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildFlashbackAdditionalCosts"/>. Callers compose both
 ///   when threading the flashback cast through
 ///   <see cref="SpellCastFlow"/>'s <c>additionalCosts</c> parameter.
-///   Post-resolve exile (CR 702.34b) is handled by
+///   Post-resolve exile (CR 702.34a) is handled by
 ///   <see cref="FlashbackAlternativeCost.OnResolved"/>.
 ///
 /// ## End-to-end harness reference
@@ -121,7 +121,7 @@ public static class LavaDartFactory
     /// carries <see cref="ManaCost.Zero"/>. The sacrifice rider ships
     /// separately via <see cref="BuildFlashbackAdditionalCosts"/>; callers
     /// compose both when wiring the flashback cast through
-    /// <see cref="SpellCastFlow"/>. Post-resolve exile (CR 702.34b) is
+    /// <see cref="SpellCastFlow"/>. Post-resolve exile (CR 702.34a) is
     /// handled by <see cref="FlashbackAlternativeCost.OnResolved"/> (same
     /// pattern as Cabal Therapy / Faithless Looting).
     /// </summary>

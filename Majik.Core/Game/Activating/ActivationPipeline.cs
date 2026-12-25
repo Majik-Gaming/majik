@@ -45,7 +45,7 @@ internal static class ActivationPipeline
 
     /// <summary>
     /// True when the ability is on the stack. False when the activation turned
-    /// out illegal: it is reversed and the player told why (CR 732.1).
+    /// out illegal: it is reversed and the player told why (CR 734.1).
     /// </summary>
     /// <exception cref="CastCancelledException">The player backed out; the
     /// activation is reversed.</exception>
@@ -74,7 +74,7 @@ internal static class ActivationPipeline
         {
             context.Agent.NotifyActionReversed(refusedAt is "601.2g" or "601.2h"
                 ? $"Cannot activate {proposal.What.SourceName}: the activation was illegal" +
-                    (manaReversed ? "; the mana abilities activated for it were reversed (CR 732.1)." : " (CR 732.1).")
+                    (manaReversed ? "; the mana abilities activated for it were reversed (CR 734.1)." : " (CR 734.1).")
                 : ex.Message);
             return false;
         }

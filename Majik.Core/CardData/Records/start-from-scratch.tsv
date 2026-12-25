@@ -1,0 +1,4 @@
+card	line	proved by	text
+Start from Scratch	hash	b51a3186a37f58c3	
+Start from Scratch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery — Lesson
+Start from Scratch	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;damage-to-any-target~Start from Scratch deals 1 damage to any target|destroy-target~Destroy target artifact)	Choose one — • Start from Scratch deals 1 damage to any target. • Destroy target artifact.

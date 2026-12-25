@@ -81,7 +81,7 @@ public class InfectCombatTests
     [Fact]
     public async Task Infect_WithLifelink_ControllerGainsLifeEvenThoughPoison()
     {
-        // CR 702.15g / 119.3 — lifelink keys off damage dealt, not life loss.
+        // CR 702.15 / 119.3 — lifelink keys off damage dealt, not life loss.
         // An infect + lifelink source's controller still gains that much life
         // even though the player took poison rather than losing life.
         var attacker = NewCreature("Lifelinked Infector", 3, 3, _alice, "Infect", "Lifelink");
@@ -90,7 +90,7 @@ public class InfectCombatTests
 
         _bob.PoisonCounters.Should().Be(3);
         _bob.LifeTotal.Should().Be(20);
-        _alice.LifeTotal.Should().Be(23, "lifelink gains life equal to damage dealt (CR 702.15g)");
+        _alice.LifeTotal.Should().Be(23, "lifelink gains life equal to damage dealt (CR 702.15)");
     }
 
     [Fact]

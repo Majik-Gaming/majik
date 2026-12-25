@@ -53,7 +53,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileCastCost"] = "the cost of RuntimeExileCastAllowedCaster",
         ["RuntimeExileCastChargesItsManaCost"] = "whether that cost is the card's mana cost (CR 118.6)",
         ["RuntimeExileCastSpendAsAnyColor"] = "how that cost may be paid",
-        ["RuntimeExileCastNotAsInset"] = "a limit on that exile cast: an Adventure's own exile (CR 715.3d)",
+        ["RuntimeExileCastNotAsInset"] = "a limit on that exile cast: an Adventure's own exile (CR 716.3d)",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
         ["RuntimeGraveyardNonOwnerCastAnyTypeMana"] = "how that cost may be paid",
         ["RuntimeFreeFlashback"] = "a free flashback, alone or beside the one at its mana cost (CR 702.34, 601.2b)",

@@ -9,6 +9,8 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
+
         public Sequence(Seq<EffectDef> steps)
         {
             if (steps.Count < 2) throw new ArgumentException("A sequence has at least two steps.", nameof(steps));

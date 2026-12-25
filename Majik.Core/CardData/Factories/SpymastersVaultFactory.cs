@@ -82,7 +82,7 @@ namespace Majik.Core.CardData.Factories;
 ///   sink (resolved via <see cref="Majik.Core.Players.Agents.AgentRegistry"/>,
 ///   tagged <see cref="BotIntent.Discard"/>) — the same declarative discard
 ///   surface Fable of the Mirror-Breaker's rummage / Faithless Looting use.
-///   Connive X (CR 701.50b) draws X then discards X as a batch (the controller
+///   Connive X (CR 701.50d) draws X then discards X as a batch (the controller
 ///   sees every drawn card before discarding), placing a +1/+1 counter per
 ///   nonland discarded. With no agent registered the deterministic fallback
 ///   (last card in hand) preserves the legacy direct-call behaviour.

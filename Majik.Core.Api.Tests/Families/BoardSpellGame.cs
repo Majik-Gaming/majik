@@ -1,3 +1,4 @@
+using Majik.Core.CardText;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -174,11 +175,15 @@ internal abstract class BoardSpellGame : SpellRowGame
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
                 await game.ResolveAsync();
-                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
-                game.AddMana(caster, mana);
-                game.Script(caster).QueueX(X);
-                if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-                (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast again");
+                // CR 101.2: a spell that can't be countered has resolved; the board below is what it left.
+                if (!PrintedLines.Of(row).Any(line => line.Number > 0 && UncounterableSibling.Is(row, line)))
+                {
+                    using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
+                    game.AddMana(caster, mana);
+                    game.Script(caster).QueueX(X);
+                    if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+                    (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast again");
+                }
             }
         }
 

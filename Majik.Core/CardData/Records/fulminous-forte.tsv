@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fulminous Forte	hash	b21d32479d4e2423	
+Fulminous Forte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Fulminous Forte	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-damage~Fulminous Forte deals 1 damage to each creature and planeswalker your opponents control|targeted-damage~Fulminous Forte deals 5 damage to target creature or planeswalker)	Choose one — • Fulminous Forte deals 1 damage to each creature and planeswalker your opponents control. • Fulminous Forte deals 5 damage to target creature or planeswalker.

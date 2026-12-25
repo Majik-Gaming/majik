@@ -221,7 +221,7 @@ public static class MemoryDelugeFactory
     /// <see cref="Majik.Core.CardData.FlashbackOracleParser"/>. Callers wire
     /// the returned <see cref="FlashbackAlternativeCost"/> to the cast flow;
     /// graveyard-zone gating and the exile-on-resolution side effect
-    /// (CR 702.34b) are handled by the alt-cost itself. Mirrors
+    /// (CR 702.34a) are handled by the alt-cost itself. Mirrors
     /// <see cref="FaithlessLootingFactory.BuildFlashbackCost"/>.
     /// </summary>
     public static FlashbackAlternativeCost BuildFlashbackCost()

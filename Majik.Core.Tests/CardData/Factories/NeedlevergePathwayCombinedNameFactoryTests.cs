@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// the FRONT face, which already carries the full
 /// <see cref="Majik.Core.CardData.MDFCs.MdfcState"/> wiring (front =
 /// Needleverge Pathway land, back = Pillarverge Pathway land). Both faces are
-/// plain lands (CR 712.3 / 712.4 — choose which face to play; faces do not
+/// plain lands (CR 712.3 / 712.6e — choose which face to play; faces do not
 /// transform).
 ///
 /// Covers:

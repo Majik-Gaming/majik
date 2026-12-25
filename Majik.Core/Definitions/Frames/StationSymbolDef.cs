@@ -7,11 +7,11 @@ using Majik.Core.Targeting;
 namespace Majik.Core.Definitions;
 
 /// <summary>The power and toughness box beside a station symbol: the permanent is a creature with this base power and
-/// toughness while the symbol's condition holds (CR 721.2b).</summary>
+/// toughness while the symbol's condition holds (CR 722.2b).</summary>
 public sealed record StationCreature(int Power, int Toughness) : IDefinitionData;
 
 /// <summary>
-/// A station symbol and what is printed under it (CR 721.2): while the permanent has <paramref name="Counters"/> or
+/// A station symbol and what is printed under it (CR 722.2): while the permanent has <paramref name="Counters"/> or
 /// more charge counters it has <paramref name="Abilities"/>, and with a <paramref name="Creature"/> box it is also a
 /// creature. The abilities are granted on the mechanism of max speed (<see cref="AbilityCondition"/>).
 /// </summary>
@@ -23,7 +23,7 @@ public sealed record StationSymbolDef(int Counters, Seq<AbilityDef> Abilities, S
     {
         var (definition, printed) = context.Face
             ?? throw new InvalidOperationException($"{context.Card.Name}: a station symbol needs its face.");
-        // CR 721.2b, 613.6: one effect starting in layer 4 that adds the type and sets base power and toughness in 7b.
+        // CR 722.2b, 613.6: one effect starting in layer 4 that adds the type and sets base power and toughness in 7b.
         // Its ability is asked of the shown face, so it goes on when the ability is removed in layer 6.
         if (Creature is { } creature)
         {

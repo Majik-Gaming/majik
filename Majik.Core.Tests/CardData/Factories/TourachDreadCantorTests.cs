@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     (PerCardDiscardTriggersInAGameTests).
 ///   * Kicked-ETB trigger (CR 603.4 / 702.33b) — OnEnterBattlefieldSelf with
 ///     an intervening-if on Card.WasKicked; target opponent discards two at
-///     random (CR 701.16e, seedable RNG).
+///     random (CR 701.9b, seedable RNG).
 /// </summary>
 [Trait("Color", "B")]
 public class TourachDreadCantorTests
@@ -104,7 +104,7 @@ public class TourachDreadCantorTests
 
     // -----------------------------------------------------------------------
     // Kicked-ETB trigger — "When Tourach enters, if it was kicked, target
-    // opponent discards two cards at random." CR 603.4 / 702.33b / 701.16e.
+    // opponent discards two cards at random." CR 603.4 / 702.33b / 701.9b.
     // -----------------------------------------------------------------------
 
     [Fact]

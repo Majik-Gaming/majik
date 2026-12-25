@@ -66,7 +66,9 @@ internal sealed class Table
     public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null, int atLeast = 2,
         string[]?[]? commanders = null)
     {
-        var seats = Math.Max(Math.Max(atLeast, commanders is null ? Floor.Value : 0), variant == Variant.ThreeSeats ? 3 : 2);
+        // CR 903.3: honour the whole-card seat floor when every added seat has a commander.
+        var floor = commanders is null || commanders.Length >= Floor.Value ? Floor.Value : 0;
+        var seats = Math.Max(Math.Max(atLeast, floor), variant == Variant.ThreeSeats ? 3 : 2);
         TestSeat? Seat(int number) => seats >= number ? new TestSeat(Deck: deck, Commanders: CommandersOf(number)) : null;
         string[]? CommandersOf(int number) => commanders is not null && commanders.Length >= number ? commanders[number - 1] : null;
         var game = new TestGame(Seat(1), Seat(2), Seat(3), dave: Seat(4), erin: Seat(5),
@@ -75,7 +77,7 @@ internal sealed class Table
         var table = new Table(game, variant);
         Tables.Add(game, table);
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);
-        if (Opened.Value is { } count) count.Value++;
+        Count();
         return game;
     }
 
@@ -93,6 +95,12 @@ internal sealed class Table
     }
 
     public static Table Of(TestGame game) => Tables.GetValue(game, g => new Table(g, Variant.Plain));
+
+    /// <summary>Counts a game opened without <see cref="New"/>.</summary>
+    internal static void Count()
+    {
+        if (Opened.Value is { } count) count.Value++;
+    }
 
     /// <summary>Counts the games opened from here on in this test.</summary>
     public static StrongBox<int> CountGames() => Opened.Value = new StrongBox<int>();

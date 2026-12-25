@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 3/1 Legendary Creature — Faerie Wizard, mana cost {1}{U}{U}.
 /// - <b>Flash</b> (CR 702.8) — wired as a <see cref="KeywordAbility"/>;
 ///   same shape as <see cref="SpellQuellerFactory"/>'s Flash grant. Lets
-///   the Clique be cast at instant speed (CR 116.1c gates target-decided
+///   the Clique be cast at instant speed (CR 117.1a gates target-decided
 ///   triggers off the agent's priority loop, which this factory does not
 ///   touch).
 /// - <b>Flying</b> (CR 702.9) — wired as a <see cref="KeywordAbility"/>;
@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///       (CR 121). When the target's hand is empty / land-only, the "you
 ///       may" half declines cleanly and the draw is skipped (printed
 ///       "If you do" — the rider is conditional on the choice happening,
-///       CR 117.6b).</item>
+///       CR 118.12).</item>
 ///   </list>
 ///
 /// ## Self-targeting
@@ -153,7 +153,7 @@ public static class VendilionCliqueFactory
 
                 if (pick == null)
                 {
-                    // CR 117.6b — "If you do" gates the draw on the
+                    // CR 118.12 — "If you do" gates the draw on the
                     // choice having been made. Empty / land-only hand →
                     // no bottom, no draw.
                     return;

@@ -27,7 +27,7 @@ internal interface ICastStage : IStage<CastProposal, CastStageContext>, IDryStag
 
 /// <summary>
 /// CR 601.2 — casting a spell is these steps, in this order. A step that cannot
-/// be completed reverses the whole proposal from the journal (CR 732.1). The
+/// be completed reverses the whole proposal from the journal (CR 734.1). The
 /// same steps run dry say whether a cast is offered (<see cref="DryRun"/>).
 /// </summary>
 internal static class CastPipeline
@@ -47,7 +47,11 @@ internal static class CastPipeline
 
     /// <summary>CR 601.2 — why this cast cannot be completed now, or null:
     /// every step's dry run, in order.</summary>
-    public static string? DryRun(CastProposal proposal, CastDryContext context)
+    public static string? DryRun(CastProposal proposal, CastDryContext context) =>
+        Inspect(proposal, context).Refused;
+
+    /// <summary>Keep the announced costs of a legal cast for the priority offer (CR 601.2b).</summary>
+    public static DryStep<CastProposal> Inspect(CastProposal proposal, CastDryContext context)
     {
         // An "A or B" cost still holds the answer of an earlier cast; this one
         // has not been asked yet.
@@ -56,9 +60,9 @@ internal static class CastPipeline
         if (proposal.Card.Zone != ZoneType.Library) return ProposalPipeline.DryRun(Stages, proposal, context);
 
         var proposed = Stages[0].DryRun(proposal, context);
-        if (proposed.Refused is { } refusal) return refusal;
+        if (proposed.Refused is not null) return proposed;
         if (proposal.Card is not Card { HeldBy: Zone { Type: ZoneType.Library } library })
-            return "The proposed spell is no longer in its library (CR 601.2a).";
+            return new(proposal, "The proposed spell is no longer in its library (CR 601.2a).");
         using var projected = library.ReadWithout(proposal.Card);
         return ProposalPipeline.DryRun(Stages, proposed.Proposal,
             context with { Mana = context.Mana.ReadAgain() }, firstStage: 1);

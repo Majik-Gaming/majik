@@ -401,7 +401,7 @@ public class SnowAndPhyrexianCostsTests : IDisposable
 
         paid.Should().BeFalse();
         Alice.LifeTotal.Should().Be(20);
-        land.IsTapped.Should().BeFalse("the mana ability is reversed with the activation (CR 732.1)");
+        land.IsTapped.Should().BeFalse("the mana ability is reversed with the activation (CR 734.1)");
         Alice.ManaPool.Total.Should().Be(0);
     }
 

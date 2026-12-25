@@ -11,7 +11,7 @@ public sealed class ReadAheadFamily : WholeLineFamily, IAbilitySourceWriter
 
     private const string Line = "Read ahead";
 
-    public ReadAheadFamily() : base(FamilyName, "CR 702.155", "CR 714.3") => Info = Info with
+    public ReadAheadFamily() : base(FamilyName, "CR 702.155", "CR 715.3") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348736817",
         Form = ProofForm.Scenarios,

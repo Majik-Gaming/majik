@@ -3,7 +3,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 500.7 / 715 — extra-turn ordering. Effects that grant a player an
+/// CR 500.7 — extra-turn ordering. Effects that grant a player an
 /// extra turn (Time Walk, Beacon of Tomorrows, Temporal Manipulation,
 /// etc.) push onto this queue. The next turn the engine asks for is
 /// pulled from here first; only when empty does normal round-robin

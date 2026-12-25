@@ -11,7 +11,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>#4417 — a front face's characteristic-defining power and toughness
-/// (CR 604.3) is not the permanent's while its back face is up (CR 712.8e).</summary>
+/// (CR 604.3) is not the permanent's while its back face is up (CR 712.6d).</summary>
 public class TransformedDefinedPowerToughnessTests
 {
     private readonly TestGame _game = new();

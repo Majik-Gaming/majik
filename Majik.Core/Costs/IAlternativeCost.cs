@@ -11,9 +11,8 @@ namespace Majik.Core.Costs;
 /// restrictions (e.g. Flashback only legal from graveyard) and
 /// post-resolution side-effects (Flashback exiles).
 /// </summary>
-public interface IAlternativeCost
+public interface IAlternativeCost : ICastCost
 {
-    string Description { get; }
     ManaCost AlternativeManaCost { get; }
     bool CanCastFor(ICard card, Player caster);
 
@@ -43,7 +42,7 @@ public interface IAlternativeCost
     /// CR 601.2h — whether the non-mana part of this cost (a card to exile, a
     /// permanent to sacrifice, life or energy) can still be paid as the spell
     /// is cast. Checked before any cost is paid; false makes the cast illegal
-    /// and it is reversed (CR 732.1).
+    /// and it is reversed (CR 734.1).
     /// </summary>
     bool CanPayAtCast(ICard card, Player caster) => true;
 
@@ -58,7 +57,7 @@ public interface IAlternativeCost
     /// Optional override of the spell's post-resolution destination zone.
     /// Used by alt-costs that need the card to land somewhere other than
     /// the printed-type default (CR 608.2: instants/sorceries → graveyard,
-    /// permanents → battlefield). Adventure (CR 715.3d) overrides to
+    /// permanents → battlefield). Adventure (CR 716.3d) overrides to
     /// <see cref="ZoneType.Exile"/> so a Creature card cast as an Adventure
     /// sorcery does not enter the battlefield as a permanent on resolve.
     /// Null = follow the printed-type default (the historical behaviour;
@@ -67,7 +66,7 @@ public interface IAlternativeCost
     ZoneType? PostResolutionZone => null;
 
     /// <summary>The cost a permission charges for this cast: itself, or for a
-    /// face cast made under a priced permission (CR 709.3, 715.3a) that
+    /// face cast made under a priced permission (CR 709.3, 716.3a) that
     /// permission's price. Ask this, not the cost's own type, for what kind of
     /// permission is paid.</summary>
     IAlternativeCost PermissionCost => this;

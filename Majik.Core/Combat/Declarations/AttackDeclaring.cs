@@ -218,9 +218,17 @@ internal static class AttackDeclaring
             var question = declared.Attackers.Count == 1
                 ? $"Pay {cost.ToBraceString()} for {names} to attack?"
                 : $"Pay {cost.ToBraceString()} to attack with {names}?";
-            var receipt = await context.PayAsync(cost, question, $"attack with {names}", declared.Attackers[0].Attacker, Rule, ct)
-                .ConfigureAwait(false);
-            return proposal with { Paid = receipt.Paid };
+            try
+            {
+                var receipt = await context.PayAsync(cost, question, $"attack with {names}", declared.Attackers[0].Attacker, Rule, ct)
+                    .ConfigureAwait(false);
+                return proposal with { Paid = receipt.Paid };
+            }
+            catch (DeclarationReversedException)
+            {
+                proposal.Request.Unpaid = true;
+                throw;
+            }
         }
     }
 }

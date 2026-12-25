@@ -175,7 +175,7 @@ public static class DeckCardBuilder
             if (withServices && !(land && landsFromText.Contains(name)) && ContextFactories.Contains(name))
                 return new PoolBuild(Route.ContextFactory, name, entity);
 
-            // CR 712.3–4: a composite row can route through its nonland front face's factory.
+            // CR 712.3, 712.6: a composite row can route through its nonland front face's factory.
             if (TrySplitMdfcFrontFace(name, out var front) && ImplementedCardNames.HasRealFactory(front))
             {
                 var frontEntity = cards?.GetByName(front);
@@ -509,6 +509,7 @@ public static class DeckCardBuilder
             CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
             CardText.Families.ConditionalCombatRestrictionFamily.Bind(card, entity, effects);
             CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
+            CardText.Families.StaticDoesNotUntapFamily.Bind(card, entity, effects);
             CardText.Families.CombatDamageByToughnessFamily.Bind(card, entity, effects);
             // ETB replacement chain (CR 614). Reconciles a long-standing
             // asymmetry with ScryfallCardFactory: BindCardAbilities used to

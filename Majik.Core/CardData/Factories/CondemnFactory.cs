@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <list type="number">
 ///       <item>CR 608.2b — illegal-target re-check: the target must still be
 ///         a <see cref="Creature"/> on the battlefield, else no-op.</item>
-///       <item>CR 112.7a — snapshot toughness BEFORE the zone move, since the
+///       <item>CR 608.2h — snapshot toughness BEFORE the zone move, since the
 ///         lifegain references the creature as last seen on the battlefield.
 ///         Negative toughness floors to zero (CR 119.3 — a player can't gain
 ///         a negative amount of life; <see cref="Player.GainLife"/> also
@@ -107,7 +107,7 @@ public static class CondemnFactory
         if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
         if (target.Zone != ZoneType.Battlefield) return;
 
-        // CR 112.7a — sample toughness BEFORE the zone move; the lifegain
+        // CR 608.2h — sample toughness BEFORE the zone move; the lifegain
         // references the creature as last seen on the battlefield. Floor
         // negative toughness to zero (CR 119.3).
         var snapshotToughness = target.GetEffectiveToughness();

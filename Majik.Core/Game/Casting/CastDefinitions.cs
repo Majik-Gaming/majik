@@ -30,7 +30,7 @@ internal static class CastDefinitions
     }
 
     /// <summary>The definition a way to cast <paramref name="card"/> casts:
-    /// a split half's or an adventure's own (CR 709.3, 715.3), a back face's
+    /// a split half's or an adventure's own (CR 709.3, 716.3), a back face's
     /// (CR 712.3), else the card's. Null: it has none.</summary>
     public static SpellDefinition? Of(
         ICard card, Player caster, IAlternativeCost? alternative, MdfcFace? back, GameContext ctx)

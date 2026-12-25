@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// "As this land enters, you may pay 3 life. If you don't, it enters
 /// tapped." / "{T}: Add {W}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 /// Modal Double-Faced Card: each face has its own complete characteristics.
 /// At cast / play time the controller chooses which face to use. Modelled
 /// by giving each printed face its own <c>[CardName]</c>-dispatched factory:
@@ -123,7 +123,7 @@ public static class WitchEnchanterFactory
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name (Witch-Blessed Meadow) is observable from the
         // front-face card object. Starts on the front face.
-        // CR 712.3, 712.4 — the land back face is played with no stack
+        // CR 712.3, 712.6e — the land back face is played with no stack
         // (MdfcCastFlow): without this descriptor it could not be played at
         // all (#4006 review: the inventory's face check).
         card.MdfcState = new MdfcState(CardName, BackName,

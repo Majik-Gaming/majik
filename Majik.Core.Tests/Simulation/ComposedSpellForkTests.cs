@@ -254,7 +254,7 @@ public sealed class ComposedSpellForkTests
         Assert.True(stack.Remove(original));
         live.Services.Zones.MoveCard(wear, ZoneType.Stack, ZoneType.Graveyard, live.Alice);
 
-        // CR 400.7, 608.2b, 702.102e, 707.10: copy choices survive the original;
+        // CR 400.7, 608.2b, 702.102d, 707.10: copy choices survive the original;
         // the second half can't destroy a new object.
         var fork = StackForkKnownGapsTests.Fork(live.Game);
         var child = StackForkKnownGapsTests.Fork(fork.Game);
@@ -293,7 +293,7 @@ public sealed class ComposedSpellForkTests
         Assert.True(await live.ActAsync(live.Alice, new PriorityAction.CastSpell(giant, [],
             AlternativeCost: new AdventureAlternativeCost(giant.AdventureSpec!))));
 
-        // CR 715.3d: exiling the Adventure also grants permission to cast the creature.
+        // CR 716.3d: exiling the Adventure also grants permission to cast the creature.
         var fork = StackForkKnownGapsTests.Fork(live.Game);
         await Continue(fork);
         var exiled = Assert.IsAssignableFrom<Card>(fork.State.CardMap[giant.InstanceId]);
@@ -326,7 +326,7 @@ public sealed class ComposedSpellForkTests
         SpellCopier.PushCopyOfTopSpell(stack, first, live.Carol);
         var second = Assert.IsType<Spell>(stack.Top);
 
-        // CR 715.3d: only the card can exile to take the Adventure.
+        // CR 716.3d: only the card can exile to take the Adventure.
         Assert.True(stack.Remove(original));
         live.Services.Zones.MoveCard(giant, ZoneType.Stack, ZoneType.Exile, live.Alice);
         var fork = StackForkKnownGapsTests.Fork(live.Game);

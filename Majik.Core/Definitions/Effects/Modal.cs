@@ -59,11 +59,20 @@ public abstract partial record EffectDef
         internal static Modal ChooseOne(params EffectDef[] effects) => new(1, 1, Seq.Of(
             effects.Select(effect => CreateMode(default, effect)).ToArray()));
 
-        internal static ModeDef CreateMode(Seq<TargetSpec> targets, EffectDef effect) =>
-            new(ModeText(targets, effect), targets, effect);
+        /// <summary>A mode whose words are derived from its typed records; <paramref name="self"/> is the card's name,
+        /// for words that say what deals the damage (CR 201.5).</summary>
+        internal static ModeDef CreateMode(Seq<TargetSpec> targets, EffectDef effect, string? self = null) =>
+            new(ModeText(targets, effect, self), targets, effect);
 
-        private static string ModeText(Seq<TargetSpec> targets, EffectDef effect)
+        private static string ModeText(Seq<TargetSpec> targets, EffectDef effect, string? self = null)
         {
+            // The words of the family that reads the paragraph as a spell of its own.
+            if (self is not null)
+            {
+                var spell = new SpellDef(targets, effect);
+                foreach (var family in DefinitionGenerator.Readers)
+                    if (family.PrintSpell(spell, self) is { } words) return words;
+            }
             if (targets is [var target] && effect is Destroy
                 { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, CantBeRegenerated: false })
                 return $"Destroy {target.Description}.";
@@ -82,7 +91,7 @@ public abstract partial record EffectDef
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {
-                if (mode.Effect.SourceIn(writer) is not { } source || mode.Text != ModeText(default, mode.Effect)) return null;
+                if (mode.Effect.SourceIn(writer) is not { } source || mode.Text != Words(mode, self: null)) return null;
                 sources.Add(source);
             }
             return $"EffectDef.Modal.ChooseOne({string.Join(", ", sources)})";
@@ -90,7 +99,7 @@ public abstract partial record EffectDef
 
         internal string? TargetedSourceIn(DefinitionSourceWriter writer)
         {
-            if (Limit is null && (Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0))) return null;
+            if (Limit is null && (Min != 1 || Max != 1)) return null;
             var limit = "";
             if (Limit is not null)
             {
@@ -102,10 +111,23 @@ public abstract partial record EffectDef
             {
                 if (mode.Effect.SourceIn(writer) is not { } source
                     || ModeTargetsSource(mode.Targets, writer) is not { } targets
-                    || mode.Text != ModeText(mode.Targets, mode.Effect)) return null;
-                sources.Add($"EffectDef.Modal.CreateMode({targets}, {source})");
+                    || SelfArgument(mode, writer) is not { } self) return null;
+                sources.Add($"EffectDef.Modal.CreateMode({targets}, {source}{self})");
             }
             return $"new EffectDef.Modal({DefinitionLiterals.Number(Min)}, {DefinitionLiterals.Number(Max)}, Seq.Of(\n                {string.Join(",\n                ", sources)}){limit})";
+        }
+
+        // The argument that gives a mode its words back: none, or the card's name; null when neither does.
+        private static string? SelfArgument(ModeDef mode, DefinitionSourceWriter writer)
+        {
+            if (Words(mode, self: null) == mode.Text) return "";
+            return Words(mode, writer.CardName) == mode.Text ? ", CardName" : null;
+        }
+
+        private static string? Words(ModeDef mode, string? self)
+        {
+            try { return ModeText(mode.Targets, mode.Effect, self); }
+            catch (InvalidOperationException) { return null; }
         }
 
         private static string? ModeTargetsSource(Seq<TargetSpec> targets, DefinitionSourceWriter writer)
@@ -116,6 +138,7 @@ public abstract partial record EffectDef
             {
                 if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
                 writer.Namespaces.UnionWith(TargetSpecSource.NamespacesOf(source));
+                if (source.Contains("ZoneType.", StringComparison.Ordinal)) writer.Namespaces.Add("Majik.Core.Zones");
                 sources.Add(source);
             }
             writer.Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);
@@ -123,6 +146,16 @@ public abstract partial record EffectDef
         }
 
         internal override bool ContainsModalChoice => true;
+
+        // Before the modes are chosen: some mode would change something (CR 700.2). One that can't say counts as yes.
+        internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell
+        {
+            get
+            {
+                var checks = Modes.Select(mode => mode.Effect.WouldChangeSpell).ToArray();
+                return checks.Any(check => check is null) ? null : probe => checks.Any(check => check!(probe));
+            }
+        }
 
         // Which mode is not chosen yet: the one that takes the most.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>

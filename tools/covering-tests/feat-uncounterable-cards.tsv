@@ -1,0 +1,17 @@
+Majik.Core/CardText/Families/SpellCannotBeCounteredFamily.cs	Majik.Core.Api.Tests	class	Families.ThisSpellCannotBeCounteredInAGameTests	-	Project 352985395: the line on the spell itself
+Majik.Core/CardText/Families/SpellsCannotBeCounteredFamily.cs	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	-	Project 352985395: the line on a permanent
+Majik.Core/Definitions/Frames/SpellsCannotBeCounteredDef.cs	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	-	Project 352985395: which spells the definition covers
+Majik.Core/Definitions/Frames/SpellsCannotBeCounteredDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DefinedCannotBeCounteredInAGameTests	-	Project 352985395: unless-pays, fork, save and replay
+Majik.Core/Definitions/Frames/SpellsCannotBeCounteredDef.cs	Majik.Bot.Tests	class	BotsAndSpellsThatCannotBeCounteredTests	-	Project 352985395: a bot keeps its counterspell
+Majik.Core.Api.Tests/Families/CannotBeCounteredGames.cs	Majik.Core.Api.Tests	class	Families.ThisSpellCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/CannotBeCounteredGames.cs	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/SampleSpells.cs	Majik.Core.Api.Tests	class	Families.ThisSpellCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/SampleSpells.cs	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/CannotBeCounteredProofs.cs	Majik.Core.Api.Tests	class	Families.ThisSpellCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/CannotBeCounteredProofs.cs	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/UncounterableSibling.cs	Majik.Core.Api.Tests	class	Families.ThisSpellCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/UncounterableSibling.cs	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	-	Project 352985395: shared games
+Majik.Core.Api.Tests/Families/UncounterableSibling.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetLinesInAGameTests	-	Project 352985395: which cards it plays
+Majik.Core.Api.Tests/Families/UncounterableSibling.cs	Majik.Core.Api.Tests	class	Families.TargetedDamageLinesInAGameTests	-	Project 352985395: which cards it plays
+Majik.Core.Api.Tests/Families/UncounterableSibling.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project 352985395: which paragraphs are steps
+Majik.Core.Tests/Definitions/Cases/Frames/SpellsCannotBeCounteredDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Project 352985395: the frame case

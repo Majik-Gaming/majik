@@ -35,7 +35,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Heart's Desire resolve: mints a 1/1 white Human creature token for the
 ///     caster (CR 111 / 111.4).
 ///
-/// Adventure cast-from-hand-to-exile (CR 715) routing is exercised by the
+/// Adventure cast-from-hand-to-exile (CR 716) routing is exercised by the
 /// cast-pipeline suite.
 /// </summary>
 [Trait("Color", "G")]

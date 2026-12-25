@@ -11,7 +11,6 @@ Atog: line 1
 Aurelia, the Warleader: line 2
 Aven Trooper: line 2
 Badgermole Cub: line 1
-Badgermole Cub: line 2
 Barbarian Ring: line 1
 Barbarian Ring: line 2
 Beast Within: line 1
@@ -107,7 +106,6 @@ Glorybringer: line 2
 Goblin Guide: line 2
 Gratuitous Violence: line 1
 Grenzo's Ruffians: line 2
-Grim Flayer: line 2
 Grim Flayer: line 3
 Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
@@ -255,7 +253,6 @@ Stormbreath Dragon: line 3
 Stormscale Scion: line 2
 Stormwing Entity: line 1
 Sublime Archangel: line 3
-Supreme Verdict: line 1
 Swords to Plowshares: line 1
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2

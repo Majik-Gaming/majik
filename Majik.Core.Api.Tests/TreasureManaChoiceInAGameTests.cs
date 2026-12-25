@@ -96,7 +96,7 @@ public sealed class TreasureManaChoiceInAGameTests
         OnTheStack(game, lions).ManaSpent.Treasure.Should().Be(0);
     }
 
-    // CR 732.1: backing out at the choice rewinds the cast; nothing is spent.
+    // CR 734.1: backing out at the choice rewinds the cast; nothing is spent.
     [Fact]
     public async Task CancellingTheChoice_SpendsNothing()
     {
@@ -474,7 +474,7 @@ public sealed class TreasureManaChoiceInAGameTests
         request.Check(await pending.WaitAsync(HangGuard.Bound)).Should().BeNull();
     }
 
-    // CR 720.1, 720.3: a player who controls the payer is asked, and the choice
+    // CR 724.1, 724.5: a player who controls the payer is asked, and the choice
     // is between the payer's mana, not their own.
     [Fact]
     public async Task APlayerWhoControlsThePayer_ChoosesFromThePayersMana()
@@ -697,7 +697,7 @@ public sealed class TreasureManaChoiceInAGameTests
         ManaUnitSelection.TreasureSpendVaries(ManaPool.Empty.Add([plain, mine]), ManaCost.Parse("{R}"), spell).Should().BeTrue();
     }
 
-    // CR 732.1, 608.2g: backing out of the choice while a cascade resolves casts
+    // CR 734.1, 608.2g: backing out of the choice while a cascade resolves casts
     // nothing, spends nothing and the game goes on.
     [Fact]
     public async Task CancellingATaxedCascadeCast_CastsNothing()

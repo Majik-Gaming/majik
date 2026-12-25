@@ -123,6 +123,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
     private static readonly SelfKeywordGrantProof Proof = new();
     private static readonly ImmutableArray<string> Unlocked =
     [
+        // Claimed whole once scry is a triggered row.
+        "Reaper of the Wilds",
         // PR 1, deathtouch
         Swarm, "Fetid Imp", "Mardu Hateblade", "Moonglove Changeling", "Narnam Cobra", "Pestilent Wolf", "Poison Dart Frog",
         "Riveteers Initiate", "Searchlight Geist", "Skittering Heartstopper", "Twilight Panther", "Vectis Silencers",

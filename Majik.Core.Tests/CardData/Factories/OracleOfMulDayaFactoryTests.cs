@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
 /// Tests for Oracle of Mul Daya (Zendikar, {3}{G}) — additional land per turn
-/// + play-lands-from-top-revealed grant (CR 305.2 / 601.3e / 715.4).
+/// + play-lands-from-top-revealed grant (CR 305.2 / 601.3e / 401.5).
 /// </summary>
 public class OracleOfMulDayaFactoryTests : IDisposable
 {

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eject	hash	251f8dc7b5cff563	
+Eject	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Eject	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Eject	2	family:spell-instruction(return-to-hand;return target nonland permanent to its owner's hand)	Return target nonland permanent to its owner's hand.
+Eject	3	family:draw-cards(1)	Draw a card.

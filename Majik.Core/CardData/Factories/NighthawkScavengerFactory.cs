@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// works in every zone, and on the battlefield applies in layer 7a
 /// (CR 613.4a).
 ///
-/// Printed P/T is 1/3 (CR 208.2c — the printed power is treated as the CDA's
+/// Printed P/T is 1/3 (CR 208.2a — the printed power is treated as the CDA's
 /// value; we keep <c>BasePower=1, BaseToughness=3</c> as harmless seed
 /// values that Layer 7a overwrites on every
 /// <see cref="ContinuousEffectsService.Compute(Permanent)"/>).

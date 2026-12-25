@@ -89,7 +89,7 @@ public sealed class CommanderReturnCheck : IStateBasedActionCheck
             for (var i = 0; i < cards.Count; i++)
             {
                 // Only cards are here: a face-down permanent or a back face
-                // became its card as it arrived (CR 708.9, 712.8a).
+                // became its card as it arrived (CR 708.9, 712.6a).
                 if (cards[i] is not Card card || !commanders.IsCommander(card.Ref.CardId)) continue;
                 if (commanders.OwnerLeftItThere(card)) continue;
                 if (commanders.Of(card) is { } info && CommandZoneReturn.OwnerOf(info, card) is { } owner)

@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///     creature and removes 3 loyalty from a planeswalker.
 ///   - Mode 1 — a mass artifact destruction filtered by mana value
 ///     (<see cref="VandalblastFactory"/>'s overloaded sweep), restricted to
-///     artifacts with mana value 3 or less (CR 202.3 / 765 — mana value is the
+///     artifacts with mana value 3 or less (CR 202.3 — mana value is the
 ///     total of the mana cost; this is mass removal, not targeted, so no
 ///     "you don't control" clause).
 ///

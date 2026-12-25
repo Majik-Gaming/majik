@@ -132,7 +132,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     [GeneratedRegex(@"^([^:""]+):\s*(.*)$")]
     private static partial Regex CostColon();
 
-    [GeneratedRegex(@"\{|Sacrifice|Pay|Discard|Remove|Exile|Tap|^[+−-]?\d+$")]
+    [GeneratedRegex(@"\{|Sacrifice|Pay|Discard|Remove|Exile|Tap|^Return |^[+−-]?\d+$")]
     private static partial Regex CostWords();
 
     [GeneratedRegex(@"^(?:Choose a color\. )?Add\b")]
@@ -205,7 +205,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         return missing;
     }
 
-    // A chapter symbol is a triggered ability for each number on it (CR 714.2b).
+    // A chapter symbol is a triggered ability for each number on it (CR 715.2b).
     [GeneratedRegex(@"^([IVX]+(?:, [IVX]+)*) —")]
     private static partial Regex SagaChapter();
 

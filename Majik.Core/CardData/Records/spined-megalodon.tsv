@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spined Megalodon	hash	0c3f4274906f6e36	
+Spined Megalodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Shark 5/7
+Spined Megalodon	1	family:static-keyword(hexproof)	Hexproof
+Spined Megalodon	2	family:triggered(watched-event;Whenever ~ attacks^ scry 1.)	Whenever this creature attacks, scry 1.

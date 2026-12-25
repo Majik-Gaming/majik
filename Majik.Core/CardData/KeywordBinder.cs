@@ -21,7 +21,7 @@ namespace Majik.Core.CardData;
 /// list instead. Each keyword becomes a <see cref="KeywordAbility"/> marker
 /// with its printed parameter (Ward {2}, Modular 1, Protection from Demons),
 /// unless the card's factory already attached that keyword. Prowess, Undying
-/// and Evoke also get their triggered ability (CR 702.108, 702.93, 702.74b)
+/// and Evoke also get their triggered ability (CR 702.108, 702.93, 702.74a)
 /// unless the factory already wired it. Each printed Prowess instance has
 /// its own trigger (CR 702.108b).
 /// </summary>
@@ -289,7 +289,7 @@ public static class KeywordBinder
         }
         else if (kw.Name.Equals("Evoke", StringComparison.OrdinalIgnoreCase))
         {
-            // CR 702.74b — "When this creature enters, if its evoke cost
+            // CR 702.74a — "When this creature enters, if its evoke cost
             // was paid, sacrifice it." The intervening-if reads
             // Creature.EvokeWasPaid, set only when the evoke cost was
             // paid; the evoke cost itself is wired per card.

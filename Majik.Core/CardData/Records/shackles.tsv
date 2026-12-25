@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shackles	hash	4f34a6a78e96867a	
+Shackles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Shackles	1	family:enchant-creature(creature)	Enchant creature
+Shackles	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Shackles	3	family:simple-activation(return-self;{W}: Return this Aura to its owner's hand.)	{W}: Return this Aura to its owner's hand.

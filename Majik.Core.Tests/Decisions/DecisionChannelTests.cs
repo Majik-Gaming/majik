@@ -89,7 +89,7 @@ public sealed class DecisionChannelTests
     [Fact]
     public async Task AControlledPlayersDecision_IsAnsweredByTheControllersDecider_AndStillNamesThePlayer()
     {
-        // CR 720.1 — the controller makes every decision the controlled player would.
+        // CR 724.1 — the controller makes every decision the controlled player would.
         var game = GameBuilder.BuildDetached("Ann", "Ben");
         var (ann, ben) = (game.Players[0], game.Players[1]);
         var channel = game.Services.Decisions;

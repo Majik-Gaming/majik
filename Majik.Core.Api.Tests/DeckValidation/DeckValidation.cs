@@ -54,16 +54,32 @@ public static class DeckValidation
     /// as its <c>family:</c> citation.</summary>
     public static ILookup<(string Card, int Line), string> Proofs()
     {
-        var families = Families.FamilyRegistry.LineFamilies.SelectMany(Families.FamilyLines.ClaimsWithScope).ToArray();
+        var byFamily = Families.FamilyRegistry.LineFamilies
+            .Select(family => (family.Name, Claims: Families.FamilyLines.ClaimsWithScope(family).ToArray())).ToArray();
+        var families = byFamily.SelectMany(family => family.Claims).ToArray();
         var verified = CheckClaims(Attributed()
             .Concat(CharacteristicsInAGameTests.Claims().Select(c => ((c, 0), new LineProofClaim(CharacteristicsInAGameTests.ProofName, []))))
-            .Concat(families.Where(claim => !claim.IsModal).Select(claim => (claim.Key, new LineProofClaim(claim.Citation, [])))),
+            .Concat(families.Where(claim => !claim.IsModal).Select(claim => (claim.Key, new LineProofClaim(claim.Citation, []))))
+            .Concat(byFamily.SelectMany(family => EveryModeClaims(family.Name, family.Claims.Where(c => c.IsModal).Select(c => c.Key)))),
             new ModalProofReplay());
 
         // A modal family citation describes the reading. Only replay of its named mode tests proves the line.
         return verified.SelectMany(line => line.Select(test => (line.Key, test)))
             .Concat(families.Where(claim => claim.IsModal && verified.Contains(claim.Key)).Select(claim => (claim.Key, claim.Citation)))
             .ToLookup(claim => claim.Key, claim => claim.Item2);
+    }
+
+    // The claims a [PlaysEveryMode] game makes for its family's modal lines: every mode of each.
+    private static IEnumerable<((string Card, int Line), LineProofClaim Claim)> EveryModeClaims(
+        string family, IEnumerable<(string Card, int Line)> lines)
+    {
+        if (Families.FamilyLines.EveryModeGame(family) is not { } game) return [];
+        var test = $"{game.DeclaringType!.Name}.{game.Name}";
+        return lines.Select(key =>
+        {
+            var modes = PrintedLines.Of(Repo.GetByName(key.Card)!).Single(l => l.Number == key.Line).Parts.Count - 1;
+            return (key, new LineProofClaim(test, [.. Enumerable.Range(1, modes)], Method: game));
+        });
     }
 
     internal static ILookup<(string Card, int Line), string> CheckClaims(

@@ -66,14 +66,14 @@ public static partial class DeckValidator
             }
         }
 
-        // CR 903.5e — no sideboard. CR 103.2b, 702.139b — one companion may
+        // CR 903.5f — no sideboard. CR 103.2b, 702.139b — one companion may
         // be outside the deck.
         var outsideCount = outside.Sum(e => e.Count);
         if (outsideCount > 1)
         {
             add(DeckProblemKind.Sideboard, null,
                 $"{outsideCount} cards are outside the deck; {format} has no sideboard, and at most one "
-                + "companion may be outside the deck (CR 903.5e, 103.2b)");
+                + "companion may be outside the deck (CR 903.5f, 103.2b)");
         }
         else if (companion is not null)
         {
@@ -108,7 +108,7 @@ public static partial class DeckValidator
 
     private static string NotACommander(CardEntity card) => IsLegendaryBackground(card)
         ? $"{card.Name}: a Background is a commander only as the second commander of a card "
-          + "with \"choose a Background\" (CR 702.124m)"
+          + "with \"choose a Background\" (CR 702.124k)"
         : $"{card.Name}: cannot be a commander; a commander is a legendary creature, a legendary Vehicle, "
         + "a legendary Spacecraft with power and toughness, or a card that says it can be your commander "
         + "(CR 903.3, 903.3a)";
@@ -149,7 +149,7 @@ public static partial class DeckValidator
         if (!CompanionLine.IsMatch(FrontText(companion)))
         {
             add(DeckProblemKind.Sideboard, companion.Name,
-                $"{companion.Name}: {format} has no sideboard (CR 903.5e); only a companion may be outside "
+                $"{companion.Name}: {format} has no sideboard (CR 903.5f); only a companion may be outside "
                 + "the deck (CR 702.139b)");
             return;
         }
@@ -209,7 +209,7 @@ public static partial class DeckValidator
         {
             switch (ability.Kind)
             {
-                // CR 702.124h, 702.124i, 702.124k — both have the same ability.
+                // CR 702.124h, 702.124i — both have the same ability.
                 case PartnerKind.Partner or PartnerKind.FriendsForever or PartnerKind.PartnerText
                     when ofB.Any(o => o.Kind == ability.Kind
                         && string.Equals(o.Text, ability.Text, StringComparison.OrdinalIgnoreCase)):
@@ -217,7 +217,7 @@ public static partial class DeckValidator
                 case PartnerKind.PartnerWith
                     when IsNamed(b, ability.Text)
                         && ofB.Any(o => o.Kind == PartnerKind.PartnerWith && IsNamed(a, o.Text)):
-                // CR 702.124n — the other is the Doctor.
+                // CR 702.124m — the other is the Doctor.
                 case PartnerKind.DoctorsCompanion when IsTheDoctor(b):
                     return true;
             }
@@ -294,14 +294,14 @@ public static partial class DeckValidator
             : $"{card.Name} has \"{string.Join("\" and \"", abilities)}\"";
     }
 
-    /// <summary>CR 702.124m.</summary>
+    /// <summary>CR 702.124k.</summary>
     private static bool IsLegendaryBackground(CardEntity card)
     {
         var (types, subtypes) = FrontTypes(card);
         return types.Contains("Legendary") && types.Contains("Enchantment") && subtypes.Contains("Background");
     }
 
-    /// <summary>CR 702.124n — a legendary Time Lord Doctor creature card with
+    /// <summary>CR 702.124m — a legendary Time Lord Doctor creature card with
     /// no other creature type.</summary>
     private static bool IsTheDoctor(CardEntity card)
     {

@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity (name / type / mana cost) + <see cref="NamedCardFactory"/> dispatch.
 /// - Resolve effect creates two 1/1 white Bird creature tokens with Flying.
 /// - Flashback: mana-zero alt-cost (castable only from graveyard) + the
-///   tap-three-white-creatures rider; OnResolved exiles the card (CR 702.34b).
+///   tap-three-white-creatures rider; OnResolved exiles the card (CR 702.34a).
 /// - The tap rider only counts white, untapped, controlled creatures.
 /// </summary>
 public class BattleScreechFactoryTests
@@ -148,7 +148,7 @@ public class BattleScreechFactoryTests
         // CR 118.12 — the tap word taps the chosen creatures as the cost.
         new[] { w1, w2, w3 }.Should().AllSatisfy(c => c.IsTapped.Should().BeTrue());
 
-        // Post-resolve hook exiles Battle Screech (CR 702.34b).
+        // Post-resolve hook exiles Battle Screech (CR 702.34a).
         var fb = BattleScreechFactory.BuildFlashbackCost();
         fb.OnResolved(bs, _alice);
 

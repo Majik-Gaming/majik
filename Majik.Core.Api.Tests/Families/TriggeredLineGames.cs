@@ -407,15 +407,15 @@ internal static partial class TriggeredLineGames
     private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage, int Looked);
 
     // The scries and surveils of a game, from the first time the game is looked at.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<string>> LooksOf = [];
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<(Player Who, string Look)>> LooksOf = [];
 
-    private static List<string> Looked(TestGame game) => LooksOf.GetValue(game, static watched =>
+    private static List<(Player Who, string Look)> Looked(TestGame game) => LooksOf.GetValue(game, static watched =>
     {
-        var looks = new List<string>();
+        var looks = new List<(Player Who, string Look)>();
         watched.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
         {
             var action = e.Action.ToLowerInvariant();
-            if (action is "scry" or "surveil") looks.Add($"{action} {e.Amount}");
+            if (action is "scry" or "surveil") looks.Add((e.Player, $"{action} {e.Amount}"));
         });
         return looks;
     });
@@ -543,7 +543,7 @@ internal static partial class TriggeredLineGames
 
     private static CardSubtype Subtype(string word)
     {
-        var singular = word switch { "Elves" => "Elf", "Wolves" => "Wolf", "Dwarves" => "Dwarf", _ => word };
+        var singular = word switch { "Elves" or "Elve" => "Elf", "Wolves" => "Wolf", "Dwarves" => "Dwarf", _ => word };
         if (Enum.TryParse<CardSubtype>(singular, out var type)
             || singular.EndsWith('s') && Enum.TryParse(singular[..^1], out type)) return type;
         throw new NotSupportedException($"The games do not know the word '{word}'.");
@@ -960,7 +960,7 @@ internal static partial class TriggeredLineGames
         Snap? after = null;
         void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
-            // CR 724.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
+            // CR 726.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
             if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { Source: "The monarch" })
             {
                 Watch();
@@ -1096,7 +1096,7 @@ internal static partial class TriggeredLineGames
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings, struck, linked,
             // CR 111.7: a token returned to a hand ceases to exist.
             words.Returns ? [.. moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!)] : []);
-        Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks),
+        Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks).Select(look => (you, look)),
             $"scries and surveils after '{words.Trigger}'");
         var seat = game.Players.ToList().IndexOf(you);
         var toAnOpponent = struck is Player hit && !ReferenceEquals(hit, you) ? words.Dealt!.Value.Amount * firings : 0;

@@ -57,7 +57,7 @@ public static class StaticPrisonFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 505.1, 117.12 — "sacrifice this enchantment unless you pay {E}".
+        // CR 505.1, 118.12 — "sacrifice this enchantment unless you pay {E}".
         var keepEffect = new Effect(
             $"{CardName}: sacrifice it unless you pay {{E}}",
             async ctx =>

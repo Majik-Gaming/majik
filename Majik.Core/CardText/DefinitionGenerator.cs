@@ -119,11 +119,11 @@ public static class DefinitionGenerator
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
         var reasons = new List<string>();
         var lines = new List<(GeneratedLine Line, string? Face)>();
-        // A Class is read by its sections, never line by line (CR 716.3).
+        // A Class is read by its sections, never line by line (CR 717.3).
         if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
         else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families) is { } read) lines.Add((read, line.Face));
-        // CR 721.2 — one symbol for each number, holding every line under it.
+        // CR 722.2 — one symbol for each number, holding every line under it.
         StationSections.Of(row, out var misfit);
         if (misfit is not null) reasons.Add(misfit);
         JoinStationSymbols(lines);
@@ -135,7 +135,7 @@ public static class DefinitionGenerator
                 entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
             reasons.Add($"its class name '{className}' is another type's");
 
-        // Each face is built from its own characteristics and lines (CR 715.2b, 720.2b).
+        // Each face is built from its own characteristics and lines (CR 716.2b, 721.2b).
         var faces = adventurer
             ? row.Faces.Select(f => (Row: LineText.AdventurerFace(f),
                 Lines: lines.Where(l => l.Face == f.Name).Select(l => l.Line).ToList())).ToList()
@@ -231,7 +231,8 @@ public static class DefinitionGenerator
         var number = line.Face is null ? $"line {line.Number}" : $"line {line.Number} ({line.Face})";
         if (found.Count == 0)
         {
-            reasons.Add($"{number} is not read whole by any family");
+            var why = families.Select(f => f.Refusal(row, line)).FirstOrDefault(r => r is not null);
+            reasons.Add($"{number} is not read whole by any family{(why is null ? "" : ": " + why)}");
             return null;
         }
         var reading = found[0].Reading!;
@@ -273,11 +274,10 @@ public static class DefinitionGenerator
         }
         var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types);
         var defining = lines.SelectMany(line => line.Abilities).OfType<FrameDef>().Where(frame => frame.DefinesPowerToughness).ToList();
-        var hasTwoDefinedStars = printed is { PrintedPower: "*", PrintedToughness: "*", Loyalty: null }
-            && primary == CardType.Creature && defining is [{ DefinesToughness: true }];
-        var hasDefinedPower = printed is { PrintedPower: "*", Power: null, Toughness: not null, Loyalty: null }
-            && primary == CardType.Creature && defining is [{ DefinesToughness: false }];
-        if (!hasTwoDefinedStars && !hasDefinedPower && !PrintedLines.IsStation(row.OracleText)
+        // CR 208.2a: the one defining ability supplies exactly the numbers the card prints with a star.
+        var hasStars = primary == CardType.Creature && printed.Loyalty is null && defining is [var frame]
+            && (frame.DefinesPower || frame.DefinesToughness) && DefinitionBuild.PrintsStarsFor(printed, frame);
+        if (!hasStars && !PrintedLines.IsStation(row.OracleText)
             && (row.Power is not null && printed.Power is null || row.Toughness is not null && printed.Toughness is null))
         {
             reasons.Add("its power and toughness are not numbers");
@@ -288,8 +288,12 @@ public static class DefinitionGenerator
         var plain = !hasStats && printed.Loyalty is null;
         var builder = primary switch
         {
-            CardType.Creature when hasTwoDefinedStars => CardDefinition.CreatureWithTwoStars(row.Name, cost),
-            CardType.Creature when hasDefinedPower => CardDefinition.CreatureWithStarPower(row.Name, cost, printed.Toughness!.Value),
+            CardType.Creature when hasStars && printed is { PrintedPower: "*", PrintedToughness: "*" } =>
+                CardDefinition.CreatureWithTwoStars(row.Name, cost),
+            CardType.Creature when hasStars && printed is { PrintedPower: "*", Toughness: { } number } =>
+                CardDefinition.CreatureWithStarPower(row.Name, cost, number),
+            CardType.Creature when hasStars =>
+                CardDefinition.CreatureWithStarStats(row.Name, cost, printed.PrintedPower!, printed.PrintedToughness!),
             CardType.Creature when printed is { Power: { } power, Toughness: { } toughness, Loyalty: null } =>
                 CardDefinition.Creature(row.Name, cost, power, toughness),
             CardType.Planeswalker when printed.Loyalty is { } loyalty && !hasStats =>

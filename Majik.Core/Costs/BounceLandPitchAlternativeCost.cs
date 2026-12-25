@@ -37,6 +37,9 @@ public sealed class BounceLandPitchAlternativeCost : IAlternativeCost
     /// <summary>The permanent the caster chose to bounce.</summary>
     public ICard BouncedPermanent { get; }
 
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
+
     public string Description =>
         $"Pitch — Return a {RequiredSubtype} you control to its owner's hand";
 

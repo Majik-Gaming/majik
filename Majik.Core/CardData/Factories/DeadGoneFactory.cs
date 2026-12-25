@@ -20,10 +20,10 @@ namespace Majik.Core.CardData.Factories;
 ///   Gone {2}{R} — Instant: "Return target creature you don't control to its
 ///     owner's hand."
 ///
-/// ## Split-card posture (CR 712.2 / 712.4)
+/// ## Split-card posture (CR 712.2 / 709.3)
 ///
 /// A split card has two faces printed on one card. The caster chooses one
-/// face to cast and only that face's mana cost / effect applies (CR 712.4a).
+/// face to cast and only that face's mana cost / effect applies (CR 709.3).
 /// Neither face is a permanent — both halves are Instants here, so each
 /// resolves as a one-shot effect that then heads to the graveyard.
 ///

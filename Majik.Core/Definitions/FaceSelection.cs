@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>CR 709, 712, 715. Which ordinals of an immutable definition supply the current object.</summary>
+/// <summary>CR 709, 712, 716. Which ordinals of an immutable definition supply the current object.</summary>
 public enum FaceSelection { Front, Back, Both, Neither }
 
 public static class FaceSelections
@@ -55,7 +55,8 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
     public int? Power => Printed.FirstOrDefault()?.Power;
     public int? Toughness => Printed.FirstOrDefault()?.Toughness;
     public (int Power, int Toughness)? Stats => Printed.FirstOrDefault() is { PrintedPower: not null, PrintedToughness: not null } p
-        ? (p.Power ?? 0, p.Toughness ?? 0) : null;
+        ? (p.Power ?? PrintedFace.WithoutTheStar(p.PrintedPower) ?? 0,
+            p.Toughness ?? PrintedFace.WithoutTheStar(p.PrintedToughness) ?? 0) : null;
 
     internal SelectedFaces ForReceiver(Permanent receiver) =>
         IsRoom ? this with { Selection = receiver.UnlockedDoors }

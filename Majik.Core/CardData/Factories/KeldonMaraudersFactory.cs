@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///       <see cref="Triggers.OnStepBegin"/> filtered to
 ///       <see cref="Majik.Core.StateMachine.StepStateType.Upkeep"/> + the
 ///       controller. Removes one <see cref="CounterType.Time"/> counter.</item>
-///     <item><b>Sacrifice on last removed (CR 702.63d / CR 701.16)</b>:
+///     <item><b>Sacrifice on last removed (CR 702.63a / CR 701.16)</b>:
 ///       "When the last is removed, sacrifice it." After the upkeep tick,
 ///       when no time counters remain the permanent is moved
 ///       battlefield → owner's graveyard (same inline-sacrifice posture as
@@ -130,7 +130,7 @@ public static class KeldonMaraudersFactory
         // ----------------------------------------------------------------
         // Vanishing upkeep tick (CR 702.63c): "At the beginning of your
         // upkeep, remove a time counter from it." When the last counter is
-        // removed, sacrifice it (CR 702.63d / CR 701.16).
+        // removed, sacrifice it (CR 702.63a / CR 701.16).
         // ----------------------------------------------------------------
         // CR 603.3a (#4225): "you" is the resolving ability's controller.
         var upkeepEffect = new Effect(
@@ -237,7 +237,7 @@ public static class KeldonMaraudersFactory
     /// <summary>
     /// Perform one Vanishing upkeep tick (CR 702.63c): remove a single time
     /// counter. When the last counter is removed (none remain), sacrifice
-    /// the permanent (CR 702.63d / CR 701.16) — move it from its
+    /// the permanent (CR 702.63a / CR 701.16) — move it from its
     /// controller's battlefield to its owner's graveyard.
     /// </summary>
     public static async ValueTask PerformUpkeepTickAsync(Permanent card, Player owner, ResolutionContext ctx)
@@ -251,7 +251,7 @@ public static class KeldonMaraudersFactory
         // CR 702.63c — remove one time counter.
         CountersService.Remove(card, CounterType.Time, 1);
 
-        // CR 702.63d — when the last is removed, sacrifice it.
+        // CR 702.63a — when the last is removed, sacrifice it.
         if (card.Counters.Count(CounterType.Time) > 0) return;
 
         // CR 701.21a — the trigger's controller sacrifices it only if they

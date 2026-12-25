@@ -84,7 +84,7 @@ public static class SpellStackExit
             // ZoneManager only lists the card in its new zone when it was
             // listed in the old one: a card the caller never listed on the
             // stack still ends up listed where it went. Not a back-face object:
-            // the card it stood for is what was listed there (CR 712.8a).
+            // the card it stood for is what was listed there (CR 712.6a).
             if (card.Zone == zone && Services.ZoneService.StandsFor(card) is null
                 && owner.Zones.GetZone(zone) is { } list && !list.GetCards().Contains(card))
                 list.AddCard(card);

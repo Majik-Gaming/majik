@@ -128,7 +128,7 @@ public sealed class PayAndTapToSurveilLinesInAGameTests
 
             (await game.ActivateAsync(game.Alice, Surveil(land))).Should().BeFalse($"\"{mana}\" does not pay {cost}");
 
-            land.IsTapped.Should().BeFalse($"{name} is not paid for (CR 732.1)");
+            land.IsTapped.Should().BeFalse($"{name} is not paid for (CR 734.1)");
             game.Alice.ManaPool.Should().Be(pool);
             game.Services.Stack.GetAll().Should().BeEmpty();
             await game.ResolveAsync();

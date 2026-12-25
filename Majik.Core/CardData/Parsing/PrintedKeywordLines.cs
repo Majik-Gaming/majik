@@ -26,7 +26,7 @@ public sealed record PrintedKeyword(string Name, string? Parameter, int? Arg)
 /// allowed parameter, so a sentence that merely starts with a keyword
 /// ("Flying creatures you control get +1/+1") is not one. Reminder text is
 /// ignored. Quoted paragraphs belong to the recipient of the ability (CR 113.2c).
-/// Lines under an owned level band or station threshold (CR 711, 721) apply only
+/// Lines under an owned level band or station threshold (CR 711, 722) apply only
 /// conditionally, so reading stops there.
 /// </summary>
 public static class PrintedKeywordLines

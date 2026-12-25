@@ -100,6 +100,10 @@ public sealed class SweeperInventoryInAGameTests
             new Seat(Battlefield: [.. Lands, .. Board]));
         var spell = t.In(t.Alice, ZoneType.Hand, name);
         t.XAnswer = 2;
+        // A modal card is played with its sweeping mode (CR 700.2).
+        var modes = new EmbeddedCardRepository().GetByName(name)!.OracleText!.Split('\n')
+            .Where(line => line.StartsWith('•')).ToList();
+        if (modes.FindIndex(Sweep.IsMatch) is >= 0 and var sweeping) t.ModeAnswer = sweeping;
         var watched = new[] { t.Alice, t.Bob }.ToDictionary(p => p,
             p => p.Zones.Battlefield.GetCards().Where(c => Board.Contains(c.Name) || c is Land).ToList());
         var before = watched.ToDictionary(kv => kv.Key, kv => kv.Value.ToDictionary(c => c, State));
@@ -156,7 +160,7 @@ public sealed class SweeperInventoryInAGameTests
 
     /// <summary>
     /// #3685 — a creature card with its planeswalker back face up is not a
-    /// creature (CR 712.8e), though its object is the front face's class. No
+    /// creature (CR 712.6d), though its object is the front face's class. No
     /// sweeper may touch it unless its text names planeswalkers or every
     /// (nonland) permanent.
     /// </summary>

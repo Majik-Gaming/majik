@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selesnya Charm	hash	983feefa5155b782	
+Selesnya Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Instant
+Selesnya Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Target creature gets +2/+2 and gains trample until end of turn|targeted-removal-spell~Exile target creature with power 5 or greater|fixed-creature-token-spell~Create a 2/2 white Knight creature token with vigilance)	Choose one — • Target creature gets +2/+2 and gains trample until end of turn. • Exile target creature with power 5 or greater. • Create a 2/2 white Knight creature token with vigilance.

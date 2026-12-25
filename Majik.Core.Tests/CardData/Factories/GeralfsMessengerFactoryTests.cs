@@ -178,7 +178,7 @@ public class GeralfsMessengerFactoryTests
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// CR 702.93b — when Geralf's Messenger dies with no +1/+1 counters, it
+    /// CR 702.93a — when Geralf's Messenger dies with no +1/+1 counters, it
     /// returns to the battlefield under its owner's control with one +1/+1
     /// counter. CR 614.1c — the enters-tapped replacement re-applies on the
     /// return.
@@ -221,7 +221,7 @@ public class GeralfsMessengerFactoryTests
         _alice.Zones.Battlefield.GetCards().Should().Contain(messenger);
         _alice.Zones.Graveyard.GetCards().Should().NotContain(messenger);
 
-        // Exactly one +1/+1 counter (CR 702.93b).
+        // Exactly one +1/+1 counter (CR 702.93a).
         messenger.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
 

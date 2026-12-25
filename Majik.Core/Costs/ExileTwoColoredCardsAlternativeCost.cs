@@ -11,7 +11,7 @@ namespace Majik.Core.Costs;
 /// and friends): a single-card pitch isn't enough, the printed cost demands
 /// exactly two same-colored cards.
 ///
-/// CR 117.11 (alternative costs) + CR 701.21 (exile a card).
+/// CR 118.9 (alternative costs) + CR 701.21 (exile a card).
 ///
 /// Differences vs. <see cref="ExileColoredCardAlternativeCost"/>:
 ///   * Two cards instead of one.
@@ -51,7 +51,7 @@ public sealed class ExileTwoColoredCardsAlternativeCost : IAlternativeCost
         $"Exile two {RequiredColor} cards from your hand";
 
     /// <summary>No mana is paid — the exile of two cards is the entire cost
-    /// (CR 117.11).</summary>
+    /// (CR 118.9).</summary>
     public ManaCost AlternativeManaCost => ManaCost.Zero;
 
     public ExileTwoColoredCardsAlternativeCost(

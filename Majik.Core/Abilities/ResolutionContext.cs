@@ -245,7 +245,7 @@ public sealed record ResolutionContext(
     };
 
     /// <summary>
-    /// CR 701.27f — how many times the source of the resolving ACTIVATED
+    /// CR 701.27g — how many times the source of the resolving ACTIVATED
     /// ability had transformed when the ability went on the stack
     /// (<see cref="ActivatedAbility.SourceTransformsWhenActivated"/>). Null on
     /// every other path and for a source with one face.

@@ -224,7 +224,7 @@ public sealed class TriggerConditionEdgesInAGameTests
             }
 
             var drawn = library - you.Zones.Library.GetCards().Count();
-            // CR 724.2: the monarch draws at their own end step too.
+            // CR 726.2: the monarch draws at their own end step too.
             var crown = met && head.Contains("end step", StringComparison.Ordinal) ? 1 : 0;
             var expected = !met ? 0 : words.Contains("two cards", StringComparison.Ordinal) ? 2
                 : words.Contains("raw a card", StringComparison.Ordinal) ? 1 : 0;

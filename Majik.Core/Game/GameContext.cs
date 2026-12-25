@@ -105,7 +105,7 @@ public sealed class GameContext
     public bool RefusesUnimplementedCards { get; init; }
 
     /// <summary>
-    /// CR 602.2b / 732.1 — the player announcing a (non-mana) activated or loyalty
+    /// CR 602.2b / 734.1 — the player announcing a (non-mana) activated or loyalty
     /// ability right now, from its targets through its X value, while nothing has
     /// been paid yet. A player's prompts in this window can be cancelled
     /// (<c>CancelCastCommand</c>): the activation is rewound and the same
@@ -136,6 +136,16 @@ public sealed class GameContext
     /// <summary>CR 509.1 — the block declaration <see cref="Self"/> is being
     /// asked for, when that is the question; null at every other time.</summary>
     public Majik.Core.Combat.BlockRequest? BlockDeclaration { get; private init; }
+
+    /// <summary>CR 508.1j, 509.1f. Only the yes-or-no question about the locked cost of this declaration.</summary>
+    public bool IsDeclarationPayment { get; private set; }
+
+    internal GameContext ForDeclarationPayment()
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.IsDeclarationPayment = true;
+        return view;
+    }
 
     /// <summary>This view, in which <paramref name="card"/> casts <paramref name="spell"/>: the way being judged (CR 601.2b).</summary>
     internal GameContext Casting(Majik.Core.Cards.ICard card, Majik.Core.Game.SpellDefinition? spell)
@@ -185,7 +195,7 @@ public sealed class GameContext
     }
 
     /// <summary>
-    /// CR 601.2 / 602.2b / 732.1 — <paramref name="player"/> is announcing a
+    /// CR 601.2 / 602.2b / 734.1 — <paramref name="player"/> is announcing a
     /// spell (it is on the stack as being cast) or an activated ability, so the
     /// proposal can still be reversed: its modes, targets and X come before any
     /// cost is paid, and backing out rewinds nothing. Resolution-time and

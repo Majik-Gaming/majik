@@ -133,6 +133,17 @@ internal sealed class ObjectCostSelection
             && LiveDefinition.Matches(_filter, scope, card));
     }
 
+    // The cast label needs only uniqueness, not the payment prompt's value ordering.
+    // Stop at the second match, and never inspect the hand to name a permanent.
+    internal Permanent? LoneSacrifice(Player payer)
+    {
+        if (Action != ObjectCostAction.Sacrifice || Count != 1) return null;
+        using var matches = Matching(payer, null).GetEnumerator();
+        if (!matches.MoveNext()) return null;
+        var first = matches.Current;
+        return matches.MoveNext() ? null : first as Permanent;
+    }
+
     public IReadOnlyList<Card> Candidates(Player payer, Func<ICard, bool>? exclude = null)
     {
         var matches = Matching(payer, exclude);

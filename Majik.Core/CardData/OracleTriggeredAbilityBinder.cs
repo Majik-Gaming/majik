@@ -165,6 +165,8 @@ public static class OracleTriggeredAbilityBinder
     private static readonly Regex CreateClue = new(
         @"create\s+(?<n>a|an|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+clue\s+tokens?",
         RegexOptions.IgnoreCase);
+    // CR 701.53a: the whole instruction only, so no longer sentence is bound in part.
+    private static readonly Regex Incubate = new(@"^\s*incubate (?<n>\d+)\.?\s*$", RegexOptions.IgnoreCase);
     private static readonly Regex PutPlusCounterOnSelf = new(
         @"put\s+(?<n>a|an|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+\+1/\+1\s+counters?\s+on\s+~",
         RegexOptions.IgnoreCase);
@@ -871,7 +873,7 @@ public static class OracleTriggeredAbilityBinder
         // regardless of the tapper (CR 603.2 keys on the permanent becoming
         // tapped). "Deals N damage to you" → the controller loses N life
         // (CR 120.3; same posture as the painland / City of Brass factory).
-        // Scoped to the LIVE controller so a control change (CR 720) reads
+        // Scoped to the LIVE controller so a control change (CR 109.5) reads
         // "you" correctly at resolution.
         foreach (Match m in BecomesTappedDealsDamageToYou.Matches(text))
         {
@@ -1142,6 +1144,13 @@ public static class OracleTriggeredAbilityBinder
             });
         }
 
+        m = Incubate.Match(effectText);
+        if (m.Success)
+        {
+            yield return new Majik.Core.Effects.CreatePredefinedTokenEffect(Majik.Core.Tokens.PredefinedToken.Incubator, 1,
+                plusOneCounters: int.Parse(m.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         m = GetEnergy.Match(effectText);
         if (m.Success)
         {
@@ -1151,7 +1160,7 @@ public static class OracleTriggeredAbilityBinder
         }
 
         // Investigate keyword shorthand — equivalent to "Create a Clue
-        // token." (CR 715.1). Common as an attack-trigger or ETB rider.
+        // token." (CR 716.1). Common as an attack-trigger or ETB rider.
         if (System.Text.RegularExpressions.Regex.IsMatch(effectText,
                 @"\binvestigate\b", RegexOptions.IgnoreCase))
         {

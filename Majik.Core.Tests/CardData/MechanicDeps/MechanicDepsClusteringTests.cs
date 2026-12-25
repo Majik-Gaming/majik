@@ -134,7 +134,7 @@ public class MechanicDepsClusteringTests
     [InlineData("Regeneration rider is deferred — engine has no shield surface.", "regeneration")]
     [InlineData("Indestructible bypass on destroy intent is deferred.", "indestructible-bypass")]
     [InlineData("Sorcery-speed gate (CR 117.1a) deferred.", "sorcery-speed-gate")]
-    [InlineData("Plot (CR 718) alt-cost rider deferred.", "plot")]
+    [InlineData("Plot (CR 702.170) alt-cost rider deferred.", "plot")]
     [InlineData("Escape alt-cost (CR 702.143) deferred.", "escape")]
     [InlineData("Splice onto Arcane (CR 702.46) deferred.", "splice-arcane")]
     [InlineData("Token colour identity is deferred — TokenFactory limitation.", "token-colour-identity")]

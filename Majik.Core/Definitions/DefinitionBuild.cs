@@ -20,7 +20,7 @@ namespace Majik.Core.Definitions;
 /// A two-faced card is built as its front, with both faces' abilities on their own face; the
 /// casting and land paths decide what reaches the other one. A meld card is one printed face,
 /// tied to its pair (<see cref="CardDefinition.Meld"/>); the melded result is a card of its
-/// own, never a face of either front (CR 712.4). A Saga face, on a card of any layout, is read
+/// own, never a face of either front (CR 713.1). A Saga face, on a card of any layout, is read
 /// into its chapters (<see cref="PrintedSagaFaces"/>), and a Class or Case face into its levels or
 /// its solve sections (<see cref="PrintedClassAndCaseFaces"/>).
 /// </summary>
@@ -28,7 +28,7 @@ public static class DefinitionBuild
 {
     /// <summary>How many printed faces a card of this layout is built with; null for a layout
     /// the builder has no handler for. An Adventure-layout card whose inset has a spell is also cast as that
-    /// inset (CR 715.3, 720.3). A ModalDfc card is built with both faces' abilities and is cast as its front
+    /// inset (CR 716.3, 721.3). A ModalDfc card is built with both faces' abilities and is cast as its front
     /// only (#5485): DefinitionLayoutGuardTests lets no card be authored in that layout.</summary>
     internal static int? PrintedFaceCount(Layout layout) => layout switch
     {
@@ -145,7 +145,7 @@ public static class DefinitionBuild
             card.PrintedDefinition = definition;
         }
         card.PrintedBuild = definition;
-        // CR 715.3, 720.3 — the inset is a way to cast the card, not an ability of the permanent.
+        // CR 716.3, 721.3 — the inset is a way to cast the card, not an ability of the permanent.
         if (definition.Layout == Layout.Adventure && definition.Faces[1].Spell is not null)
             card.AdventureSpec = AdventureSpec.Of(definition.Faces[1]);
         origin.Stamp(card);
@@ -154,9 +154,12 @@ public static class DefinitionBuild
     }
 
     // CR 208.2a. The definition supplies exactly the numbers the card prints as a star.
-    private static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) => defining.DefinesToughness
-        ? printed is { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
-        : printed is { PrintedPower: "*", Power: null, Toughness: not null };
+    internal static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) =>
+        Starred(printed.Power, printed.PrintedPower) == defining.DefinesPower
+        && Starred(printed.Toughness, printed.PrintedToughness) == defining.DefinesToughness;
+
+    // "*", "1+*", "*+1": a number the face leaves to an ability.
+    private static bool Starred(int? number, string? printed) => number is null && printed?.Contains('*') == true;
 
     /// <summary>
     /// The one place a face's abilities become runtime objects: for a card being built
@@ -185,7 +188,7 @@ public static class DefinitionBuild
                 frames.Add(EffectiveManaAbilities.BuildBasicMana(land, owner, landType));
     }
 
-    // The abilities alone, for a face and for the abilities a frame carries (a station symbol's, CR 721.2).
+    // The abilities alone, for a face and for the abilities a frame carries (a station symbol's, CR 722.2).
     internal static void MaterializeEach(CardDefinition definition, PrintedFace printed, Seq<AbilityDef> abilities,
         FrameBuildContext frames, Player owner, bool markers)
     {
@@ -255,7 +258,7 @@ public static class DefinitionBuild
                         || !PrintsStarsFor(printed, defining)
                         || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
                     throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with "
-                        + (defining.DefinesToughness ? "two stars." : "a printed star for its power."));
+                        + "the stars it supplies.");
                 // CR 702.41a, 702.125a. A cost line printed as a keyword keeps the keyword on the card.
                 case CostModifierDef { PrintedKeyword: not CostKeyword.None } reduction:
                     if (markers) frames.Add(new KeywordAbility(reduction.PrintedKeyword.ToString(), card, owner));

@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="FlashbackAlternativeCost"/> into
 ///   <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/> when casting
 ///   Lingering Souls from the graveyard; the cost handles the
-///   post-resolve exile (CR 702.34b).
+///   post-resolve exile (CR 702.34a).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape-only path. Card is constructed
@@ -103,7 +103,7 @@ public static class LingeringSoulsFactory
     /// Same effect body is reused for the printed-cost cast and the
     /// flashback cast; the flashback alt-cost's
     /// <see cref="FlashbackAlternativeCost.OnResolved"/> performs the
-    /// post-resolve exile (CR 702.34b).
+    /// post-resolve exile (CR 702.34a).
     /// </summary>
     /// <param name="caster">The resolving caster — token controller.</param>
     /// <param name="zoneService">Optional zone service so each spawned

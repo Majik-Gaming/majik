@@ -1,0 +1,4 @@
+card	line	proved by	text
+An-Havva Constable	hash	cf8ed9f166d35620	
+An-Havva Constable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Human 2/1+*
+An-Havva Constable	1	family:counted-size(toughness 1 plus the number of green creatures on the battlefield)	An-Havva Constable's toughness is equal to 1 plus the number of green creatures on the battlefield.

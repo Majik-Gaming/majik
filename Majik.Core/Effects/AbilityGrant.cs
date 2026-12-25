@@ -141,7 +141,7 @@ internal sealed class AbilityGrant
     public Func<IReadOnlyList<object>>? BuiltFrom { get; init; }
 
     /// <summary>A condition of the ability, asked of the permanent that has the
-    /// static ability, that is no fact of the board (a Class's level, CR 716).</summary>
+    /// static ability, that is no fact of the board (a Class's level, CR 717).</summary>
     public Func<Permanent, bool>? While { get; init; }
 
     /// <summary>The mutations that can change what <see cref="While"/> answers: every one, unless the condition says.</summary>
@@ -159,7 +159,7 @@ internal sealed class AbilityGrant
     /// value, which every "loses all abilities" removes, whenever it began.</summary>
     public bool IsCopiedValue { get; init; }
 
-    /// <summary>The ability is printed on its bearer under a symbol (a station symbol, CR 721.2a; max speed, CR
+    /// <summary>The ability is printed on its bearer under a symbol (a station symbol, CR 722.2a; max speed, CR
     /// 702.178a; a level symbol, CR 711.2a): the bearer's own, not one an effect added (CR 613.1f).</summary>
     internal bool IsUnderOwnSymbol { get; init; }
 

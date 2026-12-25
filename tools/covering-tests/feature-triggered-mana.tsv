@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/TappedForManaFamily.cs	Majik.Core.Api.Tests	class	Families.TappedForManaInAGameTests	-	the family wordings and cards
+Majik.Core/Abilities/TapFacts.cs	Majik.Core.Api.Tests	class	Families.TappedForManaPaymentInAGameTests	-	payments with the extra mana
+Majik.Core/Definitions/Frames/TappedForManaDef.cs	Majik.Core.Api.Tests	class	Families.TappedForManaInAGameTests	-	the frame

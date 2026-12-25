@@ -169,7 +169,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
 
     /// <summary>CR 702.51a — the caster chooses between distinct payable
     /// remainders. If none is payable, keep the first assignment for the
-    /// usual mana-payment refusal and reversal (CR 732.1).</summary>
+    /// usual mana-payment refusal and reversal (CR 734.1).</summary>
     private static async ValueTask<TotalCost> ChooseManaRemainderAsync(TotalCost total, ICard card,
         CastStageContext context, PaymentContext payment, CancellationToken ct)
     {

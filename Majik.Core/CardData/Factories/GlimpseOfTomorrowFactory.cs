@@ -65,7 +65,7 @@ public static class GlimpseOfTomorrowFactory
     public const string CardName = "Glimpse of Tomorrow";
 
     /// <summary>
-    /// CR 202.1a / 117.7c — Glimpse of Tomorrow has NO printed mana cost
+    /// CR 202.1a / 118.6 — Glimpse of Tomorrow has NO printed mana cost
     /// (Scryfall <c>mana_cost == ""</c>, mana value 0). The empty string is
     /// the first-class no-mana-cost shape: a genuinely empty cost makes the
     /// card uncastable from hand for its mana cost — its only legal cast path
@@ -97,7 +97,7 @@ public static class GlimpseOfTomorrowFactory
         // ApplyColorIndicator path for no-mana-cost cards (e.g. Dryad Arbor).
         card.SetColorIndicator(new[] { Majik.Core.ValueObjects.ManaColor.Red });
 
-        // CR 601.2a / 117.7c — no printed mana cost means there is no mana
+        // CR 601.2a / 118.6 — no printed mana cost means there is no mana
         // cost to pay, so Glimpse of Tomorrow can't be cast from hand for its
         // mana cost. The alternative-cast free cast (Suspend / cascade)
         // resolves from Exile, which this restriction does not touch. Mirrors

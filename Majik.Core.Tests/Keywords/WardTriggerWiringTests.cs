@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.Keywords;
 /// helper through the cards it newly wires: Tolarian Terror (Ward {2} — a
 /// mana ward) and Sedgemoor Witch (Ward—Pay 3 life — a non-mana ward).
 ///
-/// Asserts the four ward outcomes (CR 702.21e/f / 701.5b):
+/// Asserts the four ward outcomes (CR 702.21a / 701.5b):
 ///   1. An opponent's spell targeting the warded creature TRIGGERS the ward.
 ///   2. A spell targeting something ELSE does not trigger.
 ///   3. The warded creature's controller's OWN spell does not trigger.
@@ -67,7 +67,7 @@ public class WardTriggerWiringTests
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
 
         triggers.PendingCount.Should().Be(1,
-            "an opponent's spell targeting Tolarian Terror triggers Ward {2} (CR 702.21e)");
+            "an opponent's spell targeting Tolarian Terror triggers Ward {2} (CR 702.21a)");
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class WardTriggerWiringTests
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
 
         triggers.PendingCount.Should().Be(0,
-            "Ward fires only when the warded permanent itself is targeted (CR 702.21e)");
+            "Ward fires only when the warded permanent itself is targeted (CR 702.21a)");
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class WardTriggerWiringTests
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
 
         triggers.PendingCount.Should().Be(0,
-            "Ward only triggers off a spell an OPPONENT controls (CR 702.21e)");
+            "Ward only triggers off a spell an OPPONENT controls (CR 702.21a)");
     }
 
     [Fact]
@@ -185,6 +185,6 @@ public class WardTriggerWiringTests
         ResolveWard(WardTrigger(witch), stack);
 
         stack.GetAll().Should().Contain(spell, "Bob paid 3 life (Ward—Pay 3 life), so the spell survives");
-        _bob.LifeTotal.Should().Be(lifeBefore - 3, "the pay-3-life ward cost was charged (CR 702.21c)");
+        _bob.LifeTotal.Should().Be(lifeBefore - 3, "the pay-3-life ward cost was charged (CR 702.21a)");
     }
 }

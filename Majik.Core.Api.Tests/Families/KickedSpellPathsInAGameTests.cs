@@ -153,7 +153,7 @@ public sealed class KickedSpellPathsInAGameTests
         giant.Zone.Should().Be(ZoneType.Exile);
     }
 
-    // CR 732.1, then a saved game: a kicked cast cancelled at payment leaves nothing kicked behind, and the same card cast
+    // CR 734.1, then a saved game: a kicked cast cancelled at payment leaves nothing kicked behind, and the same card cast
     // kicked afterwards is restored as the kicked spell.
     [Fact]
     public async Task CancelledAtPayment_ThenCastKickedAndSaved_ReplaysAsKicked()

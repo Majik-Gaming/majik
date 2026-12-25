@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// The primitive handles library underflow (CR 701.15a — "top five" reveals
 /// whatever is there when the library holds fewer than five), the printed
-/// optional "you may" opt-out (CR 116.1b), agent prompting (including the
+/// optional "you may" opt-out (CR 608.2d), agent prompting (including the
 /// empty-eligible reveal so the player still sees the reveal pile), and routes
 /// zone moves through <see cref="Majik.Core.Services.ZoneServiceRegistry"/>
 /// when registered so the picked card's ETB / CardMovedEvent and the

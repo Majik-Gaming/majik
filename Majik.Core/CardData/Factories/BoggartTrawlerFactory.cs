@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// "As this land enters, you may pay 3 life. If you don't, it enters
 /// tapped.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Modal Double-Faced Card: each face has its own complete characteristics.
 /// At cast / play time the controller chooses which face to use. Modelled
@@ -103,7 +103,7 @@ public static class BoggartTrawlerFactory
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name (Boggart Bog) is observable from the front-face
         // card object. Starts on the front face.
-        // CR 712.3, 712.4 — the land back face is played with no stack
+        // CR 712.3, 712.6e — the land back face is played with no stack
         // (MdfcCastFlow): without this descriptor it could not be played at
         // all (#4006 review: the inventory's face check).
         card.MdfcState = new MdfcState(CardName, BackName,

@@ -142,7 +142,7 @@ public sealed partial class AbilityRun
             Game.Services.Zones.PutNewObjectOntoBattlefield(source, Owner);
         else if (source.GetEffectiveSubtypes().Contains(CardSubtype.Siege))
         {
-            // CR 310.11a: its controller chooses a protector as it enters, so the entry is awaited.
+            // CR 310.12a: its controller chooses a protector as it enters, so the entry is awaited.
             await Game.Services.Zones.PutNewObjectOntoBattlefieldAsync(source, Owner,
                 new ResolutionContext(Owner, null, Game.Context(Owner), []), Zones.ZoneType.None,
                 entersTapped: false, auraEntry: null, onEntered: _ => { });
@@ -160,7 +160,7 @@ public sealed partial class AbilityRun
         var front = print.Faces[0].Printed;
         if (front.Subtypes.Contains(CardSubtype.Siege))
         {
-            // CR 310.11b: removing the last defense counter triggers exile and the optional transformed cast.
+            // CR 310.12b: removing the last defense counter triggers exile and the optional transformed cast.
             var defense = source.Counters.Count(CounterType.Defense);
             defense.Should().BePositive("the physical Siege enters with defense counters");
             Game.Script(controller).QueueYesNo(true);

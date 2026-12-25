@@ -94,7 +94,7 @@ internal sealed class ControlGrant
         Settle(effect);
     }
 
-    /// <summary>CR 732.1 — what ended it is undone: control is as this effect gave it.</summary>
+    /// <summary>CR 734.1 — what ended it is undone: control is as this effect gave it.</summary>
     public void Resume(DefinedEffect effect)
     {
         _ended = false;

@@ -188,7 +188,7 @@ public sealed partial class LookAndTakeActivationInAGameTests
         Assert.Equal(cards.Skip(count), game.Alice.Zones.Library.CardsView.Take(100 - count));
     }
 
-    /// <summary>A card in a library has only its front face's characteristics (CR 712.8a): a creature with a land on
+    /// <summary>A card in a library has only its front face's characteristics (CR 712.6a): a creature with a land on
     /// its back is not a land card. The seat reads the kind with its article.</summary>
     [Theory]
     [InlineData(CardType.Land, "Forest", "Reveal a land card")]

@@ -61,7 +61,16 @@ internal sealed class OfferDryRun
         ProposalPipeline.DryRun(
             ActivationPipeline.Stages,
             new ActivationProposal { Activator = _self, What = what, Payer = _payer },
-            new ActivationDryContext(_ctx, Mana));
+            new ActivationDryContext(_ctx, Mana)).Refused;
+
+    /// <summary>CR 601.2b, 601.2h — show the costs of the exact proposal that passed the dry run.
+    /// A face, flashback or permission can supply its own additional costs.</summary>
+    public CastOption? Offer(CastOption option)
+    {
+        if (WhyNotCast(option.Card, option.Alternative, option.Additional, out var proposal,
+            option.BackFace == true, libraryHaste: option.LibraryHaste) is not null) return null;
+        return proposal is null ? option : option.WithCosts(proposal);
+    }
 
     /// <summary>
     /// CR 601.2 — why this way of casting <paramref name="card"/> can't be
@@ -74,8 +83,14 @@ internal sealed class OfferDryRun
     /// (CR 608.2g); null: a cast with priority.</param>
     public string? WhyNotCast(
         ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, bool backFace = false,
-        EffectCast? byEffect = null, bool? libraryHaste = null)
+        EffectCast? byEffect = null, bool? libraryHaste = null) =>
+        WhyNotCast(card, alternative, additional, out _, backFace, byEffect, libraryHaste);
+
+    private string? WhyNotCast(
+        ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional,
+        out CastProposal? proposal, bool backFace, EffectCast? byEffect = null, bool? libraryHaste = null)
     {
+        proposal = null;
         // #4156 — a face the engine does not implement is not offered.
         if ((byEffect is null || _ctx.RefusesUnimplementedCards)
             && !CardImplementation.IsFacePlayable(card, backFace, out var notImplemented))
@@ -91,7 +106,7 @@ internal sealed class OfferDryRun
             if (back.IsLand) return LandPlay.WhyNot(card, _ctx, backFace: true);
         }
 
-        // CR 601.3e / 709.3a / 715.3b — judged on the characteristics of the
+        // CR 601.3e / 709.3a / 716.3b — judged on the characteristics of the
         // spell as it would be cast.
         var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
         using var asCast = card is Card concrete && (face is not null || concrete.IsExiledFaceDown)
@@ -108,7 +123,7 @@ internal sealed class OfferDryRun
             return SuspendFromHand.WhyNot(card, _self, suspend, _ctx, mana);
         }
 
-        return CastPipeline.DryRun(
+        var result = CastPipeline.Inspect(
             new CastProposal
             {
                 Caster = _self,
@@ -124,5 +139,7 @@ internal sealed class OfferDryRun
                 PriceFromEffect = byEffect?.Price,
             },
             new CastDryContext(_ctx, mana, back is null ? null : face));
+        proposal = result.Proposal;
+        return result.Refused;
     }
 }

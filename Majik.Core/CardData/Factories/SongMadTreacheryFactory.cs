@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// continuous-effects service's end-of-turn expiry. CR 608.2b — an illegal
 /// target at resolution fizzles the whole spell.
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Two-factory cast-either-face dispatch — same architecture as
 /// <see cref="ValakutAwakeningFactory"/> / <see cref="ValakutStoneforgeFactory"/>
@@ -70,7 +70,7 @@ public static class SongMadTreacheryFactory
         var def = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Sorcery)CardDefinitionFactory.Build(def, owner);
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (real cast-either-face). The back face is the
         // LAND back face played with no stack; MdfcCastFlow offers the
         // controller a face choice at cast time and materializes a fresh

@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     (no mana → countered into graveyard, CR 701.5).
 ///   * Cycling {2} activated ability shape (CR 702.32: {2}, Discard self).
 ///   * Cycling end-to-end: pays {2}, discards self, draws one card,
-///     publishes <see cref="CardCycledEvent"/> on the bus (CR 702.32d).
+///     publishes <see cref="CardCycledEvent"/> on the bus (CR 702.29d).
 /// </summary>
 [Trait("Color", "U")]
 public class MiscalculationFactoryTests
@@ -196,7 +196,7 @@ public class MiscalculationFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycling drew a card");
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(card);
         captured.Player.Should().BeSameAs(_alice);
     }

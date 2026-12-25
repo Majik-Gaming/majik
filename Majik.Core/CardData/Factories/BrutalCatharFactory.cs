@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Daybound + Nightbound</b> (CR 702.145): the DFC carries a Daybound
 ///   marker (front) and a Nightbound marker (back), consumed by
 ///   <see cref="DayboundNightbound"/>. The game's untap-step day/night check
-///   (CR 502.2 / 730.2, wired in <see cref="Majik.Core.Game.TurnDriver"/>)
+///   (CR 502.2 / 732.2, wired in <see cref="Majik.Core.Game.TurnDriver"/>)
 ///   flips the attached <see cref="MdfcState"/> between "Brutal Cathar"
 ///   (front, daybound) and "Moonrage Brute" (back, nightbound) as it becomes
 ///   day/night. While back-face up,
@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   trigger fires whenever the Cathar moves OUT of the battlefield (any
 ///   destination — dies + bounce + flicker) and returns the exiled card to
 ///   the battlefield under its owner's control (CR 110.2).
-/// - <b>Back-face Ward—Pay 3 life</b> (CR 702.21c): shipped as a
+/// - <b>Back-face Ward—Pay 3 life</b> (CR 702.21a): shipped as a
 ///   <see cref="KeywordAbility"/>("Ward") marker plus a bound
 ///   <see cref="WardEffect"/> via <see cref="BuildWardEffect"/> whose payment
 ///   is a real <see cref="PayLifeCost"/>(3) (non-mana ward). Same posture as
@@ -83,7 +83,7 @@ public static class BrutalCatharFactory
     public const int BackPower = 3;
     public const int BackToughness = 3;
 
-    /// <summary>Printed back-face Ward cost — non-mana (Pay 3 life), CR 702.21c.</summary>
+    /// <summary>Printed back-face Ward cost — non-mana (Pay 3 life), CR 702.21a.</summary>
     public const int WardLifeAmount = 3;
 
     /// <summary>

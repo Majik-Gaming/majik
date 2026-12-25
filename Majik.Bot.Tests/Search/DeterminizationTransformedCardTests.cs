@@ -10,7 +10,7 @@ using Majik.TestSupport;
 namespace Majik.Bot.Tests.Search;
 
 /// <summary>#4417 — a transformed permanent is named after its back face
-/// (CR 712.8e) and is still the decklist's front-face card.</summary>
+/// (CR 712.6d) and is still the decklist's front-face card.</summary>
 public class DeterminizationTransformedCardTests
 {
     [Fact]

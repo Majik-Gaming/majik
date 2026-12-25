@@ -24,6 +24,8 @@ public abstract partial record EffectDef
     {
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
 
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
+
         private readonly Seq<FrameDef> _abilities;
 
         /// <summary>Tokens of one colour.</summary>

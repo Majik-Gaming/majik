@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   used. The effect is active iff DRC is on the battlefield AND the
 ///   controller's graveyard has 4+ distinct
 ///   <see cref="CardType"/> values (sampled via
-///   <see cref="TarmogoyfFactory.CountDistinctCardTypes"/> on every
+///   <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> on every
 ///   <see cref="ContinuousEffectsService.Compute(Permanent)"/>, so changes
 ///   to the graveyard reflect immediately — no event subscriptions). When
 ///   active, the effect adds +2/+2 in Layer 7c and grants the "Flying"
@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   trigger fires from the bus. When a continuous-effects service is
 ///   supplied, the +2/+2 pump and Flying grant register / unregister via
 ///   a battlefield-zone lifecycle handler subscribed to the bus
-///   (mirrors <see cref="TarmogoyfFactory"/>'s lifecycle wiring).
+///   (mirrors Tarmogoyf's lifecycle wiring).
 /// </summary>
 [CardName("Dragon's Rage Channeler")]
 public static class DragonsRageChannelerFactory
@@ -174,12 +174,12 @@ public static class DragonsRageChannelerFactory
     /// Sample the controller's graveyard for delirium (CR 702.105):
     /// true iff there are 4+ distinct <see cref="CardType"/> values
     /// across cards in <paramref name="controller"/>'s graveyard.
-    /// Reuses <see cref="TarmogoyfFactory.CountDistinctCardTypes"/>.
+    /// Reuses <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>.
     /// </summary>
     public static bool IsDeliriumActive(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        return TarmogoyfFactory.CountDistinctCardTypes(
+        return Majik.Core.Rules.CardTypeCount.Distinct(
             controller.Zones.Graveyard.GetCards()) >= DeliriumThreshold;
     }
 
@@ -250,7 +250,7 @@ public static class DragonsRageChannelerFactory
     /// ETB/LTB lifecycle binder for DRC's delirium static. Registers
     /// the +2/+2 (Layer 7c) and Flying (Layer 6) effects when DRC enters
     /// the battlefield; unregisters when it leaves. Mirrors
-    /// <see cref="TarmogoyfFactory"/>'s lifecycle shape.
+    /// Tarmogoyf's lifecycle shape.
     /// </summary>
     private sealed class DeliriumLifecycle
     {

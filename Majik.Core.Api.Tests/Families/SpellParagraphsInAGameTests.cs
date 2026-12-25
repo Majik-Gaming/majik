@@ -64,8 +64,12 @@ public sealed class SpellParagraphsInAGameTests
         return data;
     }
 
-    private static IReadOnlyList<PrintedLine> Lines(string name) =>
-        [.. PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Where(l => l.Number > 0)];
+    // "This spell can't be countered." is no step of the spell; its own games counter the card.
+    private static IReadOnlyList<PrintedLine> Lines(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        return [.. PrintedLines.Of(card).Where(l => l.Number > 0 && !UncounterableSibling.Is(card, l))];
+    }
 
     private static CardEntity Row(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
@@ -290,6 +294,15 @@ public sealed class SpellParagraphsInAGameTests
         await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
         await game.ResolveAsync();
 
+        // CR 101.2: a spell that can't be countered resolves through the counterspell, so there is no new object to cast.
+        if (PrintedLines.Of(row).Any(line => line.Number > 0 && UncounterableSibling.Is(row, line)))
+        {
+            await done.Then();
+            done.Check().Should().BeTrue($"{name} can't be countered");
+            drawn.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
+            return;
+        }
+
         drawn.Should().BeEmpty();
         done.Check().Should().BeFalse("a countered spell does none of its instructions");
         spell.Zone.Should().Be(ZoneType.Graveyard);
@@ -316,10 +329,16 @@ public sealed class SpellParagraphsInAGameTests
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue();
+        // Read as the spell is put into the graveyard: at three seats or more its caster then leaves with their objects (CR 800.4a).
+        var doneAsItResolved = false;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(moved =>
+        {
+            if (ReferenceEquals(moved.Card, spell) && moved.ToZone == ZoneType.Graveyard) doneAsItResolved = done.Check();
+        });
         await game.ResolveAsync();
 
         // Nothing more is played by a player with no card left: a shield is seen as it is.
-        done.Check().Should().BeTrue();
+        doneAsItResolved.Should().BeTrue($"{Lines(name)[0].Text} is done");
         game.CheckStateBasedActions();
         you.HasLost.Should().BeTrue();
         game.Bob.HasLost.Should().BeFalse();

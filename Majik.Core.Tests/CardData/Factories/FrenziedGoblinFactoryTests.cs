@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Resolution: when {R} is paid, a CannotBlock CombatRestrictionEffect is
 ///     registered on the chosen target (CR 509.1c).
 ///   - "If you do" gate: with no mana available the rider fizzles — no
-///     restriction (CR 117.5 / 117.12).
+///     restriction (CR 117.5 / 118.12).
 ///   - Illegal-target / null-ActiveEffects resolution guards (CR 608.2b).
 /// </summary>
 [Trait("Color", "R")]
@@ -176,7 +176,7 @@ public class FrenziedGoblinFactoryTests
         foreach (var e in trigger.Effects) await e.ExecuteAsync(BuildCtx(trigger));
 
         target.ActiveEffects!.HasRestriction(target, CombatRestriction.CannotBlock)
-            .Should().BeFalse("with no mana the optional cost can't be paid (CR 117.5 / 117.12)");
+            .Should().BeFalse("with no mana the optional cost can't be paid (CR 117.5 / 118.12)");
     }
 
     [Fact]

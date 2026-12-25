@@ -28,13 +28,13 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>The counter-unless-discard trigger</b>: printed as a triggered ability,
 ///   not as the Ward keyword, so it has no keyword marker. A
 ///   <see cref="TriggeredAbility"/> over <see cref="TargetsChosenEvent"/>
-///   (CR 702.21e — Ward is a triggered ability). The predicate gates on
+///   (CR 702.21a — Ward is a triggered ability). The predicate gates on
 ///   (a) the targeting spell being controlled by an OPPONENT of Reality
 ///   Smasher's controller (CR 102.1 — "an opponent controls"), and
 ///   (b) Reality Smasher ITSELF being among the chosen targets
 ///   ("this creature becomes the target"). On resolution the bound
 ///   <see cref="WardEffect"/> charges a real <see cref="DiscardACardCost"/>
-///   (CR 702.21c — a non-mana ward); if the opponent can't (or won't)
+///   (CR 702.21a — a non-mana ward); if the opponent can't (or won't)
 ///   discard, the spell is countered via
 ///   <see cref="OracleSpellBinder.RemoveFromStack"/> (CR 701.5b — a
 ///   countered spell goes to its owner's graveyard).
@@ -158,7 +158,7 @@ public static class RealitySmasherFactory
         //       NOT "a spell or ability") whose controller is an OPPONENT of
         //       Reality Smasher's controller (CR 102.1).
         //   (b) Reality Smasher ITSELF is among the chosen targets ("this
-        //       creature becomes the target", CR 702.21e).
+        //       creature becomes the target", CR 702.21a).
         // ----------------------------------------------------------------
         var ward = BuildWardEffect(card);
 
@@ -231,7 +231,7 @@ public static class RealitySmasherFactory
     }
 
     /// <summary>
-    /// CR 702.21e — is <paramref name="target"/> Reality Smasher itself? True
+    /// CR 702.21a — is <paramref name="target"/> Reality Smasher itself? True
     /// when the target is the permanent/card shape of <paramref name="card"/>.
     /// </summary>
     private static bool TargetIsThisCreature(ITarget target, Permanent card)

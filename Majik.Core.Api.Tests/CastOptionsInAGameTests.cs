@@ -171,6 +171,7 @@ public partial class CastOptionsInAGameTests
         option!.Zone.Should().Be("Graveyard");
         option.ManaCost.Should().Be("{2}{U}");
         option.Label.Should().Be("Flashback — {2}{U}");
+        option.SpendsOtherPermanents.Should().BeFalse();
         prompts.First(p => p.LegalActions?.CastOptions?.Contains(option) == true)
             .LegalActions!.CastableCardIds.Should().Contain(thinkTwice.InstanceId);
 
@@ -195,6 +196,7 @@ public partial class CastOptionsInAGameTests
         option.Should().NotBeNull();
         option!.ManaCost.Should().Be("{0}");
         option.Label.Should().Be("Flashback — Sacrifice a Mountain");
+        option.SpendsOtherPermanents.Should().BeTrue();
         prompts.Should().Contain(p => p.ExpectedKinds.Contains(nameof(ChoiceCommand)),
             "with two Mountains the player chooses which to sacrifice (CR 601.2h)");
 
@@ -259,6 +261,7 @@ public partial class CastOptionsInAGameTests
             "CR 601.2h — the pitch is paid as Force of Negation is cast, before it resolves");
         option!.Id.Should().Be(pitchId);
         option.Label.Should().Be("Exile Opt from your hand rather than pay Force of Negation's mana cost");
+        option.SpendsOtherPermanents.Should().BeFalse();
 
         t.Alice.LifeTotal.Should().Be(20, "the countered Bolt does not resolve");
         bolt.Zone.Should().Be(ZoneType.Exile, "Force of Negation exiles the spell it counters");
@@ -483,7 +486,7 @@ public partial class CastOptionsInAGameTests
         }, onDecision);
 
         cancelled().Should().BeTrue();
-        dart.Zone.Should().Be(ZoneType.Graveyard, "CR 732.1 — the cancelled cast is reversed");
+        dart.Zone.Should().Be(ZoneType.Graveyard, "CR 734.1 — the cancelled cast is reversed");
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.HasSubtype(CardSubtype.Mountain)).Should().Be(2, "no Mountain was sacrificed");
         t.Bob.LifeTotal.Should().Be(20);
         offeredAfterCancel.Should().BeTrue("the flashback is still available");
@@ -639,6 +642,7 @@ public partial class CastOptionsInAGameTests
         option.Should().NotBeNull();
         option!.ManaCost.Should().Be("{0}");
         option.Label.Should().Be("Flashback — Tap three untapped white creatures you control");
+        option.SpendsOtherPermanents.Should().BeTrue();
         prompts.Should().Contain(p => p.PlayerId == t.Alice.Id && p.ExpectedKinds.Contains(nameof(ChoiceCommand)),
             "with four white creatures the player chooses which three to tap (CR 601.2h)");
         screech.Zone.Should().Be(ZoneType.Exile);

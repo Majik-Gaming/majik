@@ -117,7 +117,7 @@ public class ArchmageOfRunesTests
         var effective = CostReduction.GetEffectiveCost(cancel, _alice);
 
         effective.Generic.Should().Be(0, "{1} generic reduced by 1 → {0}");
-        effective.Blue.Should().Be(2, "coloured pips untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 
@@ -134,7 +134,7 @@ public class ArchmageOfRunesTests
         var effective = CostReduction.GetEffectiveCost(sorcery, _alice);
 
         effective.Generic.Should().Be(1, "{2} generic reduced by 1 → {1}");
-        effective.Black.Should().Be(1, "coloured pips untouched (CR 117.7c)");
+        effective.Black.Should().Be(1, "coloured pips untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 

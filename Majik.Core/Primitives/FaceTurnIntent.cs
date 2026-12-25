@@ -4,7 +4,7 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Primitives;
 
-/// <summary>CR 712.20. The destination face's as-this-transforms effects apply to the turn in progress.</summary>
+/// <summary>CR 701.27i. The destination face's as-this-transforms effects apply to the turn in progress.</summary>
 internal sealed record FaceTurnIntent(Permanent Permanent, FaceChangeKind Kind, bool ToBackFace) : IReplaceableEvent
 {
     Player? IReplaceableEvent.AffectedPlayer => Permanent.Controller;

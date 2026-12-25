@@ -150,7 +150,7 @@ public sealed class QuotedAndReminderTriggersInAGameTests
         Hand(game.Alice).Should().Be(0);
     }
 
-    /// <summary>Chapter III's draw is the targeted creature's until end of turn, never the Saga's (CR 714.4: the
+    /// <summary>Chapter III's draw is the targeted creature's until end of turn, never the Saga's (CR 715.4: the
     /// Saga is sacrificed after it). The chapter itself is not run yet, so the creature draws nothing either, then or
     /// after the turn.</summary>
     [Fact]

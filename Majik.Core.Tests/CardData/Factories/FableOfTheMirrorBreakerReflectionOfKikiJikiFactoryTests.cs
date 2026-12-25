@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <see cref="NamedCardFactory"/> dispatch and flips <c>IsImplemented</c>.
 ///
 /// The combined factory hands back the FRONT face (the Saga) — exactly what
-/// a transforming DFC enters the battlefield as (CR 712.4: it starts on its
+/// a transforming DFC enters the battlefield as (CR 712.6: it starts on its
 /// front face). Behavioural coverage of the chapters / transform / copy
 /// ability lives in <c>FableOfTheMirrorBreakerTests</c>; this suite only
 /// asserts the combined-name dispatch + base front-face identity.
@@ -40,7 +40,7 @@ public class FableOfTheMirrorBreakerReflectionOfKikiJikiFactoryTests
     {
         var card = FableOfTheMirrorBreakerReflectionOfKikiJikiFactory.Create(_alice);
 
-        // CR 712.4 — a transforming DFC enters on its front face (the Saga).
+        // CR 712.11 — a transforming DFC enters on its front face (the Saga).
         card.Name.Should().Be("Fable of the Mirror-Breaker");
         card.ManaCost.Should().Be("{2}{R}");
         card.HasType(CardType.Enchantment).Should().BeTrue();

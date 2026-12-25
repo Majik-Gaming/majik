@@ -19,7 +19,7 @@ namespace Majik.Bot.Tests;
 /// a creature spell of the chosen type, so it does not pay Lay of the Land
 /// (Ancient Stirrings is not playable: #3941, #4156):
 /// the bot names Cavern's {C} and Chromatic Star (which makes {G}) instead of
-/// answering auto-pay and having the cast reversed (CR 732.1).
+/// answering auto-pay and having the cast reversed (CR 734.1).
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class BotPaysUnderTheSpendContextTests

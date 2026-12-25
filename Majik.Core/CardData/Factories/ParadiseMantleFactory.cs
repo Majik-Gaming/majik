@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   default {T} self-tap taps the CREATURE, not the mantle — the creature
 ///   "has" the ability per the oracle text). Re-equipping transfers all five
 ///   grants; detach / LTB revoke them via the service's grant lifecycle
-///   (CR 613.6e).
+///   (CR 613.1f).
 /// - <b>Equip {1}</b> — activated ability (CR 702.6) via the shared
 ///   <see cref="EquipActivatedAbility"/> primitive, threading the
 ///   Puresteel-Paladin zero-equip cost-provider hook for cycle parity.
@@ -116,7 +116,7 @@ public static class ParadiseMantleFactory
         // The granted ManaAbility's source is the BEARER, so the default
         // {T} self-tap taps the creature — the creature "has" the ability
         // (CR 605.1). Selector reads AttachedTo, so re-equip transfers the
-        // grant and detach / LTB revoke it (CR 613.6e).
+        // grant and detach / LTB revoke it (CR 613.1f).
         // --------------------------------------------------------------
         if (continuousEffects != null)
         {

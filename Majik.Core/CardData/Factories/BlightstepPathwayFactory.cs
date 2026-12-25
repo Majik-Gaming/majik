@@ -14,13 +14,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Back face — <see cref="SearstepPathwayFactory"/> (Land — "{T}: Add {R}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Pathways are a land // land modal double-faced cycle: each printed face
 /// is a complete plain <see cref="Land"/> with a single intrinsic
 /// <c>{T}: Add {C}</c> mana ability and no enters-tapped clause. At play
 /// time the controller chooses which face to put onto the battlefield
-/// (CR 712.10). Modelled by giving each printed face its own
+/// (CR 712.9). Modelled by giving each printed face its own
 /// <c>[CardName]</c>-dispatched factory:
 /// <list type="bullet">
 ///   <item>Playing the front face → <see cref="NamedCardFactory"/> resolves

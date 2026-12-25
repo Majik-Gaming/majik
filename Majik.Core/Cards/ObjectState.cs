@@ -72,7 +72,7 @@ internal sealed class ObjectState
     /// <summary>A fork's copy of the turn history held by a firing whose source has left (CR 400.7, 113.7a).</summary>
     internal ObjectState CopyTurnLedger() => new() { TurnUses = TurnUses is null ? null : new(TurnUses) };
 
-    /// <summary>CR 732.1 — what was done is undone.</summary>
+    /// <summary>CR 734.1 — what was done is undone.</summary>
     public void ForgetUseOnTurn(AbilityUseKey key, int turn)
     {
         var times = TimesUsedOnTurn(key, turn);
@@ -105,7 +105,7 @@ internal sealed class ObjectState
         // spent, and where it was cast from.
         if (from == ZoneType.Stack && to == ZoneType.Battlefield) next.Cast = old.Cast;
 
-        // CR 715.3d — an Adventure that resolves is exiled, and may be cast
+        // CR 716.3d — an Adventure that resolves is exiled, and may be cast
         // from there.
         if (from == ZoneType.Stack && to == ZoneType.Exile) next.Permissions = old.Spell?.PermissionOnceExiled;
 
@@ -154,7 +154,7 @@ internal sealed class ObjectState
     }
 
     /// <summary>A copy for the same card in the same game, with its links to other objects
-    /// (CR 732.1: what it was before an action that may be undone).</summary>
+    /// (CR 734.1: what it was before an action that may be undone).</summary>
     public ObjectState CopyInPlace(Permanent? owner)
     {
         var copy = CopyFor(owner);
@@ -218,7 +218,7 @@ internal sealed class SpellStamps
     public bool ShuffleIntoLibraryOnResolution;
     public bool HasCommittedKeywordGrant;
 
-    /// <summary>CR 715.3d — what the card may do once this spell has put it
+    /// <summary>CR 716.3d — what the card may do once this spell has put it
     /// into exile.</summary>
     public CastPermissions? PermissionOnceExiled;
 

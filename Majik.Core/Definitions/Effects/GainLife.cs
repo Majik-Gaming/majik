@@ -12,6 +12,8 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Heal;
 
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.GainedLife;
+
         internal override QuantityDef? PlayerAmount => Amount;
 
         // CR 119.10: a counted gain of nothing is no gain.
