@@ -10,7 +10,8 @@ namespace Majik.Core.CardText;
 /// The words are read by the ordinary whole-line families, on the card as it is when it has them: with that line alone,
 /// and a creature from the creature symbol's number on (CR 721.2b). So a line any family learns to read makes its
 /// station card available with no change here. A card whose sections do not fit (<see cref="StationSections"/>), and a
-/// line no family reads and defines, is not read. The parameters are the number, the creature box the symbol's own line
+/// line no family reads and defines, is not read. A triggered or activated ability under a symbol is not read
+/// either: the constructed-line and unbuilt-line comparisons do not yet see one that is gated on the counters. The parameters are the number, the creature box the symbol's own line
 /// holds ("-" for none), 1 on that line and 0 on the others, and the citation of the words. The definition is one
 /// symbol for each number (the generator joins the lines' records).
 /// </summary>
@@ -43,7 +44,8 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
             if (found is { } first && first.Reading != reading) return null;
             found ??= (family, reading);
         }
-        if (found is not var (inner, words) || inner.DefineOn(card, words) is not { Count: > 0 }) return null;
+        if (found is not var (inner, words) || inner.DefineOn(card, words) is not { Count: > 0 } defined
+            || defined.Any(ability => ability is not (AbilityDef.Keyword or AbilityDef.Static))) return null;
 
         var box = under.IsSymbol ? sections.BoxOf(under.Counters) : null;
         return new(Name, string.Join('|', under.Counters.ToString(CultureInfo.InvariantCulture),
