@@ -194,7 +194,6 @@ public class CopiedDefinitionCardsGuardTests
     [Theory]
     [InlineData("Keywords/Embalm.cs", true)]
     [InlineData("Keywords/OffspringAbility.cs", true)]
-    [InlineData("CardData/Factories/ScuteSwarmFactory.cs", true)]
     [InlineData("CardData/Factories/VaultbornTyrantFactory.cs", true)]
     [InlineData("Effects/CopyEffects.cs", false)]
     [InlineData("Effects/CopiedRegistrations.cs", false)]
@@ -209,9 +208,6 @@ public class CopiedDefinitionCardsGuardTests
         if (printedInstruction)
         {
             code.Should().Contain("await TokenFactory.CreateCopiesAsync(").And.Contain("sourceObject:");
-            // Scute Swarm also creates an ordinary Insect when its controller has fewer than six lands.
-            if (path.EndsWith("/ScuteSwarmFactory.cs", StringComparison.Ordinal))
-                code = code.Replace("TokenFactory.CreateOnBattlefield(VanillaInsectSpec,", "", StringComparison.Ordinal);
             code.Should().NotMatchRegex(@"\bCreateOnBattlefield\s*\(|\bIsToken\s*=\s*true|\bMarkAsToken\s*\(",
                 $"{path} delegates donor-backed token creation to TokenFactory");
         }

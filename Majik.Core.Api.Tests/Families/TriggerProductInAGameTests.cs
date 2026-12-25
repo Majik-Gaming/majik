@@ -59,7 +59,10 @@ public sealed class TriggerProductInAGameTests
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
-            || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal),
+            || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
+            // A copy of the source would be its own next entry (CR 104.4b).
+            || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)
+               && pair.On.StartsWith("self-entry", StringComparison.Ordinal),
             $"{pair.On}: {pair.Words}"));
         Assert.Equal(
             TriggerEventGame.All.Where(on => noPermanent.Contains(on.Id)).Sum(on => on.Heads.Count)

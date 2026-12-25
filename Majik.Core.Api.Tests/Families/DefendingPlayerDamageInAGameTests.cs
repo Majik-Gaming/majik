@@ -681,7 +681,7 @@ public sealed class DefendingPlayerDamageInAGameTests
         await game.ResolveAsync();
     }
 
-    private static async Task Announce(TestGame game, Player active)
+    internal static async Task Announce(TestGame game, Player active)
     {
         using var scope = game.Game.EnterScope();
         await game.Services.Triggers.PutPendingTriggersOnStackAsync(active,
@@ -689,7 +689,7 @@ public sealed class DefendingPlayerDamageInAGameTests
                 player => AgentRegistry.Get(player) ?? game.Script(player)), game.Context(active));
     }
 
-    private static async Task Declare(TestGame game, Player controller, params (Permanent Attacker, object Defender)[] attacks)
+    internal static async Task Declare(TestGame game, Player controller, params (Permanent Attacker, object Defender)[] attacks)
     {
         using var scope = game.Game.EnterScope();
         var script = game.Script(controller);

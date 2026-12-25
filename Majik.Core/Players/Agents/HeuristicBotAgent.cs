@@ -857,6 +857,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
             double score = Score(c, self, opponent, preferSelf, label, intent);
+            if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });
     }

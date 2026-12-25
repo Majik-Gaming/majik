@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Space Amoeba	hash	884126316864c0a5	
+Giant Space Amoeba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Germ 3/3
+Giant Space Amoeba	1	family:combat-keyword(flying)	Flying
+Giant Space Amoeba	2	family:triggered(watched-event;Whenever ~ attacks^ target creature defending player controls gets -3/-0 until end of turn^ then create a token that's a copy of ~.)	Whenever this creature attacks, target creature defending player controls gets -3/-0 until end of turn, then create a token that's a copy of this creature.
