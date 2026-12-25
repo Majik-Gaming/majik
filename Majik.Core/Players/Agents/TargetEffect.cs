@@ -1,17 +1,17 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 
-namespace Majik.Bot.Heuristic;
+namespace Majik.Core.Players.Agents;
 
 /// <summary>What a spell does to the thing it targets, as its controller of
 /// that thing sees it.</summary>
-internal enum TargetPolarity
+public enum TargetPolarity
 {
     /// <summary>Not read from the text, or the text does both.</summary>
     Unknown,
@@ -20,7 +20,7 @@ internal enum TargetPolarity
 }
 
 /// <summary>
-/// The effect of one target slot of an instant or sorcery, or of an Aura spell's
+/// The bots' one reader of what a target slot does. The effect of one target slot of an instant or sorcery, or of an Aura spell's
 /// target (what it will enchant), read from the card's
 /// Oracle text (the request's <see cref="BotIntent"/> can't be used: hand-written
 /// requests carry none, and "target creature" kinds carry Removal even for a
@@ -30,7 +30,7 @@ internal enum TargetPolarity
 /// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses;
 /// <paramref name="Returns"/> is the instruction when it exiles the target and returns it.
 /// </summary>
-internal readonly record struct TargetEffect(
+public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null)
 {
@@ -216,7 +216,7 @@ internal readonly record struct TargetEffect(
     private static TargetEffect OfAura(ICard card) =>
         new(AuraCache.GetOrAdd(card.Name, static name =>
         {
-            var oracle = Reminder.Replace(Majik.Bot.Search.SharedCardData.Repo.GetByName(name)?.OracleText ?? "", "");
+            var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "", "");
             var harm = false;
             foreach (var sentence in oracle.Split('\n').SelectMany(l => SentenceBreak.Split(l)).Where(s => EnchantedSentence.IsMatch(s)))
             {
@@ -235,7 +235,7 @@ internal readonly record struct TargetEffect(
 
     private static Text Read(string name)
     {
-        var oracle = Majik.Bot.Search.SharedCardData.Repo.GetByName(name)?.OracleText ?? "";
+        var oracle = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
         var lines = DelayedReturn.Replace(Reminder.Replace(oracle, ""), ", ").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var modes = lines.Where(l => l.StartsWith('•')).ToList();
         var targeting = lines.Where(l => !l.StartsWith('•'))

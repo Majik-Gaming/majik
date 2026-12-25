@@ -99,7 +99,7 @@ internal static class XCastRule
             .FirstOrDefault(a => a.Costs.OfType<ManaCostCost>().Any(m => m.Cost.HasX));
         if (ability is null) return otherwise?.Invoke() ?? ChooseX(ctx, self, source);
         // CR 704.5a — never an X that takes the bot's last life.
-        return LifeLossRule.CapX(ctx, self, ability, ForAbility(ctx, self, ability, source));
+        return Majik.Core.Players.Agents.LifeLossRule.CapX(ctx, self, ability, ForAbility(ctx, self, ability, source));
     }
 
     private static int ForAbility(GameContext ctx, Player self, ActivatedAbility ability, Permanent source)
@@ -143,7 +143,7 @@ internal static class XCastRule
     // it counted, the ability would be activated for an X that is then out of reach.
     private static int? ChooseSweep(GameContext ctx, Player self, ActivatedAbility ability, Permanent source, XGroup group) =>
         XSweep.Choose(ctx, self, group,
-            () => LifeLossRule.CapX(ctx, self, ability,
+            () => Majik.Core.Players.Agents.LifeLossRule.CapX(ctx, self, ability,
                 ctx.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, ctx, LegalActionEnumerator.LayersOf(ctx)) ?? 0),
             _ => true, GivenUp(ability, source));
 
@@ -160,7 +160,7 @@ internal static class XCastRule
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(ctx, self, card)) return 0;
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
-        int Largest() => LifeLossRule.CapX(ctx, self, card, definition,
+        int Largest() => Majik.Core.Players.Agents.LifeLossRule.CapX(ctx, self, card, definition,
             WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative)));
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
         // least, when none does (EmptySpellRule keeps such a cast from being proposed).

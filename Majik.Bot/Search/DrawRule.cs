@@ -129,31 +129,7 @@ internal static partial class DrawRule
         effect is EffectDef.Sequence sequence ? sequence.Steps.SelectMany(Steps) : [effect];
 
     private static IEnumerable<IReadOnlyList<Player>> Choices(GameContext ctx, Player self, Action action) =>
-        PlayerChoices(ctx, self, action.Source, action.Requests);
-
-    /// <summary>The player targets it could name: each on its own, and nobody when it need name none ("any target" with a
-    /// creature to take, "up to one target player").</summary>
-    internal static IEnumerable<IReadOnlyList<Player>> PlayerChoices(GameContext ctx, Player self, ICard source,
-        IReadOnlyList<TargetRequest> requests)
-    {
-        var chooser = new TargetChooser(self, source, SourceIsSpell: true);
-        List<IReadOnlyList<Player>> choices = [];
-        var mustName = false;
-        foreach (var request in requests)
-        {
-            var (named, other) = (false, request.MinTargets == 0);
-            foreach (var candidate in TargetEvaluator.Pool(request.Spec, ctx, chooser))
-            {
-                if (!TargetEvaluator.Admits(request.Spec, candidate, chooser)) continue;
-                if (candidate is not Player player) { other = true; continue; }
-                named = true;
-                if (!choices.Exists(choice => choice.Contains(player))) choices.Add([player]);
-            }
-            mustName |= named && !other;
-        }
-        if (!mustName) choices.Add([]);
-        return choices;
-    }
+        LifeLossRule.PlayerChoices(ctx, self, action.Source, action.Requests);
 
     private static bool PureDraw(EffectDef? effect) =>
         effect is EffectDef.Sequence sequence
@@ -271,7 +247,7 @@ internal static partial class DrawRule
         List<object> finished = [.. ranked.Where(o => o is Player p && !Saved(p) && drawn[p] > Library(p))];
         if (finished.Count > 0 && request.MaxTargets > 0) return [finished[0]];
         // What else it does to the player named decides otherwise (a card and the life it costs).
-        if (Heuristic.TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
+        if (TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
 
         if (players.Contains(self) && drawn[self] <= Spare(ctx, self, casting?.Card)) return [self];
         if (request.MinTargets == 0) return [];

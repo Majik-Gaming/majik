@@ -3,6 +3,7 @@ using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
 using Majik.Bot.Heuristic;
 using Majik.Bot.Tests.BotPlay;
+using Majik.Core.Players.Agents;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;

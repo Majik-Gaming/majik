@@ -5,23 +5,26 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 
-namespace Majik.Bot.Search;
+namespace Majik.Core.Players.Agents;
 
 /// <summary>
 /// The bot's one rule for the life its own spells and abilities take from it (CR 119.3, 704.5a), beside
-/// <see cref="DrawRule"/> and read from the same effect definitions (<see cref="EffectDef.LifeChange"/>): what it chooses
+/// the client bot's DrawRule and read from the same effect definitions (<see cref="EffectDef.LifeChange"/>): what it chooses
 /// may not take its last life, counting what a cost pays, what it gives back and what already waits on the stack. A
 /// draw of the game is taken only when the bot is lost without it (CR 104.4a). Life totals and the stack are public; a
 /// card no definition reads is not judged.
 /// </summary>
-internal static partial class LifeLossRule
+public static partial class LifeLossRule
 {
     /// <summary>Whether the bot holds this activation, or this cast that pays life as well; a cast's own effect is asked
-    /// of <see cref="RefusesCast"/> with the spell already read (<see cref="EmptySpellRule"/>).</summary>
-    public static bool Refuses(GameContext ctx, Player self, PriorityAction action)
+    /// of <see cref="RefusesCast"/> with the spell already read.</summary>
+    /// <param name="chooseX">The X the bot would announce for a spell; null: it sizes none, so 1, the least worth casting
+    /// for.</param>
+    public static bool Refuses(GameContext ctx, Player self, PriorityAction action,
+        Func<GameContext, Player, ICard, int>? chooseX = null)
     {
         switch (action)
         {
@@ -29,7 +32,7 @@ internal static partial class LifeLossRule
                 if (BotLifePolicy.LifePaidBy(cast) is var paid && paid == 0) return false;
                 return RefusesCast(ctx, self, cast.Card,
                     ctx.SpellDefinitions?.Invoke(cast.Card, self)?.AsAnnounced(cast.AdditionalCosts),
-                    free: cast.AlternativeCost is not null,
+                    free: cast.AlternativeCost is not null, chooseX: chooseX,
                     paid: paid + BotLifePolicy.PhyrexianLifeNeeded(cast, self, ctx.AllPlayers, ctx.ActivePlayer));
             case PriorityAction.ActivateAbility { Ability: var ability }:
                 return RefusesActivation(ctx, self, ability, action);
@@ -43,11 +46,11 @@ internal static partial class LifeLossRule
     /// <summary>Whether the bot holds a cast of <paramref name="card"/> as <paramref name="definition"/> announces it.
     /// <paramref name="free"/>: no mana cost is paid, so an announced X is <paramref name="freeX"/>.</summary>
     public static bool RefusesCast(GameContext ctx, Player self, ICard card, SpellDefinition? definition, bool free,
-        int paid = 0, int? freeX = null)
+        int paid = 0, int? freeX = null, Func<GameContext, Player, ICard, int>? chooseX = null)
     {
         if (!TakesLife(card, definition)) return false;
         var x = !(definition?.HasVariableX ?? false) ? 0
-            : free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card);
+            : free || !ManaCost.Parse(card.ManaCost ?? "").HasX ? freeX ?? 0 : chooseX?.Invoke(ctx, self, card) ?? 1;
         var effects = EffectsOf(card, definition);
         return !Spares(ctx, self, card, effects, x, paid)
             && Judge(ctx, self, card, effects, RequestsOf(card, definition), x, paid);
@@ -117,13 +120,37 @@ internal static partial class LifeLossRule
             : [.. card.Abilities.OfType<TriggeredAbility>().Where(t => t.MandatoryEntryEffect is not null)
                 .SelectMany(t => t.TargetRequests)];
 
+    /// <summary>The player targets it could name: each on its own, and nobody when it need name none ("any target" with a
+    /// creature to take, "up to one target player").</summary>
+    public static IEnumerable<IReadOnlyList<Player>> PlayerChoices(GameContext ctx, Player self, ICard source,
+        IReadOnlyList<TargetRequest> requests)
+    {
+        var chooser = new TargetChooser(self, source, SourceIsSpell: true);
+        List<IReadOnlyList<Player>> choices = [];
+        var mustName = false;
+        foreach (var request in requests)
+        {
+            var (named, other) = (false, request.MinTargets == 0);
+            foreach (var candidate in TargetEvaluator.Pool(request.Spec, ctx, chooser))
+            {
+                if (!TargetEvaluator.Admits(request.Spec, candidate, chooser)) continue;
+                if (candidate is not Player player) { other = true; continue; }
+                named = true;
+                if (!choices.Exists(choice => choice.Contains(player))) choices.Add([player]);
+            }
+            mustName |= named && !other;
+        }
+        if (!mustName) choices.Add([]);
+        return choices;
+    }
+
     // True when every way of aiming it takes the bot's last life and does not end the game no worse than it was.
     private static bool Judge(GameContext ctx, Player self, ICard source, IReadOnlyList<EffectDef> effects,
         IReadOnlyList<TargetRequest> requests, int x, int paid)
     {
         var left = self.LifeTotal - Waiting(ctx, self, source);
         // Most name no player: no pool is read for them.
-        foreach (var targeted in requests.Count == 0 ? NoPlayer : DrawRule.PlayerChoices(ctx, self, source, requests))
+        foreach (var targeted in requests.Count == 0 ? NoPlayer : PlayerChoices(ctx, self, source, requests))
         {
             var lost = paid - Change(ctx, self, source, effects, targeted, x, self);
             if (lost <= 0 || lost < left) return false;
