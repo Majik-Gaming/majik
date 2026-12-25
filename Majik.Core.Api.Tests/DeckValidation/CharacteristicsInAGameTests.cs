@@ -1,4 +1,4 @@
-using Majik.Core.Events;
+﻿using Majik.Core.Events;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
 using System.Text.Json;
@@ -749,25 +749,38 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     /// <summary>A spell whose only target is a spell cannot be cast with an
-    /// empty stack (CR 601.2c, #4374): its caster first casts a spell that
-    /// costs {0} for it to answer. A creature spell where the text asks for
-    /// one, else an artifact spell (noncreature and colourless). Null for
-    /// every other card.</summary>
+    /// empty stack (CR 601.2c, #4374): its caster first casts a spell of the
+    /// words' kind for it to answer, one that costs {0} where one will do.
+    /// Null for every other card.</summary>
     private static string? SpellItAnswers(string text)
     {
         // A spell that answers only instants or instants and sorceries (Dispel, Flare of Duplication) is
         // given an instant of another colour than its own, paid with a land of its own (#4374).
         if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(Counter|Copy) target instant( or sorcery)? spell")) return "Giant Growth";
-        var m = System.Text.RegularExpressions.Regex.Match(text, @"Counter target (?<kind>noncreature |colorless |creature |artifact |artifact or enchantment )?spell");
-        // A modal spell with a mode that needs no spell is cast with that mode (Pyroblast).
-        if (!m.Success || text.StartsWith("Choose one", StringComparison.Ordinal)) return null;
-        return m.Groups["kind"].Value == "creature " ? "Memnite" : "Lotus Petal";
+        var m = System.Text.RegularExpressions.Regex.Match(text,
+            @"Counter target (?<noun>[^.;]*?spell(?: with mana value (?:\d+|X)(?: or less| or greater)?)?)");
+        // A modal spell with a mode that needs no spell is cast with that mode (Pyroblast). One whose other mode
+        // asks for what this board has not (a permanent of two colours), or with no other mode, needs the spell.
+        if (!m.Success || text.StartsWith("Choose one", StringComparison.Ordinal)
+            && !text.Contains("multicolored", StringComparison.Ordinal)
+            && text.Split('\u2022', StringSplitOptions.TrimEntries).Skip(1)
+                .Any(mode => !mode.StartsWith("Counter ", StringComparison.Ordinal))) return null;
+        var noun = m.Groups["noun"].Value;
+        // The proof announces 1 for X.
+        if (noun.Contains("mana value X", StringComparison.Ordinal)) return "Giant Growth";
+        return Answers.First(answer => Families.CounterSpellGame.Is(answer.Name, noun)).Name;
     }
 
-    /// <summary>The land that pays for the spell the card answers, when that spell has a cost of its own:
-    /// of its colour, which the card's own lands never are (Giant Growth, {G}).</summary>
+    private static readonly (string Name, string[] Lands)[] Answers =
+    [
+        ("Lotus Petal", []), ("Memnite", []), ("Giant Growth", ["Forest"]), ("Grizzly Bears", ["Forest", "Forest"]),
+        ("Opt", ["Island"]), ("Watchwolf", ["Forest", "Plains"]), ("Chaplain's Blessing", ["Plains"]),
+        ("Craw Wurm", ["Forest", "Forest", "Forest", "Forest", "Forest", "Forest"]),
+    ];
+
+    /// <summary>The lands that pay for the spell the card answers, when that spell has a cost of its own.</summary>
     private static string[] AnsweredSpellLand(string text) =>
-        SpellItAnswers(text) == "Giant Growth" ? ["Forest"] : [];
+        SpellItAnswers(text) is { } name ? Answers.Single(answer => answer.Name == name).Lands : [];
 
     /// <summary>The spell cast before the card of the proof, if it needs one.</summary>
     private sealed class Answered(ICard? spell)
