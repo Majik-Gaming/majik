@@ -41,6 +41,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     private static readonly IReadOnlyDictionary<string, string> AwaitedRoutes = new Dictionary<string, string>
     {
         ["Archon of Falling Stars"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Ghen, Arcanum Weaver"] = nameof(ReadAheadEntryInAGameTests.GhenReturnsASagaAndAsksForItsChapter),
         ["Harnessed Snubhorn"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Silent Sentinel"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Sun Titan"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

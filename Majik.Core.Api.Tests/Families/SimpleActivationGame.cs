@@ -9,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -301,9 +302,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
-        if (_printed.OnlyYourTurn) _game.SetTurn(_you);
-        // A sorcery-speed activation is made on your own turn (CR 307.5, 602.5d).
-        if (_printed.SorcerySpeed) _game.SetTurn(_you);
+        if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
     }
 
     /// <summary>The objects the payer is told to choose: as many as the words count.</summary>
@@ -419,13 +418,10 @@ internal sealed partial class SimpleActivationGame
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
 
-    // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
-    // graveyard, so that a look that did not happen shows.
-    internal async Task<bool> ActivateAsync(ActivatedAbility ability)
+    // Use the same targets and costs in every window. A missing answer could
+    // otherwise look like a refusal of an activation with legal targets.
+    private void QueueAnswers()
     {
-        _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
-        _sorcery = ability.IsSorcerySpeed;
-        _before = _game.Players.ToDictionary(p => p, Look);
         if (_fodder.Count > 0)
             _game.Script(_you).QueueChoice(candidates =>
             {
@@ -444,21 +440,46 @@ internal sealed partial class SimpleActivationGame
                     return [.. picks];
                 });
         }
-        _sourceWasToken = _source.IsToken;
-        if (_printed.OnlyYourTurn)
-        {
-            _game.SetTurn(_game.Players.First(p => !ReferenceEquals(p, _you)));
-            // The target is there to choose, so only the restriction can refuse it.
-            if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
-            (await _game.ActivateAsync(_you, ability)).Should().BeFalse($"{_line}: not on another player's turn (CR 602.5b)");
-            _game.Script(_you).DiscardQueuedAnswers();
-            _game.SetTurn(_you);
-        }
-
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
-        var tapped = _game.Record<PermanentTappedEvent>();
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
+    }
+
+    // CR 602.5b, 602.5d. Both riders exclude another player's turn. Only
+    // sorcery timing excludes the controller's own upkeep.
+    private async Task CheckTimingAsync(ActivatedAbility ability)
+    {
+        bool Offered() => PriorityLegalActions.Build(_game.Context(_you), _game.Services.Effects)
+            .ActivatableAbilities.Any(item => item.AbilityId == ability.Id);
+
+        async Task Refused()
+        {
+            Offered().Should().BeFalse(_line);
+            QueueAnswers();
+            (await _game.ActivateAsync(_you, ability)).Should().BeFalse(_line);
+            _game.Script(_you).DiscardQueuedAnswers();
+        }
+
+        _game.SetTurn(_game.Players.First(p => !ReferenceEquals(p, _you)));
+        await Refused();
+        _game.SetTurn(_you, StepStateType.Upkeep);
+        if (_printed.SorcerySpeed) await Refused();
+        else Offered().Should().BeTrue(_line);
+        _game.SetTurn(_you);
+        Offered().Should().BeTrue(_line);
+    }
+
+    // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
+    // graveyard, so that a look that did not happen shows.
+    internal async Task<bool> ActivateAsync(ActivatedAbility ability)
+    {
+        _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
+        _sorcery = ability.IsSorcerySpeed;
+        _before = _game.Players.ToDictionary(p => p, Look);
+        _sourceWasToken = _source.IsToken;
+        if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
+        QueueAnswers();
+        var tapped = _game.Record<PermanentTappedEvent>();
         _activated = await _game.ActivateAsync(_you, ability);
         if (_picked.Count > 0 && _activated)
         {

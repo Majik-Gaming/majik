@@ -15,6 +15,34 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("the four replaced factories when the only target is missing or leaves, and the draw after choosing zero cards")]
 public sealed class GraveyardActivationTests
 {
+    /// <summary>CR 307.5, 602.5d. A main phase alone is not enough for a sorcery-speed return.</summary>
+    [Fact]
+    public async Task ASorceryReturnWaitsForAnEmptyStack()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var cleric = game.Place(you, "Bonecaller Cleric");
+        var target = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+        var ability = cleric.Abilities.OfType<ActivatedAbility>().Single();
+        game.SetTurn(you);
+        game.AddMana(you, "3B");
+        await ScenarioKit.Cast(game, game.Bob, "Shock", "R", you);
+
+        bool Offered() => PriorityLegalActions.Build(game.Context(you), game.Services.Effects)
+            .ActivatableAbilities.Any(item => item.AbilityId == ability.Id);
+        Offered().Should().BeFalse();
+        (await game.ActivateAsync(you, ability, target)).Should().BeFalse();
+        game.Script(you).DiscardQueuedAnswers();
+        cleric.Zone.Should().Be(ZoneType.Battlefield);
+        await game.ResolveAsync();
+
+        Offered().Should().BeTrue();
+        (await game.ActivateAsync(you, ability, target)).Should().BeTrue();
+        cleric.Zone.Should().Be(ZoneType.Graveyard);
+        await game.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
