@@ -152,9 +152,17 @@ internal static class BlockDeclaring
             if (proposal.Cost is not { } cost) return proposal;
             var declared = proposal.Declared!;
             var names = BlockRequest.Names(declared);
-            var receipt = await context.PayAsync(cost, $"Pay {cost.ToBraceString()} to block with {names}?", $"block with {names}",
-                declared.Blockers[0].Blocker, Rule, ct).ConfigureAwait(false);
-            return proposal with { Paid = receipt.Paid, Payment = receipt };
+            try
+            {
+                var receipt = await context.PayAsync(cost, $"Pay {cost.ToBraceString()} to block with {names}?", $"block with {names}",
+                    declared.Blockers[0].Blocker, Rule, ct).ConfigureAwait(false);
+                return proposal with { Paid = receipt.Paid, Payment = receipt };
+            }
+            catch (DeclarationReversedException)
+            {
+                proposal.Request.Unpaid = true;
+                throw;
+            }
         }
     }
 }

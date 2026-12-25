@@ -137,6 +137,16 @@ public sealed class GameContext
     /// asked for, when that is the question; null at every other time.</summary>
     public Majik.Core.Combat.BlockRequest? BlockDeclaration { get; private init; }
 
+    /// <summary>CR 508.1j, 509.1f. Only the yes-or-no question about the locked cost of this declaration.</summary>
+    public bool IsDeclarationPayment { get; private set; }
+
+    internal GameContext ForDeclarationPayment()
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.IsDeclarationPayment = true;
+        return view;
+    }
+
     /// <summary>This view, in which <paramref name="card"/> casts <paramref name="spell"/>: the way being judged (CR 601.2b).</summary>
     internal GameContext Casting(Majik.Core.Cards.ICard card, Majik.Core.Game.SpellDefinition? spell)
     {
