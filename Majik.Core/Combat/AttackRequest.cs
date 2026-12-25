@@ -40,6 +40,9 @@ public sealed class AttackRequest
 
     public Player Attacker { get; }
 
+    /// <summary>An answer to this declaration was reversed because its cost was not paid (CR 732.1).</summary>
+    internal bool Unpaid { get; set; }
+
     public IReadOnlyList<Permanent> Eligible { get; }
 
     public IReadOnlyList<Player> Players { get; }
@@ -105,7 +108,7 @@ public sealed class AttackRequest
     internal string? CheckBoard(CombatPlan plan) =>
         CombatDeclarationRules.ValidateAttacks(plan, Eligible, Attacker, Players, Effects, _costs);
 
-    private string? Unpayable(CombatPlan plan)
+    internal string? Unpayable(CombatPlan plan)
     {
         if (CostOf(plan) is not { } cost) return null;
         // CR 508.1f, 508.1i — a creature that taps to attack is tapped before

@@ -28,7 +28,7 @@ namespace Majik.Core.Players.Agents;
 /// Everything else delegates to the default no-op behaviour from
 /// <see cref="DeterministicBotAgent"/>.
 /// </summary>
-public sealed class HeuristicBotAgent : ICastJudgingAgent
+public sealed class HeuristicBotAgent : ICastJudgingAgent, ITollPayingAgent
 {
     bool ICastJudgingAgent.WouldCast(GameContext game, ICard card) => CastJudge.WouldCast(game, card);
 
@@ -1346,7 +1346,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        var plan = new CombatPlan(attacks);
+        var plan = TollJudge.Attacks(ctx, new CombatPlan(attacks));
         return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
     }
 
@@ -1383,7 +1383,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackersAll, IReadOnlyList<Permanent> eligibleBlockersAll, CancellationToken ct = default)
     {
-        var plan = ProposeBlocks(ctx, attackersAll, eligibleBlockersAll);
+        var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
