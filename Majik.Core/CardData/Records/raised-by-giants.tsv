@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raised by Giants	hash	7b7b4b48aded6328	
+Raised by Giants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Legendary Enchantment — Background
+Raised by Giants	1	family:static-base-and-type(Commander_creatures_you_own 10/10 Giant)	Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.

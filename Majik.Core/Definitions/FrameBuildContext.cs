@@ -272,7 +272,8 @@ public sealed class FrameBuildContext
             zone: zone)], requirement));
     }
 
-    // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
+    // A group can add creature types in layer 4, set a fixed base in 7b, or do both (CR 613.1d, 613.4b).
+    // A static animation can also grant abilities in layer 6.
     // The other frames use their power and toughness modifier's layer, or layer 6 for a grant alone. A static
     // ability on its own source, over a battlefield group or over the attached permanent can give one quoted trigger
     // beside the keywords (CR 613.1f); on its source its condition is its selector, asked as the first part applies
@@ -305,6 +306,7 @@ public sealed class FrameBuildContext
                 LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
             return Layer.Type;
         var changesPt = parts.Count(p => p is LayerPart.PtModify);
+        var setsBase = parts.Count(p => p is LayerPart.PtSet);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
         var changesType = parts.Any(p => p is LayerPart.Type);
         var onItself = ability.Effect.Affects is SourceSelector;
@@ -321,15 +323,21 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a static animation of its source replaces its creature types and sets a fixed base power and "
                     + "toughness (CR 205.1a, 613.6).");
         }
-        else if (changesType)
+        else if (changesType || setsBase > 0)
         {
+            // CR 613.6: one part per layer, starting with the earliest. Adding the card type
+            // Creature is an animation and still needs a size. Adding a subtype alone does not.
+            var types = parts.OfType<LayerPart.Type>().FirstOrDefault()?.Change as TypeChange.AddTypes;
+            var animates = types?.Types.Contains(CardType.Creature) == true;
+            var subtypeOnly = types is { Types.IsEmpty: true, Supertypes.IsEmpty: true, Subtypes.IsEmpty: false }
+                && types.Subtypes.All(CreatureTypes.IsCreatureType);
             if (ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
-                || givesAbilities > 1 || parts.Length != 2 + givesAbilities
-                || parts.Count(p => p is LayerPart.Type { Change: TypeChange.AddTypes add }
-                    && add.Types.Contains(CardType.Creature)) != 1
-                || parts.Count(p => p is LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }) != 1)
+                || changesType && !animates && !subtypeOnly
+                || setsBase > 1 || animates && setsBase == 0 || givesAbilities > (animates ? 1 : 0)
+                || parts.Length != (changesType ? 1 : 0) + setsBase + givesAbilities
+                || parts.Any(p => p is LayerPart.PtSet { Formula: not { Power.Fixed: not null, Toughness.Fixed: not null } }))
                 throw new NotSupportedException(
-                    $"{_card.Name}: a static animation frame adds creature types and sets a fixed base power and toughness (CR 613.6).");
+                    $"{_card.Name}: a static group can add creature subtypes or set a fixed base power and toughness (CR 613.6).");
         }
         else if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
             throw new NotSupportedException(
@@ -349,6 +357,8 @@ public sealed class FrameBuildContext
         const CharacteristicSet pt = CharacteristicSet.Power | CharacteristicSet.Toughness;
         if ((filter.Reads & pt) != 0 || parts.Any(part => (part.Reads & pt) != 0))
             throw new NotSupportedException($"{_card.Name}: a layer 7c dependency has no frame yet (CR 613.8, #4592).");
+        if ((changesType || setsBase > 0) && (filter.Reads & CharacteristicSet.Abilities) != 0)
+            throw new NotSupportedException($"{_card.Name}: a group changing types or base size cannot read abilities (CR 613.8).");
         if (givesAbilities > 0)
         {
             var animatesGroup = changesType && !onItself;
@@ -375,7 +385,8 @@ public sealed class FrameBuildContext
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))
                 throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
-        return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+        return changesType ? Layer.Type : setsBase > 0 ? Layer.PT_SetBase
+            : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
 
         // A counted noun asks nothing of layer 7 (CountNoun), so a layer 7c bonus may read it (CR 613.8a).
         static bool SupportsPt(Quantity? quantity) =>

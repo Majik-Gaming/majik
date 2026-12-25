@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kudo, King Among Bears	hash	f6954af528961360	
+Kudo, King Among Bears	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Legendary Creature — Bear 2/2
+Kudo, King Among Bears	1	family:static-base-and-type(Other_creatures 2/2 Bear)	Other creatures have base power and toughness 2/2 and are Bears in addition to their other types.

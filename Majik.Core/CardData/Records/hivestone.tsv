@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hivestone	hash	2a96ed5055ff580e	
+Hivestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Hivestone	1	family:static-base-and-type(Creatures_you_control - Sliver creature)	Creatures you control are Slivers in addition to their other creature types.
