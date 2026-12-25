@@ -14,6 +14,12 @@ internal static class ActivationCostSource
         if (cost is CostDef.Life life) return $"new CostDef.Life({DefinitionLiterals.Number(life.Amount)})";
         if (cost is CostDef.LifeForCommanderIdentity) return "new CostDef.LifeForCommanderIdentity()";
         if (cost is CostDef.TapSelf) return "new CostDef.TapSelf()";
+        if (cost is CostDef.PutCounters put && ActivationCostRows.Placement.Accepts(put))
+        {
+            namespaces.Add("Majik.Core.Counters");
+            return $"new CostDef.PutCounters({PutCountersEffectFamily.SourceOf(put.Counter)}, "
+                + $"{DefinitionLiterals.Number(put.Count)}, CounterRecipient.Source, {DefinitionLiterals.SelfReference(put.PrintedReference, cardName)})";
+        }
         if (cost is CostDef.RemoveCounters removal
             && PutCountersEffectFamily.PrintCounter(removal.Counter, removal.Count, onSource: true) is not null)
         {

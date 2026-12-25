@@ -156,7 +156,7 @@ public static class CountersService
         return CanPut(new CounterAddIntent(target, type, 1) { ByEffect = false }, replacements);
     }
 
-    // An optional effect checks the actual placement, including who puts the counters (CR 118.12).
+    // Costs and optional effects check the actual placement, including who puts the counters (CR 118.3, 118.12).
     internal static bool CanPut(CounterAddIntent intent, ReplacementBus? replacements = null)
     {
         replacements ??= (intent.Target.Controller ?? intent.Target.Owner)?.Replacements;

@@ -66,11 +66,12 @@ public sealed class AddCounterCost : ICost, IRebindableCost
     /// not after it left the battlefield, CR 400.7) and able to receive counters
     /// when this cost is paid.
     /// </summary>
-    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield && CountersService.CanPut(_source, CounterType, _replacements);
+    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield
+        && CountersService.CanPut(new CounterAddIntent(_source, CounterType, Amount) { ByEffect = false, PutBy = player }, _replacements);
 
     public void Pay(Player player)
     {
-        CountersService.Add(_source, CounterType, Amount, _replacements, byEffect: false);
+        CountersService.Add(_source, CounterType, Amount, _replacements, byEffect: false, putBy: player);
     }
 
     /// <inheritdoc/>
