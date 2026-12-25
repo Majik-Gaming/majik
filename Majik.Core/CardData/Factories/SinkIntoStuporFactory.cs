@@ -163,7 +163,7 @@ public static class SinkIntoStuporFactory
                         static view =>
                         {
                             var pool = new List<object>();
-                            foreach (var obj in view.Game.Stack.GetAll())
+                            foreach (var obj in view.Game.Stack.OnStack())
                             {
                                 if (obj is ISpell sp && !ReferenceEquals(sp.Controller, view.Viewer))
                                 {

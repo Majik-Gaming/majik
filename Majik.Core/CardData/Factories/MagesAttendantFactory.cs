@@ -218,7 +218,7 @@ public static class MagesAttendantFactory
                 TargetRequest.For(
                     TargetSpec.Matching(
                         "target noncreature spell",
-                        static view => view.Game.Stack.GetAll()
+                        static view => view.Game.Stack.OnStack()
                             .OfType<ISpell>()
                             .Where(s => s.Card != null && !s.Card.HasType(CardType.Creature))
                             .Cast<object>()

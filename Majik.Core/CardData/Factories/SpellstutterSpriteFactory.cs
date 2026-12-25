@@ -162,7 +162,7 @@ public static class SpellstutterSpriteFactory
                         "target spell with mana value less than or equal to the number of Faeries you control",
                         static view => {
                             var faerieCount = CountFaeriesControlled(view.Viewer);
-                            return view.Game.Stack.GetAll()
+                            return view.Game.Stack.OnStack()
                                 .OfType<Majik.Core.Spells.ISpell>()
                                 .Where(s => Majik.Core.ValueObjects.ManaCost
                                     .Parse(s.Card?.ManaCost ?? "").TotalValue <= faerieCount)

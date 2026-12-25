@@ -311,6 +311,16 @@ internal static class EffectQuestions
         CancellationToken ct = default, string prompt = "") =>
         decisions.Ask(HandCard(player, null, candidates, intent, optional: true, otherwise: null, prompt), ct);
 
+    /// <summary>CR 608.2g — "you may cast a spell from your hand", asked as something resolves.
+    /// <paramref name="view"/> is the game as it is then, for a seat that reads what each card could target.</summary>
+    public static Task<ICard?> MayCastFromHandAsync(
+        this IDecisions decisions, Player player, GameContext view, IReadOnlyList<ICard> candidates, BotIntent intent,
+        CancellationToken ct = default)
+    {
+        var card = HandCard(player, null, candidates, intent, optional: true, otherwise: null);
+        return decisions.Ask(card with { Context = card.Context with { View = view, CastsNow = true } }, ct);
+    }
+
     /// <summary>CR 401.4 — <paramref name="count"/> cards of the player's hand,
     /// in the order chosen.</summary>
     public static Task<IReadOnlyList<ICard>> OrderFromHandAsync(
