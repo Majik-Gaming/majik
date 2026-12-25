@@ -14,7 +14,7 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Burn;
 
-        public override bool TakesLife => true;
+        public override bool TakesLife() => true;
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             ReferenceEquals(player, probe.Controller) ? 0 : -player.Zones.Hand.CardsView.Count;

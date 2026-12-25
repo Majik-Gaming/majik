@@ -55,7 +55,7 @@ public abstract partial record EffectDef
                     ? $"new EffectDef.LoseLife(LifeLosers.Target, {amount}, {DefinitionLiterals.Number(Slot)})"
                     : $"new EffectDef.LoseLife(LifeLosers.{Who}, {amount})";
 
-        public override bool TakesLife => true;
+        public override bool TakesLife() => true;
 
         public override int LifeChange(LibraryTakeProbe probe, Player player)
         {

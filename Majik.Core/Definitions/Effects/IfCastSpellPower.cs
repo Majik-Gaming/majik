@@ -26,7 +26,7 @@ public abstract partial record EffectDef
                     + $"{DefinitionLiterals.Number(Bound.Value)}, {(Bound.AtLeast ? "true" : "false")}), {effect})")
                 : null;
 
-        public override bool TakesLife => Then.TakesLife;
+        public override bool TakesLife() => Then.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Math.Min(0, Then.LifeChange(probe, player));

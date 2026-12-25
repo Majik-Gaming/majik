@@ -73,7 +73,7 @@ internal static partial class LifeLossRule
             LoyaltyAbility { DefinedEffect: { } defined } l => (l.Source, defined, l.TargetRequests),
             _ => default,
         };
-        if (effect is not { TakesLife: true }) return false;
+        if (effect is null || !effect.TakesLife()) return false;
         // An announced X is sized by its own prompt; 1 is the least it can take.
         return Judge(ctx, self, source!, [effect], requests!, effect.DrawsAnnouncedX() ? 1 : 0,
             BotLifePolicy.LifePaidBy(action));
@@ -89,10 +89,10 @@ internal static partial class LifeLossRule
     private static bool TakesLife(ICard card, SpellDefinition? definition)
     {
         if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
-            return definition?.Effect is { TakesLife: true };
+            return definition?.Effect?.TakesLife() == true;
         var abilities = card.Abilities;
         for (var i = 0; i < abilities.Count; i++)
-            if (abilities[i] is TriggeredAbility { MandatoryEntryEffect.TakesLife: true }) return true;
+            if (abilities[i] is TriggeredAbility { MandatoryEntryEffect: { } entry } && entry.TakesLife()) return true;
         return false;
     }
 
@@ -151,7 +151,7 @@ internal static partial class LifeLossRule
                     activated.Controller, s, def.Effect, activated.ChosenTargets.SelectMany(t => t).OfType<Player>(), 0),
                 _ => default,
             };
-            if (effect is { TakesLife: true })
+            if (effect?.TakesLife() == true)
                 lost += Math.Max(0, -Change(ctx, controller!, source!, [effect], [.. targeted!], x, self));
         }
         return lost;

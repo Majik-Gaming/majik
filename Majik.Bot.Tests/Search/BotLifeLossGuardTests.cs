@@ -56,7 +56,7 @@ public sealed class BotLifeLossGuardTests
             Check(name, "cast", Lost(game, card, effects),
                 () => LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, card, definition, free: false));
 
-            if (isSpell || !card.Abilities.OfType<ActivatedAbility>().Any(a => a.Definition is ActivatedAbilityDef { Effect.TakesLife: true }))
+            if (isSpell || !card.Abilities.OfType<ActivatedAbility>().Any(a => a.Definition is ActivatedAbilityDef { Effect: var taking } && taking.TakesLife()))
                 continue;
             var permanent = game.Place(game.Alice, name);
             foreach (var ability in permanent.Abilities.OfType<ActivatedAbility>())

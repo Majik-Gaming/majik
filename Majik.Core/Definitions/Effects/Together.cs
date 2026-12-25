@@ -35,7 +35,7 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Changes.Sum(change => change.CardsTakenFromLibrary(probe, player));
 
-        public override bool TakesLife => Changes.Any(change => change.TakesLife);
+        public override bool TakesLife() => Changes.Any(change => change.TakesLife());
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Changes.Sum(change => change.LifeChange(probe, player));

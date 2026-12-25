@@ -133,7 +133,7 @@ public abstract partial record EffectDef
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
         }
 
-        public override bool TakesLife => Players != DamagedPlayers.None || Recipient is Affected.Target;
+        public override bool TakesLife() => Players != DamagedPlayers.None || Recipient is Affected.Target;
 
         // CR 120.3a: damage to a player is that much life lost. A player only the firing names is not known here.
         public override int LifeChange(LibraryTakeProbe probe, Player player)

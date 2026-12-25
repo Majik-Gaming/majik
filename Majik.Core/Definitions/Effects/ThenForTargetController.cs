@@ -26,7 +26,7 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             First.CardsTakenFromLibrary(probe, player);
 
-        public override bool TakesLife => First.TakesLife;
+        public override bool TakesLife() => First.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             First.LifeChange(probe, player);

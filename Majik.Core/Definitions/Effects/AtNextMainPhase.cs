@@ -21,7 +21,7 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Effect.CardsTakenFromLibrary(probe, player);
 
-        public override bool TakesLife => Effect.TakesLife;
+        public override bool TakesLife() => Effect.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Math.Min(0, Effect.LifeChange(probe, player));

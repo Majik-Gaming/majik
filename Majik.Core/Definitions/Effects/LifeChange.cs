@@ -6,7 +6,7 @@ public abstract partial record EffectDef
 {
     /// <summary>Whether resolving this could take life from a player, by loss or by damage (CR 119.2, 119.3): read before
     /// <see cref="LifeChange"/>, so a spell that takes none costs nothing to judge.</summary>
-    public virtual bool TakesLife => false;
+    public virtual bool TakesLife() => false;
 
     /// <summary>The life resolving this would give <paramref name="player"/>, negative for what it takes: loss, damage and
     /// gain (CR 119.3, 120.3a), read as <see cref="Resolve"/> reads its counts (CR 608.2h). A gain that might not happen is
