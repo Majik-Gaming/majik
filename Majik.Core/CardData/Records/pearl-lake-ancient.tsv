@@ -1,0 +1,7 @@
+card	line	proved by	text
+Pearl Lake Ancient	hash	c0b712ee73b5bc47	
+Pearl Lake Ancient	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Leviathan 6/7
+Pearl Lake Ancient	1	family:flash(this)	Flash
+Pearl Lake Ancient	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Pearl Lake Ancient	3	family:prowess(prowess)	Prowess
+Pearl Lake Ancient	4	family:simple-activation(return-self;Return three lands you control to their owner's hand: Return this creature to its owner's hand.)	Return three lands you control to their owner's hand: Return this creature to its owner's hand.

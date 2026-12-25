@@ -243,7 +243,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         [
             ("Bloodlord of Vaasgoth", [3]), ("Bogardan Lancer", [2]),
             ("Burning-Tree Bloodscale", [2, 3]), ("Gristleback", [2]), ("Indoraptor, the Perfect Hybrid", [3]),
-            (WoodKin, [1, 3]), ("Rabble-Rouser", [2]), ("Skarrgan Firebird", [3]),
+            (WoodKin, [3]), ("Rabble-Rouser", [2]), ("Skarrgan Firebird", [3]),
             ("Skarrgan Skybreaker", [2]), ("Twins of Discord", [1, 2]),
         ];
 

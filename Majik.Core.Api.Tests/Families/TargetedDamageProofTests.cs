@@ -117,7 +117,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         Family.Info.Form.Should().Be(ProofForm.Scenarios);
         Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.WithoutCycling().Select(row => (string)row[0])
             .Concat(TargetedDamageLinesInAGameTests.WithTypecycling().Select(row => (string)row[0]))
-            .Concat(["Leaf Arrow", "Pierce the Sky", "Roast", "Sear", "Shredding Winds", "Strafe", "Strangle", "Sunlance",
+            .Concat(["Heated Debate", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast", "Sear", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut",
                 "Thundering Rebuke"]));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
         Proof().CardsIn(Player).Should().BeEquivalentTo(["Burning Fields", "Flame Jet", "Inferno Jet", "Lava Axe", "Lava Spike",

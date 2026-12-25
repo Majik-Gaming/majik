@@ -545,6 +545,7 @@ Voice of Resurgence	1	an opponent	ThreeSeatAnOpponentTests.VoiceOfResurgence_Mak
 Voice of Victory	2	an opponent	ThreeSeatAnOpponentControlsTests.DuringYourTurn_NeitherOpponentCastsASpell	Your opponents can't cast spells during your turn.
 Void Winnower	1	an opponent	ThreeSeatAnOpponentControlsTests.VoidWinnower_NeitherOpponentCastsAnEvenSpell	Your opponents can't cast spells with even mana values.
 Void Winnower	2	an opponent	ThreeSeatAnOpponentControlsTests.VoidWinnower_NeitherOpponentBlocksWithAnEvenCreature	Your opponents can't block with creatures with even mana values.
+Volcanic Fallout	2	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Volcanic Fallout deals 2 damage to each creature and each player.
 Volcanic Spray	1	each player	FlashbackThreeSeatTests.VolcanicSpray_DamagesEachOfTheThree	Volcanic Spray deals 1 damage to each creature without flying and each player.
 Voldaren Epicure	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, it deals 1 damage to each opponent. Create a Blood token.
 Vorinclex, Monstrous Raider	3	an opponent	ThreeSeatAnOpponentTests.Vorinclex_HalvesCountersPutByEitherOpponent	If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.

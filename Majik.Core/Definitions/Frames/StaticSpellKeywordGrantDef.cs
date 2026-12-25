@@ -60,7 +60,7 @@ public sealed record StaticSpellKeywordGrantDef(
         context.Add(new Grant(this));
     }
 
-    private static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
+    internal static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
     {
         CostSpellFilter.Any or CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color => true,
         CostSpellFilter.Except except => ReadsTheSpellAlone(except.Filter),

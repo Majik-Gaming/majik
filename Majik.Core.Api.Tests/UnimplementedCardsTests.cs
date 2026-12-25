@@ -298,10 +298,10 @@ public class UnimplementedCardsTests
             CardImplementation.IsPlayable(name, out var reason).Should().BeFalse(name);
             reason.Should().Be(refusal!.Reason, "the reason and the summary of {0} come from the one check", name);
         }
-        CardImplementation.RefusalOf("Heated Debate")!.Summary.Should().Be(
-            "Part of its text is not supported yet: \"This spell … or planeswalker.\"");
-        CardImplementation.RefusalOf("Rending Volley")!.Summary.Should().Be(
-            "Part of its text is not supported yet: \"This spell … white or blue\"");
+        CardImplementation.RefusalOf("Needle Drop")!.Summary.Should().Be(
+            "Part of its text is not supported yet: \"This spell deals 1 damage to any target that was dealt damage this turn.\"");
+        CardImplementation.RefusalOf("Soul Spike")!.Summary.Should().Be(
+            "Part of its text is not supported yet: \"You may exile two black cards from your hand rather than pay this spell's mana cost. This spell … and you gain 4 life.\"");
         CardImplementation.RefusalOf("Galvanic Blast")!.Summary.Should().Be(
             "Part of its text is not supported yet: \"This spell deals 4 damage instead if you control three or more artifacts.\"");
     }

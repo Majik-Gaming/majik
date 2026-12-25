@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hit-Monkey	hash	46c71321d8c8f007	
+Hit-Monkey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Monkey Assassin 3/3
+Hit-Monkey	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Hit-Monkey	2	family:combat-keyword(reach;vigilance;deathtouch;hexproof;haste)	Reach, vigilance, deathtouch, hexproof, haste

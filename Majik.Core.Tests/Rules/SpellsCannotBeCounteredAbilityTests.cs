@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
@@ -32,8 +33,8 @@ public sealed class SpellsCannotBeCounteredAbilityTests : IDisposable
         var source = new Enchantment("Source", "{1}{G}");
         source.SetOwner(_game.Alice);
         source.SetController(_game.Alice);
-        source.AddAbility(new SpellsCannotBeCounteredAbility(source, yoursOnly,
-            covered is { } type ? [type] : []));
+        source.AddAbility(new SpellsCannotBeCounteredAbility(source,
+            new SpellsCannotBeCounteredDef(covered is { } type ? new CostSpellFilter.Type(type) : new CostSpellFilter.Any(), yoursOnly)));
         _game.Place(_game.Alice, source, sourceZone);
         var caster = own ? _game.Alice : _game.Bob;
         Card card = creature ? new Creature("Grizzly Bears", "{1}{G}", 2, 2) : new Instant("Lightning Bolt", "{R}");

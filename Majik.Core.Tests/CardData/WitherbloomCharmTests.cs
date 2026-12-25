@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// Modal shape mirrors <see cref="IzzetCharmFactory"/> /
 /// <see cref="ArchmagesCharmFactory"/>; the destroy-with-mana-value-gate
-/// mode mirrors <see cref="AbruptDecayFactory"/>.
+/// mode mirrors Abrupt Decay.
 /// </summary>
 public class WitherbloomCharmTests
 {

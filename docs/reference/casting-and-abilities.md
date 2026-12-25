@@ -155,7 +155,9 @@ or paid for during casting applies only to the original spell.
 "[Creature] spells [you control] can't be countered" on a permanent is not written on a spell. It is the
 permanent's `SpellsCannotBeCounteredAbility`, and `CounterRules.CanBeCountered` (the one judge) asks the
 battlefield as something would counter (CR 604.1, 611.3a): the source may arrive after the spell, leave,
-change controller or lose its abilities.
+change controller or lose its abilities. A definition states both forms: the spell's own line is the
+`Uncounterable` marker, and the permanent's line is a `SpellsCannotBeCounteredDef` (a spell filter that reads the
+spell alone, and whose spells).
 
 A typed modal spell whose largest number of modes depends on the game ("If you control a
 commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition

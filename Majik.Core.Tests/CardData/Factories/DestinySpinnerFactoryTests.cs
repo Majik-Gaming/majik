@@ -53,8 +53,8 @@ public class DestinySpinnerFactoryTests
 
         var ability = spinner.Abilities.OfType<SpellsCannotBeCounteredAbility>().Single();
         ability.Controller.Should().BeSameAs(_alice);
-        ability.YoursOnly.Should().BeTrue();
-        ability.Types.Should().Equal(CardType.Creature, CardType.Enchantment);
+        ability.Definition.YoursOnly.Should().BeTrue();
+        ability.Definition.Filter.ToString().Should().ContainAll("Creature", "Enchantment");
     }
 
     [Fact]

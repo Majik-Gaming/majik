@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tears of Valakut	hash	7bbb905b8d3dd1d6	
+Tears of Valakut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Tears of Valakut	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Tears of Valakut	2	family:targeted-damage(spell;5;creature-with-flying)	Tears of Valakut deals 5 damage to target creature with flying.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lightning Mare	hash	c1deaa4aa5d971fe	
+Lightning Mare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Elemental Horse 3/1
+Lightning Mare	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Lightning Mare	2	family:blocking-pair(by;blue creatures)	This creature can't be blocked by blue creatures.
+Lightning Mare	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

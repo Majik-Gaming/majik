@@ -72,7 +72,8 @@ public sealed class DestroyTargetLinesInAGameTests
         var siblings = PrintedLines.Of(card).Where(other => other.Number > 0 && other.Number != line.Number).Take(2).ToArray();
         return siblings.Length == 0 || siblings is [var sibling]
             && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
-                || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
+                || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+                || UncounterableSibling.Is(card, sibling) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 
     [Theory]
@@ -120,7 +121,9 @@ public sealed class DestroyTargetLinesInAGameTests
         }
 
         // Indestructible: a legal target that is not destroyed (CR 702.12b).
-        var lasting = kinds.Contains("artifact") || kinds.Contains("land") ? "Darksteel Citadel"
+        // Darksteel Citadel is a land too, so a "nonland permanent" spell may not target it.
+        var lasting = kinds.Contains("land") || kinds.Contains("artifact") && !line.Text.Contains("nonland", StringComparison.Ordinal)
+            ? "Darksteel Citadel"
             : kinds.Contains("creature") ? "Darksteel Myr" : null;
         if (lasting is not null)
         {

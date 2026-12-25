@@ -1,3 +1,4 @@
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -105,7 +106,9 @@ public static class DestinySpinnerFactory
         card.SetController(owner);
 
         // CR 604.1, 611.3a — a static ability, asked as something would counter.
-        card.AddAbility(new SpellsCannotBeCounteredAbility(card, yoursOnly: true, CardType.Creature, CardType.Enchantment));
+        card.AddAbility(new SpellsCannotBeCounteredAbility(card, new SpellsCannotBeCounteredDef(
+            new CostSpellFilter.Either(new CostSpellFilter.Type(CardType.Creature), new CostSpellFilter.Type(CardType.Enchantment), UsesAnd: true),
+            YoursOnly: true)));
 
         // ----------------------------------------------------------------
         // {3}{G}: Target land you control becomes an X/X Elemental creature
