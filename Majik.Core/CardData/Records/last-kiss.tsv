@@ -1,0 +1,4 @@
+card	line	proved by	text
+Last Kiss	hash	b8b43ec5c8607eec	
+Last Kiss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Last Kiss	1	family:ordered-steps-spell(Last Kiss deals 2 damage to target creature and you gain 2 life)	Last Kiss deals 2 damage to target creature and you gain 2 life.

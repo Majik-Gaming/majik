@@ -14,4 +14,14 @@ public static class StationSymbolDefinitions
         ArgumentNullException.ThrowIfNull(abilities);
         return builder.WithAbility(new StationSymbolDef(counters, Seq.Of<AbilityDef>(abilities), creature));
     }
+
+    /// <summary>The same symbol with its abilities written as the builder calls of a generated file.</summary>
+    public static CardDefinitionBuilder WithStationSymbol(this CardDefinitionBuilder builder, int counters,
+        StationCreature? creature, Func<CardDefinitionBuilder, CardDefinitionBuilder> abilities)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(abilities);
+        var under = abilities(CardDefinition.Artifact("station symbol", "")).Build().Faces[0].Abilities;
+        return builder.WithStationSymbol(counters, creature, [.. under]);
+    }
 }

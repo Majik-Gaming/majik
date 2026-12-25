@@ -138,7 +138,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     [GeneratedRegex(@"^(?:Choose a color\. )?Add\b")]
     private static partial Regex AddsMana();
 
-    [GeneratedRegex(@"^(?:Equip|(?:\w+ )?\w*[Cc]ycling|Crew|Level up|Outlast|Unearth|Scavenge|Embalm|Eternalize|Reinforce|Transmute)\b")]
+    [GeneratedRegex(@"^(?:Equip|Station|(?:\w+ )?\w*[Cc]ycling|Crew|Level up|Outlast|Unearth|Scavenge|Embalm|Eternalize|Reinforce|Transmute)\b")]
     private static partial Regex ActivatedKeyword();
 
     private static readonly string[] BareKeywords =

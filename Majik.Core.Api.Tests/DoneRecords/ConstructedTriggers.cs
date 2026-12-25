@@ -335,6 +335,11 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         KeywordTrigger(name, value);
                     }
+                    else if (name == Station.Keyword)
+                    {
+                        // CR 702.184a: an activated ability, so the activation comparison matches its installation.
+                        if (!definitions.Any(Station.Is)) Report("Station has no typed activated ability");
+                    }
                     else if (name == "Backup")
                     {
                         // CR 702.165a: the trigger is the line's typed frame, compared below.

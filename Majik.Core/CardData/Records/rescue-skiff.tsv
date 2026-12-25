@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rescue Skiff	hash	85cb5b685c49cac0	
+Rescue Skiff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Artifact — Spacecraft 5/6
+Rescue Skiff	1	family:triggered(watched-event;When ~ enters^ return target creature or enchantment card from your graveyard to the battlefield.)	When this Spacecraft enters, return target creature or enchantment card from your graveyard to the battlefield.
+Rescue Skiff	2	family:station()	Station
+Rescue Skiff	3	family:station-symbol(10|5/6|1|family:combat-keyword(flying))	10+ | Flying

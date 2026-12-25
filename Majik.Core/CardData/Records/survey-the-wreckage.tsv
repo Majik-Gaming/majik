@@ -1,0 +1,4 @@
+card	line	proved by	text
+Survey the Wreckage	hash	cc84bcb9885dce3d	
+Survey the Wreckage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Survey the Wreckage	1	family:ordered-steps-spell(destroy target land. Create a 1/1 red Goblin creature token)	Destroy target land. Create a 1/1 red Goblin creature token.

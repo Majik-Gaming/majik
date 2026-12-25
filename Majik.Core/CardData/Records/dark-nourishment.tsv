@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Nourishment	hash	2e63eaf1d548795f	
+Dark Nourishment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Dark Nourishment	1	family:ordered-steps-spell(Dark Nourishment deals 3 damage to any target. You gain 3 life)	Dark Nourishment deals 3 damage to any target. You gain 3 life.

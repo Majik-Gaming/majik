@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wicked Pact	hash	b38d2e23335d1708	
+Wicked Pact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Wicked Pact	1	family:ordered-steps-spell(destroy two target nonblack creatures. You lose 5 life)	Destroy two target nonblack creatures. You lose 5 life.

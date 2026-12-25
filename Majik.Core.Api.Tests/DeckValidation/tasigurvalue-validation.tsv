@@ -8,7 +8,7 @@ Badgermole Cub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacterist
 Badgermole Cub	1	YawgmothRemainingLinesInAGameTests.BadgermoleCub_Enters_EarthbendOne_TheChosenLandIsAOneOneHasteCreatureLand_TheOthersAreNot	When this creature enters, earthbend 1.
 Badgermole Cub	2	YawgmothRemainingLinesInAGameTests.BadgermoleCub_TappingACreatureForMana_AddsAnAdditionalG_TappingALandDoesNot	Whenever you tap a creature for mana, add an additional {G}.
 Bake into a Pie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
-Bake into a Pie	1	PredefinedTokenCardsInAGameTests.BakeIntoAPie_DestroysTheCreature_AndItsCasterGetsTheFood	Destroy target creature. Create a Food token.
+Bake into a Pie	1	PredefinedTokenCardsInAGameTests.BakeIntoAPie_DestroysTheCreature_AndItsCasterGetsTheFood, family:ordered-steps-spell(destroy target creature. Create a Food token)	Destroy target creature. Create a Food token.
 Beast Within	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
 Beast Within	1	CommanderDeckCardsInAGameTests.BeastWithin_DestroysTheTargetPermanent_AndItsControllerCreatesABeast, CommanderDeckCardsInAGameTests.BeastWithin_OnAnIndestructiblePermanent_StillGivesItsControllerABeast, CommanderDeckCardsInAGameTests.BeastWithin_TheToken_IsAGreenBeastCreature	Destroy target permanent. Its controller creates a 3/3 green Beast creature token.
 Bloodstained Mire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land

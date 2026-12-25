@@ -1,0 +1,4 @@
+card	line	proved by	text
+Get the Point	hash	a77627fff5fdddd9	
+Get the Point	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Instant
+Get the Point	1	family:ordered-steps-spell(destroy target creature. Scry 1)	Destroy target creature. Scry 1.

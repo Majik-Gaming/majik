@@ -114,4 +114,31 @@ public sealed class BotsStationTests
 
         if (strategy != "mcts") stationed.Should().BeGreaterThan(0);
     }
+    // The printed cards, with no test definition.
+    [Theory]
+    [InlineData("heuristic", 2, 1)]
+    [InlineData("heuristic", 4, 2)]
+    [InlineData("mcts", 2, 3)]
+    public async Task BotGamesWithPrintedStationCards_ReachTheirLastTurn(string strategy, int seats, int seed)
+    {
+        string[] block = ["Plains", "Lumen-Class Frigate", "Savannah Lions", "Mountain", "Wedgelight Rammer",
+            "Plains", "Hill Giant", "Galvanizing Sawship", "Mountain", "Memnite"];
+        var deck = Enumerable.Range(0, 4)
+            .SelectMany(i => block.Skip((seed + i) % block.Length).Concat(block.Take((seed + i) % block.Length))).ToArray();
+        var seat = new TestSeat(Life: 40, Deck: deck);
+        using var game = seats == 2
+            ? new TestGame(alice: seat, bob: seat, seed: seed, playersGame: true)
+            : new TestGame(alice: seat, bob: seat, carol: seat, dave: seat, seed: seed, playersGame: true);
+        foreach (var player in game.Players) game.SetAgent(player, BotSeat.Create(player, "Default", seed, strategy));
+        var stationed = 0;
+        game.Services.EventBus.Subscribe<Core.Events.CounterAddedEvent>(e =>
+        {
+            if (e.CounterType == CounterType.Charge) stationed++;
+        });
+
+        (await game.PlayFromStartAsync(game.Alice, turns: strategy == "mcts" ? 6 : 16)).Should().NotBeNull();
+
+        if (strategy != "mcts") stationed.Should().BeGreaterThan(0);
+    }
+
 }

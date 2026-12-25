@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanctify	hash	3fd2c0d1dfe0031f	
+Sanctify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Sanctify	1	family:ordered-steps-spell(destroy target artifact or enchantment. You gain 3 life)	Destroy target artifact or enchantment. You gain 3 life.

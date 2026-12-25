@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winds of Rebuke	hash	98393004752e6f72	
+Winds of Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Winds of Rebuke	1	family:ordered-steps-spell(return target nonland permanent to its owner's hand. Each player mills two cards)	Return target nonland permanent to its owner's hand. Each player mills two cards.

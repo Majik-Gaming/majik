@@ -1,0 +1,5 @@
+card	line	proved by	text
+Smiting Helix	hash	361514d4cddbcf97	
+Smiting Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Smiting Helix	1	family:ordered-steps-spell(Smiting Helix deals 3 damage to any target and you gain 3 life)	Smiting Helix deals 3 damage to any target and you gain 3 life.
+Smiting Helix	2	family:flashback-keyword({R}{W})	Flashback {R}{W}

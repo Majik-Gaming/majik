@@ -28,6 +28,10 @@ internal static class LineReadingCache
         /// (<see cref="Families.TriggeredLineFamily.Host"/>).</summary>
         internal Dictionary<string, CardEntity> Hosts { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The spell the line families make of one paragraph of a card alone
+        /// (<see cref="Families.SpellStepReader.Claim"/>).</summary>
+        internal Dictionary<(CardEntity Card, string Words), Definitions.SpellDef?> Claims { get; } = [];
+
         public void Dispose() => _current = outer;
     }
 }
