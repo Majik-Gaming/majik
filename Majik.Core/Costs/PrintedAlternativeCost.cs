@@ -52,6 +52,9 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// <inheritdoc/>
     public ManaCost AlternativeManaCost => Spec.Mana;
 
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => Spec.Parts.Any(p => !p.FromHand);
+
     /// <summary>The objects chosen for part <paramref name="part"/>, or null.</summary>
     public IReadOnlyList<ICard>? ChosenFor(int part) => _chosen[part];
 

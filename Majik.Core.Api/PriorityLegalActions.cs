@@ -131,13 +131,8 @@ public static class PriorityLegalActions
             () => CastOptions.Candidates(self, ctx).ToList(), fallback: Array.Empty<CastOption>());
         foreach (var option in candidates)
         {
-            if (!Guard(option.Card, "cast " + option.Label, () => dry.WhyNotCast(
-                    option.Card, option.Alternative, option.Additional,
-                    backFace: option.BackFace == true, libraryHaste: option.LibraryHaste) is null))
-            {
-                continue;
-            }
-            castOptions.Add(option);
+            if (Guard(option.Card, "cast " + option.Label, () => dry.Offer(option)) is not { } offer) continue;
+            castOptions.Add(offer);
             if (!casts.Contains(option.Card.InstanceId)) casts.Add(option.Card.InstanceId);
         }
 
@@ -220,7 +215,8 @@ public static class PriorityLegalActions
 
     private static CastOptionDto ToDto(CastOption option) =>
         new(option.Id, option.Card.InstanceId, option.Zone.ToString(), option.Kind,
-            CastOptions.Braces(option.ManaCost), option.Label, option.SelectedFace?.Ordinals());
+            CastOptions.Braces(option.ManaCost), option.Label, option.SelectedFace?.Ordinals(),
+            option.SpendsOtherPermanents);
 
     /// <summary>Run one card-supplied check; a throw counts as "not legal" for
     /// that item only, and is reported (not swallowed, not fail-fast).</summary>

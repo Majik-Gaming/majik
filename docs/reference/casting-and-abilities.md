@@ -420,6 +420,15 @@ Where a convoke spell's total has a hybrid or Phyrexian symbol and the caster ha
 
 ## The offer is the dry run of the stages (CR 117.1; #4604)
 
+The priority prompt sets `CastOptionDto.SpendsOtherPermanents` for each way of casting whose
+cost can take a permanent. The client shows the option's label before casting, even for one
+eligible sacrifice. The label names a lone face-up sacrifice, without making a choice.
+`CastOption.WithCosts` reads the alternative price and the additional costs the dry run
+actually announced (CR 118.8, 118.9, 601.2b). Shared costs use `ICost.SpendsOtherPermanent`.
+Convoke and improvise are optional ways to pay mana (CR 702.51a, 702.126a). The player
+can decline to tap anything at the payment prompt. A tap required by the price itself counts,
+including a nonmana flashback cost (CR 702.34a).
+
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).
 
 `ExileUntilNonlandCastOrHand` exiles cards in library order through the first nonland. The optional cast happens during resolution, uses the mana value of the proposed spell, and still requires any mandatory additional costs (CR 118.9, 406.2, 608.2c, 608.2g). After a declined, cancelled or unavailable cast, the found card goes to hand if it is still the same object in exile. Earlier lands stay in exile.
