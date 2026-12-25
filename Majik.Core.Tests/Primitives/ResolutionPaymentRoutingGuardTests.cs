@@ -24,7 +24,7 @@ public sealed class ResolutionPaymentRoutingGuardTests
     /// none (CR 608.2d): it is one discard instruction with a choice of cards, and its cards are asked by
     /// <see cref="Majik.Core.Primitives.DiscardChoice"/>.</summary>
     private static readonly Regex PaymentWording = new(
-        @"\bWard\b|(?<!\bdiscards? \w+ cards )unless (?:that player|its controller|you|they|that spell's controller|its owner|any player|an opponent|that creature's controller|that permanent's controller)[^.]*?\b(?:pays?|discards?|sacrifices?|exiles?|reveals?|returns?|removes?|taps?)\b",
+        @"\bWard\b|(?!(?<=\bdiscards? \w+ cards )unless (?:you|they|that player) discards?\b)unless (?:that player|its controller|you|they|that spell's controller|its owner|any player|an opponent|that creature's controller|that permanent's controller)[^.]*?\b(?:pays?|discards?|sacrifices?|exiles?|reveals?|returns?|removes?|taps?)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>A factory that pays through the shared path.</summary>
@@ -96,6 +96,7 @@ public sealed class ResolutionPaymentRoutingGuardTests
     [InlineData("Target player discards two cards unless they discard an artifact card.", false)]
     [InlineData("Counter target spell unless its controller discards a card.", true)]
     [InlineData("Sacrifice this creature unless you discard a card.", true)]
+    [InlineData("That player discards two cards unless they pay {2}.", true)]
     public void ADiscardInstructionWithAChoiceOfCards_IsNoPayment(string text, bool payment) =>
         PaymentWording.IsMatch(text).Should().Be(payment);
 
