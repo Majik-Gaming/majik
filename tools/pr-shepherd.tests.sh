@@ -9,9 +9,20 @@ repo=$(cd "$here/.." && pwd)
 T=$(mktemp -d "${TMPDIR:-/tmp}/pr-shepherd-tests.XXXXXX") || exit 1
 declare -A running=()
 cleanup_tests() {
-    local pid
+    local pid deadline
+    trap '' INT TERM
     for pid in "${!running[@]}"; do
-        kill -KILL -- "-$pid" 2>/dev/null
+        # Git Bash can miss a signal during startup. The leader may
+        # also exit before its timer or lock holder.
+        deadline=$((SECONDS + 3))
+        while kill -0 "$pid" 2>/dev/null || kill -0 -- "-$pid" 2>/dev/null; do
+            kill -KILL -- "-$pid" 2>/dev/null
+            if ((SECONDS >= deadline)); then
+                echo "FAIL timed out cleaning up ${running[$pid]} (group $pid)" >&2
+                break
+            fi
+            sleep 0.1
+        done
     done
     rm -rf "$T"
 }
@@ -217,7 +228,15 @@ if [[ ! -f $FAKE_GH/no-child-wait ]]; then
     for marker in "$SHEPHERD_DIR"/drafting/*; do
         [[ -f $marker ]] || continue
         child=$(tail -1 "$marker")
-        for _ in $(seq 300); do kill -0 "$child" 2>/dev/null || break; sleep 0.1; done
+        deadline=$((SECONDS + 30))
+        while kill -0 "$child" 2>/dev/null; do
+            if ((SECONDS >= deadline)); then
+                echo "draft worker $child for PR ${marker##*/}" >"$FAKE_GH/timed-out"
+                kill -TERM "$PPID"
+                exit 1
+            fi
+            sleep 0.1
+        done
     done
 fi
 n=$(($(cat "$FAKE_GH/naps" 2>/dev/null || echo 0) + 1))
@@ -338,6 +357,7 @@ run_shepherd() {
     local began=$SECONDS
     SHEPHERD_NOW=$NOW timeout -k 3 45 "$@" >"$T/stdout" 2>"$T/stderr"
     CODE=$?
+    [[ ! -s $FAKE_GH/timed-out ]] || timed_out "$(<"$FAKE_GH/timed-out")"
     if ((CODE == 124 || (CODE == 137 && SECONDS - began >= 45))); then
         timed_out "$*"
     fi
@@ -1620,11 +1640,17 @@ check "the refresh rate limit does not label the PR" uncalled "issues/40/labels"
 # Give each background command its own process group so a failed test can
 # tear down just its own loops, including their sleep and lock processes.
 background() {
+    # If interrupted between fork and registration, let cleanup see the
+    # new process group before acting on the signal.
+    local interrupted=0
+    trap 'interrupted=1' INT TERM
     set -m
     "$@" &
     LOOP_PID=$!
     set +m
     running[$LOOP_PID]="$*"
+    trap 'exit 130' INT TERM
+    ((interrupted == 0)) || exit 130
 }
 # A loop in the background with a real 90 s wait, which a signal ends.
 start_loop() { # start_loop <log> <args>
@@ -1687,6 +1713,7 @@ wait() {
         local deadline=$((SECONDS + 15))
         while ((STOP == 0 && SECONDS < deadline)); do sleep 0.05; done
         ((STOP)) || exit 1
+        : >"$SHEPHERD_DIR/stop-seen"
     fi
     builtin wait "$@"
 }
@@ -1703,6 +1730,9 @@ restart() {
     fi
     start_loop "$T/loop2" --restart
     second=$LOOP_PID
+    if [[ -n $1 ]]; then
+        until_ok "the old loop handles TERM before wait" test -f "$T/dir/stop-seen"
+    fi
     until_ok "--restart takes over" pid_is "$second"
     reap "$first"
     check "the old loop has ended" test "$CODE" == 130
@@ -1712,6 +1742,20 @@ restart() {
 }
 restart ''
 restart "$T/before-wait"
+
+# On Git Bash a kill during the switch from bash to sleep can report
+# success and leave sleep running. Lose just the first timer signal.
+cat >>"$T/before-wait" <<'EOF'
+kill() {
+    if [[ ${!#} == "${NAP_PID-}" && ! -e $SHEPHERD_DIR/missed ]]; then
+        : >"$SHEPHERD_DIR/missed"
+        return 0
+    fi
+    builtin kill "$@"
+}
+EOF
+restart "$T/before-wait"
+check "the timer missed its first cancellation" test -f "$T/dir/missed"
 
 fresh
 world '[]'
@@ -4607,6 +4651,7 @@ echo ': >"$FAKE_GH/release"' >"$FAKE_GH/on-sleep/3"
 loop 3
 check "a job whose child still runs is waited for: no second preparation, no publish" test "$(prepares) $(publishes) $(discards)" == "0 0 0"
 reap "$live_child"
+check "the live draft worker saw its release before timing out" test "$CODE" == 0
 # a pass limited to another pull request leaves a finished job alone
 fresh0
 preload 356

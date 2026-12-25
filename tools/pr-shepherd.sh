@@ -804,7 +804,13 @@ run_recorded() {
 # wait. Cancel only the poll timer. Work already in progress must drain.
 request_stop() {
     STOP=1
-    [[ -z $NAP_PID ]] || kill "$NAP_PID" 2>/dev/null
+    # Git Bash can lose even a successful kill while bash hands off to
+    # sleep. Retry only while this shell still lists our timer as running.
+    # The timer has no cleanup of its own. Never signal a whole job group.
+    while [[ -n $NAP_PID ]] && jobs -pr | grep -Fxq "$NAP_PID"; do
+        kill -KILL "$NAP_PID"
+        sleep 0.1
+    done 2>/dev/null
 }
 
 # nap <seconds> — between two passes; a signal to stop ends it.
