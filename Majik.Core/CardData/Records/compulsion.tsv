@@ -1,0 +1,5 @@
+card	line	proved by	text
+Compulsion	hash	fd1b302e97cb29b9	
+Compulsion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Compulsion	1	family:simple-activation(draw;{1}{U}%2C Discard a card: Draw a card.)	{1}{U}, Discard a card: Draw a card.
+Compulsion	2	family:simple-activation(draw;{1}{U}%2C Sacrifice this enchantment: Draw a card.)	{1}{U}, Sacrifice this enchantment: Draw a card.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crookclaw Elder	hash	05a6ebc93762d06a	
+Crookclaw Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Bird Wizard 3/2
+Crookclaw Elder	1	family:combat-keyword(flying)	Flying
+Crookclaw Elder	2	family:simple-activation(draw;Tap two untapped Birds you control: Draw a card.)	Tap two untapped Birds you control: Draw a card.
+Crookclaw Elder	3	family:tap-cost-effect(grant;Tap two untapped Wizards you control;target creature;flying)	Tap two untapped Wizards you control: Target creature gains flying until end of turn.

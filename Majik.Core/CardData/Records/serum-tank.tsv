@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serum Tank	hash	7cfc85640eb2fed9	
+Serum Tank	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Serum Tank	1	family:triggered(marker-counter;Whenever ~ or another artifact enters^ put a charge counter on ~.)	Whenever this artifact or another artifact enters, put a charge counter on this artifact.
+Serum Tank	2	family:simple-activation(draw;{3}%2C {T}%2C Remove a charge counter from this artifact: Draw a card.)	{3}, {T}, Remove a charge counter from this artifact: Draw a card.

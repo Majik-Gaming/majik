@@ -1,0 +1,5 @@
+card	line	proved by	text
+Murmuring Volume	hash	fedea27140298446	
+Murmuring Volume	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Book
+Murmuring Volume	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Murmuring Volume	2	family:simple-activation(draw;{2}%2C {T}%2C Discard a card: Draw a card.)	{2}, {T}, Discard a card: Draw a card.

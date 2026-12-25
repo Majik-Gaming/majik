@@ -99,6 +99,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility sizing }
                     when !XCastRule.WorthActivating(ctx, self, sizing):
                     continue;
+                // Nor one whose costs take what the bot would rather keep.
+                case PriorityAction.ActivateAbility { Ability: var costly }
+                    when !ObjectCostActivationPolicy.WorthActivating(costly, self, ctx):
+                    continue;
                 // Nor one that would draw or mill the bot out (CR 704.5b).
                 case PriorityAction.ActivateAbility { Ability: var emptying }
                     when DrawRule.RefusesActivation(ctx, self, emptying):

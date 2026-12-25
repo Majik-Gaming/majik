@@ -30,6 +30,16 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    /// <summary>The costs whose objects are counted, which <see cref="SimpleActivationFamily"/>'s games pay. Each permanent
+    /// pays one part once (CR 118.3).</summary>
+    internal static readonly IReadOnlyList<ActivationCostRow> Counted =
+    [
+        // Not {T}: a creature that just arrived may be tapped (CR 302.6).
+        new("tap-permanents", static cost => cost is CostDef.TapPermanents),
+        new("sacrifice-several", static cost => cost is CostDef.Sacrifice { Count: > 1, Group: null }),
+        new("return-permanents", static cost => cost is CostDef.ReturnPermanents),
+    ];
+
     /// <summary>A mana cost with one {X} (CR 107.3a), for an instruction that uses the announced X: only
     /// <see cref="TargetedDamageActivationFamily"/> takes it.</summary>
     internal static readonly IReadOnlyList<ActivationCostRow> AnnouncedMana =
@@ -38,6 +48,11 @@ internal static class ActivationCostRows
             && mana.Cost.IndexOf("{X}", StringComparison.Ordinal) is var at and >= 0
             && at == mana.Cost.LastIndexOf("{X}", StringComparison.Ordinal)),
     ];
+
+    /// <summary>Several permanents sacrificed or returned at once: a family whose games do not pay such a cost refuses
+    /// the line, whatever its readers read.</summary>
+    internal static bool SacrificesSeveralOrReturns(CostDef cost) =>
+        cost is CostDef.Sacrifice { Count: > 1 } or CostDef.ReturnPermanents;
 
     internal static bool Accepts(CostDef cost) => Accepts(All, cost);
 

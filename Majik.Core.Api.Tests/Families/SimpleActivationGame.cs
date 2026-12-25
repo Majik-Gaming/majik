@@ -33,6 +33,9 @@ internal sealed record PrintedGroup(bool Exiles, bool Other, bool Black, IReadOn
     }
 }
 
+/// <summary>A cost whose objects the payer chooses or counts: "tap", "sacrifice" (several), "return" or "discard".</summary>
+internal sealed record ChosenCost(string Kind, int Count, string Noun, bool Other);
+
 /// <summary>
 /// What one printed line "[costs]: Draw a card.", "You gain 1 life.", "Scry 1.", "Surveil 1.", "Mill a card.", "Each
 /// player mills a card.", "Destroy all [group].", "Exile all [group].", "Return this creature to its owner's hand." or
@@ -47,7 +50,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^Return (?<what>.+) to its owner's hand$")]
     private static partial Regex Returning();
 
-    [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls)?(?<counter> with a counter on it)?$")]
+    [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
     private static partial Regex Removing();
@@ -76,6 +79,34 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^Sacrifice (?<article>a|an|another) (?<noun>.+)$")]
     private static partial Regex SacrificeOther();
 
+    [GeneratedRegex(@"^Tap (?<n>an|another|two|three|four|five)(?<other> other)? untapped (?<noun>.+) you control$")]
+    private static partial Regex Tapping();
+
+    [GeneratedRegex(@"^Sacrifice (?<n>two|three|four|five)(?<other> other)? (?<noun>.+)$")]
+    private static partial Regex SacrificingSeveral();
+
+    [GeneratedRegex(@"^Return (?<n>a|an|two|three|four|five) (?<noun>.+) you control to (its|their) owner's hand$")]
+    private static partial Regex ReturningAsCost();
+
+    /// <summary>The cost whose objects are chosen, when the line has one.</summary>
+    internal ChosenCost? Chosen { get; init; }
+
+    /// <summary>"Remove a charge counter from ...", as printed.</summary>
+    internal string? Removes { get; init; }
+
+    private static int Count(string word) => word switch
+        { "a" or "an" or "another" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
+
+    private static ChosenCost? ChosenOf(string cost)
+    {
+        if (cost == "Discard a card") return new ChosenCost("discard", 1, "card", false);
+        foreach (var (kind, shape) in new[] { ("tap", Tapping()), ("sacrifice", SacrificingSeveral()), ("return", ReturningAsCost()) })
+            if (shape.Match(cost) is { Success: true } m)
+                return new ChosenCost(kind, Count(m.Groups["n"].Value), m.Groups["noun"].Value,
+                    m.Groups["other"].Success || m.Groups["n"].Value == "another");
+        return null;
+    }
+
     internal static PrintedActivation Of(string line)
     {
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
@@ -102,9 +133,13 @@ internal sealed partial record PrintedActivation(
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
+        ChosenCost? chosen = null;
+        string? removes = null;
         foreach (var cost in costs)
         {
-            if (cost == "{T}") tap = true;
+            if (ChosenOf(cost) is { } counted) chosen = counted;
+            else if (ActivationCostGame.Removing().IsMatch(cost)) removes = cost;
+            else if (cost == "{T}") tap = true;
             else if (cost.StartsWith('{')) mana += cost;
             else if (SacrificeOther().Match(cost) is { Success: true } other)
                 (noun, another) = (other.Groups["noun"].Value, other.Groups["article"].Value == "another");
@@ -121,7 +156,8 @@ internal sealed partial record PrintedActivation(
                 ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
                     target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
                 : null,
-            effect.Contains("only during your turn", StringComparison.Ordinal)) { Removal = removal, Taps = taps };
+            effect.Contains("only during your turn", StringComparison.Ordinal))
+            { Removal = removal, Chosen = chosen, Removes = removes, Taps = taps };
     }
 }
 
@@ -163,6 +199,7 @@ internal sealed class SimpleActivationGame
     private ZoneType? _sourceZone;
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
+    private readonly List<ICard> _objects = [];
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
 
@@ -183,9 +220,13 @@ internal sealed class SimpleActivationGame
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
         if (_printed.Noun is { } noun)
             for (var i = 0; i < 2; i++) _fodder.Add(Matching(noun, i));
+        if (_printed.Chosen is { } counted) ArrangeObjects(counted);
+        if (_printed.Removes is { } remove) ActivationCostGame.Stock(_source, [remove]);
         if (_printed.Removal is { } removal) ArrangeGroup(removal);
         if (withMana && _printed.Mana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(_printed.Mana, 0, 0).Units);
         _source.ClearSummoningSickness();
+        // A source whose size is the cards in hand (CR 704.5f) needs one.
+        if (_source.IsEffectivelyCreature() && _source.GetEffectiveToughness() <= 0) _game.Place(_you, "Island", ZoneType.Hand);
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
             _source.AttachTo((Permanent)_game.Place(_you, "Grizzly Bears"));
@@ -197,16 +238,62 @@ internal sealed class SimpleActivationGame
         if (_printed.SorcerySpeed) _game.SetTurn(_you);
     }
 
+    /// <summary>The objects the payer is told to choose: as many as the words count.</summary>
+    internal IReadOnlyList<ICard> Objects => _objects.Take(_printed.Chosen?.Count ?? 0).ToArray();
+
+    /// <summary>The object the cost does not take.</summary>
+    internal IEnumerable<ICard> Spare => _printed.Chosen is { } cost ? _objects.Skip(cost.Count) : [];
+
+    // One more object than the cost takes, so that the payer is asked which.
+    private void ArrangeObjects(ChosenCost cost)
+    {
+        for (var i = 0; i <= cost.Count; i++)
+            _objects.Add(cost.Kind == "discard"
+                ? _game.Place(_you, "Grizzly Bears", ZoneType.Hand)
+                : TapNouns.Fodder(_game, _you, cost.Noun, i));
+    }
+
+    // CR 601.2h: each chosen object is where the cost puts it, and the one not chosen has not moved.
+    private void CheckChosen()
+    {
+        if (_printed.Chosen is not { } cost) return;
+        var spare = _objects[cost.Count];
+        if (cost.Kind == "tap")
+        {
+            Objects.Cast<Permanent>().Should().OnlyContain(p => p.IsTapped && p.Zone == ZoneType.Battlefield, _line);
+            ((Permanent)spare).IsTapped.Should().BeFalse(_line);
+            return;
+        }
+
+        var to = cost.Kind == "return" ? ZoneType.Hand : ZoneType.Graveyard;
+        Objects.Should().OnlyContain(c => c.Zone == to, _line);
+        spare.Zone.Should().Be(cost.Kind == "discard" ? ZoneType.Hand : ZoneType.Battlefield, _line);
+    }
+
+    // What the costs themselves move into or out of the payer's hand.
+    private int HandFromCosts(Player seat) => !ReferenceEquals(seat, _you) ? 0 : _printed.Chosen switch
+    {
+        { Kind: "discard", Count: var n } => -n,
+        { Kind: "return", Count: var n } => n,
+        _ => 0,
+    };
+
+    private IEnumerable<Permanent> ExpectedTaps() =>
+        (_printed.TapsSource ? new[] { _source } : [])
+            .Concat(_printed.Chosen?.Kind == "tap" ? Objects.Cast<Permanent>() : []);
+
     // The permanent the words name, on the side they name, and one they do not name: the other side's for a controller, and
     // otherwise a permanent of a kind the noun does not hold.
     private void ArrangeTarget(ReturnedTarget returned)
     {
         var foe = _game.Players.First(p => !ReferenceEquals(p, _you));
         var side = returned.Who == "you control" ? _you : foe;
-        _chosen = TapNouns.Fodder(_game, side, returned.Noun, 3);
+        // "Nonland permanent": an artifact is one.
+        var noun = returned.Noun == "nonland permanent" ? "artifact" : returned.Noun;
+        _chosen = TapNouns.Fodder(_game, side, noun, 3);
         if (returned.WithCounter) Majik.Core.Services.CountersService.Add(_chosen, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
-        _decoy = returned.WithCounter ? TapNouns.Fodder(_game, foe, returned.Noun, 4)
-            : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, returned.Noun, 4)
+        _decoy = returned.WithCounter ? TapNouns.Fodder(_game, foe, noun, 4)
+            : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, noun, 4)
             : returned.Noun == "permanent" ? null
             // A subtype's decoy is a creature without it, so a reading of any creature shows.
             : returned.Noun is not ("creature" or "artifact" or "enchantment" or "land") ? TapNouns.Fodder(_game, foe, "creature", 4)
@@ -275,6 +362,18 @@ internal sealed class SimpleActivationGame
                 _offered = [.. candidates];
                 return [_fodder[0]];
             });
+        if (_printed.Chosen is { } counted)
+        {
+            // Asked once for all of them, or once for each: every answer picks from the chosen ones.
+            var left = Objects.ToList();
+            for (var i = 0; i < counted.Count; i++)
+                _game.Script(_you).QueueChoice(candidates =>
+                {
+                    var picks = left.Where(card => candidates.Contains(card)).ToList();
+                    left.RemoveAll(picks.Contains);
+                    return [.. picks];
+                });
+        }
         _sourceWasToken = _source.IsToken;
         if (_printed.OnlyYourTurn)
         {
@@ -324,10 +423,12 @@ internal sealed class SimpleActivationGame
             _fodder[1].Zone.Should().Be(ZoneType.Battlefield);
         }
 
+        CheckChosen();
         _you.ManaPool.Total.Should().Be(0);
         foreach (var seat in _game.Players)
         {
-            (seat.LifeTotal, seat.Zones.Hand.Count).Should().Be((_before[seat].Life, _before[seat].Hand), "nothing has resolved");
+            (seat.LifeTotal, seat.Zones.Hand.Count).Should().Be((_before[seat].Life, _before[seat].Hand + HandFromCosts(seat)),
+                "nothing has resolved");
             seat.Zones.Library.GetCards().Should().Equal(_libraries[seat], "nothing has resolved");
         }
     }
@@ -345,8 +446,9 @@ internal sealed class SimpleActivationGame
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
-        // The mana is in the pool already: only a {T} cost taps anything, and only the source.
-        _tapped.Should().Equal(_printed.TapsSource ? [_source] : []);
+        // The mana is in the pool already: only {T} and a tap cost tap anything.
+        _tapped.Should().BeEquivalentTo(ExpectedTaps());
+        CheckChosen();
         _printed.Taps?.Check(_taps, _printed.Taps.Count);
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
@@ -366,7 +468,7 @@ internal sealed class SimpleActivationGame
             var yours = ReferenceEquals(seat, _you);
             var drawn = yours ? draws ?? _printed.Draws : 0;
             after.Life.Should().Be(before.Life + (yours ? life ?? _printed.Life : 0), $"the life of {seat.Name}");
-            after.Hand.Should().Be(before.Hand + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0),
+            after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0),
                 $"the hand of {seat.Name}");
         }
 

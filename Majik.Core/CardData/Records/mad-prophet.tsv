@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mad Prophet	hash	32792247c48f8dbd	
+Mad Prophet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Shaman 2/2
+Mad Prophet	1	family:combat-keyword(haste)	Haste
+Mad Prophet	2	family:simple-activation(draw;{T}%2C Discard a card: Draw a card.)	{T}, Discard a card: Draw a card.
