@@ -1721,6 +1721,63 @@ restart() {
 }
 restart
 
+# A process id is used again (#6178 follow-up): DIR/pid may name a process that does not
+# own DIR, and only the owner is signalled. The stand-ins are loops and sleeps of this run.
+stranger() { # stranger <name> — a process of that name, its id in STRANGER
+    # shellcheck disable=SC2016  # the child bash expands its own argument
+    background bash -c 'exec -a "$1" sleep 300' stranger "$1"
+    STRANGER=$LOOP_PID
+    until_ok "a process named $1 runs" grep -qa "^$1" "/proc/$STRANGER/cmdline"
+}
+ends() { kill "$1" 2>/dev/null; reap "$1"; }
+for name in sleep pr-shepherd-follower; do
+    fresh
+    world '[]'
+    mkdir -p "$T/dir"
+    stranger "$name"
+    echo "$STRANGER" >"$T/dir/pid"
+    shep --stop
+    check "--stop with the reused id of $name finds no loop" grep -q "no loop is running" "$T/stderr"
+    check "and leaves $name running" kill -0 "$STRANGER"
+    : >"$T/dir/lock"   # as a loop that was killed leaves it
+    loop 1 --restart
+    check "--restart takes the directory of a loop that was killed" test "$CODE $(cat "$FAKE_GH/graphql-count")" == "130 1"
+    check "and leaves $name running" kill -0 "$STRANGER"
+    ends "$STRANGER"
+done
+
+# The loop of another directory is no owner of this one; with this one locked and its
+# owner not the process recorded, nothing is signalled at all.
+fresh
+world '[]'
+mkdir -p "$T/other tmp" "$T/dir"
+rm -rf "$T/apart"
+cd "$T" || exit 1
+TMPDIR="$T/other tmp" SHEPHERD_STATE="$T/apart/state" start_loop "$T/loop2" --loop --dir apart
+other=$LOOP_PID
+cd "$repo" || exit 1
+until_ok "a loop of another directory, named relatively, runs" grep -qx "$other" "$T/apart/pid"
+echo "$other" >"$T/dir/pid"
+shep --stop
+check "--stop does not stop the loop of another directory" test "$CODE" == 0
+check "which runs on" kill -0 "$other"
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok "a loop owns this directory" pid_is "$first"
+echo "$other" >"$T/dir/pid"
+shep --stop
+check "--stop cannot verify the owner of a locked directory and exits 4" test "$CODE" == 4
+check "and says that nothing was signalled" grep -q "nothing was signalled" "$T/stderr"
+check "the owner runs on" kill -0 "$first"
+check "and so does the other loop" kill -0 "$other"
+echo "$first" >"$T/dir/pid"
+shep --stop
+reap "$first"
+check "the owner is stopped once it is recorded again" test "$CODE" == 130
+shep --stop --dir "$T/apart"
+reap "$other"
+check "and the other loop through its own directory" test "$CODE" == 130
+
 # The wait ends in the same instant as the TERM arrives. On Linux the stand-in for sleep
 # shares one CPU with the loop, which is a batch process and so does not push it off that
 # CPU when the TERM wakes it: the stand-in has ended before the loop sees the TERM. (At idle

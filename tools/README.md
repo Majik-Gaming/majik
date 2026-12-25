@@ -517,7 +517,9 @@ copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
 
 **Restarting.** A repository and state directory each allow one writer at a time. A second `--loop` or `--once` exits 4. Use the same `TMPDIR` for starts of the same watch. After the script changes,
 run `tools/pr-shepherd.sh --restart` (in the background, like `--loop`); to end it, `--stop`. Both,
-and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. A loop that
+and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. `--stop` and `--restart`
+signal only the process whose lock guard holds the directory's lock (the id in `pid` is used again), for a loop of any version.
+When the lock is held and that process cannot be told, they signal nothing and exit 4 after 30 tries. A loop that
 was killed outright (a harness that stops the background task) leaves a marker in `refreshing/`: the
 next one waits for that refresh, checks the current pull request head before applying a completed answer, and retries an interrupted attempt.
 
