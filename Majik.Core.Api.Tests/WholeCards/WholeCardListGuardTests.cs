@@ -67,12 +67,19 @@ public sealed class WholeCardListGuardTests(ITestOutputHelper output)
     private static IReadOnlyList<string> Added(Ratchet.ITree working, Ratchet.ITree? main)
     {
         if (main is null) return [];
-        var registered = Ratchet.Rows(main.Read(Tables)).FirstOrDefault(row => row[0] == "wholecardlist")?[1];
+        var registered = Registered(main)?[1];
         if (registered is null) return [];
         var before = main.Read(registered)
             ?? throw new InvalidOperationException($"{registered} of main cannot be read, so nothing shows that no card was added.");
         return [.. WholeCardGuardTests.Listed(working, NotPlayedList).Except(Ratchet.Rows(before).Select(row => row[0]), StringComparer.Ordinal)];
     }
+
+    // The row of the not-played list in a tree's table of generated files; null when the tree has no such list yet. The
+    // table itself has always been there: one that cannot be read is no pass.
+    private static string[]? Registered(Ratchet.ITree tree) =>
+        Ratchet.Rows(tree.Read(Tables)
+                ?? throw new InvalidOperationException($"{Tables} of main cannot be read, so nothing shows what main played."))
+            .FirstOrDefault(row => row[0] == "wholecardlist");
 
     // The cards among these that main played whole, as far as its own data shows. A card stops being one when main's record
     // cites a family that main lists as without a LineGame, or main lists it as declined by a family's game. Both lists are
@@ -81,13 +88,15 @@ public sealed class WholeCardListGuardTests(ITestOutputHelper output)
     private static IReadOnlySet<string> PlayedOnMain(Ratchet.ITree? main, IEnumerable<string> cards)
     {
         var asked = cards.ToHashSet(StringComparer.Ordinal);
-        if (main is null || Ratchet.Rows(main.Read(Tables)).FirstOrDefault(row => row[0] == "wholecardlist")?[3] != "ratchet")
-            return new HashSet<string>();
+        if (main is null || Registered(main)?[3] != "ratchet") return new HashSet<string>();
         var noGame = WholeCardGuardTests.Listed(main, NoLineGame).ToHashSet(StringComparer.Ordinal);
         asked.ExceptWith(Ratchet.Rows(main.Read(DeclinedList)).Select(row => row[1]));
         foreach (var record in main.Sources([Records], ".tsv").Select(file => CardRecords.Parse(file.Text)))
         {
-            if (record.Lines.SelectMany(line => line.ProvedBy).Any(proof => HasNoGame(proof, noGame))) asked.Remove(record.Card);
+            // As the kit reads a record (WholeCards.LinesOf): each printed line by its first family.
+            if (record.Lines.Where(line => line.Line > 0)
+                .Select(line => line.ProvedBy.FirstOrDefault(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)))
+                .Any(proof => proof is not null && HasNoGame(proof, noGame))) asked.Remove(record.Card);
         }
 
         return asked;
@@ -96,7 +105,6 @@ public sealed class WholeCardListGuardTests(ITestOutputHelper output)
     // Whether the proof cites a family without a game. Where several families cite under one name, only when none has one.
     private static bool HasNoGame(string proof, IReadOnlySet<string> noGame)
     {
-        if (!proof.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)) return false;
         var name = proof[CardRecords.FamilyProofPrefix.Length..proof.IndexOf('(', StringComparison.Ordinal)];
         var citing = FamilyRegistry.LineFamilies.Where(f => f.CitationNames.Contains(name)).Select(f => f.Name).ToList();
         return citing.Count == 0 ? noGame.Contains(name) : citing.All(noGame.Contains);
@@ -194,14 +202,37 @@ public sealed class WholeCardListGuardTests(ITestOutputHelper output)
         PlayedOnMain(MainWith("ratchet", "A Card", citing, declined: "A Card"), ["A Card"]).Should().BeEmpty();
         PlayedOnMain(MainWith("-", "A Card", citing), ["A Card"]).Should().BeEmpty("that main failed on a row left behind");
         PlayedOnMain(null, ["A Card"]).Should().BeEmpty();
+
+        // Only the citation the kit would play the line by counts: not a second one, and not one of line 0.
+        var game = WholeCards.LineGames.Keys.First(name => FamilyRegistry.LineFamilies.Any(f => f.Name == name
+            && f.CitationNames.Contains(name)));
+        var both = MainWith("ratchet", "A Card", $"{CardRecords.FamilyProofPrefix}{game}()", noGame: noGame.Name,
+            second: citing);
+        PlayedOnMain(both, ["A Card"]).Should().Equal("A Card");
     }
 
-    private static Tree MainWith(string judge, string card, string citing, string? noGame = null, string? declined = null) => new(
+    [Fact]
+    public void AMainWhoseTableCannotBeReadIsNoPass()
+    {
+        var unread = () => PlayedOnMain(new Tree((NoLineGame, "# none\n")), ["A Card"]);
+
+        unread.Should().Throw<InvalidOperationException>().WithMessage("*" + Tables + "*");
+    }
+
+    /// <summary><see cref="PlayedOnMain"/> asks nothing of a main that judges the list otherwise, so no later change of
+    /// that column may leave the rows the cleanup has not taken yet unchecked.</summary>
+    [Fact]
+    public void TheListStaysAScheduledAllowance() =>
+        Registered(Ratchet.Working)![3].Should().Be("ratchet", "the rows left behind are checked only while it is");
+
+    private static Tree MainWith(string judge, string card, string citing, string? noGame = null, string? declined = null,
+        string? second = null) => new(
         (Tables, $"wholecardlist\t{NotPlayedList}\t1\t{judge}\n"),
         (NoLineGame, noGame is null ? "# none\n" : noGame + "\n"),
         (DeclinedList, declined is null ? "# none\n" : $"a-family\t{declined}\n"),
         ($"{Records}/{CardRecords.FileName(card)}",
-            CardRecords.Format(new CardRecord(card, "0000000000000000", [new CardRecordLine(1, [citing], "A line.")]))));
+            CardRecords.Format(new CardRecord(card, "0000000000000000",
+            [new CardRecordLine(1, second is null ? [citing] : [citing, second], "A line.")]))));
 
     private static string[] Sorted(string[] rows) => [.. rows.Order(StringComparer.Ordinal)];
 
