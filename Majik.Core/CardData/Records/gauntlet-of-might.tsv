@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gauntlet of Might	hash	b74a6a2b4b4a6ef1	
+Gauntlet of Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Gauntlet of Might	1	family:static-bonus(of red_creatures +1/+1)	Red creatures get +1/+1.
+Gauntlet of Might	2	family:tapped-for-mana(IsTapped;mountain;mana;{R};additional)	Whenever a Mountain is tapped for mana, its controller adds an additional {R}.

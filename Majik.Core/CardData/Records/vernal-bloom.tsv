@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vernal Bloom	hash	9c0b3115d2a62c5f	
+Vernal Bloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Vernal Bloom	1	family:tapped-for-mana(IsTapped;forest;mana;{G};additional)	Whenever a Forest is tapped for mana, its controller adds an additional {G}.

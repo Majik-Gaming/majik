@@ -132,7 +132,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" you own", ObjectFilter.OwnedByYou),
     ];
 
-    private static readonly ObjectFilter Colorless = !(ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
+    internal static readonly ObjectFilter Colorless = !(ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
         | ObjectFilter.Is(ManaColor.Black) | ObjectFilter.Is(ManaColor.Red) | ObjectFilter.Is(ManaColor.Green));
 
     private static ObjectFilter? ReadFilter(string text)

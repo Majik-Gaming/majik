@@ -34,11 +34,12 @@ internal static class TriggeredMana
         return manager?.HasManaAdded == true && !mana.IsZero ? manager.ManaFirings(Added(player, source, mana)) : [];
     }
 
-    internal static IReadOnlyList<ManaFiring> ForProduction(IManaAbility ability, Player player, ManaCost mana, TriggerManager? manager = null)
+    internal static IReadOnlyList<ManaFiring> ForProduction(IManaAbility ability, Player player, ManaCost mana, TriggerManager? manager = null,
+        ObjectRef? tapped = null)
     {
         manager ??= player.Game?.Services.Triggers;
         if (mana.IsZero || manager == null) return [];
-        var tap = ability.TapsAsCost ? manager.ManaFirings(new ManaProduction(player, ability.Source, mana, ability)) : [];
+        var tap = ability.TapsAsCost ? manager.ManaFirings(new ManaProduction(player, ability.Source, mana, ability, tapped)) : [];
         return manager.HasManaAdded ? [..OnAdded(player, ability.Source, mana, manager), ..tap] : tap;
     }
 

@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Mana;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -62,14 +63,30 @@ internal sealed class TappedForManaAbility(object source, Player controller,
 
     internal static TappedForManaAbility ForController(object source, Player controller,
         CardType type, bool onlyTokens = false, ManaCost? bonus = null) =>
-        new(source, controller,
-            (_, tap) => tap.Source is Permanent permanent && (!onlyTokens || permanent.IsToken)
-                && CurrentTypes.HasType(permanent, type),
+        Watching(source, controller,
+            onlyTokens ? ObjectFilter.Is(type) & ObjectFilter.Token : ObjectFilter.Is(type),
+            anyPlayer: false, colorlessOnly: false, bonus);
+
+    /// <summary>"Whenever [someone] taps [a permanent] for mana, [they] add ..." (CR 106.12, 605.1b). The tapper is
+    /// the player who receives and chooses. <paramref name="what"/> may ask only what <see cref="TapFacts"/> reads, so
+    /// two equal sources stay interchangeable to the payment planner.</summary>
+    /// <param name="anyPlayer">"A player taps" or "is tapped for mana": every player's tap. Else the controller's.</param>
+    /// <param name="colorlessOnly">"For {C}": only a tap that produced colorless mana (CR 106.12a), once per tap.</param>
+    /// <param name="bonus">The printed mana; null for one mana of any type the tap produced.</param>
+    internal static TappedForManaAbility Watching(object source, Player controller, ObjectFilter what,
+        bool anyPlayer, bool colorlessOnly, ManaCost? bonus)
+    {
+        if (!TapFacts.Reads(what))
+            throw new NotSupportedException($"A tapped-for-mana trigger cannot ask {what} of the tapped permanent.");
+        return new(source, controller,
+            (_, tap) => tap.Source is Permanent permanent && TapFacts.Matches(what, permanent, tap.As)
+                && (!colorlessOnly || ManaUnit.Of(tap.Mana, default, ManaDuration.Step).Any(u => u.Color == ManaColor.Colorless)),
             bonus is null ? static (_, tap) => OneOfProduced(tap) : (_, _) => [bonus])
         {
-            Scope = TapScope.Controller,
+            Scope = anyPlayer ? TapScope.Any : TapScope.Controller,
             ReadsOnlyTapFacts = true,
         };
+    }
 
     internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
         ImmutableArray<ManaCost> options) =>
@@ -162,7 +179,9 @@ internal sealed class ManaAddedAbility(Card source, Player controller)
     }
 }
 
-internal sealed record ManaProduction(Player Player, object? Source, ManaCost Mana, IManaAbility Ability);
+/// <param name="As">The object the source was as it was tapped, for one that has since left (CR 608.2h).</param>
+internal sealed record ManaProduction(Player Player, object? Source, ManaCost Mana, IManaAbility Ability,
+    ObjectRef? As = null);
 
 // Only characteristics that the pool's mana-added trigger reads are captured.
 internal sealed record ManaAddedEvent(Guid Player, ObjectRef Source, Guid? Controller, bool FromLand, ManaCounts Mana);
