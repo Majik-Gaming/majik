@@ -94,4 +94,26 @@ public sealed class StationSectionsTests
                 [.. DefinitionGenerator.Readers.Where(f => f.Name is not "station-symbol")])
             .Card.Should().BeNull();
     }
+
+    // CR 113.3b, 113.3c: an ability gated on the counters that triggers or is activated is not compared with the printed
+    // line yet, a triggered keyword (CR 702.108a) included; the same words are read on a creature.
+    [Theory]
+    [InlineData("Prowess")]
+    [InlineData("Flying, exalted")]
+    [InlineData("Undying")]
+    [InlineData("{T}: Draw a card.")]
+    [InlineData("Whenever this Spacecraft attacks, draw a card.")]
+    [InlineData("When this Spacecraft dies, draw a card.")]
+    public void ATriggeredOrActivatedAbilityUnderASymbolIsRefused(string body)
+    {
+        DefinitionGenerator.Generate(Row("Station\n5+ | " + body)).Refusals
+            .Should().ContainSingle().Which.Should().StartWith("line 2");
+        DefinitionGenerator.Generate(Row("Station\n5+ | Flying\n" + body)).Refusals
+            .Should().ContainSingle().Which.Should().StartWith("line 3");
+    }
+
+    [Fact]
+    public void APrintedTriggerUnderASymbolKeepsItsCardRefused() =>
+        DefinitionGenerator.Generate(Pool("Type-03 Borg Vessel")).Refusals.Should().ContainSingle()
+            .Which.Should().StartWith("line 4");
 }
