@@ -65,6 +65,7 @@ public sealed class CountedAmountsInAGameTests
         ["Mogg Squad"] = (-8, -8),                  // eleven other creatures
         ["Nightstalker Engine"] = (1, 3),           // Alice's graveyard only
         ["Pestilence Rats"] = (2, 3),               // both Typhoid Rats, not itself
+        ["Psychosis Crawler"] = (3, 3),             // three cards in hand
         ["Rabid Wombat"] = (0, 1),                  // no Aura
         ["Reckless One"] = (3, 3),                  // both Goblin Guides and itself
         ["Sima Yi, Wei Field Marshal"] = (1, 4),

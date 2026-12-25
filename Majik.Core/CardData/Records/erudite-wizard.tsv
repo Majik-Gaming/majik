@@ -1,0 +1,4 @@
+card	line	proved by	text
+Erudite Wizard	hash	775f22af8769290d	
+Erudite Wizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/3
+Erudite Wizard	1	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

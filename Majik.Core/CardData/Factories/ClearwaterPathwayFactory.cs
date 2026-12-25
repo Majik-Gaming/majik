@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   declared declaratively in
 ///   <c>Majik.Core/CardData/Cards/clearwater-pathway.json</c> and
 ///   materialized via <see cref="CardDefinitionFactory"/> — same posture as
-///   <see cref="BlackcleaveCliffsFactory"/> / <see cref="ZagothTriomeFactory"/>.
+///   <see cref="ZagothTriomeFactory"/>.
 /// - <b>{T}: Add {U}</b> — single mana ability producing one blue mana
 ///   (CR 605.1 — mana ability, no stack).
 /// - <see cref="MdfcState"/> attached (front = "Clearwater Pathway", back =

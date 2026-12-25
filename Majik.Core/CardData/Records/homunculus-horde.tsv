@@ -1,0 +1,4 @@
+card	line	proved by	text
+Homunculus Horde	hash	e266724ab623b60a	
+Homunculus Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Homunculus 2/2
+Homunculus Horde	1	family:triggered(watched-event;Whenever you draw your second card each turn^ create a token that's a copy of ~.)	Whenever you draw your second card each turn, create a token that's a copy of this creature.

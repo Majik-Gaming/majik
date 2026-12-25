@@ -71,6 +71,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         ["Spirit Summoning"] = "1RR",
         ["Spore Swarm"] = "3G",
         ["Sprout"] = "G",
+        ["Sram's Expertise"] = "2WW",
         ["Sworn Companions"] = "2W",
         ["Take Up Arms"] = "4W",
         ["Talrand's Invocation"] = "2UU",
@@ -87,6 +88,13 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     [MemberData(nameof(Names))]
     public async Task EachCompiledSpellCreatesThePrintedTokenCohort(string name)
     {
+        // A card whose paragraphs make one spell is played whole: each line in its printed order (CR 608.2c).
+        if (SpellParagraphsInAGameTests.Composes(name))
+        {
+            await new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, 2);
+            return;
+        }
+
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var family = new FixedCreatureTokenSpellFamily();
         var printed = Assert.Single(PrintedLines.Of(row).Skip(1), line => family.Read(row, line) is not null);

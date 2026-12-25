@@ -187,6 +187,43 @@ public sealed class ConstructedEntryReplacementTests
         else problems.Should().Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
     }
 
+    /// <summary>A fast or slow land's condition is compared by value: the side, the number, the direction and any land,
+    /// each as printed.</summary>
+    [Theory]
+    [InlineData("as printed", true)]
+    [InlineData("one less", false)]
+    [InlineData("one more", false)]
+    [InlineData("other direction", false)]
+    [InlineData("opponents", false)]
+    [InlineData("basic only", false)]
+    [InlineData("another condition", false)]
+    public void AnOtherLandsCondition_IsReadByValue(string mutation, bool accepted)
+    {
+        foreach (var (name, atMost) in new[] { ("Blackcleave Cliffs", true), ("Haunted Ridge", false) })
+        {
+            using var game = new TestGame();
+            var card = game.Place(game.Alice, name, ZoneType.Hand);
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var printed = new PermanentsControlled(CountedControl.You, 2, ObjectFilter.Is(CardType.Land), atMost);
+            EntersUntappedCondition condition = mutation switch
+            {
+                "as printed" => printed,
+                "one less" => printed with { Count = 1 },
+                "one more" => printed with { Count = 3 },
+                "other direction" => printed with { AtMost = !atMost },
+                "opponents" => printed with { Whose = CountedControl.YourOpponents },
+                "basic only" => printed with { Filter = printed.Filter & ObjectFilter.Is(CardSupertype.Basic) },
+                _ => new OpponentsAtLeast(2),
+            };
+
+            var problems = ConstructedEntryReplacements.Check(row, card,
+                [On(card, 0, new ConditionalEntersTappedReplacement(card, condition))], unconditional: true).Problems;
+
+            if (accepted) problems.Should().BeEmpty();
+            else problems.Should().Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
+        }
+    }
+
     [Theory]
     [InlineData("omitted")]
     [InlineData("installed twice")]

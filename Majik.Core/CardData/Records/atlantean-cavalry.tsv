@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atlantean Cavalry	hash	e11e8e3742b5c46f	
+Atlantean Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Soldier 3/2
+Atlantean Cavalry	1	family:combat-keyword(vigilance)	Vigilance
+Atlantean Cavalry	2	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lakeshore Apothecary	hash	a7364b20f067da14	
+Lakeshore Apothecary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Cleric 1/2
+Lakeshore Apothecary	1	family:combat-keyword(vigilance)	Vigilance
+Lakeshore Apothecary	2	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

@@ -199,6 +199,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
         + @"|Whenever you cast [^.]+? spell"
+        + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:an opponent|a player) casts a spell"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
@@ -813,6 +814,10 @@ internal static partial class TriggeredLineGames
                 await Expend(game, you, foe, words, bearer, board, int.Parse(threshold.Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture), sourceLeaves);
                 return;
+            case var drawn when DrawHeads().Match(drawn) is { Success: true } head:
+                await Draw(game, head.Groups["who"].Value == "you draw" ? you : foe, you, words, bearer, board, sourceLeaves,
+                    head.Groups["nth"].Value switch { "second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5, _ => 1 });
+                return;
             case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
                 await OwnCast(game, you, words, bearer, board, sourceLeaves);
                 return;
@@ -835,6 +840,22 @@ internal static partial class TriggeredLineGames
 
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]
     private static partial Regex ExpendWords();
+
+    [GeneratedRegex(@"^Whenever (?<who>you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?<nth>\w+) card each turn)$")]
+    private static partial Regex DrawHeads();
+
+    // CR 121.1, 121.2: the drawer draws up to the card the words count, and no further.
+    private static async Task Draw(TestGame game, Player drawer, Player you, TriggeredWords words, Permanent source, Board board,
+        bool sourceLeaves, int nth)
+    {
+        game.SetTurn(you);
+        for (var i = 0; i < nth; i++) game.Place(drawer, "Forest", ZoneType.Library);
+        await Happens(game, you, words, source, board, () =>
+        {
+            using var scope = game.Game.EnterScope();
+            Majik.Core.Primitives.Fx.DrawCards(drawer, nth).Count.Should().Be(nth, "the cards are drawn");
+        }, sourceLeaves);
+    }
 
     private static async Task OwnCast(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
     {
