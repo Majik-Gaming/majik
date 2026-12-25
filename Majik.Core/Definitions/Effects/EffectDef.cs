@@ -51,12 +51,17 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
+    /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
+    /// opponents; null for any other instruction.</summary>
+    internal virtual QuantityDef? PlayerAmount => null;
+
     /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
     internal virtual bool ContainsModalChoice => false;
 
-    /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
+    /// <summary>A known effect on a target or group, as seen by the recipient's controller. <c>Destroys</c>: an indestructible
+    /// one stays (CR 702.12b). <c>Returns</c>: its owner has the card again (CR 400.3).</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0, int Shrink = 0,
-        bool? LeavesTapped = null);
+        bool? LeavesTapped = null, bool Destroys = false, bool Returns = false);
 
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;
@@ -107,9 +112,6 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>
     internal virtual Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) => null;
-
-    /// <summary>The fixed damage this must deal to the ability's controller, "you" (CR 109.5): for the same bot choices.</summary>
-    internal virtual int DamageToYou => 0;
 
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stand Firm	hash	f717553a4759c8c2	
+Stand Firm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Stand Firm	1	family:ordered-steps-spell(target creature gets +1/+1 until end of turn. Scry 2)	Target creature gets +1/+1 until end of turn. Scry 2.

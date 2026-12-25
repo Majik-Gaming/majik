@@ -1,0 +1,4 @@
+card	line	proved by	text
+Historian of Zhalfir	hash	e48bad9f97a453f0	
+Historian of Zhalfir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Wizard 3/3
+Historian of Zhalfir	1	family:triggered(watched-event;Whenever ~ attacks^ if you control a Teferi planeswalker^ draw a card.)	Whenever this creature attacks, if you control a Teferi planeswalker, draw a card.

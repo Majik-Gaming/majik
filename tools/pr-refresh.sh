@@ -250,12 +250,17 @@ writable() {
     return 1
 }
 
-# Every generator, and every hand-kept table that has a check.
+# Shrink-only allowances whose guard a refresh asks all the same, and never
+# writes: a merge can complete a card that nothing plays whole.
+CHECKED_ALLOWANCES=' wholecardlist '
+
+# Every generator, every hand-kept table that has a check, and those allowances.
 all_generators() {
     local row name judge switch check
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ check _ <<<"$row"
-        if ! ratchet_table "$judge" && [[ $judge != manual && ($switch != - || $check != -) ]]; then
+        [[ $judge != manual && ($switch != - || $check != -) ]] || continue
+        if ! ratchet_table "$judge" || [[ $CHECKED_ALLOWANCES == *" $name "* ]]; then
             echo "$name"
         fi
     done | sort -u
@@ -424,13 +429,11 @@ inputs_from_one_side() {
 RECORDS=Majik.Core/CardData/Records
 
 # complete_record <tree-ish> <path> — prints the card's name when its record there
-# proves every line; nothing for a partial or a missing one.
+# proves every line; nothing for a partial or a missing one. scripts/card_records.py
+# reads it, as CardRecords does; a file it cannot read is a failure, not "no card".
 complete_record() {
-    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null | awk -F'\t' '
-        { sub(/\r$/, "") }
-        NR == 1 || $2 == "hash" { next }
-        NF > 1 { card = $1; lines++; if ($3 == "") open = 1 }
-        END { if (lines && !open) print card }'
+    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null |
+        "${PYTHON:-$(command -v python || command -v python3)}" "$SCRIPT_DIR/../scripts/card_records.py" proved
 }
 
 # has_definition <tree> <card> — whether a factory or a definition there declares
@@ -522,7 +525,7 @@ built_from_text() {
 # tree, stages them and proves the result. Sets REGEN_FILES to what changed;
 # non-zero with REGEN_PROBLEM when a generator or guard fails or a row got worse.
 regenerate() {
-    local wt=$1 main=$2 before rsp='' status=0 path worse judged
+    local wt=$1 main=$2 before rsp='' status=0 path worse judged judge_status judge_error
     shift 2
     local wanted=" $* "
     REGEN_FILES='' REGEN_PROBLEM='' REFUSED=''
@@ -538,8 +541,9 @@ regenerate() {
     # there is nothing to write: half the test runs of a refresh without drift.
     # A card the merge completes needs a definition no guard here asks for, so the
     # writers run although every table may be current.
-    local current=0 completed=''
+    local current=0 completed='' newly=''
     completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; }
+    newly=$completed
     if [[ $status == 0 && ${CHECK_FIRST:-0} == 1 && -z $completed ]]; then
         if check_tables "$wt" "$main" "$wanted"; then
             current=1
@@ -562,6 +566,7 @@ regenerate() {
             # Asked again: the records written just now can complete a card too.
             completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; break; }
             [[ -n $completed ]] || continue
+            newly=$completed
             define_cards "$wt" "$completed" || { status=1; break; }
             git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1
             # The records and the tables that list cards, now that they are built this way.
@@ -592,11 +597,22 @@ regenerate() {
                comm -12 <(git -C "$wt" -c core.quotePath=false diff --cached --name-only HEAD | sort) \
                         <(git -C "$wt" -c core.quotePath=false diff --cached --name-only "$main" | sort); } | grep . | sort -u)
     if [[ $status == 0 && -n $judged ]]; then
+        judge_status=0
         worse=$(cd "$wt" && "$PYTHON" "$SCRIPTS/merge-rows.py" --worse \
-            "$(git -C "$wt" merge-base HEAD "$main")" HEAD "$main" <<<"$judged" 2>>"$LOG") || {
+            "$(git -C "$wt" merge-base HEAD "$main")" HEAD "$main" <<<"$judged" 2>"$LOG.judge") || judge_status=$?
+        if ((judge_status)); then
             status=1
-            REGEN_PROBLEM="regeneration shows a regression: $(head -4 <<<"$worse" | tr '\t' ' ' | paste -sd';' -)"
-        }
+            # A judge that died is no regression. An older tree's script dies with
+            # exit 1, after some rows or none: its traceback tells it apart.
+            if ((judge_status == 1)) && [[ -n $worse ]] && ! grep -q '^Traceback ' "$LOG.judge"; then
+                REGEN_PROBLEM="regeneration shows a regression: $(head -4 <<<"$worse" | tr '\t' ' ' | paste -sd';' -)"
+            else
+                judge_error=$(tr -d '\r' <"$LOG.judge" | grep . | tail -n 1)
+                REGEN_PROBLEM="regeneration failed: the regression judge crashed: ${judge_error:-exit $judge_status, with nothing said}"
+            fi
+        fi
+        cat "$LOG.judge" >>"$LOG"
+        rm -f "$LOG.judge"
     fi
     if [[ $status == 0 && $current == 0 ]]; then
         # Majik.Core embeds some tables, so the guards run on a fresh build.
@@ -605,6 +621,10 @@ regenerate() {
 
     if [[ $status != 0 ]]; then
         REGEN_PROBLEM=${REGEN_PROBLEM:-regeneration failed}
+        # A guard's name alone does not say why it fails now: a card the merge
+        # completes may still owe the games a guard asks for, by hand.
+        [[ -z $newly || $REGEN_PROBLEM == *"the merge completes "* ]] ||
+            REGEN_PROBLEM="the merge completes $(paste -sd';' - <<<"$newly"), and then: $REGEN_PROBLEM"
         git -C "$wt" diff --cached "$before" >"$LOG.diff" 2>>"$LOG"
         REGEN_PROBLEM+="; diff: $LOG.diff ; log: $LOG"
         say "$REGEN_PROBLEM"
@@ -1546,6 +1566,12 @@ refresh_rows() {
     load_tables || { report NEEDS-AGENT "$TABLES_PROBLEM"; return; }
     views=$(tracked_retired_paths "$ROOT" "$tree") || { report NEEDS-AGENT "could not inspect merged retired paths"; return; }
     [[ -z $views ]] || { report NEEDS-AGENT "retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"; return; }
+    # Rows alone can complete a card, and nothing here can generate its definition.
+    local completed
+    completed=$(completed_cards "$ROOT" "$tree" "$head" "$main") ||
+        { report SKIPPED "(could not read the merged records, see $LOG)"; return; }
+    [[ -z $completed ]] ||
+        { report SKIPPED "(the merge completes $(paste -sd';' - <<<"$completed"), run tools/pr-refresh.sh)"; return; }
 
     who=$(git -C "$ROOT" var GIT_COMMITTER_IDENT) &&
         commit=$(git -C "$ROOT" commit-tree "$tree" -p "$head" -p "$main" -m "Merge branch 'main' into $branch"             -m "Generated tables merged row by row: $files" -m "Signed-off-by: ${who%>*}>" 2>>"$LOG") ||

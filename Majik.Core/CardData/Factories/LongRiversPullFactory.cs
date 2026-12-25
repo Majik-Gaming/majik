@@ -158,7 +158,7 @@ public static class LongRiversPullFactory
     private static IReadOnlyList<object> GatherTargets(GameContext ctx, Card card)
     {
         bool gifted = card.HasGiftPromised;
-        return ctx.Stack.GetAll()
+        return ctx.Stack.OnStack()
             .OfType<ISpell>()
             .Where(s => gifted || IsCreatureSpell(s))
             .Cast<object>()

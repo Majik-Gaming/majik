@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+self-keyword-grant	keyword-marker	Baseline	passed	SelfKeywordGrantProofTests.EachReadingFromThePoolWorksInTheTypedFixture	-
+self-keyword-grant	keyword-marker	ControlChange	passed	SelfKeywordGrantProofTests.PlayedUnderAnotherController	-
+self-keyword-grant	keyword-marker	LastKnownInformation	passed	SelfKeywordGrantProofTests.ADepartedSourceCannotGetTheAbilityEvenIfItReturns	-
+self-keyword-grant	keyword-marker	ThreeSeats	passed	SelfKeywordGrantProofTests.PlayedInAThreeSeatGame	-
+self-keyword-grant	keyword-marker	Replacement	passed	SelfKeywordGrantProofTests.AReplacedDepartureGrantsOnlyIfTheSameObjectStays	-
+self-keyword-grant	keyword-marker	Copy	passed	SelfKeywordGrantProofTests.PlayedOnACopyOfAGrantedSource	-

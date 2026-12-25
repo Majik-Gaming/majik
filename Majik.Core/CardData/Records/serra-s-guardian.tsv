@@ -1,0 +1,6 @@
+card	line	proved by	text
+Serra's Guardian	hash	57e820f22ec17bc5	
+Serra's Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 5/5
+Serra's Guardian	1	family:combat-keyword(flying)	Flying
+Serra's Guardian	2	family:combat-keyword(vigilance)	Vigilance
+Serra's Guardian	3	family:static-bonus(other-creatures-you-control vigilance)	Other creatures you control have vigilance.

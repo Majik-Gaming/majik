@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight Exemplar	hash	423656938d70ea17	
+Knight Exemplar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Knight 2/2
+Knight Exemplar	1	family:combat-keyword(first strike)	First strike
+Knight Exemplar	2	family:static-bonus(of other_Knight_creatures_you_control +1/+1 indestructible)	Other Knight creatures you control get +1/+1 and have indestructible.

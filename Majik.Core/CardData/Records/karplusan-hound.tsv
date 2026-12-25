@@ -1,0 +1,4 @@
+card	line	proved by	text
+Karplusan Hound	hash	749fbd42c10efdfc	
+Karplusan Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dog 3/3
+Karplusan Hound	1	family:triggered(watched-event;Whenever ~ attacks^ if you control a Chandra planeswalker^ ~ deals 2 damage to any target.)	Whenever this creature attacks, if you control a Chandra planeswalker, this creature deals 2 damage to any target.

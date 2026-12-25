@@ -39,7 +39,7 @@ internal static class TurnChangeRows
 
         var who = pump?.Who ?? grant!.Who;
         return who is Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent
-            || who is Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }
+            || who is Affected.Target { Slot: 0, JoinedSource: null }
             ? new TurnChange(who, power, toughness, [.. grant?.Keywords.Select(k => k.Name) ?? []])
             : null;
     }

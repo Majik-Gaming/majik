@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arvad the Cursed	hash	b0aafbcec6b2c59c	
+Arvad the Cursed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Legendary Creature — Vampire Knight 3/3
+Arvad the Cursed	1	family:combat-keyword(deathtouch;lifelink)	Deathtouch, lifelink
+Arvad the Cursed	2	family:static-bonus(of other_legendary_creatures_you_control +2/+2)	Other legendary creatures you control get +2/+2.

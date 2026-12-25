@@ -124,6 +124,16 @@ public static class TargetEvaluator
             .Where(permanent => Effects.LiveDefinition.Matches(battlefield.Filter, scope, permanent))];
     }
 
+    /// <summary>Whether one of <paramref name="pool"/> (the spec's <see cref="Pool"/>) is a candidate that
+    /// <paramref name="where"/> holds for: it stops at the first.</summary>
+    internal static bool AnyCandidate(
+        TargetSpec spec, IReadOnlyList<object> pool, TargetChooser chooser, Func<object, bool> where)
+    {
+        foreach (var candidate in pool)
+            if (where(candidate) && Admits(spec, candidate, chooser)) return true;
+        return false;
+    }
+
     private static bool MatchesGraveyard(ZoneSelector selector, object candidate, TargetChooser chooser) =>
         candidate is Card { Zone: ZoneType.Graveyard, HasLeftTheGame: false } card && card is not Permanent { IsToken: true }
         && Effects.LiveDefinition.Matches(selector.Filter, new Effects.LiveScope(null, chooser.Controller, null), card);

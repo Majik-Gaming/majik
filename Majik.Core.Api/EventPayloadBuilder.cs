@@ -756,7 +756,7 @@ public static class EventPayloadBuilder
     {
         if (stack is null) return null;
         if (stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Card, card)) is { } cast) return cast.Id;
-        foreach (var (obj, id) in stack.GetAll().Zip(stack.GetEntryIds()))
+        foreach (var (obj, id) in stack.OnStack().Zip(stack.OnStackEntryIds()))
             if (obj is ISpell s && ReferenceEquals(s.Card, card)) return id;
         return null;
     }

@@ -94,4 +94,7 @@ public sealed class DiscardACardOrPayLifeAdditionalCost : CostWithSource, IAddit
         caster != null && (index == 0
             ? AdditionalCostHand.Without(caster, spell).Any()
             : Majik.Core.Rules.LifePayment.CanPay(caster, LifeAmount));
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

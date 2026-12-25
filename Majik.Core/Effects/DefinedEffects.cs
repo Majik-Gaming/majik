@@ -46,6 +46,10 @@ internal readonly record struct LiveScope(
     /// holds it in the zone it is cast from, so a count of that zone leaves it out.</summary>
     internal Card? ProposedSpell { get; init; }
 
+    /// <summary>A permanent that has still to enter, read as though it had (CR 603.6a): a count of the battlefield has it,
+    /// one of the zone it comes from has not.</summary>
+    internal Card? Entering { get; init; }
+
     /// <summary>The read is made while a declaration is judged (CR 509.1b) or a trigger is matched after its event (CR 603.2,
     /// 603.6a), outside any layer pass: a color, keyword or
     /// supertype is read from the layer result the game already holds for the object as it is now (CR 613.4), kept fresh by the

@@ -5,7 +5,8 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"target creature gets ...", or "up to one": chosen as the ability is put on the stack (CR 603.3d) and asked
+/// <summary>"target creature gets ...", "up to one", or several targets that each get or gain it: chosen as the ability is put
+/// on the stack (CR 603.3d) and asked
 /// again as it resolves (CR 608.2b).</summary>
 internal sealed class TurnChangeTargetRow : TurnChangeInstructionRow
 {
@@ -14,10 +15,10 @@ internal sealed class TurnChangeTargetRow : TurnChangeInstructionRow
     protected override bool Holds(TurnChange change) => change.Who is Affected.Target;
 
     // "Target creature defending player controls" too (CR 508.5): the product asks the event to name that player.
-    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => One(targets, ZoneType.Battlefield)
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Several(targets, ZoneType.Battlefield)
         || targets is [{ Min: 1, Max: 1, Filter: DefendingPlayerPermanentSelector { Type: CardType.Creature } }];
 
-    // One target, so it can be a step before an instruction with none (CR 608.2b).
+    // One slot of targets, so it can be a step before an instruction with none (CR 608.2b).
     internal override bool Joins(EffectDef effect) => TurnChangeRows.Of(effect)?.Who is Affected.Target;
 
     private const string Defenders = "target creature defending player controls ";

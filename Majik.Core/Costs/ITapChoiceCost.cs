@@ -135,6 +135,9 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
         using var change = Fx.ChangeTogether(player);
         foreach (var p in tapped) Fx.Tap(p, player, asCost: true);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
 }
 
 /// <summary>

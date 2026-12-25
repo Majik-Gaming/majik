@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-restriction-this-turn	artifact-animation	Baseline	passed	FixedArtifactAnimationInAGameTests.DimirKeyruneAnimatesAndEvadesUntilCleanup	-
+combat-restriction-this-turn	artifact-animation	ControlChange	passed	FixedArtifactAnimationInAGameTests.AnimationsUnderAnotherController	-
+combat-restriction-this-turn	artifact-animation	LastKnownInformation	passed	FixedArtifactAnimationInAGameTests.ASourceThatBlinksOnTheStackIsANewObject	-
+combat-restriction-this-turn	artifact-animation	ThreeSeats	passed	FixedArtifactAnimationInAGameTests.AnimationsAtThreeSeats	-
+combat-restriction-this-turn	artifact-animation	Replacement	excluded	-	CR 611.1, 614.1: the animation and combat rule change no event.
+combat-restriction-this-turn	artifact-animation	Copy	passed	FixedArtifactAnimationInAGameTests.AnimationsOnCopiesOfTheSource	-

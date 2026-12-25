@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-until-end-of-turn	activated-other-trample	Baseline	passed	PumpUntilEndOfTurnProofTests.Baseline_AReadingFromEachPartition	-
+pump-until-end-of-turn	activated-other-trample	ControlChange	passed	RhonasInAGameTests.ANewControllerPaysAndAChangeOfTargetControllerKeepsTheTargetLegal	-
+pump-until-end-of-turn	activated-other-trample	LastKnownInformation	passed	RhonasInAGameTests.ADepartedSourceLeavesItsAbilityAndAReenteredTargetIsANewObject	-
+pump-until-end-of-turn	activated-other-trample	ThreeSeats	passed	RhonasInAGameTests.EverySeatsOtherCreatureCanBeChosen	-
+pump-until-end-of-turn	activated-other-trample	Replacement	excluded	-	CR 611.1, 613.1f, 613.4c, 614.1: The pump and keyword grant change characteristics continuously.
+pump-until-end-of-turn	activated-other-trample	Copy	passed	RhonasInAGameTests.TheCopysActivationExcludesItsOwnSourceAndCanTargetTheOriginal	-

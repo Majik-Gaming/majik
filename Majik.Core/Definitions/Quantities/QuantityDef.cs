@@ -23,6 +23,10 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The number the card prints, "-0" included; null for one only known as the instruction resolves.</summary>
     internal virtual int? Printed => null;
 
+    /// <summary>What is counted as the instruction resolves, and the number "for each" one of them ("equal to the number
+    /// of" has none); null for a number that is not such a count.</summary>
+    internal virtual (Layers.Quantity Expression, int? Each)? AsCounted => null;
+
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
 

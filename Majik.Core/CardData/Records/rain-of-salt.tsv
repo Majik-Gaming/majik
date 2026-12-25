@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rain of Salt	hash	cef7b85cad027cc8	
+Rain of Salt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Rain of Salt	1	family:targeted-removal-spell(destroy;two target lands)	Destroy two target lands.

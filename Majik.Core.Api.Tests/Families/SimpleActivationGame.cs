@@ -61,6 +61,9 @@ internal sealed partial record PrintedActivation(
     /// <summary>The words of a tap or an untap of targets.</summary>
     internal TapWordsRead? Taps { get; init; }
 
+    /// <summary>A life gain whose amount is counted as the ability resolves (CR 608.2h).</summary>
+    internal CountedWords? Counted { get; init; }
+
     /// <summary>The kind of card the line puts from the hand, and whether it enters tapped.</summary>
     internal (string Noun, bool Tapped)? FromHand { get; init; }
 
@@ -135,9 +138,11 @@ internal sealed partial record PrintedActivation(
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal) || instruction.StartsWith("Untap ", StringComparison.Ordinal)
             ? TapWordsRead.Of(instruction) : null;
+        var amount = CountedWords.Of(instruction);
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
-        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null && fromHand is null)
+        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
+            && fromHand is null && amount is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -165,7 +170,14 @@ internal sealed partial record PrintedActivation(
                     target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
                 : null,
             effect.Contains("only during your turn", StringComparison.Ordinal))
-            { Removal = removal, Chosen = chosen, Removes = removes, Taps = taps, FromHand = fromHand };
+        {
+            Removal = removal,
+            Chosen = chosen,
+            Removes = removes,
+            Taps = taps,
+            Counted = amount,
+            FromHand = fromHand,
+        };
     }
 }
 
@@ -220,6 +232,10 @@ internal sealed class SimpleActivationGame
 
     internal PrintedActivation Printed => _printed;
 
+    // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
+    internal int LifeGained => _printed.Counted is not { } counted ? _printed.Life
+        : counted.Does(counted.Count(_game, _you, _source)).YourLife;
+
     internal IReadOnlyList<Permanent> Fodder => _fodder;
 
     /// <summary>The objects and resources the printed costs ask for, one object more than the sacrifice takes.</summary>
@@ -233,6 +249,7 @@ internal sealed class SimpleActivationGame
         if (_printed.Chosen is { } counted) ArrangeObjects(counted);
         if (_printed.Removes is { } remove) ActivationCostGame.Stock(_source, [remove]);
         if (_printed.Removal is { } removal) ArrangeGroup(removal);
+        _printed.Counted?.Arrange(_game);
         if (_printed.FromHand is { } put)
         {
             // A card of the kind and one that is not in your hand, and one of the kind in every other hand.
@@ -485,7 +502,7 @@ internal sealed class SimpleActivationGame
             var (before, after) = (_before[seat], Look(seat));
             var yours = ReferenceEquals(seat, _you);
             var drawn = yours ? draws ?? _printed.Draws : 0;
-            after.Life.Should().Be(before.Life + (yours ? life ?? _printed.Life : 0), $"the life of {seat.Name}");
+            after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     - (yours && _held is not null ? 1 : 0),
                 $"the hand of {seat.Name}");
@@ -559,7 +576,7 @@ internal sealed class SimpleActivationGame
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
         foreach (var seat in _game.Players)
-            seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? _printed.Life : 0), $"the life of {seat.Name}");
+            seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained : 0), $"the life of {seat.Name}");
         CheckLibraries(_printed.Draws);
         // A source moved by the test itself is not the words' doing.
         _sourceLeaves = false;

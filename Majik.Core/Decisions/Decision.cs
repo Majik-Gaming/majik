@@ -142,6 +142,13 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     /// with no game).</summary>
     public GameContext? View { get; init; }
 
+    /// <summary>CR 608.2g: the question is about a cast made as something resolves, on these terms. A bot reads the ways it
+    /// could be made from it (<see cref="Players.Agents.CastJudge"/>).</summary>
+    internal Game.EffectCast? Casting { get; init; }
+
+    /// <summary>With <see cref="Casting"/>, for a yes or no: the card offered.</summary>
+    internal ICard? CastCard { get; init; }
+
     /// <summary>The card that asks, when the question has one.</summary>
     public ICard? Source { get; init; }
 

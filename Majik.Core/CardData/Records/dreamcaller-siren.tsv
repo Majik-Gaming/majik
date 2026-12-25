@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dreamcaller Siren	hash	fb59dbce12a7fa03	
+Dreamcaller Siren	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Siren Pirate 3/3
+Dreamcaller Siren	1	family:flash(this)	Flash
+Dreamcaller Siren	2	family:combat-keyword(flying)	Flying
+Dreamcaller Siren	3	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
+Dreamcaller Siren	4	family:triggered(watched-event;When ~ enters^ if you control another Pirate^ tap up to two target nonland permanents.)	When this creature enters, if you control another Pirate, tap up to two target nonland permanents.

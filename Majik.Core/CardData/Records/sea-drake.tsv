@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sea Drake	hash	91cc286e536bf6e2	
+Sea Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 4/3
+Sea Drake	1	family:combat-keyword(flying)	Flying
+Sea Drake	2	family:triggered(watched-event;When ~ enters^ return two target lands you control to their owner's hand.)	When this creature enters, return two target lands you control to their owner's hand.

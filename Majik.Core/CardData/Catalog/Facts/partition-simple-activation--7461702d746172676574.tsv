@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	tap-target	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	tap-target	ControlChange	passed	SimpleActivationProofTests.TapTargetUnderAnotherControllersControl	-
+simple-activation	tap-target	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	tap-target	ThreeSeats	passed	SimpleActivationProofTests.TapTargetAtThreeSeats	-
+simple-activation	tap-target	Replacement	excluded	-	CR 614.1: no rule or counter replaces becoming tapped
+simple-activation	tap-target	Copy	passed	SimpleActivationProofTests.TapTargetAsATokenCopy	-

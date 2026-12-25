@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scholar of Stars	hash	a5b6cc3f55826b37	
+Scholar of Stars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Artificer 3/2
+Scholar of Stars	1	family:triggered(watched-event;When ~ enters^ if you control an artifact^ draw a card.)	When this creature enters, if you control an artifact, draw a card.

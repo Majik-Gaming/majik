@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+put-counters-on-target	enters-or-attacks	Baseline	passed	PutCountersOnTargetProofTests.Baseline_AReadingFromEachPartition	-
+put-counters-on-target	enters-or-attacks	ControlChange	passed	PutCountersOnTargetProofTests.EntersUnderAnotherControllersControl	-
+put-counters-on-target	enters-or-attacks	LastKnownInformation	passed	PutCountersOnTargetProofTests.TheStackedTargetRemainsTheOnlyTarget_WhateverTheTrigger	-
+put-counters-on-target	enters-or-attacks	ThreeSeats	passed	PutCountersOnTargetProofTests.ThirdSeatChoosesItsOwnTarget	-
+put-counters-on-target	enters-or-attacks	Replacement	passed	PutCountersOnTargetProofTests.AReplacementOfCounters_AppliesToThePlacement_WhateverTheTrigger	-
+put-counters-on-target	enters-or-attacks	Copy	passed	PutCountersOnTargetProofTests.TokenCopiesGetTheirOwnEntryTrigger	-

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Throne of the God-Pharaoh	hash	f1c2547638d083ef	
+Throne of the God-Pharaoh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact
+Throne of the God-Pharaoh	1	family:triggered(watched-event;At the beginning of your end step^ each opponent loses life equal to the number of tapped creatures you control.)	At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control.

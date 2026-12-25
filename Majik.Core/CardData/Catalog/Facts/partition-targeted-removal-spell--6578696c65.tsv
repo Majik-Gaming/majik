@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+targeted-removal-spell	exile	Baseline	passed	TargetedRemovalSpellProofTests.Baseline_EveryReadingRemovesWhatItsWordsName	-
+targeted-removal-spell	exile	ControlChange	passed	TargetedRemovalSpellProofTests.ControlChange_EveryCard	-
+targeted-removal-spell	exile	LastKnownInformation	passed	TargetedRemovalSpellProofTests.LastKnownInformation_EveryCard_CounteredAndBlinked	-
+targeted-removal-spell	exile	ThreeSeats	passed	TargetedRemovalSpellProofTests.ThreeSeats_EveryCard	-
+targeted-removal-spell	exile	Replacement	passed	TargetedRemovalSpellProofTests.Replacement_RestInPeaceExilesTheRemovedPermanent	-
+targeted-removal-spell	exile	Copy	passed	TargetedRemovalSpellProofTests.Copy_EveryCard_TheCopyTakesItsOwnTarget	-

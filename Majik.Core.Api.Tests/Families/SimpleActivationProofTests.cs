@@ -37,6 +37,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string Exile = SimpleInstructionRows.ExileGroup;
     private const string TapTarget = SimpleInstructionRows.TapTarget;
     private const string UntapTarget = SimpleInstructionRows.UntapTarget;
+    private const string CountedGainLife = SimpleInstructionRows.CountedGainLife;
     private const string HandEntry = SimpleInstructionRows.HandEntry;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
@@ -91,6 +92,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Exile)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = TapTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapTarget)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
@@ -290,6 +292,22 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EveryExileGroupCardWithTheInstructionReplaced() => Proof.Sweep(Exile, Variant.Plain, Replaced, output);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = CountedGainLife)]
+    public Task CountedGainLifeUnderAnotherControllersControl() => Sweep(CountedGainLife, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = CountedGainLife)]
+    public Task CountedGainLifeAtThreeSeats() => Sweep(CountedGainLife, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = CountedGainLife)]
+    public Task CountedGainLifeAsATokenCopy() => Sweep(CountedGainLife, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = CountedGainLife)]
+    public Task EveryCountedGainLifeCardWithTheGainReplaced() => Proof.Sweep(CountedGainLife, Variant.Plain, Replaced, output);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = HandEntry)]
     public Task HandEntryUnderAnotherControllersControl() => Sweep(HandEntry, Variant.ControlChange);
 
@@ -334,6 +352,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CountedGainLife)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -404,7 +423,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             if (printed.Draws > 0)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
-            else if (printed.Life > 0)
+            else if (printed.Life > 0 || printed.Counted is not null)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
             else if (printed.ReturnsSelf || printed.Returns is not null) { }
             else if (printed.FromHand is not null)
@@ -439,7 +458,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             var returns = printed.ReturnsSelf || printed.Returns is not null;
             var fromHand = printed.FromHand is not null;
             replaced.Should().Be(printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand ? 1 : 0);
-            run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills,
+            run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
                 redirected: removes || fromHand,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
         }

@@ -58,7 +58,8 @@ public static class StateSnapshotter
             Players: players.Select(p => SnapshotPlayer(p, seat, viewer, stack.BeingCast, players, commanders)).ToList(),
             // CR 603.3 — one entry per stack object, keyed by its entry id (a
             // repeat firing of one triggered ability gets its own id).
-            Stack: stack.GetAll().Zip(stack.GetEntryIds(),
+            // CR 608.2n: the one resolving is still on it, and may be asked for as a target.
+            Stack: stack.OnStack().Zip(stack.OnStackEntryIds(),
                 (o, id) => SnapshotStackObject(o, viewer, entryIds) with { Id = id })
                 // CR 601.2a — a spell being cast is on the stack (top) while
                 // its caster chooses targets / modes / X / costs, before the
@@ -813,7 +814,30 @@ public static class StateSnapshotter
         ICard card, IEnumerable<IAbility> abilities, Player? viewer)
     {
         var origins = OriginsOf(card);
-        return abilities.Select(a => SnapshotAbility(a, (card as Card)?.SelfGrantOf(a)?.GrantedText, origins.Of(a), viewer)).ToList();
+        return abilities.Select(a =>
+        {
+            var dto = SnapshotAbility(a, (card as Card)?.SelfGrantOf(a)?.GrantedText, origins.Of(a), viewer);
+            // Most abilities spend nothing else: only those that do are copied.
+            return SpendsOtherPermanents(a, card) ? dto with { SpendsOtherPermanents = true } : dto;
+        }).ToList();
+    }
+
+    /// <summary>Asked of the ability's cost objects (CR 602.1a, 605.1a), never of its text. A mana
+    /// cost that states nothing counts as taking one: the client then asks first.</summary>
+    private static bool SpendsOtherPermanents(IAbility ability, ICard bearer) => ability switch
+    {
+        IActivatedAbility a => AnySpendsOther(a.Costs, bearer),
+        IManaAbility m => Majik.Core.Payments.ManaPaymentState.BaseAbility(m) is not ManaAbility mana
+            || mana.SpendsOtherPermanent(bearer) != false,
+        _ => false,
+    };
+
+    // A loop, not a lambda over the bearer: every ability of every card in a snapshot is asked.
+    private static bool AnySpendsOther(IReadOnlyList<Majik.Core.Costs.ICost> costs, ICard bearer)
+    {
+        for (var i = 0; i < costs.Count; i++)
+            if (costs[i].SpendsOtherPermanent(bearer)) return true;
+        return false;
     }
 
     private static AbilityDto SnapshotAbility(IAbility ability, string? grantedText, AbilityOrigin? origin, Player? viewer)
@@ -865,7 +889,7 @@ public static class StateSnapshotter
     private static IReadOnlyDictionary<IStackObject, List<Guid>> EntryIdsByObject(Majik.Core.Stack.Stack stack)
     {
         var map = new Dictionary<IStackObject, List<Guid>>(ReferenceEqualityComparer.Instance);
-        foreach (var (obj, id) in stack.GetAll().Zip(stack.GetEntryIds()))
+        foreach (var (obj, id) in stack.OnStack().Zip(stack.OnStackEntryIds()))
         {
             if (!map.TryGetValue(obj, out var ids)) map[obj] = ids = new List<Guid>(1);
             ids.Add(id);

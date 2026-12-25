@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	each-draws	Baseline	passed	PlayersDrawRowProofTests.EachDraws_Baseline	-
+spell-instruction	each-draws	ControlChange	passed	PlayersDrawRowProofTests.EachDraws_ControlChange	-
+spell-instruction	each-draws	LastKnownInformation	passed	PlayersDrawRowProofTests.EachDraws_Countered	-
+spell-instruction	each-draws	ThreeSeats	passed	PlayersDrawRowProofTests.EachDraws_ThreeSeats	-
+spell-instruction	each-draws	Replacement	passed	PlayersDrawRowProofTests.EachDraws_RestInPeace	-
+spell-instruction	each-draws	Copy	passed	PlayersDrawRowProofTests.EachDraws_Copy	-

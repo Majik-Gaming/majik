@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goldnight Redeemer	hash	64a77f3cc1df69ba	
+Goldnight Redeemer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 4/4
+Goldnight Redeemer	1	family:combat-keyword(flying)	Flying
+Goldnight Redeemer	2	family:triggered(watched-event;When ~ enters^ you gain 2 life for each other creature you control.)	When this creature enters, you gain 2 life for each other creature you control.

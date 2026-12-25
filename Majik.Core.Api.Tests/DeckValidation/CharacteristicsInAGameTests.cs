@@ -259,7 +259,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (mayCopy)
             t.ChoiceAnswer = p => p.Label?.Contains("enter as a copy", StringComparison.Ordinal) == true
                 ? new ChoiceCommand(p.ChoiceView!.Kind, []) : null;
-        // CR 601.2c: with nothing else to destroy, "up to one" takes no target rather than the card itself.
+        // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
         CardSnapshotDto? asEntered = null;
@@ -327,7 +327,7 @@ public sealed partial class CharacteristicsInAGameTests
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, destroy up to one target ",
+    [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, (destroy up to (one|three)|exile up to two) target ",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex DestroysUpToOneOnEntry();
 
@@ -570,7 +570,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
         string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // One that counts its caster's hand needs a card there.
-        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" ? ["Grizzly Bears"] : [];
+        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
@@ -696,8 +696,10 @@ public sealed partial class CharacteristicsInAGameTests
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
-        // CR 704.5f. Sturmgeist, Soramaro and Psychosis Crawler are as large as their caster's hand.
-        var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler" ? new[] { "Grizzly Bears" } : [];
+        // CR 704.5f. Sturmgeist, Soramaro, Psychosis Crawler and Tishana are as large as their caster's hand.
+        var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
+                or "Tishana, Voice of Thunder"
+            ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.

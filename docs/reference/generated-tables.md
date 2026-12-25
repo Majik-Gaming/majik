@@ -17,6 +17,7 @@ Built so that two pull requests do not meet on a line (#4869); `scripts/generate
 - The registry uses `count`, `total` and `ratchet` for scheduled allowances. `pr-refresh` merges their rows when needed and skips their writers. Exact proof outputs and inventories used by the engine still track the implementation in the same PR.
 - The tables (one row per file, card or line) merge row by row with the driver `majik-rows`: run `python scripts/merge-rows.py --install` once per clone, or `python scripts/merge-rows.py --resolve` after a merge stopped on conflicts. In a count table the lower count wins. When both sides changed the same row, regenerate the table from the merged tree. GitHub runs no merge driver, so after each push to `main` the workflow `merge-rows.yml` (`tools/pr-refresh.sh --rows-only`, #4897) merges `main` into open pull requests that conflict only in these files and pushes; `git pull` before pushing again. What it leaves (any other conflict, or the same row changed twice) is `tools/pr-refresh.sh <PR>`'s.
 - A new table goes into `scripts/generated-tables.tsv`, with its end state (below), and `.gitattributes`.
+- After regenerating, `tools/pr-refresh.sh` runs `merge-rows.py --worse` with each table's `judge` column: a rewritten row that is worse than the merge of both sides stops the refresh as a regression. A table with no row columns is not judged. An inventory that lists only the unusual cards uses the `N~values` form: a listed row that turns into one of the values is worse, and so is a new row with one of them for a card that was already playable (its done record was complete on `main` or at the merge base, so it had the usual verdict). A new row for any other card is not: it may just have become playable. Not stopped: a new row for a card only the branch plays, or for one with rules but no complete record; the pull request's diff shows it, and the inventory's guard still fails the verdicts it forbids. A judge that crashes is reported as a crash, with its error, not as a regression.
 - A snapshot whose records are not one row each is a folder with one file for each record (`Majik.TestSupport/FolderSnapshot.cs`), never one file with all of them (#4898): the OpenAPI document and the JSON card parity golden work this way. It goes into `scripts/generated-tables.tsv` with the judge `files`, not into `.gitattributes`.
 
 
@@ -62,7 +63,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `costs` | `MAJIK_UPDATE_COST_INVENTORY` | CostModifierInventoryTests | 1, 645 | yes | `undecided` | An inventory of cards whose text changes a cost, with a shrink-only `KnownUnregistered` list; nothing says when it is replaced by the catalog. |
 | `refusals` | `MAJIK_UPDATE_SWEEP_REFUSALS` | TemplateRefusalGuardTests | 1, 18 | yes | `deleted with #4631` | Lists the spell templates that refuse a text; the templates go with #4631. |
 | `coverage` | `MAJIK_UPDATE_DECK_COVERAGE` | BuiltInDeckCoverageTests | 2, 1,437 | yes | `undecided` | The built-in decks' cards in real games; the done records now carry the proof per card. Nothing says when it goes. |
-| `wholecardlist` | `MAJIK_UPDATE_WHOLE_CARD_LIST` | WholeCardListGuardTests | 1, 1 file | yes | `permanent` | The playable cards the whole-card kit does not play whole. Only falls against `main`: the writer takes rows away and adds none, so a newly playable card must be played. |
+| `wholecardlist` | `MAJIK_UPDATE_WHOLE_CARD_LIST` | WholeCardListGuardTests | 1, 1 file | yes | `permanent` | The playable cards the whole-card kit does not play whole. Only falls against `main`: the writer takes rows away and adds none, so a newly playable card must be played. A scheduled allowance (`ratchet`): a row the kit now plays waits for `lower-ratchets.yml` and [allows nothing meanwhile](proofs.md#whole-cards-from-their-lines). |
 | `mutants` | `MAJIK_UPDATE_MUTANT_COUNTS` | FamilyMutantCountTests | 1, 1 file | yes | `permanent` | The floor of the mutants the mutation audit plays for each family (#5564), one row each. A count may rise and never fall: the audit is one case for each family, and a case that played fewer mutants would pass. The rows are a floor, not a copy: a rise or a new family fails nothing, so no other pull request can fail this table in the merge queue. |
 | `validation` | `MAJIK_UPDATE_DECK_VALIDATION` | DeckValidationTableTests | 5, 717 | yes | `undecided` | Per-deck tables of printed lines proved by `[Validates]` tests; the line-shape design keeps `[Validates]` but nothing says when the deck tables go. |
 | `enters` | `MAJIK_UPDATE_ENTERS_INVENTORY` | EntersTriggerLookBackInventoryTests | 1, 195 | yes | `undecided` | A measurement of the whole class that lists only the cards whose verdict is not the usual one, with a shrink-only list whose entries each cite their own item; no list-level item. |
@@ -89,10 +90,16 @@ exclusions and what blocks it. It is projected from the family registry's own ce
 catalog build, so it cannot see a card record, a row, a node or another family. Two pull requests that prove different
 families edit different files and cannot make each other's facts stale (the drift of #6549 with #6550, #6560).
 
-The triggered family uses `family-triggered.tsv` for the standing and blocks and one scenario file per partition.
-The scenario files record the real games and exclusions for each cell. The file name encodes the partition ID as
-lowercase UTF-8 hex after `partition-triggered--`, so IDs containing characters such as `+` remain distinct.
-The catalog checks that those cells add up to the published family totals.
+A family with two or more partitions (`triggered`, `spell-instruction` and others) uses `family-<name>.tsv` for the
+standing and blocks only (`cells` and `exclusions` say `per partition`) and one scenario file per partition. The
+scenario files record the real games and exclusions for each cell. The file name encodes the partition ID as
+lowercase UTF-8 hex after `partition-<name>--`, so IDs containing characters such as `+` remain distinct.
+The catalog checks that those cells add up to the family totals. So two pull requests that add partitions to one
+family edit no file of each other's, and a count cannot merge cleanly to a wrong number. A family gets its partition
+files when it gets its second partition. The files name every game, so a game added or renamed for an already proved
+cell changes its partition's file too: run the writer, and expect a conflict when two pull requests change the same
+partition's file in neighbouring lines. A branch from before a family was split conflicts in the family's file;
+`tools/pr-refresh.sh` takes `main`'s side and regenerates.
 Rows, nodes and owner keys are not tracked: the reports are built from the checkout, so they are calculated from the
 current pool, records and proofs when they are made. A folder still holding a `row-*`, `node-*` or `owner-*` file
 reports each as an `orphan`, and the writer deletes it.

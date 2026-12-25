@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.Game;
 /// <see cref="Majik.Core.Spells.ISpell.CannotBeCountered"/> and CLEARS the
 /// card stamp afterward (so a later non-cast battlefield entry — blink, copy —
 /// never reuses it). Mirrors the full-cast harness of
-/// <see cref="SpellCastFlowUncounterableControllerStaticTests"/>.
+/// <see cref="Majik.Core.Tests.Rules.SpellsCannotBeCounteredAbilityTests"/>.
 /// </summary>
 public class SpellCastFlowPayTimeUncounterableTests
 {

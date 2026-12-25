@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demonic Lore	hash	a76497067d4145eb	
+Demonic Lore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Demonic Lore	1	family:triggered(enters;When ~ enters^ draw three cards.)	When this enchantment enters, draw three cards.
+Demonic Lore	2	family:triggered(watched-event;At the beginning of your end step^ you lose 2 life for each card in your hand.)	At the beginning of your end step, you lose 2 life for each card in your hand.

@@ -37,4 +37,7 @@ public sealed class RemoveLoyaltyCounterCost : ICost, IChooseCardsCost
         ChosenCards = null;
         Fx.RemoveCounter(chosen, CounterType.Loyalty);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Exuberant Firestoker	hash	50b2330f64294813	
+Exuberant Firestoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Druid Shaman 1/1
+Exuberant Firestoker	1	family:triggered(watched-event;At the beginning of your end step^ if you control a creature with power 5 or greater^ you may have ~ deal 2 damage to target player or planeswalker.)	At the beginning of your end step, if you control a creature with power 5 or greater, you may have this creature deal 2 damage to target player or planeswalker.
+Exuberant Firestoker	2	family:tap-for-mana(C)	{T}: Add {C}.

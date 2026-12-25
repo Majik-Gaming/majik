@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+could-produce-mana	your basic land	Baseline	passed	CouldProduceManaLinesInAGameTests.Baseline_EveryReadingMakesExactlyWhatItsLandsCouldProduce	-
+could-produce-mana	your basic land	ControlChange	passed	CouldProduceManaLinesInAGameTests.ControlChange_TheControllerAndNotTheOwnerIsYou	-
+could-produce-mana	your basic land	LastKnownInformation	excluded	-	CR 605.3b: a mana ability resolves immediately after it is activated, so its source cannot leave or change before it resolves
+could-produce-mana	your basic land	ThreeSeats	passed	CouldProduceManaLinesInAGameTests.ThreeSeats_EitherOpponentsLandsCountAndOnlyWhereTheLineSays	-
+could-produce-mana	your basic land	Replacement	passed	CouldProduceManaLinesInAGameTests.Replacement_TheReplacedManaIsWhatTheLandsCouldProduce	-
+could-produce-mana	your basic land	Copy	passed	CouldProduceManaLinesInAGameTests.Copy_TheTokensControllerReadsTheirOwnScope	-

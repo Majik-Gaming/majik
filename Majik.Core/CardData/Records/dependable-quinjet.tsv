@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dependable Quinjet	hash	4ad4478983e4a40d	
+Dependable Quinjet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/3
+Dependable Quinjet	1	family:combat-keyword(flying)	Flying
+Dependable Quinjet	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Dependable Quinjet	3	family:crew(4)	Crew 4

@@ -34,6 +34,12 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Math.Max(Usually.CardsTakenFromLibrary(probe, player), Instead.CardsTakenFromLibrary(probe, player));
 
+        public override bool TakesLife() => Usually.TakesLife() || Instead.TakesLife();
+
+        // The worse of the two: which is followed is known only as it resolves.
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Math.Min(Usually.LifeChange(probe, player), Instead.LifeChange(probe, player));
+
         internal override ValueTask Resolve(EffectContext context) =>
             (If.Holds(context) ? Instead : Usually).Resolve(context);
     }

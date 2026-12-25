@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+dies-draw	1	Baseline	passed	DiesDrawProofTests.Baseline_EveryReadingDrawsItsPrintedNumberOfCards	-
+dies-draw	1	ControlChange	passed	DiesDrawProofTests.ControlChange_EveryCard_DiesUnderThePlayerWhoDoesNotOwnIt	-
+dies-draw	1	LastKnownInformation	passed	DiesDrawProofTests.LastKnownInformation_EveryCard_TheSourceLeavesTheGraveyardBeforeTheAbilityResolves	-
+dies-draw	1	ThreeSeats	passed	DiesDrawProofTests.ThreeSeats_EveryCard_DiesForTheThirdSeat	-
+dies-draw	1	Replacement	passed	DiesDrawProofTests.Replacement_ADredgeReplacesTheFirstDraw_AndTheNextOneIsNormal | DiesDrawProofTests.Replacement_RestInPeaceExilesTheCreature_AndNothingTriggers	-
+dies-draw	1	Copy	passed	DiesDrawProofTests.Copy_EveryCard_DiesAsATokenCopy	-

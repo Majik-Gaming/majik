@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-restriction-this-turn	land-animation	Baseline	passed	FixedLandAnimationInAGameTests.TarPitCannotBeBlockedThroughCleanupAndIsTargetable	-
+combat-restriction-this-turn	land-animation	ControlChange	passed	FixedLandAnimationInAGameTests.AStolenLandUsesItsNewControllerAndRetainsItsAnimationIfItChangesHandsAgain	-
+combat-restriction-this-turn	land-animation	LastKnownInformation	passed	FixedLandAnimationInAGameTests.ASourceGoneOrBlinkedBeforeResolutionDoesNotAnimate	-
+combat-restriction-this-turn	land-animation	ThreeSeats	passed	FixedLandAnimationInAGameTests.ThePrintedLandAndManaAbilitiesSurviveAnimationAndCleanup	-
+combat-restriction-this-turn	land-animation	Replacement	excluded	-	CR 611.1, 614.1: the animation and combat rule change no event.
+combat-restriction-this-turn	land-animation	Copy	passed	FixedLandAnimationInAGameTests.ATokenCopiesThePrintedLandAndCanAnimateIndependently	-

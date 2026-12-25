@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	destroy-group	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	destroy-group	ControlChange	passed	SimpleActivationProofTests.DestroyGroupUnderAnotherControllersControl	-
+simple-activation	destroy-group	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	destroy-group	ThreeSeats	passed	SimpleActivationProofTests.DestroyGroupAtThreeSeats	-
+simple-activation	destroy-group	Replacement	passed	SimpleActivationProofTests.EveryDestroyGroupCardWithTheInstructionReplaced	-
+simple-activation	destroy-group	Copy	passed	SimpleActivationProofTests.DestroyGroupAsATokenCopy	-

@@ -11,7 +11,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or deals damage, as it is
+/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or takes life, as it is
 /// cast and as it is exiled and returned. Damage it must deal (CR 603.6a) is held while it could only hit the bot's own side,
 /// or would take the bot's last life (CR 704.5a). Cast, for an entry that must return a permanent to hand (CR 400.3): with
 /// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
@@ -58,12 +58,13 @@ public static class EntryReturnPolicy
     private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
-    private static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
+    internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
     {
         foreach (var ability in card.Abilities)
         {
-            if (EntryOf(ability) is not { } frame || frame.Optional || frame.If is not null) continue;
-            if (frame.Effect.DamageToYou is > 0 and var lost && LifePayment.IsLethal(self, lost)) return false;
+            if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
+            if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
+                    -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;
@@ -82,6 +83,11 @@ public static class EntryReturnPolicy
         return true;
     }
 
+    // CR 603.4: an intervening "if" that is false as the permanent enters makes no ability. The board is asked as it stands, so
+    // what the entrant itself would add to a count is not seen; a condition of its cast (kicked, a gift) is false before it.
+    private static bool Asks(TriggeredAbilityDef frame, ICard card, Player self) =>
+        frame.If is not { } condition || card is Permanent permanent && condition.Holds(permanent, self);
+
     // Entry damage with no opposing permanent or player to take it (CR 603.3d): it would be dealt to the bot's own side. Words
     // that name only the bot's own leave no choice of side, so the card is held only when it could only damage itself.
     private static bool HitsOnlyItsOwn(TargetSpec aimed, ICard card, Player self, IReadOnlyList<Player> players)
@@ -99,7 +105,7 @@ public static class EntryReturnPolicy
             : itself || others.Count > 0;
     }
 
-    private static bool OnlyYours(ObjectFilter filter) =>
+    internal static bool OnlyYours(ObjectFilter filter) =>
         filter == ObjectFilter.YouControl || filter is ObjectFilter.And(var a, var b) && (OnlyYours(a) || OnlyYours(b));
 
     // Whether the card, once on the battlefield under its caster, could be one of the picks. A term not judged here counts as

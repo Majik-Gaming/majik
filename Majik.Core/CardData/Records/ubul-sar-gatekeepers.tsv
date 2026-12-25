@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ubul Sar Gatekeepers	hash	154cdf7d15198565	
+Ubul Sar Gatekeepers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Soldier 2/4
+Ubul Sar Gatekeepers	1	family:triggered(watched-event;When ~ enters^ if you control two or more Gates^ target creature an opponent controls gets -2/-2 until end of turn.)	When this creature enters, if you control two or more Gates, target creature an opponent controls gets -2/-2 until end of turn.

@@ -72,4 +72,7 @@ public sealed class AddCounterCost : ICost, IRebindableCost
     {
         CountersService.Add(_source, CounterType, Amount, _replacements, byEffect: false);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => !ReferenceEquals(_source, source);
 }

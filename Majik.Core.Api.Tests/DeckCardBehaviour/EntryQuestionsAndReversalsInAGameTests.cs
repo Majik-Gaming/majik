@@ -447,6 +447,7 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
 
     private sealed class PutOnLibrary(ICard card) : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         public string Description => "Put a card from your hand on top of your library";
 
         public bool CanPay(Majik.Core.Players.Player player) => card.Zone == ZoneType.Hand;

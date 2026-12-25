@@ -23,11 +23,11 @@ public sealed class RemovalWithARiderIsJudgedTests
             .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
             .OfType<CardDefinition>()
             .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: EffectDef.Instructions steps }
-                && steps.Steps.Any(TakesAPermanent))
+                && (steps.Steps.Any(TakesAPermanent) || Targeted(steps).Any(change => !change.Helps)))
             .Select(d => d.Name)
             .ToList();
 
-        using var game = new TestGame();
+        using var game = WithLibraries();
         foreach (var mine in new[] { "Wind Drake", "Craw Wurm", "Glorious Anthem", "Ornithopter", "Mountain" }) game.Place(game.Alice, mine);
         ((Permanent)game.Alice.Zones.Battlefield.GetCards().First()).Tap();
         var context = game.Context(game.Alice);
@@ -35,16 +35,57 @@ public sealed class RemovalWithARiderIsJudgedTests
             game.Place(game.Alice, name, ZoneType.Hand), free: false)).Order(StringComparer.Ordinal).ToList();
 
         Assert.True(spells.Count >= 60, $"only {spells.Count} such definitions found");
-        // Damage to any target or to a player has the opponent to hit; a spell with no legal target can't be cast (CR 601.2c).
-        offered.RemoveAll(name =>
-        {
-            var card = game.Alice.Zones.Hand.GetCards().First(held => held.Name == name);
-            var pool = TargetEvaluator.Pool(context.SpellDefinitions!(card, game.Alice)!.TargetRequests[0].Spec, context,
-                new TargetChooser(game.Alice, card, SourceIsSpell: true));
-            return pool.Count == 0 || pool.Contains(game.Bob);
-        });
+        // Damage to any target or to a player has the opponent to hit.
+        offered.RemoveAll(name => NoneOrNoneNeeded(game, name, out var pool) || pool.Contains(game.Bob));
         Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
     }
+
+    // Every ordinary cast, both bots: a defined spell whose first target takes a harm, rider or not.
+    [Fact]
+    public async Task EveryDefinedHarm_WithOnlyTheBotsOwnToTake_IsProposedByNeitherBot()
+    {
+        var spells = typeof(CardDefinition).Assembly.GetTypes()
+            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
+            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
+            .OfType<CardDefinition>()
+            .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: { } effect } && HarmsTheFirstTarget(effect))
+            .Select(d => d.Name)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.True(spells.Count >= 150, $"only {spells.Count} such definitions found");
+
+        var offered = new List<string>();
+        foreach (var name in spells)
+        {
+            using var game = new TestGame();
+            foreach (var mine in new[] { "Wind Drake", "Craw Wurm", "Glorious Anthem", "Ornithopter" }) game.Place(game.Alice, mine);
+            foreach (var land in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest" })
+                for (var i = 0; i < 4; i++) game.Place(game.Alice, land);
+            game.SetTurn(game.Alice);
+            var card = game.Place(game.Alice, name, ZoneType.Hand);
+            var context = game.Context(game.Alice);
+            if (context.SpellDefinitions!(card, game.Alice) is not { TargetRequests.Count: > 0 } definition) continue;
+            // An "up to" harm reaches no side when it takes nothing, and words that name the bot's own leave no choice.
+            var first = definition.TargetRequests[0];
+            if (first.MinTargets == 0 || first.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
+            var pool = TargetEvaluator.Pool(definition.TargetRequests[0].Spec, context,
+                new TargetChooser(game.Alice, card, SourceIsSpell: true));
+            // An opponent to hit, or no legal target at all (CR 601.2c).
+            if (pool.Count == 0 || pool.Contains(game.Bob)) continue;
+
+            var engine = await new HeuristicBotAgent().ChoosePriorityActionAsync(context);
+            if (engine is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, card)) offered.Add($"engine bot: {name}");
+            if (LegalActionEnumerator.ForPriority(context, game.Alice).OfType<PriorityAction.CastSpell>()
+                    .Any(c => ReferenceEquals(c.Card, card))) offered.Add($"client bot: {name}");
+        }
+        Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
+    }
+
+    private static bool HarmsTheFirstTarget(EffectDef effect) =>
+        effect is EffectDef.Instructions steps
+            ? steps.Steps.Any(HarmsTheFirstTarget)
+            : effect is not EffectDef.ExileThenReturn
+                && effect.DescribeRecipientChange() is { Helps: false, Who: Affected.Target { Slot: 0 } };
 
     [Theory]
     [InlineData("Lich's Caress")]
@@ -65,7 +106,8 @@ public sealed class RemovalWithARiderIsJudgedTests
             .OfType<PriorityAction.CastSpell>().Any(cast => ReferenceEquals(cast.Card, spell));
 
         Assert.False(Offered());
-        game.Place(game.Bob, "Hill Giant");
+        // Two: Reckless Spite must have two targets, and one for one is no gain.
+        for (var i = 0; i < 2; i++) game.Place(game.Bob, "Hill Giant");
         Assert.True(Offered());
     }
 
@@ -78,6 +120,72 @@ public sealed class RemovalWithARiderIsJudgedTests
 
         Assert.True(EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false));
     }
+
+    // A pump or a counter helps what it names: with only the other side's creatures to name, the card or token beside it
+    // does not pay for the help (CR 608.2c).
+    [Fact]
+    public void EveryDefinedHelpWithARider_WithOnlyTheOtherSidesToHelp_IsHeld()
+    {
+        var spells = DefinedSteps().Where(d => Targeted(d.Spell).Any(change => change.Helps)).Select(d => d.Name).ToList();
+
+        using var game = WithLibraries();
+        foreach (var theirs in new[] { "Wind Drake", "Craw Wurm" }) game.Place(game.Bob, theirs);
+        var context = game.Context(game.Alice);
+        var offered = spells.Where(name => !EmptySpellRule.DoesNothing(context, game.Alice,
+            game.Place(game.Alice, name, ZoneType.Hand), free: false)).Order(StringComparer.Ordinal).ToList();
+
+        Assert.True(spells.Count >= 25, $"only {spells.Count} such definitions found");
+        offered.RemoveAll(name => NoneOrNoneNeeded(game, name, out _));
+        Assert.True(offered.Count == 0, "Offered with only the other side's to help: " + string.Join(", ", offered));
+    }
+
+    [Theory]
+    [InlineData("Titan's Strength")]
+    [InlineData("Moment of Triumph")]
+    [InlineData("Kindled Heroism")]
+    public void APumpIsOfferedOnceTheBotHasACreature(string name)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Craw Wurm");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "WWWUUUBBBRRRGG");
+        game.SetTurn(game.Alice);
+        bool Offered() => LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.CastSpell>().Any(cast => ReferenceEquals(cast.Card, spell));
+
+        Assert.False(Offered());
+        game.Place(game.Alice, "Hill Giant");
+        Assert.True(Offered());
+    }
+
+    // No legal target, so it can't be cast (CR 601.2c), or "up to one", cast with none for what is beside it (CR 115.6).
+    private static bool NoneOrNoneNeeded(TestGame game, string name, out IReadOnlyList<object> pool)
+    {
+        var context = game.Context(game.Alice);
+        var card = game.Alice.Zones.Hand.GetCards().First(held => held.Name == name);
+        var request = context.SpellDefinitions!(card, game.Alice)!.TargetRequests[0];
+        pool = TargetEvaluator.Pool(request.Spec, context, new TargetChooser(game.Alice, card, SourceIsSpell: true));
+        return pool.Count == 0 || request.MinTargets == 0;
+    }
+
+    // With an empty library the bot holds every spell that draws, whatever it targets (CR 704.5b).
+    private static TestGame WithLibraries()
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 20)]);
+        return new TestGame(seat, seat);
+    }
+
+    private static IEnumerable<(string Name, EffectDef.Instructions Spell)> DefinedSteps() =>
+        typeof(CardDefinition).Assembly.GetTypes()
+            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
+            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
+            .OfType<CardDefinition>()
+            .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: EffectDef.Instructions })
+            .Select(d => (d.Name, (EffectDef.Instructions)d.Faces[0].Spell!.Effect));
+
+    private static IEnumerable<EffectDef.RecipientChange> Targeted(EffectDef effect) => effect is EffectDef.Sequence sequence
+        ? sequence.Steps.SelectMany(Targeted)
+        : effect.DescribeRecipientChange() is { Who: Affected.Target } change ? [change] : [];
 
     private static bool TakesAPermanent(EffectDef step) => step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage;
 }

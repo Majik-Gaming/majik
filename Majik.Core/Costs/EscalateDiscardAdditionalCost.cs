@@ -73,4 +73,7 @@ public sealed class EscalateDiscardAdditionalCost : CostWithSource, IAdditionalC
         if (!Pay(player))
             throw new Majik.Core.Domain.Exceptions.InvalidPlayerActionException($"Cannot pay {Description}.");
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

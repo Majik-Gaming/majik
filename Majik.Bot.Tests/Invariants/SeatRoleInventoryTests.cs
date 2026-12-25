@@ -14,7 +14,7 @@ namespace Majik.Bot.Tests.Invariants;
 public sealed class SeatRoleInventoryTests
 {
     // Forwarded by SeatProxies: what a bot, a recording and a replay implement.
-    private static readonly string[] Forwarded = ["IEntryDecisionAgent"];
+    private static readonly string[] Forwarded = ["ICastJudgingAgent", "IEntryDecisionAgent"];
 
     // A person's seat only (RemoteAgent). No test wraps one; SeatProxies throws if one does.
     private static readonly string[] PersonsScreen =

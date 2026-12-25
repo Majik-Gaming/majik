@@ -26,6 +26,9 @@ public static class TargetPoolDefaults
         var pool = request.LegalCandidates
             .Where(c => !picked.Contains(c, ReferenceEqualityComparer.Instance))
             .ToList();
+        // CR 608.2b, 608.2g: aimed at the object resolving now, it would find its target gone.
+        if (self.Game?.Services.Stack is { } stack)
+            pool.RemoveAll(c => c is IStackObject o && stack.IsResolving(o));
         var stackObjects = pool.OfType<IStackObject>().ToList();
         // #4299 / CR 701.5b: an uncounterable spell is a legal target, but countering
         // it changes nothing; keep the guess only when no counterable one is left.
@@ -56,16 +59,36 @@ public static class TargetPoolDefaults
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
         if (definition.Modes.Count > 0) return true;
-        foreach (var request in definition.TargetRequests)
+        foreach (var pool in RequiredPools(definition, ctx))
         {
-            if (request.MinTargets <= 0) continue;
-            var pool = Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
             if (pool.Count == 0 || !pool.All(o => o is IStackObject)) continue;
             // #4299 / CR 701.5b: nor does it aim at an uncounterable spell (the counter
             // would change nothing); every bot's choice of what to counter goes through here.
             if (!pool.OfType<IStackObject>().Any(o => !ReferenceEquals(o.Controller, ctx.Self) && IsCounterable(o))) return false;
         }
         return true;
+    }
+
+    private static IEnumerable<IReadOnlyList<object>> RequiredPools(
+        Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx) =>
+        definition.TargetRequests.Where(request => request.MinTargets > 0).Select(request =>
+            Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true));
+
+    /// <summary>True when a required target of a non-modal spell is the object resolving now or
+    /// the asked player's own: cast during that resolution (CR 608.2g), the spell would do nothing
+    /// against the first (CR 608.2b), and a bot does not aim at the second.</summary>
+    public static bool AimsOnlyAtResolving(Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (ctx.Stack?.CurrentlyResolving is null || definition.Modes.Count > 0) return false;
+        foreach (var pool in RequiredPools(definition, ctx))
+        {
+            if (pool.Any(o => o is IStackObject s && ctx.Stack.IsResolving(s))
+                && pool.All(o => o is IStackObject s && (ctx.Stack.IsResolving(s) || ReferenceEquals(s.Controller, ctx.Self))))
+                return true;
+        }
+        return false;
     }
 
     /// <summary>#3699 — the permanents an activated ability's own costs

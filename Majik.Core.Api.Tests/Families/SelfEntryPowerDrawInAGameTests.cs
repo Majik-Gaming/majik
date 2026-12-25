@@ -241,14 +241,14 @@ public sealed class SelfEntryPowerDrawInAGameTests
     [InlineData("When this enchantment enters, if you control a creature with power 4 or greater, draw two cards.")]
     [InlineData("When this enchantment enters, if you control a creature with power 4 or less, draw a card.")]
     [InlineData("Landfall — When this enchantment enters, if you control a creature with power 4 or greater, draw a card.")]
-    public void AReadableFrameOutsideTheProofDoesNotClaimTheLine(string line)
+    public void AConditionOfTheProductIsClaimedByIt_NotByThisSlice(string line)
     {
         var host = new CardEntity { Name = Uprising, TypeLine = "Enchantment", OracleText = line };
         var family = new TriggeredLineFamily();
         var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, host, out _);
         frame.Should().NotBeNull();
-        family.Read(host, line).Should().BeNull();
-        ((IAbilitySourceWriter)family).TryWriteAbility(frame!, Uprising).Should().BeNull();
+        // Item 355933058: the watched-event product asks any condition it has a row for, of any instruction it reads.
+        family.Read(host, line)!.Parameters.Should().StartWith("watched-event;");
     }
 
     [Theory]

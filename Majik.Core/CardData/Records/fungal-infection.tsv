@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fungal Infection	hash	00a6c843b04ef011	
+Fungal Infection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Fungal Infection	1	family:ordered-steps-spell(target creature gets -1/-1 until end of turn. Create a 1/1 green Saproling creature token)	Target creature gets -1/-1 until end of turn. Create a 1/1 green Saproling creature token.

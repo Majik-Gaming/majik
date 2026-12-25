@@ -6,7 +6,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "Whenever [an object does something], [effect]" (CR 603.2): the product of the event rows and instruction rows
 /// (<see cref="TriggerProduct"/>, the files of <c>TriggeredRows</c>). A new event or instruction is one row with its game.
-/// No event row offers the object the event happened to yet. A pair the older frame proof
+/// An intervening "if" is a third side (<see cref="TriggerConditionRow"/>), asked as the ability triggers and as it
+/// resolves (CR 603.4). No event row offers the object the event happened to yet. A pair the older frame proof
 /// (<see cref="TriggeredLineFamily.ProvedBefore"/>) or another partition proves stays there. A row says what targets it takes.
 /// </summary>
 internal sealed class WatchedEventPartition : TriggeredLinePartition
@@ -45,13 +46,14 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
 
     /// <summary>The rows hold the frame and their games play it.</summary>
     internal static bool Matches(TriggeredAbilityDef frame) =>
-        frame is { If: null, RequiredAnchor: null }
+        frame is { RequiredAnchor: null }
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
+        && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets)
         && (!frame.Optional || then.MayBeOptional(frame.Effect));
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
-        Phrase phrase, Grammar.Session session, TriggerDef trigger, string effect, string? word)
+        Phrase phrase, Grammar.Session session, TriggerDef trigger, string effect, string? word, ConditionDef? condition = null)
     {
         // A "you may" that is part of an instruction's record leaves the frame's own slot empty.
         var own = effect.StartsWith(MayWords, StringComparison.Ordinal)
@@ -63,7 +65,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, trigger.Referent));
         if (read is null) return null;
         var targets = session.Targets.ToArray();
-        var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, Optional = optional };
+        var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition, Optional = optional };
         return Matches(frame) ? (frame, targets) : null;
     }
 }

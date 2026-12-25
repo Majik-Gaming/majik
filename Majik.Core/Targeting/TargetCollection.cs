@@ -451,10 +451,10 @@ public static class TargetCollection
     private sealed class LiveTargets(Game.Game game, Dictionary<Card, ObjectRef> fixedCards)
     {
         private readonly Dictionary<ObjectRef, Card> _cards = game.IndexAnnouncementCards();
-        private readonly Dictionary<Guid, IStackObject> _entries = game.Services.Stack.GetEntryIds()
-            .Zip(game.Services.Stack.GetAll()).ToDictionary(pair => pair.First, pair => pair.Second);
+        private readonly Dictionary<Guid, IStackObject> _entries = game.Services.Stack.OnStackEntryIds()
+            .Zip(game.Services.Stack.OnStack()).ToDictionary(pair => pair.First, pair => pair.Second);
         private readonly HashSet<object> _stackObjects = new(
-            game.Services.Stack.GetAll(), ReferenceEqualityComparer.Instance);
+            game.Services.Stack.OnStack(), ReferenceEqualityComparer.Instance);
 
         public object? Resolve(HeldTarget target) => target.Object is { } reference
             ? _cards.GetValueOrDefault(reference)

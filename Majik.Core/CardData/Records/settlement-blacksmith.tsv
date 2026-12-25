@@ -1,0 +1,4 @@
+card	line	proved by	text
+Settlement Blacksmith	hash	efd8481f9f2a6777	
+Settlement Blacksmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Artificer 3/3
+Settlement Blacksmith	1	family:triggered(watched-event;When ~ enters^ if you control an Equipment^ draw a card.)	When this creature enters, if you control an Equipment, draw a card.

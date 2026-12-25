@@ -1,0 +1,6 @@
+card	line	proved by	text
+Boartusk Liege	hash	630fce14e67d4563	
+Boartusk Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/G}{R/G}{R/G} Creature — Goblin Knight 3/4
+Boartusk Liege	1	family:combat-keyword(trample)	Trample
+Boartusk Liege	2	family:static-bonus(of other_red_creatures_you_control +1/+1)	Other red creatures you control get +1/+1.
+Boartusk Liege	3	family:static-bonus(of other_green_creatures_you_control +1/+1)	Other green creatures you control get +1/+1.

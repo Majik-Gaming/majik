@@ -1335,7 +1335,7 @@ public sealed class TurnDriver
         {
             var ways = Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out _);
             if (ways.Count == 0
-                || await Majik.Core.Game.Casting.ResolvingCasts.ChooseAsync(ways, actor, ctx, _agents[actor], ct)
+                || await Majik.Core.Game.Casting.ResolvingCasts.ChooseAsync(ways, actor, effect, ctx, _agents[actor], ct)
                     is not { } way)
             {
                 return false;

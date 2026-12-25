@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armaggon, Future Shark	hash	e24ec5469956dab6	
+Armaggon, Future Shark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B}{B} Legendary Creature — Shark Horror Mutant 9/6
+Armaggon, Future Shark	1	family:flash(this)	Flash
+Armaggon, Future Shark	2	family:triggered(watched-event;When ~ enters^ destroy up to three target creatures.)	When Armaggon enters, destroy up to three target creatures.

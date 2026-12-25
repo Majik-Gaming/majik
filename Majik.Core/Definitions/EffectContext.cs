@@ -104,6 +104,7 @@ public sealed class EffectContext
                 AttachmentState = sourceView?.Status,
                 LastNames = (sourceView as ObjectSnapshot)?.Names,
                 SourceHasLeft = SourceHasLeft,
+                Entering = _resolution.SourceIsEntering ? SourceCard : null,
             };
         }
     }

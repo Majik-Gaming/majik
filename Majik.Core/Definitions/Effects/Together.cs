@@ -35,6 +35,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Changes.Sum(change => change.CardsTakenFromLibrary(probe, player));
 
+        public override bool TakesLife() => Changes.Any(change => change.TakesLife());
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Changes.Sum(change => change.LifeChange(probe, player));
+
         internal override IEnumerable<LinkDef> Links => Changes.SelectMany(change => change.Links);
 
         internal override Cards.BotIntent Intent => Changes.Aggregate(Cards.BotIntent.None, (all, change) => all | change.Intent);

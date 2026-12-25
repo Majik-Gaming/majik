@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-restriction-this-turn	spell	Baseline	passed	CombatRestrictionProofTests.EverySpellAndBesideReadingRuns	-
+combat-restriction-this-turn	spell	ControlChange	passed	CombatRestrictionProofTests.EachNewCardUnderAnotherController	-
+combat-restriction-this-turn	spell	LastKnownInformation	passed	CombatRestrictionProofTests.NewPartitionsRecheckTheirTargetsOnResolution	-
+combat-restriction-this-turn	spell	ThreeSeats	passed	CombatRestrictionProofTests.EachNewCardAtThreeSeats	-
+combat-restriction-this-turn	spell	Replacement	passed	CombatRestrictionProofTests.NewPartitionsResolveWithReplacements	-
+combat-restriction-this-turn	spell	Copy	passed	CombatRestrictionProofTests.EachNewCardCopied	-
