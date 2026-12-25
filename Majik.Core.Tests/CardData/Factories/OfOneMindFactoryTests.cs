@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     <see cref="CostModifierAbility"/> (CR 117.7).
 ///   - Conditional {2} reduction (CR 117.7) — applies only when the caster
 ///     controls BOTH a Human creature AND a non-Human creature; floor-at-zero
-///     (CR 117.7c). The {U} pip survives the reduction (only generic reduces).
+///     (CR 118.7a). The {U} pip survives the reduction (only generic reduces).
 ///   - Resolve effect draws two cards from top of library (CR 121.1).
 ///   - Empty library mid-resolve flags the SBA-driven loss (CR 704.5b).
 /// </summary>
@@ -135,7 +135,7 @@ public class OfOneMindFactoryTests
         var effective = CostReduction.GetEffectiveCost(card, _alice);
 
         effective.Generic.Should().Be(0, "{2} reduced by {2} → {0} (CR 117.7)");
-        effective.Blue.Should().Be(1, "the {U} pip is unaffected (CR 117.7c — only generic reduces)");
+        effective.Blue.Should().Be(1, "the {U} pip is unaffected (CR 118.7a — only generic reduces)");
         effective.TotalValue.Should().Be(1);
     }
 

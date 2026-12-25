@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (same posture as <see cref="FlamebladeAdeptFactory"/> /
 ///   <see cref="InsolentNeonateFactory"/>).
 /// - <b>Enters-or-attacks energy trigger</b> (CR 603.6a ETB + CR 508.1f
-///   attack + CR 106.13b energy) — printed as a single ability with two
+///   attack + CR 107.14 energy) — printed as a single ability with two
 ///   trigger events. Modelled as TWO <see cref="TriggeredAbility"/>
 ///   instances sharing one resolution body (one over
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/>, one over
@@ -93,7 +93,7 @@ public static class GlintSleeveSiphonerFactory
     public const int Toughness = 1;
 
     /// <summary>Energy banked each time it enters or attacks — {E}
-    /// (CR 106.13b).</summary>
+    /// (CR 107.14).</summary>
     public const int EnergyGainPerTrigger = 1;
 
     /// <summary>Energy spent on the optional upkeep draw — {E}{E}.</summary>
@@ -136,7 +136,7 @@ public static class GlintSleeveSiphonerFactory
 
         // ----------------------------------------------------------------
         // "Whenever this creature enters or attacks, you get {E}."
-        //   (CR 603.6a ETB + CR 508.1f attack + CR 106.13b energy.)
+        //   (CR 603.6a ETB + CR 508.1f attack + CR 107.14 energy.)
         // Printed as a single ability with two trigger events. Each event
         // is its own trigger condition that puts a copy on the stack
         // (CR 603.2e), so we wire TWO TriggeredAbility instances sharing a

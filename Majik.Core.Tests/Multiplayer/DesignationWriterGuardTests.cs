@@ -10,7 +10,7 @@ using EngineGame = Majik.Core.Game.Game;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>CR 724.3, 725.3. One mechanism writes the monarch and the initiative.</summary>
+/// <summary>CR 726.3, 727.3. One mechanism writes the monarch and the initiative.</summary>
 [Trait("Category", "Guard")]
 public sealed class DesignationWriterGuardTests
 {
@@ -87,7 +87,7 @@ public sealed class DesignationWriterGuardTests
             Assert.False(game.BecomeMonarch(holder));
             Assert.True(game.TakeInitiative(holder));
             Assert.True(game.TakeInitiative(holder));
-            // The monarch's two abilities and the initiative's three (CR 724.2, 725.2).
+            // The monarch's two abilities and the initiative's three (CR 726.2, 727.2).
             Assert.Equal(baseline + 5, triggers.RegisteredCount);
         }
 

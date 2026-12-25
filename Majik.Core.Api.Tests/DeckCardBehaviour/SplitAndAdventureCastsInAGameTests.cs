@@ -8,7 +8,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #3640. Split cards (CR 709) and adventurer cards (CR 715) in a real game:
+/// #3640. Split cards (CR 709) and adventurer cards (CR 716) in a real game:
 /// deck-built cards through <see cref="GameFacade"/>, Alice a remote seat. A
 /// split card offers each half as a cast option (and, with fuse, both
 /// halves, CR 702.102); an adventurer card offers its adventure, which exiles
@@ -125,7 +125,7 @@ public sealed class SplitAndAdventureCastsInAGameTests
         script.Seen.Should().Contain("Adventure|Cast Petty Theft (adventure)|{1}{U}");
         script.Seen.Should().Contain("Normal|Cast Brazen Borrower|{1}{U}{U}");
         bears.Zone.Should().Be(ZoneType.Hand, "Petty Theft returns target nonland permanent an opponent controls");
-        borrower.Zone.Should().Be(ZoneType.Battlefield, "the Borrower is cast from exile after its adventure (CR 715.3d)");
+        borrower.Zone.Should().Be(ZoneType.Battlefield, "the Borrower is cast from exile after its adventure (CR 716.3d)");
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class SplitAndAdventureCastsInAGameTests
 
         await Run(t, (borrower, "Cast Petty Theft (adventure)"));
 
-        borrower.Zone.Should().Be(ZoneType.Exile, "an adventure goes to exile as it resolves (CR 715.3d)");
+        borrower.Zone.Should().Be(ZoneType.Exile, "an adventure goes to exile as it resolves (CR 716.3d)");
         t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Brazen Borrower");
     }
 
@@ -204,7 +204,7 @@ public sealed class SplitAndAdventureCastsInAGameTests
         var script = await Run(t, (knight, "Cast Dread Whispers (adventure)"), (knight, "Cast Mosswood Dreadknight from exile for {1}{G}"));
 
         script.Seen.Should().Contain("Adventure|Cast Dread Whispers (adventure)|{1}{B}");
-        knight.Zone.Should().Be(ZoneType.Battlefield, "the knight is cast from exile after its adventure (CR 715.3d)");
+        knight.Zone.Should().Be(ZoneType.Battlefield, "the knight is cast from exile after its adventure (CR 716.3d)");
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(l => l.IsTapped).Should().Be(4, "{1}{B} and then {1}{G} were paid");
     }
     /// <summary>Dread Whispers: "You draw a card and you lose 1 life." A draw
@@ -221,7 +221,7 @@ public sealed class SplitAndAdventureCastsInAGameTests
 
         await Run(t, (knight, "Cast Dread Whispers (adventure)"));
 
-        knight.Zone.Should().Be(ZoneType.Exile, "an adventure resolves into exile (CR 715.4)");
+        knight.Zone.Should().Be(ZoneType.Exile, "an adventure resolves into exile (CR 716.3d)");
         t.Alice.Zones.Hand.Count.Should().Be(1, "one card drawn");
         t.Alice.Zones.Library.Count.Should().Be(library - 1);
         t.Alice.LifeTotal.Should().Be(life - 1, "you lose 1 life");

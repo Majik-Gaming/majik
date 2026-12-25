@@ -77,14 +77,14 @@ public class CardMovedEvent : GameEvent
     internal FaceDownDeparture? LeftFaceDown { get; init; }
     internal FaceDownDeparture? EnteredFaceDown { get; set; }
 
-    /// <summary>CR 732.1 — this move puts back a card from an undone action.</summary>
+    /// <summary>CR 734.1 — this move puts back a card from an undone action.</summary>
     internal bool IsReversal { get; init; }
 
     /// <summary>CR 708.9 — the print identified by this departure, captured before the zone resets.</summary>
     internal FaceDownReveal? FaceDownReveal { get; init; }
     internal bool FaceDownRevealAlreadyAnnounced { get; set; }
 
-    /// <summary>CR 708.9 / 712.8a — set when an object standing in for a card
+    /// <summary>CR 708.9 / 712.6a — set when an object standing in for a card
     /// left: a face-down permanent leaving the battlefield, or a back-face
     /// spell or permanent leaving for another zone. The card it stood for,
     /// which is what is now in <see cref="ToZone"/>, face up.
@@ -96,7 +96,7 @@ public class CardMovedEvent : GameEvent
     /// <summary>The card now in <see cref="ToZone"/>: <see cref="RevealedCard"/>
     /// when what left stood for a card, otherwise <see cref="Card"/>. What a
     /// "put into a graveyard from anywhere" trigger looks at and what "return
-    /// that card" returns (CR 400.7e, 603.6c, 708.9, 712.8a).</summary>
+    /// that card" returns (CR 400.7e, 603.6c, 708.9, 712.6a).</summary>
     public ICard ArrivedCard => RevealedCard ?? Card;
 
     /// <summary><see cref="Card"/>, named for code that also asks where it

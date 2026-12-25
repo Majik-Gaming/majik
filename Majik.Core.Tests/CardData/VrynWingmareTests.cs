@@ -122,7 +122,7 @@ public class VrynWingmareTests
         var effective = CostReduction.GetEffectiveCost(
             counterspell, bob, new[] { alice, bob });
         effective.Generic.Should().Be(1, "Wingmare adds {1} generic to noncreature spells");
-        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(3);
     }
 

@@ -563,7 +563,7 @@ public static class EventPayloadBuilder
     {
         var ownerId = x.DepartedCard.Owner?.Id;
         CardMovedPayload Hidden() => new(x.FromZone.ToString(), x.ToZone.ToString(), ownerId, Hidden: true);
-        // CR 732.1 — an undone proposal never revealed the spell. Check the
+        // CR 734.1 — an undone proposal never revealed the spell. Check the
         // recorded cause before projecting either the frozen or fallback move.
         // Its controller could look at it (CR 708.5) and sees their card come back.
         if (x.IsReversal && x.LeftFaceDown is { } undone && viewer is not null && !undone.Lookers.Contains(viewer))
@@ -629,7 +629,7 @@ public static class EventPayloadBuilder
         // the enrichment never appears on a masked variant.
         if (x.RevealedCard is { } revealed)
         {
-            // CR 708.9 / 712.8a — a face-down permanent or back-face object
+            // CR 708.9 / 712.6a — a face-down permanent or back-face object
             // left and is the card it stood for: the payload names that card.
             // CardId stays the object clients know; RevealedCardId is the
             // card.

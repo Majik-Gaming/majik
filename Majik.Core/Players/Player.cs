@@ -115,7 +115,7 @@ public class Player
     /// </summary>
     public int LifeLostThisTurn { get; private set; }
 
-    // CR 732.1: undo this activation's damage, including the turn tallies.
+    // CR 734.1: undo this activation's damage, including the turn tallies.
     // Record deltas so a later activation that stays keeps its damage.
     internal Func<Action> RecordDamageForReversal()
     {
@@ -142,7 +142,7 @@ public class Player
         };
     }
 
-    /// <summary>CR 732.1 — this player's life, counters, mana and what is counted this turn, as
+    /// <summary>CR 734.1 — this player's life, counters, mana and what is counted this turn, as
     /// they are now; the action returned puts them back, announcing nothing.</summary>
     internal Action RememberForReversal()
     {
@@ -947,7 +947,7 @@ public class Player
     }
 
     /// <summary>
-    /// CR 732.1 — a mana ability is reversed: the units it added leave the pool
+    /// CR 734.1 — a mana ability is reversed: the units it added leave the pool
     /// unspent (no rider happens). A unit that is no longer there is skipped.
     /// A payment goes through <see cref="PayMana"/>.
     /// </summary>
@@ -957,7 +957,7 @@ public class Player
         Game?.Services.Effects.PoolChanged();
     }
 
-    // CR 732.1. Return spent units before reversing the abilities that made them.
+    // CR 734.1. Return spent units before reversing the abilities that made them.
     internal void RefundMana(IReadOnlyList<Mana.ManaUnit> units)
     {
         _manaPool = _manaPool.Add(units);

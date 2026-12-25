@@ -853,7 +853,7 @@ public static class OracleManaBinder
     /// </summary>
     private static string StripQuotedGrants(string oracleText)
     {
-        // CR 714.2. A chapter's text takes effect when its trigger resolves.
+        // CR 715.2. A chapter's text takes effect when its trigger resolves.
         if (oracleText.Contains(" — ", StringComparison.Ordinal))
             oracleText = string.Join('\n', oracleText.Split('\n').Where(static line => !CardText.LineSplitter.IsChapter(line)));
         return !oracleText.Contains('"')

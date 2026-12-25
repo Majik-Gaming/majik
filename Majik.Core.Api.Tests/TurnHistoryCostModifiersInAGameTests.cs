@@ -211,7 +211,7 @@ public sealed class TurnHistoryCostModifiersInAGameTests(ITestOutputHelper outpu
         game.Alice.EmptyManaPool();
     }
 
-    /// <summary>CR 715.3b — the Adventure half is an instant: it leaves the discount for a creature spell.</summary>
+    /// <summary>CR 716.3b — the Adventure half is an instant: it leaves the discount for a creature spell.</summary>
     [Fact]
     public async Task ConduitOfRuin_AnAdventureSpellIsNotACreatureSpell()
     {

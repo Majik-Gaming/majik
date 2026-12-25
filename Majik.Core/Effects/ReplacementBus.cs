@@ -29,7 +29,7 @@ public sealed class ReplacementBus
 
     /// <summary>How many replacements may be running <c>Replace</c> one inside another on one thread (CR 614.5,
     /// 104.4b). A replacement that does something (a damage rider) starts a new event, and that event is offered
-    /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 731.4). Two opposing
+    /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 733.4). Two opposing
     /// shields reach depth two. An unexpectedly deep chain faults the game before the process overflows.</summary>
     internal const int MaxNestedReplacements = 64;
 
@@ -273,14 +273,14 @@ public sealed class ReplacementBus
                 item.Recorded, (Cards.Card?)rebinder.Rebind(item.Card))).ToList();
     }
 
-    /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
+    /// <summary>CR 734.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
     internal List<Spent>? UsedSince { get; set; }
 
     // Keep an origin only for as long as the payment can still be reversed.
     internal readonly record struct Spent(object Effect, bool Recorded, Cards.Card? Card);
 
-    /// <summary>CR 732.1 — what used <paramref name="effect"/> up is undone.</summary>
+    /// <summary>CR 734.1 — what used <paramref name="effect"/> up is undone.</summary>
     internal void Resume(Spent effect)
     {
         if (!_effects.Contains(effect.Effect)) AddRegistration(effect.Effect);
@@ -482,8 +482,27 @@ public sealed class ReplacementBus
                         $"Ordering replacements for {entry.Card.Name} requires an awaited battlefield entry.");
                 }
                 var asked = step.Player!;
-                var recipient = Cards.TrackedObject.Of((step.Event as DamageIntent)?.TargetPermanent);
+                var cost = intent as CounterAddIntent;
+                var recipient = TrackedObject.Of(cost is { IsCost: true }
+                    ? cost.Target : (step.Event as DamageIntent)?.TargetPermanent);
+                var departures = asked.Game?.DepartureCount;
                 step.Choose(!skipChoices ? OrderChooser?.Invoke(asked, step.Labels) ?? 0 : 0);
+                if (cost is { IsCost: true })
+                {
+                    // CR 400.7, 601.2h, 800.4a. Stop before using a one-shot on a lost payment.
+                    if (cost.PutBy?.HasLost == true || recipient is not { IsGone: false })
+                        throw new InvalidOperationException("The counter cost has lost its payer or permanent.");
+                    // CR 614.17b, 118.11. A ban on the original action prevents payment.
+                    // Once a replacement has applied, its result still pays the cost.
+                    if (step.History.Count == 0 && Prohibits(cost))
+                        throw new InvalidOperationException("Counters can no longer be put on this permanent.");
+                    // CR 616.1. A departure can change the controller or the available replacements.
+                    if (asked != step.Player || departures != asked.Game?.DepartureCount)
+                    {
+                        step.AskAgain();
+                        continue;
+                    }
+                }
                 // CR 104.3a, 800.4a: they can concede at that question. As in ApplyAsync, stop before
                 // spending a shield on what has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;
@@ -570,7 +589,7 @@ public sealed class ReplacementBus
 
         /// <summary>CR 614.5, 615.5 — a "the next time" effect is used up when it is applied, before its
         /// <c>Replace</c> runs: it has had its one opportunity, and what it then does (a rider that deals damage)
-        /// is a new event it no longer sees. A cost being paid may take it back (CR 732.1,
+        /// is a new event it no longer sees. A cost being paid may take it back (CR 734.1,
         /// <see cref="Resume"/>). Call it once, when the effect is chosen. Returns what puts it back, or null when
         /// nothing was used up.</summary>
         public UsedUp? UseUp(bool skipChoices)

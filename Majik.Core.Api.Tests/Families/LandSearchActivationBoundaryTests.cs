@@ -20,7 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #6431 — the boundaries of a land search from an activated ability: more than one card (CR 701.23, 205.3i), the reveal
-/// of a card put into the hand (CR 701.20a), backing out before paying (CR 732.1), a player
+/// of a card put into the hand (CR 701.20a), backing out before paying (CR 734.1), a player
 /// leaving at the question (CR 800.4a) and a save made inside the resolution.
 /// </summary>
 [Trait("Category", "Guard")]

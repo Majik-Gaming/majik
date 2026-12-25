@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// "Spikefield Hazard // Spikefield Cave"). The controller of an MDFC chooses
 /// which face to play (CR 712.3); the front face is the default-existing one,
 /// and it already carries the complete MDFC face tracker so the play-either-
-/// face flow is preserved. No transform happens (CR 712.4 — MDFC faces don't
+/// face flow is preserved. No transform happens (CR 712.6e — MDFC faces don't
 /// transform); the chosen face is simply the one that exists. Playing the back
 /// face dispatches the back-face name to
 /// <see cref="MurkwaterPathwayFactory"/> instead.

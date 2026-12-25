@@ -35,7 +35,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     floor at zero).
 ///   - Duplicate card types in graveyard only count once.
 ///
-/// The on-cast take-control trigger (CR 603.1 / CR 720.1 / CR 500.7 —
+/// The on-cast take-control trigger (CR 603.1 / CR 724.1 / CR 500.7 —
 /// "you gain control of target opponent during that player's next turn.
 /// After that turn, that player takes an extra turn.") is now attached and
 /// covered below: shape (Stack-active SpellCastEvent trigger with a 1..1
@@ -179,7 +179,7 @@ public class EmrakulThePromisedEndFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // CR 603.1 / CR 720.1 / CR 500.7 — on-cast take-control trigger
+    // CR 603.1 / CR 724.1 / CR 500.7 — on-cast take-control trigger
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -235,7 +235,7 @@ public class EmrakulThePromisedEndFactoryTests
 
         var candidates = req.CandidatesIn(ctx);
 
-        // CR 720.1 — "target opponent": Bob is a legal target; Alice (the
+        // CR 724.1 — "target opponent": Bob is a legal target; Alice (the
         // controller) is not.
         candidates.Should().ContainSingle();
         candidates.Should().Contain(_bob);
@@ -245,7 +245,7 @@ public class EmrakulThePromisedEndFactoryTests
     [Fact]
     public void CastTrigger_Resolution_GrantsControlOfTargetsNextTurn_WithExtraTurnRider()
     {
-        // CR 720.1 + CR 500.7 — register a live registry so the resolution
+        // CR 724.1 + CR 500.7 — register a live registry so the resolution
         // closure's provider lookup resolves it; capture the extra-turn-after
         // schedule to prove Emrakul's rider is carried.
         var registry = new ControlPlayerRegistry();
@@ -265,7 +265,7 @@ public class EmrakulThePromisedEndFactoryTests
 
             foreach (var e in trigger.Effects) e.Execute();
 
-            // CR 720.1 — Bob's next turn is now under Alice's control.
+            // CR 724.1 — Bob's next turn is now under Alice's control.
             registry.HasPendingControl(_bob).Should().BeTrue();
             registry.ConsumeControlFor(_bob, out var controller).Should().BeTrue();
             controller.Should().BeSameAs(_alice);

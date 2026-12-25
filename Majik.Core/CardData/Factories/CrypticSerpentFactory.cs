@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CostAmount"/> shape — counts
 ///   instant / sorcery cards in the caster's graveyard at cost-calc time
 ///   and reduces generic mana by that count (one-to-one). Coloured pips
-///   are untouched (CR 117.7c) — the two {U} pips remain regardless of
+///   are untouched (CR 118.7a) — the two {U} pips remain regardless of
 ///   graveyard size; the printed {5} generic collapses to zero once there
 ///   are five or more instants / sorceries in the graveyard. The reduction
 ///   floors at zero inside <see cref="CostReduction.GetEffectiveCost"/>.

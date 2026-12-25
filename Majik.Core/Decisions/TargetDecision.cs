@@ -26,7 +26,7 @@ namespace Majik.Core.Decisions;
 public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRequest Request)
     : Decision<IReadOnlyList<object>>(For, Context)
 {
-    /// <summary>CR 601.2c / 732.1 — the targets are part of a cast or
+    /// <summary>CR 601.2c / 734.1 — the targets are part of a cast or
     /// activation that can still be reversed: naming fewer targets than it
     /// needs is an answer, and backs the proposal out.</summary>
     public bool MayBackOut { get; init; }
@@ -102,7 +102,7 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
 
     /// <summary>
     /// What follows an answer that is not allowed. A cast or activation is
-    /// illegal and is reversed (CR 732.1), whatever its minimum. A triggered
+    /// illegal and is reversed (CR 734.1), whatever its minimum. A triggered
     /// ability keeps the legal targets named and the rest are filled from the
     /// pool, so it still has its targets (CR 603.3d). Otherwise the fallback.
     /// </summary>
@@ -221,7 +221,7 @@ public enum OnIllegalTargets
     /// <summary>The decision's fallback.</summary>
     TakeFallback,
 
-    /// <summary>CR 732.1 — the cast or activation is reversed.</summary>
+    /// <summary>CR 734.1 — the cast or activation is reversed.</summary>
     ReverseAction,
 
     /// <summary>CR 603.3d — a triggered ability: ask again, then keep the legal

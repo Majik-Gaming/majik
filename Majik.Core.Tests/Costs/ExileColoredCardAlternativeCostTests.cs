@@ -12,7 +12,7 @@ namespace Majik.Core.Tests.Costs;
 /// <summary>
 /// Unit tests for ExileColoredCardAlternativeCost — the pitch mechanism used
 /// by Force of Vigor and future Force-cycle spells (Force of Will, etc.).
-/// CR 117.11 (alternative costs) + CR 701.21 (exile).
+/// CR 118.9 (alternative costs) + CR 701.21 (exile).
 /// </summary>
 public class ExileColoredCardAlternativeCostTests
 {

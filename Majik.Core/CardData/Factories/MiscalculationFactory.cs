@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + the Cycling keyword marker, layers
 ///   the <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) onto the
 ///   cost stack, and on resolve publishes <see cref="CardCycledEvent"/> for
-///   CR 702.32d subscribers.
+///   CR 702.29d subscribers.
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — card shape only. Cycling activated
@@ -78,7 +78,7 @@ public static class MiscalculationFactory
     /// materialized from the embedded JSON definition; the Cycling {2}
     /// activated ability is then layered on via the shared primitive. In a game
     /// the cycling resolve body
-    /// publishes <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a
+    /// publishes <see cref="CardCycledEvent"/> so CR 702.29d "Whenever a
     /// player cycles a card" triggers fire.
     /// </summary>
     public static Cards.Instant Create(Player owner)
@@ -91,7 +91,7 @@ public static class MiscalculationFactory
         // ----------------------------------------------------------------
         // Cycling {2} — CR 702.32. Routed through the shared CyclingFactory
         // primitive; the primitive appends the DiscardSelfCost hand-zone
-        // gate (CR 702.32a) and the CardCycledEvent publish (CR 702.32d)
+        // gate (CR 702.32a) and the CardCycledEvent publish (CR 702.29d)
         // automatically.
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));

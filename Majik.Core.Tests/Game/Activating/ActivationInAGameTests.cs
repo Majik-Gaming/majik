@@ -72,7 +72,7 @@ public sealed class ActivationInAGameTests : IDisposable
     [Fact]
     public async Task AnUnpayableCost_NeverReachesTheStack()
     {
-        // #4492 — CR 602.2b, 732.1.
+        // #4492 — CR 602.2b, 734.1.
         var ability = Ability([new ManaCostCost("1")]);
         var fired = _game.Record<AbilityActivatedEvent>();
 

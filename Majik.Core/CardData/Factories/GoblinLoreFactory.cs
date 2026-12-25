@@ -36,12 +36,12 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"Draw four cards"</b> (CR 121.1): four top-of-library draws,
 ///   performed FIRST. The "then" sequences the two halves — the four
 ///   drawn cards join the hand and are themselves eligible to be the
-///   random discards (CR 701.16d the random discard happens after the
+///   random discards (CR 701.9b the random discard happens after the
 ///   draw resolves). Empty library mid-draw flags the SBA loss
 ///   (CR 704.5b) via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>
 ///   and short-circuits the remaining draws — same handling as
 ///   <see cref="CatharticReunionFactory"/>.
-/// - <b>"...discard three cards at random"</b> (CR 701.16e): the discarder
+/// - <b>"...discard three cards at random"</b> (CR 701.9b): the discarder
 ///   chooses no cards; the engine picks uniformly at random from the
 ///   current hand. Pick is drawn from the per-game
 ///   <see cref="GameRandom"/> (looked up via
@@ -107,7 +107,7 @@ public static class GoblinLoreFactory
                 Fx.DrawCards(caster, DrawCount);
 
                 // ----------------------------------------------------------
-                // CR 701.16e — "...discard three cards at random." The
+                // CR 701.9b — "...discard three cards at random." The
                 // discarder chooses nothing; the engine picks uniformly at
                 // random from the current hand using the per-game RNG
                 // (CR 100.6, seedable/replayable). Fewer than three cards in

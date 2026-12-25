@@ -12,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 721 — the first station cards that are played whole. Every printed line of each card is checked in a real game at
+/// CR 722 — the first station cards that are played whole. Every printed line of each card is checked in a real game at
 /// two and four seats: the ability its entry makes, what it has under each symbol at one counter below the number and at
 /// it, the creature it becomes, and the station that gets it there.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class StationCardsInAGameTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task Rule721_2_EveryPrintedLineOfAStationCardIsPlayed(string name, int seats)
+    public async Task Rule722_2_EveryPrintedLineOfAStationCardIsPlayed(string name, int seats)
     {
         var expected = Ships.Single(s => s.Name == name);
         var extra = seats == 4 ? new TestSeat() : null;
@@ -117,7 +117,7 @@ public sealed class StationCardsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public void Rule721_2a_TheGroupLinesOfTheSpacecraftReachTheirGroupsOnly(int seats)
+    public void Rule722_2a_TheGroupLinesOfTheSpacecraftReachTheirGroupsOnly(int seats)
     {
         var extra = seats == 4 ? new TestSeat() : null;
         using var game = new TestGame(carol: extra, dave: extra);

@@ -16,13 +16,13 @@ public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAltern
 {
     internal bool GrantsCastHaste { get; init; }
 
-    /// <summary>CR 601.2f, 709.3, 715.3a — the price this permission names for
+    /// <summary>CR 601.2f, 709.3, 716.3a — the price this permission names for
     /// the card as it reads now, so for whichever spell of it is being cast.
     /// Null when the permission names no price of its own
     /// (<see cref="Cost"/> null).</summary>
     internal Func<IAlternativeCost>? PriceNow { get; init; }
 
-    /// <summary>CR 715.3d — the permission of an Adventure's own exile: the card
+    /// <summary>CR 716.3d — the permission of an Adventure's own exile: the card
     /// can't be cast as that Adventure again.</summary>
     internal bool NotItsInset { get; init; }
 }
@@ -252,12 +252,12 @@ public static class PlayPermissions
     // CR 305.9 — a land is never cast as itself, but it is cast face down (CR 708.4).
     private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;
 
-    // CR 709.3, 712.8, 715.3 — a land card may still be cast as another of its faces.
+    // CR 709.3, 712.6, 716.3 — a land card may still be cast as another of its faces.
     private static bool CanBeSomeSpell(Card card) =>
         CanBeSpellForItsOwnCosts(card)
         || card.MdfcState is { CanCastEitherFace: true, CastableBackFace.IsLand: false };
 
-    // CR 715.3 — a permission also casts a land's inset.
+    // CR 716.3 — a permission also casts a land's inset.
     private static bool CanBeSpellForItsOwnCosts(ICard card) =>
         CanBeSpell(card) || card is Card { AdventureSpec: not null };
 

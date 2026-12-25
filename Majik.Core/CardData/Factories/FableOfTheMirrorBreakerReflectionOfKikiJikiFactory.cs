@@ -24,11 +24,11 @@ namespace Majik.Core.CardData.Factories;
 /// <c>[CardName("Thing in the Ice // Awoken Horror")]</c> on
 /// <see cref="ThingInTheIceFactory"/>.
 ///
-/// A transforming DFC enters the battlefield on its FRONT face (CR 712.4),
+/// A transforming DFC enters the battlefield on its FRONT face (CR 712.11),
 /// so the combined-name build delegates to
 /// <see cref="FableOfTheMirrorBreakerFactory.Create(Player)"/> — the Saga.
 /// Chapter III then exiles + returns it transformed into Reflection of
-/// Kiki-Jiki via that factory's own chapter wiring (CR 714.4 / 712.4). All
+/// Kiki-Jiki via that factory's own chapter wiring (CR 715.4 / 712.6). All
 /// chapter / transform / copy-ability behaviour, plus its CR citations, lives
 /// in the two underlying factories; this is a thin dispatch alias only.
 ///
@@ -51,7 +51,7 @@ public static class FableOfTheMirrorBreakerReflectionOfKikiJikiFactory
     /// Single-arg dispatcher path — the overload
     /// <see cref="NamedCardFactory"/> resolves the combined printed name to.
     /// Delegates to the front-face Saga factory (a transforming DFC enters on
-    /// its front face, CR 712.4) with no live runtime services attached.
+    /// its front face, CR 712.11) with no live runtime services attached.
     /// </summary>
     public static Enchantment Create(Player owner)
         => FableOfTheMirrorBreakerFactory.Create(owner);

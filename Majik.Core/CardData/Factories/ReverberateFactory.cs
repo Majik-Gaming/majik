@@ -15,7 +15,7 @@ namespace Majik.Core.CardData.Factories;
 /// spell-copy pair). The resolution effect is supplied at cast time by
 /// <see cref="SpellTemplates.Templates.Copy.CopyTargetSpellTemplate"/> — at
 /// resolution it puts a distinct copy of the targeted instant/sorcery spell on
-/// the stack above it (CR 707.10 / 706.10a), which resolves first then ceases
+/// the stack above it (CR 707.10), which resolves first then ceases
 /// to exist (CR 707.10c).
 ///
 /// "You may choose new targets for the copy" (CR 707.10a) is honoured — at

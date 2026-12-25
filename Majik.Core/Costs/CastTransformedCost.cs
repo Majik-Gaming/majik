@@ -7,8 +7,8 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 712.11a, 118.9 — an effect casts a transforming card with its back face up without paying
-/// its mana cost (a defeated Siege, CR 310.11b). It exists only while that effect resolves: no
+/// CR 712.8a, 118.9 — an effect casts a transforming card with its back face up without paying
+/// its mana cost (a defeated Siege, CR 310.12b). It exists only while that effect resolves: no
 /// player holds it as a permission.
 /// </summary>
 internal sealed record CastTransformedCost(CardDefinition Print) : IFaceCastCost

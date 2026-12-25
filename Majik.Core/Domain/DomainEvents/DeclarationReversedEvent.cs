@@ -4,7 +4,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Domain.DomainEvents;
 
 /// <summary>
-/// CR 732.1 — an attack or block declaration could not be completed (its cost
+/// CR 734.1 — an attack or block declaration could not be completed (its cost
 /// was not paid) and was reversed. No ability triggers on it: an undone action
 /// causes nothing.
 /// </summary>

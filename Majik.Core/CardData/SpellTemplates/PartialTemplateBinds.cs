@@ -46,7 +46,6 @@ public static partial class PartialTemplateBinds
     {
         @"Atarka's Command",
         @"Brimstone Volley",
-        @"Burst Lightning",
         @"Cathartic Pyre",
         @"Char",
         @"Collective Defiance",
@@ -63,7 +62,6 @@ public static partial class PartialTemplateBinds
         @"Play with Fire",
         @"Reckless Rage",
         @"Rift Bolt",
-        @"Roil Eruption",
         @"Searing Blood",
         @"Slick Sequence",
         @"Surge of Salvation",

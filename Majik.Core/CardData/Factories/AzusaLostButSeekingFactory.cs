@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implementation
 ///
 /// A single controller-scoped, battlefield-gated static permission
-/// (CR 305.2 / 720 / 603.6e — a static functions only while its source is
+/// (CR 305.2 / 603.6e — a static functions only while its source is
 /// on the battlefield). Azusa raises her controller's per-turn land-play
 /// cap by 2 while she is on the battlefield.
 ///
@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item>the +2 appears the instant Azusa enters and vanishes the instant
 ///   she leaves (no per-turn re-application — the tracker recomputes on
 ///   every land-play validation);</item>
-///   <item>the bonus is correct every turn (CR 505.5b — the land-play
+///   <item>the bonus is correct every turn (CR 305.2 — the land-play
 ///   permission resets each turn; the static is independent of the
 ///   reset);</item>
 ///   <item>multiple sources stack additively (two Azusas = +4) because the
@@ -54,7 +54,7 @@ public static class AzusaLostButSeekingFactory
     public const int Power = 1;
     public const int Toughness = 2;
 
-    /// <summary>CR 720 — Azusa grants two additional land plays each turn.</summary>
+    /// <summary>CR 305.2 — Azusa grants two additional land plays each turn.</summary>
     public const int AdditionalLandPlays = 2;
 
     public static Creature Create(Player owner)
@@ -72,7 +72,7 @@ public static class AzusaLostButSeekingFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 305.2 / 720 — "You may play two additional lands on each of your
+        // CR 305.2 — "You may play two additional lands on each of your
         // turns." Battlefield-gated, controller-scoped, summed live by
         // LandDropTracker.AdditionalLandPlaysFromBattlefield.
         card.AdditionalLandPlaysGranted = AdditionalLandPlays;

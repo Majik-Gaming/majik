@@ -169,7 +169,7 @@ public class HuntsmansRedemptionSagaTests
         saga.SagaState.PutLoreAndResolve();  // II
         saga.SagaState.PutLoreAndResolve();  // III
 
-        // CR 714.5 / 704.5r — after the final chapter the Saga should be
+        // CR 715.4 / 704.5r — after the final chapter the Saga should be
         // sacrificed by the generic SBA. Unlike the transforming Sagas, the
         // SagaState is NOT cleared, so the sacrifice check fires.
         saga.SagaState.Should().NotBeNull();

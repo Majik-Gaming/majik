@@ -41,7 +41,7 @@ public sealed class MayPutFromHandInAGameTests
         offered.Should().BeEquivalentTo("Forest", "Ornithopter", "Stonecoil Serpent");
     }
 
-    // CR 110.4a, 712.8a. A double-faced card in a hand is its front face.
+    // CR 110.4a, 712.6a. A double-faced card in a hand is its front face.
     [Theory]
     [InlineData(null, new[] { "Kazandu Mammoth", "Forest", "Spined Wurm" })]
     [InlineData(0, new[] { "Forest" })]
@@ -98,7 +98,7 @@ public sealed class MayPutFromHandInAGameTests
         if (land is not null) aura.AttachedTo.Should().BeSameAs(land);
     }
 
-    // CR 310.11a. A Siege put onto the battlefield gets an opponent as its protector.
+    // CR 310.12a. A Siege put onto the battlefield gets an opponent as its protector.
     [Fact]
     public async Task ABattleGetsItsProtector()
     {

@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests;
 /// [kind]", as a cost or an effect, asks the player which permanent, offers
 /// every permanent of the kind they control whoever owns it, and sacrifices the
 /// one chosen (to its owner's graveyard, CR 400.3). Costs ask with Cancel
-/// (CR 601.2h, 602.2b, 605.3a, 732.1).
+/// (CR 601.2h, 602.2b, 605.3a, 734.1).
 /// </summary>
 public partial class FactorySpellsInAGameTests
 {
@@ -69,7 +69,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Phyrexian Tower", () => true) { From = ZoneType.Battlefield, ManaColor = "B" });
 
         asked.Should().Contain(a => a.StartsWith("A:Grizzly Bears,Memnite ("), string.Join(" | ", asked));
-        t.Find(t.Alice, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull("Cancel sacrifices nothing (CR 732.1)");
+        t.Find(t.Alice, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull("Cancel sacrifices nothing (CR 734.1)");
         t.Find(t.Alice, "Memnite", ZoneType.Battlefield).Should().NotBeNull();
         ((Permanent)t.Find(t.Alice, "Phyrexian Tower", ZoneType.Battlefield)!).IsTapped.Should().BeFalse("and taps nothing");
     }
@@ -253,7 +253,7 @@ public partial class FactorySpellsInAGameTests
     // ---- #4041 review follow-ups ----
 
     // A cost's sacrifice prompt is mandatory and offers Cancel on the wire
-    // (CancelCastCommand, CR 732.1), and names the kind it asks for.
+    // (CancelCastCommand, CR 734.1), and names the kind it asks for.
     [Fact]
     public async Task ACostsSacrificePrompt_OffersCancel_AndNamesTheKind()
     {

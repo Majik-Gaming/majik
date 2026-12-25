@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 ///   sorcery-speed in v1 (the oracle doesn't specify timing). The engine's
 ///   priority / timing checks enforce the standard
 ///   "instant-speed by default" rule for activated abilities of
-///   non-creatures (CR 602.6a). A sorcery-speed gate could be layered
+///   non-creatures (CR 117.1b). A sorcery-speed gate could be layered
 ///   atop via <see cref="ActivatedAbility.CanActivateCheck"/> if needed.
 /// </summary>
 [CardName("Dalkovan Encampment")]

@@ -244,7 +244,7 @@ public class TalesEndTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         // CR 601.2c / 115.1 — a non-legendary spell is not a legal target for
-        // Tale's End: the cast is illegal and reversed (CR 732.1).
+        // Tale's End: the cast is illegal and reversed (CR 734.1).
         var cast = () => _flow.CastAsync(
             _alice, talesEnd,
             TalesEndFactory.BuildSpellDefinition(o => o, _stack),

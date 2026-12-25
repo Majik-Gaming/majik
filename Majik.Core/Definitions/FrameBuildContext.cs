@@ -97,7 +97,7 @@ public sealed class FrameBuildContext
     internal (CardDefinition Definition, PrintedFace Printed)? Face { get; set; }
 
     /// <summary>The abilities printed in a section of a Class or a Case: the permanent has them only while
-    /// <paramref name="gate"/> holds (CR 716.2a, 719.3c).</summary>
+    /// <paramref name="gate"/> holds (CR 717.2a, 720.3c).</summary>
     internal void AddSection(SectionGate gate, Seq<FrameDef> frames)
     {
         var (paragraph, outer) = (SourceParagraph, _gate);
@@ -200,7 +200,7 @@ public sealed class FrameBuildContext
         FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false,
         bool inASection = false, StaticAbility? marker = null)
     {
-        // CR 716.2a. A section's static ability is there only while the section is open. That is asked of the
+        // CR 717.2a. A section's static ability is there only while the section is open. That is asked of the
         // required marker, so only a caller whose every effect depends on it may say it can stand in a section.
         if (inASection && !requireAbility)
             throw new ArgumentException("A static ability in a section needs its marker.", nameof(inASection));

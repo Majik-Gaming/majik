@@ -8,10 +8,10 @@ using Majik.Core.Targeting;
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// CR 716, 719. Reads a Class or a Case face into the ordinary face materializer, by the sections
+/// CR 717, 720. Reads a Class or a Case face into the ordinary face materializer, by the sections
 /// <see cref="LineSplitter"/> gives its lines: a <see cref="ClassLevelDef"/> for each level bar with the lines
 /// under it, a <see cref="CaseToSolveDef"/>, a <see cref="CaseSolvedDef"/>, and the lines of the top section as
-/// ordinary abilities (CR 716.3). An ability the grammar cannot read is an <see cref="UnreadSectionLineDef"/> in
+/// ordinary abilities (CR 717.3). An ability the grammar cannot read is an <see cref="UnreadSectionLineDef"/> in
 /// its section, which refuses the card. A level bar whose cost is not read refuses the build.
 /// </summary>
 internal static partial class PrintedClassAndCaseFaces
@@ -111,7 +111,7 @@ internal static partial class PrintedClassAndCaseFaces
         return (read ?? new UnreadSectionLineDef(line.Text)) with { SourceParagraph = Paragraph(line) };
     }
 
-    // CR 201.5, 603.6a, 716.3: the Class's top section owns this trigger. The effect uses the
+    // CR 201.5, 603.6a, 717.3: the Class's top section owns this trigger. The effect uses the
     // predefined Treasure and its normal token-creation replacements (CR 111.10a, 614.16).
     private static TriggeredAbilityDef? ReadClassTreasureEntry(PrintedLine line, CardEntity row)
     {
@@ -127,7 +127,7 @@ internal static partial class PrintedClassAndCaseFaces
             : null;
     }
 
-    // CR 605.1a, 613.1f, 716.2a: a level's static ability gives the controller's Treasures a second mana ability.
+    // CR 605.1a, 613.1f, 717.2a: a level's static ability gives the controller's Treasures a second mana ability.
     private static StaticTapManaGrant? ReadClassTreasureGrant(PrintedLine line, CardEntity row)
     {
         if (line.Face is not null || !PrintedLines.Contains(row, line)
@@ -137,7 +137,7 @@ internal static partial class PrintedClassAndCaseFaces
         return StaticTapManaGrant.TwoOfAnyColorForTreasures;
     }
 
-    // CR 601.2i, 603.4, 608.2h, 716.2a: a level's cast trigger with an intervening "if" on the mana spent, and damage
+    // CR 601.2i, 603.4, 608.2h, 717.2a: a level's cast trigger with an intervening "if" on the mana spent, and damage
     // from the Class equal to that spell's mana value.
     private static TriggeredAbilityDef? ReadClassTreasureCast(PrintedLine line, CardEntity row)
     {

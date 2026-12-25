@@ -28,7 +28,7 @@ internal sealed class BoundDuration(
 
     public void End() => Ended = true;
 
-    // CR 732.1: a rolled-back action never changed the condition.
+    // CR 734.1: a rolled-back action never changed the condition.
     public void Resume() => Ended = false;
 
     /// <summary>The objects the condition is about.</summary>

@@ -92,7 +92,7 @@ public class FoilFactoryTests
         _resolver.ResolveTop(_stack);
 
         blueFuel.Zone.Should().Be(ZoneType.Exile,
-            because: "pitched blue card is exiled (CR 117.11 + CR 701.21)");
+            because: "pitched blue card is exiled (CR 118.9 + CR 701.21)");
         discardFuel.Zone.Should().Be(ZoneType.Graveyard,
             because: "discarded card moves hand → graveyard (CR 701.16a)");
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,

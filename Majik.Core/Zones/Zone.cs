@@ -91,7 +91,7 @@ public class Zone : IZone
         type is ZoneType.Graveyard or ZoneType.Exile or ZoneType.Battlefield or ZoneType.Library;
 
     /// <summary><see cref="IsFunnelled(ZoneType)"/> for this card. A back-face
-    /// object exists only on the stack and the battlefield (CR 712.8a), so a
+    /// object exists only on the stack and the battlefield (CR 712.6a), so a
     /// direct add of one to a hand too is the zone service's move, which puts
     /// the double-faced card there instead.
     /// <para>CR 903.9b — so is a direct add of a commander to a hand, until
@@ -162,7 +162,7 @@ public class Zone : IZone
         card.HeldBy = to;
     }
 
-    /// <summary>CR 732.1 — this list holds <paramref name="cards"/> again, in their order. Not a
+    /// <summary>CR 734.1 — this list holds <paramref name="cards"/> again, in their order. Not a
     /// move: the caller restores the objects themselves.</summary>
     internal void HoldAgain(IReadOnlyList<ICard> cards)
     {
@@ -212,7 +212,7 @@ public class Zone : IZone
     private void PlaceDirect(ICard card, int? index)
     {
         // Only a same-library reinsertion reorders this card. A draw, cast or other
-        // removal leaves the rest alone. CR 732.1 restorations use Place directly.
+        // removal leaves the rest alone. CR 734.1 restorations use Place directly.
         if (Type == ZoneType.Library && card is Card { RemovedFrom: { } removed }
             && ReferenceEquals(removed.Zone, this))
             ReorderLibraryCard(card);

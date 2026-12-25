@@ -4,7 +4,7 @@ using EngineGame = Majik.Core.Game.Game;
 
 namespace Majik.Core.Abilities;
 
-/// <summary>CR 724.1, 724.3, 724.5 — queries over a single game's monarch designation.</summary>
+/// <summary>CR 726.1, 726.3, 726.5 — queries over a single game's monarch designation.</summary>
 internal static class MonarchConditions
 {
     internal static bool NoHolder(EngineGame game) => game.Monarch is null;
@@ -26,7 +26,7 @@ internal enum MonarchChangeKind
     OpponentBecomes,
 }
 
-/// <summary>CR 603.2, 724.3–4 — match the actual transition and bind its two participants.</summary>
+/// <summary>CR 603.2, 726.3–4 — match the actual transition and bind its two participants.</summary>
 internal sealed class MonarchChangeCondition(MonarchChangeKind kind) : ITriggerCondition
 {
     public Type EventType => typeof(MonarchChangedEvent);

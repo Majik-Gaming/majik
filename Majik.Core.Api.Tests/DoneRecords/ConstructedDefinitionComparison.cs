@@ -90,7 +90,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             if (build.IsClaimed(line.Number)) continue;
 
             var (abilities, spell) = ConstructedTriggers.Read(row, line, claim);
-            // CR 721.2 — the definition holds one symbol for each number, with every line under it.
+            // CR 722.2 — the definition holds one symbol for each number, with every line under it.
             if (abilities is [StationSymbolDef symbol])
             {
                 if (joined.Contains(symbol.Counters))

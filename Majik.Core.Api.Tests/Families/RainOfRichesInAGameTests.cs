@@ -212,7 +212,7 @@ public sealed partial class RainOfRichesInAGameTests
         Cascades(game).Should().BeEmpty();
     }
 
-    // CR 732.1 — a cast that is backed out at the payment is no cast.
+    // CR 734.1 — a cast that is backed out at the payment is no cast.
     [Fact]
     public async Task ACancelledCastUsesNothing()
     {
@@ -301,7 +301,7 @@ public sealed partial class RainOfRichesInAGameTests
         CastNames(casts).Should().Equal(Bear, Lions);
     }
 
-    // CR 715.3b, 202.3 — the half cast is what has the mana value: Stomp is 2, so only a card of value 1 is found.
+    // CR 716.3b, 202.3 — the half cast is what has the mana value: Stomp is 2, so only a card of value 1 is found.
     [Fact]
     public async Task AnAdventureHalfCascadesForItsOwnManaValue()
     {

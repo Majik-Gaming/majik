@@ -128,7 +128,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         offered.Should().BeFalse($"{source}'s restricted mana can't pay an artifact's ability (CR 106.6)");
         ((Permanent)artifact).AttachedTo.Should().BeNull("the equip cost was not paid");
         t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == source).Cast<Permanent>()
-            .Should().OnlyContain(c => !c.IsTapped, "a refused activation taps nothing (CR 732.1)");
+            .Should().OnlyContain(c => !c.IsTapped, "a refused activation taps nothing (CR 734.1)");
     }
 
     [Theory]

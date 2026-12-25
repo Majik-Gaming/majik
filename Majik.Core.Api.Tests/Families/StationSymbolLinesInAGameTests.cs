@@ -13,10 +13,10 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The lines under the station symbols (CR 721.2) of every station card that has a definition, each played at two and
+/// The lines under the station symbols (CR 722.2) of every station card that has a definition, each played at two and
 /// four seats. With one charge counter fewer than the number the permanent has none of what the symbol gives it; with the
 /// number it has each ability the line prints, and at the creature symbol it is a creature of the printed size (CR
-/// 721.2b). What each ability does is its own family's proof.
+/// 722.2b). What each ability does is its own family's proof.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -52,7 +52,7 @@ public sealed class StationSymbolLinesInAGameTests
         var symbols = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Abilities.OfType<StationSymbolDef>()
             .OrderBy(symbol => symbol.Counters).ToList();
         symbols.Should().NotBeEmpty(name);
-        // Each line of the card read as under its symbol is one of the definition's (CR 721.2a).
+        // Each line of the card read as under its symbol is one of the definition's (CR 722.2a).
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printed = PrintedLines.Of(card).Select(line => Family.Read(card, line)).OfType<LineReading>()
             .SelectMany(reading => Family.DefineOn(card, reading)!.Value.OfType<StationSymbolDef>()).ToList();

@@ -10,7 +10,7 @@ namespace Majik.Core.Analyzers;
 /// <summary>
 /// MJKB07 — <c>CardMovedEvent.Card</c> read by code that asks which zone the
 /// card went to. <c>Card</c> is the object that left; for a face-down permanent
-/// or a back-face object that is not what is in the new zone (CR 708.9, 712.8a,
+/// or a back-face object that is not what is in the new zone (CR 708.9, 712.6a,
 /// #4458). Such code names the one it means: <c>ArrivedCard</c> or
 /// <c>DepartedCard</c>.
 /// <para>"Asks which zone" is a test of <c>ToZone</c> against anything but the
@@ -28,7 +28,7 @@ public sealed class DestinationCardAnalyzer : DiagnosticAnalyzer
         DiagnosticId,
         title: "Move event's Card read where the destination zone is asked about",
         messageFormat: "'CardMovedEvent.Card' is the object that left: use ArrivedCard for the card now in ToZone, "
-            + "or DepartedCard for what left (CR 603.10a, 708.9, 712.8a)",
+            + "or DepartedCard for what left (CR 603.10a, 708.9, 712.6a)",
         category: "ApiDesign",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

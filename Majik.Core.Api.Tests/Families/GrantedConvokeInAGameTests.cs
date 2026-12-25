@@ -169,9 +169,9 @@ public sealed class GrantedConvokeInAGameTests
         Convokes(artifact).Should().BeTrue();
         Convokes(creature).Should().BeFalse();
         using (artifact.ReadAsFace(Back("Bone Offering", "{2}{B}", CardType.Sorcery)))
-            Convokes(artifact).Should().BeFalse("the adventure is a sorcery (CR 715.3b)");
+            Convokes(artifact).Should().BeFalse("the adventure is a sorcery (CR 716.3b)");
         using (creature.ReadAsFace(Back("Sword of the Realms", "{1}{W}", CardType.Artifact)))
-            Convokes(creature).Should().BeTrue("the back face is an artifact (CR 712.8)");
+            Convokes(creature).Should().BeTrue("the back face is an artifact (CR 712.6)");
 
         game.Services.Effects.Register(AbilityEffects.LoseAll(chief));
         Convokes(artifact).Should().BeFalse("Chief Engineer has no ability (CR 613.1f)");

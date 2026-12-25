@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ResolutionContext"/>, re-checks it is still a creature on the
 ///   battlefield controlled by an opponent (CR 608.2b), and taps it via
 ///   <see cref="Fx.Tap"/> (tapping an already-tapped permanent is a no-op,
-///   CR 701.21b).
+///   CR 701.26a).
 /// - <b>"This creature can block only creatures with flying" (CR 509.1b)</b>:
 ///   stamped as a <c>"CanBlockOnlyFlying"</c> <see cref="KeywordAbility"/>
 ///   marker, read combat-side via

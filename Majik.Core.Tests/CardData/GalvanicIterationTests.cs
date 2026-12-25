@@ -103,7 +103,7 @@ public class GalvanicIterationTests
         triggers.PendingCount.Should().Be(1, "delayed trigger fired on instant cast");
 
         // Put the pending copy trigger on the stack and resolve it. The copy
-        // effect pushes a distinct copy stack object (CR 706.10a); draining
+        // effect pushes a distinct copy stack object (CR 707.10); draining
         // the stack then resolves that copy (it ceases to exist, CR 707.10c).
         triggers.PutPendingTriggersOnStack(_alice);
         new Majik.Core.Services.StackResolver(bus).ResolveAll(stack);

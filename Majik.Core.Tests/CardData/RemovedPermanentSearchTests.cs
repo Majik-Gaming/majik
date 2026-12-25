@@ -312,7 +312,7 @@ public sealed class RemovedPermanentSearchTests
             GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
             Task.FromResult(PaysLife);
 
-        // Sundering Eruption asks which face to cast (CR 712.11b): the first, the front.
+        // Sundering Eruption asks which face to cast (CR 712.8b): the first, the front.
         public override Task<IReadOnlyList<object>> ChooseAsync(
             GameContext ctx, ChoiceRequest req, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<object>>([req.Candidates[0]]);

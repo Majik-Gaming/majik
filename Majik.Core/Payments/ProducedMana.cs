@@ -10,10 +10,10 @@ namespace Majik.Core.Payments;
 /// <summary>
 /// The mana abilities a mana step activated (CR 601.2g, 602.2b, 605.3a), each
 /// with what activating it did. When the action then turns out illegal,
-/// <see cref="Reverse"/> takes them back, last first (CR 732.1): the permanents
+/// <see cref="Reverse"/> takes them back, last first (CR 734.1): the permanents
 /// the ability tapped are untapped, the mana it added leaves the pool and what
 /// it caused to trigger is not put on the stack.
-/// <para>Not reversed, as CR 732.1 allows or requires: an ability whose cost
+/// <para>Not reversed, as CR 734.1 allows or requires: an ability whose cost
 /// did more than tap (a Treasure's sacrifice, life paid, damage taken, a
 /// counter, mana: #3759); one that moved cards of a library; and one whose
 /// mana was spent on an ability that stays. Their mana stays in the pool.</para>
@@ -95,13 +95,13 @@ internal sealed class ProducedMana
             var activation = _activations[i];
             var name = (activation.Ability.Source as ICard)?.Name ?? "A mana ability";
             if (activation.TouchedALibrary)
-                kept.Add($"{name}: it moved cards of a library, which may not be reversed (CR 732.1).");
+                kept.Add($"{name}: it moved cards of a library, which may not be reversed (CR 734.1).");
             else if (activation.RetainRider)
-                kept.Add($"{name}: a triggered effect stays with its activation (CR 732.1).");
+                kept.Add($"{name}: a triggered effect stays with its activation (CR 734.1).");
             else if (!activation.Ability.CostOnlyTaps)
-                kept.Add($"{name}: its cost did more than tap, so it stays activated (CR 732.1).");
+                kept.Add($"{name}: its cost did more than tap, so it stays activated (CR 734.1).");
             else if (!activation.Added.All(a => Holds(a.Player, a.Units)))
-                kept.Add($"{name}: its mana was spent on a mana ability that stays (CR 732.1).");
+                kept.Add($"{name}: its mana was spent on a mana ability that stays (CR 734.1).");
             else
             {
                 foreach (var (player, units) in activation.Added) player.TakeBackMana(units);
@@ -109,7 +109,7 @@ internal sealed class ProducedMana
                 _payer?.Game?.Services.TurnState.ReverseDamage(activation.DamageStart, activation.DamageCount);
                 foreach (var permanent in activation.Tapped)
                 {
-                    if (permanent.Zone == Zones.ZoneType.Battlefield) permanent.ReverseTap(); // CR 732.1: reversed, not untapped
+                    if (permanent.Zone == Zones.ZoneType.Battlefield) permanent.ReverseTap(); // CR 734.1: reversed, not untapped
                 }
                 _payer?.Game?.Services.Triggers.Withdraw(activation.Triggered);
             }

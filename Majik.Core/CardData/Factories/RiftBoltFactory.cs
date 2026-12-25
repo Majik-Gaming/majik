@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   and the card is cast without paying its mana cost.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Creature-suspend haste</b> (CR 702.62g): Rift Bolt is a sorcery,
+/// - <b>Creature-suspend haste</b> (CR 702.62a): Rift Bolt is a sorcery,
 ///   so the "gains haste until removed from combat" rider doesn't apply.
 ///   When a Creature suspend lands, the registry's ready-callback should
 ///   tag the resolving permanent with haste until it leaves combat.

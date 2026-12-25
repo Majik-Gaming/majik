@@ -10,7 +10,7 @@ namespace Majik.Core.Definitions;
 
 /// <summary>CR 605.1a, 611.3a, 613.1f. Each current member has the tap mana abilities of <paramref name="Granted"/>:
 /// one for each output, bound to the member, so it is the member that taps and is sacrificed. Under a level bar
-/// the grant is there only while its source is that level (CR 716.2a).</summary>
+/// the grant is there only while its source is that level (CR 717.2a).</summary>
 internal sealed record StaticTapManaGrant(ObjectFilter Affected, TapManaDef Granted) : FrameDef
 {
     /// <summary>"Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color.""

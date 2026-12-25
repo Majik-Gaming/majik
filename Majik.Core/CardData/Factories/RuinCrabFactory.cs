@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Resolve — each opponent mills 3</b>: enumerates the players supplied
 ///   by <c>allPlayersResolver</c>, skips the controller (CR 102.1), and mills
 ///   <see cref="MillCount"/> per opponent via <see cref="MillAction.Apply"/>
-///   (CR 701.13b). A library shorter than 3 mills all remaining cards without
+///   (CR 701.17a). A library shorter than 3 mills all remaining cards without
 ///   that player losing the game (CR 701.13a).
 ///
 /// ## Deferred (v1 gaps)
@@ -116,7 +116,7 @@ public static class RuinCrabFactory
                 // prod build.
                 foreach (var p in ContextOpponents.Of(ctx, controller))
                 {
-                    // CR 701.13b — mill 3 per opponent. Empty / short
+                    // CR 701.17a — mill 3 per opponent. Empty / short
                     // libraries handled inside MillAction.Apply (CR 701.13a).
                     MillAction.Apply(p, MillCount);
                 }

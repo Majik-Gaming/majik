@@ -130,9 +130,8 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 
 ## Rules authority
 
-The official Magic: The Gathering Comprehensive Rules (2025-11-14) decide every game-logic question. The text is
-not redistributed here: download it from <https://magic.wizards.com/en/rules> and, optionally, place it at
-`MagicCompRules 20251114.txt` (gitignored). `RULES_REFERENCE.md` indexes the most-touched rules.
+Use the [canonical Comprehensive Rules](RULES_REFERENCE.md) for game logic. Cite rule numbers only.
+Keep the rules text out of the repository.
 
 Historical phase documents under `docs/archive/` are not authoritative: when they disagree with the code, the
 code wins. Write no new planning documents; status lives on the board.

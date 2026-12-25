@@ -220,7 +220,7 @@ public abstract record ObjectFilter
     /// <summary>"You're poisoned" (CR 122.1f): you have a poison counter. A condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouArePoisoned { get; } = new YouHavePoison();
 
-    /// <summary>"You're the monarch" (CR 724): a condition on the player, whatever object is asked about.</summary>
+    /// <summary>"You're the monarch" (CR 726): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouAreTheMonarch { get; } = new YouHoldTheCrown();
 
     /// <summary>Whether the source's controller has gained the city's blessing (CR 702.131).</summary>

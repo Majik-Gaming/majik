@@ -1,10 +1,10 @@
 namespace Majik.Core.Game.Proposals;
 
 /// <summary>
-/// CR 732.1 — what a proposed cast or activation has done to the game, so one
+/// CR 734.1 — what a proposed cast or activation has done to the game, so one
 /// that cannot be completed is undone, last change first. A stage that changes
 /// the game records how to take the change back as it makes it.
-/// <para>What an entry cannot take back it names: CR 732.1 lets a mana ability
+/// <para>What an entry cannot take back it names: CR 734.1 lets a mana ability
 /// stay activated, and forbids reversing one that moved cards of a
 /// library.</para>
 /// </summary>

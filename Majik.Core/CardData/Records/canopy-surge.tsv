@@ -1,0 +1,5 @@
+card	line	proved by	text
+Canopy Surge	hash	096c60111c2cecd2	
+Canopy Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Canopy Surge	1	family:kicker-keyword({2})	Kicker {2}
+Canopy Surge	2	family:spell-instruction(kicked;Canopy Surge deals 1 damage to each creature with flying and each player. If this spell was kicked%2C it deals 4 damage to each creature with flying and each player instead)	Canopy Surge deals 1 damage to each creature with flying and each player. If this spell was kicked, it deals 4 damage to each creature with flying and each player instead.

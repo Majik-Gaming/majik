@@ -76,7 +76,7 @@ public sealed class VentureLimitTests
         Assert.Equal(lifeBefore + 17, table.Bob.LifeTotal);
     }
 
-    /// <summary>CR 725.2 — the initiative's ventures are ventures.</summary>
+    /// <summary>CR 727.2 — the initiative's ventures are ventures.</summary>
     [Fact]
     public async Task TakingTheInitiativeDoesNotVentureASecondTime()
     {

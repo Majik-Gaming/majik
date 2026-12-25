@@ -92,12 +92,12 @@ public class SpectralDenialFactoryTests
 
         // Printed generic of {X}{U} is 0 (X is variable, U is coloured); the
         // reducer floors at zero. With no power-4 creatures the effective
-        // generic stays 0 and the {U} pip is untouched (CR 117.7c).
+        // generic stays 0 and the {U} pip is untouched (CR 118.7a).
         var cost = CostReduction.GetEffectiveCost(sd, _alice);
 
         cost.Generic.Should().Be(0);
         cost.Blue.Should().Be(1,
-            because: "the {U} coloured pip is never reduced (CR 117.7c)");
+            because: "the {U} coloured pip is never reduced (CR 118.7a)");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class SpectralDenialFactoryTests
         cost.Generic.Should().Be(3,
             because: "two creatures with power >= 4 each reduce {1}; the power-2 creature does not count (CR 117.7)");
         cost.Blue.Should().Be(1,
-            because: "the coloured pip is untouched (CR 117.7c)");
+            because: "the coloured pip is untouched (CR 118.7a)");
     }
 
     // ── Counter unless pay {X} ──────────────────────────────────────────────

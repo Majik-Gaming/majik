@@ -127,7 +127,7 @@ public partial class ZoneService
     }
 
     /// <summary>
-    /// CR 732.1 — put back a card that a reversed action had moved (a cast
+    /// CR 734.1 — put back a card that a reversed action had moved (a cast
     /// that was backed out of or could not be completed). The action is undone,
     /// so the way back is not an event: no replacement effect applies to it
     /// (CR 614.1), whatever replaces a move between those zones (a commander's
@@ -230,7 +230,7 @@ public partial class ZoneService
         && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller)
         && (to != ZoneType.Battlefield || !CannotBeOnTheBattlefield(card));
 
-    // CR 304.4, 307.4, 712.14b. An instant or sorcery card, a modal double-faced card with such a front face included,
+    // CR 304.4, 307.4, 712.11b. An instant or sorcery card, a modal double-faced card with such a front face included,
     // stays where it is. A face-down entry is a creature whatever the card is (CR 708.2a).
     private static bool CannotBeOnTheBattlefield(ICard card) =>
         card is not ManifestedCreature
@@ -297,7 +297,7 @@ public partial class ZoneService
                 RestoreSameZone(card, original.FromZone);
                 return null;
             }
-            // CR 310.11a, 614.12: the protector is chosen once the replacements have settled what
+            // CR 310.12a, 614.12: the protector is chosen once the replacements have settled what
             // enters, and before its counters are resolved.
             intent = await BattleProtection.BeforeEntryAsync(intent, ctx).ConfigureAwait(false);
             // #4425 — CR 616.1: the entering permanent's controller orders the counter-placement
@@ -390,7 +390,7 @@ public partial class ZoneService
     /// </summary>
     /// <summary>The card <paramref name="card"/> stands in for: the card a
     /// face-down permanent represents (CR 708.9) or the double-faced card a
-    /// back-face object is a face of (CR 712.8a). Null for every other
+    /// back-face object is a face of (CR 712.6a). Null for every other
     /// card.</summary>
     internal static Card? StandsFor(ICard card) => card switch
     {
@@ -399,7 +399,7 @@ public partial class ZoneService
         _ => null,
     };
 
-    /// <summary>CR 708.9 / 712.8a — a face-down permanent or back-face object
+    /// <summary>CR 708.9 / 712.6a — a face-down permanent or back-face object
     /// that already left the stack or battlefield is the card it stood for: a
     /// later move of that object (an effect acting on the leaves/dies event's
     /// card) moves that card.</summary>
@@ -414,7 +414,7 @@ public partial class ZoneService
     /// CR 712.3 / 601.2a — a back-face cast or land play begins: the object
     /// built for the face takes the double-faced card's place, in the same zone
     /// at the same position. Not a zone change for either: the card is set
-    /// aside until the face object leaves the stack or battlefield (CR 712.8a,
+    /// aside until the face object leaves the stack or battlefield (CR 712.6a,
     /// the move then moves the card) or the attempt is reversed
     /// (<see cref="RemoveStandInFace"/>). A card held by no zone list (a unit
     /// test's) leaves the face object in its owner's hand.
@@ -440,7 +440,7 @@ public partial class ZoneService
         face.TakePermissionsOf(card);
     }
 
-    /// <summary>CR 732.1 — undo <see cref="StandInFace"/> for a face object
+    /// <summary>CR 734.1 — undo <see cref="StandInFace"/> for a face object
     /// that is still where it was put: the card is back in
     /// <paramref name="zone"/> at <paramref name="index"/>, and the face object
     /// is nowhere.</summary>
@@ -465,7 +465,7 @@ public partial class ZoneService
     }
 
     /// <summary>
-    /// CR 708.9 / 712.8a / 400.7 — a face-down permanent leaving the
+    /// CR 708.9 / 712.6a / 400.7 — a face-down permanent leaving the
     /// battlefield, or a back-face object leaving for a zone other than the
     /// stack or battlefield, is the card it stood for in its new zone, face up:
     /// the stand-in is removed (it exists nowhere afterwards) and the card is
@@ -602,7 +602,7 @@ public partial class ZoneService
         var announcements = new List<Announcement>();
         foreach (var card in objects)
             if (!card.HasLeftTheGame && (card.Zone == ZoneType.Battlefield
-                // CR 732.1 — a proposal that the leaving player cannot
+                // CR 734.1 — a proposal that the leaving player cannot
                 // complete is undone. It was never a spell to reveal.
                 || card is Permanent { Zone: ZoneType.Stack, IsFaceDown: true }
                     && !proposals.Any(p => ReferenceEquals(p.Card, card))))
@@ -629,7 +629,7 @@ public partial class ZoneService
             {
                 card.LeaveTheGame(spellPower?.TryGetValue(card, out var power) == true ? power : null);
                 // The card a face-down permanent or a back face stood for
-                // (CR 708.9, 712.8a) is set aside in no list: it goes with it.
+                // (CR 708.9, 712.6a) is set aside in no list: it goes with it.
                 if (StandsFor(card) is { HasLeftTheGame: false } stoodFor) stoodFor.LeaveTheGame();
             }
             finally
@@ -984,7 +984,7 @@ public partial class ZoneService
     internal void NoteZoneChangeOutsideCommit(ICard card, ZoneType from, ZoneType to) =>
         ZoneChangedOutsideCommit?.Invoke(card, from, to);
 
-    /// <summary>Diagnostics: an announced move of a cost was taken back (CR 732.1), so the
+    /// <summary>Diagnostics: an announced move of a cost was taken back (CR 734.1), so the
     /// object may make it again. Raised once the object is where it was.</summary>
     internal event Action<ICard>? MoveTakenBack;
 

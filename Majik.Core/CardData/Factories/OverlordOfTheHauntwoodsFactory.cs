@@ -159,7 +159,7 @@ public static class OverlordOfTheHauntwoodsFactory
     /// <summary>
     /// Create one tapped colorless "Everywhere" land token that is every
     /// basic land type, onto the Overlord's controller's battlefield
-    /// (CR 111 / CR 305.6). The token enters tapped (CR 110.6b — it's
+    /// (CR 111 / CR 305.6). The token enters tapped (CR 110.5 — it's
     /// created already tapped, not via an enters-tapped replacement).
     /// </summary>
     public static ValueTask CreateEverywhereTokenAsync(Permanent overlord, ResolutionContext rc)

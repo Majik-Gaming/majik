@@ -121,7 +121,8 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     private static IEnumerable<string> SelfWords(ActivatedAbilityDef frame)
     {
         foreach (var cost in frame.Costs)
-            if (((cost as CostDef.SacrificeSelf)?.PrintedReference ?? (cost as CostDef.RemoveCounters)?.PrintedReference) is { } reference)
+            if (((cost as CostDef.SacrificeSelf)?.PrintedReference ?? (cost as CostDef.RemoveCounters)?.PrintedReference
+                ?? (cost as CostDef.PutCounters)?.PrintedReference) is { } reference)
                 yield return reference;
         if (frame.Effect.SelfWords is { } words) yield return words;
     }

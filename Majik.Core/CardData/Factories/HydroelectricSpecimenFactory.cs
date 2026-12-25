@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// land enters, you may pay 3 life. If you don't, it enters tapped." /
 /// "{T}: Add {U}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6) — real cast-either-face
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9) — real cast-either-face
 ///
 /// Cast-either-face is modelled exactly like the structurally identical
 /// creature-front // tapland-back MDFC <see cref="SkyclaveClericFactory"/> /
@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// back-face descriptor; at cast time <see cref="Majik.Core.Game.MdfcCastFlow"/>
 /// offers the controller a face choice and, when the back (land) face is
 /// chosen, materializes a fresh <see cref="HydroelectricLaboratoryFactory"/>
-/// land instance with no stack (CR 305). No transform happens (CR 712.4).
+/// land instance with no stack (CR 305). No transform happens (CR 712.6e).
 ///
 /// ## Identity + abilities built in code
 ///
@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="MdfcFace.Land"/> back face; starts on the front face.
 /// - <b>Flash</b> (CR 702.8) — <see cref="KeywordAbility"/> marker, same
 ///   wiring as <see cref="TishanasTidebinderFactory"/>.
-/// - <b>ETB redirect</b> (CR 603.6a + CR 114.6) — "When this creature enters,
+/// - <b>ETB redirect</b> (CR 603.6a + CR 115.7) — "When this creature enters,
 ///   you may change the target of target instant or sorcery spell with a
 ///   single target to this creature." Wired as an ETB
 ///   <see cref="TriggeredAbility"/> (<see cref="Triggers.OnEnterBattlefieldSelf"/>)
@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   whose <see cref="Spell.ChosenTargets"/> has exactly one entry, and whose
 ///   card is an instant or sorcery), then rewrite that single chosen target to
 ///   THIS creature — the same <see cref="Spell.ChosenTargets"/> rewrite
-///   <see cref="SpellskiteFactory"/> uses (CR 114.6).
+///   <see cref="SpellskiteFactory"/> uses (CR 115.7).
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -141,7 +141,7 @@ public static class HydroelectricSpecimenFactory
         // CR 702.8 — Flash keyword marker.
         card.AddAbility(new KeywordAbility("Flash", card, owner));
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (real cast-either-face). The back face is the
         // LAND back face played with no stack; MdfcCastFlow offers the
         // controller a face choice at cast time and materializes a fresh
@@ -158,7 +158,7 @@ public static class HydroelectricSpecimenFactory
         // CR 603.6a — ETB triggered ability. 0..1 target instant or sorcery
         // spell with a single target ("you may" → MinTargets = 0). On
         // resolution, rewrite that spell's single chosen target to THIS
-        // creature (CR 114.6).
+        // creature (CR 115.7).
         // ----------------------------------------------------------------
         TriggeredAbility? etbTrigger = null;
 
@@ -194,7 +194,7 @@ public static class HydroelectricSpecimenFactory
                 && !spell.Card.HasType(CardType.Sorcery)) return;
             if (spell.ChosenTargets.Count != 1) return;
 
-            // CR 114.6 — change the target to this creature. Same
+            // CR 115.7 — change the target to this creature. Same
             // ChosenTargets rewrite Spellskite uses.
             // CR 115.7 — only if this creature is a legal target for it:
             // with the live game, one the spell's target request offers.

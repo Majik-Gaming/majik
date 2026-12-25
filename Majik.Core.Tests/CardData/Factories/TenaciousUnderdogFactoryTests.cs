@@ -88,7 +88,7 @@ public class TenaciousUnderdogFactoryTests
         var dies = DiesTrigger(c);
 
         // Normal cast: BlitzWasPaid stays false → intervening-if is false, so
-        // the dies-draw rider does not fire (CR 702.152c).
+        // the dies-draw rider does not fire (CR 702.152a).
         dies.InterveningIf!().Should().BeFalse();
 
         c.BlitzWasPaid = true;
@@ -146,7 +146,7 @@ public class TenaciousUnderdogFactoryTests
         var etb = EtbRider(c);
         foreach (var e in etb.Effects) e.Execute();
 
-        c.HasSummoningSickness.Should().BeTrue("no blitz → no haste grant (CR 702.152c)");
+        c.HasSummoningSickness.Should().BeTrue("no blitz → no haste grant (CR 702.152a)");
     }
 
     [Fact]

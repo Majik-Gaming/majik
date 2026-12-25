@@ -182,7 +182,7 @@ public class Permanent : Card
     /// Null for a card and for a token made another way.</summary>
     public Majik.Core.Tokens.TokenFactory.TokenSpec? TokenDefinition { get; internal set; }
 
-    /// <summary>CR 310.8. A designation belongs to this battlefield object.</summary>
+    /// <summary>CR 310.9. A designation belongs to this battlefield object.</summary>
     internal Guid? BattleProtectorId
     {
         get => State.BattleProtectorId;
@@ -193,24 +193,24 @@ public class Permanent : Card
 
     /// <summary>Optional Saga-card tracker. SBA 704.5r consults this.
     /// Set via <see cref="AttachSagaState"/>.</summary>
-    [field: NotCopied(CopyRule.Remade, "The tracker is rebuilt from chapters and lore counters (CR 714.2–3).", ReadBy = nameof(SagaState))]
+    [field: NotCopied(CopyRule.Remade, "The tracker is rebuilt from chapters and lore counters (CR 715.2–3).", ReadBy = nameof(SagaState))]
     public Majik.Core.CardData.Sagas.SagaState? SagaState
     {
         get => !IsFaceDown && CurrentTypes.HasSubtype(this, CardSubtype.Saga) ? field ?? new(this) : null;
         internal set;
     }
 
-    /// <summary>Optional Class-enchantment leveling tracker (CR 716).
+    /// <summary>Optional Class-enchantment leveling tracker (CR 717).
     /// Set via <see cref="AttachClassState"/>; consulted by per-level
     /// activated / triggered abilities to gate on
     /// <see cref="Majik.Core.CardData.Classes.ClassState.CurrentLevel"/>.</summary>
     public Majik.Core.CardData.Classes.ClassState? ClassState { get; internal set; }
 
-    /// <summary>CR 719.3b — whether this permanent is solved. It stays so until it leaves the battlefield
+    /// <summary>CR 720.3b — whether this permanent is solved. It stays so until it leaves the battlefield
     /// (it is this object's state, CR 400.7).</summary>
     public bool IsSolved => State.IsSolved;
 
-    /// <summary>CR 719.3a — it becomes solved (<see cref="Majik.Core.Definitions.CaseToSolveDef"/>).</summary>
+    /// <summary>CR 720.3a — it becomes solved (<see cref="Majik.Core.Definitions.CaseToSolveDef"/>).</summary>
     internal void Solve()
     {
         if (State.IsSolved) return;
@@ -398,7 +398,7 @@ public class Permanent : Card
     internal bool HasLostItsOwnAbilities => ActiveEffects?.HasLostStandingAbilities(this) ?? IsFaceDown;
 
     /// <summary>A "loses all abilities" applies, which takes what a subtype gives too (CR 613.1f). For a
-    /// Siege's defeat ability (CR 310.11b), which is no object on the card (<see cref="Services.SiegeDefeat"/>).</summary>
+    /// Siege's defeat ability (CR 310.12b), which is no object on the card (<see cref="Services.SiegeDefeat"/>).</summary>
     internal bool HasLostTheAbilitiesItsTypesGive => CurrentAbilityLoss() is { RemovesAll: true };
 
     /// <summary>CR 708.2a — the abilities of its own a face-down permanent keeps; null for a face-up one.
@@ -445,21 +445,21 @@ public class Permanent : Card
     internal IReadOnlyList<ICard> ExiledWithActiveAbilities(bool imprintedOnly = false) =>
         ExiledBy(Ref, imprintedOnly, ActiveCopyEffect);
 
-    /// <summary>Attach a Saga tracker (CR 714) to this permanent.</summary>
+    /// <summary>Attach a Saga tracker (CR 715) to this permanent.</summary>
     public void AttachSagaState(Majik.Core.CardData.Sagas.SagaState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         SagaState = state;
     }
 
-    /// <summary>Attach a Class-leveling tracker (CR 716) to this permanent.</summary>
+    /// <summary>Attach a Class-leveling tracker (CR 717) to this permanent.</summary>
     public void AttachClassState(Majik.Core.CardData.Classes.ClassState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         ClassState = state;
     }
 
-    /// <summary>CR 716.2b — the level bars of the Class this permanent becomes a copy of; its level stays what it was.</summary>
+    /// <summary>CR 717.2b — the level bars of the Class this permanent becomes a copy of; its level stays what it was.</summary>
     internal void AdoptClassState(Majik.Core.CardData.Classes.ClassState bars)
     {
         if (ReferenceEquals(ClassState, bars)) return;
@@ -467,7 +467,7 @@ public class Permanent : Card
         ClassState = bars;
     }
 
-    /// <summary>CR 716.2b — the copy that gave these level bars ends: a Class has its own again, at the level it has now.</summary>
+    /// <summary>CR 717.2b — the copy that gave these level bars ends: a Class has its own again, at the level it has now.</summary>
     internal void ReturnClassState(Majik.Core.CardData.Classes.ClassState bars)
     {
         if (ReferenceEquals(ClassState, bars)) ClassState = bars.Uncover();
@@ -539,7 +539,7 @@ public class Permanent : Card
         var formerHost = AttachedTo;
         formerHost?.State.ForgetAttachment(this);
         State.Host = null;
-        // CR 613.6e — detach lifts grants the equipment fed onto its host;
+        // CR 613.1f — detach lifts grants the equipment fed onto its host;
         // invalidate so the next Compute re-runs the grant reconciliation.
         ActiveEffects?.BumpGeneration();
         formerHost?.ActiveEffects?.BumpGeneration();
@@ -594,8 +594,8 @@ public class Permanent : Card
         AdditionalLandPlaysGranted = src.AdditionalLandPlaysGranted;
         IsToken = src.IsToken;
         TokenDefinition = src.TokenDefinition; // immutable record
-        ClassState = src.ClassState; // CR 716.2b: shared until RebindBehaviour gives the copy its own.
-        // SagaState is rebuilt on read from the copy's chapters and counters (CR 714.2–3).
+        ClassState = src.ClassState; // CR 717.2b: shared until RebindBehaviour gives the copy its own.
+        // SagaState is rebuilt on read from the copy's chapters and counters (CR 715.2–3).
     }
 
     /// <summary>
@@ -739,7 +739,7 @@ public class Permanent : Card
             // CR 303.4a — a resolving Aura keeps its target.
             if (was is not null) Unlink(was, keepsHost: State.AttachedTo is not null);
             NameAgainOnItsHost();
-            // CR 716.2a — a Class enters as a level-1 Class.
+            // CR 717.2a — a Class enters as a level-1 Class.
             if (to == ZoneType.Battlefield) ClassState?.ResetToLevelOne();
             return null;
         }
@@ -754,9 +754,9 @@ public class Permanent : Card
         // actions (704.5m/n) then deal with what was attached to it.
         gone.EndLinks();
         Unlink(gone, keepsHost: false);
-        ClassState?.ResetToLevelOne(); // CR 716.2a
+        ClassState?.ResetToLevelOne(); // CR 717.2a
         DropFaceDownAbilities();
-        TurnFrontFaceUpAsItLeaves(); // CR 712.8a
+        TurnFrontFaceUpAsItLeaves(); // CR 712.6a
         // CR 506.4 — a permanent that leaves the battlefield is removed from
         // combat. Nothing to do here: the game's combat names the object that
         // was attacking or blocking (CombatState, by ObjectRef), and this is no
@@ -828,7 +828,7 @@ public class Permanent : Card
             : (null, null);
 
     /// <summary>
-    /// CR 508.1f, 732.1 — NOT a tap anyone is told of yet: a creature chosen to
+    /// CR 508.1f, 734.1 — NOT a tap anyone is told of yet: a creature chosen to
     /// attack is tapped while the attack's costs are paid. When the declaration
     /// stands, it announces the held tap (<see cref="AnnounceTapped"/>).
     /// A reversed one takes the tap back (<see cref="ReverseTap"/>).
@@ -841,7 +841,7 @@ public class Permanent : Card
     }
 
     /// <summary>
-    /// CR 732.1 / 614.1c — NOT an untap: takes back a tapped status that by the
+    /// CR 734.1 / 614.1c — NOT an untap: takes back a tapped status that by the
     /// rules was never there (a reversed mana payment, a "enters tapped" entry
     /// that did not happen). Nothing is announced and no stun counter is used.
     /// </summary>
@@ -1117,7 +1117,7 @@ public class Permanent : Card
 
     /// <summary>CR 604.3 — this card's own ability that sets its power
     /// and/or toughness; null for a printed number, and while a back face is
-    /// up (CR 712.8e: the front face's abilities are not the permanent's).</summary>
+    /// up (CR 712.6d: the front face's abilities are not the permanent's).</summary>
     public CharacteristicPowerToughness? CharacteristicPowerToughness =>
         UpBackFace is null ? _definedPowerToughness : null;
 
@@ -1131,7 +1131,7 @@ public class Permanent : Card
     private PowerToughnessModifier? _powerToughnessModifier;
 
     /// <summary>CR 613.4c — this card's own "gets +N/+N" static ability;
-    /// null when it has none, and while a back face is up (CR 712.8e).</summary>
+    /// null when it has none, and while a back face is up (CR 712.6d).</summary>
     public PowerToughnessModifier? PowerToughnessModifier =>
         UpBackFace is null ? _powerToughnessModifier : null;
 
@@ -1281,7 +1281,7 @@ public class Permanent : Card
     }
 
     /// <summary>
-    /// CR 305.2 / 720 — the number of <em>additional</em> land plays this
+    /// CR 305.2 — the number of <em>additional</em> land plays this
     /// permanent grants its controller each turn while it is on the
     /// battlefield ("you may play N additional land(s) on each of your
     /// turns"). 0 for the vast majority of permanents; +1 for Exploration /
@@ -1421,9 +1421,9 @@ public class Permanent : Card
     }
 
     /// <summary>
-    /// CR 702.74b — set by <see cref="Majik.Core.Costs.EvokeAlternativeCost"/>
+    /// CR 702.74a — set by <see cref="Majik.Core.Costs.EvokeAlternativeCost"/>
     /// when the spell was cast for its evoke cost. The "sacrifice this
-    /// creature" ETB trigger added to evoke creatures (CR 702.74c) reads
+    /// creature" ETB trigger added to evoke creatures (CR 702.74a) reads
     /// this as an intervening-if to decide whether to fire. Tagged on the
     /// permanent so it survives the Stack → Battlefield transition
     /// (we set it during the alt-cost's <c>OnResolved</c>, which runs
@@ -1439,7 +1439,7 @@ public class Permanent : Card
     /// <summary>
     /// CR 702.152b — set by <see cref="Majik.Core.Costs.BlitzAlternativeCost"/>
     /// when the spell was cast for its blitz cost. The three blitz riders added
-    /// to blitz creatures (CR 702.152c — gains haste; "when this creature dies,
+    /// to blitz creatures (CR 702.152a — gains haste; "when this creature dies,
     /// draw a card"; and a delayed "sacrifice it at the beginning of the next
     /// end step") all gate on this flag so a creature cast for its normal mana
     /// cost (or returned to the battlefield some other way) gets none of them.

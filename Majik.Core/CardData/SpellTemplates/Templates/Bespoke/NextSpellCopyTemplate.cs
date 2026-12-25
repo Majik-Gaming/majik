@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 /// - When the trigger fires it calls
 ///   <see cref="SpellCopier.PushCopyOfTopSpell"/> with the just-cast
 ///   spell, which puts a distinct copy stack object on the stack
-///   (CR 706.10a) that resolves and then ceases to exist (CR 707.10c).
+///   (CR 707.10) that resolves and then ceases to exist (CR 707.10c).
 ///   The residual gap is retargeting — see <see cref="SpellCopier"/>.
 ///
 /// ## Deferred (v1 gaps)

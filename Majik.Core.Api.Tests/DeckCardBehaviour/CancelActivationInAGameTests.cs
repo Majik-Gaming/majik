@@ -11,7 +11,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
 /// #4343 — a player can back out of an activation at its targets and X prompts
-/// (CR 602.2b: they come before any cost is paid; CR 732.1: the game returns to
+/// (CR 602.2b: they come before any cost is paid; CR 734.1: the game returns to
 /// the moment before the activation), with the same <c>CancelCastCommand</c> a
 /// cast uses. Nothing is paid, tapped or put on the stack, and the same
 /// priority prompt returns. Prompts of a triggered ability never offer it.
@@ -81,7 +81,7 @@ public sealed class CancelActivationInAGameTests
         lock (t.Prompts) targets = t.Prompts.First(p => Has(p, nameof(ChooseTargetsCommand)));
         targets.ExpectedKinds.Should().Contain(nameof(CancelCastCommand), "CR 602.2b — nothing is paid yet, so the player can back out");
         targets.Candidates!.Select(c => c.InstanceId).Should().Contain(bobBears.InstanceId);
-        cauldron.IsTapped.Should().BeFalse("CR 732.1 — {T} was never paid");
+        cauldron.IsTapped.Should().BeFalse("CR 734.1 — {T} was never paid");
         bobBears.Zone.Should().Be(ZoneType.Graveyard, "nothing was exiled");
         t.StackCount.Should().Be(0);
         lock (events) events.Should().NotContain(e => e.Contains("AbilityActivated"), "no event says it was activated");

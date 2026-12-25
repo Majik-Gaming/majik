@@ -92,7 +92,7 @@ public static class BrimazKingOfOreskosFactory
         card.AddAbility(new KeywordAbility("Vigilance", card, owner));
 
         // ----------------------------------------------------------------
-        // CR 508.3g — "Whenever Brimaz attacks, create a 1/1 white Cat Soldier
+        // CR 508.4 — "Whenever Brimaz attacks, create a 1/1 white Cat Soldier
         // creature token with vigilance that's attacking."
         // ----------------------------------------------------------------
         // "attacking", not "tapped and attacking": the Cat enters untapped.

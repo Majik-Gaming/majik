@@ -19,7 +19,7 @@ namespace Majik.Core.Api.Tests;
 ///
 /// Dredger's Insight reads "mill four cards. You MAY put an artifact,
 /// creature, or land card from among the milled cards into your hand."
-/// (CR 116.1b — a player choice). The card is built through the real
+/// (CR 608.2d — a player choice). The card is built through the real
 /// production factory path (<see cref="NamedCardFactory.Create"/> →
 /// <c>DredgersInsightFactory</c> → <c>CardDefRuntime.BuildMillThenPickEffect</c>)
 /// and its ETB effect resolved with the live-match <see cref="RemoteAgent"/>.
@@ -110,7 +110,7 @@ public class MillThenPickInteractiveProdPathTests
         var task = ResolveEtbAsync(enchant, ctx);
         agent.HasPending.Should().BeTrue();
 
-        // CR 116.1b — decline the "you may" clause.
+        // CR 608.2d — decline the "you may" clause.
         agent.Submit(new ChooseFromRevealedCommand(InstanceId: null) { PlayerId = _alice.Id });
         await task;
 

@@ -43,7 +43,7 @@ public sealed record DamageIntent(
     Permanent? TargetCreature = null,
     Player? TargetPlayer = null,
     // Typed Permanent (not Planeswalker) so combat damage to a creature-front
-    // DFC flipped to its planeswalker back (CR 712.8e)
+    // DFC flipped to its planeswalker back (CR 712.6d)
     // flows through the same replacement pipeline as a real planeswalker.
     Permanent? TargetPlaneswalker = null) : IReplaceableEvent
 {

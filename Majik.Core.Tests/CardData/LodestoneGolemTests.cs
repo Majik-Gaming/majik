@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData;
 ///   * A nonartifact spell costs {1} more while Lodestone Golem is on the
 ///     battlefield (symmetric — applies to all players' nonartifact spells).
 ///   * Artifact spells are NOT taxed (CR 117.7 — predicate excludes artifacts).
-///   * Coloured pips are untouched (CR 117.7c).
+///   * Coloured pips are untouched (CR 118.7a).
 ///   * Lodestone Golem leaves the battlefield → cost increase is inert.
 ///   * Two copies stack additively (each adds {1}).
 ///
@@ -115,7 +115,7 @@ public class LodestoneGolemTests
         var effective = CostReduction.GetEffectiveCost(
             counterspell, bob, new[] { alice, bob });
         effective.Generic.Should().Be(1, "Lodestone Golem adds {1} generic to nonartifact spells");
-        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(3);
     }
 

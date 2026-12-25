@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   reduction is a live tally ("total mana value of …"), not a flat
 ///   per-instance amount. The reducer is printed ON the card itself, so
 ///   <see cref="CostReduction.GetEffectiveCost"/> consults it at cast time
-///   and scans the caster's battlefield. CR 117.7c — only generic mana is
+///   and scans the caster's battlefield. CR 118.7a — only generic mana is
 ///   reduced (the printed cost is all-generic {11}, so the whole cost can be
 ///   driven down) and the cost floors at zero.
 ///   <list type="bullet">
@@ -128,7 +128,7 @@ public static class MetalworkColossusFactory
         // Whole-reduction (TotalReducer) shape: the reduction is a live
         // tally, not a flat per-instance amount, so the function returns the
         // full generic-mana reduction for the caster. Floor-at-zero is
-        // enforced by CostReduction.GetEffectiveCost (CR 117.7c).
+        // enforced by CostReduction.GetEffectiveCost (CR 118.7a).
         // ----------------------------------------------------------------
         Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 

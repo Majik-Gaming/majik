@@ -20,6 +20,9 @@ internal static partial class ActivationCostGame
     [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four|five) (?<counter>\+1/\+1|-1/-1|blood|oil|charge|blaze|spore|page|supply|brick|book|story|devotion) counters? from ")]
     internal static partial Regex Removing();
 
+    [GeneratedRegex(@"^Put (?<n>a|an|two|three|four|five) (?<counter>blood|oil|page|soul|verse) counters? on ")]
+    internal static partial Regex Placing();
+
     [GeneratedRegex(@"^Sacrifice (?:a|an|another) (?<noun>.+)$")]
     internal static partial Regex SacrificingOther();
 
@@ -60,6 +63,8 @@ internal static partial class ActivationCostGame
         "blaze" => CounterType.Blaze,
         "spore" => CounterType.Spore,
         "page" => CounterType.Page,
+        "soul" => CounterType.Soul,
+        "verse" => CounterType.Verse,
         "supply" => CounterType.Supply,
         "brick" => CounterType.Brick,
         "book" => CounterType.Book,

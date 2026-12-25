@@ -62,7 +62,7 @@ public class BrutalCatharFactoryTests : IDisposable
     {
         var c = BrutalCatharFactory.Create(_alice);
 
-        // CR 702.145, 712.8d — daybound is on the front face, nightbound on
+        // CR 702.145, 712.6c — daybound is on the front face, nightbound on
         // the back: each is there while its face is up.
         DayboundNightbound.HasDaybound(c).Should().BeTrue();
         DayboundNightbound.HasNightbound(c).Should().BeFalse();
@@ -217,9 +217,9 @@ public class BrutalCatharFactoryTests : IDisposable
         var cathar = BrutalCatharFactory.Create(_alice);
 
         var ward = BrutalCatharFactory.BuildWardEffect(cathar);
-        ward.Should().NotBeNull("Moonrage Brute carries Ward—Pay 3 life (CR 702.21c)");
+        ward.Should().NotBeNull("Moonrage Brute carries Ward—Pay 3 life (CR 702.21a)");
 
-        // Ward is the back face's alone (CR 712.8d-e).
+        // Ward is the back face's alone (CR 712.6c-d).
         cathar.Abilities.OfType<KeywordAbility>()
             .Any(k => k.Keyword == "Ward").Should().BeFalse();
         cathar.MdfcState!.Transform();

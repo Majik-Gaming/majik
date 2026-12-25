@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Petty Theft candidate gathering excludes the caster's own permanents
 ///     (CR 109.5 — "an opponent").
 ///
-/// Adventure cast-from-hand-to-exile (CR 715) routing is exercised by the
+/// Adventure cast-from-hand-to-exile (CR 716) routing is exercised by the
 /// cast-pipeline suite; the printed "This creature can block only creatures
 /// with flying" rider is deferred — see <see cref="BrazenBorrowerFactory"/>
 /// XML doc.

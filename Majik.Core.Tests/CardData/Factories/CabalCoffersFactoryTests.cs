@@ -169,7 +169,7 @@ public class CabalCoffersFactoryTests
     [Fact]
     public void Activate_ZeroSwamps_LegalActivation_AddsNoMana_StillPaysTwo()
     {
-        // 0 Swamps — legal to activate per CR 605.1c, produces 0 mana.
+        // 0 Swamps — legal to activate per CR 605.2, produces 0 mana.
         var coffers = PlaceOnBattlefield();
         _alice.AddManaToPool(ManaCost.Parse("2"));
 

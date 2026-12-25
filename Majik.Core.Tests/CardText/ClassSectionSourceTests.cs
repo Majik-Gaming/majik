@@ -6,7 +6,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardText;
 
 /// <summary>
-/// CR 716. The generator writes a Class only when every printed line is read once in its own section, and of the pool's
+/// CR 717. The generator writes a Class only when every printed line is read once in its own section, and of the pool's
 /// Classes it writes Alchemist's Talent alone.
 /// </summary>
 [Trait("NotAGuard", "unit tests of the Class reading of the generator")]

@@ -374,7 +374,7 @@ public class JsonTriggerConditionsTests
 
         // After the spell resolves the permanent is on the battlefield. The
         // cast trigger is functional only while the card is being cast
-        // (CR 603.3e); a spell event for a card sitting on the battlefield is
+        // (CR 603.2); a spell event for a card sitting on the battlefield is
         // not "casting THIS spell" again — the ReferenceEquals guard still
         // matches the same card object, so we assert the ability self-excludes
         // by NOT re-firing for an unrelated cast while the source is elsewhere.

@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.Effects;
 /// counters from an infect source (a, b); a planeswalker loses loyalty (c); a creature has -1/-1 counters put on it by a
 /// wither or infect source, else the damage is marked (d, e); a battle loses defense counters (h); lifelink gains
 /// life besides (f); deathtouch (702.2b) matters on a creature. A permanent that is several of these takes every result
-/// that its current types call for, whichever class the engine built it as (CR 120.3c, 120.3e, 613.1d, 712.8e).
+/// that its current types call for, whichever class the engine built it as (CR 120.3c, 120.3e, 613.1d, 712.6d).
 /// </summary>
 public sealed class DamageRecipientResultsTests : IDisposable
 {
@@ -145,7 +145,7 @@ public sealed class DamageRecipientResultsTests : IDisposable
         (walker.MarkedDamage, Minus(walker), walker.MarkedForDestructionByDeathtouch).Should().Be((marked, minus, deathtouch));
     }
 
-    // ---- the same, built as another class: a creature with a loyalty body (CR 712.8e) -------------------------------
+    // ---- the same, built as another class: a creature with a loyalty body (CR 712.6d) -------------------------------
 
     private Creature CreatureWithALoyaltyBody()
     {

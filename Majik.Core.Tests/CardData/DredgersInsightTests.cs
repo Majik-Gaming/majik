@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 /// - Card identity (name, Enchantment type, owner/controller)
 /// - Two triggered abilities: ETB mill-and-pick, and lifegain-on-graveyard-leave
-/// - ETB effect (CR 116.1b "you may"): mills 4, then PROMPTS the controller to
+/// - ETB effect (CR 608.2d "you may"): mills 4, then PROMPTS the controller to
 ///   put one matching (artifact/creature/land) milled card into hand — or decline
 /// - ETB effect: the no-agent fallback auto-picks the first matching card so
 ///   bot self-play / agentless harnesses stay deterministic
@@ -86,7 +86,7 @@ public class DredgersInsightTests
     // The legacy synchronous Execute() path used below registers no agent, so
     // it exercises the DETERMINISTIC FALLBACK (auto-pick the first matching
     // milled card). The interactive, agent-driven behaviour — the actual CR
-    // 116.1b "you may" choice — is covered in the agent section further down.
+    // 608.2d "you may" choice — is covered in the agent section further down.
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -200,7 +200,7 @@ public class DredgersInsightTests
     }
 
     // -----------------------------------------------------------------------
-    // ETB trigger: agent-driven "you may put one … into your hand" (CR 116.1b)
+    // ETB trigger: agent-driven "you may put one … into your hand" (CR 608.2d)
     // -----------------------------------------------------------------------
 
     private static async Task RunEtbAsync(Enchantment enchant, Player controller, IPlayerAgent agent)
@@ -253,7 +253,7 @@ public class DredgersInsightTests
         _game.Place(alice, land, ZoneType.Library);
 
         var agent = new ScriptedAgent();
-        agent.QueueFromRevealed((ICard?)null); // CR 116.1b — decline.
+        agent.QueueFromRevealed((ICard?)null); // CR 608.2d — decline.
 
         var enchant = (Enchantment)NamedCardFactory.Create("Dredger's Insight", alice);
         await RunEtbAsync(enchant, alice, agent);

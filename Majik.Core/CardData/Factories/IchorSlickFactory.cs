@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// is catalogued in <see cref="Majik.Core.Keywords.MadnessCatalog"/> ("Ichor
 /// Slick" = {3}{B}) and fires via the central discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> — including on the cycling
-/// discard (CR 702.35e: a card with both madness and cycling discarded to its
+/// discard (CR 702.35a: a card with both madness and cycling discarded to its
 /// own cycling ability still goes to exile and may be cast for its madness
 /// cost). Neither needs factory code; the body alone is supplied here.
 /// </summary>

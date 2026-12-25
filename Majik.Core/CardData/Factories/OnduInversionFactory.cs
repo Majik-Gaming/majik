@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="OnduSkyruinsFactory"/> (Land —
 /// "This land enters tapped." / "{T}: Add {W}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Cast-either-face is modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — the same architecture as
@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="MdfcState"/> so <see cref="Majik.Core.Game.MdfcCastFlow"/> can
 /// offer the controller a face choice at play time and materialize a fresh
 /// back-face land instance (Ondu Skyruins) when chosen. No transform happens —
-/// only the chosen face exists (CR 712.4).
+/// only the chosen face exists (CR 712.6).
 ///
 /// ## Card identity comes from JSON
 ///
@@ -102,7 +102,7 @@ public static class OnduInversionFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Sorcery)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (real cast-either-face). The back face is the
         // LAND back face played with no stack; MdfcCastFlow offers the
         // controller a face choice at play time and materializes a fresh

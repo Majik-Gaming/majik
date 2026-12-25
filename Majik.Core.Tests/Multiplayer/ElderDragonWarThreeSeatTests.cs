@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>CR 102.2, 714.2. The Elder Dragon War at three seats.</summary>
+/// <summary>CR 102.2, 715.2. The Elder Dragon War at three seats.</summary>
 public sealed class ElderDragonWarThreeSeatTests
 {
     [Fact]

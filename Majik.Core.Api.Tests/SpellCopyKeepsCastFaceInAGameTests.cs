@@ -26,7 +26,7 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>
 /// CR 707.10, 707.2, 608.2h: a copy of a spell cast as one of a card's faces has that face's characteristics
-/// from the start, whatever becomes of the card (CR 715.3b, 709.3, 712.8).
+/// from the start, whatever becomes of the card (CR 716.3b, 709.3, 712.6).
 /// </summary>
 public sealed class SpellCopyKeepsCastFaceInAGameTests
 {

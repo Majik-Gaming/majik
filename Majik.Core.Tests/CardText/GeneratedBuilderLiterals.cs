@@ -40,6 +40,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CostDef.Sacrifice), "noun", Rule.SacrificeNoun),
         Constructor(typeof(CostDef.TapPermanents), "noun", Rule.TapNoun),
         Constructor(typeof(CostDef.ReturnPermanents), "noun", Rule.ReturnNoun),
+        Constructor(typeof(CostDef.PutCounters), nameof(CostDef.PutCounters.PrintedReference), Rule.Source),
         Constructor(typeof(CostDef.RemoveCounters), nameof(CostDef.RemoveCounters.PrintedReference), Rule.Source),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
         Constructor(typeof(Affected.ThisObject), nameof(Affected.ThisObject.PrintedReference), Rule.ThisObject),
@@ -273,7 +274,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return IsSymbolBuilder(expression);
     }
 
-    // CR 721.2 — the lambda of WithStationSymbol writes what the permanent has under that symbol on a card builder.
+    // CR 722.2 — the lambda of WithStationSymbol writes what the permanent has under that symbol on a card builder.
     private static bool IsSymbolBuilder(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax identifier
         && expression.FirstAncestorOrSelf<LambdaExpressionSyntax>() is SimpleLambdaExpressionSyntax lambda

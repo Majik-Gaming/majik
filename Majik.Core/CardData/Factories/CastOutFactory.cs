@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   marker, layers the <see cref="DiscardSelfCost"/> hand-zone gate
 ///   (CR 702.32a), and on resolve publishes
 ///   <see cref="CardCycledEvent"/> for any "Whenever a player cycles"
-///   triggers (CR 702.32d).
+///   triggers (CR 702.29d).
 /// </summary>
 [CardName("Cast Out")]
 public static class CastOutFactory
@@ -85,7 +85,7 @@ public static class CastOutFactory
 
         // CR 702.32 — Cycling {W}. Routed through the shared primitive;
         // the DiscardSelfCost hand-zone gate (CR 702.32a) + CardCycledEvent
-        // publish (CR 702.32d) are appended automatically.
+        // publish (CR 702.29d) are appended automatically.
         CyclingFactory.Build(card, new ManaCostCost(CyclingManaCost));
 
         return card;

@@ -7,7 +7,7 @@ namespace Majik.Core.Definitions;
 
 /// <summary>The source's controller may cast the spells the filter names at instant timing (CR 109.5, 609.4, 611.3a,
 /// 702.8a). The filter is read from the spell as it is proposed, so a face of a card is judged by its own type, subtype
-/// and colour (CR 709.3a, 715.3b, 720.3b).</summary>
+/// and colour (CR 709.3a, 716.3b, 721.3b).</summary>
 public sealed record StaticFlashPermissionDef : FrameDef
 {
     public StaticFlashPermissionDef(CostSpellFilter spells)

@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers ONLY the card's unique behaviour:
 /// - Identity ({6}{B}, black, 4/2, Specter Rogue, Flying).
 /// - Graveyard cost reduction: {1} less per creature card in the caster's
-///   graveyard; {B} pip untouched (CR 117.7 / 117.7c).
+///   graveyard; {B} pip untouched (CR 117.7 / 118.7a).
 /// - ETB trigger: a 0..N "any number of target opponents" target request.
 /// - ETB resolution: each chosen opponent discards a card (CR 701.8); the
 ///   controller draws once per chosen opponent who did NOT discard a card with
@@ -94,7 +94,7 @@ public class HollowMarauderFactoryTests
 
         effective.Generic.Should().Be(3,
             because: "three creature cards drop {3} ({6}{B} → {3}{B}); the sorcery doesn't count");
-        effective.Black.Should().Be(1, because: "the {B} pip is untouched (CR 117.7c)");
+        effective.Black.Should().Be(1, because: "the {B} pip is untouched (CR 118.7a)");
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class HollowMarauderFactoryTests
 
         effective.Generic.Should().Be(0,
             because: "8 creatures drops more than the printed {6}; generic floors at 0");
-        effective.Black.Should().Be(1, because: "the {B} pip can never be reduced (CR 117.7c)");
+        effective.Black.Should().Be(1, because: "the {B} pip can never be reduced (CR 118.7a)");
     }
 
     // -----------------------------------------------------------------------

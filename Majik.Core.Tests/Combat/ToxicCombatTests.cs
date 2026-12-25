@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.Combat;
 /// damage to a player, that player gets N poison counters." (CR 702.180b).
 /// Unlike infect (CR 702.90c), toxic does NOT change the FORM of the damage:
 /// the player still loses life AND, separately, gets N poison counters.
-/// Multiple toxic instances on one creature are cumulative (CR 702.180c). The
+/// Multiple toxic instances on one creature are cumulative (CR 702.164). The
 /// 10-poison loss is a state-based action (CR 704.5c).
 ///
 /// Reminder text on Mirrex's Phyrexian Mite token (Scryfall, verified
@@ -56,14 +56,14 @@ public class ToxicCombatTests
     [Fact]
     public async Task Toxic_Cumulative_SumsAllMarkers()
     {
-        // CR 702.180c — multiple instances of toxic are cumulative: toxic 2 +
+        // CR 702.164 — multiple instances of toxic are cumulative: toxic 2 +
         // toxic 1 on the same creature is toxic 3.
         var attacker = NewToxicCreature("Stacked Toxin", 2, 2, _alice, toxic: 2);
         attacker.AddAbility(new KeywordAbility("toxic", attacker, _alice, arg: 1));
 
         await RunCombat(attacker, blocker: null);
 
-        _bob.PoisonCounters.Should().Be(3, "toxic 2 + toxic 1 is cumulative (CR 702.180c)");
+        _bob.PoisonCounters.Should().Be(3, "toxic 2 + toxic 1 is cumulative (CR 702.164)");
         _bob.LifeTotal.Should().Be(18, "two combat damage still lost as life");
     }
 

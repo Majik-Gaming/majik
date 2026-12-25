@@ -189,7 +189,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
         }
         else if (token == PredefinedToken.Incubator)
         {
-            // CR 111.10i, 701.27a, 712.8e — its back face is up: a Phyrexian artifact creature.
+            // CR 111.10i, 701.27a, 712.6d — its back face is up: a Phyrexian artifact creature.
             var phyrexian = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && p.UpBackFace is not null)
                 .Should().ContainSingle("the Incubator transformed").Subject;
             phyrexian.Name.Should().Be("Phyrexian Token");
@@ -744,7 +744,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
     /// <summary>Each face through the facade: an Incubator artifact with the
     /// counters it entered with and no power or toughness, then a colorless
     /// Phyrexian artifact creature named Phyrexian Token with no ability and
-    /// mana value 0, the same object with the same counters (CR 712.18).</summary>
+    /// mana value 0, the same object with the same counters (CR 712.15).</summary>
     [Fact]
     public async Task AnIncubator_HasOneFaceUp_ThenTheOther()
     {
@@ -773,7 +773,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
         t.Problems.Should().BeEmpty();
         HasTheCharacteristicsOf(front!, PredefinedToken.Incubator);
         front!.Counters.Should().Contain("+1/+1", IncubatorCounters);
-        back!.InstanceId.Should().Be(front.InstanceId, "a permanent that transforms is the same object (CR 712.18)");
+        back!.InstanceId.Should().Be(front.InstanceId, "a permanent that transforms is the same object (CR 712.15)");
         back.Name.Should().Be("Phyrexian Token");
         back.Types.Should().BeEquivalentTo(["Artifact", "Creature"]);
         back.Subtypes.Should().Equal("Phyrexian");
@@ -782,10 +782,10 @@ public sealed class PredefinedTokenFamilyInAGameTests
         back.ManaValue.Should().Be(0);
         (back.Power, back.Toughness).Should().Be((IncubatorCounters, IncubatorCounters));
         back.Counters.Should().Contain("+1/+1", IncubatorCounters);
-        back.Abilities.Should().BeEmpty("the transform ability is the front face's (CR 712.8e)");
+        back.Abilities.Should().BeEmpty("the transform ability is the front face's (CR 712.6d)");
     }
 
-    /// <summary>CR 701.27f — activated twice, it transforms once: the second
+    /// <summary>CR 701.27g — activated twice, it transforms once: the second
     /// ability to resolve does nothing, because the token has transformed
     /// since that ability went on the stack.</summary>
     [Fact]
@@ -901,7 +901,7 @@ public sealed class PredefinedTokenFamilyInAGameTests
 
     /// <summary>A permanent that is not double-faced and becomes a copy of an
     /// Incubator has the front face's ability, and transforming it does
-    /// nothing (CR 701.27c).</summary>
+    /// nothing (CR 701.27d).</summary>
     [Fact]
     public async Task ACopyOfAnIncubator_DoesNotTransform()
     {

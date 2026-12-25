@@ -39,7 +39,7 @@ public sealed class TargetPricedCostsInAGameTests
     }
 
     /// <summary>The creature without the reduction is no answer to the target
-    /// prompt, and backing out leaves nothing paid (CR 732.1).</summary>
+    /// prompt, and backing out leaves nothing paid (CR 734.1).</summary>
     [Fact]
     public async Task EquipWithTheReducedMana_CannotTargetAnotherCreature()
     {

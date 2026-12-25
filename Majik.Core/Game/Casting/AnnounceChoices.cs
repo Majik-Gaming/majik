@@ -159,7 +159,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
     /// nonhybrid cost and the life they will pay, among those that can be paid
     /// now; one is taken without asking. The life joins the additional costs,
     /// which pay it once. Cancel throws <see cref="CastCancelledException"/>
-    /// with nothing paid (CR 732.1).
+    /// with nothing paid (CR 734.1).
     /// </summary>
     private static async Task<CastProposal> AnnounceSymbolsAsync(
         CastProposal proposal, CastStageContext context, CancellationToken ct)
@@ -304,7 +304,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         // CR 601.2c / 700.2 — too few choosable modes makes the cast illegal
         // whatever is picked: the question would have no legal answer, so it
         // is not asked of any seat and the cast is reversed here (the caller
-        // rewinds it, CR 732.1; #4610).
+        // rewinds it, CR 734.1; #4610).
         if (WhyNoMode(definition, card, ctx, out var unavailable) is { } modeless)
         {
             throw new InvalidOperationException(modeless);

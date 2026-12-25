@@ -5,7 +5,7 @@
 #   owner  the board item (#1234, or repo#1234)
 #   note   free words; no rules text
 # The guard fails on a rule that is not in rule-numbers.txt. The rules map shows an owner only for a
-# rule that no real game proves yet. Audit items that cite a number the rules text lacks (#5308: 112.7a) are seeded
+# rule that no real game proves yet. Audit items that cite a number the rules text lacks (#5308: CR 112.7a) are seeded
 # without it; #5324 cites 500.10 for skipping a step, phase or turn, which is 500.11.
 rules	owner	note
 101.2	#5311	'Can't be countered' is stamped at cast time instead of asked when cou
@@ -107,5 +107,5 @@ rules	owner	note
 707.10	#5307	A triggered ability firing is not its own stack object, so abilities c
 707.10	#5311	'Can't be countered' is stamped at cast time instead of asked when cou
 708.2a	#5320	The printed-read ban misses name, mana value, colour and keywords, and
-714.2	#5312	Saga chapters are not triggered by lore counters
-714.3	#5312	Saga chapters are not triggered by lore counters
+715.2	#5312	Saga chapters are not triggered by lore counters
+715.3	#5312	Saga chapters are not triggered by lore counters

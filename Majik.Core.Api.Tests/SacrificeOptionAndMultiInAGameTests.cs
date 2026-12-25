@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests;
 /// <see cref="GameFacade"/>. An "or" cost asks which option first (CR 601.2b),
 /// then which permanent or card that option uses (CR 601.2h); a cost that
 /// sacrifices two permanents asks which two (CR 602.2b, 118.3). Cancel pays
-/// nothing (CR 732.1).
+/// nothing (CR 734.1).
 /// </summary>
 public partial class FactorySpellsInAGameTests
 {
@@ -82,7 +82,7 @@ public partial class FactorySpellsInAGameTests
 
         options.Should().Contain(o => o.EndsWith(": sacrifice a creature | discard a card"), string.Join(" | ", options));
         cards.Should().Contain(c => c.StartsWith("Grizzly Bears,Memnite ("), "the creature is asked after the option: " + string.Join(" | ", cards));
-        t.Find(t.Alice, "Bone Shards", ZoneType.Hand).Should().NotBeNull("the cast was cancelled (CR 732.1)");
+        t.Find(t.Alice, "Bone Shards", ZoneType.Hand).Should().NotBeNull("the cast was cancelled (CR 734.1)");
         t.Find(t.Alice, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull();
         t.Find(t.Alice, "Memnite", ZoneType.Battlefield).Should().NotBeNull();
         t.Find(t.Alice, "Duress", ZoneType.Hand).Should().NotBeNull("nothing was discarded");
@@ -202,7 +202,7 @@ public partial class FactorySpellsInAGameTests
 
         cards.Should().Contain(c => c.StartsWith("Memnite,Ornithopter,Welding Jar ("), string.Join(" | ", cards));
         foreach (var name in new[] { "Memnite", "Ornithopter", "Welding Jar" })
-            t.Find(t.Alice, name, ZoneType.Battlefield).Should().NotBeNull($"{name} was not sacrificed (CR 732.1)");
+            t.Find(t.Alice, name, ZoneType.Battlefield).Should().NotBeNull($"{name} was not sacrificed (CR 734.1)");
         t.Alice.Zones.Battlefield.GetCards().OfType<Land>().Should().OnlyContain(l => !l.IsTapped, "no mana was spent");
     }
 

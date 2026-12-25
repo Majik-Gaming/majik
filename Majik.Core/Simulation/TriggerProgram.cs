@@ -112,7 +112,7 @@ internal abstract record TriggerProgram
             ? new OptionalFrameProgram(frame, question) { Granter = granter }
             : new FrameProgram(frame) { Granter = granter };
 
-    /// <summary>The program of one chapter of a definition's chapter line (CR 714.2): the line and the number.</summary>
+    /// <summary>The program of one chapter of a definition's chapter line (CR 715.2): the line and the number.</summary>
     internal static TriggerProgram OfChapter(Definitions.ChapterDef chapter, int number) => new ChapterProgram(chapter, number);
 
     /// <summary>The program of a line of a card's text, "[When], [effect]" (<see cref="CardData.OracleTriggeredAbilityBinder"/>):
@@ -248,7 +248,7 @@ internal abstract record TriggerProgram
         }
     }
 
-    /// <summary>A definition's chapter ability (CR 714.2): the line is the whole of it, so the same chapter built over
+    /// <summary>A definition's chapter ability (CR 715.2): the line is the whole of it, so the same chapter built over
     /// the copy's Saga is the same ability. A line with targets is not restored: no game proves one yet.</summary>
     internal sealed record ChapterProgram(Definitions.ChapterDef Chapter, int Number) : TriggerProgram
     {

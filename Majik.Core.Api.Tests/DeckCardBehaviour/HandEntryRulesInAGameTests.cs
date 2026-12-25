@@ -348,7 +348,7 @@ public sealed class HandEntryRulesInAGameTests
         creature.Zone.Should().Be(ZoneType.Hand);
     }
 
-    // CR 400.2: the card is of the printed kind as it is in the hand: the front face only (CR 712.8a), changeling (CR 702.73a),
+    // CR 400.2: the card is of the printed kind as it is in the hand: the front face only (CR 712.6a), changeling (CR 702.73a),
     // devoid (CR 702.114a) and "a creature card in every zone but the battlefield" counted (CR 604.3).
     [Theory]
     [InlineData("Didgeridoo", "3", "Mistform Ultimus;Universal Automaton;Hurloon Minotaur", "Nameless Inversion;Grizzly Bears")]

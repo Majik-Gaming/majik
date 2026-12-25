@@ -104,7 +104,7 @@ public static class StensiaMasqueradeFactory
         // The predicate captures the triggering Vampire (the damage SOURCE)
         // so resolution puts the counter on THAT creature, not the
         // enchantment. "You control" reads the LIVE controller of Stensia
-        // Masquerade so a control change (CR 720) re-scopes correctly.
+        // Masquerade so a control change (CR 109.5) re-scopes correctly.
         // ----------------------------------------------------------------
         Creature? lastDamagingVampire = null;
 
@@ -166,7 +166,7 @@ public static class StensiaMasqueradeFactory
         if (e.TargetPlayer == null) return null;
         if (e.Source is not Creature vampire) return null;
         if (!vampire.HasSubtype(CardSubtype.Vampire)) return null;
-        // "you control" — the LIVE controller of Stensia Masquerade (CR 720).
+        // "you control" — the LIVE controller of Stensia Masquerade (CR 109.5).
         var ctrl = card.Controller ?? owner;
         if (!ReferenceEquals(vampire.Controller, ctrl)) return null;
         return vampire;

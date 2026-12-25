@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 /// recast Risk Factor from the graveyard: a <see cref="FlashbackAlternativeCost"/>
 /// keyed to the printed mana cost (CR 702.133a — Jump-start uses the printed
 /// cost, unlike Flashback's bespoke cost; both exile the card after it leaves
-/// the stack, CR 702.133b) plus a <see cref="DiscardACardAdditionalCost"/>
+/// the stack, CR 702.133a) plus a <see cref="DiscardACardAdditionalCost"/>
 /// (CR 702.133a — "by discarding a card in addition to paying its other
 /// costs"). Callers wire the returned <see cref="FlashbackAlternativeCost"/>
 /// as the <c>alternativeCost</c> and the
@@ -185,7 +185,7 @@ public static class RiskFactorFactory
     /// <list type="bullet">
     ///   <item><description>a <see cref="FlashbackAlternativeCost"/> keyed to
     ///   the printed mana cost (CR 702.133a — Jump-start pays the card's
-    ///   printed cost, and CR 702.133b exiles the card after it leaves the
+    ///   printed cost, and CR 702.133a exiles the card after it leaves the
     ///   stack, exactly as Flashback does); pass as the
     ///   <c>alternativeCost</c>.</description></item>
     ///   <item><description>a <see cref="DiscardACardAdditionalCost"/>

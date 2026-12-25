@@ -336,7 +336,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
             Primitives.Fx.DiscardCard(bob, (Card)cards[0], wasCost: false, game.Services.EventBus);
         triggers.PendingCount.Should().Be(1, "the discard triggered it");
         undo([]);
-        triggers.PendingCount.Should().Be(0, "no ability triggers from an undone action (CR 732.1)");
+        triggers.PendingCount.Should().Be(0, "no ability triggers from an undone action (CR 734.1)");
 
         await Discard(cards[1]);
         Clues(alice).Should().Be(1, "the undone firing used nothing, so the next discard triggers it");

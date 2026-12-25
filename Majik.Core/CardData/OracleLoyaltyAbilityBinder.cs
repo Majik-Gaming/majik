@@ -70,7 +70,7 @@ public static class OracleLoyaltyAbilityBinder
     }
 
     /// <summary>
-    /// CR 707.2 / 712.4 / 606 — BUILD (but do NOT attach) the loyalty abilities
+    /// CR 707.2 / 712.6 / 606 — BUILD (but do NOT attach) the loyalty abilities
     /// parsed from <paramref name="oracleText"/>, each bound to
     /// <paramref name="permanent"/>'s Permanent-typed loyalty surface (4A). The
     /// caller is responsible for granting them (e.g. through

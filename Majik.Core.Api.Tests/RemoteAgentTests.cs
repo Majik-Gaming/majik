@@ -1860,7 +1860,7 @@ public class RemoteAgentTests
     [Fact]
     public async Task ChooseFromRevealed_SubmitNull_OptionalPrompt_ResolvesToDecline()
     {
-        // CR 116.1b — "you may" decline. Optional prompt + null InstanceId
+        // CR 608.2d — "you may" decline. Optional prompt + null InstanceId
         // resolves to null without falling back to the first eligible.
         var bear = new Creature("Bear", "1G", 2, 2) { Owner = _alice };
         var agent = new RemoteAgent(_alice);

@@ -345,6 +345,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         "PrintedReference: \"this creature\"", "PrintedReference: \"this Vehicle\"")]
     [InlineData("Artifact", "{2}: This artifact becomes a 2/2 Bird artifact creature with flying until end of turn.",
         "Seq.Of(\"Flying\")", "Seq.Of<CardSubtype>(\"Flying\")")]
+    [InlineData("Artifact", "{T}, Put a page counter on this artifact: Scry 1.",
+        "CounterRecipient.Source, \"this artifact\"", "CounterRecipient.Source, \"this creature\"")]
     public void AWriterCanBeReviewedBeforeTheCardsFileExists(string typeLine, string text, string valid, string invalid)
     {
         var row = typeLine == "Artifact"

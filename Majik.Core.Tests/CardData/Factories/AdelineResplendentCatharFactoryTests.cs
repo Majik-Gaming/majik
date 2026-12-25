@@ -38,7 +38,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     toughness stays 4.
 ///   - Attack trigger: "Whenever you attack" (controller is the attacker)
 ///     creates, for each opponent, a 1/1 white Human token tapped and
-///     attacking that opponent (CR 508.3g).
+///     attacking that opponent (CR 508.4).
 ///   - Attack trigger does NOT fire on an opponent's attack.
 /// </summary>
 public class AdelineResplendentCatharFactoryTests

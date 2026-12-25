@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 3/3 Elemental at {4}{R}.
 /// - <b>Evoke {R} (CR 702.74)</b> — keyword marker (<see cref="KeywordAbility"/>)
 ///   plus the printed "When this creature enters, if its evoke cost was paid,
-///   sacrifice it" trigger (CR 702.74b) via <see cref="EvokeFactory.Build"/>.
+///   sacrifice it" trigger (CR 702.74a) via <see cref="EvokeFactory.Build"/>.
 ///   The evoke <em>alternative cost</em> itself is pure mana ({R}) — callers
 ///   wire it with <see cref="Majik.Core.Costs.EvokeAlternativeCost(Majik.Core.ValueObjects.ManaCost)"/>
 ///   at cast time (same as the classic Lorwyn evokers, e.g. Mulldrifter; no
@@ -105,7 +105,7 @@ public static class IngotChewerFactory
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility(EvokeKeyword, card, owner));
 
-        // Printed evoke sacrifice trigger (CR 702.74b):
+        // Printed evoke sacrifice trigger (CR 702.74a):
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         var evokeSac = EvokeFactory.Build(card);

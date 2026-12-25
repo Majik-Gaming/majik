@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>CR 709, 712, 715. Which ordinals of an immutable definition supply the current object.</summary>
+/// <summary>CR 709, 712, 716. Which ordinals of an immutable definition supply the current object.</summary>
 public enum FaceSelection { Front, Back, Both, Neither }
 
 public static class FaceSelections

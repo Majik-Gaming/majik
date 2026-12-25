@@ -486,7 +486,7 @@ public partial class CastOptionsInAGameTests
         }, onDecision);
 
         cancelled().Should().BeTrue();
-        dart.Zone.Should().Be(ZoneType.Graveyard, "CR 732.1 — the cancelled cast is reversed");
+        dart.Zone.Should().Be(ZoneType.Graveyard, "CR 734.1 — the cancelled cast is reversed");
         t.Alice.Zones.Battlefield.GetCards().Count(c => c.HasSubtype(CardSubtype.Mountain)).Should().Be(2, "no Mountain was sacrificed");
         t.Bob.LifeTotal.Should().Be(20);
         offeredAfterCancel.Should().BeTrue("the flashback is still available");

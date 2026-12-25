@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// The unique behavioural surface vs a vanilla body is (a) Trample
 /// (CR 702.19) and (b) the ETB self-trigger granting the controller 3 life
-/// (CR 603.6e). Plot {3}{G} (CR 718) is deferred — guarded below. Dispatch +
+/// (CR 603.6e). Plot {3}{G} (CR 702.170) is deferred — guarded below. Dispatch +
 /// well-formedness are asserted for every implemented card by
 /// CardFactoryContractTests, so this suite covers only the unique body.
 /// </summary>
@@ -103,7 +103,7 @@ public class SpinewoodsPaladinFactoryTests
 
     // -----------------------------------------------------------------------
     // Plot deferral guardrail — Spinewoods Paladin ships without Plot
-    // activation (CR 718), mirroring Slickshot Show-Off. Pins the gap so
+    // activation (CR 702.170), mirroring Slickshot Show-Off. Pins the gap so
     // future Plot wiring (pay {3}{G}, exile-with-plot-marker from hand +
     // a sorcery-speed-on-a-later-turn cast-from-exile permission) is
     // observable as a behavioural change.

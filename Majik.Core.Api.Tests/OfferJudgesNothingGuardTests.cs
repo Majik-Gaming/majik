@@ -72,7 +72,7 @@ public sealed class OfferJudgesNothingGuardTests
             .Where(path => Code(path).Any(l => casts.IsMatch(l.Text)) && !Code(path).Any(l => asks.IsMatch(l.Text)))
             .Select(path => Path.GetRelativePath(root, path));
 
-        unasked.Should().BeEmpty("a player is never asked about a cast the game would reverse (CR 601.2, 732.1)");
+        unasked.Should().BeEmpty("a player is never asked about a cast the game would reverse (CR 601.2, 734.1)");
     }
 
     private static IEnumerable<(int Line, string Text)> Code(string path) =>

@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   shared <see cref="Majik.Core.Keywords.CyclingFactory"/> primitive,
 ///   CR 702.32).
 /// - End-to-end cycling: pays {1}{W}, discards self, draws one card,
-///   publishes <see cref="Majik.Core.Events.CardCycledEvent"/> (CR 702.32d).
+///   publishes <see cref="Majik.Core.Events.CardCycledEvent"/> (CR 702.29d).
 /// - Dispatcher routing through <see cref="NamedCardFactory"/>.
 /// </summary>
 [Trait("Color", "C")]
@@ -110,7 +110,7 @@ public class DesertOfTheTrueFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycle drew one card");
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(desert);
     }
 }

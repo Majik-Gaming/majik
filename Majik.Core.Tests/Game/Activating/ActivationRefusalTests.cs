@@ -14,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Tests.Game.Activating;
 
 /// <summary>
-/// CR 602.2 / 732.1 — an activation refused at any step leaves the game as it
+/// CR 602.2 / 734.1 — an activation refused at any step leaves the game as it
 /// was before it (#4605). One row for each step that can refuse, each in a real
 /// game, compared by <see cref="StateFingerprint"/>.
 /// </summary>
@@ -178,7 +178,7 @@ public sealed class ActivationRefusalTests : IDisposable
     [Fact]
     public async Task At601_2g_AManaAbilityThatFailsAfterAnother_UntapsTheFirst()
     {
-        // CR 732.1.
+        // CR 734.1.
         var first = _game.Place(Alice, new Land("First"));
         first.AddAbility(new ManaAbility(first, Alice, ManaCost.Parse("{G}")));
         var second = _game.Place(Alice, new Land("Second"));
@@ -193,7 +193,7 @@ public sealed class ActivationRefusalTests : IDisposable
     [Fact]
     public async Task At601_2h_ACostAManaAbilityMadeUnpayable_RewindsAndNamesWhatStays()
     {
-        // CR 601.2g-h, 732.1 — a mana ability whose own cost discards the hand
+        // CR 601.2g-h, 734.1 — a mana ability whose own cost discards the hand
         // is activated first; the ability's discard can then not be paid. The
         // activation is reversed; the discard that paid for the mana stays.
         var diamond = _game.Place(Alice, new Artifact("Test Diamond", "{0}"));
@@ -223,7 +223,7 @@ public sealed class ActivationRefusalTests : IDisposable
     [Fact]
     public async Task ALoyaltyAbilityCancelledAtItsTarget_KeepsItsLoyaltyAndItsActivation()
     {
-        // CR 606.3, 732.1.
+        // CR 606.3, 734.1.
         var teferi = _game.Place(Alice, "Teferi, Hero of Dominaria");
         Bear(Bob);
         var minusThree = new PriorityAction.ActivateLoyaltyAbility(
@@ -249,7 +249,7 @@ public sealed class ActivationRefusalTests : IDisposable
     [Fact]
     public async Task AReversedActivation_LeavesTheChoicesOfTheOneAlreadyOnTheStack()
     {
-        // CR 732.1 — an effect that reads its choices off the ability itself
+        // CR 734.1 — an effect that reads its choices off the ability itself
         // still finds those of the activation on the stack.
         var rod = Synthetic(
             [new ManaCostCost("1")],

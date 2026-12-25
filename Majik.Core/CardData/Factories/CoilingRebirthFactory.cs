@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - The gift-mode rider — "create a token that's a copy of that creature,
 ///   except it's 1/1" — is the Cackling Counterpart's definition
 ///   copy-token mechanism (CR 706.2 snapshot of the source's copiable values),
-///   with the printed P/T override applied (CR 706.2 / CR 706.10 — "except"
+///   with the printed P/T override applied (CR 706.2 / CR 707.9 — "except"
 ///   modifies the copiable values, so the token is created as a 1/1).
 ///
 /// ## Implementation
@@ -83,7 +83,7 @@ namespace Majik.Core.CardData.Factories;
 ///   card in the caster's graveyard).
 /// - CR 205.4a — a legendary permanent has the Legendary supertype; the
 ///   token-copy rider is suppressed for one ("that creature isn't legendary").
-/// - CR 706.2 / CR 706.10 — copy effects snapshot the source's copiable values
+/// - CR 706.2 / CR 707.9 — copy effects snapshot the source's copiable values
 ///   (printed name, P/T, subtypes, keyword abilities, colour identity); the
 ///   "except it's 1/1" clause overrides the copied P/T to 1/1.
 /// - CR 707.2 — the copy token's controller is the controller of the effect
@@ -223,7 +223,7 @@ public static class CoilingRebirthFactory
     }
 
     /// <summary>
-    /// CR 706.2 / CR 706.10 — create a token that's a copy of
+    /// CR 706.2 / CR 707.9 — create a token that's a copy of
     /// <paramref name="source"/>, except its P/T is 1/1. The token snapshots
     /// the source's printed name, subtypes, keyword abilities, and colour
     /// identity (the v1 lossy copy snapshot shared with

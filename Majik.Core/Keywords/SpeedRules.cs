@@ -8,7 +8,7 @@ using Majik.Core.Simulation;
 
 namespace Majik.Core.Keywords;
 
-/// <summary>CR 702.178–179 — the static ability that starts speed and the player rule that advances it.</summary>
+/// <summary>CR 702.178–702.179 — the static ability that starts speed and the player rule that advances it.</summary>
 public static class SpeedRules
 {
     public const string Start = "Start your engines!";

@@ -198,7 +198,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         // A condition ("Activate only if ...") is no part of this shape: the line is not this family's (#6545).
         // The combat restriction games do not pay fixed source-counter costs.
         if (frame is not { Effect: EffectDef.RestrictCombat { Duration: null } effect, Boast: false, MaxSpeed: false, ActivatedFrom: null, Timing.If: null }
-            || frame.Costs.Any(cost => cost is CostDef.RemoveCounters || ActivationCostRows.SacrificesSeveralOrReturns(cost))) return null;
+            || frame.Costs.Any(cost => cost is CostDef.RemoveCounters or CostDef.PutCounters || ActivationCostRows.SacrificesSeveralOrReturns(cost))) return null;
 
         var renderer = Grammar.Engine.Start();
         string subject;

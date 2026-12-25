@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///        <see cref="TokenFactory.CreateOnBattlefield"/>;
 ///     2. damaged player mills the top ten cards of their library via
 ///        <see cref="MillAction.Apply"/> (CR 701.13). Mill of an empty
-///        library is a no-op, not a loss condition (CR 701.13b / 704.5b).
+///        library is a no-op, not a loss condition (CR 701.17a / 704.5b).
 /// - <b>Equip {2}</b> — activated ability (CR 702.6) via
 ///   <see cref="EquipActivatedAbility"/>.
 ///
@@ -165,7 +165,7 @@ public static class SwordOfBodyAndMindFactory
                     ResolvingGame.Zones(rc, zones));
 
                 // 2) Damaged player mills top 10 (CR 701.13). Empty /
-                //    short library is a clean no-op (CR 701.13b /
+                //    short library is a clean no-op (CR 701.17a /
                 //    704.5b — mill is not a draw, so no loss flag).
                 var victim = capturedDamaged;
                 if (victim != null)

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Keywords;
 
-// CR 721.2: what a permanent has at N or more charge counters is a station symbol (StationSymbolDef). A factory or
+// CR 722.2: what a permanent has at N or more charge counters is a station symbol (StationSymbolDef). A factory or
 // definition that asks the counters itself would give a different set of abilities to copies, the layer pass and
 // lost-abilities effects.
 [Trait("Category", "Guard")]
@@ -20,7 +20,7 @@ public sealed class StationSymbolGuardTests
         Directory.EnumerateFiles(cardData, "*.cs", SearchOption.AllDirectories)
             .Where(path => File.ReadLines(path).Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
                 .Any(line => line.Contains("SourceHasCounters(CounterType.Charge", StringComparison.Ordinal)))
-            .Select(Path.GetFileName).Should().BeEmpty("CR 721.2: StationSymbolDef is the one charge threshold on abilities");
+            .Select(Path.GetFileName).Should().BeEmpty("CR 722.2: StationSymbolDef is the one charge threshold on abilities");
     }
 
     // The same for a station card's own hand-written code, however it asks for the counters.
@@ -30,7 +30,7 @@ public sealed class StationSymbolGuardTests
         var cardData = Path.Combine(RepoRoot(), "Majik.Core", "CardData");
         Directory.EnumerateFiles(cardData, "*.cs", SearchOption.AllDirectories)
             .Where(path => ReadsChargeForAStationCard(File.ReadAllText(path)))
-            .Select(Path.GetFileName).Should().BeEmpty("CR 721.2: write the symbol with WithStationSymbol");
+            .Select(Path.GetFileName).Should().BeEmpty("CR 722.2: write the symbol with WithStationSymbol");
     }
 
     [Fact]

@@ -70,7 +70,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>Plot (CR 718)</b>: the printed "Plot {1}{R}" rider is NOT yet wired —
+/// - <b>Plot (CR 702.170)</b>: the printed "Plot {1}{R}" rider is NOT yet wired —
 ///   Plot is not yet an engine primitive (cast-from-exile-on-a-later-turn
 ///   alt-cost cluster). Same deferral as
 ///   <see cref="SlickshotShowOffFactory"/>: ship the printed body, defer Plot
