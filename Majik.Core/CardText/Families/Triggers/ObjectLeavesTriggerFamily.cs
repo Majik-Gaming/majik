@@ -91,10 +91,15 @@ internal static class ObjectLeavesWords
     private const string EnchantedCreature = "enchanted creature";
     private const string EquippedCreature = "equipped creature";
 
-    internal static string Verb(DepartureEvent to, bool plural) => to switch
+    internal static string Verb(DepartureEvent to, bool plural, TriggerPlayer? graveyardOf = null) => to switch
     {
         DepartureEvent.Dies => plural ? " die" : " dies",
-        DepartureEvent.PutIntoGraveyard => (plural ? " are" : " is") + " put into a graveyard from the battlefield",
+        DepartureEvent.PutIntoGraveyard => (plural ? " are" : " is") + " put into " + (graveyardOf switch
+        {
+            TriggerPlayer.You => "your",
+            TriggerPlayer.AnOpponent => "an opponent's",
+            _ => "a",
+        }) + " graveyard from the battlefield",
         _ => plural ? " leave the battlefield" : " leaves the battlefield",
     };
 
@@ -109,7 +114,7 @@ internal static class ObjectLeavesWords
     /// null when the record is not words a line can say.</summary>
     internal static string? Of(TriggerDef.ObjectLeaves trigger)
     {
-        var verb = Verb(trigger.To, trigger.OneOrMore);
+        var verb = Verb(trigger.To, trigger.OneOrMore, trigger.GraveyardOf);
         if (trigger.Host is { } host)
             return trigger is { Whose: TriggerPlayer.APlayer, Another: false, OrSelf: false, OneOrMore: false,
                     PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }

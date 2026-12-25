@@ -10,58 +10,8 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>
-/// Named-card factory for Prized Amalgam (Shadows over Innistrad, {3}{U/B}).
-///
-/// Creature — Zombie 3/3. Oracle text:
-///   "Whenever a creature enters, if it entered from your graveyard or
-///    you cast it from your graveyard, return this card from your
-///    graveyard to the battlefield tapped at the beginning of the next end
-///    step."
-///
-/// ## Implemented (v1)
-/// - 3/3 Zombie. Printed mana cost <c>{3}{U/B}</c> rendered as a
-///   plain <c>{3}{U/B}</c> string. The factory does NOT wire a hybrid-
-///   mana payment alternative — same simplification as
-///   <see cref="VaultSkirgeFactory"/>'s Phyrexian rendering — the printed
-///   string round-trips through dispatch / shape tests.
-/// - <b>Graveyard-resident trigger (CR 603.6d)</b>: a
-///   <see cref="TriggeredAbility"/> watches <see cref="CardMovedEvent"/>
-///   filtered to a creature other than itself that entered from its
-///   owner's graveyard or was cast from it
-///   (<see cref="Triggers.EnteredFromYourGraveyardOrCastFromIt"/>, #3929). <c>activeZones = {Graveyard}</c> so the
-///   ability only fires while Amalgam is in its owner's graveyard.
-/// - <b>Intervening-if (CR 603.4)</b>: the printed "if Prized Amalgam is
-///   in your graveyard" is encoded as both the activeZones filter (the
-///   ability can't fire at all otherwise) and a defensive
-///   <c>interveningIf</c> re-check at trigger-evaluation time.
-/// - <b>Delayed trigger (CR 603.7 / CR 603.7c)</b>: on resolve, the
-///   trigger registers a <see cref="DelayedTriggeredAbility"/> on the
-///   supplied <see cref="TriggerManager"/> that fires on the NEXT
-///   <see cref="StepStartedEvent"/> with
-///   <see cref="StepStateType.End"/>. The delayed effect re-checks
-///   Amalgam's zone at resolve time and returns it from graveyard to
-///   battlefield TAPPED via <see cref="ZoneService.MoveCard"/> (so ETB
-///   triggers fire — CR 603.6a) with a post-move <see cref="Permanent.Tap"/>
-///   so tapped-entry is observable for downstream watchers.
-///   "Next end step" is enforced by a one-shot guard: the delayed
-///   trigger captures a registration timestamp and only fires on
-///   <see cref="StepStartedEvent.Timestamp"/> &gt; that mark, matching
-///   the <see cref="GoryosVengeanceFactory"/> exile-at-EOT pattern.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Hybrid mana cost</b>: <c>{3}{U/B}</c> is stored as a plain
-///   printed string. The cast-flow doesn't yet branch on hybrid colour
-///   payment — same gap as every other hybrid-cost card in Modern
-///   (Boros Reckoner, Murderous Redcap, Manamorphose).
-/// - <b>"At the beginning of the NEXT end step"</b>: the delayed trigger
-///   fires on the first End step after registration. If multiple
-///   creatures ETB on the same turn while Amalgam sits in the graveyard,
-///   each registers its own delayed trigger — they all fire on the same
-///   end step but Amalgam only returns once (the zone re-check at
-///   resolve time short-circuits subsequent triggers). This matches the
-///   printed rules text.
-/// - <b>Token ETB</b>: printed text doesn't qualify "nontoken"; tokens
-///   entering also trigger Amalgam. Faithful to oracle.
+/// The entry or cast origin of the entering creature determines whether this triggers.
+/// The delayed return names the original graveyard object (CR 400.7, 603.7c, 603.7e).
 /// </summary>
 [CardName("Prized Amalgam")]
 public static class PrizedAmalgamFactory
@@ -120,19 +70,6 @@ public static class PrizedAmalgamFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // Graveyard-resident trigger — CR 603.1 + CR 603.6d.
-        //   "Whenever another creature you control enters under your
-        //    control, if Prized Amalgam is in your graveyard, return
-        //    Prized Amalgam to the battlefield tapped at the beginning
-        //    of the next end step."
-        //
-        // Two-stage shape:
-        //   Stage 1 — ETB trigger fires (activeZones = {Graveyard}),
-        //             register a delayed trigger for next end step.
-        //   Stage 2 — delayed trigger fires at end step, return Amalgam
-        //             to the battlefield tapped.
-        // ----------------------------------------------------------------
         // #3929 — the printed text: "Whenever a creature enters, if it
         // entered from your graveyard or you cast it from your graveyard".
         // Any creature, either player's control; the origin is the shared
@@ -158,13 +95,6 @@ public static class PrizedAmalgamFactory
                     ctx =>
                     {
                         var zoneServiceInPlay = ResolvingGame.Zones(ctx, zoneService);
-                        // CR 608.2b — re-check at resolve time. If
-                        // Amalgam has left the graveyard between
-                        // registration and end step, no-op (matches the
-                        // "still in graveyard at end step" implicit
-                        // requirement — and short-circuits the duplicate-
-                        // registration case where multiple ETB triggers
-                        // queued multiple delayed triggers).
                         if (!ctx.SourceIsStillThatCard(abilitySource, ZoneType.Graveyard)) return;
                         if (!owner.Zones.Graveyard.GetCards().Contains(abilitySource)) return;
 
@@ -172,10 +102,16 @@ public static class PrizedAmalgamFactory
                         Majik.Core.Services.ZoneService.PutOntoBattlefieldTapped(abilitySource, owner, zoneServiceInPlay);
                     });
 
+                // CR 603.7c, 603.7e. The delay inherits the first firing's source even if
+                // the physical card already left and returned before this resolution.
+                var about = About.Objects(new TriggeringObject(abilitySource, rc.SourceObject ?? abilitySource.Ref));
+                var operands = DelayedObjectOperands.Capture(rc, abilitySource, about);
                 var delayed = new DelayedTriggeredAbility(
+                    restored: null,
                     source: abilitySource,
                     controller: owner,
-                    about: About.Objects(abilitySource),
+                    about: about,
+                    creationSource: operands.CreationSource,
                     condition: new EventTriggerCondition<StepStartedEvent>(
                         (e, _) => e.StepType == StepStateType.End
                                   && e.Timestamp > registeredAt),
@@ -189,13 +125,7 @@ public static class PrizedAmalgamFactory
             controller: owner,
             condition: anotherCreatureEtbCondition,
             effects: new IEffect[] { registerDelayedEffect },
-            // CR 603.4 — intervening-if: "if Prized Amalgam is in your
-            // graveyard". ActiveZones already enforces this; the explicit
-            // interveningIf is a belt-and-braces re-check at trigger
-            // evaluation time (matches Bridge from Below's posture).
-            interveningIf: () => abilitySource.Zone == ZoneType.Graveyard
-                                 && owner.Zones.Graveyard.GetCards().Contains(abilitySource),
-            // CR 603.6d — ActiveZones = {Graveyard}.
+            // The printed condition concerns the entry event, already checked above.
             activeZones: new[] { ZoneType.Graveyard });
 
         card.AddAbility(etbTrigger);

@@ -45,6 +45,9 @@ public abstract partial record TriggerDef
         /// leaves (CR 303.4, 301.5, 603.10a), whether or not the source leaves with it.</summary>
         public Affected.AttachedHost? Host { get; init; }
 
+        /// <summary>Whose graveyard the card enters, independent of who controlled it (CR 400.3).</summary>
+        internal TriggerPlayer? GraveyardOf { get; init; }
+
         /// <summary>The line is spelled "When": an Aura's one-time wording. It changes nothing about the event.</summary>
         public bool SaysWhen { get; init; }
 
@@ -56,16 +59,17 @@ public abstract partial record TriggerDef
         // The order is the cheap tests first: the zone, whose it was, "another", and only then the layered reads of the filter.
         internal bool Matches(CardMovedEvent move, ITriggeredAbility ability)
         {
-            if (To != DepartureEvent.Leaves && move.ToZone != ZoneType.Graveyard) return false;
+            if ((To != DepartureEvent.Leaves || GraveyardOf is not null) && move.ToZone != ZoneType.Graveyard) return false;
             if (move.DepartedCard is not Permanent leaving) return false;
+            var you = Triggers.You(ability, ability.Controller);
+            if (GraveyardOf is { } whose && !WhoseIsMet(whose, move.ArrivedCard.Owner, you)) return false;
             // CR 603.10a: the source and its host are still joined, or the event remembers that they were.
             if (Host is not null && (ability.Source is not Permanent attachment || !move.LeftWithAttached(attachment))) return false;
             var isSource = ReferenceEquals(leaving, ability.Source);
             if (!(OrSelf && isSource))
             {
                 if (Another && isSource) return false;
-                var you = Triggers.You(ability, ability.Controller);
-                if (!WhoseIsMet(move.LkiController, you)) return false;
+                if (!WhoseIsMet(Whose, move.LkiController, you)) return false;
                 var bearer = ability.Source as Permanent;
                 // Nothing has moved yet, so the settled characteristics of the battlefield are those each object had as it
                 // left (CR 603.10a).
@@ -80,10 +84,10 @@ public abstract partial record TriggerDef
         }
 
         // CR 109.5, 102.3: "you" is the ability's controller as it triggers, and an opponent is on the other side.
-        private bool WhoseIsMet(Player? controller, Player you) => controller is not null && Whose switch
+        private static bool WhoseIsMet(TriggerPlayer whose, Player? player, Player you) => player is not null && whose switch
         {
-            TriggerPlayer.You => ReferenceEquals(controller, you),
-            TriggerPlayer.AnOpponent => !ReferenceEquals(controller, you) && you.Game?.AreOpponents(you.Id, controller.Id) != false,
+            TriggerPlayer.You => ReferenceEquals(player, you),
+            TriggerPlayer.AnOpponent => !ReferenceEquals(player, you) && you.Game?.AreOpponents(you.Id, player.Id) != false,
             _ => true,
         };
     }
