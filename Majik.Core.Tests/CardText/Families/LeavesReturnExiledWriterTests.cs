@@ -43,7 +43,8 @@ public sealed class LeavesReturnExiledWriterTests
     [Fact]
     public void IsWrittenAsTheTypedTrigger()
     {
-        FileOf(Row("Zz Fixture Leaver", text: Line)).Should().Contain(
+        // CR 607.2a: the card it returns is one a linked ability exiled, here hideaway.
+        FileOf(Row("Zz Fixture Leaver", text: "Hideaway 4\n" + Line)).Should().Contain(
             ".WithAbility(new TriggeredAbilityDef(new TriggerDef.LeavesSelf(), new EffectDef.ReturnExiledToHand()))")
             .And.NotContain("leaves the battlefield");
     }
