@@ -1,7 +1,6 @@
 using System.Collections.Frozen;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -25,7 +24,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>"You may have this enter as a copy of …" (CR 614.12, 707.2, 707.5, 707.9) in real games.</summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
-[CatalogOwner(typeof(EntersAsCopyFamily))]
 [PlaysFamily(EntersAsCopyFamily.FamilyName)]
 public sealed class EntersAsCopyInAGameTests
 {
