@@ -123,6 +123,13 @@ public static class SacrificeGain
                 return Math.Min(looks.Value, self.Zones.Library.Count);
             if (definition.Effect is EffectDef.Mill) return 0;
 
+            // CR 400.2: the hand is the bot's own to read. The best card it may put in, or nothing bought.
+            if (definition.Effect is EffectDef.MayPutFromHand { MaximumManaValue: null, MaximumCount: null } entry)
+                return self.Zones.Hand.GetCards().OfType<Card>()
+                    .Where(card => { IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? colors = null; return entry.What.Matches(card, ref colors); })
+                    .Select(card => SacrificeTradePolicy.Value(card))
+                    .DefaultIfEmpty(0).Max();
+
             if (definition.Effect is EffectDef.PutCounters put
                 && put.Counter == CounterType.PlusOnePlusOne
                 && Recipients(put.Who, source, self, fodder) is { } recipients)
