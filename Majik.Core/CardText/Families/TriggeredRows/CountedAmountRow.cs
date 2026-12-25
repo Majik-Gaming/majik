@@ -12,11 +12,11 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => false;
 
-    internal override bool Matches(EffectDef effect) => AmountOf(effect) is { } amount && CountQuantityFamily.IsCounted(amount);
+    internal override bool Matches(EffectDef effect) => effect.PlayerAmount is { } amount && CountQuantityFamily.IsCounted(amount);
 
     // "another creature" and "other creature" are measured from the source (CR 113.7a).
     internal override TriggerOffer Needs(EffectDef effect) =>
-        AmountOf(effect) is { } amount && ReadsTheSource(amount) ? TriggerOffer.Source : TriggerOffer.None;
+        effect.PlayerAmount is { } amount && ReadsTheSource(amount) ? TriggerOffer.Source : TriggerOffer.None;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.StartsWith("you lose ", StringComparison.Ordinal)
@@ -24,17 +24,7 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
             ? session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true })
             : null;
 
-    private static QuantityDef? AmountOf(EffectDef effect) => effect switch
-    {
-        EffectDef.Draw draw => draw.Count,
-        EffectDef.GainLife gain => gain.Amount,
-        EffectDef.LoseLife { Who: LifeLosers.You or LifeLosers.EachOpponent } lose => lose.Amount,
-        _ => null,
-    };
-
     private static bool ReadsTheSource(QuantityDef amount) =>
-        (amount is QuantityDef.Scaled scaled ? scaled.Inner : amount) is QuantityDef.InView
-        {
-            Expression: Layers.Quantity.CountOf { Selector: Targeting.ZoneSelector { Filter: var filter } },
-        } && LiveDefinition.ReadsTheSource(filter);
+        amount.AsCounted?.Expression is Layers.Quantity.CountOf { Selector: Targeting.ZoneSelector { Filter: var filter } }
+        && LiveDefinition.ReadsTheSource(filter);
 }

@@ -51,6 +51,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
+    /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
+    /// opponents; null for any other instruction.</summary>
+    internal virtual QuantityDef? PlayerAmount => null;
+
     /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
     internal virtual bool ContainsModalChoice => false;
 

@@ -49,6 +49,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
+        internal override QuantityDef? PlayerAmount => Who == LifeLosers.Target ? null : Amount;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is not { } amount ? null
                 : Who == LifeLosers.Target && Slot != 0

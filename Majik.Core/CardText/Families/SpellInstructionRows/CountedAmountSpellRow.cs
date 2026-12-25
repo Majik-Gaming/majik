@@ -30,13 +30,8 @@ internal sealed class CountedAmountSpellRow : SpellInstructionRow
         return read is not null && Counted(read) ? read : null;
     }
 
-    private static bool Counted(EffectDef effect) => effect switch
-    {
-        EffectDef.Draw draw => CountQuantityFamily.IsCounted(draw.Count),
-        EffectDef.GainLife gain => CountQuantityFamily.IsCounted(gain.Amount),
-        EffectDef.LoseLife { Who: LifeLosers.You or LifeLosers.EachOpponent } lose => CountQuantityFamily.IsCounted(lose.Amount),
-        _ => false,
-    };
+    private static bool Counted(EffectDef effect) =>
+        effect.PlayerAmount is { } amount && CountQuantityFamily.IsCounted(amount);
 
     internal override bool Accepts(SpellDef spell) => spell is { Targets.Count: 0 } && Counted(spell.Effect);
 }

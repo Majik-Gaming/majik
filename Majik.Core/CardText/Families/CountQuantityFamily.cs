@@ -58,15 +58,13 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     /// <summary>Whether <paramref name="amount"/> is a counted one this family writes.</summary>
     internal static bool IsCounted(QuantityDef amount) => CountedWords(amount) is not null;
 
-    private static string? CountedWords(QuantityDef amount) => amount switch
+    private static string? CountedWords(QuantityDef amount)
     {
-        QuantityDef.InView view when CountNoun.Print(view.Expression, plural: true, asItResolves: true) is { } nouns =>
-            Number + nouns,
-        QuantityDef.Scaled { Inner: QuantityDef.InView view, Multiplier: >= 1 and <= Largest } scaled
-            when CountNoun.Print(view.Expression, plural: false, asItResolves: true) is { } noun =>
-            scaled.Multiplier.ToString(CultureInfo.InvariantCulture) + ForEach + noun,
-        _ => null,
-    };
+        if (amount.AsCounted is not var (expression, each) || each is < 1 or > Largest
+            || CountNoun.Print(expression, plural: each is null, asItResolves: true) is not { } noun)
+            return null;
+        return each is { } times ? times.ToString(CultureInfo.InvariantCulture) + ForEach + noun : Number + noun;
+    }
 
     public string Render(QuantityDef node, IRenderer renderer) =>
         node is QuantityDef.Fixed { Value: >= 1 and <= Largest } count

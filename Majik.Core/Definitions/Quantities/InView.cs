@@ -13,6 +13,8 @@ public abstract partial record QuantityDef
     {
         internal override int Evaluate(EffectContext context) => LiveDefinition.Evaluate(Expression, context.PermanentScope);
 
+        internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => Expression switch
         {
             Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => SourceOf("GreatestPower", zone, writer),

@@ -11,6 +11,8 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Heal;
 
+        internal override QuantityDef? PlayerAmount => Amount;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is { } amount ? $"new EffectDef.GainLife({amount})" : null;
 

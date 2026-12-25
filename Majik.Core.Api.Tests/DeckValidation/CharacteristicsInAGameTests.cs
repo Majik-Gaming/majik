@@ -552,7 +552,9 @@ public sealed partial class CharacteristicsInAGameTests
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
         string[] counted = printed.Name is "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
-        var t = LiveTable.Create(new Seat(Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
+        // A size that counts the hand needs a card there, for the same reason.
+        string[] held = printed.Name == "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
+        var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
         t.TargetAnswer = p => p.TargetsView?.MinTargets == 0 ? new ChooseTargetsCommand(Array.Empty<Guid>()) : null;
