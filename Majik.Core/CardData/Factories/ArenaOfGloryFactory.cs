@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   supplied <see cref="ReplacementBus"/>. Predicate: enters untapped iff
 ///   the controller controls another land (excluding this one) with the
 ///   <see cref="CardSubtype.Mountain"/> subtype. Same single-subtype shape
-///   as <see cref="CheckLandCycleFactory"/>'s two-subtype predicate, narrowed
+///   as the check lands' two-subtype predicate, narrowed
 ///   to one basic type. Only the controller's own Mountains count.
 /// - <b>{T}: Add {R}</b> — vanilla red <see cref="ManaAbility"/> (CR 605.1).
 /// - <b>{R}, {T}, Exert this land: Add {R}{R}</b> — modelled as a single
@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - Single-arg dispatcher path constructs without a
 ///   <see cref="ReplacementBus"/> — the ETB-tapped replacement is omitted
-///   (shape-only posture matching <see cref="CheckLandCycleFactory"/> and
+///   (shape-only posture matching the check lands and
 ///   every other ETB-replacement factory's single-arg path). Lands enter
 ///   untapped on this code path; the full overload wires the predicate.
 /// </summary>
@@ -124,7 +124,7 @@ public static class ArenaOfGloryFactory
         // Mountain." Predicate returns true ⇒ enters untapped. The card
         // itself is excluded from the count via reference equality; only the
         // controller's own Mountains count (same shape as
-        // CheckLandCycleFactory, narrowed to a single basic subtype).
+        // the check lands, narrowed to a single basic subtype).
         // ----------------------------------------------------------------
         if (replacements != null)
         {

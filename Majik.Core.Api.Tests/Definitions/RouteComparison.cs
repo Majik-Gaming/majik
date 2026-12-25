@@ -47,6 +47,26 @@ internal static partial class RouteComparison
         ["Plains", "Island", "Swamp", "Mountain", "Forest", "Grizzly Bears", "Ornithopter", "Lightning Bolt", "Forest", "Plains",
          "Stomping Ground", "Island", "Swamp", "Mountain", "Grizzly Bears", "Lightning Bolt"];
 
+    /// <summary>Where a land that enters is asked about the board: the lands of its controller and of each opponent
+    /// (the rest of <see cref="Board"/> stays), and its controller's life.</summary>
+    private sealed record EntryBoard(string Name, IReadOnlyList<string> Mine, IReadOnlyList<string> Theirs, int Life = 20);
+
+    private static readonly string[] Basics = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+
+    // CR 614.1c — a land's entry condition reads the board, so each answer it can give needs a board that asks for it:
+    // none, one and two lands, each basic type on its own, two lands with no basic type, lands the opponents alone
+    // hold, and a controller who can or can barely pay life. The full board above holds five.
+    private static readonly EntryBoard[] EntryBoards =
+    [
+        new("no lands", [], []),
+        .. Basics.Select(basic => new EntryBoard($"one {basic}", [basic], [])),
+        new("two lands", ["Plains", "Island"], ["Plains", "Island"]),
+        new("two lands with no basic type", ["Wastes", "Mutavault"], Basics),
+        new("only its opponents have lands", [], Basics),
+        new("at 2 life", Basics, Basics, Life: 2),
+        new("at 1 life", Basics, Basics, Life: 1),
+    ];
+
     private const string Pool = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}";
 
     [GeneratedRegex("#[0-9a-f]{6}")]
@@ -136,6 +156,18 @@ internal static partial class RouteComparison
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
             }
 
+            if (row.TypeLine.Contains("Land", StringComparison.Ordinal))
+                foreach (var board in EntryBoards)
+                {
+                    await Game($"played, {board.Name}", ZoneType.Hand, async (table, subject) =>
+                        await table.Game.ActAsync(table.Game.Alice, new PriorityAction.PlayLand(subject)), board);
+                    await Game($"put onto the battlefield, {board.Name}", ZoneType.Hand, (table, subject) =>
+                    {
+                        table.Game.MoveOntoBattlefield(table.Game.Alice, subject);
+                        return Task.FromResult(true);
+                    }, board);
+                }
+
             // One game for each thing that may be activated: a cost may remove the card.
             for (var i = 0; i < activated.Count; i++)
             {
@@ -165,9 +197,9 @@ internal static partial class RouteComparison
                 });
             }
 
-            async Task Game(string name, ZoneType zone, Func<Table, Card, Task<bool>> act)
+            async Task Game(string name, ZoneType zone, Func<Table, Card, Task<bool>> act, EntryBoard? board = null)
             {
-                using var table = Table.Set(card, definitions, zone, seats, yes, library ?? Library);
+                using var table = Table.Set(card, definitions, zone, seats, yes, library ?? Library, board);
                 // What a guard checks once the game is over.
                 var check = watch?.Invoke(table.Game);
                 string outcome;
@@ -344,14 +376,15 @@ internal static partial class RouteComparison
         public Card Subject { get; }
 
         public static Table Set(string card, IReadOnlyDictionary<string, CardDefinition>? definitions, ZoneType zone, int seats, bool yes,
-            IReadOnlyList<string> library)
+            IReadOnlyList<string> library, EntryBoard? board = null)
         {
             var deck = library.ToArray();
             var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck), carol: seats > 2 ? new(Deck: deck) : null,
                 dave: seats > 3 ? new(Deck: deck) : null, definitions: definitions);
             foreach (var player in game.Players)
             {
-                foreach (var other in Board) game.Place(player, other);
+                var lands = board is null ? null : player == game.Alice ? board.Mine : board.Theirs;
+                foreach (var other in lands is null ? Board : [.. Board.Except(Basics), .. lands]) game.Place(player, other);
                 foreach (var other in new[] { "Grizzly Bears", "Lightning Bolt" })
                 {
                     game.Place(player, other, ZoneType.Hand);
@@ -359,6 +392,7 @@ internal static partial class RouteComparison
                 }
                 game.AddMana(player, Pool);
             }
+            if (board is not null) game.Alice.LifeTotal = board.Life;
             game.SetTurn(game.Alice);
             var subject = game.Place(game.Alice, card, zone);
             (subject as Permanent)?.ClearSummoningSickness();
