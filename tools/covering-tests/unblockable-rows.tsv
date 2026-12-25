@@ -4,3 +4,6 @@ Majik.Core/CardText/Families/TriggeredRows/RestrictCombatRow.cs	Majik.Bot.Tests	
 Majik.Core.Api.Tests/Families/TriggeredRows/RestrictCombatGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352621129 restrictions with every event
 Majik.Core.Api.Tests/Families/TriggeredRows/JoinedInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352621129 joined counters with every event
 Majik.Core.Api.Tests/Definitions/released-cards/unblockable-rows.txt	Majik.Core.Api.Tests	class	WholeCards.ReleasedCardsAtFourSeatsInAGameTests	-	Project 352621129 generated cards at four seats
+Majik.Core/CardText/Families/TriggeredRows/RestrictCombatRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredCombatRestrictionCardsInAGameTests	-	Project 352621129 the printed cards and what "it" names
+Majik.Core/CardText/Families/OrderedSteps.cs	Majik.Core.Api.Tests	class	Families.TriggeredCombatRestrictionCardsInAGameTests	-	Project 352621129 the printed cards and what "it" names
+Majik.Core/CardText/Families/TriggeredRows/JoinedRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredCombatRestrictionCardsInAGameTests	-	Project 352621129 the printed cards and what "it" names

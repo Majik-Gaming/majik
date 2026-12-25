@@ -42,15 +42,14 @@ internal sealed class JoinedRow : TriggerInstructionRow
     {
         var joined = (EffectDef.Instructions)effect;
         var needs = TriggerOffer.None;
-        for (var i = 0; i < joined.Steps.Count; i++)
+        var it = Referent.None;
+        foreach (var step in joined.Steps)
         {
-            var step = joined.Steps[i];
             var asks = TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None;
-            // The preceding sentence supplied "it". The source still has to be a permanent (CR 400.7).
-            if (i > 0 && joined.Joins[i - 1] == EffectDef.StepJoin.Sentence
-                && joined.Steps[i - 1].NextReferent == Referent.Source)
-                asks &= ~TriggerOffer.It;
+            // An earlier step said what "it" is, not the event. The source still has to be a permanent (CR 400.7).
+            if (it == Referent.Source) asks &= ~TriggerOffer.It;
             needs |= asks;
+            it = OrderedSteps.Antecedent(step, it);
         }
         return needs;
     }
