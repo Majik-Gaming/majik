@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -23,6 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"When this Aura enters, tap enchanted creature and you become the monarch." (CR 603.6a, 701.26a, 726.3), with the
 /// static untap rule of the same card (CR 502.3).</summary>
+[OwnCardRows("the entry without a cast, a leaving Aura or monarch, and each restricted enchant offer")]
 public sealed class TapHostAndCrownInAGameTests
 {
     private const string Card = "Fall from Favor";

@@ -175,6 +175,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
+            // CR 303.4c: words that tap an enchanted permanent are an Aura's.
+            : words.Own is TapHostEffectGame && words.Subject != "~"
+            ? CardDefinition.Enchantment("Fixture Source", "").WithSubtypes(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             : CardDefinition.Creature("Fixture Source",
                 // And the colour: "another white creature" leaves a white source out.
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",

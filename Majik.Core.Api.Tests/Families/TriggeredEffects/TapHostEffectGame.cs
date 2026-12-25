@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// scry. The host is tapped even when the Aura has left (CR 608.2h).</summary>
 internal sealed partial class TapHostEffectGame : TriggeredEffectGame
 {
-    [GeneratedRegex(@"^(?:(?<tap>tap enchanted (?:creature|permanent))(?: and (?<crown>you become the monarch))?"
+    [GeneratedRegex(@"^(?:(?<tap>tap enchanted (?:creature|permanent))(?: and (?<crown>you become the monarch)| and (?<clue>investigate))?"
         + @"(?:, then scry (?<scry>\d+))?|(?<crown>you become the monarch))$")]
     private static partial Regex Words();
 
@@ -34,6 +34,10 @@ internal sealed partial class TapHostEffectGame : TriggeredEffectGame
         Snapshot was, Snapshot now, int firings)
     {
         SameSeats(was, now);
+        // CR 701.16a, 614.1a: one Clue a firing, two under Doubling Season.
+        if (words.OwnWords!.EndsWith("investigate", StringComparison.Ordinal))
+            Assert.Equal(firings * (words.Doubler == you ? 2 : 1),
+                you.Zones.Battlefield.GetCards().Count(card => card.Name == "Clue Token"));
         if (words.Subject != "~")
         {
             Assert.NotEmpty(named);
