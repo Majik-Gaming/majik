@@ -12,9 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// "counter unless its controller pays" with nothing left to pay, and ward where the spell targets a warded permanent.</summary>
 internal static class CannotBeCounteredGames
 {
-    /// <summary>Permanents with ward of the other seat: a green creature of mana value 2, a blue one that flies, an
-    /// artifact creature. A spell that targets one is countered by ward unless its controller pays (CR 702.21a).</summary>
-    /// <summary>Creatures for a spell to target under ward: any, a white flyer, an artifact.</summary>
+    /// <summary>The ward tests offer a green creature of mana value 2, a white flyer and an artifact creature.</summary>
     public static readonly string[] Warded = ["Grizzly Bears", "Serra Angel", "Ornithopter"];
 
     /// <summary>The creature with ward {2} from a proved card's static (CR 702.21a), so the ward really triggers.</summary>
