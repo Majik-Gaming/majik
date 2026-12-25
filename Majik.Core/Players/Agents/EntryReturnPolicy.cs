@@ -11,7 +11,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or deals damage, as it is
+/// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or takes life, as it is
 /// cast and as it is exiled and returned. Damage it must deal (CR 603.6a) is held while it could only hit the bot's own side,
 /// or would take the bot's last life (CR 704.5a). Cast, for an entry that must return a permanent to hand (CR 400.3): with
 /// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
@@ -63,7 +63,8 @@ public static class EntryReturnPolicy
         foreach (var ability in card.Abilities)
         {
             if (EntryOf(ability) is not { } frame || frame.Optional || frame.If is not null) continue;
-            if (frame.Effect.DamageToYou is > 0 and var lost && LifePayment.IsLethal(self, lost)) return false;
+            if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
+                    -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;

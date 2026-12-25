@@ -138,4 +138,43 @@ public sealed class BotLifeLossGuardTests
 
         silent.Should().BeEmpty("each overrides TakesLife and LifeChange, or is listed as unread with its reason");
     }
+
+    // What takes life from a player, by any of the engine's ways: loss, payment, damage.
+    private static readonly System.Text.RegularExpressions.Regex Taking =
+        new("^(LoseLife|PayLife|set_LifeTotal|DealTogether\\w*|Deal\\w*Damage\\w*|DamageFor\\w*)$");
+
+    private static readonly HashSet<string> UnreadTaking =
+    [
+        // Only opponents, and by an amount only the firing knows; at the next end step, and only opponents.
+        "DealThatMuchToEachOtherOpponent", "ExileTopForPlay",
+    ];
+
+    private static IEnumerable<MethodBase> Code(Type type)
+    {
+        const BindingFlags Own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic
+            | BindingFlags.DeclaredOnly;
+        // Async bodies and closures are nested types of their own.
+        return type.GetMethods(Own).Concat(type.GetNestedTypes(Own)
+            .Where(nested => !nested.IsSubclassOf(typeof(EffectDef))).SelectMany(Code));
+    }
+
+    private static bool Takes(MethodBase method) =>
+        CompiledCode.Instructions(method)
+            .Where(i => i.Op == System.Reflection.Emit.OpCodes.Call || i.Op == System.Reflection.Emit.OpCodes.Callvirt)
+            .Select(i => method.Module.ResolveMethod(i.Token, method.DeclaringType!.GetGenericArguments(),
+                method.IsGenericMethodDefinition ? method.GetGenericArguments() : null))
+            .Any(called => Taking.IsMatch(called!.Name));
+
+    [Fact]
+    public void AnInstructionThatTakesLife_SaysHowMuch()
+    {
+        var taking = typeof(EffectDef).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(EffectDef)) && !type.IsAbstract)
+            .Where(type => Code(type).Any(Takes)).ToList();
+
+        taking.Select(type => type.Name).Should().Contain(["LoseLife", "DealDamage", "DivideDamage"]);
+        taking.Where(type => !Says(type) && !UnreadTaking.Contains(type.Name)).Select(type => type.Name)
+            .Should().BeEmpty("each overrides TakesLife and LifeChange, or is listed as unread with its reason");
+        UnreadTaking.Should().BeSubsetOf(taking.Where(type => !Says(type)).Select(type => type.Name));
+    }
 }

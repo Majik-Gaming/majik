@@ -215,4 +215,113 @@ public sealed class BotKeepsItsLifeInAGameTests
 
         game.Alice.HasLost.Should().BeFalse();
     }
+
+    // An opponent who can't be targeted leaves the bot as the only player to name, not the only target.
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task ABolt_WithOnlyTheBotAndACreatureToTake_IsCastAtTheCreature(string strategy)
+    {
+        var (game, bot) = NewGame(3, strategy: strategy);
+        using var open = game;
+        game.Place(game.Bob, "Leyline of Sanctity");
+        var bears = game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, "Mountain");
+        var spell = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+
+        (await BotCasts(game, bot, spell)).Should().BeTrue();
+
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(3);
+    }
+
+    // Sign in Blood at 2 life: a target player draws two cards and loses 2 life.
+    [Theory]
+    [InlineData("heuristic", 1)]
+    [InlineData("mcts", 3)]
+    public async Task ALossForATargetPlayer_IsNotAimedAtTheBotItself(string strategy, int opponents)
+    {
+        var (game, bot) = NewGame(2, opponents, strategy);
+        using var open = game;
+        var spell = game.Place(game.Alice, "Sign in Blood", ZoneType.Hand);
+
+        await BotCasts(game, bot, spell);
+
+        game.Alice.LifeTotal.Should().Be(2);
+    }
+
+    // CR 104.4a — a draw is no better than living, and at a table the others would win.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task ASpellThatKillsTheBotToo_IsHeld_WhileItCouldLive(int opponents)
+    {
+        var (game, bot) = NewGame(6, opponents, opponentLife: 6);
+        using var open = game;
+        if (opponents > 1) game.Game.Players[^1].LifeTotal = 20;
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
+        var spell = game.Place(game.Alice, "Fire Tempest", ZoneType.Hand);
+
+        (await BotCasts(game, bot, spell)).Should().BeFalse();
+    }
+
+    // What waits is read from the ability it was activated from: 1 damage, or the X announced.
+    [Theory]
+    [InlineData("Prodigal Sorcerer", 0, 3, true)]
+    [InlineData("Prodigal Sorcerer", 0, 4, false)]
+    [InlineData("Cinder Elemental", 2, 4, true)]
+    [InlineData("Cinder Elemental", 2, 5, false)]
+    public async Task AnAbilityWaitingOnTheStack_IsCounted(string name, int x, int life, bool held)
+    {
+        var (game, _) = NewGame(life);
+        using var open = game;
+        var pinger = game.Place(game.Bob, name);
+        for (var i = 0; i < 1 + x; i++) game.Place(game.Bob, "Mountain");
+        if (x > 0) game.Script(game.Bob).QueueX(x);
+        var ability = pinger.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Single();
+        (await game.ActivateAsync(game.Bob, ability, game.Alice)).Should().BeTrue();
+        var whisper = game.Place(game.Alice, "Night's Whisper", ZoneType.Hand);
+
+        Majik.Bot.Search.LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, whisper,
+            game.Context(game.Alice).SpellDefinitions!(whisper, game.Alice), free: false).Should().Be(held);
+    }
+
+    // "{X}: This deals X damage to each creature and each player", under a pool card's name.
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(4, 3)]
+    [InlineData(30, 5)]
+    public void AnActivatedX_IsSizedBelowTheBotsLife(int life, int most)
+    {
+        var definitions = new Dictionary<string, CardDefinition>(StringComparer.Ordinal)
+        {
+            ["Mind Stone"] = CardDefinition.Artifact("Mind Stone", "{2}")
+                .Activated(c => c.Mana("{X}"), _ => { },
+                    new EffectDef.DealDamage(DamagedPlayers.Each, QuantityDef.AnnouncedX))
+                .Build(),
+        };
+        using var game = new TestGame(alice: new(Life: life, Deck: ["Island", "Island", "Island"]), definitions: definitions);
+        var stone = game.Place(game.Alice, "Mind Stone");
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Swamp");
+        game.SetTurn(game.Alice);
+
+        Majik.Bot.Search.XCastRule.ChooseXFor(game.Context(game.Alice), game.Alice, stone).Should().Be(most);
+        Majik.Bot.Search.LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.ActivateAbility>()
+            .Any(a => ReferenceEquals(a.Ability.Source, stone) && a.Ability is Majik.Core.Abilities.ActivatedAbility)
+            .Should().Be(most > 0);
+    }
+
+    // Blinking it takes the life again.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void AnEntersLifeLoss_IsNotUsedAgainAtTheLastLife(int life, bool worth)
+    {
+        var (game, _) = NewGame(life);
+        using var open = game;
+        var rager = (Majik.Core.Cards.Permanent)game.Place(game.Alice, "Phyrexian Rager");
+
+        EntryReturnPolicy.WorthEnteringAgain(rager, game.Alice, game.Game.Players).Should().Be(worth);
+    }
 }

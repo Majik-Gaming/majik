@@ -65,6 +65,17 @@ internal static partial class LifeLossRule
         return x;
     }
 
+    /// <summary>The same for an announced X of an activated ability.</summary>
+    public static int CapX(GameContext ctx, Player self, ActivatedAbility ability, int largest)
+    {
+        if (ability is not { Source: ICard source, Definition: ActivatedAbilityDef { Effect: var effect } }
+            || !effect.TakesLife()) return largest;
+        var x = largest;
+        while (x > 0 && !Spares(ctx, self, source, [effect], x, paid: 0)
+            && Judge(ctx, self, source, [effect], ability.TargetRequests, x, paid: 0)) x--;
+        return x;
+    }
+
     private static bool RefusesActivation(GameContext ctx, Player self, IAbility ability, PriorityAction action)
     {
         var (source, effect, requests) = ability switch
@@ -74,9 +85,8 @@ internal static partial class LifeLossRule
             _ => default,
         };
         if (effect is null || !effect.TakesLife()) return false;
-        // An announced X is sized by its own prompt; 1 is the least it can take.
-        return Judge(ctx, self, source!, [effect], requests!, effect.DrawsAnnouncedX() ? 1 : 0,
-            BotLifePolicy.LifePaidBy(action));
+        // An announced X is sized by its own prompt (CapX); 1 is the least worth activating for.
+        return Judge(ctx, self, source!, [effect], requests!, x: 1, BotLifePolicy.LifePaidBy(action));
     }
 
     private static readonly IReadOnlyList<Player>[] NoPlayer = [[]];
@@ -128,8 +138,10 @@ internal static partial class LifeLossRule
         IReadOnlyList<Player> targeted, int x, Player player)
     {
         var probe = new LibraryTakeProbe(controller, source, x, ctx, targeted);
+        if (effects.Count == 1) return effects[0].LifeChange(probe, player);
+        // Triggers of their own, with state-based actions between them (CR 704.3): what one gives may come too late.
         var change = 0;
-        foreach (var effect in effects) change += effect.LifeChange(probe, player);
+        foreach (var effect in effects) change += Math.Min(0, effect.LifeChange(probe, player));
         return change;
     }
 
@@ -140,19 +152,20 @@ internal static partial class LifeLossRule
         if (ctx.Stack.IsEmpty) return lost;
         foreach (var waiting in ctx.Stack.GetAll())
         {
-            var (controller, source, effect, targeted, x) = waiting switch
+            (Player controller, ICard? source, IReadOnlyList<EffectDef> effects, IEnumerable<Player> targeted, int x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell when !ReferenceEquals(spell.Card, asking) => (spell.Controller, spell.Card,
-                    ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.Effect,
+                    EffectsOf(spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
-                TriggeredAbility { Source: ICard s } trigger => (trigger.Controller, s, trigger.DefinedEffect,
+                TriggeredAbility { Source: ICard s, DefinedEffect: { } effect } trigger => (trigger.Controller, s, [effect],
                     trigger.ChosenTargets.SelectMany(t => t).OfType<Player>(), 0),
-                ActivatedAbility { Source: ICard s, Definition: ActivatedAbilityDef def } activated => (
-                    activated.Controller, s, def.Effect, activated.ChosenTargets.SelectMany(t => t).OfType<Player>(), 0),
-                _ => default,
+                ActivatedAbility { Source: ICard s } activated
+                    when activated.AsPrinted().Definition is ActivatedAbilityDef def => (activated.Controller, s, [def.Effect],
+                    activated.ChosenTargets.SelectMany(t => t).OfType<Player>(), activated.AnnouncedX ?? 0),
+                _ => (self, null, [], [], 0),
             };
-            if (effect?.TakesLife() == true)
-                lost += Math.Max(0, -Change(ctx, controller!, source!, [effect], [.. targeted!], x, self));
+            if (source is not null && effects.Any(effect => effect.TakesLife()))
+                lost += Math.Max(0, -Change(ctx, controller, source, effects, [.. targeted], x, self));
         }
         return lost;
     }

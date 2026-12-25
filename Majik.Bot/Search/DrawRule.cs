@@ -128,21 +128,31 @@ internal static partial class DrawRule
     private static IEnumerable<EffectDef> Steps(EffectDef effect) =>
         effect is EffectDef.Sequence sequence ? sequence.Steps.SelectMany(Steps) : [effect];
 
-    // The player targets it could name: each on its own, or nobody when it names none.
-    private static IEnumerable<IReadOnlyList<Player>> Choices(GameContext ctx, Player self, Action action)
-    {
-        return PlayerChoices(ctx, self, action.Source, action.Requests);
-    }
+    private static IEnumerable<IReadOnlyList<Player>> Choices(GameContext ctx, Player self, Action action) =>
+        PlayerChoices(ctx, self, action.Source, action.Requests);
 
+    /// <summary>The player targets it could name: each on its own, and nobody when it need name none ("any target" with a
+    /// creature to take, "up to one target player").</summary>
     internal static IEnumerable<IReadOnlyList<Player>> PlayerChoices(GameContext ctx, Player self, ICard source,
         IReadOnlyList<TargetRequest> requests)
     {
         var chooser = new TargetChooser(self, source, SourceIsSpell: true);
-        var players = requests
-            .SelectMany(request => TargetEvaluator.Pool(request.Spec, ctx, chooser)
-                .Where(o => TargetEvaluator.Admits(request.Spec, o, chooser)))
-            .OfType<Player>().Distinct().ToList();
-        return players.Count == 0 ? [[]] : players.Select(IReadOnlyList<Player> (p) => [p]);
+        List<IReadOnlyList<Player>> choices = [];
+        var mustName = false;
+        foreach (var request in requests)
+        {
+            var (named, other) = (false, request.MinTargets == 0);
+            foreach (var candidate in TargetEvaluator.Pool(request.Spec, ctx, chooser))
+            {
+                if (!TargetEvaluator.Admits(request.Spec, candidate, chooser)) continue;
+                if (candidate is not Player player) { other = true; continue; }
+                named = true;
+                if (!choices.Exists(choice => choice.Contains(player))) choices.Add([player]);
+            }
+            mustName |= named && !other;
+        }
+        if (!mustName) choices.Add([]);
+        return choices;
     }
 
     private static bool PureDraw(EffectDef? effect) =>
@@ -199,8 +209,8 @@ internal static partial class DrawRule
                     new Action(trigger.Controller, source, [effect], []),
                     trigger.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
                 ActivatedAbility activated => (
-                    OfAbility(activated.Controller, activated),
-                    activated.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
+                    OfAbility(activated.Controller, activated.AsPrinted()),
+                    activated.ChosenTargets.SelectMany(s => s).OfType<Player>(), activated.AnnouncedX ?? 0),
                 _ => (null, [], 0),
             };
             if (action is not null) taken += action.Takes(ctx, self, [.. targets], x);
