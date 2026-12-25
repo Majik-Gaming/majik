@@ -217,6 +217,32 @@ public sealed class HandEntryRulesInAGameTests
         creature.Zone.Should().Be(ZoneType.Hand);
     }
 
+    // CR 400.2: the card is of the printed kind as it is in the hand: the front face only (CR 712.8a), changeling (CR 702.73a),
+    // devoid (CR 702.114a) and "a creature card in every zone but the battlefield" counted (CR 604.3).
+    [Theory]
+    [InlineData("Didgeridoo", "3", "Mistform Ultimus;Universal Automaton;Hurloon Minotaur", "Nameless Inversion;Grizzly Bears")]
+    [InlineData("Mindwrack Liege", "UUUU", "Raging Goblin;Zephyr Sprite", "Eldrazi Skyspawner;Watchwolf;Lightning Bolt")]
+    [InlineData("Dragon Arch", "2", "Watchwolf", "Grizzly Bears;Lightning Helix;Eldrazi Skyspawner")]
+    [InlineData("Sakura-Tribe Scout", "", "Dryad Arbor;Steam Vents", "Bala Ged Recovery;Kazandu Mammoth")]
+    [InlineData("Quicksilver Amulet", "4", "Grist, the Hunger Tide;Kazandu Mammoth;Boon Satyr", "Bala Ged Recovery;Sol Ring")]
+    [InlineData("Thran Temporal Gateway", "4", "Sol Ring;Emrakul, the Aeons Torn", "Grizzly Bears;Forest")]
+    [InlineData("Firebrand Ranger", "G", "Forest;Snow-Covered Forest", "Steam Vents;Dryad Arbor")]
+    public async Task OnlyCardsOfThePrintedKindAreOffered(string source, string mana, string of, string others)
+    {
+        using var game = NewGame(2);
+        var permanent = (Permanent)game.Place(game.Alice, source);
+        permanent.ClearSummoningSickness();
+        var kind = of.Split(';').Select(name => game.Place(game.Alice, name, ZoneType.Hand)).ToList();
+        foreach (var name in others.Split(';')) game.Place(game.Alice, name, ZoneType.Hand);
+        IReadOnlyList<ICard>? offered = null;
+        game.Script(game.Alice).QueueFromHand(options => { offered = options; return null; });
+        game.AddMana(game.Alice, mana);
+        (await game.ActivateAsync(game.Alice, permanent.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        offered.Should().BeEquivalentTo(kind);
+    }
+
     // 5. CR 202.3e: a card's X is 0 in the hand.
     [Theory]
     [InlineData(2)]

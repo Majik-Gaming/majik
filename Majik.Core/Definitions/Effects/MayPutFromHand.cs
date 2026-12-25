@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Decisions;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Services;
@@ -43,6 +44,22 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
+        /// <summary>The cards of <paramref name="you"/>'s hand the instruction may put in now, within <paramref name="cap"/>.</summary>
+        internal IEnumerable<Card> Eligible(Player you, int? cap) =>
+            you.Zones.Hand.CardsView.OfType<Card>().Where(card => IsEligible(card, you, cap));
+
+        private bool IsEligible(Card card, Player you, int? cap)
+        {
+            IReadOnlySet<ManaColor>? colors = null;
+            // CR 614.17: a card that may not enter is not one that can be put onto the battlefield.
+            return What.Matches(card, ref colors) && (cap is null || SpellManaValue.Of(card) <= cap)
+                && !ZoneService.EntryIsProhibited(card, you);
+        }
+
+        // CR 400.2: read by the player who would activate it, of their own hand. A bound the board sets is left to resolution.
+        internal override Func<GameContext, object, bool> WouldChangeSource => (game, _) =>
+            Eligible(game.Self, (MaximumManaValue as QuantityDef.Fixed)?.Value).Any();
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
@@ -71,29 +88,21 @@ public abstract partial record EffectDef
             if (you.HasLost) return;
 
             var cap = MaximumManaValue?.Evaluate(context);
-            bool Eligible(Card card)
-            {
-                IReadOnlySet<ManaColor>? colors = null;
-                // CR 614.17: a card that may not enter is not one that can be put onto the battlefield.
-                return What.Matches(card, ref colors) && (cap is null || SpellManaValue.Of(card) <= cap)
-                    && !ZoneService.EntryIsProhibited(card, you);
-            }
-
             if (MaximumCount is { } most)
             {
-                await PutSeveral(context, most.Evaluate(context), Eligible).ConfigureAwait(false);
+                await PutSeveral(context, most.Evaluate(context), cap).ConfigureAwait(false);
                 return;
             }
 
             var hand = you.Zones.Hand;
-            var allowed = hand.CardsView.OfType<Card>().Where(Eligible).ToDictionary(card => card, card => card.Ref);
+            var allowed = Eligible(you, cap).ToDictionary(card => card, card => card.Ref);
             if (allowed.Count == 0) return;
 
             var answer = await resolution.Decisions.MayFromHandAsync(you, [.. allowed.Keys], Intent, resolution.Ct)
                 .ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
                 || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !hand.CardsView.Contains(chosen)
-                || !Eligible(chosen)) return;
+                || !IsEligible(chosen, you, cap)) return;
 
             if (EntersTappedAndAttacking)
             {
@@ -119,7 +128,7 @@ public abstract partial record EffectDef
                 })
                 .ToList(), resolution);
 
-        private async ValueTask PutSeveral(EffectContext context, int most, Func<Card, bool> eligible)
+        private async ValueTask PutSeveral(EffectContext context, int most, int? cap)
         {
             var you = context.Controller;
             var resolution = context.Resolution;
@@ -127,7 +136,7 @@ public abstract partial record EffectDef
                 throw new NotSupportedException("An entry of several cards records no ability and does not attack.");
 
             var hand = you.Zones.Hand;
-            var offered = hand.CardsView.OfType<Card>().Where(eligible).ToList<ICard>();
+            var offered = Eligible(you, cap).ToList<ICard>();
             var limit = Math.Min(most, offered.Count);
             if (limit <= 0) return;
 
@@ -148,7 +157,7 @@ public abstract partial record EffectDef
             // CR 400.7: only an object that is still the one offered enters.
             var here = held.StillHere();
             await Enter(resolution, you, answer.OfType<Card>()
-                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && hand.CardsView.Contains(card) && eligible(card)),
+                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && hand.CardsView.Contains(card) && IsEligible(card, you, cap)),
                 putWith: null).ConfigureAwait(false);
         }
     }

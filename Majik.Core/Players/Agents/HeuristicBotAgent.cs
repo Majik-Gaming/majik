@@ -1798,15 +1798,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             return Task.FromResult<ICard?>(pick);
         }
 
-        if (intent.HasAny(BotIntent.CheatIntoPlay))
-        {
-            // Cheat the biggest creature / permanent: bigger MV ≈ bigger
-            // tempo swing when bypassing the mana cost.
-            var pick = candidates
-                .OrderByDescending(c => Majik.Core.ValueObjects.ManaCost.Parse(c.ManaCost ?? "").TotalValue)
-                .First();
-            return Task.FromResult<ICard?>(pick);
-        }
+        // The biggest creature or permanent: the policy shared by both bots.
+        if (HandEntryPolicy.Asks(intent)) return Task.FromResult(HandEntryPolicy.Best(candidates));
 
         // Fallback to deterministic first pick.
         return Task.FromResult<ICard?>(candidates[0]);
