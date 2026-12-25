@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rising of the Day	hash	aa3e54ace2e499f0	
+Rising of the Day	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Rising of the Day	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
+Rising of the Day	2	family:static-bonus(of legendary_creatures_you_control +1/+0)	Legendary creatures you control get +1/+0.

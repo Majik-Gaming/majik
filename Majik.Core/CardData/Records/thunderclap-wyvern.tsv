@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thunderclap Wyvern	hash	c6ae0ba5a4f5161c	
+Thunderclap Wyvern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Drake 2/3
+Thunderclap Wyvern	1	family:flash(this)	Flash
+Thunderclap Wyvern	2	family:combat-keyword(flying)	Flying
+Thunderclap Wyvern	3	family:static-bonus(of other_creatures_you_control_with_flying +1/+1)	Other creatures you control with flying get +1/+1.

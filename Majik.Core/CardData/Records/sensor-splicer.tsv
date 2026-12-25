@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sensor Splicer	hash	206886dcf489fa2f	
+Sensor Splicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Phyrexian Artificer 1/1
+Sensor Splicer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 3/3 colorless Phyrexian Golem artifact creature token.)	When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
+Sensor Splicer	2	family:static-bonus(of Golem_creatures_you_control vigilance)	Golem creatures you control have vigilance.

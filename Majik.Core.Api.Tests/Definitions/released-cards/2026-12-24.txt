@@ -1,0 +1,87 @@
+# Cards the definition generator released, one a line (majik.project: release fully proved cards).
+Darksteel Plate
+Bad Moon
+Balefire Liege
+Bugenhagen, Wise Elder
+Jarvis, Earth's Mightiest Butler
+Liliana's Mastery
+Rising of the Day
+The Walls of Ba Sing Se
+True Conviction
+Regisaur Alpha
+Regal Caracal
+Stromkirk Captain
+Favorable Winds
+Privileged Position
+Canopy Tactician
+Cloudshredder Sliver
+Arahbo, the First Fang
+Knight Exemplar
+Sliver Hivelord
+Captain of the Watch
+Galerider Sliver
+Merfolk Sovereign
+Bonescythe Sliver
+Sentinel Sliver
+Venom Sliver
+Thrumming Hivepool
+Syphon Sliver
+Stalwart Shield-Bearers
+Glen Elendra Liege
+Arvad the Cursed
+Corsair Captain
+Alela, Artful Provocateur
+Moment's Peace
+Aggressive Mammoth
+Bellowing Tanglewurm
+Drover of the Mighty
+Day of Destiny
+Kinsbaile Cavalier
+Gruul War Chant
+Judith, the Scourge Diva
+Blur Sliver
+Roamer's Routine
+Thopter Engineer
+Avacyn's Memorial
+Bloodmark Mentor
+Benalish Marshal
+Master Splicer
+Leonin Abunas
+Field Marshal
+Gilded Pinions
+Aeronaut Admiral
+Serra's Guardian
+Thunderclap Wyvern
+Thorn of the Black Rose
+Gold Pan
+Nylea's Forerunner
+Sensor Splicer
+Kaervek, the Spiteful
+Wing Splicer
+Air Nomad Legacy
+Despotic Scepter
+Belligerent Sliver
+Herald of Dromoka
+Phantom General
+Summit Apes
+Vibranium Energy Daggers
+Lion Heart
+Lancer Sliver
+Nezumi Bladeblesser
+Maul Splicer
+Dependable Quinjet
+Thistledown Liege
+Goblin Oriflamme
+Kird Chieftain
+Sunrise Sovereign
+Thicket Crasher
+Scurrid Colony
+Dire Fleet Neckbreaker
+Khenra Charioteer
+Chief of the Edge
+Illness in the Ranks
+Crimson Fleet Commodore
+Boartusk Liege
+Palace Sentinels
+Pinnacle Kill-Ship
+Uthros Scanship

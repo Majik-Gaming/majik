@@ -67,6 +67,13 @@ public static class DefinitionSource
         var printed = face.Printed;
         var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types)!.Value;
 
+        // A writer that takes a filter may not ask for the namespaces of its terms: the file asks for them, whoever wrote it.
+        void Import(AbilitySourceCall written)
+        {
+            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+            imports.UnionWith(TargetSpecSource.NamespacesOf(written.Call));
+        }
+
         var calls = new List<string>();
         calls.AddRange(printed.Types.Where(t => t != primary).Select(t => $"WithType(CardType.{t})"));
         calls.AddRange(printed.Supertypes.Select(t => $"WithSupertype(CardSupertype.{t})"));
@@ -79,14 +86,14 @@ public static class DefinitionSource
         {
             var written = AbilitySource.Write(selfName, i, face.Abilities[i], writers);
             calls.Add(written.Call);
-            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+            Import(written);
         }
         // The spell ability of an instant or a sorcery (CR 113.3a) is the builder's own call, after the abilities (#5990).
         if (face.Spell is { } spell)
         {
             var written = AbilitySource.WriteSpell(selfName, spell, writers);
             calls.Add(written.Call);
-            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+            Import(written);
         }
 
         var cost = DefinitionLiterals.Literal(printed.ManaCost);
