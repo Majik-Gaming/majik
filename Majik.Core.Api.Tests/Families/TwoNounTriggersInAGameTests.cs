@@ -25,8 +25,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"A Klingon or Warrior", "a creature or planeswalker", "a nontoken Elf or Berserker": the two nouns of an entry or
-/// death event, on the cards that are defined with them and, for the death of a source that dies with them, on a hand-built
-/// frame (CR 603.2, 603.6a, 603.10a, 702.73a, 205.3).</summary>
+/// death event, on the cards that are defined with them (CR 603.2, 603.6a, 603.10a, 702.73a, 205.3).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class TwoNounTriggersInAGameTests(ITestOutputHelper output)
 {
@@ -141,14 +140,18 @@ public sealed class TwoNounTriggersInAGameTests(ITestOutputHelper output)
         (CombatAbilities.HasKeyword(bear, "Hexproof"), CombatAbilities.HasKeyword(liliana, "Hexproof")).Should().Be((true, false));
     }
 
-    // CR 603.2: one filter and one firing for what is both of the two types.
-    [Fact]
-    public void WhatIsBothOfTheTwoTypesEntersOnce()
+    // CR 603.2: one filter and one firing for what is both of the two types. On its controller's turn this planeswalker is a
+    // creature as it enters with its loyalty (CR 603.6d).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatIsACreatureAndAPlaneswalkerEntersOnce(bool herTurn)
     {
         using var game = Seats();
-        game.Place(game.Alice, Listener(game.Alice, new TriggerDef.ObjectEnters(TriggerPlayer.You,
-            ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Artifact))));
-        Enter(game, game.Alice, "Ornithopter");
+        game.SetTurn(herTurn ? game.Alice : game.Bob);
+        Put(game, game.Alice, Liliana);
+        var kaito = Enter(game, game.Alice, "Kaito, Bane of Nightmares");
+        (CurrentTypes.HasType(kaito, CardType.Creature), CurrentTypes.HasType(kaito, CardType.Planeswalker)).Should().Be((herTurn, true));
         Waiting(game).Should().Be(1);
     }
 
@@ -178,41 +181,61 @@ public sealed class TwoNounTriggersInAGameTests(ITestOutputHelper output)
         Waiting(game).Should().Be(0, "another is not itself");
     }
 
-    // CR 603.10a, 613.1d: a creature that is a Klingon by an effect is one as it dies; without the effect it is not.
+    // CR 603.10a, 613.1d: the types are those the creature last had on the battlefield, given or lost by an effect.
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
-    public void ATypeAnEffectGivesIsTheTypeAsItLastExisted(bool given, int firings)
+    [InlineData(Bear, false, 0)]
+    [InlineData(Bear, true, 1)]
+    [InlineData(Changeling, false, 1)]
+    [InlineData(Elf, false, 1)]
+    [InlineData(Elf, true, 0)]
+    public void TheTypesAreThoseItLastHad(string name, bool changed, int firings)
     {
         using var game = Seats();
-        game.Place(game.Alice, Listener(game.Alice, new TriggerDef.ObjectLeaves(TriggerPlayer.You, KlingonOrWarrior,
-            DepartureEvent.Dies, Another: true)));
-        var bear = Put(game, game.Alice, Bear);
-        if (given)
+        Put(game, game.Alice, Avenger);
+        var creature = Put(game, game.Alice, name);
+        if (changed)
         {
             using var scope = game.Game.EnterScope();
-            game.Services.Effects.Register(TypeEffects.AddSubtype(bear, CardSubtype.Klingon));
+            game.Services.Effects.Register(name == Bear
+                ? TypeEffects.AddSubtype(creature, CardSubtype.Elf)
+                : TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(creature));
         }
 
-        Die(game, bear);
+        Die(game, creature);
         Waiting(game).Should().Be(firings);
     }
 
-    // CR 603.10a: a source that dies with them looks back and sees each of the two.
+    // CR 603.10a: a source that dies with them looks back and sees each of the two, and not the token or itself.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task ASourceThatDiesWithTheTwoSeesEachOfThem(int seats)
+    public async Task AnAvengerThatDiesWithTheTwoSeesEachOfThem(int seats)
     {
         using var game = Seats(seats);
-        var source = (Permanent)game.Place(game.Alice, Listener(game.Alice, new TriggerDef.ObjectLeaves(TriggerPlayer.You,
-            KlingonOrWarrior, DepartureEvent.Dies, Another: true)));
-        var klingon = Put(game, game.Alice, Klingon);
-        var warrior = Put(game, game.Alice, Warrior);
-        Die(game, source, klingon, warrior);
+        Library(game, game.Alice);
+        var avenger = Put(game, game.Alice, Avenger);
+        var elf = Put(game, game.Alice, Elf);
+        Die(game, avenger, elf, Token(game, elf, game.Alice), Put(game, game.Alice, Berserker));
         Waiting(game).Should().Be(2);
         await game.ResolveAsync();
-        game.Alice.LifeTotal.Should().Be(22);
+        (game.Alice.LifeTotal, game.Alice.Zones.Hand.GetCards().Count()).Should().Be((18, 2));
+    }
+
+    // CR 109.5, 603.3a: "you control" is asked of who controlled the creature as it died, not of its owner.
+    [Fact]
+    public async Task AStolenElfDiesForWhoControlledIt()
+    {
+        using var game = Seats(3);
+        Library(game, game.Bob);
+        Put(game, game.Alice, Avenger);
+        Put(game, game.Bob, Avenger);
+        var elf = Put(game, game.Alice, Elf);
+        game.Services.Effects.Register(ControlEffects.Gain(elf, game.Bob));
+        game.CheckStateBasedActions();
+        Die(game, elf);
+        Waiting(game).Should().Be(1);
+        await game.ResolveAsync();
+        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20, 19));
     }
 
     // CR 603.3a, 707.2: the firing is for the controller the source has; a token copy of it watches for itself.
