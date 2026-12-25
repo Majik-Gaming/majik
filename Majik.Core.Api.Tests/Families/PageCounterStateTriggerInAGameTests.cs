@@ -37,7 +37,7 @@ public sealed class PageCounterStateTriggerInAGameTests
 {
     private const string Tome = "Mazemind Tome";
     private const string TriggerFamily = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = SelfCounterStatePartition.Name;
+    private const string Partition = SelfCounterStateRow.Name;
     private const int Seed = 352461831;
 
     public static TheoryData<LineReading> StateReadings() => TriggeredPartitionGame.Readings(Partition);
@@ -228,6 +228,42 @@ public sealed class PageCounterStateTriggerInAGameTests
         game.Alice.LifeTotal.Should().Be(filledAgain ? 24 : 20);
     }
 
+    // The firings of the old and the new object, copied into a fork and a fork of that fork.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AForkKeepsWhichObjectEachWaitingFiringIsOf(int seats)
+    {
+        using var game = Seats(seats);
+        var tome = Placed(game, game.Alice, 4);
+        game.CheckStateBasedActions();
+        game.Leave(tome, ZoneType.Exile);
+        game.Enter(game.Alice, tome);
+        Pages(game, tome, 4);
+        game.CheckStateBasedActions();
+        game.Services.Triggers.PendingCount.Should().Be(2);
+
+        var first = Fork(game.Game);
+        var second = Fork(first.Game);
+        second.State.IsComplete.Should().BeTrue();
+        var there = (Permanent)second.State.CardMap[tome.InstanceId];
+        using (second.Driver.Open())
+        {
+            second.Game.Services.StateBasedActions.CheckStateBasedActions(second.Game.Players,
+                second.Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).ToList());
+            second.Game.Services.Triggers.PendingCount.Should().Be(2, "each object's trigger still waits (CR 603.8)");
+            second.Driver.SetPosition(second.Game.Players[0], 1, StepStateType.PreCombatMain);
+            for (var i = 0; i < 3; i++) await second.Driver.PriorityRoundAsync();
+            there.Zone.Should().Be(ZoneType.Exile);
+            second.Game.Players[0].LifeTotal.Should().Be(24);
+        }
+
+        tome.Zone.Should().Be(ZoneType.Battlefield);
+        await game.ResolveAsync();
+        tome.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.LifeTotal.Should().Be(24);
+    }
+
     // CR 603.3a, 109.5: "you" is who controlled it as it triggered; the card goes to its owner's exile.
     [Theory]
     [InlineData(2)]
@@ -239,6 +275,9 @@ public sealed class PageCounterStateTriggerInAGameTests
         var seen = WhenFirstGiven(game, game.Alice, () =>
         {
             game.Services.Effects.Register(ControlEffects.Gain(tome, game.Bob));
+            // CR 603.8, 400.7: it is the same object, whose trigger still waits.
+            game.CheckStateBasedActions();
+            game.Services.Triggers.PendingCount.Should().Be(0);
             return null;
         });
         Pages(game, tome, 4);

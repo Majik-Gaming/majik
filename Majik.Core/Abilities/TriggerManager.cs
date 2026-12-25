@@ -1116,9 +1116,8 @@ public class TriggerManager
     /// announced or on the stack.</summary>
     private bool IsUnresolvedFor(TriggeredAbility ability, ObjectRef? source)
     {
-        bool Waits(object o) => o is TriggeredAbility firing && firing.IsFiringOf(ability) && firing.SourceObject == source
-            || IsOrRestores(o, ability) && ((TriggeredAbility)o).SourceObject == source;
-        return _pending.Any(Waits) || _announcing.Any(Waits) || _stack.GetAll().Any(o => Waits(o));
+        bool Waits(object o) => o is TriggeredAbility firing && firing.IsFiringOf(ability) && firing.SourceObject == source;
+        return _pending.Any(Waits) || _announcing.Any(Waits) || _stack.GetAll().Any(Waits);
     }
 
     // A restored firing stands in for the registration's occurrence when it retains that identity

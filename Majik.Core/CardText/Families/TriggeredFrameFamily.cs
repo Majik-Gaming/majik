@@ -143,9 +143,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
-        // CR 603.8: a state trigger has one instruction, its partition's.
-        if (trigger is TriggerDef.SelfCounterState)
-            return SelfCounterStatePartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
@@ -156,6 +153,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var after = new TriggeredWordsAfter(trigger, effect, word, condition, phrase);
         foreach (var row in TriggerProduct.OwnEventRows)
             if (row.Read(after) is { } own) return (own, []);
+        // CR 603.8: a state trigger has the instruction of its row and no other.
+        if (trigger is TriggerDef.SelfCounterState) return null;
         // Pack tactics is proved with the attacking hand entry only.
         if (condition is { AsksTheAttack: true }) return null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
@@ -292,7 +291,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
-            ?? SelfCounterStatePartition.Render(node, renderer)
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? TriggerProduct.OwnEventRowOf(node)?.Render(node)
