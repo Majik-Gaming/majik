@@ -78,7 +78,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Single-arg dispatcher path</b> — constructs without a
 ///   <see cref="ReplacementBus"/>; the reveal-or-tapped replacement is
 ///   omitted (shape-only posture matching <see cref="ShockLandCycleFactory"/>
-///   and <see cref="CheckLandCycleFactory"/>). The mana abilities are still
+///   and the check lands). The mana abilities are still
 ///   attached. Lands enter untapped on this path; the full overload wires
 ///   the replacement when the bus is supplied.
 /// </summary>

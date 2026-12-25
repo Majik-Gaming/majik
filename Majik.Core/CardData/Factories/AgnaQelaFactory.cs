@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - ETB-tapped replacement is omitted when constructed via the
 ///   single-arg dispatcher path (no <see cref="ReplacementBus"/> supplied).
-///   Same posture as <see cref="CheckLandCycleFactory"/> and all other
+///   Same posture as the check lands and all other
 ///   ETB-replacement factories.
 /// </summary>
 [CardName("Agna Qel'a")]
