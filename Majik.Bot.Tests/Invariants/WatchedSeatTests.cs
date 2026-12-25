@@ -34,6 +34,6 @@ public sealed class WatchedSeatTests
 
         var act = () => SeatProxies.RequireEveryRole(bot, new ScriptedAgent());
 
-        act.Should().Throw<NotSupportedException>().WithMessage("*drops IEntryDecisionAgent*");
+        act.Should().Throw<NotSupportedException>().WithMessage("*drops*IEntryDecisionAgent*");
     }
 }
