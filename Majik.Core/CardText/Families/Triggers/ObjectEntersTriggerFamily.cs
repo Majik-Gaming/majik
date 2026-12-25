@@ -48,7 +48,7 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
             subject = subject[(join + " or ".Length)..];
         }
 
-        if (PermanentPhrase.Read(subject, phrase.Card, plural) is not { } read) return null;
+        if (PermanentPhrase.Read(subject, phrase.Card, plural, either: true) is not { } read) return null;
         if (self is not null && !read.Another) return null;
         var whose = read.Whose;
         if (placed is { } after)
@@ -88,7 +88,7 @@ internal static class ObjectEntersWords
             : trigger.Whose switch { TriggerPlayer.You => UnderYou, TriggerPlayer.AnOpponent => UnderOpponent, _ => null };
         if (under is null) return null;
         var noun = PermanentPhrase.Print(new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another),
-            trigger.OneOrMore, controller: !trigger.Under);
+            trigger.OneOrMore, controller: !trigger.Under, either: true);
         if (noun is null) return null;
         if (trigger.OneOrMore)
             return trigger.OrSelf || trigger.PrintedReference is not null ? null : $"one or more {noun} enter{under}";
