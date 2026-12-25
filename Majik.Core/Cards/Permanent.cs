@@ -463,8 +463,14 @@ public class Permanent : Card
     internal void AdoptClassState(Majik.Core.CardData.Classes.ClassState bars)
     {
         if (ReferenceEquals(ClassState, bars)) return;
-        bars.KeepLevel(ClassState?.CurrentLevel ?? 1);
+        bars.Cover(ClassState);
         ClassState = bars;
+    }
+
+    /// <summary>CR 716.2b — the copy that gave these level bars ends: a Class has its own again, at the level it has now.</summary>
+    internal void ReturnClassState(Majik.Core.CardData.Classes.ClassState bars)
+    {
+        if (ReferenceEquals(ClassState, bars)) ClassState = bars.Uncover();
     }
 
     /// <summary>

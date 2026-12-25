@@ -117,6 +117,35 @@ public sealed class CopyOfAClassInAGameTests
         await CannotLevel(game, mirror);
     }
 
+    /// <summary>CR 707.2, 716.2b: a Class that was a copy of another until end of turn has its own abilities again, at the
+    /// level it reached meanwhile, and gains the next one. The same after two copies, one over the other, and in a fork.</summary>
+    [Theory]
+    [MemberData(nameof(EveryClass))]
+    public async Task AClassThatWasACopyOfAnotherGoesOnFromItsLevel(string name, int seats)
+    {
+        using var game = Table(seats);
+        var last = game.Game.PlayersAsSetUp[seats - 1];
+        var real = Put(game, game.Alice, name);
+        CopyEffects.RegisterCopy(game.Services.Effects, real, Put(game, last, Innkeeper), expiresAtEndOfTurn: true);
+        await Level(game, real, 2);
+        CopyEffects.RegisterCopy(game.Services.Effects, real, Put(game, last, "Alchemist's Talent"), expiresAtEndOfTurn: true);
+        Levels(real).Select(a => a.CanActivateNow(game.Alice, game.Context(game.Alice))).Should().Equal(false, true);
+
+        var fork = Fork(game.Game);
+        var there = (Permanent)fork.State.CardMap[real.InstanceId];
+        using (fork.Game.EnterScope()) fork.Game.Services.Effects.ExpireEndOfTurn();
+        there.ClassState!.CurrentLevel.Should().Be(2);
+        using (fork.Game.EnterScope()) there.ClassState.LevelUpTo(3).Should().BeTrue();
+
+        game.Services.Effects.ExpireEndOfTurn();
+
+        NameOf(game, real).Should().Be(name);
+        real.ClassState!.CurrentLevel.Should().Be(2);
+        Levels(real).Select(a => a.CanActivateNow(game.Alice, game.Context(game.Alice))).Should().Equal(false, true);
+        await Level(game, real, 3);
+        await CannotLevel(game, real);
+    }
+
     /// <summary>The card of the report: ward at level 2, doubled counters at level 3, for the copy's controller alone.</summary>
     [Theory]
     [InlineData(2)]
