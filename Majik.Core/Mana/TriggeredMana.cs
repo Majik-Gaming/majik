@@ -276,7 +276,7 @@ internal static class TriggeredMana
                 View = view.AsSeenBy(firing.Chooser),
                 Source = firing.Card,
             },
-            firing.Options.Select(m => m.IsZero ? "Don't add mana" : m.ToBraceString()).ToArray()), ct)
+            firing.Options.Select(m => m.IsZero ? "Don't add mana" : $"Add {m.ToBraceString()}").ToArray()), ct)
             .ConfigureAwait(false);
         return firing.Options[answer[0]];
     }

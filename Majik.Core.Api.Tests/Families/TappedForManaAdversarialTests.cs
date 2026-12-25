@@ -332,20 +332,79 @@ public sealed class TappedForManaAdversarialTests
         var ancient = Put(game, game.Alice, "Zhur-Taa Ancient");
         var altar = Put(game, game.Alice, "Phyrexian Altar");
         var forest = Put(game, game.Alice, "Forest");
-        var cost = TotalCost.Of([new ManaCostCost("{G}{G}{G}")], game.Alice, ManaSpendContext.None);
-        var context = new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus);
-        var plan = Payment.Propose(cost, context);
-        if (plan is not null)
-        {
-            (await Payment.ExecuteAsync(cost, plan, context, game.Context())).Paid.Should().BeTrue();
-            return;
-        }
-
         await Tap(game, game.Alice, forest);
         await Tap(game, game.Alice, altar, "{G}");
         ancient.Zone.Should().Be(ZoneType.Graveyard);
         await Tap(game, game.Alice, Put(game, game.Alice, "Forest"));
         game.Alice.ManaPool.Total.Should().Be(4, "two, one and one: the Ancient has left");
+    }
+
+    /// <summary>A trigger source given up for the very tap it watches is gone as the mana is made (CR 106.12a): the
+    /// payment doesn't count its mana, so a spell that needs it is not offered, and one another creature can pay for is
+    /// (CR 601.2g).</summary>
+    [Theory]
+    [InlineData("Sign in Blood", true, "Zhur-Taa Ancient")]
+    [InlineData("Geralf's Messenger", false, "Zhur-Taa Ancient")]
+    [InlineData("Phyrexian Arena", false, "Groundchuck & Dirtbag")]
+    [InlineData("Geralf's Messenger", true, "Zhur-Taa Ancient", "Memnite")]
+    [InlineData("Geralf's Messenger", true, "Zhur-Taa Ancient", "Swamp")]
+    [InlineData("Geralf's Messenger", true, "Mana Flare", "Memnite")]
+    public async Task ASourceSacrificedForTheTapItWatches_IsNotCounted(string spell, bool castable, params string[] others)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var board = others.Select(name => Put(game, game.Alice, name)).ToList();
+        var tower = Put(game, game.Alice, "Phyrexian Tower");
+        var card = game.Place(game.Alice, spell, ZoneType.Hand);
+        var cost = TotalCost.ForCast(card, game.Alice, game.Players);
+        Payment.IsPayable(cost, new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus))
+            .Should().Be(castable, "the offer counts what the Tower's activation will make");
+        if (!castable) return;
+
+        // The Tower is named first; the payment finds the order that pays.
+        game.Script(game.Alice).QueueManaFrom([tower, .. board.Where(c => c.Name == "Swamp")]);
+        if (spell == "Sign in Blood") game.Script(game.Alice).QueueTargets([game.Bob]);
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
+        tower.IsTapped.Should().BeTrue();
+    }
+
+    /// <summary>The type of the extra mana is asked in words that say mana is being added (CR 106.12a), and the answer
+    /// is the mana the player gets.</summary>
+    [Theory]
+    [InlineData("Add {U}", 2, 1)]
+    [InlineData("Add {B}", 1, 2)]
+    public async Task TheTypeQuestionSaysWhatItAdds(string wanted, int blue, int black)
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Mana Flare", "Dimir Aqueduct"]), new Seat());
+        using var facade = table.Facade;
+        var land = table.In(table.Alice, ZoneType.Battlefield, "Dimir Aqueduct");
+        List<string>? asked = null;
+        List<ManaColor>? made = null;
+        var tapped = false;
+        table.Observe = p =>
+        {
+            if (p.ModeOptions is not { Count: > 0 } options) return;
+            asked = [.. options.Select(o => o.Text)];
+            table.ModeAnswer = asked.IndexOf(wanted);
+        };
+        await table.RunAsync(p =>
+        {
+            if (!p.ExpectedKinds.Contains(nameof(PassPriorityCommand))
+                || facade.CurrentPhase != Majik.Core.StateMachine.StepStateType.PreCombatMain) return null;
+            if (tapped)
+            {
+                made ??= Pool(table.Alice);
+                return null;
+            }
+            tapped = true;
+            return new ActivateManaAbilityCommand(land.InstanceId, "U");
+        }, maxTurns: 1);
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal("Add {U}", "Add {B}");
+        made.Should().NotBeNull();
+        made!.Count(c => c == ManaColor.Blue).Should().Be(blue);
+        made!.Count(c => c == ManaColor.Black).Should().Be(black);
     }
 
     [Theory]
