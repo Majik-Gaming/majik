@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// Play both orders through the live service, including when the only group part is a type.
 /// </summary>
 [Trait("Category", "Guard")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("each animation with a group effect in both timestamp orders, which playing one card alone does not show")]
 public sealed class StaticBaseAndTypeDependencyInAGameTests
 {
     private const string Stone = "Hivestone";
