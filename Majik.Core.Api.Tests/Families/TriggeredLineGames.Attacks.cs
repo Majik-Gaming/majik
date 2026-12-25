@@ -32,7 +32,9 @@ internal static partial class TriggeredLineGames
         if (atLeast > 1 || noun is not ("" or "creatures"))
         {
             var short_ = Enumerable.Range(0, atLeast - 1).Select(_ => Attacker(game, active, noun, counted: true))
-                .Concat(noun is "" or "creatures" ? [] : [Attacker(game, active, noun, counted: false)]).ToArray();
+                .Concat(noun is "" or "creatures" ? [] : [Attacker(game, active, noun, counted: false)])
+                .Concat(noun.StartsWith(Nontoken, StringComparison.Ordinal) ? [Token(Attacker(game, active, noun, counted: true))] : [])
+                .ToArray();
             using (game.Game.EnterScope())
                 LiveAttack.Announce(LiveAttack.Declare(active, foes[0], short_));
             game.Services.Triggers.PendingCount.Should().Be(0, $"too few of those '{words.Trigger}' counts attack");
@@ -71,9 +73,19 @@ internal static partial class TriggeredLineGames
         Compare(game, you, words, before!, after!);
     }
 
-    // A creature of the plural noun, or one that lacks what the noun asks beside "creature".
+    private const string Nontoken = "nontoken ";
+
+    // CR 111.1: the same creature as a token is not one a "nontoken" noun counts.
+    private static Permanent Token(Permanent creature)
+    {
+        creature.IsToken = true;
+        return creature;
+    }
+
+    // A creature of the plural noun, or one that lacks what the noun asks beside "creature". Every one is a card, not a token.
     private static Permanent Attacker(TestGame game, Player owner, string noun, bool counted)
     {
+        if (noun.StartsWith(Nontoken, StringComparison.Ordinal)) noun = noun[Nontoken.Length..];
         var power = Regex.Match(noun, @"^creatures with power (\d+) or greater$") is { Success: true } least
             ? int.Parse(least.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var definition = CardDefinition.Creature("Fixture Attacker", "", counted && power > 0 ? power : 1, 4);

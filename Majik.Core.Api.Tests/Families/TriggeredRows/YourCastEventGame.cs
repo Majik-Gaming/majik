@@ -98,6 +98,14 @@ internal static class CastSpells
         ["a Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
         ["a Cat, Dog, or Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
         ["an Aura or Equipment"] = Of("{2}", CardType.Artifact, CardSubtype.Equipment),
+        ["a Cat"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
+        ["a Dog"] = Of("{1}{W}", CardType.Creature, CardSubtype.Dog),
+        ["a Knight"] = Of("{1}{W}", CardType.Creature, CardSubtype.Knight),
+        ["a Merfolk"] = Of("{1}{U}", CardType.Creature, CardSubtype.Merfolk),
+        ["a Myr"] = Of("{2}", CardType.Creature, CardSubtype.Myr),
+        ["a Villain"] = Of("{1}{B}", CardType.Creature, CardSubtype.Villain),
+        ["a white permanent"] = Of("{1}{W}", CardType.Creature, CardSubtype.Bear),
+        ["a creature or Spacecraft"] = Of("{1}{G}", CardType.Creature, CardSubtype.Bear),
         ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
     };
 

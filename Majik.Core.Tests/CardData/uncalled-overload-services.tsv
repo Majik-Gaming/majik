@@ -461,10 +461,6 @@ Mistbind Clique	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	ZoneService	Factory:owner/name/args	-	-
 Mogg War Marshal	TriggerManager	Factory:owner/name/args	-	-
-Mogg War Marshal	ZoneService	Factory:owner/name/args	-	-
-Monastery Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
-Monastery Mentor	TriggerManager	Factory:owner/name/args	-	-
-Monastery Mentor	ZoneService	Factory:owner/name/args	-	-
 Moonshaker Cavalry	TriggerManager	Factory:owner/name/args	-	-
 Mortician Beetle	ReplacementBus	Factory:owner/name/args	-	-
 Mortician Beetle	TriggerManager	Factory:owner/name/args	-	-
@@ -476,8 +472,6 @@ Muck Drubb	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplaceme
 Muck Drubb	Stack	Factory:owner/name/args	-	replacement:MadnessReplacement
 Murasa Sproutling	TriggerManager	Factory:owner/name/args	-	-
 Murasa Sproutling	ZoneService	Factory:owner/name/args	-	-
-Murmuring Mystic	TriggerManager	Factory:owner/name/args	-	-
-Murmuring Mystic	ZoneService	Factory:owner/name/args	-	-
 Mutable Explorer	ContinuousEffectsService	Factory:owner/name/args	EldraziRamp	-
 Mutable Explorer	TriggerManager	Factory:owner/name/args	EldraziRamp	-
 Mutable Explorer	ZoneService	Factory:owner/name/args	EldraziRamp	-
@@ -579,8 +573,6 @@ Ranger of Eos	TriggerManager	Factory:owner/name/args	-	-
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
-Razorkin Hordecaller	TriggerManager	Factory:owner/name/args	-	-
-Razorkin Hordecaller	ZoneService	Factory:owner/name/args	-	-
 Razzle-Dazzler	ReplacementBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Razzle-Dazzler	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
@@ -636,8 +628,6 @@ Sandstorm Salvager	ReplacementBus	Factory:owner/name/args	-	-
 Sandstorm Salvager	TriggerManager	Factory:owner/name/args	-	-
 Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
 Sanguine Bond	TriggerManager	Factory:owner/name/args	-	-
-Sanguine Evangelist	TriggerManager	Factory:owner/name/args	-	-
-Sanguine Evangelist	ZoneService	Factory:owner/name/args	-	-
 Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
@@ -660,8 +650,6 @@ Septic Rats	ContinuousEffectsService	Factory:owner/name/args	-	-
 Septic Rats	TriggerManager	Factory:owner/name/args	-	-
 Servant of the Scale	ReplacementBus	Factory:owner/name/args	-	-
 Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
-Servo Schematic	TriggerManager	Factory:owner/name/args	-	-
-Servo Schematic	ZoneService	Factory:owner/name/args	-	-
 Setessan Champion	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
@@ -810,8 +798,6 @@ The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
 Thermo-Alchemist	TriggerManager	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
-Third Path Iconoclast	TriggerManager	Factory:owner/name/args	-	-
-Third Path Iconoclast	ZoneService	Factory:owner/name/args	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-
 Thought-Knot Seer	TriggerManager	Factory:owner/name/args	AzoriusBlink | EldraziTron	-
 Thought-Knot Seer	ZoneService	Factory:owner/name/args	AzoriusBlink | EldraziTron	-
@@ -935,5 +921,3 @@ Wurmcoil Engine	ZoneService	Factory:owner/name/args	EldraziTron	-
 Yavimaya Elder	TriggerManager	Factory:effects	-	-
 Yorion, Sky Nomad	TriggerManager	Factory:owner/name/args	-	-
 Yorion, Sky Nomad	ZoneService	Factory:owner/name/args	-	-
-Young Pyromancer	TriggerManager	Factory:owner/name/args	-	-
-Young Pyromancer	ZoneService	Factory:owner/name/args	-	-

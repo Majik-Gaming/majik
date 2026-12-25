@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sethron, Hurloon General	hash	852695822bf0aa2b	
+Sethron, Hurloon General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Minotaur Warrior 4/4
+Sethron, Hurloon General	1	family:triggered(watched-event;Whenever ~ or another nontoken Minotaur you control enters^ create a 2/3 red Minotaur creature token.)	Whenever Sethron or another nontoken Minotaur you control enters, create a 2/3 red Minotaur creature token.
+Sethron, Hurloon General	2	family:pump-activation(group;{2}{B/R}: Minotaurs you control get +1/+0 and gain menace and haste until end of turn.)	{2}{B/R}: Minotaurs you control get +1/+0 and gain menace and haste until end of turn.

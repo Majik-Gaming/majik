@@ -45,6 +45,10 @@ internal enum TriggerOffer
     /// only at the cap of <see cref="Game.LoopSafetyNet"/>, which a growing board does not reach in usable time. The need goes
     /// when the engine ends such a loop (project 355280568).</summary>
     Once = 256,
+
+    /// <summary>A new creature token that is no copy is no new event of the kind (CR 111.2, 603.2). An entry that a token
+    /// could be does not hand this, for the reason <see cref="Once"/> gives.</summary>
+    NewToken = 512,
 }
 
 /// <summary>

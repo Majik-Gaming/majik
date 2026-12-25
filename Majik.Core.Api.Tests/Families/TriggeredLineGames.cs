@@ -158,7 +158,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 continue;
             }
 
-            if (TriggeredCreatureToken.ReadStep(lower) is { } token) { words = words with { Token = token }; continue; }
+            if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
             if (Part().Match(part) is not { Success: true } m) return null;
             var theirs = m.Groups["who"].Value == "each opponent ";
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
@@ -1072,7 +1072,7 @@ internal static partial class TriggeredLineGames
                 $"copies after '{words.Trigger}'");
         }
         if (words.Token is { } token)
-            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p) && p.Name != words.Made?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
+            token.Compare(you, after.Keys.Where(p => p.IsToken && p.IsEffectivelyCreature() && !moment.States.ContainsKey(p) && p.Name != words.Made?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)

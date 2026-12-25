@@ -32,5 +32,7 @@ internal sealed class SelfDeathRowDepartureCases : DepartureCase.Named
         new("Ashen Rider", DepartureFirings.Dies),
         new("Mephitic Draught", DepartureFirings.Dies),
         new("Prized Statue", DepartureFirings.Dies),
+        new("Cynette, Jelly Drover", DepartureFirings.Dies),
+        new("Nimblewright Schematic", DepartureFirings.Dies),
     ];
 }

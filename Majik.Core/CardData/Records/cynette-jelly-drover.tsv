@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cynette, Jelly Drover	hash	60afd58d56cfad11	
+Cynette, Jelly Drover	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Wizard 2/2
+Cynette, Jelly Drover	1	family:triggered(watched-event;When ~ enters or dies^ create a 1/1 blue Jellyfish creature token with flying.)	When Cynette enters or dies, create a 1/1 blue Jellyfish creature token with flying.
+Cynette, Jelly Drover	2	family:static-bonus(of creatures_you_control_with_flying +1/+1)	Creatures you control with flying get +1/+1.

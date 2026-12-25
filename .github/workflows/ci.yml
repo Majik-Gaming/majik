@@ -296,6 +296,7 @@ jobs:
     timeout-minutes: 12
     env:
       JOB_LIMIT_MIN: 12
+      MajikSkipAnalyzers: 'true' # Directory.Build.props
     strategy:
       fail-fast: false
       matrix:
@@ -327,7 +328,8 @@ jobs:
       - name: Build
         # BannedApiReport writes each guarded project's analyzer report, for
         # the step below.
-        run: dotnet build Majik.Core.Tests/Majik.Core.Tests.csproj --configuration Release -p:BannedApiReport=true
+        # The report (and with it the analyzers) is for the baseline step below.
+        run: dotnet build Majik.Core.Tests/Majik.Core.Tests.csproj --configuration Release ${{ matrix.shard == 'definitions' && '-p:BannedApiReport=true' || '' }}
 
       - name: Banned-API baseline
         if: matrix.shard == 'definitions'
@@ -338,7 +340,7 @@ jobs:
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}')"
           dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release --verbosity normal \
-            --filter "(Category!=Scanner)&($SHARD_FILTER)" \
+            --filter "(Category!=Scanner)&(Category!=Guard)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 210s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
@@ -359,7 +361,7 @@ jobs:
       - name: Summarize unfinished tests
         if: failure()
         run: |
-          FILTER="(Category!=Scanner)&($(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}'))"
+          FILTER="(Category!=Scanner)&(Category!=Guard)&($(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}'))"
           python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload blame sequences and results files
@@ -386,9 +388,10 @@ jobs:
         id: passed
         run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
 
-  # The Api guard classes ([Trait("Category", "Guard")]) are not run here: they
-  # run once per head, in the guards-api-* legs of bot-server-gate (Debug), with
-  # the rules map and catalog evidence they write and the built-in deck coverage.
+  # The guard classes ([Trait("Category", "Guard")]) of Core and Api are not run
+  # by core-tests and api-tests: they run once per head, in the guards-core and
+  # guards-api-* legs of bot-server-gate (Debug), with the rules map and catalog
+  # evidence they write and the built-in deck coverage.
   # `ci-shard.py --self-test` fails when a test class would run twice or nowhere.
   api-tests:
     name: api-tests (${{ matrix.shard }})
@@ -406,6 +409,7 @@ jobs:
     timeout-minutes: 15
     env:
       JOB_LIMIT_MIN: 15
+      MajikSkipAnalyzers: 'true' # Directory.Build.props
     strategy:
       fail-fast: false
       matrix:
@@ -492,6 +496,7 @@ jobs:
     timeout-minutes: 9
     env:
       JOB_LIMIT_MIN: 9
+      MajikSkipAnalyzers: 'true' # Directory.Build.props
     steps:
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -554,6 +559,26 @@ jobs:
         if: failure()
         run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" 'Category=FullGameGate' >> "$GITHUB_STEP_SUMMARY"
 
+      # #6111: here, and not in the bot leg, which they took past 70% of its
+      # limit. Not on a push that does not repeat the suite. They run also when
+      # the gate failed, so one run names both failures.
+      - name: Build (server tests)
+        id: server-build
+        if: ${{ !cancelled() && needs.plan.outputs.suite == 'run' }}
+        run: dotnet build Majik.Server.Tests/Majik.Server.Tests.csproj --configuration Release
+
+      - name: Test Majik.Server.Tests
+        id: server
+        if: ${{ !cancelled() && steps.server-build.outcome == 'success' }}
+        run: |
+          dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
+            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx-server"
+
+      - name: Summarize unfinished server tests
+        if: failure() && steps.server.outcome == 'failure'
+        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx-server" '' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload blame sequences and results files
         if: failure()
         uses: actions/upload-artifact@v7
@@ -562,6 +587,8 @@ jobs:
           path: |
             ${{ runner.temp }}/trx/**/Sequence_*.xml
             ${{ runner.temp }}/trx/**/*.trx
+            ${{ runner.temp }}/trx-server/**/Sequence_*.xml
+            ${{ runner.temp }}/trx-server/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
@@ -647,9 +674,9 @@ jobs:
 
   # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
   # banned-API check), "bot" (Bot.Tests but the full-game gate, split off "tests"
-  # by #6111: it was 73% of its limit; and Server.Tests, moved from "tests" when
-  # that leg passed 70% again) and the guards-* legs
-  # (tools/test-slot.sh --guards). The full-game gate is the job above.
+  # by #6111: it was 73% of its limit) and the guards-* legs
+  # (tools/test-slot.sh --guards). The full-game gate is the job above, which also
+  # runs Server.Tests.
   # Majik-Gaming/majik.project#203 (owner, 2026-12-14): CI is the pre-push guard
   # run, so the guards legs together run exactly what a local --guards runs:
   # every *.Tests* project, Category=Guard, in the Debug configuration. The other
@@ -687,6 +714,9 @@ jobs:
     timeout-minutes: ${{ matrix.limit }}
     env:
       JOB_LIMIT_MIN: ${{ matrix.limit }}
+      # The `tests` and `guards-other` legs build the whole solution with the
+      # analyzers; the others only run tests (Directory.Build.props).
+      MajikSkipAnalyzers: ${{ matrix.leg != 'tests' && matrix.leg != 'guards-other' }}
     strategy:
       fail-fast: false
       matrix:
@@ -747,10 +777,6 @@ jobs:
         if: matrix.leg == 'bot'
         run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
 
-      - name: Build (server tests)
-        if: matrix.leg == 'bot'
-        run: dotnet build Majik.Server.Tests/Majik.Server.Tests.csproj --configuration Release
-
       - name: Build
         if: matrix.leg == 'tests'
         # The whole solution, so a project no other job builds still fails CI
@@ -763,13 +789,6 @@ jobs:
         if: matrix.leg == 'tests'
         # #4512 — as in core-tests, over the bot and all the test projects.
         run: python3 scripts/banned-api-baseline.py --check
-
-      - name: Test Majik.Server.Tests
-        if: matrix.leg == 'bot'
-        run: |
-          dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
-            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'

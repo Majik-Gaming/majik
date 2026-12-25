@@ -1,10 +1,12 @@
 name: CI slow legs
+# The watcher (tools/pr-shepherd.sh) tells the main session once when this report
+# turns red on main and once when it is green again, from the next line.
+# pr-shepherd: say its runs after CI
 
 # #6111: a green leg of CI that took more than 70% of its timeout-minutes in a
 # merge queue run is found here, after a green CI run on main, before it is
 # cancelled at its limit. It reports over-budget legs in the job summary.
-# It also runs daily: a watcher reports only scheduled runs that fail
-# (tools/pr-shepherd.sh, SCHEDULED-RED, #7007), so a red report reaches someone.
+# It also runs daily, so that the report is made when nothing merges.
 # A pull request changing the workflow or script gets a read-only preview
 # of the report. scripts/ci-slow-legs.py reads the limits from ci.yml.
 
@@ -14,7 +16,7 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "41 8 * * *" # daily, so that a red report is a red scheduled run
+    - cron: "41 8 * * *" # daily
   pull_request:
     paths:
       - .github/workflows/ci-slow-legs.yml

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rat King, Pale Piper	hash	44bc34820fb5449f	
+Rat King, Pale Piper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Rat Avatar 3/3
+Rat King, Pale Piper	1	family:combat-keyword(menace)	Menace
+Rat King, Pale Piper	2	family:triggered(watched-event;Whenever ~ or another nontoken creature you control leaves the battlefield^ create a 1/1 black Rat creature token.)	Whenever Rat King or another nontoken creature you control leaves the battlefield, create a 1/1 black Rat creature token.
+Rat King, Pale Piper	3	family:simple-activation(draw;{2}%2C Sacrifice a token: Draw a card.)	{2}, Sacrifice a token: Draw a card.
