@@ -25,12 +25,8 @@ internal sealed class HoldUntapRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var who = ((EffectDef.DoesNotUntapNextStep)effect).Who;
-        return who switch
-        {
-            Affected.ThisObject => Changes(who),
-            Affected.TriggeringPermanent => TriggerOffer.Object,
-            _ => TriggerOffer.None,
-        };
+        if (who is Affected.ThisObject) return Changes(who);
+        return who is Affected.TriggeringPermanent ? TriggerOffer.Object : TriggerOffer.None;
     }
 
     internal override bool Joins(EffectDef effect) => false;
