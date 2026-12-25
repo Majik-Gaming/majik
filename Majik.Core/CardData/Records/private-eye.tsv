@@ -1,0 +1,5 @@
+card	line	proved by	text
+Private Eye	hash	658236cd5137d33f	
+Private Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Homunculus Detective 3/3
+Private Eye	1	family:static-bonus(group-pt-other Detective +1/+1)	Other Detectives you control get +1/+1.
+Private Eye	2	family:triggered(watched-event;Whenever you draw your second card each turn^ target Detective can't be blocked this turn.)	Whenever you draw your second card each turn, target Detective can't be blocked this turn.

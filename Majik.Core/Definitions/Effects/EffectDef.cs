@@ -36,6 +36,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The keyword whose definition supplies this triggered ability (CR 702.1).</summary>
     internal virtual string? TriggerKeyword => null;
 
+    /// <summary>The single object a following sentence may name by "it" (CR 608.2c), if established by this instruction.</summary>
+    internal virtual Referent NextReferent => Referent.None;
+
     /// <summary>The group of permanents the instruction takes off the battlefield, picked as it resolves; null for an
     /// instruction that takes none.</summary>
     internal virtual Affected.Each? Removes => null;

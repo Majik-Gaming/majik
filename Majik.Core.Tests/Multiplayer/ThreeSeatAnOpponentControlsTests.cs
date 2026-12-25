@@ -186,6 +186,24 @@ public class ThreeSeatAnOpponentControlsTests
         OnlyCarolsWasHit(each, Hit.Weakened, tapped: false);
     }
 
+    // CR 102.3, 603.3d, 509.1b. Only the trigger targets, so its entire offer can be checked.
+    [Fact]
+    [ThreeSeatProof("Smelt-Ward Minotaur", 1, An)]
+    public async Task ASpellCastTriggerCanDenyEitherOpponentsBlocker()
+    {
+        var each = GiveEach("Grizzly Bears");
+        _game.Place(Alice, "Smelt-Ward Minotaur");
+        for (var i = 0; i < 2; i++) _game.Place(Alice, "Island", ZoneType.Library);
+        _game.AddMana(Alice, "2U");
+        (await _game.CastAsync(Alice, _game.Place(Alice, "Divination", ZoneType.Hand))).Should().BeTrue();
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+        await _game.ResolveAsync();
+
+        OnlyTheOpponentsPermanentsWereOffered(each);
+        foreach (var (seat, bear) in each)
+            _game.Services.Effects.HasRestriction((Permanent)bear, CombatRestriction.CannotBlock).Should().Be(seat == Carol);
+    }
+
     /// <summary>Alice attacks Bob and targets Carol's creature: "an opponent
     /// controls", not only the defending player.</summary>
     [Theory]

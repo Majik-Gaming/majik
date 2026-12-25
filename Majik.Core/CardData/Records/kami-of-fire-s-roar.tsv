@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kami of Fire's Roar	hash	f8a8a9243d619a6f	
+Kami of Fire's Roar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Spirit 2/3
+Kami of Fire's Roar	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ target creature can't block this turn.)	Whenever you cast a Spirit or Arcane spell, target creature can't block this turn.
