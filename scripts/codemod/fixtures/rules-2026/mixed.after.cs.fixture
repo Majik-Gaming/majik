@@ -16,6 +16,8 @@ class Fixture
     // CR 702.29f — typecycling is cycling
     // CR 702.29c — when you cycle this card
     // CR 702.29d — whenever a player cycles or discards
+    // CR 506.4, 702.49a — legal after combat damage
+    // CR 702.49c — same defender
     // CR 704.5e — a copy of a spell ceases to exist
     // CR 704.5d — a token ceases to exist
     // CR 601.2a — normal cast

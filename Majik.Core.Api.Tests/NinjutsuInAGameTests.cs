@@ -499,9 +499,9 @@ public sealed class NinjutsuInAGameTests
         t.Bob.LifeTotal.Should().Be(17, "Memnite 1 and the Ninja 2");
     }
 
-    // CR 506.4, 702.49c — legal after combat damage (the creature is an
-    // unblocked attacking creature until combat ends), but the Ninja deals no
-    // damage: the engine offers it, and marks it as changing nothing for a bot.
+    // CR 509.1h, 511.3, 702.49a. After damage the unblocked attacker
+    // can still pay for ninjutsu until combat ends. The Ninja deals no
+    // damage, so the engine marks the offer as changing nothing for a bot.
     [Fact]
     public async Task AfterCombatDamage_NinjutsuIsStillLegal_AndABotIsToldItChangesNothing()
     {

@@ -62,6 +62,8 @@ internal static class Rules2026
                 Has("Cycling activated ability shape") || Has("Mountaincycling") || Has("Swampcycling") ||
                 Has("Forestcycling") || Has("Plainscycling") || Has("landcycling") || Has("typecycling") ||
                 FileHas("PaleRecluse") && Has("activated abilities"): return "702.29e";
+            // The new 702.49c retains the defender, but no longer covers activation.
+            case "702.49c" when Has("legal after combat damage"): return "702.49a";
             case "706.10" when Has("enters-as-copy") || FileHas("PhantasmalBear") || FileHas("ScryfallCardFactory"): return "707.5";
             case "706.10" when FileHas("CoilingRebirth") || FileHas("Glasspool"): return "707.9";
             case "706.10a" when Has("target") && !Has("distinct copy stack object"): return "707.10c";
