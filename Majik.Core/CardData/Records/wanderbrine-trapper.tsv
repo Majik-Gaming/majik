@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderbrine Trapper	hash	f16065078f7679ff	
+Wanderbrine Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Merfolk Scout 2/1
+Wanderbrine Trapper	1	family:simple-activation(tap-target;{1}%2C {T}%2C Tap another untapped creature you control: Tap target creature an opponent controls.)	{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.

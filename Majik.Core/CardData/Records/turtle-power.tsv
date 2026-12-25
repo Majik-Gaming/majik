@@ -1,0 +1,5 @@
+card	line	proved by	text
+Turtle Power!	hash	183c79e956bea626	
+Turtle Power!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Turtle Power!	1	family:flash(this)	Flash
+Turtle Power!	2	family:static-bonus(of Turtles_you_control +2/+2)	Turtles you control get +2/+2.

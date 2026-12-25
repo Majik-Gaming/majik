@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flutterfox	hash	12847ee6d66828fc	
+Flutterfox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Fox 2/2
+Flutterfox	1	family:conditional-self-static(first;;flying;you control an artifact or enchantment;)	As long as you control an artifact or enchantment, this creature has flying.

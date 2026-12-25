@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thrash of Raptors	hash	99e9f927aace3862	
+Thrash of Raptors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dinosaur 3/3
+Thrash of Raptors	1	family:conditional-self-static(first;+2/+0;trample;you control another Dinosaur;)	As long as you control another Dinosaur, this creature gets +2/+0 and has trample.

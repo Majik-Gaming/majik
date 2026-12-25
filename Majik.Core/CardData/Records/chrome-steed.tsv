@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chrome Steed	hash	54ac7fc9f2b23024	
+Chrome Steed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Horse 2/2
+Chrome Steed	1	family:conditional-self-static(last;+2/+2;;you control three or more artifacts;)	Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.

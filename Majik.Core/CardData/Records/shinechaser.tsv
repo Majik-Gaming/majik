@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shinechaser	hash	802f132a9f965e9a	
+Shinechaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Faerie 1/1
+Shinechaser	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Shinechaser	2	family:conditional-self-static(last;+1/+1;;you control an artifact;)	This creature gets +1/+1 as long as you control an artifact.
+Shinechaser	3	family:conditional-self-static(last;+1/+1;;you control an enchantment;)	This creature gets +1/+1 as long as you control an enchantment.

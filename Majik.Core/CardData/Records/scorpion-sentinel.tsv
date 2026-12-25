@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scorpion Sentinel	hash	7fd1222e29092899	
+Scorpion Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Robot Scorpion 1/4
+Scorpion Sentinel	1	family:conditional-self-static(first;+3/+0;;you control seven or more lands;)	As long as you control seven or more lands, this creature gets +3/+0.

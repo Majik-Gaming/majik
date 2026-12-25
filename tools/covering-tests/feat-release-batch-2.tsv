@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Definitions/released-cards/*	Majik.Core.Api.Tests	class	WholeCards.ReleasedCardsAtFourSeatsInAGameTests	-	Project item 348769741: four-seat game for every released card
+Majik.Core.Api.Tests/NodePilot/AbilityRun.cs	Majik.Core.Api.Tests	class	NodePilot.PerCardGames	-	Project item 348769741: effects measured after a departure
+Majik.Core.Api.Tests/Families/ConditionArrangement.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticProofTests	-	Project item 348769741: conditions on the bearer and its copy
+Majik.Core.Api.Tests/Families/StaticBonusGroupWorld.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	Project item 348769741: the group excludes its source
+Majik.Core.Api.Tests/Families/BoardSpellGame.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project item 348769741: paragraphs of one spell on a copy
+Majik.Core.Api.Tests/Families/BoardSpellGame.cs	Majik.Core.Api.Tests	class	Families.CastFromHandSpellInAGameTests	-	Project item 348769741: the cast runs only when the spell resolves

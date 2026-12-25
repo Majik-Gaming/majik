@@ -83,8 +83,57 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
+        else if (lines is [var first, var second] && first.StartsWith("Return up to ", StringComparison.Ordinal)
+            && second.StartsWith("You may cast a spell with mana value ", StringComparison.Ordinal))
+        {
+            await ReturnsThenCastsFromHand(name, seats, choose: true, remove: false);
+            await ReturnsThenCastsFromHand(name, seats, choose: false, remove: false);
+            await ReturnsThenCastsFromHand(name, seats, choose: true, remove: true);
+        }
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    // CR 115.6, 608.2b-c, 608.2g. Choosing no targets still lets the caster play a spell.
+    // If every chosen target is illegal, even the untargeted instruction is skipped.
+    private static async Task ReturnsThenCastsFromHand(string name, int seats, bool choose, bool remove)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var spell = InHand(game, name);
+        var recast = choose && !remove;
+        var creature = game.Place(you, "Hill Giant", recast ? ZoneType.Battlefield : ZoneType.Hand);
+        var artifact = game.Place(foe, "Darksteel Relic");
+        var other = game.Place(foe, "Memnite");
+        var above = game.Place(you, "Spined Wurm", ZoneType.Hand);
+        game.Script(you).QueueTargets(!choose ? [] : remove ? [artifact, other] : [creature, artifact, other]);
+        var asked = 0;
+        game.Script(you).QueueFromHand(candidates =>
+        {
+            asked++;
+            candidates.Should().Equal(creature);
+            creature.Zone.Should().Be(ZoneType.Hand);
+            if (choose) artifact.Zone.Should().Be(ZoneType.Hand);
+            return creature;
+        });
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        if (remove)
+        {
+            game.Leave((Permanent)artifact, ZoneType.Exile);
+            game.Leave((Permanent)other, ZoneType.Exile);
+        }
+        await game.ResolveAsync();
+
+        asked.Should().Be(remove ? 0 : 1);
+        creature.Zone.Should().Be(remove ? ZoneType.Hand : ZoneType.Battlefield);
+        var destination = !choose ? ZoneType.Battlefield : remove ? ZoneType.Exile : ZoneType.Hand;
+        artifact.Zone.Should().Be(destination);
+        other.Zone.Should().Be(destination);
+        above.Zone.Should().Be(ZoneType.Hand);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Services.Stack.GetAll().Should().BeEmpty();
     }
 
     // CR 608.2c, 608.2g: the tokens are made, then the caster is asked, and what they cast waits on the stack until the

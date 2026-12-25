@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>Triggers of a permanent's own entry, attack and death that damage or drain an opponent, at three seats
+/// <summary>Triggers of a permanent's entry, attack, death and its controller's casts that damage or drain an opponent, at three seats
 /// (CR 102.2, 102.3).</summary>
 public sealed class SourceDamageThreeSeatTests
 {
@@ -28,6 +28,27 @@ public sealed class SourceDamageThreeSeatTests
     [Fact]
     [ThreeSeatProof("Red Dragon", 2, OpponentWordings.EachOpponent)]
     public Task TheDragonsEntryDamagesBothOpponents() => BothOpponentsLose("Red Dragon", 4, dies: false);
+
+    [Fact]
+    [ThreeSeatProof("Knight Paladin", 2, OpponentWordings.EachOpponent)]
+    public Task TheVehiclesEntryDamagesBothOpponents() => BothOpponentsLose("Knight Paladin", 4, dies: false);
+
+    [Fact]
+    [ThreeSeatProof("Longshot, Rebel Bowman", 3, OpponentWordings.EachOpponent)]
+    public async Task CastingANoncreatureSpellDamagesBothOpponents()
+    {
+        using var game = new TestGame(carol: new());
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Longshot, Rebel Bowman");
+        var spell = game.Place(game.Alice, "Darksteel Relic", ZoneType.Hand);
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(20);
+        game.Bob.LifeTotal.Should().Be(18);
+        game.Carol.LifeTotal.Should().Be(18);
+    }
 
     [Fact]
     [ThreeSeatProof("Storm Caller", 1, OpponentWordings.EachOpponent)]

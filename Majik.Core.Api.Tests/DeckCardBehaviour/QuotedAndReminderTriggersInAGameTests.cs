@@ -100,22 +100,27 @@ public sealed class QuotedAndReminderTriggersInAGameTests
         Hand(controller == game.Alice ? game.Bob : game.Alice).Should().Be(0);
     }
 
-    /// <summary>Another Wizard would give the Diviner the ability; the engine does not run that grant yet, so the
-    /// card is refused in a player's game and draws nothing here.</summary>
-    [Fact]
-    public async Task TheDivinersConditionalGrant_IsNotRun_AndNoUnconditionalOneStandsInForIt()
+    // CR 603.10a. The conditional grant is present immediately before death only
+    // when the Diviner's controller also controls another Wizard.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheDivinersConditionalGrant_DrawsOnlyWithAnotherWizardYouControl(bool mine)
     {
-        using var game = Stocked(new TestGame());
-        var diviner = game.Place(game.Alice, "Expedition Diviner");
-        game.Place(game.Alice, "Fugitive Wizard");
+        using var game = Stocked(new TestGame(playersGame: true));
+        game.Place(mine ? game.Alice : game.Bob, "Fugitive Wizard");
+        var diviner = game.Place(game.Alice, "Expedition Diviner", ZoneType.Hand);
+        game.AddMana(game.Alice, "3U");
+        (await game.CastAsync(game.Alice, diviner)).Should().BeTrue();
+        await game.ResolveAsync();
 
         await Die(game, diviner);
 
-        Hand(game.Alice).Should().Be(0);
+        Hand(game.Alice).Should().Be(mine ? 1 : 0);
+        Hand(game.Bob).Should().Be(0);
     }
 
     [Theory]
-    [InlineData("Expedition Diviner", "1U")]
     [InlineData("Oculus Whelp", "2U")]
     [InlineData("Girder Goons", "4B")]
     [InlineData("Rabid Attack", "1B")]
