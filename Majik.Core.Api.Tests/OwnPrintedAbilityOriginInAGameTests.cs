@@ -9,8 +9,14 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -226,37 +232,160 @@ public sealed class OwnPrintedAbilityOriginInAGameTests
         Native(shown);
     }
 
+    /// <summary>What no line can be read as adding: every ability and keyword is the permanent's own.</summary>
+    private static void Native(TestGame game, Permanent permanent, params string[] keywords)
+    {
+        var origins = game.Services.Effects.OriginsOf(permanent);
+        permanent.Abilities.Where(a => origins.Of(a) is not null).Should().BeEmpty();
+        foreach (var keyword in keywords)
+        {
+            permanent.HasEffectiveKeyword(keyword).Should().BeTrue();
+            origins.OfKeyword(keyword).Should().BeNull();
+        }
+    }
+
+    // CR 711.2a: the frame of a definition card's level symbol, at both ends of its band and outside it.
+    [Fact]
+    public void WhatALevelSymbolOfADefinitionGivesIsTheCardsOwn()
+    {
+        using var game = new TestGame();
+        var band = new LevelBandActivation(new PtEffects.Band(2, 4, 3, 3), Seq.Of(new ActivatedAbilityDef(
+            Seq.Of<CostDef>(new CostDef.TapSelf()), default, EffectDef.Grant(new Affected.ThisObject(), "Flying"), TimingDef.AnyTime)));
+        var card = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Creature("Leveller", "{2}", 1, 2).WithAbility(band).Build(), game.Alice));
+
+        foreach (var (level, has) in new[] { (1, false), (2, true), (4, true), (5, false) })
+        {
+            card.Counters.Add(CounterType.Level, level - card.Counters.Count(CounterType.Level));
+            game.Services.Effects.SyncAbilityGrants();
+            card.Abilities.OfType<ActivatedAbility>().Any().Should().Be(has, $"level {level}");
+            Native(game, card);
+        }
+    }
+
+    // CR 707.2, 110.2 and a game copy: the symbol is the object's own on each of them.
+    [Fact]
+    public void AStolenShipATokenCopyAndACopiedGameKeepItsAbilitiesItsOwn()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Levitation");
+        var ship = (Permanent)game.Place(game.Alice, "Galvanizing Sawship");
+        ship.Counters.Add(CounterType.Charge, 3);
+        Native(game, ship, "Flying", "Haste");
+
+        var token = TokenFactory.CreateCopies(ship, game.Bob).Single();
+        game.Services.Effects.OriginsOf(token).OfKeyword("Flying").Should().BeNull();
+        token.HasEffectiveKeyword("Flying").Should().BeFalse("counters are not copied");
+        token.Counters.Add(CounterType.Charge, 3);
+        Native(game, token, "Flying", "Haste");
+
+        var fork = SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(1), _ => new ScriptedAgent(),
+            game.Services.Stack, game.Services.TurnState);
+        using (fork.Game.EnterScope())
+        {
+            var forked = fork.State.PlayerFor(game.Alice).Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Single(c => c.InstanceId == ship.InstanceId);
+            var origins = forked.ActiveEffects!.OriginsOf(forked);
+            forked.HasEffectiveKeyword("Haste").Should().BeTrue();
+            origins.OfKeyword("Flying").Should().BeNull();
+            origins.OfKeyword("Haste").Should().BeNull();
+            forked.Abilities.Where(a => origins.Of(a) is not null).Should().BeEmpty();
+        }
+
+        game.Services.Effects.Register(ControlEffects.Gain(ship, game.Bob));
+        ship.Controller.Should().Be(game.Bob);
+        Native(game, ship, "Flying", "Haste");
+    }
+
+    // CR 613.1f: a keyword the ship has only from an effect says so below its number, is its own at it, and says so
+    // again when the counters go.
+    [Fact]
+    public void AKeywordGivenByAnEffectIsAddedAgainWhenTheSymbolStops()
+    {
+        using var game = new TestGame();
+        var ship = (Permanent)game.Place(game.Alice, "Galvanizing Sawship");
+        ship.Counters.Add(CounterType.Charge, 3);
+        // Begins after the ship's own ability, so the two are met in the other order too.
+        game.Services.Effects.Register(AbilityEffects.Grant(ship, "Flying"));
+        Native(game, ship, "Flying", "Haste");
+
+        ship.Counters.Remove(CounterType.Charge, 1);
+        ship.HasEffectiveKeyword("Haste").Should().BeFalse();
+        game.Services.Effects.OriginsOf(ship).OfKeyword("Flying").Should().NotBeNull();
+
+        ship.Counters.Add(CounterType.Charge, 1);
+        Native(game, ship, "Flying", "Haste");
+    }
+
+    // CR 708.2a, 613.1f: a ship without its own abilities has flying only from the effect that gives it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AShipThatHasLostItsSymbolHasAnEffectsKeywordAsAdded(bool faceDown)
+    {
+        using var game = new TestGame();
+        var ship = (Permanent)game.Place(game.Alice, "Galvanizing Sawship");
+        ship.Counters.Add(CounterType.Charge, 3);
+        if (faceDown) ship.MarkFaceDown();
+        else game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(ship));
+        ship.HasEffectiveKeyword("Flying").Should().BeFalse();
+        Native(game, ship);
+
+        game.Services.Effects.Register(AbilityEffects.Grant(ship, "Flying"));
+
+        ship.HasEffectiveKeyword("Flying").Should().BeTrue();
+        ship.HasEffectiveKeyword("Haste").Should().BeFalse();
+        game.Services.Effects.OriginsOf(ship).OfKeyword("Flying").Should().NotBeNull();
+    }
+
     private static readonly Regex SymbolLine = new(@"^(\d+\+ \||Max speed —|LEVEL \d)", RegexOptions.Multiline);
+    private static readonly Regex LevelSymbol = new(@"^LEVEL (\d+)", RegexOptions.Multiline);
+    private static readonly Regex LevelBands = new(@"^(?=LEVEL \d)", RegexOptions.Multiline);
+    private static readonly Regex Reminder = new(@"\([^)]*\)");
 
     /// <summary>A line whose own effect can add to the card that prints it (CR 613.1f).</summary>
     private static readonly Regex AddsByEffect = new(@"\byou control (have|has|gain)\b|\bas long as\b");
 
-    /// <summary>Every pool card with a symbol, with its counters and its controller's speed full: a new card that
-    /// shows what it prints as added fails here.</summary>
+    /// <summary>Every pool card with a symbol, with its charge counters and its controller's speed full and at each of
+    /// its level symbols: a new card that shows what it prints as added fails here. Only what a line of the card adds
+    /// by its own effect may say so: a keyword that line names, or the ability it quotes.</summary>
     [Fact]
     public async Task EveryPoolCardsOwnSymbolsShowNothingAsAdded()
     {
         var cards = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .Where(c => c.OracleText is { } text && SymbolLine.IsMatch(text) && !AddsByEffect.IsMatch(text)
+            .Where(c => c.OracleText is { } text && SymbolLine.IsMatch(text)
                 && !c.TypeLine.Contains("Instant", StringComparison.Ordinal)
                 && !c.TypeLine.Contains("Sorcery", StringComparison.Ordinal))
-            .Select(c => c.Name).Order(StringComparer.Ordinal).ToList();
-        cards.Should().Contain(["Galvanizing Sawship", "Muraganda Raceway"]);
+            .DistinctBy(c => c.Name).OrderBy(c => c.Name, StringComparer.Ordinal).ToList();
+        cards.Select(c => c.Name).Should().Contain(["Borg Cube", "Galvanizing Sawship", "Joraga Treespeaker", "Muraganda Raceway"]);
         var added = new List<string>();
 
-        foreach (var name in cards)
+        foreach (var printed in cards)
         {
-            var t = Table(2, new Seat(Battlefield: [name]));
-            var card = t.In(t.Alice, ZoneType.Battlefield, name);
-            var shown = await ShownAsync(t, card, () =>
+            var text = Reminder.Replace(printed.OracleText!, "");
+            var levels = LevelSymbol.Matches(text).Select(m => int.Parse(m.Groups[1].Value)).DefaultIfEmpty(0);
+            foreach (var level in levels)
             {
-                var permanent = (Permanent)card;
-                permanent.Counters.Add(CounterType.Charge, 40);
-                permanent.Counters.Add(CounterType.Level, 1);
-                SpeedRules.Change(t.Alice, 4);
-            });
-            added.AddRange((shown.KeywordDetails ?? []).Where(k => k.Added).Select(k => $"{name}: {k.Name}"));
-            added.AddRange(shown.Abilities.Where(a => a.Added).Select(a => $"{name}: {a.Kind} {a.Description}"));
+                // CR 711.2: only the band of this level is in force, so only its lines can add.
+                var adding = LevelBands.Split(text)
+                    .Where(part => LevelSymbol.Match(part) is not { Success: true } symbol || int.Parse(symbol.Groups[1].Value) == level)
+                    .SelectMany(part => part.Split('\n')).Where(l => AddsByEffect.IsMatch(l)).ToList();
+                var t = Table(2, new Seat(Battlefield: [printed.Name]));
+                var card = t.In(t.Alice, ZoneType.Battlefield, printed.Name);
+                var shown = await ShownAsync(t, card, () =>
+                {
+                    var permanent = (Permanent)card;
+                    permanent.Counters.Add(CounterType.Charge, 40);
+                    if (level > 0) permanent.Counters.Add(CounterType.Level, level);
+                    SpeedRules.Change(t.Alice, 4);
+                });
+                added.AddRange((shown.KeywordDetails ?? [])
+                    .Where(k => k.Added && !adding.Any(l => l.Contains(k.Name, StringComparison.OrdinalIgnoreCase)))
+                    .Select(k => $"{printed.Name} ({level}): {k.Name}"));
+                added.AddRange(shown.Abilities
+                    .Where(a => a.Added && !adding.Any(l => l.Contains('"') || l.Contains(a.Description, StringComparison.OrdinalIgnoreCase)))
+                    .Select(a => $"{printed.Name} ({level}): {a.Kind} {a.Description}"));
+            }
         }
 
         added.Should().BeEmpty($"{cards.Count} cards were played");

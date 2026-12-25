@@ -8,7 +8,8 @@ namespace Majik.Core.Effects;
 /// the object that effect came from. The one origin answer of the engine: an
 /// ability is native (no <see cref="AbilityOrigin"/>) when it is among the
 /// object's copiable values (the printed card, or what a copy effect copied,
-/// CR 707.2), and added otherwise (a layer 6 effect, a keyword counter, an
+/// CR 707.2) or printed on it under a symbol (<see cref="AbilityGrant.IsUnderOwnSymbol"/>),
+/// and added otherwise (a layer 6 effect, a keyword counter, an
 /// exception of a copy effect, CR 707.9b). Written by the layer pass as each
 /// effect applies (<see cref="KeywordSet.Applying"/>), so every way an ability
 /// is added reports through it, bespoke effects included.
