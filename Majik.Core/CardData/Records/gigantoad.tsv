@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gigantoad	hash	41adc68db3bdd9f8	
+Gigantoad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Frog 4/4
+Gigantoad	1	family:conditional-self-static(first;+2/+2;;you control seven or more lands;)	As long as you control seven or more lands, this creature gets +2/+2.

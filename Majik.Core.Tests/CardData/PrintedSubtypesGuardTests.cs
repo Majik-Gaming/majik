@@ -86,6 +86,52 @@ public class PrintedSubtypesGuardTests
     }
 
     [Fact]
+    public void EachSubtypeHasOneCategoryAndOnlyItsCardTypesCanPrintIt()
+    {
+        // CR 205.3g–q. Group shared types together so Kindred and Creature count as one category.
+        (CardType[] Types, IReadOnlySet<CardSubtype> Members, int Expected)[] classes =
+        [
+            ([CardType.Artifact], ArtifactSubtypes.All, 24),
+            ([CardType.Enchantment], SubtypeClasses.Enchantments, 13),
+            ([CardType.Land], LandSubtypes.All, 17),
+            ([CardType.Planeswalker], SubtypeClasses.Planeswalkers, 87),
+            ([CardType.Instant, CardType.Sorcery], SubtypeClasses.Spells, 5),
+            ([CardType.Creature, CardType.Kindred], SubtypeClasses.Creatures, 367),
+            ([CardType.Battle], SubtypeClasses.Battles, 1),
+        ];
+        var owners = new Dictionary<CardSubtype, CardType[]>();
+        foreach (var (types, members, expected) in classes)
+        {
+            Assert.Equal(expected, members.Count);
+            foreach (var member in members)
+                Assert.True(owners.TryAdd(member, types), $"{member} belongs to multiple subtype categories");
+        }
+        foreach (var type in Enum.GetValues<CardSubtype>())
+            Assert.True(owners.ContainsKey(type) != SubtypeClasses.IsLegacy(type), $"Unclassified or obsolete subtype {type}");
+
+        foreach (var line in TypeLines().Distinct())
+        foreach (var face in line.Split(" // "))
+        {
+            var parsed = TypeLineParser.Parse(face);
+            foreach (var subtype in parsed.Subtypes)
+                Assert.True(owners.TryGetValue(subtype, out var allowed) && parsed.Types.Any(allowed.Contains),
+                    $"{subtype} has no matching category on {face}");
+        }
+    }
+
+    [Fact]
+    public void TheBasicTypesAreAProperSubsetOfLandTypes()
+    {
+        BasicLandManaColors.Types.Should().Equal(CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp,
+            CardSubtype.Mountain, CardSubtype.Forest);
+        BasicLandManaColors.Types.Select(t => BasicLandManaColors.Map[t]).Should().Equal("W", "U", "B", "R", "G");
+        LandSubtypes.All.Should().BeEquivalentTo([.. BasicLandManaColors.Types, CardSubtype.Cave, CardSubtype.Desert,
+            CardSubtype.Gate, CardSubtype.Lair, CardSubtype.Locus, CardSubtype.Mine, CardSubtype.Planet,
+            CardSubtype.PowerPlant, CardSubtype.Sphere, CardSubtype.Tower, CardSubtype.Town, CardSubtype.Urzas]);
+        Assert.Throws<ArgumentException>(() => Majik.Core.Layers.TypeChange.SetLandTypes(CardSubtype.Wastes));
+    }
+
+    [Fact]
     public void BadgerMole_IsTwoSubtypes()
     {
         TypeLineParser.Parse("Creature — Badger Mole").Subtypes

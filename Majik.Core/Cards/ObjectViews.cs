@@ -161,6 +161,12 @@ internal sealed class UnnamedObjectView(Card card) : IObjectView
 
 internal static class ObjectViews
 {
+    // CR 701.44c, 701.50b, 608.2h. The permanent acts even after departure. Its ability's
+    // controller and the controller of another incarnation are both irrelevant.
+    internal static Players.Player? BattlefieldController(Card card, ObjectRef subject) =>
+        TrackedObject.OnBattlefield(card, subject) is { } live ? live.Controller
+            : card.Memory?.Of(subject) is { Zone: ZoneType.Battlefield } departed ? departed.Controller : null;
+
     /// <summary>
     /// CR 608.2h / 113.7a — <paramref name="card"/> as the object
     /// <paramref name="reference"/> names: the card while it is still that

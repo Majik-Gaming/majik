@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warded Battlements	hash	c788c60bbd242d15	
+Warded Battlements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Wall 0/3
+Warded Battlements	1	family:combat-keyword(defender)	Defender
+Warded Battlements	2	family:static-bonus(of attacking_creatures_you_control +1/+0)	Attacking creatures you control get +1/+0.

@@ -125,7 +125,11 @@ public static class TypeEffects
     /// <summary>"[Permanents] are [subtype] in addition to their other types" (CR 305.7, 205.1b).</summary>
     public static DefinedStaticEffect AddSubtypeToPermanents(
         Permanent source, ObjectFilter filter, CardSubtype subtype) =>
-        Static(source, Selector.Permanents(filter), TypeChange.Add(subtypes: [subtype]));
+        AddSubtypesToPermanents(source, filter, [subtype]);
+
+    internal static DefinedStaticEffect AddSubtypesToPermanents(
+        Permanent source, ObjectFilter filter, IEnumerable<CardSubtype> subtypes) =>
+        Static(source, Selector.Permanents(filter), TypeChange.Add(subtypes: subtypes));
 
     /// <summary>"[Objects] are [supertype]" (CR 205.4b).</summary>
     public static DefinedStaticEffect GrantSupertype(Permanent source, Selector affects, CardSupertype supertype) =>
@@ -141,10 +145,7 @@ public static class TypeEffects
         Permanent source, Selector affects, IEnumerable<CardSubtype> basicLandTypes)
     {
         ArgumentNullException.ThrowIfNull(basicLandTypes);
-        var types = basicLandTypes.Order().ToArray();
-        if (types.Length == 0 || !types.All(IsBasicLandType))
-            throw new ArgumentException("CR 305.7: a land's types are set to basic land types.", nameof(basicLandTypes));
-        return Static(source, affects, TypeChange.SetLandTypes(types));
+        return Static(source, affects, TypeChange.SetLandTypes(basicLandTypes.Order().ToArray()));
     }
 
     /// <summary>"As long as [condition], this isn't a creature".</summary>
@@ -171,9 +172,6 @@ public static class TypeEffects
 
     private static LayerPart.Type RemoveCreatureSubtypes() =>
         new(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes));
-
-    private static bool IsBasicLandType(CardSubtype type) => type is CardSubtype.Plains or CardSubtype.Island
-        or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Wastes;
 
     private static Permanent Required(Permanent permanent) =>
         permanent ?? throw new ArgumentNullException(nameof(permanent));

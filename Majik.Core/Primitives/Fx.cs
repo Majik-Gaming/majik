@@ -1101,18 +1101,9 @@ public static class Fx
     // into Majik.Core.Keywords directly.
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// CR 701.50 — <paramref name="creature"/> connives
-    /// <paramref name="amount"/> times (draw then discard; a +1/+1 counter
-    /// per nonland discard). No-op for <paramref name="amount"/> ≤ 0.
-    /// Aliases <see cref="ConniveAction.ApplyNAsync"/>.
-    /// </summary>
-    public static async ValueTask ConniveAsync(Permanent creature, int amount = 1)
-    {
-        if (creature is null) throw new ArgumentNullException(nameof(creature));
-        if (amount <= 0) return;
-        await ConniveAction.ApplyNAsync(creature, amount).ConfigureAwait(false);
-    }
+    /// <summary>CR 701.50. One connive action for the named permanent, including after departure.</summary>
+    public static ValueTask ConniveAsync(Permanent creature, ObjectRef subject, int amount = 1) =>
+        ConniveAction.ApplyNAsync(creature, subject, amount);
 
     // ------------------------------------------------------------------
     // Effect wrappers — convenience helpers so factories can build a

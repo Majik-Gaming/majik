@@ -130,7 +130,9 @@ public static class RaffineSchemingSeerFactory
                 capturedCombat = null;
 
                 var controller = rc.You(card);
-                var target = ResolveConniveTarget(trigger, combat, controller);
+                var target = rc.ChosenTargets.Count != 0
+                    ? rc.ChosenTargets[0].FirstOrDefault() as Permanent
+                    : ResolveConniveTarget(trigger, combat, controller);
                 if (target == null) return;
 
                 // CR 608.2b — resolution-time legality re-check.
@@ -143,7 +145,7 @@ public static class RaffineSchemingSeerFactory
                 // Assault etc.) doesn't over-count X, and never a captured
                 // build-time count. 0 ⇒ Fx.Connive no-ops.
                 var x = rc.Game?.TurnState?.AttackersDeclaredThisCombat ?? 0;
-                await Fx.ConniveAsync(target, x).ConfigureAwait(false);
+                await Fx.ConniveAsync(target, target.Ref, x).ConfigureAwait(false);
             });
 
         trigger = new TriggeredAbility(

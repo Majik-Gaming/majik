@@ -1,0 +1,4 @@
+card	line	proved by	text
+Expedition Champion	hash	0de7fd22d08b3846	
+Expedition Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/3
+Expedition Champion	1	family:conditional-self-static(last;+2/+0;;you control another Warrior;)	This creature gets +2/+0 as long as you control another Warrior.

@@ -24,10 +24,8 @@ internal static class TapNouns
 
     private static readonly string[] Colors = ["white", "blue", "black", "red", "green"];
 
-    private static readonly CardSubtype[] LandSubtypes =
-        [CardSubtype.Desert, CardSubtype.Gate, CardSubtype.Swamp, CardSubtype.Forest, CardSubtype.Island, CardSubtype.Mountain, CardSubtype.Plains];
-
-    private static readonly CardSubtype[] ArtifactSubtypes = [CardSubtype.Food, CardSubtype.Treasure, CardSubtype.Clue, CardSubtype.Vehicle];
+    private static IReadOnlySet<CardSubtype> LandSubtypes => Majik.Core.Cards.Types.LandSubtypes.All;
+    private static IReadOnlySet<CardSubtype> ArtifactSubtypes => Majik.Core.Cards.Types.ArtifactSubtypes.All;
 
     /// <summary>Whether the printed noun names <paramref name="permanent"/>: every word of one of its alternatives holds.</summary>
     internal static bool Names(string noun, Permanent permanent) => Alternatives(noun).Any(words => words.All(word => word switch
@@ -59,6 +57,7 @@ internal static class TapNouns
         var land = types.Contains(CardType.Land) || subtypes.Any(LandSubtypes.Contains);
         var definition = creature ? CardDefinition.Creature(name, mana, 1, 1)
             : land ? CardDefinition.Land(name)
+            : types.Contains(CardType.Enchantment) ? CardDefinition.Enchantment(name, mana)
             : CardDefinition.Artifact(name, mana);
         if (creature && types.Contains(CardType.Artifact)) definition.WithType(CardType.Artifact);
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);

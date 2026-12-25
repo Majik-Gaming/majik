@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "{T}: Add {C}.
 ///    {1}, {T}, Sacrifice an artifact: You gain 1 life."
 ///
-/// Colourless utility-land shape shared with <see cref="BuriedRuinFactory"/> /
+/// Colourless utility-land shape shared with Buried Ruin /
 /// <see cref="MirrodinsCoreFactory"/>: a {C}-producing land plus an
 /// activated ability whose cost includes {1}, {T}, and "sacrifice an
 /// artifact" (CR 701.16), gaining the controller 1 life (CR 119.3).

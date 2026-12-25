@@ -71,11 +71,11 @@ public static class MulliganPolicy
         // For each color with non-zero need, the land base must contain a
         // source that produces it. Basic-subtype tag (Plains/Island/Swamp/
         // Mountain/Forest) suffices; dual lands carry two subtypes.
-        if (w > 0 && !LandsProduce(lands, CardSubtype.Plains)) return false;
-        if (u > 0 && !LandsProduce(lands, CardSubtype.Island)) return false;
-        if (b > 0 && !LandsProduce(lands, CardSubtype.Swamp)) return false;
-        if (r > 0 && !LandsProduce(lands, CardSubtype.Mountain)) return false;
-        if (g > 0 && !LandsProduce(lands, CardSubtype.Forest)) return false;
+        foreach (var (type, symbol) in BasicLandManaColors.Map)
+        {
+            var needed = symbol switch { "W" => w, "U" => u, "B" => b, "R" => r, "G" => g, _ => 0 };
+            if (needed > 0 && !LandsProduce(lands, type)) return false;
+        }
         return true;
     }
 

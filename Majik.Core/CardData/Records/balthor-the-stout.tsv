@@ -1,0 +1,5 @@
+card	line	proved by	text
+Balthor the Stout	hash	07ed87d77225d97a	
+Balthor the Stout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Legendary Creature — Dwarf Barbarian 2/2
+Balthor the Stout	1	family:static-bonus(of other_Barbarian_creatures +1/+1)	Other Barbarian creatures get +1/+1.
+Balthor the Stout	2	family:pump-activation(target;{R}: Another target Barbarian creature gets +1/+0 until end of turn.)	{R}: Another target Barbarian creature gets +1/+0 until end of turn.

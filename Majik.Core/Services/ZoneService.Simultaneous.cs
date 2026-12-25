@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -199,6 +200,10 @@ public partial class ZoneService
     public ValueTask MoveCardsToAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx, Action? prepared = null) =>
         MoveTogetherAsync(Plan(moves), ctx, beforeCommit: prepared);
 
+    /// <summary>CR 401.4. One instruction puts cards into the same position in their owner's library.</summary>
+    internal ValueTask MoveInLibraryOrderAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
+        MoveTogetherAsync(Plan(moves), ctx, chooseLibraryOrder: true);
+
     /// <summary>Commit a batch and report the moves of its original proposals, including destination redirects.
     /// A replacement's contributed instructions have their own outcomes, even when they move an original object.</summary>
     internal async ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
@@ -256,7 +261,8 @@ public partial class ZoneService
     /// them commit, are announced as one event, and the returns that event causes are made.
     /// </summary>
     private async ValueTask MoveTogetherAsync(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx,
-        bool returning = false, Action? beforeCommit = null, MoveReports? reports = null, ObjectRef? singleOrigin = null)
+        bool returning = false, Action? beforeCommit = null, MoveReports? reports = null, ObjectRef? singleOrigin = null,
+        bool chooseLibraryOrder = false)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_simultaneous is { Batch: not null } preparing)
@@ -299,6 +305,8 @@ public partial class ZoneService
                 }
                 // Entry payments and the returns they cause precede the modified event.
                 await batch.ApplyPaymentsAsync(ctx.Ct).ConfigureAwait(false);
+                if (chooseLibraryOrder)
+                    await together.ChooseLibraryOrderAsync(ctx, moves[0].Direct?.Index == 0).ConfigureAwait(false);
             }
             catch (EntryBoardChanged)
             {
@@ -657,6 +665,7 @@ public partial class ZoneService
         }
         private Entry? _first;
         private List<Entry>? _moves;
+        private IReadOnlyList<ICard>? _libraryOrder;
         private HashSet<ICard>? _moving;
         public int InstructionIndex { get; set; }
 
@@ -1113,6 +1122,25 @@ public partial class ZoneService
                 CopyGifts.AbandonEntry(permanent, retrying);
         }
 
+        // CR 400.6, 401.4, 614.6. A replacement can divert a card, e.g. a commander
+        // (CR 903.9b). Keep the private answer separate from the public event order.
+        public async ValueTask ChooseLibraryOrderAsync(ResolutionContext resolution, bool top)
+        {
+            if (_moves is null) return;
+            var cards = _moves.Where(e => e.Order == 0 && e.Move.Intent.ToZone == ZoneType.Library && e.IsCurrent)
+                .Select(e => e.Move.Card).ToList();
+            if (cards.Count < 2 || cards[0].Owner is not { } owner) return;
+            _libraryOrder = cards;
+            if (resolution.DecisionsOf(owner) is not { } decisions || !decisions.IsSeated(owner)) return;
+            var end = top ? "top" : "bottom";
+            _libraryOrder = await decisions.Ask(new ChooseOrder<ICard>(owner,
+                new DecisionContext(DecisionReason.ReorderLibrary, $"Order the cards put on the {end} of your library")
+                {
+                    View = resolution.Game,
+                    Intent = BotIntent.LibraryReorder,
+                }, cards), resolution.Ct).ConfigureAwait(false);
+        }
+
         private PreparedMove? Prepare(Entry entry)
         {
             var move = entry.Move;
@@ -1212,7 +1240,7 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
-            var notifyAfterPlacement = false;
+            var notifyAfterPlacement = _libraryOrder is not null;
             foreach (var entry in moves)
             {
                 if (!prepared.TryGetValue(entry.Move.Card, out var ready)) continue;
@@ -1283,6 +1311,8 @@ public partial class ZoneService
                             permanent.ReleaseAsItLeaves();
                     throw;
                 }
+                if (_libraryOrder is { } chosen && chosen[0].Owner?.Zones.Library is Zone library)
+                    library.OrderArrivals(chosen.Where(prepared.ContainsKey).ToList());
                 if (notifications is not null)
                     foreach (var entry in notifications)
                         zones.NotifyCommittedMove(entry, revealed is not null && revealed.TryGetValue(entry.Card, out var source) ? source : null);

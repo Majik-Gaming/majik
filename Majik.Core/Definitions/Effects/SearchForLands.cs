@@ -86,9 +86,6 @@ public abstract partial record EffectDef
 /// </summary>
 internal static class LandQuality
 {
-    private static readonly CardSubtype[] LandTypes =
-        [CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest];
-
     private static readonly ObjectFilter Land = ObjectFilter.Is(CardType.Land);
     private static readonly ObjectFilter Basic = ObjectFilter.Is(CardSupertype.Basic);
 
@@ -123,7 +120,7 @@ internal static class LandQuality
     private static bool Collect(ObjectFilter filter, List<CardSubtype> into)
     {
         if (filter is ObjectFilter.Or(var left, var right)) return Collect(left, into) && Collect(right, into);
-        if (filter is not ObjectFilter.HasCardSubtype one || !LandTypes.Contains(one.Subtype)) return false;
+        if (filter is not ObjectFilter.HasCardSubtype one || !BasicLandManaColors.IsBasicLandSubtype(one.Subtype)) return false;
         into.Add(one.Subtype);
         return true;
     }

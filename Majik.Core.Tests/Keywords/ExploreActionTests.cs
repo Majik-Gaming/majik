@@ -35,15 +35,8 @@ public class ExploreActionTests
 
     private async Task ExploreAsync(Creature explorer, IPlayerAgent? agent = null)
     {
-        await ExploreAction.ExploreAsync(
-            creature: explorer,
-            controller: _alice,
-            decisions: agent is null ? null : Majik.Core.Decisions.AgentDecisions.Of(agent),
-            game: null,
-            replacements: null,
-            eventBus: _bus,
-            zones: null,
-            ct: default);
+        await ExploreAction.ExploreAsync(explorer, explorer.Ref,
+            Majik.Core.Abilities.ResolutionContext.For(_alice, agent, game: null, chosenTargets: null));
     }
 
     // -----------------------------------------------------------------------
@@ -188,7 +181,7 @@ public class ExploreActionTests
     }
 
     [Fact]
-    public async Task Explore_WithOnlyTheDepartureFlag_DoesNotNameTheReturnedObject()
+    public async Task Explore_AfterDeparture_NamesTheOriginalObject()
     {
         var explorer = Explorer();
         var original = explorer.Ref;
@@ -197,10 +190,10 @@ public class ExploreActionTests
         explorer.Ref.Should().NotBe(original);
         var explored = _game.Record<CreatureExploredEvent>();
 
-        await ExploreAction.ExploreAsync(explorer, _alice, decisions: null, game: null,
-            replacements: null, eventBus: _bus, zones: _game.Services.Zones, permanentHasLeft: true);
+        await ExploreAction.ExploreAsync(explorer, original,
+            Majik.Core.Abilities.ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
-        Assert.Null(Assert.Single(explored).ExploredObject);
+        Assert.Equal(original, Assert.Single(explored).ExploredObject);
         Assert.Equal(0, explorer.Counters.Count(CounterType.PlusOnePlusOne));
     }
 

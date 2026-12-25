@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -87,7 +88,8 @@ public class AssaultronInvaderTests
     [Fact]
     public void AssaultronInvader_GrowAbility_AddsOnePlusOnePlusOneCounter_OnResolve()
     {
-        var card = WalkingBallistaFactory.Create(_alice, "Assaultron Invader");
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, WalkingBallistaFactory.Create(game.Alice, "Assaultron Invader"));
 
         var grow = card.Abilities.OfType<ActivatedAbility>()
             .First(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Cost.TotalValue >= 4));

@@ -96,6 +96,8 @@ internal static class OtherLines
         // A spell of the test's sets off a line that changes a target until end of turn: a creature outside the test.
         if (text.Contains("noncreature spell, target creature gains", StringComparison.Ordinal))
             game.Script(you).QueueTargets([game.Place(opponent, "Grizzly Bears")]);
+        if (text.Contains("noncreature spell, target creature you control can't", StringComparison.Ordinal))
+            game.Script(you).QueueTargets([game.Place(you, "Grizzly Bears")]);
 
         if (!PutCountersOnTargetFamily.MayRead(text)) return;
         foreach (var reading in PrintedLines.Of(row).Select(line => EntryCounters.Read(row, line.RecordText)).OfType<LineReading>())

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Obsessive Stitcher	hash	a7c023d83d5b03cc	
+Obsessive Stitcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Human Wizard 0/3
+Obsessive Stitcher	1	family:activated-loot(;1;1)	{T}: Draw a card, then discard a card.
+Obsessive Stitcher	2	family:simple-activation(graveyard-return;{2}{U}{B}%2C {T}%2C Sacrifice this creature: Return target creature card from your graveyard to the battlefield.)	{2}{U}{B}, {T}, Sacrifice this creature: Return target creature card from your graveyard to the battlefield.

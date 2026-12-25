@@ -97,6 +97,11 @@ public sealed class TrackedObject
     internal static bool StillNames(Card card, ObjectRef reference) =>
         card.Ref == reference && !card.HasLeftTheGame;
 
+    /// <summary>CR 400.7. Only the named permanent can be acted on, including after a choice or a move.</summary>
+    internal static Permanent? OnBattlefield(Card card, ObjectRef reference) =>
+        card is Permanent { Zone: ZoneType.Battlefield } permanent && StillNames(permanent, reference)
+            ? permanent : null;
+
     /// <summary>The object named is gone for good: its card has changed zones
     /// (or, for an awaited permanent, went somewhere other than the stack or the
     /// battlefield). False while an awaited permanent may still arrive.</summary>

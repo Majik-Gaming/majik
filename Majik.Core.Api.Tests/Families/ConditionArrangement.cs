@@ -35,7 +35,12 @@ internal static class ConditionArrangement
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:
-                return Leaving(game, [.. Enumerable.Range(0, several.Count).Select(_ => Make(game, player, several.Matching))]);
+                // CR 109.5, 611.3a: a source of the required type counts toward its controller's
+                // threshold. Put exactly enough beside it so that removing one turns the bonus off.
+                var includesSource = several.Matching is ObjectFilter.HasCardType type
+                    && bearer.Controller == player && bearer.HasType(type.Type);
+                var needed = several.Count - (includesSource ? 1 : 0);
+                return Leaving(game, [.. Enumerable.Range(0, needed).Select(_ => Make(game, player, several.Matching))]);
             case ObjectFilter.WithAttached worn:
                 var attachment = Make(game, player, worn.Attachment);
                 using (game.Game.EnterScope()) attachment.AttachTo(bearer);
@@ -81,11 +86,11 @@ internal static class ConditionArrangement
         var token = Collect(filter, wanted);
         var name = $"Fixture Enabler {Guid.NewGuid():N}";
         var cost = wanted.Colors.Count == 0 ? "{1}" : string.Concat(wanted.Colors.Select(c => "{" + c + "}"));
-        var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(IsLandType) ? CardDefinition.Land(name)
-            : wanted.Types.Contains(CardType.Planeswalker) || wanted.Subtypes.Any(IsPlaneswalkerType)
+        var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(LandSubtypes.All.Contains) ? CardDefinition.Land(name)
+            : wanted.Types.Contains(CardType.Planeswalker) || wanted.Subtypes.Any(SubtypeClasses.Planeswalkers.Contains)
                 ? CardDefinition.Planeswalker(name, cost, 3)
-            : wanted.Subtypes.Contains(CardSubtype.Equipment) ? CardDefinition.Artifact(name, cost)
-            : wanted.Subtypes.Contains(CardSubtype.Aura) || wanted.Types.Contains(CardType.Enchantment)
+            : wanted.Subtypes.Any(ArtifactSubtypes.All.Contains) ? CardDefinition.Artifact(name, cost)
+            : wanted.Subtypes.Any(SubtypeClasses.Enchantments.Contains) || wanted.Types.Contains(CardType.Enchantment)
                 ? CardDefinition.Enchantment(name, cost)
             : wanted.Types.Contains(CardType.Artifact) ? CardDefinition.Artifact(name, cost)
             : CardDefinition.Creature(name, cost, 1, 1);
@@ -134,12 +139,4 @@ internal static class ConditionArrangement
                 throw new NotSupportedException($"No arrangement for {filter}.");
         }
     }
-
-    private static bool IsLandType(CardSubtype subtype) => subtype is CardSubtype.Plains or CardSubtype.Island
-        or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Gate or CardSubtype.Desert;
-
-    private static bool IsPlaneswalkerType(CardSubtype subtype) => subtype is CardSubtype.Ajani or CardSubtype.Angrath
-        or CardSubtype.Chandra or CardSubtype.Domri or CardSubtype.Dovin or CardSubtype.Elspeth or CardSubtype.Garruk
-        or CardSubtype.Jace or CardSubtype.Liliana or CardSubtype.Nissa or CardSubtype.Rowan or CardSubtype.Teferi
-        or CardSubtype.Tezzeret or CardSubtype.Vivien or CardSubtype.Yanling;
 }

@@ -57,12 +57,8 @@ public class ImproviseAdditionalCostTests
         return a;
     }
 
-    private Creature SeedKappaInHand(Player p)
-    {
-        var kappa = KappaCannoneerFactory.Create(p);
-        _game.Place(p, kappa, ZoneType.Hand);
-        return kappa;
-    }
+    private Creature SeedKappaInHand(Player p) =>
+        (Creature)_game.Place(p, KappaCannoneerFactory.CardName, ZoneType.Hand);
 
     private GameContext Ctx() =>
         new(_alice, new[] { _alice, _bob }, _alice, turnNumber: 1,
@@ -395,7 +391,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void DefaultIsImproviseCard_DetectsKappaCannoneerKeywordMarker()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = SeedKappaInHand(_alice);
         ImproviseAltCostProbe.DefaultIsImproviseCard(kappa).Should().BeTrue();
 
         var bolt = new Instant("Lightning Bolt", "{R}");

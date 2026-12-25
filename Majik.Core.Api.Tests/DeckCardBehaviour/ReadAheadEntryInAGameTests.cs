@@ -204,6 +204,31 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
+    /// <summary>CR 602.2b, 702.155a, 715.3b. Ghen sacrifices an enchantment as a cost.
+    /// The targeted Saga asks its controller for a chapter as the ability resolves.</summary>
+    [Fact]
+    public async Task GhenReturnsASagaAndAsksForItsChapter()
+    {
+        var table = Table(new Seat(Battlefield: ["Ghen, Arcanum Weaver", "Seal of Fire", "Mountain", "Plains", "Swamp"],
+            Graveyard: [War]));
+        var ghen = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Ghen, Arcanum Weaver");
+        var seal = table.In(table.Alice, ZoneType.Battlefield, "Seal of Fire");
+        var war = (Permanent)table.In(table.Alice, ZoneType.Graveyard, War);
+        table.PreferTargets.Add(war.InstanceId);
+        table.ModeAnswer = 1;
+
+        await table.RunAsync(table.InMain(() =>
+            new ActivateAbilityCommand(ghen.InstanceId, ghen.Abilities.OfType<ActivatedAbility>().Single().Id)));
+
+        table.Problems.Should().BeEmpty();
+        table.ChoiceSkips.Should().BeEmpty();
+        seal.Zone.Should().Be(ZoneType.Graveyard);
+        table.Prompts.Should().ContainSingle(p => (p.Label ?? "").Contains("Read ahead", StringComparison.Ordinal))
+            .Which.PlayerId.Should().Be(table.Alice.Id);
+        war.Zone.Should().Be(ZoneType.Battlefield);
+        war.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
+    }
+
     /// <summary>CR 614.12, 707.5, 702.155a. A permanent that enters as a copy of a Saga asks for the copy's chapter.</summary>
     [Theory]
     [InlineData("Copy Enchantment")]

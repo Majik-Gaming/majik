@@ -22,6 +22,9 @@ internal static partial class OrderedSteps
     [GeneratedRegex(@"\. Then |\. |, then |, and |, | and ")]
     private static partial Regex Joiners();
 
+    [GeneratedRegex(@"\b(?:it|its)\b")]
+    private static partial Regex It();
+
     /// <summary>Whether an instruction may be a step: it reads nothing an earlier step did, and there are games for it.
     /// A new one is not joinable until it is on this list with a game.</summary>
     internal static bool Independent(EffectDef effect) => effect is
@@ -84,25 +87,35 @@ internal static partial class OrderedSteps
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
-        var probes = new Dictionary<(int, int, bool), bool?>();
-        void Divide(int start, bool afterYou)
+        var probes = new Dictionary<(int, int, bool, Referent), EffectDef?>();
+        // CR 608.2c. A later step's "it" is what the steps before it say (Antecedent), not what the event says.
+        Phrase WordsOf(int start, int end, Referent it)
+        {
+            var words = phrase with { Text = Piece(start, end) };
+            return it == phrase.Referent || !It().IsMatch(words.Text) ? words
+                : words with { Referent = it == Referent.Source ? it : Referent.None };
+        }
+
+        void Divide(int start, EffectDef? previous, Referent it)
         {
             for (var end = start; end <= cuts.Count && found.Count < 2; end++)
             {
-                if (!probes.TryGetValue((start, end, afterYou), out var probe))
-                    probes[(start, end, afterYou)] = probe =
-                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou, reader) is { } read ? IsYours(read.Step) : null;
-                if (probe is not { } yours) continue;
+                var words = WordsOf(start, end, it);
+                var afterYou = previous is not null && IsYours(previous);
+                var key = (start, end, afterYou, words.Referent);
+                if (!probes.TryGetValue(key, out var probe))
+                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), afterYou, reader)?.Step;
+                if (probe is null) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
                 {
                     if (chosen.Count > 1) found.Add([.. chosen]);
                 }
-                else Divide(end + 1, yours);
+                else Divide(end + 1, probe, Antecedent(probe, it));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
-        Divide(0, afterYou: false);
+        Divide(0, null, phrase.Referent);
         if (found.Count > 1) throw new Grammar.ConflictException(text, ["effect.sequence", "effect.sequence"]);
         if (found.Count == 0) return null;
 
@@ -110,14 +123,16 @@ internal static partial class OrderedSteps
         var subjects = new List<EffectDef.StepSubject>();
         var between = new List<EffectDef.StepJoin>();
         var lastYours = false;
+        var named = phrase.Referent;
         foreach (var (from, to) in found[0])
         {
             // A step that is one only with the first target slot is none after another target.
-            if (ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, reader) is not { } read) return null;
+            if (ReadStep(WordsOf(from, to, named), grammar, lastYours, reader) is not { } read) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
             lastYours = IsYours(read.Step);
+            named = Antecedent(read.Step, named);
         }
 
         return new EffectDef.Instructions(new Seq<EffectDef>(steps))
@@ -127,6 +142,11 @@ internal static partial class OrderedSteps
                 ? default : new Seq<EffectDef.StepSubject>(subjects),
         };
     }
+
+    /// <summary>What "it" means after <paramref name="step"/> (CR 608.2c): the one object the step changed, or what it meant
+    /// before a step that names no object. A target, a group, a card in a hand or library, or a new token gives no safe reading.</summary>
+    internal static Referent Antecedent(EffectDef step, Referent before) => step is EffectDef.Draw or EffectDef.GainLife
+        or EffectDef.LoseLife or EffectDef.LibraryLook ? before : step.NextReferent;
 
     // "You" does it: a following bare verb has the same subject.
     private static bool IsYours(EffectDef step) =>

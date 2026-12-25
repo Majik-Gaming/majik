@@ -1,0 +1,5 @@
+card	line	proved by	text
+Professor Zei, Anthropologist	hash	a796c2d6ce1d4a0f	
+Professor Zei, Anthropologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{U/R} Legendary Creature — Human Advisor Ally 0/3
+Professor Zei, Anthropologist	1	family:simple-activation(draw;{T}%2C Discard a card: Draw a card.)	{T}, Discard a card: Draw a card.
+Professor Zei, Anthropologist	2	family:simple-activation(graveyard-return;{1}%2C {T}%2C Sacrifice Professor Zei: Return target instant or sorcery card from your graveyard to your hand. Activate only during your turn.)	{1}, {T}, Sacrifice Professor Zei: Return target instant or sorcery card from your graveyard to your hand. Activate only during your turn.

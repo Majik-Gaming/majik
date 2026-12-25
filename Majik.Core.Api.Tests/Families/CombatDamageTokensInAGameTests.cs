@@ -71,11 +71,11 @@ public sealed partial class CombatDamageTokensInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public void OnlyTheCardWithOpenLinesIsRefused(int seats)
+    public void TheCompletedCardsArePlayable(int seats)
     {
         CardPlayability.RefusedIn([Bandit, "Intrepid Rabbit", "Finch Formation", "Rust-Shield Rampager", AntMan],
                 EmbeddedCardRepository.Shared, seats)
-            .Select(refused => refused.Name).Should().Equal(AntMan);
+            .Should().BeEmpty();
     }
 
     [Fact]

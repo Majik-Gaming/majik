@@ -84,14 +84,7 @@ public static class OverlordOfTheHauntwoodsFactory
     /// The five basic land subtypes the "Everywhere" token carries
     /// (CR 305.6). Every basic land type → five intrinsic mana abilities.
     /// </summary>
-    public static readonly IReadOnlyList<CardSubtype> EverywhereSubtypes = new[]
-    {
-        CardSubtype.Plains,
-        CardSubtype.Island,
-        CardSubtype.Swamp,
-        CardSubtype.Mountain,
-        CardSubtype.Forest,
-    };
+    public static readonly IReadOnlyList<CardSubtype> EverywhereSubtypes = BasicLandManaColors.Types;
 
     /// <summary>
     /// Construct Overlord of the Hauntwoods with no live TriggerManager

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scribe of the Mindful	hash	38d4f1adbe2f885d	
+Scribe of the Mindful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Cleric 2/2
+Scribe of the Mindful	1	family:simple-activation(graveyard-return;{1}%2C {T}%2C Sacrifice this creature: Return target instant or sorcery card from your graveyard to your hand.)	{1}, {T}, Sacrifice this creature: Return target instant or sorcery card from your graveyard to your hand.

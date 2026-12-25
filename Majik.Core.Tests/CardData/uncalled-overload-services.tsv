@@ -89,8 +89,6 @@ Brago, King Eternal	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	ZoneService	Factory:owner/name/args	-	-
 Brain Freeze	TriggerManager	Factory:owner/name/args	-	-
 Brain Maggot	TriggerManager	Factory:owner/name/args	-	-
-Bridge from Below	TriggerManager	Factory:owner/name/args	-	-
-Bridge from Below	ZoneService	Factory:owner/name/args	-	-
 Brightglass Gearhulk	TriggerManager	Factory:owner/name/args	-	-
 Brimaz, King of Oreskos	TriggerManager	Factory:owner/name/args	-	-
 Brimaz, King of Oreskos	ZoneService	Factory:owner/name/args	-	-
@@ -342,8 +340,6 @@ Isochron Scepter	TriggerManager	Factory:owner/name/args	AzoriusControl	-
 Jadelight Ranger	TriggerManager	Factory:owner/name/args	-	-
 Journey to Nowhere	TriggerManager	Factory:owner/name/args	-	-
 Kambal, Consul of Allocation	TriggerManager	Factory:owner/name/args	-	-
-Kappa Cannoneer	ContinuousEffectsService	Factory:owner/name/args	Affinity	-
-Kappa Cannoneer	ReplacementBus	Factory:owner/name/args	Affinity	-
 Kappa Cannoneer	TriggerManager	Factory:owner/name/args	Affinity	-
 Kari Zev, Skyship Raider	TriggerManager	Factory:owner/name/args	-	-
 Karn, Legacy Reforged	TriggerManager	Factory:owner/name/args	-	-
@@ -638,7 +634,6 @@ Septic Rats	ContinuousEffectsService	Factory:owner/name/args	-	-
 Septic Rats	TriggerManager	Factory:owner/name/args	-	-
 Servant of the Scale	ReplacementBus	Factory:owner/name/args	-	-
 Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
-Setessan Champion	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
 Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-

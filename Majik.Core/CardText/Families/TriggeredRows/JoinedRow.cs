@@ -38,8 +38,21 @@ internal sealed class JoinedRow : TriggerInstructionRow
         return targeted is null ? targets.Count == 0 : TriggerProduct.InstructionOf(targeted)!.Takes(targeted, targets);
     }
 
-    internal override TriggerOffer Needs(EffectDef effect) => ((EffectDef.Instructions)effect).Steps.Aggregate(
-        TriggerOffer.None, (needs, step) => needs | (TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None));
+    internal override TriggerOffer Needs(EffectDef effect)
+    {
+        var joined = (EffectDef.Instructions)effect;
+        var needs = TriggerOffer.None;
+        var it = Referent.None;
+        foreach (var step in joined.Steps)
+        {
+            var asks = TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None;
+            // An earlier step said what "it" is, not the event. The source still has to be a permanent (CR 400.7).
+            if (it == Referent.Source) asks &= ~TriggerOffer.It;
+            needs |= asks;
+            it = OrderedSteps.Antecedent(step, it);
+        }
+        return needs;
+    }
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => OrderedSteps.Read(phrase, session, Steps);
 

@@ -34,6 +34,8 @@ public abstract partial record EffectDef
 
         internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration);
 
+        internal override Referent NextReferent => Who.AsAntecedent;
+
         internal override string? SelfWords => Who.SelfWords ?? (Duration as DurationDef.Conditional)?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

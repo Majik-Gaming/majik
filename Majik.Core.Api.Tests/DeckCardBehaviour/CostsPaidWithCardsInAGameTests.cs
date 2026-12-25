@@ -21,6 +21,9 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class CostsPaidWithCardsInAGameTests
 {
+    private static LiveTable WithOpponents(int seats, Seat alice, Seat bob) =>
+        seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new Seat(), new Seat());
+
     private static bool IsPartPayment(PromptDto p, string keyword) =>
         p.ExpectedKinds.Contains(nameof(ChoiceCommand)) && p.Label?.StartsWith(keyword + ":", StringComparison.Ordinal) == true;
 
@@ -201,11 +204,13 @@ public sealed class CostsPaidWithCardsInAGameTests
     /// pays for {1}.)" and "Whenever this creature or another artifact you
     /// control enters, put a +1/+1 counter on this creature. It can't be
     /// blocked this turn."</summary>
-    [Fact]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Kappa Cannoneer", 1)]
-    public async Task KappaCannoneer_Improvise_TapsTheArtifactsThePlayerChose()
+    public async Task KappaCannoneer_Improvise_TapsTheArtifactsThePlayerChose(int seats)
     {
-        var t = LiveTable.Create(
+        var t = WithOpponents(seats,
             new Seat(Hand: new[] { "Kappa Cannoneer", "Memnite" },
                 Battlefield: new[] { "Island", "Island", "Island", "Island", "Ornithopter", "Memnite", "Darksteel Citadel" }),
             new Seat());
@@ -287,11 +292,13 @@ public sealed class CostsPaidWithCardsInAGameTests
 
     /// <summary>Kappa Cannoneer: "Ward {4}". Bob's Shock at it is countered
     /// when he cannot pay.</summary>
-    [Fact]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Kappa Cannoneer", 2)]
-    public async Task KappaCannoneer_Ward4_CountersTheSpellThatIsNotPaidFor()
+    public async Task KappaCannoneer_Ward4_CountersTheSpellThatIsNotPaidFor(int seats)
     {
-        var t = LiveTable.Create(
+        var t = WithOpponents(seats,
             new Seat(Battlefield: new[] { "Kappa Cannoneer" }),
             new Seat(Hand: new[] { "Shock" }, Battlefield: new[] { "Mountain" }));
         var kappa = (Creature)t.In(t.Alice, ZoneType.Battlefield, "Kappa Cannoneer");

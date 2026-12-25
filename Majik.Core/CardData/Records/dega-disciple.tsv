@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dega Disciple	hash	bd0bd5031b07666c	
+Dega Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Wizard 1/1
+Dega Disciple	1	family:pump-activation(target;{B}%2C {T}: Target creature gets -2/-0 until end of turn.)	{B}, {T}: Target creature gets -2/-0 until end of turn.
+Dega Disciple	2	family:pump-activation(target;{R}%2C {T}: Target creature gets +2/+0 until end of turn.)	{R}, {T}: Target creature gets +2/+0 until end of turn.

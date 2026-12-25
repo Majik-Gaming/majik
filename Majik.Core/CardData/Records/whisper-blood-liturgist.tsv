@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whisper, Blood Liturgist	hash	1b7c9c94e86bbbf4	
+Whisper, Blood Liturgist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Human Cleric 2/2
+Whisper, Blood Liturgist	1	family:simple-activation(graveyard-return;{T}%2C Sacrifice two creatures: Return target creature card from your graveyard to the battlefield.)	{T}, Sacrifice two creatures: Return target creature card from your graveyard to the battlefield.

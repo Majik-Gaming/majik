@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dross Harvester	hash	d20bfb05c54c56f3	
+Dross Harvester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Horror 4/4
+Dross Harvester	1	family:intrinsic-color-protection(white)	Protection from white
+Dross Harvester	2	family:triggered(watched-event;At the beginning of your end step^ you lose 4 life.)	At the beginning of your end step, you lose 4 life.
+Dross Harvester	3	family:triggered(watched-event;Whenever a creature dies^ you gain 2 life.)	Whenever a creature dies, you gain 2 life.

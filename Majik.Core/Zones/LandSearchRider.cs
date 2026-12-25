@@ -53,7 +53,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     /// Plains, Islands, Swamps, Mountains and Forests too.</summary>
     public static LandSearchRider LandCardWithABasicLandType { get; } = new(
         c => CurrentTypes.HasType(c, CardType.Land)
-            && Enum.GetValues<CardSubtype>().Any(s => BasicLandManaColors.IsBasicLandSubtype(s) && CurrentTypes.HasSubtype(c, s)),
+            && BasicLandManaColors.Types.Any(s => CurrentTypes.HasSubtype(c, s)),
         "land card with a basic land type");
 
     /// <summary>"Destroy target X. Its controller may search …" (CR 701.8).</summary>
@@ -145,6 +145,6 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                 .ConfigureAwait(false);
     }
 
-    private static bool SharesALandType(ICard first, ICard other) => Enum.GetValues<CardSubtype>()
-        .Any(type => LandSubtypes.All.Contains(type) && CurrentTypes.HasSubtype(first, type) && CurrentTypes.HasSubtype(other, type));
+    private static bool SharesALandType(ICard first, ICard other) => LandSubtypes.All
+        .Any(type => CurrentTypes.HasSubtype(first, type) && CurrentTypes.HasSubtype(other, type));
 }

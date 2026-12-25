@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skull of Orm	hash	7bf673b1172624e6	
+Skull of Orm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Skull of Orm	1	family:simple-activation(graveyard-return;{5}%2C {T}: Return target enchantment card from your graveyard to your hand.)	{5}, {T}: Return target enchantment card from your graveyard to your hand.

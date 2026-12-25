@@ -1,0 +1,5 @@
+card	line	proved by	text
+Predatory Wurm	hash	9d9cd470b2335537	
+Predatory Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Wurm 4/4
+Predatory Wurm	1	family:combat-keyword(vigilance)	Vigilance
+Predatory Wurm	2	family:conditional-self-static(last;+2/+2;;you control a Garruk planeswalker;)	This creature gets +2/+2 as long as you control a Garruk planeswalker.

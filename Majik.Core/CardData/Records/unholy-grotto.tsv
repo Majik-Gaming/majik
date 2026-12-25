@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unholy Grotto	hash	6689ea6dd0e91dae	
+Unholy Grotto	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Unholy Grotto	1	family:tap-for-mana(C)	{T}: Add {C}.
+Unholy Grotto	2	family:simple-activation(graveyard-return;{B}%2C {T}: Put target Zombie card from your graveyard on top of your library.)	{B}, {T}: Put target Zombie card from your graveyard on top of your library.

@@ -76,9 +76,8 @@ public static class TargetPolicy
                     score = trade;
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
                 if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
-                // CR 704.5j: a second legendary permanent of the name does not stay.
-                if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }
-                    && c is ICard card && LegendRulePolicy.WouldBeASecond(card, self)) score = Math.Min(score, 0);
+                if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard back)
+                    score = GraveyardReturnPolicy.Value(back, c, self);
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)

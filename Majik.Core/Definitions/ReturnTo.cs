@@ -15,4 +15,7 @@ public abstract record ReturnTo : IDefinitionData
 
     /// <summary>The top of its owner's library (CR 401.7).</summary>
     public sealed record LibraryTop : ReturnTo;
+
+    /// <summary>The bottom of its owner's library (CR 401.4).</summary>
+    public sealed record LibraryBottom : ReturnTo;
 }

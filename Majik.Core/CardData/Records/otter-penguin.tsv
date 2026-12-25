@@ -1,0 +1,4 @@
+card	line	proved by	text
+Otter-Penguin	hash	b139e9eb625e6b1f	
+Otter-Penguin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Otter Bird 2/1
+Otter-Penguin	1	family:triggered(watched-event;Whenever you draw your second card each turn^ ~ gets +1/+2 until end of turn and can't be blocked this turn.)	Whenever you draw your second card each turn, this creature gets +1/+2 until end of turn and can't be blocked this turn.

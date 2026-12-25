@@ -88,7 +88,8 @@ public class WalkingBallistaTests
     [Fact]
     public void WalkingBallista_GrowAbility_AddsOnePlusOnePlusOneCounter_OnResolve()
     {
-        var wb = WalkingBallistaFactory.Create(_alice);
+        using var game = new TestGame();
+        var wb = game.Place(game.Alice, WalkingBallistaFactory.Create(game.Alice));
 
         var grow = wb.Abilities.OfType<ActivatedAbility>()
             .First(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Cost.TotalValue >= 4));

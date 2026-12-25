@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pillardrop Warden	hash	3a90100e22dd11ac	
+Pillardrop Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Spirit Dwarf 1/5
+Pillardrop Warden	1	family:combat-keyword(reach)	Reach
+Pillardrop Warden	2	family:simple-activation(graveyard-return;{2}%2C {T}%2C Sacrifice this creature: Return target instant or sorcery card from your graveyard to your hand. Activate only as a sorcery.)	{2}, {T}, Sacrifice this creature: Return target instant or sorcery card from your graveyard to your hand. Activate only as a sorcery.

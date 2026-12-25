@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghosts of the Damned	hash	95a2f81ad22124db	
+Ghosts of the Damned	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Spirit 0/2
+Ghosts of the Damned	1	family:pump-activation(target;{T}: Target creature gets -1/-0 until end of turn.)	{T}: Target creature gets -1/-0 until end of turn.

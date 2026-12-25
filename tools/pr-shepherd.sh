@@ -776,8 +776,8 @@ alive() {
         { tr '\0' ' ' <"/proc/$1/cmdline"; } 2>/dev/null | grep -qF -- "$2"
 }
 
-# await <pid> — waits for a child, also when a signal interrupts the wait;
-# returns the child's status.
+# await <pid> — waits for a child, also when a signal interrupts the wait; returns the
+# child's status (128 + the signal if one arrives just as the child ends).
 await() {
     local status
     while :; do
@@ -800,28 +800,28 @@ run_recorded() {
     exec "$@"
 }
 
-# TERM can arrive before wait starts, in which case it won't interrupt
-# wait. Cancel only the poll timer. Work already in progress must drain.
-request_stop() {
-    STOP=1
-    # Git Bash can lose even a successful kill while bash hands off to
-    # sleep. Retry only while this shell still lists our timer as running.
-    # The timer has no cleanup of its own. Never signal a whole job group.
-    while [[ -n $NAP_PID ]] && jobs -pr | grep -Fxq "$NAP_PID"; do
-        kill -KILL "$NAP_PID"
-        sleep 0.1
-    done 2>/dev/null
-}
+# The signal to stop only sets a flag. It touches no child: work in progress must drain,
+# and Bash cannot always say whether a child still runs. When a trapped signal ends the
+# wait builtin at the moment the child exits, Bash drops the exit it has just read and
+# lists that child as running for good.
+request_stop() { STOP=1; }
 
-# nap <seconds> — between two passes; a signal to stop ends it.
+# nap <seconds> — between two passes; a signal to stop ends it within two seconds.
+# A signal can always arrive between the last look at STOP and the start of a wait, and
+# then does not interrupt it. So no single wait is long, and none is for a background
+# child.
 nap() {
-    ((STOP == 0)) || return 0
-    $SLEEP "$1" &
-    NAP_PID=$!
-    # A stop between the initial check and the assignment saw no timer.
-    ((STOP == 0)) || request_stop
-    await "$NAP_PID"
-    NAP_PID=''
+    local left=$1 slice
+    if [[ -n ${SHEPHERD_SLEEP:-} ]]; then
+        # The tests' stand-in is told of the whole wait, once.
+        ((STOP != 0)) || $SLEEP "$left"
+        return 0
+    fi
+    while ((STOP == 0 && left > 0)); do
+        slice=$((left < 2 ? left : 2))
+        sleep "$slice"
+        left=$((left - slice))
+    done
 }
 
 wait_for_prune() {
@@ -3540,13 +3540,14 @@ cleanup() {
     if [[ $MODE == loop ]]; then emit STOPPED "(exit $code)"; fi
     rm -f "$DIR/pid"
     printf '.' >&"$GUARD_INPUT"
-    wait "$GUARD_PID"
+    # The lock is free once the guard is gone; a signal here must not cut that short.
+    await "$GUARD_PID"
 }
 
 main() {
     MODE=once DRY_RUN=0 REPO=$DEFAULT_REPO
     local interval=$MIN_INTERVAL argument stop_first=0 stop_only=0
-    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0 NAP_PID=''
+    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0
     TARGETS=() NAMED=()
     while (($#)); do
         argument=$1

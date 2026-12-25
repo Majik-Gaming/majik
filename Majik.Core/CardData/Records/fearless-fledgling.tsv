@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fearless Fledgling	hash	e6058fb8085f1cbc	
+Fearless Fledgling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Griffin 1/1
+Fearless Fledgling	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~. It gains flying until end of turn.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature. It gains flying until end of turn.

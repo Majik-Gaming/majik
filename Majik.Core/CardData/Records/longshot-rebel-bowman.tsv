@@ -1,0 +1,6 @@
+card	line	proved by	text
+Longshot, Rebel Bowman	hash	f70462632c5373e1	
+Longshot, Rebel Bowman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Rebel Ally 3/3
+Longshot, Rebel Bowman	1	family:combat-keyword(reach)	Reach
+Longshot, Rebel Bowman	2	family:spell-cost-reduction(1;noncreature)	Noncreature spells you cast cost {1} less to cast.
+Longshot, Rebel Bowman	3	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ deals 2 damage to each opponent.)	Whenever you cast a noncreature spell, Longshot deals 2 damage to each opponent.

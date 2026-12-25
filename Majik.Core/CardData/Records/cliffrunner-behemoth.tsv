@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cliffrunner Behemoth	hash	a43d9fa94888ae9a	
+Cliffrunner Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Rhino Beast 5/3
+Cliffrunner Behemoth	1	family:conditional-self-static(last;;haste;you control a red permanent;)	This creature has haste as long as you control a red permanent.
+Cliffrunner Behemoth	2	family:conditional-self-static(last;;lifelink;you control a white permanent;)	This creature has lifelink as long as you control a white permanent.

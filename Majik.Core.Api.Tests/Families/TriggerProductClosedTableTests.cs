@@ -18,7 +18,7 @@ public sealed partial class TriggerProductClosedTableTests
     [Theory]
     [InlineData("When this creature dies, this creature gains flying until end of turn.")]
     [InlineData("When this creature dies, put a +1/+1 counter on this creature.")]
-    [InlineData("At the beginning of your upkeep, this creature can't block this turn.")]
+    [InlineData("When this creature dies, this creature can't block this turn.")]
     public void APairNoGamePlayedIsRefused(string line)
     {
         var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _);
