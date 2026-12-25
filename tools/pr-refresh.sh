@@ -424,13 +424,11 @@ inputs_from_one_side() {
 RECORDS=Majik.Core/CardData/Records
 
 # complete_record <tree-ish> <path> — prints the card's name when its record there
-# proves every line; nothing for a partial or a missing one.
+# proves every line; nothing for a partial or a missing one. scripts/card_records.py
+# reads it, as CardRecords does; a file it cannot read is a failure, not "no card".
 complete_record() {
-    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null | awk -F'\t' '
-        { sub(/\r$/, "") }
-        NR == 1 || $2 == "hash" { next }
-        NF > 1 { card = $1; lines++; if ($3 == "") open = 1 }
-        END { if (lines && !open) print card }'
+    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null |
+        "${PYTHON:-$(command -v python || command -v python3)}" "$SCRIPT_DIR/../scripts/card_records.py" proved
 }
 
 # has_definition <tree> <card> — whether a factory or a definition there declares
@@ -538,8 +536,9 @@ regenerate() {
     # there is nothing to write: half the test runs of a refresh without drift.
     # A card the merge completes needs a definition no guard here asks for, so the
     # writers run although every table may be current.
-    local current=0 completed=''
+    local current=0 completed='' newly=''
     completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; }
+    newly=$completed
     if [[ $status == 0 && ${CHECK_FIRST:-0} == 1 && -z $completed ]]; then
         if check_tables "$wt" "$main" "$wanted"; then
             current=1
@@ -562,6 +561,7 @@ regenerate() {
             # Asked again: the records written just now can complete a card too.
             completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; break; }
             [[ -n $completed ]] || continue
+            newly=$completed
             define_cards "$wt" "$completed" || { status=1; break; }
             git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1
             # The records and the tables that list cards, now that they are built this way.
@@ -616,6 +616,10 @@ regenerate() {
 
     if [[ $status != 0 ]]; then
         REGEN_PROBLEM=${REGEN_PROBLEM:-regeneration failed}
+        # A guard's name alone does not say why it fails now: a card the merge
+        # completes may still owe the games a guard asks for, by hand.
+        [[ -z $newly || $REGEN_PROBLEM == *"the merge completes "* ]] ||
+            REGEN_PROBLEM="the merge completes $(paste -sd';' - <<<"$newly"), and then: $REGEN_PROBLEM"
         git -C "$wt" diff --cached "$before" >"$LOG.diff" 2>>"$LOG"
         REGEN_PROBLEM+="; diff: $LOG.diff ; log: $LOG"
         say "$REGEN_PROBLEM"
@@ -1557,6 +1561,12 @@ refresh_rows() {
     load_tables || { report NEEDS-AGENT "$TABLES_PROBLEM"; return; }
     views=$(tracked_retired_paths "$ROOT" "$tree") || { report NEEDS-AGENT "could not inspect merged retired paths"; return; }
     [[ -z $views ]] || { report NEEDS-AGENT "retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"; return; }
+    # Rows alone can complete a card, and nothing here can generate its definition.
+    local completed
+    completed=$(completed_cards "$ROOT" "$tree" "$head" "$main") ||
+        { report SKIPPED "(could not read the merged records, see $LOG)"; return; }
+    [[ -z $completed ]] ||
+        { report SKIPPED "(the merge completes $(paste -sd';' - <<<"$completed"), run tools/pr-refresh.sh)"; return; }
 
     who=$(git -C "$ROOT" var GIT_COMMITTER_IDENT) &&
         commit=$(git -C "$ROOT" commit-tree "$tree" -p "$head" -p "$main" -m "Merge branch 'main' into $branch"             -m "Generated tables merged row by row: $files" -m "Signed-off-by: ${who%>*}>" 2>>"$LOG") ||
