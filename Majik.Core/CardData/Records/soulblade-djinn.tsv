@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soulblade Djinn	hash	0ba8c5612f3e9eb0	
+Soulblade Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Djinn 4/3
+Soulblade Djinn	1	family:combat-keyword(flying)	Flying
+Soulblade Djinn	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ creatures you control get +1/+1 until end of turn.)	Whenever you cast a noncreature spell, creatures you control get +1/+1 until end of turn.

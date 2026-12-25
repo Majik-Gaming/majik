@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boggart Prankster	hash	d0e7d8f3f53e6221	
+Boggart Prankster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Warrior 1/3
+Boggart Prankster	1	family:triggered(watched-event;Whenever you attack^ target attacking Goblin you control gets +1/+0 until end of turn.)	Whenever you attack, target attacking Goblin you control gets +1/+0 until end of turn.

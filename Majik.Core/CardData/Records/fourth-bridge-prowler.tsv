@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fourth Bridge Prowler	hash	b7c7b0601772aa71	
+Fourth Bridge Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Rogue 1/1
+Fourth Bridge Prowler	1	family:triggered(watched-event;When ~ enters^ you may have target creature get -1/-1 until end of turn.)	When this creature enters, you may have target creature get -1/-1 until end of turn.

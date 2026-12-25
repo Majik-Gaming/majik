@@ -206,6 +206,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever one or more [^,]+ you control attack"
+        + @"|Whenever one or more creatures attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
 
@@ -328,12 +329,15 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
+        // CR 603.5: "you may have S get ..." is the same change, chosen as the ability resolves.
+        var mayHave = effect.StartsWith("you may have ", StringComparison.Ordinal);
+        if (mayHave) effect = effect["you may have ".Length..];
         if (Changes().Match(effect) is not { Success: true } change)
             return TriggeredEffectGame.Reading(trigger, effect)
                 ?? throw new NotSupportedException($"The games cannot play '{effect}'.");
         var keywords = change.Groups["kw"].Success ? Regex.Split(change.Groups["kw"].Value, ", and |, | and ") : [];
         return new(trigger, change.Groups["subject"].Value, Signed(change.Groups["p"]), Signed(change.Groups["t"]), keywords,
-            null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal) };
+            null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
     private static int Signed(Group group) =>
@@ -443,6 +447,7 @@ internal static partial class TriggeredLineGames
         }
         if (Take(@"\bwith a \+1/\+1 counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\bwith a counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
+        if (Take(@"\bwith counters on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\b(other|another)\b")) ok &= !ReferenceEquals(p, source);
         if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
         if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
@@ -489,12 +494,19 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bartifact\b(?! creature)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\benchantment\b(?! creature)")) ok &= p.HasType(CardType.Enchantment);
         if (Take(@"\benchanted creature or enchantment creature\b")) ok &= p.HasType(CardType.Creature) && p.HasType(CardType.Enchantment);
-        if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature);
+        if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature) || p.GetEffectiveSubtypes().Contains(CardSubtype.Vehicle);
         if (Regex.Match(rest, @"\bthat's an? (\w+) or an? (\w+)\b") is { Success: true } either)
         {
             ok &= p.GetEffectiveSubtypes().Contains(Subtype(either.Groups[1].Value))
                 || p.GetEffectiveSubtypes().Contains(Subtype(either.Groups[2].Value));
             Take(@"\bthat's an? \w+ or an? \w+\b");
+        }
+        // "Klingons and Warriors": a permanent of either subtype is one of the group.
+        if (Regex.Match(rest, @"\b([A-Z]\w+) and ([A-Z]\w+)\b") is { Success: true } pair)
+        {
+            ok &= p.GetEffectiveSubtypes().Contains(Subtype(pair.Groups[1].Value))
+                || p.GetEffectiveSubtypes().Contains(Subtype(pair.Groups[2].Value));
+            Take(@"\b[A-Z]\w+ and [A-Z]\w+\b");
         }
         if (Regex.Match(rest, @"\b(\w+) or (\w+)\b") is { Success: true } one)
         {
@@ -571,7 +583,11 @@ internal static partial class TriggeredLineGames
             return;
         }
         if (targets is null) return;
-        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not TapEffectGame)
+        // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
+        var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0)
+            && !words.Subject.Contains("attacking", StringComparison.Ordinal);
+        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not TapEffectGame
+            && !changes)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -680,7 +696,7 @@ internal static partial class TriggeredLineGames
             return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : source));
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
-        if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
+        if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
         // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
         IReadOnlyCollection<Permanent> named =
             words.ChangesAPlayer && !words.Destroys ? []

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Adeliz, the Cinder Wind	hash	159193d6851c29c1	
+Adeliz, the Cinder Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Human Wizard 2/2
+Adeliz, the Cinder Wind	1	family:combat-keyword(flying;haste)	Flying, haste
+Adeliz, the Cinder Wind	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ Wizards you control get +1/+1 until end of turn.)	Whenever you cast an instant or sorcery spell, Wizards you control get +1/+1 until end of turn.

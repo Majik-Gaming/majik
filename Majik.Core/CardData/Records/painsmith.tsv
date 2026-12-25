@@ -1,0 +1,4 @@
+card	line	proved by	text
+Painsmith	hash	8cc5318c715c1e13	
+Painsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Artificer 2/1
+Painsmith	1	family:triggered(watched-event;Whenever you cast an artifact spell^ you may have target creature get +2/+0 and gain deathtouch until end of turn.)	Whenever you cast an artifact spell, you may have target creature get +2/+0 and gain deathtouch until end of turn.

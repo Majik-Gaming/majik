@@ -195,6 +195,19 @@ public static class OpponentThreat
         return weights;
     }
 
+    /// <summary>
+    /// For a help the bot must give to someone: how much it is worth on another player's creature that attacks
+    /// a third (CR 506.2), the more the bigger a threat the player attacked is. Below what the bot's own
+    /// creature scores (above zero) and above a creature that only helps its owner (-1 or less). Null otherwise.
+    /// <paramref name="weights"/> is <see cref="Weights"/>, read once for a whole list of candidates.
+    /// </summary>
+    public static double? LentToAnAttack(GameContext ctx, Player self, object candidate, Lazy<IReadOnlyDictionary<Player, double>> weights) =>
+        candidate is Permanent attacker && !ReferenceEquals(attacker.Controller, self)
+        && ctx.Combat?.DefendingPlayerOf(attacker) is { } defender && !ReferenceEquals(defender, self)
+        && weights.Value.TryGetValue(defender, out var weight)
+            ? (weight / 2) - 1
+            : null;
+
     /// <summary>Whether the game has more than two seats, where choosing an
     /// opponent is a decision. Stays true when players have left.</summary>
     public static bool IsTable(GameContext ctx)

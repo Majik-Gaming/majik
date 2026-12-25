@@ -16,6 +16,8 @@ public abstract partial record Affected
 
         internal override string? SelfWords => PrintedReference;
 
+        internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "this permanent";
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new Affected.ThisObject({writer.Self(PrintedReference)})";
 
@@ -29,11 +31,15 @@ public abstract partial record Affected
     }
 
     /// <summary>The permanent named by this trigger, provided it is still the same object (CR 400.7).</summary>
-    internal sealed record TriggeringPermanent : Affected
+    internal sealed record TriggeringPermanent(string? PrintedReference = null) : Affected
     {
         internal override bool OnlyWhileACreature => false;
 
-        internal override string? SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanent()";
+        internal override string? SourceIn(DefinitionSourceWriter writer) => PrintedReference is null
+            ? "new Affected.TriggeringPermanent()"
+            : $"new Affected.TriggeringPermanent({DefinitionLiterals.Literal(PrintedReference)})";
+
+        internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "that creature";
 
         internal override (Cards.Card? Card, Cards.ObjectRef? Object) DamageSource(EffectContext context) =>
             context.Resolution.TriggeringObject is { } triggering
