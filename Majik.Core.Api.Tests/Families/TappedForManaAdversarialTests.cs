@@ -275,6 +275,7 @@ public sealed class TappedForManaAdversarialTests
     {
         public string Description => "a cost that cannot be paid once mana is made";
         public bool CanPay(Player player) => player.ManaPool.IsEmpty;
+        public bool SpendsOtherPermanent(object source) => false;
         public void Pay(Player player) { }
     }
 
