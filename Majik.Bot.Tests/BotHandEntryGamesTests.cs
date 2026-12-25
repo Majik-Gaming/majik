@@ -19,10 +19,6 @@ public sealed class BotHandEntryGamesTests(ITestOutputHelper output)
         "Elvish Pioneer", "Walking Atlas", "Quicksilver Amulet", "Dragon Arch", "Elvish Piper", "Chulane, Teller of Tales",
     ];
 
-    private static object? Value(object? of, string property) => of?.GetType()
-        .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
-        .FirstOrDefault(p => p.Name == property || p.Name.EndsWith("." + property, StringComparison.Ordinal))?.GetValue(of);
-
     [Theory]
     [InlineData(2, 1)]
     [InlineData(2, 2)]
@@ -53,8 +49,7 @@ public sealed class BotHandEntryGamesTests(ITestOutputHelper output)
             {
                 null => null,
                 Spell spell => ReferenceEquals(spell.Card, e.Card) ? null : spell.Card.Name,
-                // An activation and a triggered ability both hold their ability, whose source is named.
-                _ => (Value(Value(resolving, "Ability"), "Source") as Core.Cards.ICard)?.Name ?? resolving.GetType().Name,
+                _ => "an ability",
             };
             if (by is not null) put.Add($"{e.Card.Owner!.Name} {by} -> {e.Card.Name}");
         });
