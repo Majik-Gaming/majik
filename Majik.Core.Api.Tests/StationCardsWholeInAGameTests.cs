@@ -1,4 +1,4 @@
-﻿using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;

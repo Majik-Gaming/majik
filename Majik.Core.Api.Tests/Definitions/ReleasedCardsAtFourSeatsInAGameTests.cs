@@ -1,8 +1,8 @@
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.TestSupport;
 using Xunit;
 
-namespace Majik.Core.Api.Tests.GeneratedDefinitions;
+// With the other whole-card games, so that one CI leg builds what they share.
+namespace Majik.Core.Api.Tests.WholeCards;
 
 /// <summary>
 /// Each card the definition generator released (the rows of the files in <c>released-cards/</c>), every printed line played on
@@ -22,5 +22,5 @@ public sealed class ReleasedCardsAtFourSeatsInAGameTests
     [MemberData(nameof(Cards))]
     // Some line games declare what the rules refuse: WholeCards.Play fails on any other contained fault.
     [ExpectsContainedFault]
-    public Task EveryPrintedLineDoesWhatItSaysAtFourSeats(string name) => WholeCards.WholeCards.PlayAtFourSeats(name);
+    public Task EveryPrintedLineDoesWhatItSaysAtFourSeats(string name) => WholeCards.PlayAtFourSeats(name);
 }

@@ -416,7 +416,6 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.SourceMatching({filter}),\n            "
             + string.Join(",\n            ", lines) + ")))",
             ["Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Layers", "Majik.Core.Targeting",
-                .. animates ? (string[])["Majik.Core.Effects"] : [], .. writer.Namespaces,
-                .. ConditionalCombatRestrictionFamily.NamespacesOf(filter)]);
+                .. animates ? (string[])["Majik.Core.Effects"] : [], .. writer.Namespaces]);
     }
 }
