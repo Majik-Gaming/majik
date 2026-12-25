@@ -522,7 +522,7 @@ built_from_text() {
 # tree, stages them and proves the result. Sets REGEN_FILES to what changed;
 # non-zero with REGEN_PROBLEM when a generator or guard fails or a row got worse.
 regenerate() {
-    local wt=$1 main=$2 before rsp='' status=0 path worse judged
+    local wt=$1 main=$2 before rsp='' status=0 path worse judged judge_status judge_error
     shift 2
     local wanted=" $* "
     REGEN_FILES='' REGEN_PROBLEM='' REFUSED=''
@@ -592,11 +592,22 @@ regenerate() {
                comm -12 <(git -C "$wt" -c core.quotePath=false diff --cached --name-only HEAD | sort) \
                         <(git -C "$wt" -c core.quotePath=false diff --cached --name-only "$main" | sort); } | grep . | sort -u)
     if [[ $status == 0 && -n $judged ]]; then
+        judge_status=0
         worse=$(cd "$wt" && "$PYTHON" "$SCRIPTS/merge-rows.py" --worse \
-            "$(git -C "$wt" merge-base HEAD "$main")" HEAD "$main" <<<"$judged" 2>>"$LOG") || {
+            "$(git -C "$wt" merge-base HEAD "$main")" HEAD "$main" <<<"$judged" 2>"$LOG.judge") || judge_status=$?
+        if ((judge_status)); then
             status=1
-            REGEN_PROBLEM="regeneration shows a regression: $(head -4 <<<"$worse" | tr '\t' ' ' | paste -sd';' -)"
-        }
+            # A judge that died is no regression. An older tree's script dies with
+            # exit 1, after some rows or none: its traceback tells it apart.
+            if ((judge_status == 1)) && [[ -n $worse ]] && ! grep -q '^Traceback ' "$LOG.judge"; then
+                REGEN_PROBLEM="regeneration shows a regression: $(head -4 <<<"$worse" | tr '\t' ' ' | paste -sd';' -)"
+            else
+                judge_error=$(tr -d '\r' <"$LOG.judge" | grep . | tail -n 1)
+                REGEN_PROBLEM="regeneration failed: the regression judge crashed: ${judge_error:-exit $judge_status, with nothing said}"
+            fi
+        fi
+        cat "$LOG.judge" >>"$LOG"
+        rm -f "$LOG.judge"
     fi
     if [[ $status == 0 && $current == 0 ]]; then
         # Majik.Core embeds some tables, so the guards run on a fresh build.
