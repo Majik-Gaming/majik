@@ -5,7 +5,8 @@
   ci-shard.py --self-test                check scripts/ci-shards.json against the test sources
                                          and the guards legs of ci.yml against both (#6058), and
                                          that each Api test class runs in one job: its guard tests
-                                         in a guards leg only, the rest in an api-tests leg only
+                                         in a guards leg only, the rest in an api-tests leg only,
+                                         and that every job of every workflow has a time limit
 
 A test belongs to the first shard (in file order) with a matching prefix, of a
 namespace or of one class;
@@ -355,8 +356,36 @@ def suite_part_errors(ci_text, suite_text):
     return errors
 
 
+def timeout_errors(name, text):
+    """Check this repository's two-space workflow layout. Fail on an unreadable jobs block."""
+    jobs = re.split(r"^jobs:[ \t]*(?:#.*)?$", text, maxsplit=1, flags=re.M)
+    if len(jobs) < 2:
+        return [f"{name}: no jobs block found"]
+    body = re.split(r"^[^\s#]", jobs[1], maxsplit=1, flags=re.M)[0]
+    parts = re.split(r"^  ([^\s#].*)$", body, flags=re.M)
+    if len(parts) < 3:
+        return [f"{name}: no jobs found under jobs:"]
+    # A reusable workflow call has no runner of its own. A step's timeout or
+    # action is nested deeper and cannot supply either job-level key.
+    return [f"{name} job {header.split(':', 1)[0]}: missing timeout-minutes"
+            for header, lines in zip(parts[1::2], parts[2::2])
+            if not re.search(r"^    (?:timeout-minutes|uses):[ \t]+[^\s#]", lines, re.M)]
+
+
+def timeout_self_test():
+    sample = ("on: push\njobs:\n  one:\n    timeout-minutes: 5\n    steps: []\n"
+              "  # a comment\n  two:\n    steps:\n      - uses: actions/checkout@v7\n        timeout-minutes: 1\n"
+              "  three:\n    uses: ./.github/workflows/x.yml\n")
+    found = timeout_errors("x.yml", sample)
+    if len(found) != 1 or "job two" not in found[0]:
+        return [f"the timeout check must name job two alone, not {found}"]
+    return []
+
+
 def self_test():
-    errors = []
+    errors = timeout_self_test()
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
+        errors += timeout_errors(path.name, path.read_text(encoding="utf-8"))
     found = {}  # project -> the full names of its classes
     for project in [k for k in CONFIG if not k.startswith("_")]:
         cfg = shards(project)

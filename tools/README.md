@@ -183,6 +183,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment unless an approved head is being handled |
 | `UNMERGEABLE` | Its merge queue entry is `UNMERGEABLE`, seen for 3 minutes | runs `pr-refresh.sh`, which trial-merges `main`: generated tables only in conflict are rebuilt (out of the queue, pushed, auto-merge set again); any other conflict gets the label, naming the files; so does an entry that merges cleanly with `main`. One behind other entries with no conflict with `main` waits for them, an hour at most. One that left the queue during the refresh and was not queued again gets the label |
 | `REFRESHED` | `pr-refresh.sh` pushed, re-ran or re-enqueued it | nothing more |
+| `HUNG` | A check on the head is [past its job limit](#hung-checks) | The watcher only reports it |
 | `ENQUEUED` | A reviewer's recorded approval names the current head, every check on it is green and GitHub reports it `MERGEABLE` ([approved heads](#approved-heads)) | `gh pr merge <N> --squash --auto --match-head-commit <head>`, then removes the label `hold` if it is on; one event per head |
 | `NOT-ENQUEUED` | The record, target or history is insufficient, or the head is blocked by a draft, push, failure, conflict, `needs-agent`, a `hold` newer than the approval, queue removal or exhausted retries | nothing; one event per head and reason, and per queue removal |
 | `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it. After `--quiet-after` minutes (45) with no new commit and no new or edited comment, it wakes the session again (below) |
@@ -256,6 +257,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | --- | --- |
 | `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log |
 | `RED <number> <failed jobs> (<sha7>); built by <provider>` | A [required check failed](#red-drafts). Tell the builder or, for a held pull request out of draft, its reviewer. Start a fix agent if needed. Once per head |
+| `HUNG <number> <check> running <n> min (<sha7>)` | Verify the [overdue check](#hung-checks) is still running, then [cancel and rerun](../docs/reference/ci-and-merging.md) a hung small job |
 | `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main, until that head is woken for or refreshed), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
 | `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The queue command succeeded. Check the line for a failed label removal. Tracked PRs get a separate merge or closure event |
 | `ENQUEUED <number> approved head <sha> left the queue on a time limit alone (...)` | The one [enqueue after a slow-runner drop](#approved-heads). Nothing to do |
@@ -304,6 +306,13 @@ the conflict wakes the session so the builder can refresh. The wake is recorded 
 The shepherd waits for a scheduled pass to confirm mergeability before reporting `READY`.
 Other red or conflicted drafts without `needs-agent` wake once per head after `--quiet-after` minutes without a
 new commit or comment, unless the failing client contract has its own wake. The shepherd never marks a draft ready.
+
+<a id="hung-checks"></a>**Hung checks.** When at most three checks on the head are unfinished, the watcher compares
+each running job's `startedAt` with its time limit in the local workflows (20 minutes for an unknown check).
+It reports `HUNG` once per overdue job attempt, even across restarts. A rerun gets its own timer.
+This includes drafts and held heads. It skips incomplete check lists, pull requests labelled `needs-agent`
+and queued pull requests. Merge groups run on a separate commit. The watcher uses the open-list query
+and makes no extra GitHub calls for this event.
 
 <a id="red-drafts"></a>**Failed required checks** (#6369, #6394) get one `RED` event per head on drafts, on held pull
 requests (`hold` pauses the active watch above, also for one selected for it) and on pull requests outside that watch.

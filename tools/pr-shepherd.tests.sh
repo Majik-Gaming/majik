@@ -5907,6 +5907,61 @@ export SHEPHERD_CLIENT_REPO=
 rm -rf "$SHEPHERD_WORKFLOWS"
 NOW=1800000000
 
+# ---- a check that hangs (356702757) -----------------------------------------------
+
+# A real start time and a distinct job id per attempt, with a skipped job among the finished ones.
+DONE='["core-tests (engine)","COMPLETED","SUCCESS"],["api-tests (rest)","COMPLETED","SUCCESS"],["build-test","COMPLETED","SUCCESS"],["auto-merge","COMPLETED","SKIPPED",0,3600]'
+running() { echo '["'"$1"'","IN_PROGRESS","",0,'"$2"',"'"$3"'"]'; }
+hung_world() { world '[{"n":130,"draft":true,"contexts":['"$DONE,$1"']}]'; }
+
+fresh
+hung_world "$(running dco 360 901)"
+loop 2
+check "a small check far past its usual time, the rest finished: said once" \
+    events_are "HUNG 130 dco running 6 min (0000000)"
+check "one query per pass, nothing else read or written" \
+    test "$(cat "$FAKE_GH/graphql-count")$(cat "$FAKE_GH/calls" 2>/dev/null)" == 2
+loop 1
+check "not again after a restart" test "$(event_count HUNG)" == 1
+hung_world "$(running dco 600 901),$(running dco 30 902)"
+loop 1
+check "a fresh rerun supersedes the old delayed check" test "$(event_count HUNG)" == 1
+hung_world "$(running dco 360 902)"
+loop 2
+check "a rerun of the same head can hang too" test "$(event_count HUNG)" == 2
+hung_world "$(running 'bot-server-gate (bot)' 660 916)"
+loop 1
+check "a shorter matrix job has its own limit" test "$(event_count 'HUNG 130 bot-server-gate (bot) running 11 min')" == 1
+
+fresh
+world '[
+  {"n":131,"draft":true,"contexts":['"$DONE,$(running dco 299 903)"']},
+  {"n":132,"draft":true,"contexts":['"$DONE,$(running 'bot-server-gate (guards-core)' 1199 904)"']},
+  {"n":133,"draft":true,"contexts":['"$DONE"',["dco","QUEUED","",0,3600]]},
+  {"n":134,"draft":true,"contexts":['"$DONE"',["dco","COMPLETED","CANCELLED",0,3600]]},
+  {"n":135,"draft":true,"more_checks":true,"contexts":['"$DONE,$(running dco 3600 905)"']},
+  {"n":136,"queue":true,"contexts":['"$DONE,$(running dco 3600 906)"']},
+  {"n":137,"draft":true,"ci_runs":[[1,"",3600,['"$(running dco 3600 907)"'],"DCO","/actions/workflows/dco.yml","merge_group"]]},
+  {"n":138,"draft":true,"contexts":['"$DONE,$(running dco 3600 908),$(running 'core-tests (costs)' 90 909),$(running 'full-game-gate' 90 910),$(running 'client-contract' 90 911)"']}
+]'
+loop 1
+check "no hang within budget, for queued or finished jobs, partial lists, the queue or many unfinished jobs" \
+    events_are ""
+
+fresh
+world '[{"n":139,"labels":["hold"],"contexts":['"$DONE,$(running dco 600 912),$(running 'bot-server-gate (guards-core)' 1260 913),$(running 'client-contract' 60 914)"']}]'
+loop 2
+check "of three remaining checks on a held head, only the two overdue ones are said, each once" \
+    test "$(event_count HUNG)" == 2
+check "the short job is named" test "$(event_count 'HUNG 139 dco running 10 min')" == 1
+check "the long suite gets its full time" test "$(event_count 'HUNG 139 bot-server-gate (guards-core) running 21 min')" == 1
+
+fresh
+hung_world "$(running dco 3600 915)"
+shep --once
+check "a single pass says it and wakes" has "130 HUNG dco running 60 min"
+check "a single pass ends with WAKE" has "WAKE 130"
+
 if ((failures)); then
     echo "pr-shepherd: $failures check(s) failed"
     exit 1
