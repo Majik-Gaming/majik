@@ -15,6 +15,6 @@ public static partial class BorgScoutSphere
         .WithSubtypes(CardSubtype.Spacecraft)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1))))
         .WithStation()
-        .WithStationSymbol(6, new StationCreature(5, 5), s => s.WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Artifact)) & ObjectFilter.YouControl)),
+        .WithStationSymbol(6, new StationCreature(5, 5), static s => s.WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Artifact)) & ObjectFilter.YouControl)),
             new LayerPart.Abilities(AbilityChange.AddKeywords("Flying"))))));
 }

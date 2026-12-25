@@ -17,5 +17,5 @@ public static partial class WedgelightRammer
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Robot), default)
             { ExtraTypes = Seq.Of(CardType.Artifact) }))
         .WithStation()
-        .WithStationSymbol(9, new StationCreature(3, 4), s => s.WithKeyword("Flying").WithKeyword("First strike"));
+        .WithStationSymbol(9, new StationCreature(3, 4), static s => s.WithKeyword("Flying").WithKeyword("First strike"));
 }

@@ -18,5 +18,5 @@ public static partial class USSExcelsiorCuttingEdge
             new EffectDef.Destroy(new Affected.Target(0)),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(((ObjectFilter.Tapped & ObjectFilter.Is(CardType.Creature)) & ObjectFilter.AnOpponentControls)), 1, 1, new TargetRules())))))
         .WithStation()
-        .WithStationSymbol(8, new StationCreature(4, 4), s => s.WithKeyword("Flying"));
+        .WithStationSymbol(8, new StationCreature(4, 4), static s => s.WithKeyword("Flying"));
 }

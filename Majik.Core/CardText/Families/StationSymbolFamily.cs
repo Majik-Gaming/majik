@@ -103,7 +103,7 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (ability is not StationSymbolDef symbol) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Definitions" };
-        var calls = new System.Text.StringBuilder("s => s");
+        var calls = new System.Text.StringBuilder("static s => s");
         for (var i = 0; i < symbol.Abilities.Count; i++)
         {
             var written = AbilitySource.Write(cardName, i, symbol.Abilities[i], AbilitySource.Writers);

@@ -14,7 +14,7 @@ public static partial class LumenClassFrigate
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{1}{W}")
         .WithSubtypes(CardSubtype.Spacecraft)
         .WithStation()
-        .WithStationSymbol(2, null, s => s.WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl) & ObjectFilter.Other)),
+        .WithStationSymbol(2, null, static s => s.WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl) & ObjectFilter.Other)),
             new LayerPart.PtModify(PtFormula.Of(1, 1))))))
-        .WithStationSymbol(12, new StationCreature(3, 5), s => s.WithKeyword("Flying").WithKeyword("Lifelink"));
+        .WithStationSymbol(12, new StationCreature(3, 5), static s => s.WithKeyword("Flying").WithKeyword("Lifelink"));
 }

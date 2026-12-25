@@ -17,5 +17,5 @@ public static partial class USSCerritosFollowingUp
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(CardName[..15]),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(2), 1, 1, ManaColor.Red, Seq.Of(CardSubtype.Officer), default)))
         .WithStation()
-        .WithStationSymbol(6, new StationCreature(4, 4), s => s.WithKeyword("Flying"));
+        .WithStationSymbol(6, new StationCreature(4, 4), static s => s.WithKeyword("Flying"));
 }

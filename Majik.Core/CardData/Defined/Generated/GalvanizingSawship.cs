@@ -12,5 +12,5 @@ public static partial class GalvanizingSawship
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{5}{R}")
         .WithSubtypes(CardSubtype.Spacecraft)
         .WithStation()
-        .WithStationSymbol(3, new StationCreature(6, 5), s => s.WithKeyword("Flying").WithKeyword("Haste"));
+        .WithStationSymbol(3, new StationCreature(6, 5), static s => s.WithKeyword("Flying").WithKeyword("Haste"));
 }

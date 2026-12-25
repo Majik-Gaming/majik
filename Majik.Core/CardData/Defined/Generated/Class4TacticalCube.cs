@@ -18,6 +18,6 @@ public static partial class Class4TacticalCube
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(2), 1, 1, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Borg), default)
             { ExtraTypes = Seq.Of(CardType.Artifact) }))
         .WithStation()
-        .WithStationSymbol(7, new StationCreature(4, 4), s => s.WithKeyword("Flying").WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Artifact)) & ObjectFilter.YouControl)),
+        .WithStationSymbol(7, new StationCreature(4, 4), static s => s.WithKeyword("Flying").WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Artifact)) & ObjectFilter.YouControl)),
             new LayerPart.PtModify(PtFormula.Of(1, 1))))));
 }

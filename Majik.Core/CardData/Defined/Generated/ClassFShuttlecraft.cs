@@ -13,5 +13,5 @@ public static partial class ClassFShuttlecraft
         .WithSubtypes(CardSubtype.Spacecraft)
         .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}")))
         .WithStation()
-        .WithStationSymbol(6, new StationCreature(2, 4), s => s.WithKeyword("Flying").WithKeyword("Vigilance"));
+        .WithStationSymbol(6, new StationCreature(2, 4), static s => s.WithKeyword("Flying").WithKeyword("Vigilance"));
 }

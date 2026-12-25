@@ -17,5 +17,5 @@ public static partial class IKSNeghVarImperialFlagship
         .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardSubtype.Klingon) | ObjectFilter.Is(CardSubtype.Warrior)) & ObjectFilter.YouControl)),
             new LayerPart.Abilities(AbilityChange.AddKeywords("Vigilance")))))
         .WithStation()
-        .WithStationSymbol(10, new StationCreature(6, 6), s => s.WithKeyword("Flying").WithKeyword("Vigilance"));
+        .WithStationSymbol(10, new StationCreature(6, 6), static s => s.WithKeyword("Flying").WithKeyword("Vigilance"));
 }

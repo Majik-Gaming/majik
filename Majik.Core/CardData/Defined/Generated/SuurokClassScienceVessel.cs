@@ -13,5 +13,5 @@ public static partial class SuurokClassScienceVessel
         .WithSubtypes(CardSubtype.Spacecraft)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1))))
         .WithStation()
-        .WithStationSymbol(5, new StationCreature(3, 2), s => s.WithKeyword("Flying"));
+        .WithStationSymbol(5, new StationCreature(3, 2), static s => s.WithKeyword("Flying"));
 }

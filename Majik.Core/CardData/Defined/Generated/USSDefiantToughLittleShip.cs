@@ -18,5 +18,5 @@ public static partial class USSDefiantToughLittleShip
             new EffectDef.Destroy(new Affected.Target(0)),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Enchantment))), 0, 1, new TargetRules())))))
         .WithStation()
-        .WithStationSymbol(5, new StationCreature(7, 4), s => s.WithKeyword("Flying").WithKeyword("Hexproof"));
+        .WithStationSymbol(5, new StationCreature(7, 4), static s => s.WithKeyword("Flying").WithKeyword("Hexproof"));
 }
