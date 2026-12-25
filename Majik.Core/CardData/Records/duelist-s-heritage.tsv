@@ -1,0 +1,4 @@
+card	line	proved by	text
+Duelist's Heritage	hash	d7edf6165500b381	
+Duelist's Heritage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Duelist's Heritage	1	family:triggered(watched-event;Whenever one or more creatures attack^ you may have target attacking creature gain double strike until end of turn.)	Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn.

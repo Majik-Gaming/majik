@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battle-Rattle Shaman	hash	f2a173d5b340beab	
+Battle-Rattle Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Shaman 2/2
+Battle-Rattle Shaman	1	family:triggered(watched-event;At the beginning of combat on your turn^ you may have target creature get +2/+0 until end of turn.)	At the beginning of combat on your turn, you may have target creature get +2/+0 until end of turn.

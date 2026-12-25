@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB tapped unless you control a Mountain or a Forest (CR 614.1c)</b>
 ///   — registered as a <see cref="ConditionalEntersTappedReplacement"/> on
 ///   the supplied <see cref="ReplacementBus"/> (same shape as
-///   <see cref="CheckLandCycleFactory"/>). Predicate: enters untapped iff
+///   the check lands). Predicate: enters untapped iff
 ///   the controller controls a land with subtype Mountain OR Forest (self
 ///   excluded). "Mountain or Forest" matches shocklands, battle lands, etc.
 ///   that carry those subtypes — consistent with oracle intent and the check-
@@ -104,7 +104,7 @@ public static class MistriseVillageFactory
         // Predicate: untapped iff controller controls a land (excluding self)
         // with subtype Mountain OR Forest. Uses HasSubtype so any land that
         // carries those subtypes (shockland, battle land, etc.) qualifies.
-        // Same predicate shape as CheckLandCycleFactory.
+        // Same predicate shape as the check lands.
         // ----------------------------------------------------------------
         if (replacements != null)
         {

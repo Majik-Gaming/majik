@@ -11,5 +11,5 @@ internal sealed class YouAttackRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once
         | TriggerOffer.NewToken;
 
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerAttacks;
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerAttacks { ByAnyPlayer: false };
 }

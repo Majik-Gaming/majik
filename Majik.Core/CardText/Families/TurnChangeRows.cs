@@ -38,10 +38,21 @@ internal static class TurnChangeRows
             || !grant.Keywords.All(k => k.Value is null && Keywords.Contains(k.Name, StringComparer.Ordinal)))) return null;
 
         var who = pump?.Who ?? grant!.Who;
-        return who is Affected.ThisObject or Affected.Each
+        return who is Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent
             || who is Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }
             ? new TurnChange(who, power, toughness, [.. grant?.Keywords.Select(k => k.Name) ?? []])
             : null;
+    }
+
+    /// <summary>What "you may" asks before an effect of this list (CR 603.5); null for any other effect.</summary>
+    internal static string? Question(EffectDef effect, IReadOnlyList<Targeting.TargetSpec> targets)
+    {
+        if (Of(effect) is not { } change) return null;
+        var who = change.Who.AskedAbout(targets);
+        if (who is null) return null;
+        var pt = change.Power == 0 && change.Toughness == 0 ? null : $"{change.Power:+0;-0;+0}/{change.Toughness:+0;-0;+0}";
+        var keywords = change.Keywords.Length == 0 ? null : string.Join(" and ", change.Keywords).ToLowerInvariant();
+        return $"give {who} " + string.Join(" and ", new[] { pt, keywords }.Where(part => part is not null));
     }
 }
 

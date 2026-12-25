@@ -176,6 +176,9 @@ internal sealed class SimRebinder
         typeof(System.Globalization.CultureInfo),
         // A card's legality per format (CardEntity.Legalities), shared by the pool.
         typeof(System.Collections.Frozen.FrozenDictionary<string, string>),
+        // CR 614.1a - a card row's would-die clause, read from its text the first time it is asked and the same ever
+        // after. A copy of a row holds the row's own, whether or not it was read before the copy was made.
+        typeof(Lazy<Majik.Core.Effects.WouldDieClause?>),
         // CR 401.2 — the list a player was dealt: ids and printed values, written
         // once as it is built. A copy of the game has the same list.
         typeof(Majik.Core.Cards.DealtDeck),

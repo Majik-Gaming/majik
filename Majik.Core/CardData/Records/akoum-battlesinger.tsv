@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akoum Battlesinger	hash	73b16fca2b753648	
+Akoum Battlesinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Berserker Ally 1/1
+Akoum Battlesinger	1	family:combat-keyword(haste)	Haste
+Akoum Battlesinger	2	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may have Ally creatures you control get +1/+0 until end of turn.)	Whenever this creature or another Ally you control enters, you may have Ally creatures you control get +1/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harbin, Vanguard Aviator	hash	fd89a8b925570faf	
+Harbin, Vanguard Aviator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Legendary Creature — Human Soldier 3/2
+Harbin, Vanguard Aviator	1	family:combat-keyword(flying)	Flying
+Harbin, Vanguard Aviator	2	family:triggered(watched-event;Whenever you attack with five or more Soldiers^ creatures you control get +1/+1 and gain flying until end of turn.)	Whenever you attack with five or more Soldiers, creatures you control get +1/+1 and gain flying until end of turn.
