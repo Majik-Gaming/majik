@@ -101,7 +101,7 @@ public static class UnsubstantiateFactory
                 static view => {
                     var candidates = new List<object>();
                     candidates.AddRange(
-                        view.Game.Stack.GetAll().OfType<ISpell>().Cast<object>());
+                        view.Game.Stack.OnStack().OfType<ISpell>().Cast<object>());
                     candidates.AddRange(view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
                         .Creatures()
