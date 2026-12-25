@@ -103,6 +103,47 @@ public sealed class OrderedObjectStepsTimingTests
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    // CR 608.2b: with one of two targets illegal the other is still destroyed and the life lost; with both, nothing happens.
+    [Theory]
+    [InlineData("Reckless Spite", 1, 2)]
+    [InlineData("Reckless Spite", 2, 2)]
+    [InlineData("Wicked Pact", 1, 4)]
+    [InlineData("Wicked Pact", 2, 4)]
+    public async Task WithOneOrBothOfTwoTargetsGone(string name, int gone, int seats)
+    {
+        using var game = NewGame(seats);
+        Permanent[] victims = [Put(game, game.Bob, "Grizzly Bears"), Put(game, game.Bob, "Hill Giant")];
+        await Cast(game, name, [.. victims]);
+        using (game.Game.EnterScope())
+            foreach (var victim in victims.Take(gone))
+                game.Services.Zones.MoveCard(victim, ZoneType.Battlefield, ZoneType.Exile, game.Bob);
+        await game.ResolveAsync();
+
+        victims[1].Zone.Should().Be(gone == 2 ? ZoneType.Exile : ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(gone == 2 ? 20 : 15);
+    }
+
+    // CR 115.6, 608.2b: with no target chosen the cards are drawn; with the only one chosen gone, nothing happens.
+    [Theory]
+    [InlineData(0, 0, 2)]
+    [InlineData(2, 1, 2)]
+    [InlineData(1, 1, 0)]
+    public async Task UpToTwoTargets_NoneChosenOrSomeGone(int chosen, int gone, int drawn)
+    {
+        using var game = NewGame(2);
+        Permanent[] victims = [Put(game, game.Bob, "Grizzly Bears"), Put(game, game.Bob, "Hill Giant")];
+        var library = game.Alice.Zones.Library.GetCards().Count();
+        game.Script(game.Alice).QueueTargets([.. victims.Take(chosen)]);
+        await Cast(game, "Calamitous Tide");
+        using (game.Game.EnterScope())
+            foreach (var victim in victims.Take(gone))
+                game.Services.Zones.MoveCard(victim, ZoneType.Battlefield, ZoneType.Exile, game.Bob);
+        await game.ResolveAsync();
+
+        (library - game.Alice.Zones.Library.GetCards().Count()).Should().Be(drawn);
+        victims[1].Zone.Should().Be(chosen == 2 ? ZoneType.Hand : ZoneType.Battlefield);
+    }
+
     // CR 702.12b, 608.2c: an indestructible target stays, and the next step is done.
     [Theory]
     [InlineData(2)]
