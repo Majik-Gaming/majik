@@ -462,8 +462,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         const long averageBudget = 64L * 1024;
         // A phrase is read once a card (LineReadingCache), so an added event or row costs a refused line little. Locally
         // Ant-Man, Reformed Rogue (three triggers) re-reads at about 210 KB and Olag and Miau, New Friends at about 170 KB;
-        // the CI runner reads about a tenth higher.
-        const long singleCardBudget = 384L * 1024;
+        // the CI runner reads about a tenth higher. A modal card with a mode of two sentences, one a claimed step, asks every
+        // family for that step: Vigorbloom Charm re-reads at about 430 KB.
+        const long singleCardBudget = 512L * 1024;
         // A first read can also initialize shared readers. The largest first read was about 8 MiB.
         const long firstReadBudget = 16L * 1024 * 1024;
         _ = DefinitionGenerator.Generate(rows[0]); // Initialize the generator's indexes outside the scan budget.

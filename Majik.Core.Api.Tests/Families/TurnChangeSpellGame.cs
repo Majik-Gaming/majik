@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -103,23 +104,21 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         string Line(string label, int? p, int? t, IEnumerable<string> keywords) =>
             $"{label} {(p is null ? "-" : $"{p}/{t}")} {string.Join(",", keywords)}";
 
-        var late = new List<Permanent>();
         var expected = subjects.Select(s =>
         {
             var times = Times(s);
             var (p, t) = (s.Power + (times * power), s.Toughness + (times * toughness));
             return t is <= 0 ? $"{s.Label} gone" : Line(s.Label, p, t, times > 0 ? Watched.Where(granted.Contains) : []);
-        }).Append(Line("late Hill Giant", 3, 3, [])).Append(Line("late Sol Ring", null, null, []));
+        });
 
         string Seen(string label, Permanent card, bool creature) =>
-            !game.Players.Any(p => p.Zones.Battlefield.GetCards().Contains(card))
+            !game.Players.Any(p => p.Zones.Battlefield.GetCards().Contains(card)) || creature && card.GetEffectiveToughness() <= 0
                 ? $"{label} gone"
                 : Line(label, creature ? card.GetEffectivePower() : null, creature ? card.GetEffectiveToughness() : null,
                     Watched.Where(card.HasEffectiveKeyword));
 
         return new(
-            () => string.Join("; ", subjects.Select(s => Seen(s.Label, s.Card, s.Power is not null))
-                .Append(Seen("late Hill Giant", late[0], creature: true)).Append(Seen("late Sol Ring", late[1], creature: false))),
+            () => string.Join("; ", subjects.Select(s => Seen(s.Label, s.Card, s.Power is not null))),
             string.Join("; ", expected))
         {
             Chosen = [.. chosen.Select(s => (object)s.Card)],
@@ -127,8 +126,11 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
             Then = () =>
             {
                 game.CheckStateBasedActions();
-                late.Add((Permanent)Put(game, casters[0], "Hill Giant"));
-                late.Add((Permanent)Put(game, casters[0], "Sol Ring"));
+                // CR 611.2c: what enters afterwards is unchanged.
+                var giant = (Permanent)Put(game, casters[0], "Hill Giant");
+                var ring = (Permanent)Put(game, casters[0], "Sol Ring");
+                (Seen("late", giant, creature: true), Seen("late", ring, creature: false)).Should()
+                    .Be((Line("late", 3, 3, []), Line("late", null, null, [])), words);
                 return Task.CompletedTask;
             },
         };

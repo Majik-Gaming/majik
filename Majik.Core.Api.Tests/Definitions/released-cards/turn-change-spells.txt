@@ -25,12 +25,10 @@ Dauntless Onslaught
 Defy Gravity
 Dive Down
 Double Cleave
-Drown in Sorrow
 Emergency Regeneration
 Engineered Might
 Ephemeral Shields
 Evolution Charm
-Exhilarating Elocution
 Family Reunion
 Fervent Strike
 Final Revels
@@ -51,7 +49,6 @@ Horrid Vigor
 Infest
 Invigorated Rampage
 Jump
-Loran's Escape
 Mage's Guile
 Magnetic Flux
 Magnify
@@ -67,7 +64,6 @@ Nausea
 Nocturnal Raid
 Offer Immortality
 Opera Love Song
-Oracle's Restoration
 Overcome
 Overrun
 Piety
@@ -80,17 +76,14 @@ Rally
 Rally the Forces
 Ranger's Guile
 Raze the Effigy
-Renegade's Getaway
 Rig for War
 Righteousness
 Rollick of Abandon
 Run Amok
 Rush of Vitality
 Scales of Shale
-Second Breakfast
 Seize Opportunity
 Serpent's Gift
-Sheltering Light
 Shriek of Dread
 Shrivel
 Sick and Tired
@@ -100,12 +93,10 @@ Stampede
 Strength of the Coalition
 Swift Justice
 Symbiosis
-Tandem Tactics
 Ticked Off
 Titanic Ultimatum
 Tortoise Formation
 Tower Defense
-Toxin Analysis
 Trumpet Blast
 Unnatural Speed
 Valorous Charge

@@ -1,4 +1,0 @@
-card	line	proved by	text
-Drown in Sorrow	hash	b24e5805a7afa23f	
-Drown in Sorrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
-Drown in Sorrow	1	family:ordered-steps-spell(all creatures get -2/-2 until end of turn. Scry 1)	All creatures get -2/-2 until end of turn. Scry 1.

@@ -17,8 +17,10 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
 
     internal override string Id => "turn-change";
 
+    // "Another target creature" says which object is excluded, and a spell has none.
     internal override bool Candidate(string paragraph) =>
-        (paragraph.Contains(" " + Lasts, StringComparison.Ordinal)
+        !paragraph.Contains("nother ", StringComparison.Ordinal)
+        && (paragraph.Contains(" " + Lasts, StringComparison.Ordinal)
             || paragraph.StartsWith("Until end of turn, ", StringComparison.Ordinal))
         && (paragraph.Contains(" get", StringComparison.Ordinal) || paragraph.Contains(" gain", StringComparison.Ordinal));
 

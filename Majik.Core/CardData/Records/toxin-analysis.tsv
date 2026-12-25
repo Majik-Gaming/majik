@@ -1,4 +1,0 @@
-card	line	proved by	text
-Toxin Analysis	hash	39a040f70366ec0a	
-Toxin Analysis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
-Toxin Analysis	1	family:ordered-steps-spell(target creature gains deathtouch and lifelink until end of turn. Investigate)	Target creature gains deathtouch and lifelink until end of turn. Investigate.

@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -52,6 +53,7 @@ public sealed class ModalSpellInAGameTests
         var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 20).ToArray());
         var game = new TestGame(deck, deck, seats > 2 ? deck : null, dave: seats > 3 ? deck : null,
             definitions: definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition });
+        Table.Count();
         foreach (var player in game.Players)
         {
             foreach (var name in Battlefield)

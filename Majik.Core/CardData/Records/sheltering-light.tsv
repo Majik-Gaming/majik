@@ -1,4 +1,0 @@
-card	line	proved by	text
-Sheltering Light	hash	e70169ea408dae5a	
-Sheltering Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
-Sheltering Light	1	family:ordered-steps-spell(target creature gains indestructible until end of turn. Scry 1)	Target creature gains indestructible until end of turn. Scry 1.

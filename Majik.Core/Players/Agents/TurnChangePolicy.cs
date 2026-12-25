@@ -69,36 +69,20 @@ public static class TurnChangePolicy
             && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
     }
 
-    /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>: its whole effect is a change
-    /// of this list that would gain nothing now. False for any other spell.</summary>
+    /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>: its whole effect shrinks and
+    /// kills nothing worth it, or only protects and nothing is under threat. False for any other spell: a boost is judged
+    /// as every other spell is.</summary>
     public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0
             || TurnChangeRows.Of(effect) is not { } change) return false;
-        var affected = Reached(change.Who, definition, card, self, game).ToList();
-        if (Shrinks(change)) return KillGain(change, affected, self) <= 0;
-        if (Weakens(change))
-            return !(game.CurrentPhase == StepStateType.DeclareBlockers && affected.Any(p => FightsYou(p, self)));
-        // "+3/-3": another player's creature it kills.
-        if (change.Toughness < 0 && affected.Any(p => p.Controller != self && p.IsEffectivelyCreature() && Dies(p, change.Toughness)))
-            return false;
-
-        var mine = affected.Where(p => p.Controller == self).ToList();
-        var protective = change.Keywords.Where(IsProtective).ToList();
-        if (protective.Count > 0)
-        {
-            if (mine.Any(p => ThreatenedOnTheStack(p, self, game, protective.Contains("Indestructible")) || Saves(p, change, self, game)))
-                return false;
-            if (change is { Power: 0, Toughness: 0 } && protective.Count == change.Keywords.Length) return true;
-            change = change with { Keywords = [.. change.Keywords.Where(k => !IsProtective(k))] };
-        }
-
-        var effects = self.Game?.Services.Effects;
-        var sorcery = CurrentTypes.HasType(card, CardType.Sorcery);
-        return !mine.Any(p => p.IsEffectivelyCreature() && !Dies(p, change.Toughness)
-            && Helps(p, change, sorcery, game, effects, tapped: false));
+        if (Shrinks(change)) return KillGain(change, Reached(change.Who, definition, card, self, game), self) <= 0;
+        if (change is not { Power: 0, Toughness: 0 } || !change.Keywords.All(IsProtective)) return false;
+        var indestructible = change.Keywords.Contains("Indestructible");
+        return !Reached(change.Who, definition, card, self, game).Any(p => p.Controller == self
+            && (ThreatenedOnTheStack(p, self, game, indestructible) || Saves(p, change, self, game)));
     }
 
     private static IEnumerable<Permanent> Reached(Affected who, SpellDefinition definition, ICard card, Player self,

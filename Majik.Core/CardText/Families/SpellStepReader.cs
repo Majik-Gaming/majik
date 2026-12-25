@@ -117,6 +117,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         foreach (var family in Families.Value)
         {
             if (family.Read(alone, paragraph) is not { } reading || family.DefineSpell(reading) is not { } spell) continue;
+            // The turn-change row's groups and targets have no joined games: refused as a step until they do.
+            if (family is InstructionSpellFamily && InstructionSpellFamily.PartitionOf(reading) == "turn-change") continue;
             if (spell.Kicked is not null || spell.Targets.Count > 1 || !HasJoinedGames(spell.Effect)) return null;
             if (found is not null && found != spell)
                 throw new Grammar.ConflictException(words, [by!, family.Name]);

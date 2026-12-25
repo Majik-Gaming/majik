@@ -148,4 +148,48 @@ public sealed class BotTurnChangeActivationTests
         sacrifices.Should().BeGreaterThan(40);
         paid.Should().BeEmpty();
     }
+
+    private static TestGame Holding(string spell, params string[] board)
+    {
+        var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+        foreach (var name in board) ((Permanent)game.Place(game.Alice, name)).ClearSummoningSickness();
+        game.Place(game.Alice, spell, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        return game;
+    }
+
+    private static bool Held(TestGame game, string spell) => game.Alice.Zones.Hand.GetCards().Any(c => c.Name == spell);
+
+    // A protective spell is not spent with nothing to answer, nor a boost with no creature.
+    [Theory]
+    [InlineData("Heroic Intervention", true)]
+    [InlineData("Heroic Intervention", false)]
+    [InlineData("Magnify", true)]
+    public async Task ATurnChangeSpellIsHeldOnAQuietBoard(string spell, bool client)
+    {
+        using var game = Holding(spell, "Forest", "Forest", "Forest");
+        game.SetAgent(game.Alice, Bot(game, client));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Held(game, spell).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HeroicInterventionAnswersASweeper(bool client)
+    {
+        using var game = Holding("Heroic Intervention", "Hill Giant", "Forest", "Forest");
+        game.SetAgent(game.Alice, Bot(game, client));
+        game.SetTurn(game.Bob);
+        var wrath = game.Place(game.Bob, "Day of Judgment", ZoneType.Hand);
+        game.AddMana(game.Bob, "{W}{W}{C}{C}");
+
+        (await game.CastAsync(game.Bob, wrath)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Held(game, "Heroic Intervention").Should().BeFalse();
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Hill Giant");
+    }
 }
