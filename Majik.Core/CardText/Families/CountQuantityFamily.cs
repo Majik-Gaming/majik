@@ -8,12 +8,18 @@ namespace Majik.Core.CardText.Families;
 /// A whole number an instruction fixes as it resolves: the "2" of "deals 2 damage" and the "3" of "you gain 3 life"
 /// (CR 608.2h). One to ninety-nine, in digits without a sign and without a leading zero; a power and toughness change is
 /// <see cref="SignedQuantityFamily"/>'s. The node is <see cref="QuantityDef.Fixed"/>, which is what an effect's amount slot
-/// holds, so an amount counted from the game (#3846) is another family of this kind and no effect that takes one changes.
+/// holds. An amount counted as the instruction resolves (CR 608.2h) is read here too, its noun by <see cref="CountNoun"/>:
+/// "the number of [nouns]" is <see cref="QuantityDef.InView"/>, and "2 for each [noun]" is that of one noun
+/// <see cref="QuantityDef.Scaled"/> by 2, also by 1. An effect's sentence is split into these words by
+/// <see cref="CountedSentence"/>.
 /// </summary>
 public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
 {
     /// <summary>The largest number read.</summary>
     public const int Largest = 99;
+
+    private const string Number = "the number of ";
+    private const string ForEach = " for each ";
 
     [GeneratedRegex(@"^[1-9][0-9]?$")]
     private static partial Regex Printed();
@@ -32,11 +38,38 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         Form = ProofForm.PerCardGames,
     };
 
-    public QuantityDef? Read(Phrase phrase, IGrammar grammar) =>
-        Printed().IsMatch(phrase.Text) ? new QuantityDef.Fixed(int.Parse(phrase.Text, CultureInfo.InvariantCulture)) : null;
+    public QuantityDef? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (Printing(text) is { } number) return number;
+        if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
+        var at = text.IndexOf(ForEach, StringComparison.Ordinal);
+        return at > 0 && Printing(text[..at]) is { } each && Counted(text[(at + ForEach.Length)..], plural: false) is { } counted
+            ? new QuantityDef.Scaled(counted, each.Value)
+            : null;
+    }
+
+    private static QuantityDef.Fixed? Printing(string text) =>
+        Printed().IsMatch(text) ? new QuantityDef.Fixed(int.Parse(text, CultureInfo.InvariantCulture)) : null;
+
+    private static QuantityDef.InView? Counted(string noun, bool plural) =>
+        CountNoun.Read(noun, plural, asItResolves: true) is { } counted ? new QuantityDef.InView(counted) : null;
+
+    /// <summary>Whether <paramref name="amount"/> is a counted one this family writes.</summary>
+    internal static bool IsCounted(QuantityDef amount) => CountedWords(amount) is not null;
+
+    private static string? CountedWords(QuantityDef amount) => amount switch
+    {
+        QuantityDef.InView view when CountNoun.Print(view.Expression, plural: true, asItResolves: true) is { } nouns =>
+            Number + nouns,
+        QuantityDef.Scaled { Inner: QuantityDef.InView view, Multiplier: >= 1 and <= Largest } scaled
+            when CountNoun.Print(view.Expression, plural: false, asItResolves: true) is { } noun =>
+            scaled.Multiplier.ToString(CultureInfo.InvariantCulture) + ForEach + noun,
+        _ => null,
+    };
 
     public string Render(QuantityDef node, IRenderer renderer) =>
         node is QuantityDef.Fixed { Value: >= 1 and <= Largest } count
             ? count.Value.ToString(CultureInfo.InvariantCulture)
-            : throw new InvalidOperationException($"{Id} does not write {node}.");
+            : CountedWords(node) ?? throw new InvalidOperationException($"{Id} does not write {node}.");
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Steppe	hash	7284f56ba63cb9d7	
+Blighted Steppe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Blighted Steppe	1	family:tap-for-mana(C)	{T}: Add {C}.
+Blighted Steppe	2	family:simple-activation(counted-gain-life;{3}{W}%2C {T}%2C Sacrifice this land: You gain 2 life for each creature you control.)	{3}{W}, {T}, Sacrifice this land: You gain 2 life for each creature you control.

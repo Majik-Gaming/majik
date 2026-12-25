@@ -1,0 +1,126 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"Draw a card for each ...", "you gain N life for each ...", "each opponent loses life equal to the number of ..."
+/// as the games of every frame read it: from the words and the board, never from the engine's reading. It puts out
+/// each thing counted, its own number at each seat (CR 109.5), and says what one resolution does (CR 608.2h).</summary>
+internal sealed partial class CountedWords
+{
+    [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
+    private static partial Regex Sentence();
+
+    [GeneratedRegex(@"^(?<other>other )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    private static partial Regex Noun();
+
+    private readonly string _verb;
+    private readonly Match _noun;
+
+    private CountedWords(string verb, Match noun) => (_verb, _noun) = (verb, noun);
+
+    /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
+    internal static CountedWords? Of(string instruction)
+    {
+        if (instruction.Length == 0) return null;
+        var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
+        if (!sentence.Success) return null;
+        var noun = Noun().Match(sentence.Groups["noun"].Value);
+        return noun.Success && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact"
+                || Enum.TryParse<CardSubtype>(head, out _))
+            ? new(sentence.Groups["verb"].Value, noun) : null;
+    }
+
+    private static string Head(Match noun) => noun.Groups["head"].Value is var head && head.StartsWith("creature", StringComparison.Ordinal)
+        ? "creature" : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact" : head;
+
+    private string Where => _noun.Groups["where"].Value;
+
+    private bool EverySeat => Where is "on the battlefield" or "in all graveyards";
+
+    private ZoneType Zone => Where is "in your graveyard" or "in all graveyards" ? ZoneType.Graveyard
+        : Where == "in your hand" ? ZoneType.Hand : ZoneType.Battlefield;
+
+    /// <summary>Whether a spell resolving into "your" graveyard adds to the count: any card there is counted.</summary>
+    internal bool CountsAnyCardInAGraveyard => Zone == ZoneType.Graveyard && Head(_noun).Length == 0;
+
+    /// <summary>Puts out each seat's own number of the things counted, and one card of another kind beside them where the
+    /// words name a kind.</summary>
+    internal void Arrange(TestGame game)
+    {
+        var seats = game.Players.ToList();
+        foreach (var seat in seats)
+        {
+            for (var i = 0; i <= seats.IndexOf(seat); i++) Put(game, seat);
+            if (Zone == ZoneType.Graveyard && Head(_noun).Length > 0) game.Place(seat, "Island", ZoneType.Graveyard);
+        }
+    }
+
+    private void Put(TestGame game, Player seat)
+    {
+        var head = Head(_noun);
+        if (head.Length == 0) game.Place(seat, "Island", Zone);
+        else if (head == "creature")
+        {
+            var card = game.Place(seat, "Grizzly Bears", Zone);
+            if (_noun.Groups["state"].Value == "tapped") ((Permanent)card).Tap();
+        }
+        else if (head == "Forest") game.Place(seat, "Forest", Zone);
+        else
+        {
+            var builder = head switch
+            {
+                "artifact" => CardDefinition.Artifact("Fixture Artifact", ""),
+                "Equipment" => CardDefinition.Artifact("Fixture Blade", "").WithSubtype(CardSubtype.Equipment),
+                "Gate" or "Locus" => CardDefinition.Land($"Fixture {head}").WithSubtype(Enum.Parse<CardSubtype>(head)),
+                "Shrine" => CardDefinition.Enchantment("Fixture Shrine", "").WithSubtype(CardSubtype.Shrine),
+                _ => CardDefinition.Creature($"Fixture {head}", "", 1, 1).WithSubtype(Enum.Parse<CardSubtype>(head)),
+            };
+            game.Place(seat, (Card)DefinitionBuild.Build(builder.Build(), seat), Zone);
+        }
+    }
+
+    private bool Counts(ICard card, ICard? source)
+    {
+        if (_noun.Groups["other"].Success && card == source) return false;
+        var head = Head(_noun);
+        if (head == "creature" && !card.HasType(CardType.Creature) || head == "artifact" && !card.HasType(CardType.Artifact)
+            || head.Length > 0 && head is not ("creature" or "artifact") && !card.HasSubtype(Enum.Parse<CardSubtype>(head)))
+            return false;
+        return _noun.Groups["state"].Value switch
+        {
+            "tapped" => card is Permanent { IsTapped: true },
+            "green" => card is Permanent permanent && permanent.GetEffectiveColors().Contains(ManaColor.Green),
+            _ => true,
+        };
+    }
+
+    /// <summary>The number counted for <paramref name="you"/> as the board stands.</summary>
+    internal int Count(TestGame game, Player you, ICard? source = null)
+    {
+        var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
+        return game.Players.Where(seat => EverySeat || seat == you).Sum(seat => (Zone switch
+        {
+            ZoneType.Graveyard => seat.Zones.Graveyard.GetCards(),
+            ZoneType.Hand => seat.Zones.Hand.GetCards(),
+            _ => permanents.Where(p => p.Controller == seat).Cast<ICard>(),
+        }).Count(card => Counts(card, source)));
+    }
+
+    /// <summary>What one resolution does with <paramref name="count"/> counted: the cards "you" draw, the life "you" gain
+    /// or lose, and the life each opponent loses.</summary>
+    internal (int Drawn, int YourLife, int OpponentsLife) Does(int count)
+    {
+        var each = _verb.Split(' ').Select(word => int.TryParse(word, out var n) ? n : 0).FirstOrDefault(n => n > 0);
+        var amount = Math.Max(1, each) * count;
+        return _verb.StartsWith("draw", StringComparison.Ordinal) ? (amount, 0, 0)
+            : _verb.StartsWith("you gain", StringComparison.Ordinal) ? (0, amount, 0)
+            : _verb.StartsWith("you lose", StringComparison.Ordinal) ? (0, -amount, 0) : (0, 0, -amount);
+    }
+}

@@ -21,6 +21,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
     };
 
+    // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record.
+    private static readonly WholeLineFamily[] Narrower = [new OrderedCreatureDrawLifeGainFamily()];
+
+    private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
+
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
 

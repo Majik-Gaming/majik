@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venser's Journal	hash	86b001a0e4b5f50b	
+Venser's Journal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Book
+Venser's Journal	1	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Venser's Journal	2	family:triggered(your-step;At the beginning of your upkeep^ you gain 1 life for each card in your hand.)	At the beginning of your upkeep, you gain 1 life for each card in your hand.

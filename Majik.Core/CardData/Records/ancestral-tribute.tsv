@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ancestral Tribute	hash	5367e1dd27109092	
+Ancestral Tribute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Sorcery
+Ancestral Tribute	1	family:spell-instruction(counted;you gain 2 life for each card in your graveyard)	You gain 2 life for each card in your graveyard.
+Ancestral Tribute	2	family:flashback-keyword({9}{W}{W}{W})	Flashback {9}{W}{W}{W}

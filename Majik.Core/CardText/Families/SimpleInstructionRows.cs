@@ -24,10 +24,15 @@ internal static class SimpleInstructionRows
     internal const string TapTarget = "tap-target";
     internal const string UntapTarget = "untap-target";
 
+    internal const string CountedGainLife = "counted-gain-life";
+
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
         // CR 121.1, 121.2: one to five cards, no "for each" and no "equal to".
         Untargeted(Draw, ": Draw ", static effect => effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 5 } }),
+        // CR 119.3, 608.2h: a number counted as the ability resolves. The pool prints no counted draw or loss here.
+        Untargeted(CountedGainLife, ": You gain ", static effect => effect is EffectDef.GainLife gain
+            && CountQuantityFamily.IsCounted(gain.Amount)),
         // CR 119.3.
         Untargeted(GainLife, ": You gain ", static effect => effect is EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: >= 1 } }),
         // CR 701.22, 701.25: the controller's own library. No "scry X".
