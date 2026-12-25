@@ -1,0 +1,4 @@
+card	line	proved by	text
+Indelicate Healer	hash	92f30d7e9ed8fe59	
+Indelicate Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Klingon Warrior Doctor 3/3
+Indelicate Healer	1	family:triggered(object-enters-or-self;Whenever ~ or another Klingon or Warrior you control enters^ creatures you control gain lifelink until end of turn.)	Whenever this creature or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.
