@@ -225,6 +225,8 @@ public sealed class StaticDoesNotUntapProofTests(ITestOutputHelper output)
             "artifact or creature" => [artifact, red, green, blue],
             "red or green creature" => [red, green],
             "tapped creature" => [red],
+            "creature without flying" => [red, green, blue],
+            "creature with power 3 or less" => [red, green, blue],
             _ => throw new InvalidOperationException(row.Name),
         };
         var host = legal[0];
@@ -302,6 +304,10 @@ public sealed class StaticDoesNotUntapProofTests(ITestOutputHelper output)
             else if (variant == Variant.ControlChange) source.ChangeController(table.You);
             await game.ResolveAsync();
             Assert.Same(held, source.AttachedTo);
+            // CR 726.3: an Aura taken after its entry triggered has crowned its first controller, who here controls the
+            // host; "unless that player is the monarch" would then rightly untap it, so the taker takes the crown.
+            if (game.Game.Monarch is { } monarch && monarch == held.Controller)
+                using (game.Game.EnterScope()) game.Game.BecomeMonarch(table.You);
         }
         else
         {

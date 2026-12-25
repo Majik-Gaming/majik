@@ -72,7 +72,7 @@ internal static partial class TriggeredIfWitness
             "enchantment" => new(CardType.Enchantment, []),
             "creature" or "creatures" => new(CardType.Creature, []),
             "lands" => new(CardType.Land, []),
-            "tokens" => new(CardType.Artifact, [], Token: true),
+            "token" or "tokens" => new(CardType.Artifact, [], Token: true),
             "green permanent" => new(CardType.Enchantment, [], Green: true),
             "blue permanent" => new(CardType.Enchantment, [], Blue: true),
             _ => SubtypeOf(words) is { } type ? new(TypeOf(type), [type]) : null,

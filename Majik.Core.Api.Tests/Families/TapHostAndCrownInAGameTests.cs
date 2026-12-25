@@ -1,3 +1,7 @@
+using Majik.Core.CardData;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Events;
 using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -180,6 +184,104 @@ public sealed class TapHostAndCrownInAGameTests
         await game.ResolveAsync();
         Assert.True(other.IsTapped);
         Assert.Same(game.Bob, game.Game.Monarch);
+    }
+
+    // CR 726.4: a monarch who leaves hands the crown to the active player, here the creature's controller, who may then
+    // untap it (CR 502.3).
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task AMonarchLeavingCrownsTheActivePlayerWhoThenUntaps(int seats)
+    {
+        using var game = Table(seats);
+        var (_, host) = await Cast(game);
+        using (game.Game.EnterScope()) Assert.True(game.Game.BecomeMonarch(game.Carol));
+        game.SetTurn(game.Bob);
+        using (game.Game.EnterScope()) game.Game.Leave(game.Carol, LeaveReason.Conceded);
+        Assert.Same(game.Bob, game.Game.Monarch);
+        Assert.True(host.IsTapped);
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.False(host.IsTapped);
+    }
+
+    // CR 303.4a, 704.5m: Roots and Runner's Bane are offered only what their enchant words allow, and fall off a creature
+    // that stops being it.
+    [Theory]
+    [InlineData("Roots", 2)]
+    [InlineData("Roots", 4)]
+    [InlineData("Runner's Bane", 2)]
+    [InlineData("Runner's Bane", 4)]
+    public async Task ARestrictedAuraIsOfferedOnlyItsSetAndFallsOff(string name, int seats)
+    {
+        using var game = Table(seats);
+        var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        // A 2/2 flier for Runner's Bane to take, and a 6/4 without flying for Roots to take.
+        var drake = (Permanent)game.Place(game.Bob, "Wind Drake");
+        var wurm = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        KeywordLines.Give(game, game.Alice, KeywordLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
+        var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, host));
+        Permanent[] legal = name == "Roots" ? [host, wurm] : [host, drake];
+        Assert.Equal(legal.Length, offered.Count);
+        Assert.All(legal, creature => Assert.Contains(creature, offered));
+        await game.ResolveAsync();
+        Assert.Same(host, aura.AttachedTo);
+        Assert.True(host.IsTapped);
+
+        using (game.Game.EnterScope())
+        {
+            if (name == "Roots") EffectDef.GrantKeywords.GrantTo(host, "Flying");
+            else host.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        }
+
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+    }
+
+    // CR 603.4: So Shiny asks for a token as its Aura enters and again as the ability resolves.
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    [InlineData(4, true, true)]
+    public async Task SoShinyTapsAndScriesOnlyWithAToken(int seats, bool token, bool leaves)
+    {
+        using var game = Table(seats);
+        var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var mine = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        mine.IsToken = token;
+        var aura = (Permanent)game.Place(game.Alice, "So Shiny", ZoneType.Hand);
+        var scries = 0;
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(e =>
+        {
+            if (e.Action.Equals("scry", StringComparison.OrdinalIgnoreCase) && e.Player == game.Alice) scries += e.Amount;
+        });
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice, auraEntry: AuraEntry.AttachedTo(host));
+        if (leaves) game.Leave(mine, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal(token && !leaves, host.IsTapped);
+        Assert.Equal(token && !leaves ? 2 : 0, scries);
+    }
+
+    // CR 303.4, 502.3: "Enchant artifact or creature" holds an artifact as well.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MalfunctionTapsAndHoldsAnArtifact(int seats)
+    {
+        using var game = Table(seats);
+        var ring = (Permanent)game.Place(game.Bob, "Sol Ring");
+        var aura = (Permanent)game.Place(game.Alice, "Malfunction", ZoneType.Hand);
+        KeywordLines.Give(game, game.Alice, KeywordLines.Mana(EmbeddedCardRepository.Shared.GetByName("Malfunction")!.ManaCost));
+        Assert.True(await game.CastAsync(game.Alice, aura, ring));
+        await game.ResolveAsync();
+        Assert.Same(ring, aura.AttachedTo);
+        Assert.True(ring.IsTapped);
+        await game.RunTurnAsync(game.Bob);
+        Assert.True(ring.IsTapped);
     }
 
     // A bot's look-ahead untaps the same permanents (CR 502.3).
