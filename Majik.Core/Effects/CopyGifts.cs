@@ -20,6 +20,12 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     private bool _tokenLeftBattlefield;
 
     internal IReadOnlyList<IAbility> Abilities => _abilities;
+    private IAbility? _kept;
+
+    /// <summary>CR 707.9a — "except it has this ability": the copier's own ability, which the copy does not take away.</summary>
+    internal void Keep(IAbility ability) => _kept = ability;
+
+    internal bool Keeps(IAbility ability) => ReferenceEquals(_kept, ability);
     internal IReadOnlyList<ContinuousEffect> Effects => _effects;
     internal Timestamp Since { get; private set; }
     internal CopyEffects.Snapshot? Values { get; set; }

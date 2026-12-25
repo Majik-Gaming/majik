@@ -148,6 +148,7 @@ public static class CopyEffects
     /// <param name="except">The effect's own "except …" (CR 707.9).</param>
     /// <param name="sourceObject">The object an ability refers to, when <paramref name="source"/>'s card may have left
     /// and become another since: its last known copiable values are used (CR 400.7, 608.2h).</param>
+    /// <param name="keeps">"Except it has this ability": the ability of <paramref name="target"/> the copy leaves it.</param>
     /// <returns>The registered effect.</returns>
     public static DefinedEffect RegisterCopy(
         ContinuousEffectsService effects,
@@ -156,7 +157,8 @@ public static class CopyEffects
         bool expiresAtEndOfTurn = false,
         ObjectTracking tracking = ObjectTracking.ThisObject,
         CopyExceptions? except = null,
-        ObjectRef? sourceObject = null)
+        ObjectRef? sourceObject = null,
+        IAbility? keeps = null)
     {
         ArgumentNullException.ThrowIfNull(effects);
         ArgumentNullException.ThrowIfNull(target);
@@ -166,6 +168,7 @@ public static class CopyEffects
         var departed = sourceObject is { } referred && referred != source.Ref;
 
         var gifts = new CopyGifts(target, tracking);
+        if (keeps is not null) gifts.Keep(keeps);
 
         // CR 712.4, 306.5b — a copy of a transforming card with a planeswalker
         // back face up needs that face's loyalty body and loyalty abilities.
