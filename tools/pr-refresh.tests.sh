@@ -41,9 +41,12 @@ unlisted() ( # unlisted <tree>
         [[ $KIND != source ]] || { echo "unlisted table $path"; status=1; }
     done < <(git ls-files -- '*.tsv')
     switches=$(table_rows | cut -d'|' -f5)
+    # git grep exits 1 for no match; above that it failed, which is no "every switch is listed".
+    used=$(git grep -hoE 'MAJIK_(UPDATE|REGEN)_[A-Z0-9]+(_[A-Z0-9]+)*' -- '*.cs' '*.py' '*.sh' ':!tools/pr-refresh.tests.sh' | sort -u) ||
+        (($? == 1)) || exit 2
     while IFS= read -r switch; do
         [[ -z $switch ]] || grep -qxF "$switch" <<<"$switches" || { echo "unlisted switch $switch"; status=1; }
-    done < <(git grep -hoE 'MAJIK_(UPDATE|REGEN)_[A-Z0-9]+(_[A-Z0-9]+)*' -- '*.cs' '*.py' '*.sh' ':!tools/pr-refresh.tests.sh' | sort -u)
+    done <<<"$used"
     exit $status
 )
 # Every generator names tests, a switch and files that exist: a renamed or moved
@@ -110,6 +113,12 @@ for dropped in parity openapi; do
 done
 check "every required check names a workflow file that has its job" required_checks_exist
 check "every generated table and switch is in the list" unlisted "$repo"
+# A search that fails is not an empty result.
+no_search_no_pass() (
+    git() { [[ $1 != grep ]] || return 128; command git "$@"; }
+    ! unlisted "$repo"
+)
+check "a failed switch search is no pass" no_search_no_pass
 check "the list, .gitattributes and the row merge agree" python3_or_python "$repo/scripts/merge-rows.py" --self-test
 check "every generator names tests, a switch and files that exist" generators_exist
 
