@@ -115,6 +115,34 @@ public sealed class WholeCardListGuardTests(ITestOutputHelper output)
         printed.Should().ContainSingle().Which.Should().StartWith(card + ":");
     }
 
+    /// <summary>One change gives the game of one of a card's families, another the other's: neither touches the list, and
+    /// the second is checked against a main that has the first (CR 113.1: every ability of the card).</summary>
+    [Fact]
+    public void TwoChangesThatCompleteACardTogetherPassInEitherOrder()
+    {
+        var card = WholeCards.Cards.First(name => WholeCards.LinesOf(name).Where(l => l.Family is not null)
+            .Select(l => l.Family!.Name).Distinct().Count() == 2);
+        var lines = WholeCards.LinesOf(card).Where(l => l.Family is not null).DistinctBy(l => l.Family!.Name).ToList();
+        var listed = Sorted([.. WholeCards.NotPlayed.Keys.Append(card)]);
+
+        foreach (var (first, second) in new[] { (lines[0], lines[1]), (lines[1], lines[0]) })
+        {
+            var games = WholeCards.LineGames.Where(game => game.Key != second.Family!.Name)
+                .ToDictionary(game => game.Key, game => game.Value);
+            var onlyFirst = new Dictionary<string, IReadOnlyList<string>>(WholeCards.NotPlayed, StringComparer.Ordinal)
+            {
+                [card] = [.. WholeCards.Blockers(card, WholeCards.LinesOf(card), games)],
+            };
+            // Main had neither game when the first change merged, and lacks the second's when the second is checked.
+            var main = MainWith("ratchet", card, second.Citation!, noGame: second.Family!.Name);
+
+            Problems(onlyFirst, listed, WholeCards.PlayableCards, PlayedOnMain(main, [card]), _ => { })
+                .Should().BeEmpty($"after the change that gives {first.Family!.Name} alone");
+            Problems(WholeCards.NotPlayed, listed, WholeCards.PlayableCards, PlayedOnMain(main, []), _ => { })
+                .Should().BeEmpty($"after the change that gives {second.Family!.Name} too");
+        }
+    }
+
     [Fact]
     public void ARowOfARefusedCardFails_SoThatItCannotComeBackUnplayed()
     {
