@@ -22,6 +22,7 @@ public static class HandEntryPolicy
         }
 
         answer = candidates.Cast<ICard>()
+            .Where(card => !HandPickPolicy.WastedPutIn(card))
             .OrderByDescending(card => SacrificeTradePolicy.Value(card))
             .Take(request.Max)
             .Cast<object>().ToList();

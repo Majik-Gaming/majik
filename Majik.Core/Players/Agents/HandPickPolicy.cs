@@ -74,7 +74,7 @@ public static class HandPickPolicy
     }
 
     // CR 107.3b: put in or imprinted, its X is 0: a creature that would die, or a spell copied with X 0.
-    private static bool WastedPutIn(ICard card) =>
+    internal static bool WastedPutIn(ICard card) =>
         WastedAtZero(card) || ManaCost.Parse(card.ManaCost ?? "").HasX
         && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery));
 

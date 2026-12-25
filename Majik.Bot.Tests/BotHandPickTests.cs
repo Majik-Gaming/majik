@@ -3,6 +3,7 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Spells;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -184,6 +185,28 @@ public sealed class BotHandPickTests
 
         strong.Zone.Should().Be(ZoneType.Exile);
         weak.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    /// <summary>Two free votes, but the X creature would die: only the other goes in.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SeveralPutIntoPlay_LeaveTheXCreatureInHand(bool clientBot)
+    {
+        using var game = Seated(clientBot, seats: 4);
+        var ballista = game.Place(game.Alice, "Walking Ballista", ZoneType.Hand);
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var spell = game.Place(game.Alice, "Selvala's Stampede", ZoneType.Hand);
+        game.AddMana(game.Alice, "4GG");
+        var moves = game.Record<CardMovedEvent>();
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        // The bears cannot have been cast: no mana is left.
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+        moves.Where(move => move.Card == ballista).Should().NotContain(move =>
+            move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Battlefield);
     }
 
     /// <summary>Whole games at the start of which every deck holds the free cast, a removal and creatures.</summary>
