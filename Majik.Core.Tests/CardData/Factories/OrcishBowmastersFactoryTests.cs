@@ -163,7 +163,7 @@ public class OrcishBowmastersFactoryTests
         bus.Publish(new StepStartedEvent(StepStateType.Draw, _bob));
 
         // Bob draws the free draw — should NOT fire.
-        bus.Publish(new CardDrawnEvent(new Card("Filler", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("Filler", "{0}"), _bob, 1));
 
         triggers.PendingCount.Should().Be(0,
             "the first draw each draw step is the printed exception");
@@ -184,12 +184,12 @@ public class OrcishBowmastersFactoryTests
         bus.Publish(new StepStartedEvent(StepStateType.Draw, _bob));
 
         // First draw — free.
-        bus.Publish(new CardDrawnEvent(new Card("Free", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("Free", "{0}"), _bob, 1));
         triggers.PendingCount.Should().Be(0);
 
         // Second draw (e.g. Howling Mine, Phyrexian Arena rider, etc.)
         // — fires Bowmasters.
-        bus.Publish(new CardDrawnEvent(new Card("Extra", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("Extra", "{0}"), _bob, 1));
         triggers.PendingCount.Should().Be(1,
             "the second draw in Bob's draw step is the first 'real' Bowmasters trigger");
     }
@@ -208,8 +208,8 @@ public class OrcishBowmastersFactoryTests
         // Alice's draw step + draws → Bowmasters' controller's own
         // draws never trigger (printed "an opponent draws").
         bus.Publish(new StepStartedEvent(StepStateType.Draw, _alice));
-        bus.Publish(new CardDrawnEvent(new Card("AliceDraw1", "{0}"), _alice));
-        bus.Publish(new CardDrawnEvent(new Card("AliceDraw2", "{0}"), _alice));
+        bus.Publish(new CardDrawnEvent(new Card("AliceDraw1", "{0}"), _alice, 1));
+        bus.Publish(new CardDrawnEvent(new Card("AliceDraw2", "{0}"), _alice, 1));
 
         triggers.PendingCount.Should().Be(0);
     }
@@ -231,15 +231,15 @@ public class OrcishBowmastersFactoryTests
 
         // Bob's draw step happens, free draw consumes the counter slot.
         bus.Publish(new StepStartedEvent(StepStateType.Draw, _bob));
-        bus.Publish(new CardDrawnEvent(new Card("StepDraw", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("StepDraw", "{0}"), _bob, 1));
         triggers.PendingCount.Should().Be(0);
 
         // Now Alice's main phase — Bob casts Brainstorm and draws three.
         // Counter is at 1 from the step draw; each new draw bumps to
         // 2, 3, 4 — all fire.
-        bus.Publish(new CardDrawnEvent(new Card("Brainstorm1", "{0}"), _bob));
-        bus.Publish(new CardDrawnEvent(new Card("Brainstorm2", "{0}"), _bob));
-        bus.Publish(new CardDrawnEvent(new Card("Brainstorm3", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("Brainstorm1", "{0}"), _bob, 1));
+        bus.Publish(new CardDrawnEvent(new Card("Brainstorm2", "{0}"), _bob, 1));
+        bus.Publish(new CardDrawnEvent(new Card("Brainstorm3", "{0}"), _bob, 1));
 
         triggers.PendingCount.Should().Be(3,
             "every out-of-draw-step draw fires Bowmasters once");
@@ -258,13 +258,13 @@ public class OrcishBowmastersFactoryTests
 
         // Bob's draw step 1.
         bus.Publish(new StepStartedEvent(StepStateType.Draw, _bob));
-        bus.Publish(new CardDrawnEvent(new Card("Turn1Free", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("Turn1Free", "{0}"), _bob, 1));
         triggers.PendingCount.Should().Be(0);
 
         // Bob's draw step 2 (next turn) — counter resets, free draw
         // again.
         bus.Publish(new StepStartedEvent(StepStateType.Draw, _bob));
-        bus.Publish(new CardDrawnEvent(new Card("Turn2Free", "{0}"), _bob));
+        bus.Publish(new CardDrawnEvent(new Card("Turn2Free", "{0}"), _bob, 1));
         triggers.PendingCount.Should().Be(0,
             "draw-step counter resets each draw step (CR 504.1)");
     }

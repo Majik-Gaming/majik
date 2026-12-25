@@ -1,8 +1,0 @@
-{
-  "name": "Concealed Courtyard",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "W" },
-    { "kind": "mana", "produces": "B" }
-  ]
-}

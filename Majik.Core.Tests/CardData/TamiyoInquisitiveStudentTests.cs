@@ -164,7 +164,7 @@ public class TamiyoInquisitiveStudentTests
     private void Draw(EventBus bus, Player player)
     {
         player.RecordCardDrawn();
-        bus.Publish(new CardDrawnEvent(MakeLibraryCard("card", player), player));
+        bus.Publish(new CardDrawnEvent(MakeLibraryCard("card", player), player, player.CardsDrawnThisTurn));
     }
 
     [Fact]

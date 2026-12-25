@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dr. Pulaski, Cynical Clinician	hash	21e6ed823dd82776	
+Dr. Pulaski, Cynical Clinician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Doctor 2/2
+Dr. Pulaski, Cynical Clinician	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ you gain 4 life.)	Seek out — Whenever you draw your second card each turn, you gain 4 life.

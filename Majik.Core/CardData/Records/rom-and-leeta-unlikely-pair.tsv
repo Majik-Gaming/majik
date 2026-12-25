@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rom and Leeta, Unlikely Pair	hash	92a156277a5a7f83	
+Rom and Leeta, Unlikely Pair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Ferengi Bajoran 4/3
+Rom and Leeta, Unlikely Pair	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ create two tapped Treasure tokens.)	Seek out — Whenever you draw your second card each turn, create two tapped Treasure tokens.

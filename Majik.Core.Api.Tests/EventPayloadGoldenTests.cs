@@ -295,7 +295,7 @@ public class EventPayloadGoldenTests
         var alice = game.Alice;
         var bob = game.Bob;
         var card = new Card("Island", "") { Owner = alice };
-        var payload = EventPayloadBuilder.Build(new CardDrawnEvent(card, alice), bob);
+        var payload = EventPayloadBuilder.Build(new CardDrawnEvent(card, alice, 1), bob);
 
         Keys(payload).Should().BeEquivalentTo(new[] { "playerId", "hidden" });
         payload.GetProperty("hidden").GetBoolean().Should().BeTrue();
@@ -307,7 +307,7 @@ public class EventPayloadGoldenTests
         var game = new TestGame();
         var alice = game.Alice;
         var card = new Card("Lightning Bolt", "R") { Owner = alice };
-        var payload = EventPayloadBuilder.Build(new CardDrawnEvent(card, alice), viewer: null);
+        var payload = EventPayloadBuilder.Build(new CardDrawnEvent(card, alice, 1), viewer: null);
 
         Keys(payload).Should().BeEquivalentTo(
             new[] { "cardId", "cardName", "playerId", "manaCost", "types" });

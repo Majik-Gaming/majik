@@ -40,7 +40,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         + @" (?:dies?|(?:is|are) put into a graveyard from the battlefield|leaves? the battlefield), ")]
     private static partial Regex Departure();
 
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
     public async Task EveryReadingTriggersOnTheDeathsItsWordsName(LineReading reading)

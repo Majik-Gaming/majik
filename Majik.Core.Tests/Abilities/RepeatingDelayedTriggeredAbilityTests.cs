@@ -42,7 +42,7 @@ public class RepeatingDelayedTriggeredAbilityTests
         _manager.RegisterDelayed(ability);
 
         // First draw — fires AND stays registered.
-        _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice));
+        _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice, 1));
         _manager.PendingCount.Should().Be(1);
         _manager.PutPendingTriggersOnStack(_alice);
         _stack.Pop()!.Resolve();
@@ -51,7 +51,7 @@ public class RepeatingDelayedTriggeredAbilityTests
             because: "a repeating delayed trigger is NOT unregistered after firing (CR 603.7e)");
 
         // Second draw — fires AGAIN (the differentiator from the one-shot path).
-        _bus.Publish(new CardDrawnEvent(new Instant("Y", "1"), _alice));
+        _bus.Publish(new CardDrawnEvent(new Instant("Y", "1"), _alice, 1));
         _manager.PendingCount.Should().Be(1);
         _manager.PutPendingTriggersOnStack(_alice);
         _stack.Pop()!.Resolve();
@@ -65,7 +65,7 @@ public class RepeatingDelayedTriggeredAbilityTests
         var ability = BuildCountingTrigger(out var fires);
         _manager.RegisterDelayed(ability);
 
-        _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice));
+        _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice, 1));
         _manager.PutPendingTriggersOnStack(_alice);
         _stack.Pop()!.Resolve();
         fires().Should().Be(1);
@@ -75,7 +75,7 @@ public class RepeatingDelayedTriggeredAbilityTests
         _manager.IsRegistered(ability).Should().BeFalse();
 
         // After cleanup it no longer fires.
-        _bus.Publish(new CardDrawnEvent(new Instant("Y", "1"), _alice));
+        _bus.Publish(new CardDrawnEvent(new Instant("Y", "1"), _alice, 1));
         _manager.PendingCount.Should().Be(0);
         fires().Should().Be(1);
     }
@@ -87,7 +87,7 @@ public class RepeatingDelayedTriggeredAbilityTests
         _manager.RegisterDelayed(ability);
 
         // Queue an instance but do NOT drain it onto the stack.
-        _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice));
+        _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice, 1));
         _manager.PendingCount.Should().Be(1);
 
         // Cleanup drops the pending, un-resolved instance too.
