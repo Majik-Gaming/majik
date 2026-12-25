@@ -101,6 +101,19 @@ public sealed class BotRequiredTargetsTests
         wurm.Select(p => p.Zone).Should().Equal(ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Battlefield);
     }
 
+    // A free cast from hand (CR 608.2g) is judged by the rule both bots share.
+    [Fact]
+    public void AFreeCastCountsItsOwnToo()
+    {
+        using var game = Table();
+        Put(game, game.Alice, "Mind Stone");
+        Put(game, game.Bob, "Mind Stone");
+        var spell = game.Place(game.Alice, "Dust to Dust", ZoneType.Hand);
+        HandPickPolicy.WouldCast(game.Context(game.Alice), spell).Should().BeFalse("one of its own for one of theirs");
+        Put(game, game.Bob, "Mind Stone");
+        HandPickPolicy.WouldCast(game.Context(game.Alice), spell).Should().BeTrue();
+    }
+
     // CR 702.12b: an indestructible permanent is a legal target that loses nothing.
     [Theory]
     [InlineData(false)]
