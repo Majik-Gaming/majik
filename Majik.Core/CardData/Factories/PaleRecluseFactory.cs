@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Reach</b> (CR 702.17) — <see cref="KeywordAbility"/> marker
 ///   consumed by <see cref="Majik.Core.Combat.CombatAbilities.HasReach"/>
 ///   (same wiring shape as Generous Ent).
-/// - <b>Forestcycling {2}</b> + <b>Plainscycling {2}</b> (CR 702.29d) —
+/// - <b>Forestcycling {2}</b> + <b>Plainscycling {2}</b> (CR 702.29e) —
 ///   the printed combined line "Forestcycling {2}, plainscycling {2}" is
 ///   two distinct typecycling abilities sharing one reminder ("a Forest
 ///   or Plains card"). Each routes through the shared
@@ -95,7 +95,7 @@ public static class PaleRecluseFactory
         card.AddAbility(new KeywordAbility("Reach", card, owner));
 
         // ----------------------------------------------------------------
-        // Forestcycling {2} — CR 702.29f. First of the two typecycling
+        // Forestcycling {2} — CR 702.29e. First of the two typecycling
         // abilities on the combined printed line. Tutors a Forest card.
         // ----------------------------------------------------------------
         TypedCyclingFactory.Build(
@@ -106,7 +106,7 @@ public static class PaleRecluseFactory
             kindLabel: "Forest card");
 
         // ----------------------------------------------------------------
-        // Plainscycling {2} — CR 702.29f. Second typecycling ability on
+        // Plainscycling {2} — CR 702.29e. Second typecycling ability on
         // the same printed line. Tutors a Plains card. Routed through the
         // same primitive; the duplicate generic "Cycling" marker it adds
         // is harmless (keyword presence is set-membership, not a count).

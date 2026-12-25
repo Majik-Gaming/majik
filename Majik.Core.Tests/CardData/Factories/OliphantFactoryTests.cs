@@ -166,7 +166,7 @@ public class OliphantFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Mountaincycling {1} — CR 702.29 / 702.29d
+    // Mountaincycling {1} — CR 702.29 / 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -176,7 +176,7 @@ public class OliphantFactoryTests
 
         var keywords = card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Mountaincycling",
-            "typed-cycling keyword marker must be surfaced (CR 702.29d)");
+            "typed-cycling keyword marker must be surfaced (CR 702.29e)");
         keywords.Should().Contain("Cycling",
             "CR 702.29f — typecycling IS Cycling; generic marker also present");
     }
@@ -241,7 +241,7 @@ public class OliphantFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(mountain,
-            "Mountaincycling tutors a Mountain card (CR 702.29d)");
+            "Mountaincycling tutors a Mountain card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(forest,
             "Mountaincycling filters to Mountain subtype only");
         _alice.Zones.Hand.GetCards().Should().NotContain(noise,

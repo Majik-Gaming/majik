@@ -13,8 +13,8 @@ using Majik.Core.Zones;
 namespace Majik.Core.Services;
 
 /// <summary>
-/// CR 310.12b — the intrinsic ability of a Siege: "When the last defense counter is removed from
-/// this permanent, exile it, then you may cast it transformed without paying its mana cost." It
+/// CR 310.12b. Losing its final defense counter triggers a Siege's exile
+/// and the option to cast its back face for no mana cost. The ability
 /// comes with the subtype, so no card registers it: <see cref="TriggerManager"/> asks here when
 /// counters are removed.
 /// </summary>

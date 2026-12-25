@@ -396,7 +396,7 @@ public class ManaPaymentResolverTests
     [Fact]
     public void TryAutoSelectSources_MultiColoredSource_CoversTwoColoredPips_WithOneTap()
     {
-        // CR 605 / 107.4b — a source whose mana ability adds {G}{G} (two of the
+        // CR 605 / 107.4a — a source whose mana ability adds {G}{G} (two of the
         // SAME color) covers BOTH colored pips of {G}{G} with a single tap.
         // The colored-selection loop previously picked one source per colored
         // UNIT (symmetric to the generic over-select residual (c)): the first

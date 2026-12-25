@@ -35,7 +35,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Level-1 token-ETB draw trigger (once each turn): a token you control
 ///   entering draws a card; a SECOND token the same turn does not re-trigger;
 ///   a new turn re-arms it. Opponent tokens never trigger it.
-/// - Level-2 "becomes level 2" copy-token trigger (CR 717.2d): only queues
+/// - Level-2 "becomes level 2" copy-token trigger (CR 717.3): only queues
 ///   when the Class advances TO level 2; copies the chosen token you control.
 /// - Level-3 anthem: creature tokens you control get +2/+2 only at level 3;
 ///   nontoken creatures + opponents' tokens are unaffected.
@@ -81,7 +81,7 @@ public class CaretakersTalentFactoryTests
         levelUps.Should().HaveCount(2,
             "CR 717 — one level-up activated ability per level above 1 ({W}: Level 2 / {3}{W}: Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 717.3 — Class level-up activations are sorcery-speed only");
+            "CR 717.2a — Class level-up activations are sorcery-speed only");
     }
 
     // -----------------------------------------------------------------------
@@ -175,7 +175,7 @@ public class CaretakersTalentFactoryTests
         state.LevelUpTo(2); // publishes ClassLevelUpEvent(to: 2)
 
         triggers.PendingCount.Should().Be(1,
-            "CR 717.2d — 'when this Class becomes level 2' queues its triggered ability");
+            "CR 717.3 — 'when this Class becomes level 2' queues its triggered ability");
         triggers.PutPendingTriggersOnStack(_alice);
         stack.Pop()!.Resolve();
 

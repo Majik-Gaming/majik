@@ -363,7 +363,7 @@ public sealed class BecomeCopyActivationRulesTests
         room.UnlockedDoors.Should().Be(FaceSelection.Both);
     }
 
-    /// <summary>CR 717.2d, 707.2: a class's level is not a copiable value: the copy of a level 2 Class is level 1, and its
+    /// <summary>CR 717.2b, 707.2: a class's level is not a copiable value: the copy of a level 2 Class is level 1, and its
     /// controller can pay for level 2.</summary>
     [Theory]
     [InlineData(2)]

@@ -31,7 +31,7 @@ public static class EntryReturnPolicy
     }
 
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
-    /// one that exiles and returns: two of them would answer each other for ever (CR 734.2). Nor one that can only take the
+    /// one that exiles and returns: two of them would answer each other for ever (CR 733.2). Nor one that can only take the
     /// bot's own to hand. An entry this policy does not judge returns true.</summary>
     public static bool WorthEnteringAgain(Permanent permanent, Player self, IReadOnlyList<Player> players)
     {

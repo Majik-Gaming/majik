@@ -181,7 +181,7 @@ public sealed class ScryfallCardFactory
             // CR 614.12. The declared color choice is independent of how the card enters tapped.
             ChooseColorPermanentBinder.Bind(card, replacements);
 
-            // ETB-as-copy (CR 707.9) — Clone family. Requires the
+            // ETB-as-copy (CR 707.5) — Clone family. Requires the
             // continuous-effects service since the replacement registers a
             // CopyEffects on resolve.
             if (effects != null)

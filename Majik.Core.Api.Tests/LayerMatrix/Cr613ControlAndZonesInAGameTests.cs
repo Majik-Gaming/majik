@@ -139,7 +139,7 @@ public sealed class Cr613ControlAndZonesInAGameTests
         land.Should().NotBeNull("the back face was played as a land");
         land!.Name.Should().Be("Soporific Springs");
         land.Types.Should().BeEquivalentTo(["Land"]);
-        land.ManaValue.Should().Be(0, "a modal DFC with its back face up has only the back face's characteristics, and the back face has no mana cost (CR 712.6c; the front-face mana value of 712.6d is for transforming DFCs)");
+        land.ManaValue.Should().Be(0, "a modal DFC with its back face up has only the back face's characteristics, and the back face has no mana cost (CR 712.6e; the front-face mana value of 712.6d is for transforming DFCs)");
         (land.Colors ?? []).Should().BeEmpty();
     }
 

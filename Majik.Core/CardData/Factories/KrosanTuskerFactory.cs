@@ -29,10 +29,10 @@ namespace Majik.Core.CardData.Factories;
 ///   then publishes <see cref="CardCycledEvent"/> for CR 702.29d
 ///   subscribers (Lightning Rift, Astral Slide, etc.). NB: Krosan
 ///   Tusker's printed cycle is generic Cycling — the basic-land tutor
-///   is a SEPARATE on-cycle triggered ability per CR 702.29d's "When
+///   is a SEPARATE on-cycle triggered ability per CR 702.29c's "When
 ///   you cycle this card" rider, not a typed-cycling variant.
 /// - <b>"When you cycle Krosan Tusker, you may search your library for
-///   a basic land card …" trigger</b> (CR 702.29d / CR 603.6): wired
+///   a basic land card …" trigger</b> (CR 702.29c / CR 603.6): wired
 ///   as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> gated to
 ///   <c>ReferenceEquals(e.Card, card)</c> (printed self-cycle gate,
@@ -118,7 +118,7 @@ public static class KrosanTuskerFactory
         // CyclingFactory primitive; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a), draws a card
         // (CR 702.32a "Draw a card"), and publishes CardCycledEvent
-        // (CR 702.29d) for the on-cycle rider below + any
+        // (CR 702.29c) for the on-cycle rider below + any
         // CR 702.29d subscribers (Lightning Rift, Astral Slide, etc.).
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
@@ -126,7 +126,7 @@ public static class KrosanTuskerFactory
         // ----------------------------------------------------------------
         // "When you cycle Krosan Tusker, you may search your library for
         // a basic land card, reveal it, put it into your hand, then
-        // shuffle." (CR 702.29d / CR 603.6)
+        // shuffle." (CR 702.29c / CR 603.6)
         //
         // EventTriggerCondition<CardCycledEvent> gated to:
         //   1. ReferenceEquals(e.Card, card) — printed self-cycle gate.

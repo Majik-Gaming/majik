@@ -46,13 +46,13 @@ namespace Majik.Core.CardData.Factories;
 ///   fires for downstream ETB listeners (Soul Warden, Champion of the
 ///   Parish, etc.). Token color identity (blue + red) stamped via
 ///   <see cref="TokenFactory.TokenSpec.Colors"/>.
-/// - <b>Level-up activated abilities</b> (CR 717.4 — sequential): two
+/// - <b>Level-up activated abilities</b> (CR 717.2a — sequential): two
 ///   <see cref="ActivatedAbility"/>s wired with <c>sorcerySpeed: true</c>
 ///   (PR #460 — <see cref="Majik.Core.Rules.ActionValidator"/> gates the
 ///   timing). Each one's mana cost is the printed per-level cost; an
 ///   <see cref="ActivatedAbility.InterveningIf"/>-style gate is enforced by
 ///   the resolution body — it checks
-///   <see cref="ClassState.CanLevelUpTo"/> (the strict CR 717.4 sequential
+///   <see cref="ClassState.CanLevelUpTo"/> (the strict CR 717.2a sequential
 ///   reading) and no-ops otherwise. The Level-2 activation gates on
 ///   <c>CurrentLevel == 1</c>; Level-3 on <c>CurrentLevel == 2</c>.
 ///   <see cref="Majik.Core.Costs.ActivatedAbility"/> already enforces the
@@ -190,7 +190,7 @@ public static class StormchasersTalentFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 717.4 (sequential).
+        // Level-up activated abilities — CR 717.2a (sequential).
         // sorcerySpeed: true (PR #460) — ActionValidator rejects activations
         // outside the controller's main phase / on a non-empty stack.
         // The resolution body re-checks ClassState.CanLevelUpTo(N) so an

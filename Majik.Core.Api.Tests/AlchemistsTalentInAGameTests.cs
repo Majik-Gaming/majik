@@ -82,7 +82,7 @@ public sealed class AlchemistsTalentInAGameTests
         Treasures(game.Alice).Should().HaveCount(4);
     }
 
-    // CR 717.2a, 717.4: {1}{R} once, at sorcery timing, from level 1.
+    // CR 717.2a: {1}{R} once, at sorcery timing, from level 1.
     [Fact]
     [Validates(Talent, 2)]
     public async Task LevelTwoIsPaidOnceAtSorcerySpeed()
@@ -142,7 +142,7 @@ public sealed class AlchemistsTalentInAGameTests
         Doubles(treasure).Should().BeEmpty();
     }
 
-    // CR 717.2a, 717.4: {4}{R} only from level 2.
+    // CR 717.2a: {4}{R} only from level 2.
     [Fact]
     [Validates(Talent, 4)]
     public async Task LevelThreeIsPaidOnlyFromLevelTwo()
@@ -239,7 +239,7 @@ public sealed class AlchemistsTalentInAGameTests
         game.Carol.LifeTotal.Should().Be(16);
     }
 
-    // CR 613.1f, 717.2b, 717.4: a level is no ability, so a Class that loses its abilities and gets them back is still
+    // CR 613.1f, 717.2b: a level is no ability, so a Class that loses its abilities and gets them back is still
     // the level it was. Meanwhile it has no grant, no trigger and no level-up ability.
     [Fact]
     public async Task ItKeepsItsLevelWhileItHasNoAbilities()

@@ -11,7 +11,7 @@ using Xunit;
 namespace Majik.Bot.Tests.Heuristic;
 
 /// <summary>The bot's targets and "may" answers for a trigger that returns cards from its graveyard (CR 603.3d, 603.5):
-/// it takes the best card, never says no to a free one, and ends a loop it could go on with for ever (CR 734.2).</summary>
+/// it takes the best card, never says no to a free one, and ends a loop it could go on with for ever (CR 733.2).</summary>
 public sealed class GraveyardReturnTriggersAreJudgedTests
 {
     private static TestGame Table(int seats, bool engineBot = false)
@@ -76,7 +76,7 @@ public sealed class GraveyardReturnTriggersAreJudgedTests
         angel.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    // CR 704.5j, 734.2: of two Sharuums the legend rule keeps one, and the other's entry can return the one that died.
+    // CR 704.5j, 733.2: of two Sharuums the legend rule keeps one, and the other's entry can return the one that died.
     // Cursed Mirror enters as a copy of the Sharuum that returned it.
     [Theory]
     [InlineData(2, false, "Sharuum the Hegemon")]
@@ -118,7 +118,7 @@ public sealed class GraveyardReturnTriggersAreJudgedTests
         (stone.Zone, second.Zone).Should().Be((ZoneType.Battlefield, ZoneType.Graveyard));
     }
 
-    // CR 734.2: a sacrifice outlet and cards that bring each other back. A turn ends.
+    // CR 733.2: a sacrifice outlet and cards that bring each other back. A turn ends.
     [Theory]
     [InlineData(2, "Phyrexian Altar", "Myr Retriever", "Myr Retriever")]
     [InlineData(4, "Phyrexian Altar", "Myr Retriever", "Myr Retriever")]

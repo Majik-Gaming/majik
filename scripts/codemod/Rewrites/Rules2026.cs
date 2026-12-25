@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Majik.Codemod.Rewrites;
@@ -24,6 +26,7 @@ internal static class Rules2026
         $@"(?<tail>(?:[-–/][a-z]{{1,2}}|, *[b-z])(?![A-Za-z0-9])|[-–]\d{{1,2}}(?![.0-9]))*",
         RegexOptions.Compiled);
     private static readonly Regex Joined = new($"^{Separator}$", RegexOptions.Compiled);
+    private static readonly Regex Clause = new($@";|,(?=\s*{Marker}723\b)", RegexOptions.Compiled);
     // Some call sites predate even the old edition. Judge these against their
     // subject, before consulting the edition table. Never feed a target back in.
     private static string? Resolve(string number, string path, string line)
@@ -40,17 +43,28 @@ internal static class Rules2026
             FileHas("RemoteAgent") && Has("payer");
         switch (number)
         {
-            case "110.5g" when FileHas("Spell.cs") || FileHas("StackResolver"): return "704.5e";
+            case "106.1c" when Has("{G}{G}"): return "107.4a";
+            case "110.5g" when Has("a copy") || FileHas("Spell.cs") || FileHas("StackResolver"): return "704.5e";
+            case "114.1a" when Has("cast (") || Has("normal cast"): return "601.2a";
             case "117.11" when FileHas("SetessanChampion"): return "118.12";
             case "117.7c" when Has("202.1a") || Has("printed mana cost") || Has("via Suspend"): return "118.6";
+            case "508.3g" when FileHas("VojaJaws") || Has("whenever this creature attacks") && !Has("attacking"): return "508.3a";
+            case "602.6a" when Has("timing") || Has("non-creatures"): return "117.1b";
             case "603.3e" when Has("targets at"): return "603.3d";
             case "605.1c" when FileHas("WitchbaneOrb"): return "109.5";
-            case "605.1c" when FileHas("PithingNeedle"): return "614.12";
+            case "605.1c" when FileHas("PithingNeedle"): return "614.12a";
             case "701.16e" when FileHas("PhyrexianObliterator"): return "609.3";
-            case "701.50b" when Has("connive") && !Has("complete") || Has("draw") || Has("nonland"): return "701.50d";
-            case "702.32d" when Has("typecycling") || Has("landcycling"): return "702.29f";
-            case "706.10" when FileHas("CoilingRebirth") || FileHas("Glasspool") || FileHas("ScryfallCardFactory"): return "707.9";
-            case "706.10a" when Has("target"): return "707.10c";
+            case "701.50b" when !Has("complet") && (Has("connive") || Has("draw") || Has("nonland")): return "701.50d";
+            case "702.32d" when Has("when you cycle") || Has("on-cycle") || Has("from the graveyard") ||
+                Has("702.32d / CR 603.6"): return "702.29c";
+            case "702.32d" when Has("typecycling is") || Has("generic") && Has("marker"): return "702.29f";
+            case "702.32d" when Has("tutor") || Has("typed") || Has("cycling ability shape") ||
+                Has("Cycling activated ability shape") || Has("Mountaincycling") || Has("Swampcycling") ||
+                Has("Forestcycling") || Has("Plainscycling") || Has("landcycling") || Has("typecycling") ||
+                FileHas("PaleRecluse") && Has("activated abilities"): return "702.29e";
+            case "706.10" when Has("enters-as-copy") || FileHas("PhantasmalBear") || FileHas("ScryfallCardFactory"): return "707.5";
+            case "706.10" when FileHas("CoilingRebirth") || FileHas("Glasspool"): return "707.9";
+            case "706.10a" when Has("target") && !Has("distinct copy stack object"): return "707.10c";
             case "712.4" when Has("meld") || FileHas("Meld") || FileHas("DefinitionBuild.cs"): return "713.1";
             case "712.4" when Has("split") || FileHas("SplitCardCast"): return "709.3";
             case "712.4" when Has("702.102b"): return "702.102c";
@@ -62,11 +76,24 @@ internal static class Rules2026
             case "712.6" when Has("712.3") || Has("305.1"): return "712.9";
             case "712.6" when FileHas("FuseAlternativeCost"): return "709.2";
             case "712.7" when FileHas("SpellCastDraw"): return "712.6e";
+            case "712.8d" when Has("modal DFC with its back face up"): return "712.6e";
             case "712.9" when FileHas("LegacyPermanentFaces") || FileHas("MdfcCastFlow"): return "712.9";
             case "712.10" when FileHas("Pathway"): return "712.9";
             case "712.12" when Has("cast option") || Has("which face"): return "712.8b";
             case "714.3a" when Has("702.155") || Has("read ahead"): return "715.3b";
             case "715" when Has("extra-turn"): return "500.7";
+            case "715.4" when Has("top card") || Has("top of your library") || Has("peek (") ||
+                Has("from-top") || FileHas("LibraryTopPlayPermissions"): return "401.5";
+            case "715.4" when Has("resolves into exile") || Has("exiled on an adventure") || FileHas("AdventureState"): return "716.3d";
+            case "715.4" when Has("IsNameable") || FileHas("CardNameChoice"): return "716.5";
+            // A Class's level bar governs activation. Its sections and the distinction
+            // from leveler cards have their own rules.
+            case "716.2d" when Has("copiable"): return "717.2b";
+            case "716.2d" when Has("becomes level") || FileHas("CaretakersTalentFactory"): return "717.3";
+            case "716.3" when Has("sorcery") || Has("716.3, 716.4") || Has("levels up") || Has("leveling up")
+                || FileHas("TalentFactory"): return "717.2a";
+            case "716.4" when Has("716.2b") && Has("loses"): return "717.2b";
+            case "716.4" when !Has("leveler") && (Has("level") || Has("sequential") || Has("716.3") || FileHas("ClassState")): return "717.2a";
             case "718" when Has("Plot") || FileHas("MechanicPrimitive") || FileHas("Slickshot") || FileHas("Spinewoods"): return "702.170";
             case "718" when Has("loop"): return "733";
             case "718.2" when FileHas("Factory"): return "702.170d";
@@ -79,19 +106,23 @@ internal static class Rules2026
             case "720.1" when playerControl && !Has("Omen") && !Has("715.1"): return "724.1";
             case "720.2" when playerControl && !Has("Omen") && !Has("715.2"): return "724.3";
             case "720.3" when Has("720.1") || Has("720.2") || FileHas("Control") || FileHas("Mindslaver"): return "724.5";
+            case "720.3c" when Has("Omen shuffled"): return "721.3d";
             case "720.4" when FileHas("ControlPlayerRegistry"): return "724.1a";
             case "720.5" when Has("720.6"): return "724.5";
             case "722" when Has("fuse"): return "702.102";
+            case "722.6" when Has("different chooser"): return "724.5";
             case "713" when Has("Meld cards"): return number;
             case "727" when Has("601.2") || Has("cancel"): return "734";
             case "731" when Has("Rewind") || Has("Ordering"): return "734";
             case "731.1" when Has("cast") || Has("rew") || Has("sacrifice") || FileHas("SpellCast") || FileHas("SparkHarvest"): return "734.1";
+            case "732" when Has("loop") || Has("shortcut") || FileHas("LoopSafetyNet"): return "733";
+            case "732.2" when Has("loop") || Has("for ever") || FileHas("ReturnTriggersAreJudged"): return "733.2";
             case "733.1" when FileHas("ActivationAdversarial"): return "734.1";
         }
         return Moves.GetValueOrDefault(number);
     }
 
-    private static void ReadLine(string path, TextLine source, List<Edit> edits, RunReport report)
+    private static void ReadLine(string path, TextLine source, Lazy<SyntaxNode>? syntax, List<Edit> edits, RunReport report)
     {
         var line = source.ToString();
         var last = -1;
@@ -103,15 +134,28 @@ internal static class Rules2026
             var number = token.Value.Replace('_', '.');
             var marked = match.Groups["marker"].Success || last >= 0 && Joined.IsMatch(line[last..token.Index]);
             if (!marked && !IsReference(path, line, token.Index, number, match.Index + match.Length)) continue;
+            // An argument beside a trailing comment can look like a parenthesized
+            // citation. A comment belongs to a nearby token but lies outside its Span.
+            if (syntax != null)
+            {
+                var position = source.Start + token.Index;
+                var code = syntax.Value.FindToken(position);
+                if (code.IsKind(SyntaxKind.NumericLiteralToken) && code.Span.Contains(position)) continue;
+            }
             var boundary = last;
             last = match.Index + match.Length;
             // A comparison can mention both meanings of 723 on the same line.
             var context = line;
             if (number == "723" || number.StartsWith("723.", StringComparison.Ordinal))
             {
-                var left = line.LastIndexOf(';', token.Index) + 1;
-                var right = line.IndexOf(';', token.Index);
-                context = line[left..(right < 0 ? line.Length : right)];
+                var left = 0;
+                var right = line.Length;
+                foreach (Match separator in Clause.Matches(line))
+                {
+                    if (separator.Index < token.Index) left = separator.Index + 1;
+                    else { right = separator.Index; break; }
+                }
+                context = line[left..right];
             }
             var target = Resolve(number, path, context) ?? number;
             if (target == "removed")
@@ -130,6 +174,12 @@ internal static class Rules2026
                     var digits = char.IsDigit(part[0]);
                     var original = digits ? number[..4] + part : Stem(number) + part;
                     var mapped = Resolve(original, path, context) ?? original;
+                    if (mapped == "removed")
+                    {
+                        // A shorthand endpoint is still a citation. Block the whole write.
+                        report.Sites.Add(new(path, source.LineNumber + 1, SiteOutcome.Skipped, $"removed {original}"));
+                        return;
+                    }
                     var prefix = digits && target.Length >= 4 ? target[..4] : Stem(target);
                     replacement += mapped.StartsWith(prefix, StringComparison.Ordinal)
                         ? suffix.Value[..^part.Length] + mapped[prefix.Length..]
@@ -143,7 +193,9 @@ internal static class Rules2026
             if (from == "702.21e/f") replacement = "702.21a";
             // Several obsolete citations and the adjacent current one converge.
             var duplicate = previous == replacement && (previousChanged || from != replacement)
-                && Regex.IsMatch(line[boundary..token.Index], @"^\s*[,/]\s*(?:CR )?$");
+                && (Regex.IsMatch(line[boundary..token.Index], @"^\s*[,/]\s*(?:CR )?$") ||
+                    // Collapse the duplicated family metadata, never arbitrary method arguments.
+                    line.Contains("base(\"undying\",", StringComparison.Ordinal) && line[boundary..token.Index] == "\", \"CR ");
             previousChanged = from != replacement;
             previous = replacement;
             if (duplicate)
@@ -250,11 +302,13 @@ internal static class Rules2026
             if (!text.AsSpan().ContainsAny("123456789")) continue;
             var edits = new List<Edit>();
             var source = SourceText.From(text);
+            var syntax = path.EndsWith(".cs", StringComparison.Ordinal)
+                ? new Lazy<SyntaxNode>(() => CSharpSyntaxTree.ParseText(source).GetRoot()) : null;
             foreach (var line in source.Lines)
             {
                 if (changed != null && !changed[path].Contains(line.LineNumber + 1)) continue;
                 if (line.Span.Length < 3 || !text.AsSpan(line.Start, line.Span.Length).ContainsAny("123456789")) continue;
-                ReadLine(path, line, edits, report);
+                ReadLine(path, line, syntax, edits, report);
             }
             report.FilesVisited++;
             if (edits.Count == 0) continue;
@@ -300,7 +354,7 @@ internal static class Rules2026
             File.WriteAllText(file, before.ReplaceLineEndings(eol), new UTF8Encoding(eol == "\r\n"));
             Git(root, "add", "Case.cs");
             var run = Execute(root, dryRun: true, branch: false);
-            if (run.Skipped != 1 || !run.Sites.Any(s => s.Note.Contains(skip, StringComparison.Ordinal)))
+            if (run.Skipped != 2 || run.Sites.Count(s => s.Note.Contains(skip, StringComparison.Ordinal)) != 2)
                 return "missing removed rule";
             if (run.Changes.Single().After != after.ReplaceLineEndings(eol))
                 return run.Changes.Single().After;
@@ -311,6 +365,10 @@ internal static class Rules2026
         Git(root, "add", "Case.cs");
         Git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "--no-gpg-sign", "-sm", "base");
         Git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+        const string removed = "// CR 714\n// CR 614.13a-b\n// CR 715\n";
+        File.WriteAllText(file, removed);
+        if (Execute(root, false, true).Skipped != 1 || File.ReadAllText(file) != removed)
+            return "a removed endpoint must block the entire branch rewrite";
         File.WriteAllText(file, "// CR 714\n// CR 715 changed\n// CR 713 added\n", new UTF8Encoding(true));
         if (Execute(root, false, true).Rewritten != 2 ||
             File.ReadAllText(file) != "// CR 714\n// CR 716 changed\n// CR 714 added\n" ||

@@ -236,7 +236,9 @@ including tracked local edits. Branch mode records completion under the checkout
 directory for this branch. A new checkout cannot see that local record. Never apply the
 command to a branch that already uses the new numbering. Use `--dry-run --diff` to
 preview or `--audit <file>` for a tab-separated list of original sites and decisions.
-A removed rule blocks writes until a person corrects the citation.
+A removed rule, including one at the end of a shorthand range, blocks writes
+until a person corrects the citation. Check the audit against the surrounding
+sentences, especially for old branches using numbers from several editions.
 
 ### Reproducing the migration
 
@@ -264,6 +266,12 @@ decisions, run the built tool against a checkout of the pre-migration revision w
   For example, old 720 means Omen cards, some earlier sources use it for control of a
   player, and land limits belong under 305.2. Existing references to playing a land face
   under 712.9 already use the new number.
+  A reference to 732 about a loop goes to 733, while reversing an illegal action
+  goes to 734. For 715.4, looking at the library uses 401.5, naming an Adventure uses
+  716.5, casting after exile uses 716.3d and off-stack characteristics use 716.4.
+  Class activation uses 717.2a, separate from the section layout in 717.3.
+  The two bot invariants for reversing an action use 734.1 in their diagnostic keys.
+  Neither has a stored exception under its old number.
 * Old 723 moves to 725 for ending turns or phases. No such citations were found in
   the engine or client. All five occurrences in the umbrella were about preparation
   (one in the canon policy and four in the multi-faced card design, including 723.3c).

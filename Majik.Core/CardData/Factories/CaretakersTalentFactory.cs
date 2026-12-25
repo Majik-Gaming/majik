@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   abilities are unconditional (a Class enters at level 1 with its level-1
 ///   ability active, CR 717.2).
 ///
-/// - <b>Level 2 — "becomes level 2" copy-token trigger</b> (CR 717.2d /
+/// - <b>Level 2 — "becomes level 2" copy-token trigger</b> (CR 717.3 /
 ///   CR 706): a <see cref="TriggeredAbility"/> over <see cref="ClassLevelUpEvent"/>
 ///   filtered to THIS Class advancing to level 2. "Create a token that's a
 ///   copy of target token you control" is a true target (CR 115.1): a 1..1
@@ -183,15 +183,15 @@ public static class CaretakersTalentFactory
         triggers?.RegisterTriggeredAbility(drawTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 717.4 (sequential), sorcery speed
-        // (CR 717.3). Mirrors ArtistsTalentFactory / BanditsTalentFactory.
+        // Level-up activated abilities — CR 717.2a (sequential), sorcery speed
+        // (CR 717.2a). Mirrors ArtistsTalentFactory / BanditsTalentFactory.
         // ----------------------------------------------------------------
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName));
 
         // ----------------------------------------------------------------
         // Level 2 — "When this Class becomes level 2, create a token that's a
-        // copy of target token you control." (CR 717.2d / CR 706.)
+        // copy of target token you control." (CR 717.3 / CR 706.)
         // A TriggeredAbility over ClassLevelUpEvent (this Class → level 2)
         // with a 1..1 "target token you control" request. Resolution reuses
         // the common token copy path.

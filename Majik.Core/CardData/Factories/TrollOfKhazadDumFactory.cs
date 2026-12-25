@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   fewer than 3 creatures assigned to this attacker is illegal (CR
 ///   509.1b — every block restriction must be satisfied). Unblocked
 ///   declarations (zero blockers) remain legal.
-/// - <b>Swampcycling {1}</b> (CR 702.29d) — routed through the shared
+/// - <b>Swampcycling {1}</b> (CR 702.29e) — routed through the shared
 ///   <see cref="TypedCyclingFactory.Build"/> primitive with cycle cost
 ///   <see cref="ManaCostCost"/>("{1}") and predicate
 ///   <c>c =&gt; c.HasSubtype(CardSubtype.Swamp)</c>. Exact analogue of
@@ -97,7 +97,7 @@ public static class TrollOfKhazadDumFactory
             arg: MinBlockers));
 
         // ----------------------------------------------------------------
-        // Swampcycling {1} — CR 702.29d. Routed through the shared
+        // Swampcycling {1} — CR 702.29e. Routed through the shared
         // TypedCyclingFactory primitive with predicate
         //   c => c.HasSubtype(CardSubtype.Swamp)
         // for the Swamp-card tutor target. The primitive appends the

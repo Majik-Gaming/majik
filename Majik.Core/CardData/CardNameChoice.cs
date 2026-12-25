@@ -113,7 +113,7 @@ public static class CardNameChoice
 
     /// <summary>Every name a player may choose: each card's name and, for a card
     /// with two faces or halves, each one's name, never the two joined
-    /// (CR 201.3, 709.4a, 716.4), with whether that card or face is a land
+    /// (CR 201.3, 709.4a, 716.5), with whether that card or face is a land
     /// (for "a nonland card name").</summary>
     private static readonly Lazy<IReadOnlyDictionary<string, bool>> _names = new(() =>
     {

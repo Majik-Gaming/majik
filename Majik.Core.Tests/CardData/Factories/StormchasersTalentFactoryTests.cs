@@ -106,7 +106,7 @@ public class StormchasersTalentFactoryTests
             "CR 717 — one level-up activated ability per printed level above 1 " +
             "({1}{U}{R}: Level 2 and {3}{U}{R}: Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 717.3 / CR 307.5 — Class level-up activations are sorcery-speed only");
+            "CR 717.2a / CR 307.5 — Class level-up activations are sorcery-speed only");
     }
 
     [Fact]

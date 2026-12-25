@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.Keywords;
 /// <summary>
 /// Tests for <see cref="TypedCyclingFactory"/> — the shared
 /// activated-from-hand builder for the typecycling family
-/// (CR 702.29f — Forestcycling, Slivercycling, Landcycling, etc.).
+/// (CR 702.29e — Forestcycling, Slivercycling, Landcycling, etc.).
 ///
 /// Covers:
 /// - Build attaches the typed <see cref="KeywordAbility"/> marker AND
@@ -57,7 +57,7 @@ public class TypedCyclingFactoryTests
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Forestcycling",
-                "typed keyword marker (CR 702.29d)");
+                "typed keyword marker (CR 702.29e)");
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling",
                 "typecycling IS Cycling — generic marker also surfaces");
@@ -122,7 +122,7 @@ public class TypedCyclingFactoryTests
         foreach (var effect in ability.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(forest,
-            "Forestcycling tutored the Forest (CR 702.29d)");
+            "Forestcycling tutored the Forest (CR 702.29e)");
         forest.Zone.Should().Be(ZoneType.Hand);
         _alice.Zones.Library.GetCards().Should().Contain(noise,
             "non-Forest card stays in the library — predicate filter");

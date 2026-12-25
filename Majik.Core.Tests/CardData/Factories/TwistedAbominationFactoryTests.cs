@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Covers:
 /// - Identity ({5}{B} Creature — Zombie Mutant 5/3).
-/// - Swampcycling + Cycling keyword markers (CR 702.29f typecycling
+/// - Swampcycling + Cycling keyword markers (CR 702.29e typecycling
 ///   surfaces BOTH typed + generic).
 /// - Cycling activated ability shape ({2} mana + DiscardSelfCost).
 /// - Swampcycling end-to-end: pays {2}, discards self, tutors a Swamp
@@ -57,7 +57,7 @@ public class TwistedAbominationFactoryTests
         card.Controller.Should().BeSameAs(_alice);
     }
     // -----------------------------------------------------------------------
-    // Swampcycling ability shape — CR 702.29d
+    // Swampcycling ability shape — CR 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -127,7 +127,7 @@ public class TwistedAbominationFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(swamp,
-            "Swampcycling tutors a Swamp card (CR 702.29d)");
+            "Swampcycling tutors a Swamp card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(forest,
             "Swampcycling filters to Swamp subtype only");
         _alice.Zones.Hand.GetCards().Should().NotContain(noise,

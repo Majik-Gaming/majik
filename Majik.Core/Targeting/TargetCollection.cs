@@ -414,7 +414,7 @@ public static class TargetCollection
         }
     }
 
-    // CR 724.6, 800.4g-h. A cached route through a different chooser needs
+    // CR 724.5, 800.4g-h. A cached route through a different chooser needs
     // the channel's departed-chooser procedure before it can own a retry.
     internal static Game.Game? AnnouncementGame(Player controller) =>
         controller.Game is { Players.Count: > 2 } game

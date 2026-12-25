@@ -20,14 +20,14 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Creature — Beast {4}{R}{G} 6/3</b>, mana value 6. Red + green
 ///   from the {R}{G} pips (CR 105.2). Owner / controller stamped.
 ///
-/// - <b>Mountaincycling {2} + Forestcycling {2}</b> (CR 702.29 / 702.29d) —
+/// - <b>Mountaincycling {2} + Forestcycling {2}</b> (CR 702.29 / 702.29e) —
 ///   each routed through the shared <see cref="TypedCyclingFactory.Build"/>
 ///   primitive with cycle cost <see cref="ManaCostCost"/>("{2}"). One
 ///   printed reminder covers both, but each is its own ability and finds
 ///   its own land type (CR 702.29e). Each primitive attaches the
 ///   <see cref="ActivatedAbility"/> + the typed
 ///   <see cref="KeywordAbility"/> marker ("Mountaincycling" /
-///   "Forestcycling") + the generic "Cycling" marker (CR 702.29d —
+///   "Forestcycling") + the generic "Cycling" marker (CR 702.29f —
 ///   typecycling IS Cycling), layers <see cref="DiscardSelfCost"/>
 ///   (CR 702.32a hand-zone gate), and on resolve tutors the chosen
 ///   Mountain/Forest card from the controller's library to hand
@@ -80,7 +80,7 @@ public static class ValleyRannetFactory
         card.SetController(owner);
 
         // --------------------------------------------------------------------
-        // Mountaincycling {2} + Forestcycling {2} — CR 702.29 / 702.29d.
+        // Mountaincycling {2} + Forestcycling {2} — CR 702.29 / 702.29e.
         // One reminder covers both ("a Mountain or Forest card"), but each is
         // its own ability and finds its own land type (CR 702.29e): [Type]cycling
         // searches for a [type] card. Each is routed through the shared

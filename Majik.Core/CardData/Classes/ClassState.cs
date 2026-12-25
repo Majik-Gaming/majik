@@ -7,7 +7,7 @@ namespace Majik.Core.CardData.Classes;
 
 /// <summary>
 /// CR 717 — Class enchantments. Start at level 1; activated level-up
-/// abilities advance to the next level (CR 717.4 — sequential, "level up to
+/// abilities advance to the next level (CR 717.2a — sequential, "level up to
 /// N" must be activated only when current level is N-1). Each level grants
 /// its own static / triggered abilities; higher-level abilities stack on
 /// top of lower-level ones.
@@ -41,7 +41,7 @@ public sealed class ClassState
     public int CurrentLevel { get; private set; } = 1;
 
     /// <summary>
-    /// CR 717.4 — per-level activation costs. Indexed by destination level
+    /// CR 717.2a — per-level activation costs. Indexed by destination level
     /// minus two: <c>LevelUpCosts[N-2]</c> pays for "level up to N".
     /// </summary>
     public IReadOnlyList<ManaCost> LevelUpCosts => _levelUpCosts;
@@ -85,13 +85,13 @@ public sealed class ClassState
         return costs;
     }
 
-    /// <summary>CR 717.4 — the cost to advance from <see cref="CurrentLevel"/>
+    /// <summary>CR 717.2a — the cost to advance from <see cref="CurrentLevel"/>
     /// to <see cref="CurrentLevel"/> + 1, or <c>null</c> if already at
     /// <see cref="MaxLevel"/>.</summary>
     public ManaCost? NextLevelCost()
         => CurrentLevel >= MaxLevel ? null : _levelUpCosts[CurrentLevel - 1];
 
-    /// <summary>CR 717.4 — the cost to advance to <paramref name="targetLevel"/>.
+    /// <summary>CR 717.2a — the cost to advance to <paramref name="targetLevel"/>.
     /// Sequential gate enforced in <see cref="LevelUpTo"/>; this getter is
     /// used by the activated-ability factory to wire fixed-cost
     /// <see cref="ManaCostCost"/>s per level.</summary>
@@ -107,7 +107,7 @@ public sealed class ClassState
 
     public bool CanLevelUp() => CurrentLevel < MaxLevel;
 
-    /// <summary>CR 717.4 — sequential level-up gate. Returns true iff
+    /// <summary>CR 717.2a — sequential level-up gate. Returns true iff
     /// <paramref name="targetLevel"/> == <see cref="CurrentLevel"/> + 1.</summary>
     public bool CanLevelUpTo(int targetLevel) =>
         targetLevel == CurrentLevel + 1 && targetLevel <= MaxLevel;
@@ -155,7 +155,7 @@ public sealed class ClassState
         _levelUpCosts[level - 2] = cost;
     }
 
-    /// <summary>CR 717.4 — advance to <paramref name="targetLevel"/>.
+    /// <summary>CR 717.2a — advance to <paramref name="targetLevel"/>.
     /// Returns false if the sequential gate fails (e.g. attempt to skip
     /// from 1 to 3) without mutating state.</summary>
     public bool LevelUpTo(int targetLevel)

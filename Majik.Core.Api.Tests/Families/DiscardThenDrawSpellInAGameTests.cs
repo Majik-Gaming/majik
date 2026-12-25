@@ -62,7 +62,7 @@ public sealed class DiscardThenDrawSpellInAGameTests
         chosen.Zone.Should().Be(ZoneType.Graveyard);
         kept.Zone.Should().Be(ZoneType.Hand);
         game.Alice.Zones.Hand.Count.Should().Be(3, "Memnite and the two cards drawn");
-        game.Alice.Zones.Library.Count.Should().Be(library - 2 + 1, "two drawn, and the Omen shuffled in (CR 721.3c)");
+        game.Alice.Zones.Library.Count.Should().Be(library - 2 + 1, "two drawn, and the Omen shuffled in (CR 721.3d)");
         card.Zone.Should().Be(ZoneType.Library);
         card.Name.Should().Be("Stormshriek Feral", "the front's characteristics again (CR 721.4)");
         shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);

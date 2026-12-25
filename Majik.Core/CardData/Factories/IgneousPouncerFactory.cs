@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Earthshaker Khenra. Consumed by the combat / summoning-sickness
 ///   reader so Igneous Pouncer can attack the turn it enters.
 ///
-/// - <b>Swampcycling {2}, Mountaincycling {2}</b> (CR 702.29 / 702.29d) —
+/// - <b>Swampcycling {2}, Mountaincycling {2}</b> (CR 702.29 / 702.29e) —
 ///   TWO distinct typed-cycling activated abilities, each routed through
 ///   the shared <see cref="TypedCyclingFactory.Build"/> primitive. Per the
 ///   single combined reminder text, BOTH abilities search for a "Swamp or
@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>c =&gt; c.HasSubtype(CardSubtype.Swamp) || c.HasSubtype(CardSubtype.Mountain)</c>.
 ///   Each Build call attaches its own <see cref="ActivatedAbility"/> + a
 ///   typed <see cref="KeywordAbility"/> marker ("Swampcycling" /
-///   "Mountaincycling") + the generic "Cycling" marker (CR 702.29d —
+///   "Mountaincycling") + the generic "Cycling" marker (CR 702.29f —
 ///   typecycling IS Cycling), layers <see cref="DiscardSelfCost"/> on the
 ///   cost stack (CR 702.32a hand-zone gate), and on resolve tutors the
 ///   first matching Swamp-or-Mountain card from the controller's library
@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 /// 205.3m (Elemental subtype), 205.4a (Swamp / Mountain basic-land
 /// subtypes), 701.19a (library search), 701.20a (shuffle), 702.10
 /// (Haste), 702.29 (Swampcycling / Mountaincycling), 702.32 (Cycling),
-/// 702.29f (typecycling).
+/// 702.29e (typecycling).
 /// </summary>
 [CardName("Igneous Pouncer")]
 public static class IgneousPouncerFactory
@@ -99,14 +99,14 @@ public static class IgneousPouncerFactory
         card.AddAbility(new KeywordAbility("Haste", card, owner));
 
         // ----------------------------------------------------------------
-        // Swampcycling {2} + Mountaincycling {2} — CR 702.29 / 702.29d.
+        // Swampcycling {2} + Mountaincycling {2} — CR 702.29 / 702.29e.
         // The single combined reminder text — "Search your library for a
         // Swamp or Mountain card …" — means BOTH abilities tutor the same
         // union of Swamp-OR-Mountain cards. Each is its own typed-cycling
         // activated ability, routed through TypedCyclingFactory.Build with
         // the union predicate. The primitive appends DiscardSelfCost (CR
         // 702.32a hand-zone gate), attaches the typed keyword + the generic
-        // "Cycling" marker (CR 702.29d), and on resolve tutors a matching
+        // "Cycling" marker (CR 702.29e), and on resolve tutors a matching
         // card via agent prompt / deterministic first-match fallback (CR
         // 701.19a) + shuffles (CR 701.20a) + publishes CardCycledEvent (CR
         // 702.29d) in a game.

@@ -49,7 +49,8 @@ public static partial class RulesMap
 
     // ---- citations -------------------------------------------------------------
 
-    private const string Number = @"[1-9]\d\d(?:\.\d+[a-z]{0,2})?(?![a-z0-9_]|\.\d)";
+    // Leave Rule704_5a to NameCitation, but allow Markdown emphasis after a dotted number.
+    private const string Number = @"[1-9]\d\d(?:\.\d+[a-z]{0,2}|(?!_))(?![a-z0-9]|\.\d)";
     private const string Suffix = @"(?:[–/-][a-z]{1,2}(?![a-z0-9])|,\s*[b-z]\b|[–-]\d{1,2}(?!\d|\.\d))*";
     private const string Marker = @"(?:CR|rules?|SBA|§)\s*:?\s*";
 
@@ -96,8 +97,8 @@ public static partial class RulesMap
                     if (letters.Length == 0) continue;
                     // The CR skips l and o. Check explicit endpoints even if
                     // invalid, but never invent those letters inside a range.
-                    if (tail.Value[0] is '–' or '-' && letters.Length == 1 && last.Length == 1)
-                        for (var c = (char)(letters[0] + 1); c < last[0]; c++)
+                    if (tail.Value[0] is '–' or '-' && letters.Length == 1 && (last.Length == 1 || last == "aa"))
+                        for (var c = (char)(letters[0] + 1); c < (last == "aa" ? 'z' + 1 : last[0]); c++)
                             if (c is not ('l' or 'o')) yield return number + c;
                     yield return number + last;
                     letters = last;

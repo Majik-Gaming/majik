@@ -3,10 +3,39 @@ class Fixture
     // CR 714.2–714.3, rule 713 / 714, 701.25a, b and 701.27e, f
     // CR 723 ending a turn, Rule 723.3c preparation, CR 712.8d–f
     // CR 704.5z
+    // CR 732 loop shortcut. CR 732.2: a loop. CR 732.1: undo a cast.
+    // CR 732.2: priority after a reversal
+    // CR 715.4 — top card of the library
+    // CR 715.4 — an adventure resolves into exile
+    // CR 715.4 — normal characteristics off the stack
+    // CR 720.3c: the Omen shuffled in
+    // CR 716.3, 716.4: a Class can level up only as a sorcery
+    // CR 716.3: a Class section. CR 716.4: leveler cards.
+    // CR 716.2d — a level is not copiable
+    // CR 702.32d — Forestcycling tutors a Forest
+    // CR 702.32d — typecycling is cycling
+    // CR 702.32d — when you cycle this card
+    // CR 702.32d — whenever a player cycles or discards
+    // CR 110.5g — a copy of a spell ceases to exist
+    // CR 110.5g — a token ceases to exist
+    // CR 114.1a — normal cast
+    // CR 602.6a — timing for activated abilities
+    // CR 508.3g — whenever this creature attacks
+    // CR 506.3d — entering as a blocker
+    // CR 706.10 — enters-as-copy
+    // CR 706.10a — copy that spell
+    // CR 712.8d — modal DFC with its back face up
+    // CR 722.6 — a cached route through a different chooser
+    Fixture() : base("undying", "CR 702.93a", "CR 702.93b", "CR 207.2") {}
     // CR 720.1, 720.2. CR 723.2a preparation. CR 305.2 / CR 720
     // CR 723.1 ending a turn; CR 723.1 preparation
+    // CR 723.1 ending a turn, CR 723.1 preparation
+    // CR 701.50b connive completion
+    // CR 614.13a-b
     // CR 712.9–10, 712.3–4
     // CR 614.13b
     // #714, version 714.2.1, $714.2, cost 714.2, 714 lines
     void Rule714_2a_Chapter() { var price = 714.2; }
+    void Log() { System.Console.WriteLine(714.2); } // CR 714.2
+    void LogPair() { Log(0, 714.2); } // CR 714.2
 }

@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// Mirrors <see cref="StormchasersTalentFactory"/> / <see cref="ArtistsTalentFactory"/>:
 /// an Enchantment — Class shell with a <see cref="ClassState"/> side-table
 /// (MaxLevel=3, per-level costs {B} / {3}{B}) and two sorcery-speed level-up
-/// activated abilities (CR 717.3). Bandit's Talent's three printed abilities:
+/// activated abilities (CR 717.2a). Bandit's Talent's three printed abilities:
 ///
 /// - <b>Level 1 — ETB discard</b> (CR 603.6a): "When this Class enters, each
 ///   opponent discards two cards unless they discard a nonland card." A
@@ -169,8 +169,8 @@ public static class BanditsTalentFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 717.4 (sequential), sorcery speed
-        // (CR 717.3). Mirrors StormchasersTalentFactory.
+        // Level-up activated abilities — CR 717.2a (sequential), sorcery speed
+        // (CR 717.2a). Mirrors StormchasersTalentFactory.
         // ----------------------------------------------------------------
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName));

@@ -1533,7 +1533,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     // Exiling and returning the controller's own permanent only costs them when it is a token (CR 111.7), goes to
     // another player (CR 110.2a), or, with nothing to save it from, loses its +1/+1 counters or has an entry not worth using
-    // again; and one entry ability of this kind that answers another could go on for ever (CR 734.2).
+    // again; and one entry ability of this kind that answers another could go on for ever (CR 733.2).
     private static bool ReturnGainsNothing(ResolutionContext context, Player controller,
         Definitions.TriggeredAbilityDef frame, Definitions.EffectDef.ExileThenReturn returns)
     {
@@ -1574,7 +1574,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     // CR 704.5j: one of the two goes to the graveyard at once, so a bot gains nothing; two that return an artifact as they
-    // enter would bring each other back for ever (CR 734.2).
+    // enter would bring each other back for ever (CR 733.2).
     private static bool ReturnsOnlySecondLegends(ResolutionContext context, Player controller)
     {
         var any = false;

@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Landfall — Whenever a land you control enters, you gain 1 life."
 ///
 /// Covers identity + dispatch, the description riders, the battlefield-gated
-/// play-lands-from-top + reveal grant (CR 601.3e / CR 305.6 / CR 716.4)
+/// play-lands-from-top + reveal grant (CR 601.3e / CR 305.6 / CR 401.5)
 /// registered/revoked via the bus lifecycle, the land-from-top play advancing
 /// the revealed top, the landfall +1 life trigger, and the nonland-top
 /// non-playability.
@@ -129,7 +129,7 @@ public class CourserOfKruphixFactoryTests : IDisposable
         LibraryTopPlayPermissions.MayPlayTopCard(_alice, forest).Should().BeTrue(
             "Courser grants 'may play lands from the top of your library'");
         LibraryTopPlayPermissions.IsTopRevealed(_alice).Should().BeTrue(
-            "Courser plays with the top card revealed (CR 716.4)");
+            "Courser plays with the top card revealed (CR 401.5)");
         LibraryTopPlayPermissions.PlayableLandFromTop(_alice).Should().BeSameAs(forest);
     }
 

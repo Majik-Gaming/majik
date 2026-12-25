@@ -112,7 +112,7 @@ public class BanditsTalentFactoryTests
             "CR 717 — one level-up activation per printed level above 1 " +
             "({B}: Level 2 and {3}{B}: Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 717.3 — Class level-up activations are sorcery-speed only");
+            "CR 717.2a — Class level-up activations are sorcery-speed only");
     }
 
     // -----------------------------------------------------------------------

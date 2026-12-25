@@ -221,7 +221,7 @@ public sealed class SplitAndAdventureCastsInAGameTests
 
         await Run(t, (knight, "Cast Dread Whispers (adventure)"));
 
-        knight.Zone.Should().Be(ZoneType.Exile, "an adventure resolves into exile (CR 716.4)");
+        knight.Zone.Should().Be(ZoneType.Exile, "an adventure resolves into exile (CR 716.3d)");
         t.Alice.Zones.Hand.Count.Should().Be(1, "one card drawn");
         t.Alice.Zones.Library.Count.Should().Be(library - 1);
         t.Alice.LifeTotal.Should().Be(life - 1, "you lose 1 life");

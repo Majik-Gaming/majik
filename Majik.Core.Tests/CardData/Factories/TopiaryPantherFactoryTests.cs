@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// dispatch + well-formedness):
 ///   - Identity ({4}{G}{G} 6/5 Creature — Plant Cat) + Trample marker.
 ///   - Basic landcycling {1}{G} ability shape (ManaCostCost {1}{G} +
-///     DiscardSelfCost, CR 702.29f) with both "Basic landcycling" + "Cycling"
+///     DiscardSelfCost, CR 702.29e) with both "Basic landcycling" + "Cycling"
 ///     keyword markers.
 ///   - End-to-end Basic landcycling: pays {1}{G}, discards self, tutors a
 ///     basic land to hand, skips non-basic land + non-land, publishes
@@ -63,7 +63,7 @@ public class TopiaryPantherFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Basic landcycling {1}{G} — CR 702.29f
+    // Basic landcycling {1}{G} — CR 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -73,7 +73,7 @@ public class TopiaryPantherFactoryTests
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Basic landcycling",
-                "typed keyword marker (CR 702.29d)");
+                "typed keyword marker (CR 702.29e)");
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling",
                 "typecycling IS Cycling — generic marker also surfaces");
@@ -143,7 +143,7 @@ public class TopiaryPantherFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(forest,
-            "Basic landcycling tutored the basic Forest (CR 702.29f)");
+            "Basic landcycling tutored the basic Forest (CR 702.29e)");
         forest.Zone.Should().Be(ZoneType.Hand);
         _alice.Zones.Library.GetCards().Should().Contain(stomping,
             "non-basic dual land stays in library — predicate filter");

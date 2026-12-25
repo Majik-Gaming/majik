@@ -23,7 +23,7 @@ public class ClassLevelUpEvent : GameEvent
     public int FromLevel { get; }
 
     /// <summary>The Class's new level after the activation resolved
-    /// (always <c>FromLevel + 1</c> — CR 717.4 sequential gate).</summary>
+    /// (always <c>FromLevel + 1</c> — CR 717.2a sequential gate).</summary>
     public int ToLevel { get; }
 
     public ClassLevelUpEvent(ICard source, Player controller, int fromLevel, int toLevel)

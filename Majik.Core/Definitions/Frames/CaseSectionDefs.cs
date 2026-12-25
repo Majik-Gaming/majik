@@ -7,8 +7,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// CR 720.3a. A Case's "To solve — [condition]" line, as printed, and the condition read from it. It means
-/// "At the beginning of your end step, if [condition] and this Case is not solved, this Case becomes solved."
+/// CR 720.3a. The printed condition gates the end-step trigger that solves the Case.
 /// This is the one way a Case solves. A line whose condition is not read has none: the card is refused and
 /// never solves.
 /// </summary>

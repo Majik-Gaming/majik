@@ -184,7 +184,7 @@ public sealed class NamedSpellBlockInAGameTests
         CardNameChoice.IsNameable("Fire // Ice", nonlandOnly: true).Should().BeFalse("CR 201.3, 709.4a");
         CardNameChoice.IsNameable("Fire", nonlandOnly: true).Should().BeTrue();
         CardNameChoice.IsNameable("Ice", nonlandOnly: true).Should().BeTrue();
-        CardNameChoice.IsNameable("Stomp", nonlandOnly: true).Should().BeTrue("CR 716.4");
+        CardNameChoice.IsNameable("Stomp", nonlandOnly: true).Should().BeTrue("CR 716.5");
         GameFacade.SearchCardNames("Fire // Ice").Should().BeEmpty();
 
         var t = LiveTable.Create(

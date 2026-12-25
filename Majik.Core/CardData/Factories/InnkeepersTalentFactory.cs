@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// begin-combat trigger from the start; "target creature you control" is
 /// checked again as it resolves (CR 608.2b), and the counter goes through
 /// <see cref="CountersService.Add"/> so a counter replacement applies (CR 614).</item>
-/// <item><b>Level up</b> (CR 717.3, 717.4): each level is a sorcery-speed activated
+/// <item><b>Level up</b> (CR 717.2a): each level is a sorcery-speed activated
 /// ability that can be activated only when the Class is one level below it.</item>
 /// <item><b>Level 2</b> (CR 717.2, 613.1f, 702.21a): the permanents its controller
 /// controls with a counter of any kind have ward {1} while it is level 2 or
@@ -141,7 +141,7 @@ public static class InnkeepersTalentFactory
                 TargetRequest.For(TargetSpec.Target("target creature you control"), BotIntent.Buff, bringsItsPool: true),
             }));
 
-        // CR 717.3, 717.4 — {G}: Level 2 and {3}{G}: Level 3.
+        // CR 717.2a — {G}: Level 2 and {3}{G}: Level 3.
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName, publishOnResolve: true));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName, publishOnResolve: true));
 

@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Tests for Glarb, Calamity's Augur (Modern Horizons 3, {B}{G}{U}) —
 /// Legendary Creature — Frog Wizard Noble 2/4 with Deathtouch, {T}: Surveil 2,
 /// and "you may play lands and cast spells with mana value 4 or greater from the
-/// top of your library" (CR 601.3e / CR 305.6 / CR 716.4).
+/// top of your library" (CR 601.3e / CR 305.6 / CR 401.5).
 ///
 /// Covers only Glarb's UNIQUE behaviour + a single identity assert. The generic
 /// dispatch / well-formedness check is owned by CardFactoryContractTests.
@@ -110,7 +110,7 @@ public class GlarbCalamitysAugurFactoryTests : IDisposable
         LibraryTopPlayPermissions.MayCastTopCard(_alice, bigSpell).Should().BeTrue(
             "CR 601.3e — a MV4 spell on top is castable under Glarb's grant");
         LibraryTopPlayPermissions.IsTopRevealed(_alice).Should().BeTrue(
-            "CR 716.4 — Glarb may look at the top card any time (revealed)");
+            "CR 401.5 — Glarb may look at the top card any time (revealed)");
     }
 
     [Fact]

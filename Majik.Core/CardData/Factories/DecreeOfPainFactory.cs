@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Cycling" marker, layers <see cref="DiscardSelfCost"/> (CR 702.32a
 ///   hand-zone gate) on the cost stack, and on resolve publishes
 ///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
-/// - <b>"When you cycle this card" trigger</b> (CR 702.29d / CR 603.6):
+/// - <b>"When you cycle this card" trigger</b> (CR 702.29c / CR 603.6):
 ///   wired as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> gated to
 ///   <c>ReferenceEquals(e.Card, card)</c> (the printed self-cycle gate —
@@ -86,7 +86,7 @@ namespace Majik.Core.CardData.Factories;
 ///   The discard-prompt pipeline will route through the controller's
 ///   <see cref="Majik.Core.Players.Agents.IPlayerAgent"/> once the
 ///   choose-card-from-hand surface ships.
-/// - <b>"When you cycle" stack-on-top ordering</b> (CR 702.29d second
+/// - <b>"When you cycle" stack-on-top ordering</b> (CR 702.29c second
 ///   sentence — "put on the stack on top of the cycling activated
 ///   ability") — the engine currently publishes the event AFTER the
 ///   cycling resolve body runs, so the on-cycle trigger queues onto an
@@ -148,7 +148,7 @@ public static class DecreeOfPainFactory
 
         // ----------------------------------------------------------------
         // "When you cycle this card, all creatures get -2/-2 until end of
-        // turn." (CR 702.29d / CR 603.6)
+        // turn." (CR 702.29c / CR 603.6)
         //
         // EventTriggerCondition<CardCycledEvent> gated to
         // ReferenceEquals(e.Card, card) — printed self-cycle gate.
@@ -251,7 +251,7 @@ public static class DecreeOfPainFactory
     /// <summary>
     /// Build the on-cycle -2/-2 sweep effect.
     ///
-    /// CR 702.29d — "When you cycle this card, all creatures get -2/-2
+    /// CR 702.29c — "When you cycle this card, all creatures get -2/-2
     /// until end of turn." Registers a
     /// <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(c, -2, -2) per creature on
     /// every supplied player's battlefield against the engine's

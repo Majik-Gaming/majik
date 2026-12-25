@@ -91,7 +91,7 @@ public class GlasspoolMimicFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Front face — enters-as-copy of a creature you control (CR 707.9)
+    // Front face — enters-as-copy of a creature you control (CR 707.5)
     // -----------------------------------------------------------------------
 
     [Fact]

@@ -580,10 +580,8 @@ public sealed class TurnDriver
         SetTurnState(PhaseStateType.TurnBeginning);
         SetPhase(StepStateType.Untap);
 
-        // CR 502.2 / 732.2 — the second turn-based action of the untap step:
-        // the day/night check. If it's day and the previous turn's active
-        // player cast no spells, it becomes night; if it's night and they
-        // cast two or more, it becomes day; if it's neither, no check. Runs
+        // CR 502.2, 732.2. Count the previous active player's spells for
+        // day/night. Zero ends day and at least two end night. This runs
         // before untap proper (order among untap turn-based actions is
         // immaterial — none interact). On the very first turn there is no
         // previous active player, so the snapshot is 0 and the game (still
@@ -810,10 +808,9 @@ public sealed class TurnDriver
     }
 
     /// <summary>
-    /// CR 502.2 / CR 732.2 — the untap-step day/night check. If it's day and
-    /// the previous turn's active player cast no spells, it becomes night; if
-    /// it's night and they cast two or more, it becomes day; if it's neither,
-    /// no check happens (CR 732.2c). Publishes a
+    /// CR 502.2, 732.2. During untap, use the previous active player's
+    /// spell count. Zero turns day to night, and at least two turn night
+    /// to day. An unset designation stays unset (CR 732.2c). Publishes a
     /// <see cref="Majik.Core.Events.DayNightChangedEvent"/> when the
     /// designation actually changes so daybound/nightbound transform logic
     /// (CR 702.145) and clients can react.

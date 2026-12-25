@@ -1308,9 +1308,8 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.94 — runtime Miracle grant ("you may cast this card for its
-    /// miracle cost when you draw it if it's the first card you drew this
-    /// turn"). When non-null, the card may be cast from the HAND via a
+    /// Temporary miracle cost for a card revealed on the first draw of the turn
+    /// (CR 702.94). A non-null value lets the player cast it from hand via a
     /// <see cref="Majik.Core.Costs.MiracleAlternativeCost"/> built from this
     /// cost. Stamped by the draw hook (<see cref="Majik.Core.Game.TurnDriver"/>)
     /// when the card is the first card its controller drew this turn, and
@@ -2207,8 +2206,7 @@ public partial class Card : ICard
     ///   - The creature-haste rider in <see cref="Majik.Core.Game.SpellCastFlow"/>,
     ///     which registers a <see cref="Majik.Core.Effects.AbilityEffects.GrantUntilYouLoseControl"/>
     ///     on the resolving permanent for as long as it stays on the
-    ///     battlefield (CR 702.62a — "gains haste until you lose control of
-    ///     the spell or the permanent it becomes").
+    ///     battlefield under that player's control (CR 702.62a).
     ///   - Future "if [card] was cast via suspend" triggers / replacements.
     ///
     /// <para>Mirrors <see cref="Majik.Core.Spells.Spell.WasCastFromSuspend"/>

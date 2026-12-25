@@ -166,8 +166,8 @@ public static class ArtistsTalentFactory
         triggers?.RegisterTriggeredAbility(rummageTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 717.4 (sequential), sorcery
-        // speed (CR 717.3). Mirrors StormchasersTalentFactory.
+        // Level-up activated abilities — CR 717.2a (sequential), sorcery
+        // speed (CR 717.2a). Mirrors StormchasersTalentFactory.
         // ----------------------------------------------------------------
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName));

@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Comparison with Phantasmal Image
 /// Phantasmal Image is the {1}{U} 0/0 Illusion with the same sacrifice
 /// rider PLUS an enters-as-copy-of-any-creature replacement
-/// (CR 707.10). Phantasmal Bear is the strict-floor printed-statline
+/// (CR 707.5). Phantasmal Bear is the strict-floor printed-statline
 /// cousin: same self-sac rider, no copy effect. The trigger shape is
 /// identical so this factory borrows Phantasmal Image's condition
 /// predicate verbatim.

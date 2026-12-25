@@ -165,7 +165,7 @@ public sealed class PriorityLoop
     {
         _activePlayer = activePlayer;
         // LoopSafetyNet — committed actions + resolutions in this step, and the
-        // stack's peak depth. A safety net, not CR 734 (see LoopSafetyNet).
+        // stack's peak depth. A safety net, not CR 733 (see LoopSafetyNet).
         var stepActions = 0;
         var peakDepth = 0;
         try
@@ -501,7 +501,7 @@ public sealed class PriorityLoop
     /// <summary>
     /// LoopSafetyNet tripped: end the game as a draw. Every player still in the
     /// game loses at once (CR 104.4a: a draw); CR 104.4b is the rule for an
-    /// unstoppable loop. A safety net, not CR 734: it stops a game that no longer
+    /// unstoppable loop. A safety net, not CR 733: it stops a game that no longer
     /// advances so it cannot hang. Published as a LoopSafetyNetTrippedEvent.
     /// </summary>
     private void TripSafetyNet(string what, int actions)

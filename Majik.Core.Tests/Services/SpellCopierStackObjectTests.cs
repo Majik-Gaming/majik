@@ -17,9 +17,8 @@ namespace Majik.Core.Tests.Services;
 /// Pays down the <c>spell-copier-distinct-copy-stack-object</c> deferral:
 /// a "copy that spell" effect (CR 707.10) must put a distinct, independent
 /// copy as a NEW <see cref="Majik.Core.Stack.IStackObject"/> on the stack
-/// (CR 707.10 — "a copy of a spell is itself a spell, placed on the stack")
-/// that resolves on top FIRST and then ceases to exist (CR 707.10c /
-/// 704.5d — a copy on the stack ceases to exist as a state-based action),
+/// (CR 707.10). It resolves first and ceases to exist after leaving the
+/// stack (CR 707.10a, 704.5e),
 /// leaving the original where it was — NOT re-executing the original's
 /// effects in place.
 /// </summary>

@@ -27,12 +27,9 @@ public enum InsetKind
 ///
 /// MVP characteristics tracked:
 ///   - <see cref="Name"/> — Adventure's printed name (CR 716.2 / 716.5).
-///   - <see cref="ManaCost"/> — Adventure's printed mana cost
-///     (CR 716.3a — only the alternative characteristics are evaluated to
-///     see if it can be cast).
-///   - <see cref="AdventureType"/> — Instant or Sorcery (CR 716.3b — while
-///     on the stack as an Adventure, the spell has only its alternative
-///     characteristics, which gates sorcery-speed timing via CR 117.1).
+///   - <see cref="ManaCost"/> — use the Adventure cost when casting that half (CR 716.3a).
+///   - <see cref="AdventureType"/> — the Adventure's instant or sorcery type
+///     sets the casting window and applies on the stack (CR 117.1, 716.3a, 716.3b).
 ///   - <see cref="BuildDefinition"/> — factory producing a
 ///     <see cref="SpellDefinition"/> for the Adventure half's effects.
 ///     The closure receives the caster + a target resolver so it can build

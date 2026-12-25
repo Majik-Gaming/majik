@@ -105,7 +105,7 @@ public static class OracleOfMulDayaFactory
 
     /// <summary>
     /// Oracle's "play with the top card revealed" rider as a controller-side
-    /// peek (CR 716.4). Returns the top card of <paramref name="controller"/>'s
+    /// peek (CR 401.5). Returns the top card of <paramref name="controller"/>'s
     /// library, or null when the library is empty. Pure read.
     /// </summary>
     public static ICard? RevealedTopCard(Player controller)

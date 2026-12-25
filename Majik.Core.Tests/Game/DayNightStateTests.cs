@@ -84,10 +84,8 @@ public class DayNightStateTests
 
     // ---------------------------------------------------------------
     // CR 502.2 / 732.2 — untap-step day/night check.
-    //   732.2a: if it's DAY and the previous turn's active player cast
-    //           NO spells that turn, it becomes night.
-    //   732.2b: if it's NIGHT and the previous turn's active player cast
-    //           TWO OR MORE spells that turn, it becomes day.
+    //   732.2a: day changes to night on a count of zero spells by the previous active player.
+    //   732.2b: night changes to day on a count of at least two by that player.
     //   732.2c: if it's NEITHER, the check doesn't happen.
     // The check returns true iff it changed the designation.
     // ---------------------------------------------------------------

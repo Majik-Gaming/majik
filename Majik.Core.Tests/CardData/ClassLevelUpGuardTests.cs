@@ -11,7 +11,7 @@ namespace Majik.Core.Tests.CardData;
 
 /// <summary>
 /// #5254 — a Class's level-up abilities have one mechanism, <c>ClassLevelUp.Ability</c>
-/// (CR 717.3: only as a sorcery; CR 717.4: only while the Class is one level below
+/// (CR 717.2a: only as a sorcery; CR 717.2a: only while the Class is one level below
 /// the level it gives). A Class that builds its own level-up lets a player pay for a
 /// level it cannot reach, and fails here.
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class ClassLevelUpGuardTests
             if (open != 1) wrong.Add($"{row.Name}: {open} level-ups open at level 1");
         }
 
-        wrong.Should().BeEmpty("only level 2 can be gained from level 1 (CR 717.4)");
+        wrong.Should().BeEmpty("only level 2 can be gained from level 1 (CR 717.2a)");
     }
 
     private static string RepoRoot([CallerFilePath] string here = "") =>

@@ -118,7 +118,7 @@ public class ArtistsTalentFactoryTests
         levelUps.Should().HaveCount(2,
             "CR 717 — one level-up activated ability per level above 1 ({2}{R}: Level 2 / Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 717.3 — Class level-up activations are sorcery-speed only");
+            "CR 717.2a — Class level-up activations are sorcery-speed only");
     }
 
     [Fact]

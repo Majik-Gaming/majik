@@ -458,14 +458,14 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         var talent = Put(game, game.Alice, "Innkeeper's Talent");
 
         game.AddMana(game.Alice, "3G");
-        (await game.ActivateAsync(game.Alice, Abilities(talent)[1])).Should().BeFalse("level 3 needs the Class to be level 2 (CR 717.4)");
+        (await game.ActivateAsync(game.Alice, Abilities(talent)[1])).Should().BeFalse("level 3 needs the Class to be level 2 (CR 717.2a)");
         talent.ClassState!.CurrentLevel.Should().Be(1);
         game.Alice.ManaPool.IsEmpty.Should().BeFalse("nothing was paid");
         game.Alice.EmptyManaPool();
 
         game.SetTurn(game.Bob);
         game.AddMana(game.Alice, "G");
-        (await game.ActivateAsync(game.Alice, Abilities(talent)[0])).Should().BeFalse("only as a sorcery (CR 717.3)");
+        (await game.ActivateAsync(game.Alice, Abilities(talent)[0])).Should().BeFalse("only as a sorcery (CR 717.2a)");
         game.SetTurn(game.Alice);
         game.Alice.EmptyManaPool();
 

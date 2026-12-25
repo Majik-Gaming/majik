@@ -82,7 +82,7 @@ public static class HanweirGarrisonFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 508.4 — "Whenever this creature attacks, create two 1/1 red
+        // CR 508.3a — "Whenever this creature attacks, create two 1/1 red
         // Human creature tokens that are tapped and attacking."
         var tokenEffect = new Effect(
             $"{CardName}: create {TokenCount} tapped & attacking 1/1 red Humans",

@@ -64,7 +64,7 @@ public partial class FactorySpellsInAGameTests
         veiled.Should().BeTrue();
         t.Find(t.Bob, Jace, ZoneType.Battlefield).Should().NotBeNull("Petty Theft's only target gained hexproof from blue");
         t.Find(t.Alice, "Brazen Borrower", ZoneType.Graveyard).Should().NotBeNull(
-            "a spell whose every target is illegal does not resolve (CR 608.2b) and is not exiled on an adventure (CR 716.4)");
+            "a spell whose every target is illegal does not resolve (CR 608.2b) and is not exiled on an adventure (CR 716.3d)");
     }
 
     /// <summary>Veil of Summer's grant applied to Bob before Alice acts: her

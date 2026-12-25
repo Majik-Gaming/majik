@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity ({4}{R}{G} Creature — Beast 6/3).
 /// - Mountaincycling + Forestcycling + Cycling keyword markers.
 /// - Two cycling activated abilities, each {2} + DiscardSelfCost.
-/// - Both cycle bodies tutor a Mountain OR Forest card (CR 702.29d
+/// - Both cycle bodies tutor a Mountain OR Forest card (CR 702.29e
 ///   reminder: "a Mountain or Forest card").
 /// - Cycling end-to-end publishes <see cref="CardCycledEvent"/>.
 /// - <see cref="NamedCardFactory"/> dispatch.
@@ -56,7 +56,7 @@ public class ValleyRannetFactoryTests
         card.Controller.Should().BeSameAs(_alice);
     }
     // -----------------------------------------------------------------------
-    // Cycling activated ability shape — CR 702.32 / 702.29d
+    // Cycling activated ability shape — CR 702.32 / 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -88,7 +88,7 @@ public class ValleyRannetFactoryTests
 
         owner.Zones.Hand.GetCards().Should().Contain(
             c => ReferenceEquals(c, mountain) || ReferenceEquals(c, forest),
-            "a Mountain or Forest card is tutored (CR 702.29d)");
+            "a Mountain or Forest card is tutored (CR 702.29e)");
         owner.Zones.Hand.GetCards().Should().NotContain(noise,
             "the tutor filters to Mountain/Forest only");
 
@@ -104,7 +104,7 @@ public class ValleyRannetFactoryTests
 
         owner.Zones.Hand.GetCards().Should().Contain(
             c => ReferenceEquals(c, mountain) || ReferenceEquals(c, forest),
-            "a Mountain or Forest card is tutored (CR 702.29d)");
+            "a Mountain or Forest card is tutored (CR 702.29e)");
         owner.Zones.Hand.GetCards().Should().NotContain(noise,
             "the tutor filters to Mountain/Forest only");
 

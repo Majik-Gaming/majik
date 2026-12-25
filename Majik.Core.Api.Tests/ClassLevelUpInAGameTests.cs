@@ -7,8 +7,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// #5254 — in a real game no Class can skip a level (CR 717.4) or gain one outside
-/// the controller's sorcery timing (CR 717.3). One test per Class card: each is its
+/// #5254 — in a real game no Class can skip a level (CR 717.2a) or gain one outside
+/// the controller's sorcery timing (CR 717.2a). One test per Class card: each is its
 /// own family of printed abilities, all built through the shared level-up gate.
 /// </summary>
 public sealed class ClassLevelUpInAGameTests
@@ -28,12 +28,12 @@ public sealed class ClassLevelUpInAGameTests
         levelUps.Should().HaveCount(2);
 
         game.AddMana(game.Alice, "9WUBRG");
-        (await game.ActivateAsync(game.Alice, levelUps[1])).Should().BeFalse("level 3 is not offered at level 1 (CR 717.4)");
+        (await game.ActivateAsync(game.Alice, levelUps[1])).Should().BeFalse("level 3 is not offered at level 1 (CR 717.2a)");
         talent.ClassState!.CurrentLevel.Should().Be(1);
         game.Alice.ManaPool.Total.Should().Be(14, "nothing was paid");
 
         game.SetTurn(game.Bob);
-        (await game.ActivateAsync(game.Alice, levelUps[0])).Should().BeFalse("level 2 only as a sorcery (CR 717.3)");
+        (await game.ActivateAsync(game.Alice, levelUps[0])).Should().BeFalse("level 2 only as a sorcery (CR 717.2a)");
         talent.ClassState.CurrentLevel.Should().Be(1);
         game.SetTurn(game.Alice);
         game.Alice.EmptyManaPool();

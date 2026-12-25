@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   gate (CR 702.32a) onto the cost stack, and on resolve publishes
 ///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
 /// - <b>"When you cycle this card, counter target activated or triggered
-///   ability you don't control." trigger</b> (CR 702.29d / CR 603.6):
+///   ability you don't control." trigger</b> (CR 702.29c / CR 603.6):
 ///   wired as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> gated to
 ///   <c>ReferenceEquals(e.Card, card)</c> (the printed self-cycle gate)
@@ -151,7 +151,7 @@ public static class NimbleObstructionistFactory
 
         // ----------------------------------------------------------------
         // "When you cycle this card, counter target activated or triggered
-        // ability you don't control." (CR 702.29d / CR 603.6)
+        // ability you don't control." (CR 702.29c / CR 603.6)
         //
         // EventTriggerCondition<CardCycledEvent> gated to:
         //   1. ReferenceEquals(e.Card, card) — the printed self-cycle gate.

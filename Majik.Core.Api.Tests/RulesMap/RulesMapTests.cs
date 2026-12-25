@@ -13,6 +13,8 @@ public sealed class RulesMapTests
 
     [Theory]
     [InlineData("// CR 704.5aa", "704.5aa")]
+    [InlineData("// CR 704.5x-aa", "704.5aa,704.5x,704.5y,704.5z")]
+    [InlineData("_CR 999.1_", "999.1")]
     [InlineData("void Rule715_Chapter()", "715")]
     [InlineData("void Rule704_5aa_Speed()", "704.5aa")]
     [InlineData("// CR 111.10k-p", "111.10k,111.10m,111.10n,111.10p")]

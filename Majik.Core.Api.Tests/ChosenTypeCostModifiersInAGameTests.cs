@@ -356,7 +356,7 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
         await Refused(game.Bob, Spell(game.Bob, "Divination"), "1U", "the Talent left the battlefield");
     }
 
-    /// <summary>CR 707.2, 717.2d — the level is not copiable: a copy of a level 2 Talent is level 1.
+    /// <summary>CR 707.2, 717.2b — the level is not copiable: a copy of a level 2 Talent is level 1.
     /// It gains levels of its own (<see cref="CopyOfAClassInAGameTests"/>).</summary>
     [Fact]
     public async Task ArtistsTalent_ACopyOfALevelTwoTalent_IsLevelOne()

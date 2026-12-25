@@ -16,11 +16,10 @@ namespace Majik.Core.Tests.Game;
 /// CR 601.2c / CR 734.1 — a cast that fails AFTER the mana-payment step must
 /// not waste the mana. CR 601.2 puts target selection (601.2c) BEFORE cost
 /// payment (601.2h); if the cast becomes illegal at target collection (no
-/// legal targets for a required target), CR 734.1 reverses the whole action:
-/// "the entire action is reversed and any payments already made are
-/// canceled... the spell returns to the zone it came from", and the player
-/// "may also reverse any legal mana abilities" — i.e. lands tapped for the
-/// cast untap and the pool returns to its pre-payment state.
+/// legal targets for a required target), CR 734.1 undoes the cast. Here
+/// that puts the spell back in hand and undoes the mana payments. The
+/// player can also undo eligible mana abilities to untap the lands and
+/// restore the original pool.
 ///
 /// Production bug (live bot): TurnDriver.DispatchCast paid mana BEFORE
 /// SpellCastFlow.CastAsync's target collection, and the failure path only
@@ -88,7 +87,7 @@ public class TurnDriverCastManaRefundTests
 
         // CR 734.1 — the illegal cast rewinds completely.
         alice.Zones.Hand.GetCards().Should().Contain(bolt,
-            "the spell returns to the zone it came from (CR 734.1)");
+            "reversing the cast puts the card back in hand (CR 734.1)");
         stack.Count.Should().Be(0);
         mountain.IsTapped.Should().BeFalse(
             "mana abilities activated for an illegal cast are reversed " +
@@ -144,7 +143,7 @@ public class TurnDriverCastManaRefundTests
         await driver.RunTurnAsync(alice, turnNumber: 2);
 
         alice.Zones.Hand.GetCards().Should().Contain(bolt,
-            "the spell returns to the zone it came from (CR 734.1)");
+            "reversing the cast puts the card back in hand (CR 734.1)");
         stack.Count.Should().Be(0);
         // Assert the snapshot the agent took at its first priority window
         // AFTER the failed cast (same turn).
