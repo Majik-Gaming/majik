@@ -73,7 +73,6 @@ public sealed class SpellLineFamilyTests
     [InlineData("Zz Fixture Spell deals 0 damage to any target.")]
     [InlineData("Zz Fixture Spell deals 03 damage to any target.")]
     [InlineData("Zz Fixture Spell deals X damage to any target.")]
-    [InlineData("Zz Fixture Spell deals 3 damage to any target and you gain 3 life.")]
     [InlineData("Zz Fixture Spell deals 3 damage to any target. It can't be prevented.")]
     [InlineData("Target creature you control deals 3 damage to any target.")]
     [InlineData("You draw two cards and discard a card unless you discard a land card.")]

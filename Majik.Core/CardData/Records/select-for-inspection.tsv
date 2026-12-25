@@ -1,0 +1,4 @@
+card	line	proved by	text
+Select for Inspection	hash	cec5c5940dfec6cf	
+Select for Inspection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Select for Inspection	1	family:ordered-steps-spell(return target tapped creature to its owner's hand. Scry 1)	Return target tapped creature to its owner's hand. Scry 1.

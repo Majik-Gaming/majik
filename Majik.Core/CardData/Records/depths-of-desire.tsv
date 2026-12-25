@@ -1,0 +1,4 @@
+card	line	proved by	text
+Depths of Desire	hash	735045feca4def6f	
+Depths of Desire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Depths of Desire	1	family:ordered-steps-spell(return target creature to its owner's hand. Create a Treasure token)	Return target creature to its owner's hand. Create a Treasure token.

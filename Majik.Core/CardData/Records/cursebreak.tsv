@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cursebreak	hash	5aa5143f323a4bbd	
+Cursebreak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Cursebreak	1	family:ordered-steps-spell(destroy target enchantment. You gain 2 life)	Destroy target enchantment. You gain 2 life.

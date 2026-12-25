@@ -35,7 +35,7 @@ public class SpellBindTimeTests(ITestOutputHelper output)
     [
         "One Last Job", "Seize the Soul", "Concussive Bolt", "Unleash the Inferno", "Sunset Revelry",
         "Dewdrop Cure", "Decode Transmissions", "Three Steps Ahead", "Angelfire Ignition", "Dissection Practice",
-        "Your Fate Ends Here", "Noxious Grasp", "Terminal Criticism", "Rending Vines",
+        "Noxious Grasp", "Terminal Criticism", "Rending Vines",
     ];
 
     [Fact]

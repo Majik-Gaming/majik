@@ -1,0 +1,4 @@
+card	line	proved by	text
+Triumphant Surge	hash	1ac9352bf37717a5	
+Triumphant Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Triumphant Surge	1	family:ordered-steps-spell(destroy target creature with power 4 or greater. You gain 3 life)	Destroy target creature with power 4 or greater. You gain 3 life.

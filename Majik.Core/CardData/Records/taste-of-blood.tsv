@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taste of Blood	hash	c501cec8f221c05b	
+Taste of Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Taste of Blood	1	family:ordered-steps-spell(Taste of Blood deals 1 damage to target player or planeswalker and you gain 1 life)	Taste of Blood deals 1 damage to target player or planeswalker and you gain 1 life.

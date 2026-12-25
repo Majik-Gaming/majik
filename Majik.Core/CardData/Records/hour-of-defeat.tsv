@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hour of Defeat	hash	92e5c914019a75e0	
+Hour of Defeat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Hour of Defeat	1	family:ordered-steps-spell(destroy target creature. Surveil 1)	Destroy target creature. Surveil 1.

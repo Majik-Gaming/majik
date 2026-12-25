@@ -1,0 +1,5 @@
+card	line	proved by	text
+Covenant of Blood	hash	021dcebbd61ced1e	
+Covenant of Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Sorcery
+Covenant of Blood	1	family:convoke(convoke)	Convoke
+Covenant of Blood	2	family:ordered-steps-spell(Covenant of Blood deals 4 damage to any target and you gain 4 life)	Covenant of Blood deals 4 damage to any target and you gain 4 life.

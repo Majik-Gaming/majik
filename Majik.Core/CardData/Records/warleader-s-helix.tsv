@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warleader's Helix	hash	93fa9b62ba8ddb27	
+Warleader's Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Instant
+Warleader's Helix	1	family:ordered-steps-spell(Warleader's Helix deals 4 damage to any target and you gain 4 life)	Warleader's Helix deals 4 damage to any target and you gain 4 life.

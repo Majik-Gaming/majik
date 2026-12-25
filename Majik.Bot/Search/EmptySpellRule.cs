@@ -153,7 +153,11 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.Sequence sequence)
             {
-                // Before any target work: a card or a token is worth the cast on its own.
+                // A removal that could only take the bot's own is not paid for by the life, card or token beside it.
+                foreach (var step in sequence.Steps)
+                    if (step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage && Effect(step) == Impact.WrongSide)
+                        return Impact.WrongSide;
+                // Before any other target work: a card or a token is worth the cast on its own.
                 if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
                 var impact = Impact.Empty;
                 foreach (var step in sequence.Steps)
@@ -165,6 +169,8 @@ internal static class EmptySpellRule
             }
             // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
+            // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.
+            if (effect is EffectDef.ReturnChosenToOwnersHand) return Impact.Empty;
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>

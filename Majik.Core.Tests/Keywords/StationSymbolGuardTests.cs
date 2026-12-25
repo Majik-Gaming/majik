@@ -1,5 +1,8 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Xunit;
 
 namespace Majik.Core.Tests.Keywords;
@@ -19,6 +22,32 @@ public sealed class StationSymbolGuardTests
                 .Any(line => line.Contains("SourceHasCounters(CounterType.Charge", StringComparison.Ordinal)))
             .Select(Path.GetFileName).Should().BeEmpty("CR 721.2: StationSymbolDef is the one charge threshold on abilities");
     }
+
+    // The same for a station card's own hand-written code, however it asks for the counters.
+    [Fact]
+    public void ACardWithStationSymbolsDoesNotAskForItsChargeCounters()
+    {
+        var cardData = Path.Combine(RepoRoot(), "Majik.Core", "CardData");
+        Directory.EnumerateFiles(cardData, "*.cs", SearchOption.AllDirectories)
+            .Where(path => ReadsChargeForAStationCard(File.ReadAllText(path)))
+            .Select(Path.GetFileName).Should().BeEmpty("CR 721.2: write the symbol with WithStationSymbol");
+    }
+
+    [Fact]
+    public void TheStationCardCheckSeesAHandWrittenThreshold()
+    {
+        ReadsChargeForAStationCard("[CardName(\"Galvanizing Sawship\")] x => x.Counters.Count(CounterType.Charge) >= 3")
+            .Should().BeTrue();
+        ReadsChargeForAStationCard("[CardName(\"Mind Stone\")] x => x.Counters.Count(CounterType.Charge) >= 3")
+            .Should().BeFalse();
+    }
+
+    private static bool ReadsChargeForAStationCard(string source) =>
+        source.Contains("CounterType.Charge", StringComparison.Ordinal)
+        && CardName.Matches(source).Any(match =>
+            PrintedLines.IsStation(EmbeddedCardRepository.Shared.GetByName(match.Groups[1].Value)?.OracleText));
+
+    private static readonly Regex CardName = new(@"CardName(?:\(| = )""([^""]+)""", RegexOptions.Compiled);
 
     private static string RepoRoot([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));

@@ -66,6 +66,9 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// alone, as the line of a one-face card. A family opts in with its own proof.</summary>
     protected virtual bool ReadsInsetFaces => false;
 
+    /// <summary>CR 721.2a — whether the family reads the lines under a station symbol.</summary>
+    protected virtual bool ReadsStationSections => false;
+
     internal bool ReadsFacesAlone => ReadsInsetFaces;
 
     /// <summary>Which of its readings of a face an opted-in family claims: one whose proof is per shape names them.</summary>
@@ -74,7 +77,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
         || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed)
         || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed)
-        || ReadsChapters && LineText.IsChapter(printed);
+        || ReadsChapters && LineText.IsChapter(printed)
+        || ReadsStationSections && LineText.IsUnderStationSymbol(printed);
 
     public string Id => $"line.{_name}";
 
@@ -122,7 +126,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public LineReading? Read(CardEntity? card, string text)
     {
         if (card is null) return ReadLine(text, null);
-        return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters) is { } printed
+        return (LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters)
+                ?? (ReadsStationSections ? LineText.UnderStationSymbol(card, LineText.Bare(text)) : null)) is { } printed
             ? ReadOwned(printed, card, text) : null;
     }
 
@@ -159,7 +164,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     {
         var lines = PrintedLines.Of(card);
         foreach (var text in lines.Where(ReadsScope).Select(line => line.RecordText).Distinct(StringComparer.Ordinal))
-            if (LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters) is { } printed
+            if ((LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters)
+                    ?? (ReadsStationSections ? LineText.UnderStationSymbol(card, text) : null)) is { } printed
                 && Read(card, printed) is { } reading)
                 yield return reading;
     }
