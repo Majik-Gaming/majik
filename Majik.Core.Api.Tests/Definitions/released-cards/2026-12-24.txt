@@ -1,14 +1,11 @@
 # Cards the definition generator released, one a line (majik.project: release fully proved cards).
 Darksteel Plate
-Lord of the Accursed
-Ant-Man, Elusive Avenger
 Bad Moon
 Balefire Liege
 Bugenhagen, Wise Elder
 Jarvis, Earth's Mightiest Butler
 Liliana's Mastery
 Rising of the Day
-Clock of Omens
 The Walls of Ba Sing Se
 True Conviction
 Regisaur Alpha
@@ -32,7 +29,6 @@ Syphon Sliver
 Stalwart Shield-Bearers
 Glen Elendra Liege
 Arvad the Cursed
-Scryb Ranger
 Corsair Captain
 Alela, Artful Provocateur
 Moment's Peace
@@ -40,7 +36,6 @@ Aggressive Mammoth
 Bellowing Tanglewurm
 Drover of the Mighty
 Day of Destiny
-Valiant Knight
 Kinsbaile Cavalier
 Gruul War Chant
 Judith, the Scourge Diva
@@ -63,7 +58,6 @@ Nylea's Forerunner
 Sensor Splicer
 Kaervek, the Spiteful
 Wing Splicer
-Glare of Subdual
 Air Nomad Legacy
 Despotic Scepter
 Belligerent Sliver
@@ -83,14 +77,11 @@ Sunrise Sovereign
 Thicket Crasher
 Scurrid Colony
 Dire Fleet Neckbreaker
-Sprite Noble
 Khenra Charioteer
 Chief of the Edge
 Illness in the Ranks
 Crimson Fleet Commodore
 Boartusk Liege
-Wiccan, Rising Magician
-Paragon of Open Graves
 Palace Sentinels
 Pinnacle Kill-Ship
 Uthros Scanship

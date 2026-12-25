@@ -1,6 +1,0 @@
-card	line	proved by	text
-Sprite Noble	hash	3256e4f664de3c65	
-Sprite Noble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Faerie Noble 2/2
-Sprite Noble	1	family:combat-keyword(flying)	Flying
-Sprite Noble	2	family:static-bonus(of other_creatures_you_control_with_flying +0/+1)	Other creatures you control with flying get +0/+1.
-Sprite Noble	3	family:pump-activation(group;{T}: Other creatures you control with flying get +1/+0 until end of turn.)	{T}: Other creatures you control with flying get +1/+0 until end of turn.

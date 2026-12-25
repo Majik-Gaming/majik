@@ -1,4 +1,0 @@
-card	line	proved by	text
-Clock of Omens	hash	c7774bb8cd2efe3a	
-Clock of Omens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
-Clock of Omens	1	family:simple-activation(untap-target;Tap two untapped artifacts you control: Untap target artifact.)	Tap two untapped artifacts you control: Untap target artifact.

@@ -1,5 +1,0 @@
-card	line	proved by	text
-Lord of the Accursed	hash	96cda04bb4e0eb4b	
-Lord of the Accursed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/3
-Lord of the Accursed	1	family:static-bonus(group-pt-other Zombie +1/+1)	Other Zombies you control get +1/+1.
-Lord of the Accursed	2	family:pump-activation(group;{1}{B}%2C {T}: All Zombies gain menace until end of turn.)	{1}{B}, {T}: All Zombies gain menace until end of turn.

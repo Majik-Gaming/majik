@@ -1,6 +1,0 @@
-card	line	proved by	text
-Scryb Ranger	hash	d6e547af3d275a39	
-Scryb Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Faerie Ranger 1/1
-Scryb Ranger	1	family:flash(this)	Flash
-Scryb Ranger	2	family:intrinsic-color-protection(flying;blue)	Flying, protection from blue
-Scryb Ranger	3	family:simple-activation(untap-target;Return a Forest you control to its owner's hand: Untap target creature. Activate only once each turn.)	Return a Forest you control to its owner's hand: Untap target creature. Activate only once each turn.
