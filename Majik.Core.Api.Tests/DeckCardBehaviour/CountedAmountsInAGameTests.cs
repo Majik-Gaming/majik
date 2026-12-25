@@ -48,6 +48,7 @@ public sealed class CountedAmountsInAGameTests
     {
         ["Akiri, Line-Slinger"] = (2, 3),           // Alice's artifacts: Ornithopter, Sol Ring
         ["Battle Squadron"] = (8, 8),               // Alice's seven creatures and itself
+        ["Braulios of Pheres Band"] = (3, 3),       // Alice's three lands
         ["Cantivore"] = (2, 2),                     // a Pacifism in two graveyards
         ["Cognivore"] = (2, 2),                     // a Shock in two graveyards
         ["Coiling Woodworm"] = (3, 1),              // Alice's two Forests and Bob's one
@@ -117,6 +118,7 @@ public sealed class CountedAmountsInAGameTests
         ["Soulsurge Elemental"] = (8, 1),
         ["Spellheart Chimera"] = (1, 3),
         ["Territorial Kavu"] = (3, 3),
+        ["Tishana, Voice of Thunder"] = (3, 3),     // three cards in hand
         ["Uril, the Miststalker"] = (5, 5),
     };
 

@@ -37,11 +37,11 @@ internal static partial class DrawRule
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
-        IReadOnlyList<TargetRequest> Requests, int Printed = 0)
+        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false)
     {
         public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x, bool drawsOnly = false)
         {
-            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly);
+            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly) { Entering = Entering };
             var taken = ReferenceEquals(player, Controller) ? Printed : 0;
             foreach (var effect in Effects) taken += effect.CardsTakenFromLibrary(probe, player);
             return taken;
@@ -161,7 +161,7 @@ internal static partial class DrawRule
             effects.Add(entry);
             requests.AddRange(trigger.TargetRequests);
         }
-        return effects.Count == 0 ? null : new Action(self, card, effects, requests);
+        return effects.Count == 0 ? null : new Action(self, card, effects, requests, Entering: true);
     }
 
     private static Action? OfAbility(Player self, IAbility ability) => ability switch

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curzon Dax, Bound by Blood	hash	12b267fae641945b	
+Curzon Dax, Bound by Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Trill Warrior 4/3
+Curzon Dax, Bound by Blood	1	family:triggered(watched-event;Whenever another Klingon or Warrior you control dies^ ~ deals 1 damage to each opponent.)	Whenever another Klingon or Warrior you control dies, Curzon Dax deals 1 damage to each opponent.
+Curzon Dax, Bound by Blood	2	family:triggered(watched-event;When ~ dies^ you may put a creature card with mana value 3 or less from your hand onto the battlefield.)	When Curzon Dax dies, you may put a creature card with mana value 3 or less from your hand onto the battlefield.

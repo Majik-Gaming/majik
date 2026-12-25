@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scaled Herbalist	hash	60a3eb0fb01ded50	
+Scaled Herbalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Lizard Druid 1/3
+Scaled Herbalist	1	family:simple-activation(hand-entry;{T}: You may put a land card from your hand onto the battlefield.)	{T}: You may put a land card from your hand onto the battlefield.

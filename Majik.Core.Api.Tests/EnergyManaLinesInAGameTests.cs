@@ -19,6 +19,7 @@ namespace Majik.Core.Api.Tests;
 /// Conduit and Solar Transformer, each after its own entry trigger gave its
 /// controller the energy (CR 603.6a).
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("energy spent on coloured mana, by the printed cards and by copies of them")]
 public sealed class EnergyManaLinesInAGameTests
 {
     private static readonly string[] Colors = ["W", "U", "B", "R", "G"];

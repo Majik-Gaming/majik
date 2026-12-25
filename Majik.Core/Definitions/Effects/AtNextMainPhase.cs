@@ -45,6 +45,8 @@ public abstract partial record EffectDef
     /// (CR 608.2h).</summary>
     public sealed record Draw(QuantityDef Count) : EffectDef
     {
+        internal override QuantityDef? PlayerAmount => Count;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Count.SourceIn(writer) is { } count ? $"new EffectDef.Draw({count})" : null;
 

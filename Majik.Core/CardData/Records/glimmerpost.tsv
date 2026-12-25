@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glimmerpost	hash	f5a9a4fff7d35235	
+Glimmerpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Locus
+Glimmerpost	1	family:triggered(watched-event;When ~ enters^ you gain 1 life for each Locus on the battlefield.)	When this land enters, you gain 1 life for each Locus on the battlefield.
+Glimmerpost	2	family:tap-for-mana(C)	{T}: Add {C}.

@@ -31,7 +31,26 @@ def clause(project, prefix):
     return f"FullyQualifiedName~{project}.{prefix}."
 
 
+def splits(project, cfg_all=None):
+    """{shard: {part: prefixes}} for the shards of a project that take several guards legs."""
+    return (CONFIG if cfg_all is None else cfg_all).get("_guard_splits", {}).get(project, {})
+
+
+def guard_shards(project, cfg_all=None):
+    """The shard names the guards legs of a project take: a split shard's parts in its place."""
+    cfg_all = CONFIG if cfg_all is None else cfg_all
+    return [n for shard in shards_of(cfg_all, project)
+            for n in splits(project, cfg_all).get(shard, {shard: None})]
+
+
 def shard_filter(project, shard):
+    for parent, parts in splits(project).items():
+        if shard in parts:
+            if parts[shard]:
+                own = "(" + "|".join(clause(project, p) for p in parts[shard]) + ")"
+            else:
+                own = "&".join(clause(project, p).replace("~", "!~") for other in parts.values() for p in other)
+            return f"{shard_filter(project, parent)}&{own}"
     if project not in CONFIG or shard not in shards(project):
         sys.exit(f"ci-shard: {project} has no shard '{shard}' in scripts/ci-shards.json")
     cfg = shards(project)
@@ -95,7 +114,7 @@ def guard_coverage_errors(ci_text, test_projects, cfg_all):
             runs[project].append((leg, shard))
     for project in sorted(test_projects):
         where = runs.get(project, [])
-        shard_names = list(shards_of(cfg_all, project))
+        shard_names = guard_shards(project, cfg_all)
         if not where:
             errors.append(f"{project}: in no guards leg, so its guards run nowhere in CI")
         elif shard_names:
@@ -361,6 +380,16 @@ def self_test():
         used = {n: 0 for n in cfg}
         for name in classes:
             used[shard_of(project, name, cfg)] += 1
+        for parent, parts in splits(project).items():
+            catch_all = [n for n, p in parts.items() if not p]
+            if parent not in cfg or len(catch_all) != 1 or list(parts)[-1] != catch_all[0]:
+                errors.append(f"{project}: the split of '{parent}' needs that shard and one catch-all part, last")
+                continue
+            own = [x for x in classes if shard_of(project, x, cfg) == parent]
+            for n, prefixes in parts.items():
+                for p in prefixes:
+                    if not any((x + ".").startswith(f"{project}.{p}.") for x in own):
+                        errors.append(f"{project}: prefix '{p}' of part '{n}' takes no test class of '{parent}'")
         for n, c in used.items():
             if c == 0:
                 errors.append(f"{project}: shard '{n}' matches no test class")

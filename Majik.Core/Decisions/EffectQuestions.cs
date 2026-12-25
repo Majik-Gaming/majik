@@ -305,10 +305,21 @@ internal static class EffectQuestions
             .ConfigureAwait(false))!;
 
     /// <summary>"You may": a card of the player's hand, or none.</summary>
+    /// <param name="prompt">What the card is for, as a person's screen says it; a general wording when empty.</param>
     public static Task<ICard?> MayFromHandAsync(
         this IDecisions decisions, Player player, IReadOnlyList<ICard> candidates, BotIntent intent,
-        CancellationToken ct = default) =>
-        decisions.Ask(HandCard(player, null, candidates, intent, optional: true, otherwise: null), ct);
+        CancellationToken ct = default, string prompt = "") =>
+        decisions.Ask(HandCard(player, null, candidates, intent, optional: true, otherwise: null, prompt), ct);
+
+    /// <summary>CR 608.2g — "you may cast a spell from your hand", asked as something resolves.
+    /// <paramref name="view"/> is the game as it is then, for a seat that reads what each card could target.</summary>
+    public static Task<ICard?> MayCastFromHandAsync(
+        this IDecisions decisions, Player player, GameContext view, IReadOnlyList<ICard> candidates, BotIntent intent,
+        CancellationToken ct = default)
+    {
+        var card = HandCard(player, null, candidates, intent, optional: true, otherwise: null);
+        return decisions.Ask(card with { Context = card.Context with { View = view, CastsNow = true } }, ct);
+    }
 
     /// <summary>CR 401.4 — <paramref name="count"/> cards of the player's hand,
     /// in the order chosen.</summary>
@@ -382,10 +393,10 @@ internal static class EffectQuestions
 
     private static ChooseOne<ICard> HandCard(
         Player player, Player? handOf, IReadOnlyList<ICard> candidates, BotIntent intent, bool optional,
-        ICard? otherwise) =>
+        ICard? otherwise, string prompt = "") =>
         new(
             player,
-            new DecisionContext(DecisionReason.FromHand) { Intent = intent, Chooser = handOf ?? player },
+            new DecisionContext(DecisionReason.FromHand, prompt) { Intent = intent, Chooser = handOf ?? player },
             candidates,
             optional)
         {

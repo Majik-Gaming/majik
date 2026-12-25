@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// stripped of abilities in real games; the family's own scenarios are <see cref="EntersTappedProofTests"/>.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a copy and an ability loss applied to an own-name enters-tapped line")]
 public sealed class GeneratedOwnNameEntersTappedInAGameTests
 {
     private const string Lotus = "Timeless Lotus";

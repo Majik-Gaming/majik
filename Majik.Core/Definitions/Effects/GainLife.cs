@@ -11,6 +11,12 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Heal;
 
+        internal override QuantityDef? PlayerAmount => Amount;
+
+        // CR 119.10: a counted gain of nothing is no gain.
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
+            Amount.AsCounted is null ? null : Amount.AboveZero;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is { } amount ? $"new EffectDef.GainLife({amount})" : null;
 

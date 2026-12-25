@@ -28,8 +28,8 @@ public abstract partial record EffectDef
                 .Where(card => whyNot(you, card, free) is null).ToDictionary(card => card, card => card.Ref);
             if (allowed.Count == 0) return;
 
-            var answer = await resolution.Decisions.MayFromHandAsync(
-                you, [.. allowed.Keys], BotIntent.CardAdvantage, resolution.Ct).ConfigureAwait(false);
+            var answer = await resolution.Decisions.MayCastFromHandAsync(
+                you, resolution.Game, [.. allowed.Keys], BotIntent.CardAdvantage, resolution.Ct).ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
                 || chosen.Ref != reference || chosen.Zone != ZoneType.Hand) return;
 

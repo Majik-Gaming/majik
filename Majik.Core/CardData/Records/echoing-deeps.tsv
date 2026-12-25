@@ -1,0 +1,5 @@
+card	line	proved by	text
+Echoing Deeps	hash	072416ff1dbac665	
+Echoing Deeps	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Cave
+Echoing Deeps	1	family:enters-as-copy(;this land;tapped;any;Graveyard/Anyone;:Land:;it;sub=Cave)	You may have this land enter tapped as a copy of any land card in a graveyard, except it's a Cave in addition to its other types.
+Echoing Deeps	2	family:tap-for-mana(C)	{T}: Add {C}.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+On the Trail	hash	ae215352a4d418f4	
+On the Trail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+On the Trail	1	family:triggered(watched-event;Whenever you draw your second card each turn^ you may put a land card from your hand onto the battlefield tapped.)	Whenever you draw your second card each turn, you may put a land card from your hand onto the battlefield tapped.

@@ -9,6 +9,9 @@ internal abstract class TriggeredLinePartition : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
     internal virtual bool RequiresCreature => false;
+
+    /// <summary>The same for one frame, for a partition whose frames differ.</summary>
+    internal virtual bool RequiresCreatureFor(TriggeredAbilityDef frame) => RequiresCreature;
     internal virtual IReadOnlyList<string> Wordings => [];
 
     /// <summary>The ids records cite for the frames of this partition, and the one of <paramref name="frame"/>.</summary>

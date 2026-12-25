@@ -193,6 +193,22 @@ public class ThreeSeatEachOpponentTests
         Carol.Zones.Hand.Count.Should().Be(1);
     }
 
+    [Fact]
+    [ThreeSeatProof("Throne of the God-Pharaoh", 1, Each)]
+    public async Task ThroneOfTheGodPharaoh_AtYourEndStep_EachOpponentLosesTheTappedCreatureCount()
+    {
+        _game.Place(Alice, "Throne of the God-Pharaoh");
+        for (var i = 0; i < 2; i++) ((Permanent)_game.Place(Alice, "Grizzly Bears")).Tap();
+        _game.Place(Alice, "Grizzly Bears");
+        ((Permanent)_game.Place(Bob, "Grizzly Bears")).Tap();
+        _game.SetTurn(Alice);
+
+        await _game.BeginStepAsync(StepStateType.End);
+
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
     // ── When this enters ────────────────────────────────────────────────
 
     [Theory]
@@ -311,6 +327,7 @@ public class ThreeSeatEachOpponentTests
 
     [Theory]
     [ThreeSeatCase("Boggart Cursecrafter", 2, Each, "Goblin Piker", false, 1)]
+    [ThreeSeatCase("Curzon Dax, Bound by Blood", 1, Each, "Elvish Warrior", false, 1)]
     [ThreeSeatCase("Elas il-Kor, Sadistic Pilgrim", 3, Each, "Grizzly Bears", false, 1)]
     [ThreeSeatCase("Grim Guardian", 1, Each, "Glorious Anthem", true, 1)]
     [ThreeSeatCase("Marionette Apprentice", 2, Each, "Grizzly Bears", false, 1)]

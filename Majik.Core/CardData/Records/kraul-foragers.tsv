@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kraul Foragers	hash	d87687ed3daf59e6	
+Kraul Foragers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Insect Scout 4/4
+Kraul Foragers	1	family:triggered(watched-event;Undergrowth — When ~ enters^ you gain 1 life for each creature card in your graveyard.)	Undergrowth — When this creature enters, you gain 1 life for each creature card in your graveyard.

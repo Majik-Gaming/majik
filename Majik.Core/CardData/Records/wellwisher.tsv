@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wellwisher	hash	bf00f89c0d7767f3	
+Wellwisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf 1/1
+Wellwisher	1	family:simple-activation(counted-gain-life;{T}: You gain 1 life for each Elf on the battlefield.)	{T}: You gain 1 life for each Elf on the battlefield.
