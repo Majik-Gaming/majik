@@ -57,6 +57,10 @@ internal enum TriggerOffer
     /// <summary>A copy of "this creature" is no new event of the kind: it is no land (CR 707.2). An event that hands
     /// <see cref="Once"/> hands this; a watched land hands it too. Only the "instead" row asks it, so far.</summary>
     NoLandCopy = 2048,
+
+    /// <summary>The source is an Aura, so it has a host as it enters, and keeps the last one it had if it has left
+    /// (CR 303.4f, 608.2h).</summary>
+    Host = 4096,
 }
 
 /// <summary>

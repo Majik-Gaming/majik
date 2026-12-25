@@ -25,9 +25,9 @@ public sealed class TriggerProductInAGameTests
     {
         var data = new TheoryData<string, string, string, string>();
         foreach (var on in TriggerEventGame.All)
-        foreach (var head in on.Heads)
         foreach (var then in TriggerInstructionGame.All)
         foreach (var words in then.Words)
+        foreach (var head in then.Hosted(words) ? on.HostedHeads : on.Heads)
             // A copy the product refuses may have no frame at all: a departure, and "you may" after an entry, have no other reader.
             if (!(then.Id == "token-copy" && TriggerProductGame.TryFrame(head, words) is null)
                 && TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
@@ -42,9 +42,9 @@ public sealed class TriggerProductInAGameTests
     {
         string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
         var left = (from at in TriggerEventGame.All
-                    from head in at.Heads
                     from then in TriggerInstructionGame.All
                     from words in then.Words
+                    from head in then.Hosted(words) ? at.HostedHeads : at.Heads
                     where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
@@ -70,6 +70,16 @@ public sealed class TriggerProductInAGameTests
                 .Sum(then => then.Words.Count),
             left.Count(pair => changesTheSource.Contains(pair.Then) && noPermanent.Contains(pair.On)));
     }
+
+    // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.
+    [Theory]
+    [InlineData("When this creature enters", "tap enchanted creature", false)]
+    [InlineData("Whenever this creature attacks", "tap enchanted creature", false)]
+    [InlineData("When this Aura enters", "tap enchanted creature", true)]
+    [InlineData("When this Aura enters", "tap enchanted permanent", true)]
+    [InlineData("When this creature enters", "tap enchanted creature and you become the monarch", false)]
+    public void TheHostNeedsAnAurasOwnEntry(string head, string words, bool allowed) =>
+        Assert.Equal(allowed, TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame));
 
     // CR 104.4b: no copy where the new token would be an event of the head again; a self event names no "that creature".
     [Theory]

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sleep Paralysis	hash	725fabfa64df38ae	
+Sleep Paralysis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Sleep Paralysis	1	family:enchant-creature(creature)	Enchant creature
+Sleep Paralysis	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Sleep Paralysis	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

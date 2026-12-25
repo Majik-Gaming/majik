@@ -1,0 +1,6 @@
+card	line	proved by	text
+Malfunction	hash	60eb7499efcd36f5	
+Malfunction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Malfunction	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Malfunction	2	family:triggered(watched-event;When ~ enters^ tap enchanted permanent.)	When this Aura enters, tap enchanted permanent.
+Malfunction	3	family:static-does-not-untap(Enchanted permanent)	Enchanted permanent doesn't untap during its controller's untap step.

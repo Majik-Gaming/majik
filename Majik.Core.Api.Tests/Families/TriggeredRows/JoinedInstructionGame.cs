@@ -52,7 +52,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override string Id => "joined";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys];
+    private const string TapAndCrown = "tap enchanted creature and you become the monarch";
+
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, TapAndCrown];
+
+    internal override bool Hosted(string words) => words == TapAndCrown;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
@@ -67,6 +71,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == TapAndCrown)
+        {
+            var tapped = TapHostInstructionGame.Tapped(game, source);
+            Assert.Null(game.Game.Monarch);
+            return times =>
+            {
+                tapped(times);
+                Assert.Same(times > 0 ? you : null, game.Game.Monarch);
+            };
+        }
+
         if (Steps.TryGetValue(words, out var change)) return WatchSteps(game, you, change);
         var (draws, yours, theirs) = Wordings[words];
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
