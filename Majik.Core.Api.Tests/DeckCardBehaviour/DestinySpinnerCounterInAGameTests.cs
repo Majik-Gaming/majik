@@ -1,10 +1,17 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Rules;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -29,13 +36,12 @@ public sealed class DestinySpinnerCounterInAGameTests
         game.Place(game.Alice, "Destiny Spinner");
         var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         var countered = game.Record<SpellCounteredEvent>();
-        var spell = await CastBearsAndCounter(game, opponent, bears);
+        await CastBearsAndCounter(game, opponent, bears);
 
         await game.ResolveAsync();
 
         countered.Should().BeEmpty();
         bears.Zone.Should().Be(ZoneType.Battlefield);
-        spell.Should().NotBeNull();
     }
 
     [Theory]
@@ -136,6 +142,87 @@ public sealed class DestinySpinnerCounterInAGameTests
 
         countered.Should().ContainSingle("the thief now controls the source");
         viper.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 707.10, 109.5: a copy is a spell, and it is its own controller's.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyIsProtectedByItsOwnControllersSource(bool fourSeats)
+    {
+        using var game = AtSeats(fourSeats);
+        var opponent = game.Players.Last();
+        game.Place(game.Alice, "Destiny Spinner");
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        (await game.CastAsync(game.Alice, bears)).Should().BeTrue();
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+
+        SpellCopier.PushCopyOfTopSpell(stack, original, game.Alice);
+        var mine = Assert.IsType<Spell>(stack.Top);
+        SpellCopier.PushCopyOfTopSpell(stack, original, opponent);
+        var theirs = Assert.IsType<Spell>(stack.Top);
+
+        TargetPoolDefaults.IsCounterable(mine).Should().BeFalse("the bots ask the same judge");
+        TargetPoolDefaults.IsCounterable(theirs).Should().BeTrue();
+    }
+
+    // The source gone, the bots' judge says the spell can be countered; present, it can't.
+    [Fact]
+    public async Task TheBotsJudgeFollowsTheSource()
+    {
+        using var game = AtSeats(false);
+        var spinner = game.Place(game.Alice, "Destiny Spinner");
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        (await game.CastAsync(game.Alice, bears)).Should().BeTrue();
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+
+        TargetPoolDefaults.IsCounterable(spell).Should().BeFalse();
+        game.Leave(spinner, ZoneType.Graveyard);
+        TargetPoolDefaults.IsCounterable(spell).Should().BeTrue();
+    }
+
+    // A fork asks its own permanents about its own copy of the spell.
+    [Fact]
+    public async Task AForkWithTheSpellOnTheStackStillProtectsIt()
+    {
+        using var game = AtSeats(false);
+        game.Place(game.Alice, "Destiny Spinner");
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        (await game.CastAsync(game.Alice, bears)).Should().BeTrue();
+
+        var copy = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var forked = Assert.IsType<Spell>(Assert.Single(copy.State.Stack!.GetAll()));
+
+        forked.Should().NotBeSameAs(game.Services.Stack.Top);
+        Majik.Core.Rules.CounterRules.CanBeCountered(forked).Should().BeFalse();
+    }
+
+    // CR 611.2c: Domri's "this turn" is an effect about the cast, not about Domri or any permanent.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATurnLongEffectStaysWhenItsSourceHasLeft(bool fourSeats)
+    {
+        using var game = AtSeats(fourSeats);
+        var opponent = game.Players.Last();
+        var domri = (Permanent)game.Place(game.Alice, "Domri, Anarch of Bolas");
+        var plusOne = domri.EffectiveAbilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == 1);
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(plusOne, []))).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Leave(domri, ZoneType.Graveyard);
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var countered = game.Record<SpellCounteredEvent>();
+        await CastBearsAndCounter(game, opponent, bears);
+
+        await game.ResolveAsync();
+
+        countered.Should().BeEmpty();
+        bears.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     private static async Task<Spell> CastBearsAndCounter(TestGame game, Majik.Core.Players.Player opponent, Majik.Core.Cards.ICard bears)
