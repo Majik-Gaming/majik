@@ -108,7 +108,7 @@ public static class DiscardChoice
     }
 
     private static string PromptFor(int count) =>
-        count == 1 ? "Choose a card to discard" : $"Choose {count} cards to discard";
+        count == 1 ? "Choose a card to discard" : $"Choose a card to discard ({count} to go)";
 
     private static List<ICard> Eligible(Player player, DiscardRule rule) =>
         player.Zones.Hand.GetCards().Where(c => c.Zone == ZoneType.Hand && (rule.Kind is null || rule.Kind(c))).ToList();
@@ -157,9 +157,10 @@ public static class DiscardChoice
         var instead = new Dictionary<Player, ICard>(ReferenceEqualityComparer.Instance);
         if (rule.InsteadKind is { } kind && rule.Count > 1)
         {
+            // A hand of one card goes whole either way (CR 609.3), so there is nothing to offer.
             var offered = await EachPlayer.ChooseAsync<ICard?>(
                 rc,
-                discarding,
+                discarding.Where(player => Eligible(player, rule).Count > 1).ToList(),
                 (player, _) => Decision(
                     rc,
                     player,

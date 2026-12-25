@@ -71,7 +71,7 @@ public sealed class ThreeSeatDiscardInAGameTests
                     : new PassPriorityCommand();
                 GameCommand Cast() { cast = true; return new CastSpellCommand(talent.InstanceId, Array.Empty<Guid>(), null, null); }
             }
-            else if (p.ExpectedKinds.Contains(nameof(ChoiceCommand)) && p.Label == "choose from hand")
+            else if (DiscardChoiceInAGameTests.IsDiscardQuestion(p))
             {
                 var who = facade.Seats.Single(s => s.Id == p.PlayerId).Name;
                 lock (asked) asked.Add(who);

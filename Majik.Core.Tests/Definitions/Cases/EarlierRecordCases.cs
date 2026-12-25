@@ -324,7 +324,12 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefDiscardCase : RecordCase<EffectDef.Discard>
     {
-        internal override IEnumerable<object> Different() => [new EffectDef.Discard(2)]; // the count is part of the instruction
+        // The count and the way out are part of the instruction.
+        internal override IEnumerable<object> Different() =>
+            [new EffectDef.Discard(2), new EffectDef.Discard(2) { UnlessKind = ObjectFilter.Is(CardType.Land) }];
+
+        // CR 608.2d: one card cannot stand in for one.
+        internal override IEnumerable<Action> Refused() => [() => _ = new EffectDef.Discard(1) { UnlessKind = ObjectFilter.Is(CardType.Land) }];
 
         protected override EffectDef.Discard Make() => new EffectDef.Discard(1);
     }

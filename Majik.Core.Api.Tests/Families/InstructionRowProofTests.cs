@@ -24,6 +24,8 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string TargetDraws = "target-draws";
     private const string ExileReturn = "exile-return";
     private const string TokenCopy = "token-copy";
+    private const string DrawDiscardUnless = "draw-discard-unless";
+    private const string TargetDiscards = "target-discards";
 
     private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
 
@@ -180,4 +182,30 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task TokenCopy_Countered() => Countered(TokenCopy);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TokenCopy)]
     public Task TokenCopy_RestInPeace() => RestInPeace(TokenCopy);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = DrawDiscardUnless)]
+    public Task DrawDiscardUnless_Baseline() => Baseline(DrawDiscardUnless);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = DrawDiscardUnless)]
+    public Task DrawDiscardUnless_ControlChange() => Sweep(DrawDiscardUnless, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = DrawDiscardUnless)]
+    public Task DrawDiscardUnless_ThreeSeats() => Sweep(DrawDiscardUnless, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = DrawDiscardUnless)]
+    public Task DrawDiscardUnless_Copy() => Sweep(DrawDiscardUnless, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = DrawDiscardUnless)]
+    public Task DrawDiscardUnless_Countered() => Countered(DrawDiscardUnless);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = DrawDiscardUnless)]
+    public Task DrawDiscardUnless_RestInPeace() => RestInPeace(DrawDiscardUnless);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TargetDiscards)]
+    public Task TargetDiscards_Baseline() => Baseline(TargetDiscards);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = TargetDiscards)]
+    public Task TargetDiscards_ControlChange() => Sweep(TargetDiscards, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = TargetDiscards)]
+    public Task TargetDiscards_ThreeSeats() => Sweep(TargetDiscards, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = TargetDiscards)]
+    public Task TargetDiscards_Copy() => Sweep(TargetDiscards, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = TargetDiscards)]
+    public Task TargetDiscards_Countered() => Countered(TargetDiscards);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TargetDiscards)]
+    public Task TargetDiscards_RestInPeace() => RestInPeace(TargetDiscards);
 }

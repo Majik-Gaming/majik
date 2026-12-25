@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Meditation	hash	2513e99471a2ee5a	
+Mystic Meditation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Mystic Meditation	1	family:spell-instruction(draw-discard-unless;draw three cards. Then discard two cards unless you discard a creature card)	Draw three cards. Then discard two cards unless you discard a creature card.
