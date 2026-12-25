@@ -311,6 +311,7 @@ public class ThreeSeatEachOpponentTests
 
     [Theory]
     [ThreeSeatCase("Boggart Cursecrafter", 2, Each, "Goblin Piker", false, 1)]
+    [ThreeSeatCase("Curzon Dax, Bound by Blood", 1, Each, "Elvish Warrior", false, 1)]
     [ThreeSeatCase("Elas il-Kor, Sadistic Pilgrim", 3, Each, "Grizzly Bears", false, 1)]
     [ThreeSeatCase("Grim Guardian", 1, Each, "Glorious Anthem", true, 1)]
     [ThreeSeatCase("Marionette Apprentice", 2, Each, "Grizzly Bears", false, 1)]
