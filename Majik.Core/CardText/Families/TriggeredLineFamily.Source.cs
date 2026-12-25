@@ -14,6 +14,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     // the source by no word, so its line is not one the grammar reads.
     private static bool IsOwn(TriggeredAbilityDef frame)
     {
+        // A linked exile (CR 607.2a) is written as the line reads it, and marked.
+        frame = ExileLinkage.Unlinked(frame);
         if (SelfTokenActionsFamily.OwnsEntry(frame) || ArtifactEntryDestroyPermanentFamily.Owns(frame)
             || frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } } && !IsFixedSelfCreatureToken(frame)
                 && TriggeredLinePartition.OwnerOf(frame) is null)

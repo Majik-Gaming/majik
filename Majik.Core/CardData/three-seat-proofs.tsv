@@ -438,6 +438,7 @@ Skysovereign, Consul Flagship	2	an opponent	SourceDamageThreeSeatTests.TheFlagsh
 Slagstorm	1	each player	ThreeSeatEachPlayerTests.Slagstorm_SecondMode_DamagesEachPlayer	Choose one — • Slagstorm deals 3 damage to each creature. • Slagstorm deals 3 damage to each player.
 Slash, Reptile Rampager	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Alliance — Whenever another creature you control enters, Slash deals 2 damage to each opponent.
 Slipstream Eel	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
+Slithery Stalker	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, exile target green or white creature an opponent controls.
 Smallpox	1	each player	ThreeSeatEachPlayerTests.Smallpox_EachPlayerLosesOneDiscardsAndSacrificesACreatureAndALand	Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
 Sneering Shadewriter	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Soaring Thought-Thief	3	an opponent	-	As long as an opponent has eight or more cards in their graveyard, Rogues you control get +1/+0.

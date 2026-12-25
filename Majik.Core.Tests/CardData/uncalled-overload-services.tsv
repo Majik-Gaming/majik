@@ -340,7 +340,6 @@ Inti, Seneschal of the Sun	TriggerManager	Factory:owner/name/args	-	-
 Iridescent Vinelasher	TriggerManager	Factory:owner/name/args	-	-
 Isochron Scepter	TriggerManager	Factory:owner/name/args	AzoriusControl	-
 Jadelight Ranger	TriggerManager	Factory:owner/name/args	-	-
-Journey to Nowhere	TriggerManager	Factory:owner/name/args	-	-
 Kambal, Consul of Allocation	TriggerManager	Factory:owner/name/args	-	-
 Kappa Cannoneer	ContinuousEffectsService	Factory:owner/name/args	Affinity	-
 Kappa Cannoneer	ReplacementBus	Factory:owner/name/args	Affinity	-
@@ -387,7 +386,6 @@ Legion Warboss	ZoneService	Factory:owner/name/args	-	-
 Lembas	TriggerManager	Factory:owner/name/args	-	-
 Lembas	ZoneService	Factory:owner/name/args	-	-
 Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Leonin Relic-Warder	TriggerManager	Factory:owner/name/args	-	-
 Leyline Binding	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
@@ -504,7 +502,6 @@ Novice Inspector	TriggerManager	Factory:owner/name/args	-	-
 Novice Inspector	ZoneService	Factory:owner/name/args	-	-
 Nurturing Pixie	TriggerManager	Factory:owner/name/args	-	-
 Nurturing Pixie	ZoneService	Factory:owner/name/args	-	-
-Oblivion Ring	TriggerManager	Factory:owner/name/args	-	-
 Obstinate Baloth	TriggerManager	Factory:owner/name/args	-	-
 Ocelot Pride	TriggerManager	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Ocelot Pride	ZoneService	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent

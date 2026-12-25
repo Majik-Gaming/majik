@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.TestSupport;
 using Xunit;
 
@@ -28,9 +29,32 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class LeavesReturnExiledLinesInAGameTests
 {
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("leaves-return-exiled");
+
+    /// <summary>A card's line is played whole by the games of its wording: the card hideaway hid goes to hand, and a card a
+    /// linked exile took comes back to the battlefield.</summary>
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        var games = new LeavesReturnExiledLinesInAGameTests();
+        if (Family.LinesOf(name).Single().Reading.Parameters == "this")
+        {
+            await games.TheCardGoesToItsOwnersHandWhenTheCreatureDies(name);
+            await games.ItLeavingForAnyZoneReturnsItAndAControllersHandIsNotTheOwners(name);
+            return;
+        }
+        await games.TheExiledCardsComeBackToTheirOwnersWhenItLeaves(name, 2);
+        await games.AStolenBearerStillReturnsTheCardsToTheirOwner(name);
+    });
     public static readonly IReadOnlyDictionary<string, string> NotYet = FrozenDictionary<string, string>.Empty;
 
-    public static TheoryData<string> Cards() => Family.Cards();
+    public static TheoryData<string> HideawayCards() => CardsReading(hideaway: true);
+
+    private static TheoryData<string> CardsReading(bool hideaway)
+    {
+        var data = new TheoryData<string>();
+        foreach (var name in Family.PlayedCards())
+            if (Family.LinesOf(name).Single().Reading.Parameters == "this" == hideaway) data.Add(name);
+        return data;
+    }
 
     private static readonly string[] Lands = ["Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Forest", "Island"];
 
@@ -44,16 +68,23 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
         return (game, bearer, (Card)first);
     }
 
-    // An ability the reading adds beside the printed one is as wrong as one it lacks.
-    [Theory]
-    [MemberData(nameof(Cards))]
-    public void TheReadingIsTheOneTriggerAndNothingElse(string name) =>
-        Family.Define(Family.LinesOf(name).Single().Reading)!.Value.Should().Equal(
-            new TriggeredAbilityDef(new TriggerDef.LeavesSelf(), new EffectDef.ReturnExiledToHand()));
+    // An ability the reading adds beside the printed one is as wrong as one it lacks. Not a theory of a card: it plays no
+    // game, and every such theory must build the card it names.
+    [Fact]
+    public void TheReadingIsTheOneTriggerAndNothingElse()
+    {
+        foreach (var name in Family.PlayedCards())
+        {
+            var reading = Family.LinesOf(name).Single().Reading;
+            EffectDef effect = reading.Parameters == "this"
+                ? new EffectDef.ReturnExiledToHand() : new EffectDef.ReturnExiledToBattlefield();
+            Family.Define(reading)!.Value.Should().Equal(new TriggeredAbilityDef(new TriggerDef.LeavesSelf(), effect));
+        }
+    }
 
     // CR 406.3, 400.2: from face-down exile into a hand, the card is named to nobody who may not look at it.
     [Theory]
-    [MemberData(nameof(Cards))]
+    [MemberData(nameof(HideawayCards))]
     public async Task TheReturnNamesTheCardToItsOwnerAlone(string name)
     {
         var (game, bearer, hidden) = await WithAHiddenCard(name);
@@ -76,7 +107,7 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Cards))]
+    [MemberData(nameof(HideawayCards))]
     public async Task TheCardGoesToItsOwnersHandWhenTheCreatureDies(string name)
     {
         var (game, bearer, hidden) = await WithAHiddenCard(name);
@@ -91,7 +122,7 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Cards))]
+    [MemberData(nameof(HideawayCards))]
     public async Task ItLeavingForAnyZoneReturnsItAndAControllersHandIsNotTheOwners(string name)
     {
         var (game, bearer, hidden) = await WithAHiddenCard(name);
@@ -108,7 +139,7 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Cards))]
+    [MemberData(nameof(HideawayCards))]
     public async Task ABlinkedCreatureReturnsTheOldObjectsCardAndHidesItsOwnNewOne(string name)
     {
         var (game, bearer, hidden) = await WithAHiddenCard(name);
@@ -126,7 +157,7 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Cards))]
+    [MemberData(nameof(HideawayCards))]
     public async Task ACardThatLeftExileEarlierIsNotReturned(string name)
     {
         var (game, bearer, hidden) = await WithAHiddenCard(name);
@@ -141,7 +172,7 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
     }
 
     [Theory]
-    [MemberData(nameof(Cards))]
+    [MemberData(nameof(HideawayCards))]
     public async Task LeavingBeforeItsOwnEntryTriggerResolvesReturnsNothingAndTheCardStaysHidden(string name)
     {
         using var game = new TestGame(alice: new TestSeat(Deck: Lands));

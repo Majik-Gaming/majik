@@ -108,6 +108,7 @@ public class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Conquering Manticore", 2, An, "Grizzly Bears", false, Hit.Stolen)]
     [ThreeSeatCase("Floodpits Drowner", 3, An, "Grizzly Bears", false, Hit.Tapped)]
     [ThreeSeatCase("Frost Lynx", 1, An, "Grizzly Bears", false, Hit.Tapped)]
+    [ThreeSeatCase("Slithery Stalker", 2, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Glass Casket", 1, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Harbinger of the Tides", 2, An, "Grizzly Bears", true, Hit.Returned)]
     [ThreeSeatCase("Leyline Binding", 3, An, "Grizzly Bears", false, Hit.Exiled)]
