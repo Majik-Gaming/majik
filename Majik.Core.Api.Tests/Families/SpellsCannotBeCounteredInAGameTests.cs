@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -21,7 +20,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
-[CatalogOwner(typeof(SpellsCannotBeCounteredFamily))]
 [PlaysFamily(SpellsCannotBeCounteredFamily.FamilyName)]
 public sealed class KindSpellsCannotBeCounteredInAGameTests(ITestOutputHelper output)
 {
