@@ -1,10 +1,13 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -119,6 +122,128 @@ public sealed class ResolvingSpellIsTargetableInAGameTests
 
         // The other card of the offer is the one it casts.
         casts.Select(e => e.Spell.Card).Should().Equal(bolt);
+        counter.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // CR 707.10c, 115.5: the copy is another object than the spell that makes it, so it may target that one.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyMayBeTurnedOntoTheSpellThatMakesIt_WhichStillResolvesAndMovesOnce(int seats)
+    {
+        using var game = Table(seats);
+        await ScenarioKit.Cast(game, game.Alice, "Shock", "R", game.Bob);
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
+        var counter = game.Services.Stack.Top!;
+        var reverberate = await ScenarioKit.Cast(game, game.Alice, "Reverberate", "RR", counter);
+        var countered = game.Record<SpellCounteredEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        game.Script(game.Alice).QueueTargets([game.Services.Stack.Top!]);
+
+        await game.ResolveAsync();
+
+        countered.Select(e => (e.CounteredSpell.Card.Name, ((Majik.Core.Spells.Spell)e.CounteredSpell).IsCopy, e.Reason)).Should().Equal(
+            ("Counterspell", true, SpellCounterReason.AllTargetsIllegal),
+            ("Shock", false, SpellCounterReason.CounteredByEffect));
+        moves.Where(m => ReferenceEquals(m.Card, reverberate)).Select(m => (m.FromZone, m.ToZone))
+            .Should().Equal((ZoneType.Stack, ZoneType.Graveyard));
+        game.Bob.LifeTotal.Should().Be(20);
+    }
+
+    // CR 115.7: "change the target" onto the spell that changes it. A bot saves its spell the same way.
+    [Theory]
+    [InlineData("Swerve", "UR", false)]
+    [InlineData("Shunt", "1RR", false)]
+    [InlineData("Swerve", "UR", true)]
+    public async Task ACounterspellMayBeTurnedOntoTheSpellThatChangesItsTarget(string name, string mana, bool bot)
+    {
+        using var game = Table(2);
+        await ScenarioKit.Cast(game, game.Alice, "Shock", "R", game.Bob);
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
+        await ScenarioKit.Cast(game, game.Alice, name, mana, game.Services.Stack.Top!);
+        var countered = game.Record<SpellCounteredEvent>();
+        if (bot) game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false)));
+        else game.Script(game.Alice).QueueTargets([game.Services.Stack.Top!]);
+
+        await game.ResolveAsync();
+
+        countered.Should().ContainSingle().Which.Reason.Should().Be(SpellCounterReason.AllTargetsIllegal);
+        game.Bob.LifeTotal.Should().Be(18);
+    }
+
+    // CR 603.3: what the free cast triggers goes on the stack only once the resolution is over.
+    [Theory]
+    [InlineData("Unsubstantiate", null)]
+    [InlineData("Drown in the Loch", 0)]
+    public async Task AFactoryPoolOffersTheResolvingSpell_AndCastTriggersWaitForItToLeave(string name, int? mode)
+    {
+        using var game = Table(2);
+        for (var i = 0; i < 9; i++) game.Place(game.Alice, "Island", ZoneType.Graveyard);
+        game.Place(game.Alice, "Young Pyromancer");
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Island", ZoneType.Library);
+        var free = game.Place(game.Alice, name, ZoneType.Hand);
+        var expertise = await ScenarioKit.Cast(game, game.Alice, Rishkar, CostOf(Rishkar));
+        var spell = game.Services.Stack.Top!;
+        var casts = game.Record<SpellCastEvent>();
+        var zoneAtTrigger = new List<ZoneType>();
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(added =>
+        {
+            if (added.StackObject is not ISpell && casts.Count > 0) zoneAtTrigger.Add(expertise.Zone);
+        });
+        game.Script(game.Alice).QueueFromHand(free);
+        if (mode is { } chosen) game.Script(game.Alice).QueueMode(chosen);
+        game.Script(game.Alice).QueueTargets([spell]);
+
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).ActionsReversed.Should().BeEmpty();
+        casts.Select(e => e.Spell.Card).Should().Equal(free);
+        zoneAtTrigger.Should().Equal(ZoneType.Graveyard);
+        free.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 608.2n, 702.34a: the client's stack holds the card during the question, and no other zone does.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASpellThatAsksIsShownOnTheStackAndNowhereElse_AndAFlashbackSpellIsExiledOnce(int seats)
+    {
+        using var game = Table(seats);
+        var looting = game.Place(game.Alice, "Faithless Looting", ZoneType.Graveyard);
+        foreach (var name in new[] { "Island", "Forest" }) game.Place(game.Alice, name, ZoneType.Library);
+        game.AddMana(game.Alice, "2R");
+        var moves = game.Record<CardMovedEvent>();
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(looting, [], AlternativeCost:
+            new Majik.Core.Costs.FlashbackAlternativeCost(Majik.Core.ValueObjects.ManaCost.Parse("2R"))))).Should().BeTrue();
+        var entry = game.Services.Stack.TopEntryId;
+        GameStateDto View() => StateSnapshotter.Snapshot(Guid.NewGuid(), 1, StepStateType.PreCombatMain, game.Alice,
+            game.Players, game.Services.Stack, game.Alice);
+        GameStateDto? asked = null;
+        // The first card drawn is mid-resolution.
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => asked ??= View());
+
+        await game.ResolveAsync();
+
+        asked!.Stack.Should().ContainSingle().Which.Id.Should().Be(entry!.Value);
+        asked.Players.SelectMany(p => p.Hand.Cards.Concat(p.Graveyard.Cards).Concat(p.Exile.Cards))
+            .Should().NotContain(c => c.InstanceId == looting.InstanceId);
+        moves.Where(m => ReferenceEquals(m.Card, looting) && m.FromZone == ZoneType.Stack).Select(m => m.ToZone)
+            .Should().Equal(ZoneType.Exile);
+        View().Stack.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ABotCastsNothing_WhenEveryOfferedSpellCouldOnlyAimAtTheOneResolving()
+    {
+        using var game = Table(2);
+        var counter = game.Place(game.Alice, "Counterspell", ZoneType.Hand);
+        await ScenarioKit.Cast(game, game.Alice, Rishkar, CostOf(Rishkar));
+        var casts = game.Record<SpellCastEvent>();
+        game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false)));
+
+        await game.ResolveAsync();
+
+        casts.Should().BeEmpty();
         counter.Zone.Should().Be(ZoneType.Hand);
     }
 }

@@ -81,7 +81,7 @@ public static class TargetPoolDefaults
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (definition.Modes.Count > 0) return false;
+        if (ctx.Stack?.CurrentlyResolving is null || definition.Modes.Count > 0) return false;
         foreach (var pool in RequiredPools(definition, ctx))
         {
             if (pool.Any(o => o is IStackObject s && ctx.Stack.IsResolving(s))

@@ -115,13 +115,15 @@ public class Stack
     /// <inheritdoc cref="CurrentlyResolving"/>
     public Guid? CurrentlyResolvingEntryId { get; internal set; }
 
-    /// <summary>How many entries were below the resolving one when it was taken off.</summary>
+    /// <summary>How many entries are below the resolving one.</summary>
     internal int CurrentlyResolvingIndex { get; set; }
 
     // CR 608.2n: the resolving object is popped before its instructions run, but stays on the
-    // stack until its last step. A spell that moved its own card has left already.
+    // stack until its last step. A spell that moved its own card has left already, and so has what a
+    // player who left the game controlled (CR 800.4a).
     private IStackObject? ResolvingStillOnStack =>
-        CurrentlyResolving is Spell { IsCopy: false, Card.Zone: not Zones.ZoneType.Stack } ? null : CurrentlyResolving;
+        CurrentlyResolving is { Controller.HasLost: true } or Spell { IsCopy: false, Card.Zone: not Zones.ZoneType.Stack }
+            ? null : CurrentlyResolving;
 
     /// <summary>
     /// CR 608.2n — every object on the stack, BOTTOM to TOP, the one resolving included: what a
@@ -340,6 +342,8 @@ public class Stack
             if (match) at = i;
         }
         if (at < 0) return false;
+        // Below the resolving object, which a counter effect may be: what is cast next still goes above it.
+        if (CurrentlyResolving is not null && objects.Length - 1 - at < CurrentlyResolvingIndex) CurrentlyResolvingIndex--;
 
         _objects.Clear();
         _entryIds.Clear();

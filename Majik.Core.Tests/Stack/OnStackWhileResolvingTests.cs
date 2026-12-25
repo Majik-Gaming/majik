@@ -40,6 +40,49 @@ public sealed class OnStackWhileResolvingTests
         stack.Contains(spell).Should().BeFalse();
     }
 
+    // A counter effect takes an entry from below itself; what is cast next still goes above it.
+    [Fact]
+    public void TheResolvingObjectKeepsItsPlace_WhenAnEntryBelowIsCountered()
+    {
+        using var game = new TestGame();
+        var stack = game.Services.Stack;
+        var gone = game.PushSpell(game.Alice, game.Place(game.Alice, "Divination", ZoneType.Stack));
+        var below = game.PushSpell(game.Alice, game.Place(game.Alice, "Opt", ZoneType.Stack));
+        var spell = Resolving(game, game.Alice, "Shock");
+
+        stack.Remove(gone).Should().BeTrue();
+        var later = game.PushSpell(game.Alice, game.Place(game.Alice, "Shock", ZoneType.Stack));
+
+        stack.OnStack().Should().Equal(below, spell, later);
+        stack.OnStackEntryIds().Should().Equal(below.Id, spell.Id, later.Id);
+        stack.Remove(later).Should().BeTrue();
+        stack.OnStack().Should().Equal(below, spell);
+    }
+
+    [Fact]
+    public void WhatAPlayerWhoLeftControls_IsNoLongerOnTheStack()
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var spell = Resolving(game, game.Bob, "Shock");
+        game.Services.Stack.OnStack().Should().Equal(spell);
+
+        game.Bob.HasLost = true;
+
+        game.Services.Stack.OnStack().Should().BeEmpty("CR 800.4a");
+        game.Services.Stack.Contains(spell).Should().BeFalse();
+    }
+
+    private static Majik.Core.Spells.Spell Resolving(TestGame game, Majik.Core.Players.Player player, string name)
+    {
+        var stack = game.Services.Stack;
+        var spell = game.PushSpell(player, game.Place(player, name, ZoneType.Stack));
+        stack.CurrentlyResolvingIndex = stack.Count - 1;
+        stack.Pop();
+        stack.CurrentlyResolving = spell;
+        stack.CurrentlyResolvingEntryId = spell.Id;
+        return spell;
+    }
+
     // A target is chosen from what is on the stack, not from what waits to resolve.
     [Fact]
     public void NoTargetPoolReadsOnlyWhatWaitsToResolve()
