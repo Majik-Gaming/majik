@@ -116,6 +116,27 @@ public sealed class EntersAsCopyInAGameTests
         CardPlayability.RefusedIn(names, repository, seats).Should().BeEmpty();
     }
 
+    /// <summary>CR 707.2, 707.5 — the copy ability is a copiable value: a token that is a copy of a Clone which copied nothing
+    /// enters with it and asks.</summary>
+    [Fact]
+    public async Task ATokenCopyOfACloneThatCopiedNothingIsAskedAsItEnters()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Glorious Anthem");
+        var clone = await CastAndResolve(game, game.Alice, "Clone", "3U");
+        game.Services.Effects.Compute(clone).Name.Should().Be("Clone");
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        var asked = 0;
+        game.Script(game.Alice).QueueFromPile(_ => { asked++; return bear; });
+
+        await ScenarioKit.Cast(game, game.Alice, "Cackling Counterpart", "1UU", clone);
+        await game.ResolveAsync();
+
+        asked.Should().Be(1);
+        var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken).Subject;
+        game.Services.Effects.Compute(token).Name.Should().Be("Grizzly Bears");
+    }
+
     // ── Nothing chosen, or nothing to choose ───────────────────────────────────────────
 
     [Theory]
