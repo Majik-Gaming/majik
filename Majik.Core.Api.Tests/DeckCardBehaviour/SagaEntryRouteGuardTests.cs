@@ -76,6 +76,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Copy Artifact"] = "copies only an artifact, and no read-ahead Saga is one",
         ["Copy Land"] = "copies only a land, and no read-ahead Saga is one",
+        ["Mirror-Sigil Sergeant"] = "copies only itself, a creature, and no read-ahead Saga is one",
         ["Skybind"] = "exiles only a nonenchantment permanent, and no Saga is one",
     };
 

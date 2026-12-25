@@ -12,6 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Item 355933058: every card the conditions made playable, at its event with its condition false and true, at 2
 /// and 4 seats. What the ability then does is the whole-card games'.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("each card at its event with its condition false and true: nothing triggers, or one ability")]
 public sealed class TriggerConditionsOnCardsInAGameTests
 {
     public enum When { Enters, Attacks, Damage, Upkeep, End, Combat }
