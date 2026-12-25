@@ -58,10 +58,10 @@ public static class HandPickPolicy
         var self = game.Self;
         if (!EntryReturnPolicy.WorthCasting(card, self, game) || WastedAtZero(card)) return false;
         if (game.SpellDefinitions?.Invoke(card, self) is not { } definition)
-            return !card.HasType(CardType.Instant) && !card.HasType(CardType.Sorcery);
+            return !CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery);
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
-            && (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))) return false;
+            && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game) && !HarmsOnlyItsOwn(definition, card, game);
     }
 
@@ -69,13 +69,14 @@ public static class HandPickPolicy
     public static bool WastedAtZero(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card is Creature { Toughness: <= 0 } && ManaCost.Parse(card.ManaCost ?? "").HasX;
+        return card is Permanent permanent && CurrentTypes.IsCreature(card) && permanent.GetEffectiveToughness() <= 0
+            && ManaCost.Parse(card.ManaCost ?? "").HasX;
     }
 
     // CR 107.3b: put in or imprinted, its X is 0: a creature that would die, or a spell copied with X 0.
     private static bool WastedPutIn(ICard card) =>
         WastedAtZero(card) || ManaCost.Parse(card.ManaCost ?? "").HasX
-        && (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery));
+        && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery));
 
     /// <summary>The board as <paramref name="self"/> sees it while something resolves, with the game's spell definitions for
     /// a cast; null for a player in no game.</summary>
