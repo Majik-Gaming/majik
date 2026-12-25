@@ -131,9 +131,8 @@ public static partial class LifeLossRule
         foreach (var request in requests)
         {
             var (named, other) = (false, request.MinTargets == 0);
-            foreach (var candidate in TargetEvaluator.Pool(request.Spec, ctx, chooser))
+            foreach (var candidate in TargetEvaluator.Candidates(request.Spec, ctx, chooser))
             {
-                if (!TargetEvaluator.Admits(request.Spec, candidate, chooser)) continue;
                 if (candidate is not Player player) { other = true; continue; }
                 named = true;
                 if (!choices.Exists(choice => choice.Contains(player))) choices.Add([player]);

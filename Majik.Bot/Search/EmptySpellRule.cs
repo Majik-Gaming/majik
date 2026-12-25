@@ -53,8 +53,10 @@ internal static class EmptySpellRule
         // CR 704.5a — nor a cast that takes the bot's last life.
         if (Majik.Core.Players.Agents.LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
-        // The rule both bots share: nothing required could only be on the wrong side (an Aura's, CR 303.4a).
-        if (Majik.Core.Players.Agents.CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)) return true;
+        // CR 303.4a: an Aura on the wrong side, by the rule both bots share. An instant or sorcery is judged below, which
+        // knows what a pump on the other side's creature or a card drawn beside it is for.
+        if (CurrentTypes.HasSubtype(card, CardSubtype.Aura)
+            && Majik.Core.Players.Agents.CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own

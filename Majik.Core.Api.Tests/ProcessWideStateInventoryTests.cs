@@ -154,6 +154,8 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Keywords.ExertLinkedEffects.Keywords"] = "Table: printed or rules data",
         ["Majik.Core.Keywords.KeywordActionFamilies.ByName"] = "Table: printed or rules data",
         ["Majik.Core.Players.Agents.AgentRegistry._ambient"] = "Ambient: the running game's store",
+        ["Majik.Core.Players.Agents.TargetEffect.AuraCache"] = "Cache: derived from code or card data",
+        ["Majik.Core.Players.Agents.TargetEffect.Cache"] = "Cache: derived from code or card data",
         ["Majik.Core.Players.ControlPlayerRegistryProvider._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Random.GameRandomRegistry._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Rules.ActivatedAbilityRestrictions._ambient"] = "Ambient: the running game's store",
