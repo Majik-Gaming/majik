@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mindwrack Liege	hash	4e35720bab345ceb	
+Mindwrack Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U/R}{U/R}{U/R} Creature — Horror 4/4
+Mindwrack Liege	1	family:static-bonus(of other_blue_creatures_you_control +1/+1)	Other blue creatures you control get +1/+1.
+Mindwrack Liege	2	family:static-bonus(of other_red_creatures_you_control +1/+1)	Other red creatures you control get +1/+1.
+Mindwrack Liege	3	family:simple-activation(hand-entry;{U/R}{U/R}{U/R}{U/R}: You may put a blue or red creature card from your hand onto the battlefield.)	{U/R}{U/R}{U/R}{U/R}: You may put a blue or red creature card from your hand onto the battlefield.

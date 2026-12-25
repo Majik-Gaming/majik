@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Scout	hash	703e4bb24e7e6b7d	
+Llanowar Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Scout 1/3
+Llanowar Scout	1	family:simple-activation(hand-entry;{T}: You may put a land card from your hand onto the battlefield.)	{T}: You may put a land card from your hand onto the battlefield.

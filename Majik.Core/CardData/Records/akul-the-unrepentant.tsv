@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akul the Unrepentant	hash	2abcca5da4722ced	
+Akul the Unrepentant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{R}{R} Legendary Creature — Scorpion Dragon Rogue 5/5
+Akul the Unrepentant	1	family:combat-keyword(flying;trample)	Flying, trample
+Akul the Unrepentant	2	family:simple-activation(hand-entry;Sacrifice three other creatures: You may put a creature card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.)	Sacrifice three other creatures: You may put a creature card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.

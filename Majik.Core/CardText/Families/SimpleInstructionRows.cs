@@ -24,6 +24,8 @@ internal static class SimpleInstructionRows
     internal const string TapTarget = "tap-target";
     internal const string UntapTarget = "untap-target";
 
+    internal const string HandEntry = "hand-entry";
+
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
         // CR 121.1, 121.2: one to five cards, no "for each" and no "equal to".
@@ -59,6 +61,8 @@ internal static class SimpleInstructionRows
         // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
         Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
+        // CR 400.2, 608.2d: the controller chooses a card of their own hand as the ability resolves.
+        Untargeted(HandEntry, ": You may put ", static effect => effect is EffectDef.MayPutFromHand put && HandEntryRows.Plain(put)),
     ];
 
     private static SimpleInstructionRow Untargeted(string partition, string marker, Func<EffectDef, bool> effect) =>

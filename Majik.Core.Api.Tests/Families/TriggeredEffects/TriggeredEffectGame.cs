@@ -31,6 +31,10 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// <summary>Puts what the words change into the state they change it from, before the ability resolves.</summary>
     internal virtual void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named) { }
 
+    /// <summary>Whether a permanent the words do not name changes by what they do all the same; <see cref="Check"/> or this
+    /// method asserts what it is then.</summary>
+    internal virtual bool ChangesUnnamed(Permanent permanent) => false;
+
     /// <summary>No seat's life or hand changed.</summary>
     private protected static void SameSeats(Snapshot was, Snapshot now)
     {

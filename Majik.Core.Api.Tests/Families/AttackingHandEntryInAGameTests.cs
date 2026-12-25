@@ -42,7 +42,7 @@ public sealed class AttackingHandEntryInAGameTests
     private const string Captain = "Preeminent Captain";
     private const string Dreadmaw = "Colossal Dreadmaw";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = AttackingHandEntryPartition.Name;
+    private const string Partition = AttackingHandEntryRow.Name;
     private const int ReplaySeed = 348738227;
     private const string Clause = "if you attacked with creatures with total power 6 or greater this combat^ ";
 

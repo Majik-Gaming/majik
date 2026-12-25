@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Piper	hash	71a49c9ef7550bc4	
+Elvish Piper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Shaman 1/1
+Elvish Piper	1	family:simple-activation(hand-entry;{G}%2C {T}: You may put a creature card from your hand onto the battlefield.)	{G}, {T}: You may put a creature card from your hand onto the battlefield.

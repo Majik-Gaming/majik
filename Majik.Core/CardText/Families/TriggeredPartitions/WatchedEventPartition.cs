@@ -37,6 +37,9 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             && !All.Any(partition => partition != this && partition.Owns(frame));
     }
 
+    internal override bool RequiresCreatureFor(TriggeredAbilityDef frame) =>
+        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? false;
+
     internal override bool Accepts(TriggeredAbilityDef frame) =>
         TriggerProduct.OwnEventRowOf(frame) is { } row ? row.Accepts(frame) : Matches(frame);
 
@@ -50,9 +53,12 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
         Phrase phrase, Grammar.Session session, TriggerDef trigger, string effect, string? word)
     {
-        var optional = effect.StartsWith(MayWords, StringComparison.Ordinal);
+        // A "you may" that is part of an instruction's record leaves the frame's own slot empty.
+        var own = effect.StartsWith(MayWords, StringComparison.Ordinal)
+            ? TriggerProduct.ReadOwnMay(new Phrase(effect, phrase.Card, trigger.Referent), session) : null;
+        var optional = own is null && effect.StartsWith(MayWords, StringComparison.Ordinal);
         var words = optional ? effect[MayWords.Length..] : effect;
-        var read = TriggerProduct.ReadOwnWords(new Phrase(words, phrase.Card, trigger.Referent), session)
+        var read = own ?? TriggerProduct.ReadOwnWords(new Phrase(words, phrase.Card, trigger.Referent), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, trigger.Referent));
         if (read is null) return null;

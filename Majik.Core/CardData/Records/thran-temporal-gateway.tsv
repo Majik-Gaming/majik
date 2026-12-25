@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thran Temporal Gateway	hash	839ab7bcfdd0b482	
+Thran Temporal Gateway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact
+Thran Temporal Gateway	1	family:simple-activation(hand-entry;{4}%2C {T}: You may put a historic permanent card from your hand onto the battlefield.)	{4}, {T}: You may put a historic permanent card from your hand onto the battlefield.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Broken Bond	hash	4aeed4a2d2f1912a	
+Broken Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Broken Bond	1	family:ordered-steps-spell(destroy target artifact or enchantment. You may put a land card from your hand onto the battlefield)	Destroy target artifact or enchantment. You may put a land card from your hand onto the battlefield.

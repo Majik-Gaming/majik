@@ -1,4 +1,4 @@
 card	line	proved by	text
 Growth Spiral	hash	8da1ae907248d802	
-Growth Spiral	0	-	{G}{U} Instant
-Growth Spiral	1	-	Draw a card. You may put a land card from your hand onto the battlefield.
+Growth Spiral	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Instant
+Growth Spiral	1	family:ordered-steps-spell(draw a card. You may put a land card from your hand onto the battlefield)	Draw a card. You may put a land card from your hand onto the battlefield.

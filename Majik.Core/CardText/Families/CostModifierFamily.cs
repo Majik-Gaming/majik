@@ -177,6 +177,53 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
             ? ReadCreaturePower(words["creature ".Length..])
             : ParseFilter(words, colorsOnly: eachSpell);
 
+    /// <summary>The kind of card before the word "card" in "a basic land card", "a historic permanent card", "a blue or red
+    /// creature card": the words of <see cref="ReadFilterWords"/> and those only a card noun has, a supertype (CR 205.4),
+    /// "permanent" (CR 110.4a), "historic" (CR 700.6) and a color count (CR 105.2). Null unless <see cref="Print"/> writes
+    /// the same words back, so no word is dropped or respelled. A cost line reads none of the extra words.</summary>
+    internal static CostSpellFilter? ReadCardWords(string words)
+    {
+        // "blue or red creature": the two colors are one choice, and the rest of the noun belongs to both.
+        var parts = words.Split(' ');
+        var read = parts is [var first, "or", var second, .. var rest] && rest.Length > 0
+            && Color(first) is { } left && Color(second) is { } right && ReadCardNoun(string.Join(' ', rest)) is { } noun
+                ? new CostSpellFilter.Both(new CostSpellFilter.Either(left, right, false), noun)
+                : ReadCardNoun(words);
+        return read is not null && Print(read) == words ? read : null;
+
+        static CostSpellFilter? Color(string word) => ReadCharacteristic(word, colorsOnly: true);
+    }
+
+    private static CostSpellFilter? ReadCardNoun(string words)
+    {
+        var join = words.IndexOf(" or ", StringComparison.Ordinal);
+        if (join >= 0)
+        {
+            return ReadCardNoun(words[..join]) is { } left && ReadCardNoun(words[(join + 4)..]) is { } right
+                and not CostSpellFilter.Either ? new CostSpellFilter.Either(left, right, false) : null;
+        }
+
+        CostSpellFilter? filter = null;
+        foreach (var word in words.Split(' '))
+        {
+            var atom = word switch
+            {
+                "permanent" => new CostSpellFilter.PermanentCard(),
+                "historic" => new CostSpellFilter.Historic(),
+                "multicolored" => new CostSpellFilter.Multicolored(),
+                "monocolored" => new CostSpellFilter.Monocolored(),
+                "basic" => new CostSpellFilter.Supertype(CardSupertype.Basic),
+                "legendary" => new CostSpellFilter.Supertype(CardSupertype.Legendary),
+                "snow" => new CostSpellFilter.Supertype(CardSupertype.Snow),
+                _ => ReadAtom(word, colorsOnly: false),
+            };
+            if (atom is null) return null;
+            filter = filter is null ? atom : new CostSpellFilter.Both(filter, atom);
+        }
+
+        return filter;
+    }
+
     private static CostSpellFilter? ReadCreaturePower(string words) =>
         PermanentPhrase.ReadPower(words) is ObjectFilter.PowerCompared { AtLeast: true } power
             ? new CostSpellFilter.CreaturePower(power)
