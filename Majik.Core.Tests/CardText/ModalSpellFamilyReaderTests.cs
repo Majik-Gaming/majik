@@ -29,4 +29,20 @@ public sealed class ModalSpellFamilyReaderTests
         family.DefineSpell(reading!).Should().NotBeNull();
         family.Uncite(family.Cite(reading!), card).Should().Be(reading);
     }
+
+    [Fact]
+    public void ALineWithOneUnreadModeIsRefused_AndTheModeIsNamed()
+    {
+        var card = new CardEntity
+        {
+            Name = "Probe Charm", TypeLine = "Instant", ManaCost = "{1}{R}", Layout = "normal",
+            OracleText = "Choose one —\n• Destroy target artifact.\n• Sing to target creature.",
+        };
+
+        var result = DefinitionGenerator.Generate(card);
+
+        result.Card.Should().BeNull();
+        result.Refusals.Should().ContainSingle().Which.Should()
+            .Contain("the mode \"• Sing to target creature.\" is not read whole as a spell");
+    }
 }
