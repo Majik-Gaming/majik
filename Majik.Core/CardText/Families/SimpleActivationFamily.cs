@@ -37,7 +37,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
-            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost);
+            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost);
 
     // The frame hands over the sentence with its capital; the effect readers read it as inside a sentence. Scry, surveil and
     // mill are read only as a step, so no other frame's claims change with their readers.
@@ -48,8 +48,15 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
         BecomeCopyPhrase.Write(effect, renderer.Target);
 
-    private protected override bool Accepts(ActivatedAbilityDef frame) =>
-        SimpleInstructionRows.Of(frame) is not null;
+    private protected override bool Accepts(ActivatedAbilityDef frame)
+    {
+        if (SimpleInstructionRows.Of(frame) is not { } row) return false;
+        if (!frame.Costs.Any(cost => cost is CostDef.PutCounters)) return true;
+
+        // CR 602.2b. Only the proved combinations of {T}, optional fixed mana and one placement.
+        return row.Partition is SimpleInstructionRows.Draw or SimpleInstructionRows.Scry
+            && frame.Costs is [CostDef.TapSelf, CostDef.PutCounters] or [CostDef.Mana, CostDef.TapSelf, CostDef.PutCounters];
+    }
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) =>
         SimpleInstructionRows.Of(frame)!.Partition;

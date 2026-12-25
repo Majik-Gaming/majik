@@ -61,16 +61,29 @@ public sealed class AddCounterCost : ICost, IRebindableCost
             ? $"Put a {CounterType.Name} counter on {_source.Name}"
             : $"Put {Amount} {CounterType.Name} counters on {_source.Name}";
 
-    /// <summary>
-    /// CR 118.3 — the source must still be the permanent the ability names (it is
-    /// not after it left the battlefield, CR 400.7) and able to receive counters
-    /// when this cost is paid.
-    /// </summary>
-    public bool CanPay(Player player) => _source.Zone == ZoneType.Battlefield && CountersService.CanPut(_source, CounterType, _replacements);
+    // CR 400.7, 601.2f. Lock the object for this payment only. The ability itself
+    // can be built before the source enters, and used again after it returns.
+    private ObjectRef? LockedSource { get; init; }
+    internal AddCounterCost ForPayment() =>
+        new(_source, CounterType, Amount, _replacements) { LockedSource = _source.Ref };
+
+    // Both preflight and commitment ask about the same placement, including its payer (CR 118.3).
+    private CounterAddIntent Placement(Player player) =>
+        new(_source, CounterType, Amount) { ByEffect = false, PutBy = player, IsCost = true };
+
+    private bool CanPlace(CounterAddIntent placement) => _source.Zone == ZoneType.Battlefield
+        && TrackedObject.StillNames(_source, LockedSource ?? _source.Ref)
+        && CountersService.CanPut(placement, _replacements);
+
+    public bool CanPay(Player player) => CanPlace(Placement(player));
 
     public void Pay(Player player)
     {
-        CountersService.Add(_source, CounterType, Amount, _replacements, byEffect: false);
+        // CR 601.2h, 614.17b. Earlier parts can make this one unpayable.
+        // A legal placement replaced with zero still pays (CR 118.11).
+        var placement = Placement(player);
+        if (!CanPlace(placement)) throw new InvalidOperationException($"Cannot pay cost: {Description}");
+        CountersService.Add(placement, _replacements);
     }
 
     /// <inheritdoc/>
