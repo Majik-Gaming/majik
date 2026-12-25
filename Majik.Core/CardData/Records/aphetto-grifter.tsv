@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aphetto Grifter	hash	6dba96ebd03cbcb0	
+Aphetto Grifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/1
+Aphetto Grifter	1	family:simple-activation(tap-target;Tap two untapped Wizards you control: Tap target permanent.)	Tap two untapped Wizards you control: Tap target permanent.

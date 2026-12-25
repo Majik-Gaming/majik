@@ -24,4 +24,7 @@ public abstract partial record CostDef : IDefinitionData
     /// <summary>What paying this takes from a bot for good, in <see cref="Players.Agents.SacrificeTradePolicy.Value"/> points.
     /// Zero for mana and tapping, and for a sacrifice of a choice, which is valued on the board by its eligible permanents.</summary>
     internal virtual int PointsGivenUp(Cards.Permanent source) => 0;
+
+    /// <summary>Whether a bot would rather keep what this takes than have what the activation buys.</summary>
+    internal virtual bool BotKeeps(Players.Agents.BotCostQuestion question) => false;
 }

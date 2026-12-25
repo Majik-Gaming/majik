@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flooded Shoreline	hash	670c23b15502a058	
+Flooded Shoreline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Enchantment
+Flooded Shoreline	1	family:simple-activation(return-target;{U}{U}%2C Return two Islands you control to their owner's hand: Return target creature to its owner's hand.)	{U}{U}, Return two Islands you control to their owner's hand: Return target creature to its owner's hand.

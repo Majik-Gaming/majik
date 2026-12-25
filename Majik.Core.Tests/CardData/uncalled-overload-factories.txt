@@ -526,7 +526,6 @@ RumblingSentryFactory
 RuneScarredDemonFactory
 SaffiEriksdotterFactory
 SaheeliSublimeArtificerFactory
-SaiMasterThopteristFactory
 SaiOfTheShinobiFactory
 SakuraTribeScoutFactory
 SamwiseGamgeeFactory

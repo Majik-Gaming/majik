@@ -149,7 +149,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.PlayerAttacks { With: null } => "new TriggerDef.PlayerAttacks()",
         TriggerDef.PlayerAttacks t => writer.Filter(t.With!) is { } counted
             ? $"new TriggerDef.PlayerAttacks({counted}" + (t.AtLeast == 1 ? "" : $", {t.AtLeast}")
-                + (t.ByCreatures ? ", ByCreatures: true)" : ")") : null,
+                + (t.ByCreatures ? ", ByCreatures: true)" : ")") + (t.ByAnyPlayer ? " { ByAnyPlayer = true }" : "") : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})"
             + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",

@@ -536,6 +536,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Nor a return to hand that could only take back its own permanents for nothing.
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility returning
                 || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx))
+            // Nor one whose other costs take what the bot would rather keep.
+            .Where(a => ObjectCostActivationPolicy.WorthActivating(a, self, ctx))
             // CR 701.21a — not a sacrifice that buys less than it gives up.
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
@@ -761,7 +763,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                     }
                 }
             }
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent);
+            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
             return Task.FromResult<IReadOnlyList<object>>(
                 ordered.Take(request.MinTargets).ToList());
         }
@@ -801,10 +803,16 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// damage opponent.</summary>
     private static IEnumerable<object> RankCandidates(
         IReadOnlyList<object> candidates, GameContext ctx, Player? opponent,
-        bool preferSelf, string label, BotIntent intent = BotIntent.None)
+        bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null)
     {
         var self = ctx.Self;
-        return candidates.OrderByDescending(c => Score(c, self, opponent, preferSelf, label, intent));
+        var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
+        return candidates.OrderByDescending(c =>
+        {
+            if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
+            double score = Score(c, self, opponent, preferSelf, label, intent);
+            return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
+        });
     }
 
     private static int Score(object candidate, Player self, Player? opponent, bool preferSelf, string label, BotIntent intent = BotIntent.None)

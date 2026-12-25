@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dismissive Pyromancer	hash	ca6e45b2f3b0fc5e	
+Dismissive Pyromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 2/2
+Dismissive Pyromancer	1	family:simple-activation(draw;{R}%2C {T}%2C Discard a card: Draw a card.)	{R}, {T}, Discard a card: Draw a card.
+Dismissive Pyromancer	2	family:targeted-damage-activation(permanent;{2}{R}%2C {T}%2C Sacrifice this creature: It deals 4 damage to target creature.)	{2}{R}, {T}, Sacrifice this creature: It deals 4 damage to target creature.

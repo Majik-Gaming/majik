@@ -1,0 +1,162 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The change the words of a turn change make, read from the words alone, and the check that a creature has it
+/// once for each time (CR 613.1f, 613.4c).</summary>
+internal sealed record TurnChangeWords(int Power, int Toughness, string[] Keywords)
+{
+    internal static TurnChangeWords Of(string words)
+    {
+        var pt = Regex.Match(words, @"([+-]\d+)/([+-]\d+)");
+        var kw = Regex.Match(words, @"\bgains? (.+?) until end of turn");
+        return new(pt.Success ? int.Parse(pt.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
+            pt.Success ? int.Parse(pt.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
+            kw.Success ? Regex.Split(kw.Groups[1].Value, ", and |, | and ") : []);
+    }
+
+    /// <summary>Reads the creature now; the returned check asserts that it has the change this many times since.</summary>
+    internal Action<int> Watch(Permanent creature)
+    {
+        var (power, toughness) = (creature.GetEffectivePower(), creature.GetEffectiveToughness());
+        var had = Keywords.Select(k => CombatAbilities.HasKeyword(creature, k)).ToArray();
+        return times =>
+        {
+            Assert.Equal((power + Power * times, toughness + Toughness * times),
+                (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
+            for (var i = 0; i < Keywords.Length; i++)
+                Assert.Equal(had[i] || times > 0, CombatAbilities.HasKeyword(creature, Keywords[i]));
+        };
+    }
+
+    internal static Permanent Put(TestGame game, Player owner, params CardSubtype[] subtypes)
+    {
+        var definition = CardDefinition.Creature("Fixture Grunt", "", 1, 4);
+        if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        return (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
+    }
+}
+
+/// <summary>"that creature gets ..." (CR 603.2, 608.2h): each entrant that triggered gets it, and no other permanent.</summary>
+internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
+{
+    internal override string Id => "turn-change-that";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "that creature gets +2/+1 until end of turn", "that creature gains flying until end of turn",
+        "that creature gets +1/+1 and gains trample until end of turn", "you may have that creature gain haste until end of turn",
+    ];
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var change = TurnChangeWords.Of(words);
+        var before = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()).ToHashSet();
+        return times =>
+        {
+            var entrants = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
+                .Where(card => !before.Contains(card)).ToArray();
+            var changed = entrants.Count(card => card.GetEffectivePower() != 1 || card.GetEffectiveToughness() != 4
+                || change.Keywords.Any(k => CombatAbilities.HasKeyword(card, k)));
+            Assert.Equal(times, changed);
+            Assert.All(entrants, card =>
+            {
+                var has = card.GetEffectivePower() != 1 || card.GetEffectiveToughness() != 4
+                    || change.Keywords.Any(k => CombatAbilities.HasKeyword(card, k));
+                Assert.Equal((1 + (has ? change.Power : 0), 4 + (has ? change.Toughness : 0)),
+                    (card.GetEffectivePower(), card.GetEffectiveToughness()));
+                Assert.All(change.Keywords, k => Assert.Equal(has, CombatAbilities.HasKeyword(card, k)));
+            });
+            Assert.True(source.Zone != ZoneType.Battlefield || source.GetEffectivePower() == 2, "the source is not changed");
+        };
+    }
+}
+
+/// <summary>"target creature gets ..." (CR 603.3d, 608.2b): the chosen creature, another player's where the words allow.
+/// </summary>
+internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
+{
+    // More than any event game triggers.
+    private const int Spares = 4;
+
+    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+
+    internal override string Id => "turn-change-target";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "target creature gets +2/+2 until end of turn", "target creature gains flying until end of turn",
+        "target creature you control gets +1/+1 and gains trample until end of turn",
+        "up to one target creature gains haste until end of turn", "another target creature gets +1/+0 until end of turn",
+        "you may have target creature gain double strike until end of turn", "target creature gets -1/-1 until end of turn",
+    ];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var owner = words.Contains("you control", StringComparison.Ordinal) ? you : Opponents(game, you)[0];
+        var victims = _victims[game] = [.. Enumerable.Range(0, Spares).Select(_ => TurnChangeWords.Put(game, owner))];
+        foreach (var victim in victims) game.Script(you).QueueTargets([victim]);
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var checks = _victims[game].Select(TurnChangeWords.Of(words).Watch).ToArray();
+        return times =>
+        {
+            for (var i = 0; i < checks.Length; i++) checks[i](i < times ? 1 : 0);
+        };
+    }
+}
+
+/// <summary>"creatures you control get ..." (CR 611.2c): every creature the words pick as it resolves, each time, and no
+/// other player's.</summary>
+internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
+{
+    private readonly Dictionary<TestGame, (Permanent[] In, Permanent[] Out)> _board = [];
+
+    internal override string Id => "turn-change-group";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "creatures you control get +1/+1 until end of turn", "creatures you control gain lifelink until end of turn",
+        "other creatures you control get +1/+0 and gain trample until end of turn",
+        "each creature you control gets +0/+1 until end of turn",
+        "you may have creatures you control gain haste until end of turn",
+        "Klingons and Warriors you control get +2/+0 and gain trample until end of turn",
+    ];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var mine = TurnChangeWords.Put(game, you);
+        var klingon = TurnChangeWords.Put(game, you, CardSubtype.Klingon);
+        var warrior = TurnChangeWords.Put(game, you, CardSubtype.Warrior);
+        var theirs = TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Klingon);
+        _board[game] = words.StartsWith("Klingons", StringComparison.Ordinal)
+            ? ([klingon, warrior], [mine, theirs]) : ([mine, klingon, warrior], [theirs]);
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var change = TurnChangeWords.Of(words);
+        var (changed, left) = _board[game];
+        var inside = changed.Select(change.Watch).ToArray();
+        var outside = left.Select(change.Watch).ToArray();
+        // "Other" leaves the source out; a source that left is no permanent to look at.
+        var itself = source.Zone == ZoneType.Battlefield && words.StartsWith("other ", StringComparison.Ordinal)
+            ? change.Watch(source) : null;
+        return times =>
+        {
+            foreach (var check in inside) check(times);
+            foreach (var check in outside) check(0);
+            itself?.Invoke(0);
+        };
+    }
+}

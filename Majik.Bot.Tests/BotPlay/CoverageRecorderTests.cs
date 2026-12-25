@@ -94,7 +94,10 @@ public sealed class CoverageRecorderTests(BotPlayPoolFixture cycle) : IClassFixt
     [Fact]
     public void ALaterRound_DealsEveryCardItIsFor()
     {
-        var wanted = cycle.Decks.Dealt.Order(StringComparer.Ordinal).Where((_, i) => i % 200 == 0).ToHashSet(StringComparer.Ordinal);
+        // A card refused at four seats is dealt only as a filler of a two-seat deck: no round for it alone holds it.
+        var refused = cycle.Decks.Refused.Select(r => r[..r.IndexOf(": refused at", StringComparison.Ordinal)]).ToHashSet(StringComparer.Ordinal);
+        var wanted = cycle.Decks.Dealt.Where(c => !refused.Contains(c)).Order(StringComparer.Ordinal)
+            .Where((_, i) => i % 200 == 0).ToHashSet(StringComparer.Ordinal);
         var later = DeckGenerator.Generate(cycle.Pool, EmbeddedCardRepository.Shared, 11, wanted: wanted);
 
         later.Missing.Should().BeEmpty();

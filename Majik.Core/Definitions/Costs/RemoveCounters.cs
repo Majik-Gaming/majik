@@ -10,6 +10,10 @@ public abstract partial record CostDef
     {
         internal override int PointsGivenUp(Cards.Permanent source) => 1;
 
+        // The source dies of losing the counter.
+        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => Counter == CounterType.PlusOnePlusOne
+            && question.Source.IsEffectivelyCreature() && question.Source.GetEffectiveToughness() - Count <= question.Source.MarkedDamage;
+
         internal override ICost Bind(CostContext context) => AdditionalCost.RemoveCounters(context.Permanent, Counter, Count);
     }
 }

@@ -387,11 +387,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
             else if (printed.Life > 0)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
-            else if (printed.ReturnsSelf || printed.Returns is not null)
-                // CR 614.6: a return to hand that goes to exile instead.
-                game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
-                    (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
-                    (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
+            else if (printed.ReturnsSelf || printed.Returns is not null) { }
             else if (!mills && !removes)
                 game.Services.Replacements.Register(new LambdaReplacement<LibraryActionIntent>(
                     (intent, _) => intent.AffectedPlayer == table.You,
@@ -400,6 +396,11 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             run.Arrange();
             var looked = printed.Scry + printed.Surveil;
             (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            // CR 614.6: a return to hand that goes to exile instead. After the costs, which may return permanents too.
+            if (printed.Draws == 0 && printed.Life == 0 && (printed.ReturnsSelf || printed.Returns is not null))
+                game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                    (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
+                    (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             // Placed after the costs, so that only the instruction meets it.
             if (mills) game.Place(table.You, "Rest in Peace");
             // A destroyed permanent is exiled instead, and an exiled one goes to the graveyard (CR 614.6).
@@ -482,6 +483,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             if (printed.Mana is not ("" or "{0}")) shorts.Add("mana");
             if (printed.Noun is not null) shorts.Add("sacrifice");
             if (printed.TapsSource) shorts.Add("tapped");
+            if (printed.Chosen is not null) shorts.Add("objects");
+            if (printed.Removes is not null) shorts.Add("counters");
             foreach (var missing in shorts)
             {
                 var (game, table, source) = Open(name, variant);
@@ -492,7 +495,18 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                 // A land that taps for mana would pay the cost itself.
                 var spent = missing == "tapped" || missing == "mana" && source is Land;
                 if (spent) source.Tap();
-                if (missing != "tapped")
+                if (missing == "counters")
+                    foreach (var (counter, held) in source.Counters.All.ToArray()) source.Counters.Remove(counter, held);
+                if (missing == "objects")
+                {
+                    // One object short of what the words count. A source the words name too may still make it up.
+                    foreach (var card in run.Objects.Skip(Math.Max(0, printed.Chosen!.Count - 1)).Concat(run.Spare))
+                        if (card.Zone == ZoneType.Hand) table.You.Zones.Hand.RemoveCard(card);
+                        else game.Leave(card, ZoneType.Exile);
+                    if (ability.Costs.All(cost => cost.CanPay(table.You))) continue;
+                }
+
+                if (missing is "mana" or "sacrifice")
                     foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
                         if (permanent != source && permanent != source.AttachedTo) game.Leave(permanent, ZoneType.Exile);
                 // The source itself may be what the noun names ("a Beast"): then nothing is short.

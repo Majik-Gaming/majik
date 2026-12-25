@@ -1,0 +1,4 @@
+card	line	proved by	text
+Peace of Mind	hash	66d27ebe46e5319c	
+Peace of Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Peace of Mind	1	family:simple-activation(gain-life;{W}%2C Discard a card: You gain 3 life.)	{W}, Discard a card: You gain 3 life.

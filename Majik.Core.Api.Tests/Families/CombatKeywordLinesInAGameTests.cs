@@ -167,6 +167,7 @@ public sealed class CombatKeywordLinesInAGameTests
         internal static void AnswerOtherLines(TestGame game, Permanent subject)
         {
             OtherLines.SilenceOwnEvents(game);
+            foreach (var seat in game.Players) game.Script(seat).OtherOptionalAnswer = () => false;
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>
                     request.MinTargets == 0 ? []
@@ -848,6 +849,9 @@ public sealed class CombatKeywordLinesInAGameTests
         // CR 704.5f: a creature whose size counts your artifacts needs some to stay (Broodstar).
         if (name == "Broodstar")
             for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Mind Stone");
+        // CR 704.5f: Soramaro is as large as its caster's hand.
+        if (name == "Soramaro, First to Dream")
+            for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Wastes", ZoneType.Hand);
         SupplySetupCounter(card);
         LetAttack(g, name);
         return card;

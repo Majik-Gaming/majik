@@ -1,0 +1,4 @@
+card	line	proved by	text
+Waterfront Bouncer	hash	3aa014b541094a6d	
+Waterfront Bouncer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Spellshaper 1/1
+Waterfront Bouncer	1	family:simple-activation(return-target;{U}%2C {T}%2C Discard a card: Return target creature to its owner's hand.)	{U}, {T}, Discard a card: Return target creature to its owner's hand.

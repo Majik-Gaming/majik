@@ -211,7 +211,7 @@ public sealed partial class TapCostRulesInAGameTests
     [InlineData(3)]
     public void PartialTapReadingsStillLackACompleteProof(int seats)
     {
-        string[] names = ["Kumena, Tyrant of Orazca", "Shadow Stinger"];
+        string[] names = ["Shadow Stinger"];
         var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
         refused.Select(c => c.Name).Should().BeEquivalentTo(names);
         refused.Should().OnlyContain(c => c.Summary == CardRecords.NotProvedSummary);

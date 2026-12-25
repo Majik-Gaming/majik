@@ -53,6 +53,8 @@ public sealed class TriggerProductInAGameTests
         Assert.All(left, pair => Assert.True(
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
+            // "that creature" needs an event about one other permanent.
+            || pair.Then == "turn-change-that" && pair.On != "entry"
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" && pair.Words.Contains("draw", StringComparison.Ordinal)
@@ -88,6 +90,7 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever you cast or copy an instant or sorcery spell", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever you attack", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever one or more creatures attack", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever this creature enters or attacks", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters or dies", "create a 1/1 red Elemental creature token", true)]
     public void ATokenNeedsAnEventItCannotMakeAgain(string head, string words, bool allowed) =>

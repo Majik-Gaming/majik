@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charging Strifeknight	hash	20222bcec45f7866	
+Charging Strifeknight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Spirit Knight 3/3
+Charging Strifeknight	1	family:combat-keyword(haste)	Haste
+Charging Strifeknight	2	family:simple-activation(draw;{T}%2C Discard a card: Draw a card.)	{T}, Discard a card: Draw a card.
