@@ -97,6 +97,21 @@ public sealed class BotEntryChoiceTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task CloneEnteringUnderABot_CopiesTheBiggestCreatureOnTheBoard(int seats)
+    {
+        using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Hill Giant");
+
+        var clone = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+
+        game.Services.Effects.Compute(clone).Name.Should().Be("Hill Giant");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task OutpostSiege_OnAnEmptyBoard_TakesKhans_AndExilesACardEachUpkeep(int seats)
     {
         var (game, siege, moves) = await BotCasts("Outpost Siege", "Mountain", seats);

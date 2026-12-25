@@ -1,4 +1,4 @@
 card	line	proved by	text
 Vesuva	hash	7b0b6723c3f02945	
-Vesuva	0	-	(no mana cost) Land
-Vesuva	1	-	You may have this land enter tapped as a copy of any land on the battlefield.
+Vesuva	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Vesuva	1	family:enters-as-copy(;this land;tapped;any;Battlefield/Anyone;:Land:;it;)	You may have this land enter tapped as a copy of any land on the battlefield.

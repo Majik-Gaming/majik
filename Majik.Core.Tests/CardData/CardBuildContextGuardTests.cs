@@ -234,6 +234,11 @@ public sealed class CardBuildContextGuardTests
             $"{name} leaving the battlefield for the {destination} must undo what it registered there");
 
         // A direct move (no ZoneService, no CardMovedEvent) is undone the same way.
+        // A card that enters as a copy of a card in a graveyard may choose itself there (CR 614.12a), which registers a
+        // copy; this entry declines, to compare like with like.
+        if (destination == ZoneType.Graveyard && EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?
+                .Contains("copy of", StringComparison.Ordinal) == true)
+            game.Script(owner).QueueFromPile(_ => null);
         game.MoveOntoBattlefield(owner, card);
         card.Zone.Should().Be(ZoneType.Battlefield);
         Counts(s, card).Should().BeEquivalentTo(onBattlefield,

@@ -40,7 +40,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
         var count = ReadCount(prefix);
-        if (count is not { } terms) return null;
+        // Only one creature can be attacking alone (CR 506.5), so those words count no plural.
+        if (count is not { } terms || terms.Max > 1 && body.EndsWith(AttackingAlone, StringComparison.Ordinal)) return null;
         var opponents = terms.Max > 1 && body.EndsWith(YourOpponents, StringComparison.Ordinal);
         if (opponents) body = body[..^YourOpponents.Length] + AnOpponent;
         var singular = terms.Max > 1 ? ReadPlural(body) : body;
@@ -57,6 +58,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     // "Target creatures your opponents control" and "... an opponent controls" are one filter (CR 102.2, 109.5), printed two
     // ways: the words a spec was read from say which.
     private const string YourOpponents = " your opponents control";
+    private const string AttackingAlone = " that's attacking alone";
     private const string AnOpponent = " an opponent controls";
 
     private static TargetSpec? PlayerTarget(string text) => text switch
@@ -189,6 +191,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         // same words as a tree with status shared across the whole list.
         if (ReadFilter(body) != selector.Filter)
             throw new InvalidOperationException("The target filter has no unambiguous printed wording.");
+        if (node.Max > 1 && body.EndsWith(AttackingAlone, StringComparison.Ordinal))
+            throw new InvalidOperationException("Only one creature can be attacking alone (CR 506.5).");
         var noun = node.Max > 1 ? WritePlural(body) : body;
         if (node.Max > 1 && noun.EndsWith(AnOpponent, StringComparison.Ordinal)
             && node.Description.EndsWith(YourOpponents, StringComparison.Ordinal))
