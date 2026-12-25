@@ -65,6 +65,22 @@ public static class TurnChangePolicy
             && !Dies(p, change.Toughness) && Helps(p, change, frame, game, effects, tapped: tapsSource && p == source));
     }
 
+    /// <summary>
+    /// What a target is worth to <paramref name="self"/> for a change that gives power and takes toughness ("+3/-3"), which is
+    /// neither a help nor a harm until the creature is known: another player's creature it kills is worth the creature, the
+    /// bot's own one it kills costs as much, and one that lives through it is worth less than 1. Null for any other effect.
+    /// </summary>
+    public static double? WorthOfATrade(EffectDef? effect, object candidate, Player self)
+    {
+        if (effect is null || TurnChangeRows.Of(effect) is not { Who: Affected.Target, Power: > 0, Toughness: < 0 } change
+            || candidate is not Permanent creature) return null;
+        var own = ReferenceEquals(creature.Controller, self);
+        if (!creature.IsEffectivelyCreature() || !Dies(creature, change.Toughness))
+            return own ? Math.Clamp(creature.GetEffectivePower() / 100.0, 0, 0.9) : -1;
+        var worth = 1 + SacrificeTradePolicy.Value(creature);
+        return own ? -1 - worth : worth;
+    }
+
     private static bool Dies(Permanent creature, int toughness) =>
         toughness < 0 && (creature.GetEffectiveToughness() + toughness <= 0
             || !CombatAbilities.HasIndestructible(creature) && creature.GetEffectiveToughness() + toughness <= creature.MarkedDamage);

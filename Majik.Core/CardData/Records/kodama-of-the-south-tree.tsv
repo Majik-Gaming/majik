@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kodama of the South Tree	hash	653537f84709b8fd	
+Kodama of the South Tree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Spirit 4/4
+Kodama of the South Tree	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ each other creature you control gets +1/+1 and gains trample until end of turn.)	Whenever you cast a Spirit or Arcane spell, each other creature you control gets +1/+1 and gains trample until end of turn.

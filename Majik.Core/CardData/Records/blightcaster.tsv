@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blightcaster	hash	518fa5c5aa29e8be	
+Blightcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Wizard 2/3
+Blightcaster	1	family:triggered(watched-event;Whenever you cast an enchantment spell^ you may have target creature get -2/-2 until end of turn.)	Whenever you cast an enchantment spell, you may have target creature get -2/-2 until end of turn.

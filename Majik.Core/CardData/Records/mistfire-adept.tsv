@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mistfire Adept	hash	4941c4f5dc926f56	
+Mistfire Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Monk 3/3
+Mistfire Adept	1	family:prowess(prowess)	Prowess
+Mistfire Adept	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ target creature gains flying until end of turn.)	Whenever you cast a noncreature spell, target creature gains flying until end of turn.

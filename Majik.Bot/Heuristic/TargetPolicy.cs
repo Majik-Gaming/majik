@@ -60,11 +60,18 @@ public static class TargetPolicy
 
         // Score every candidate so we can both rank-pick and emit alternatives.
         var threat = Threat(ctx, self);
+        var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => threat ?? OpponentThreat.Weights(ctx, self));
         var scored = request.LegalCandidates
             .Select(c =>
             {
                 var score = Score(c, self, effect, threat);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
+                if (effect.Polarity == TargetPolarity.Beneficial && score < 0
+                    && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)
+                    score = lent;
+                if (effect.Polarity == TargetPolarity.Unknown
+                    && TurnChangePolicy.WorthOfATrade(request.Effect, c, self) is { } trade)
+                    score = trade;
                 // CR 704.5j: a second legendary permanent of the name does not stay.
                 if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }
                     && c is ICard card && LegendRulePolicy.WouldBeASecond(card, self)) score = Math.Min(score, 0);

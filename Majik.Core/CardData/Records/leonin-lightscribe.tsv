@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Lightscribe	hash	f9b6d1e8de2ab660	
+Leonin Lightscribe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Cleric 2/2
+Leonin Lightscribe	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ creatures you control get +1/+1 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, creatures you control get +1/+1 until end of turn.

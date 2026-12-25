@@ -22,14 +22,17 @@ public abstract partial record TriggerDef
     /// <param name="ByCreatures">The creatures are the printed subject: "one or more [creatures] you control attack".</param>
     public sealed record PlayerAttacks(ObjectFilter? With = null, int AtLeast = 1, bool ByCreatures = false) : TriggerDef
     {
-        internal override string Words => With is null ? "you attack" : ByCreatures ? "creatures you control attack"
-            : "you attack with creatures";
+        /// <summary>"Whenever one or more [creatures] attack": any player's declaration, not "yours" only (CR 508.1).</summary>
+        public bool ByAnyPlayer { get; init; }
+
+        internal override string Words => With is null ? "you attack" : ByAnyPlayer ? "creatures attack"
+            : ByCreatures ? "creatures you control attack" : "you attack with creatures";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<AttackersDeclaredEvent>((declaration, ability) =>
             {
                 var you = Triggers.You(ability, builtFor);
-                if (!ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
+                if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
                 if (With is not { } filter) return true;
 
                 var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;

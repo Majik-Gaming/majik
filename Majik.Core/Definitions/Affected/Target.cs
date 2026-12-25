@@ -10,6 +10,9 @@ public abstract partial record Affected
     /// Distributive records the printed "each" for rendering. The source remains a non-target.</summary>
     public sealed record Target(int Slot, bool Distributive = false, ThisObject? JoinedSource = null) : Affected
     {
+        internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            targets is [var target] ? target.Description : null;
+
         internal override bool OnlyWhileACreature => false;
 
         internal override (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) =>

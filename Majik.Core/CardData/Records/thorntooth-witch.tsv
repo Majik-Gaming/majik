@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thorntooth Witch	hash	15ff0823a24a757b	
+Thorntooth Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Treefolk Shaman 3/4
+Thorntooth Witch	1	family:triggered(watched-event;Whenever you cast a Treefolk spell^ you may have target creature get +3/-3 until end of turn.)	Whenever you cast a Treefolk spell, you may have target creature get +3/-3 until end of turn.

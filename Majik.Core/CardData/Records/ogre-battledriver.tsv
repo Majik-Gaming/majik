@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ogre Battledriver	hash	55deeac4a3d0040c	
+Ogre Battledriver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Ogre Warrior 3/3
+Ogre Battledriver	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ that creature gets +2/+0 and gains haste until end of turn.)	Whenever another creature you control enters, that creature gets +2/+0 and gains haste until end of turn.
