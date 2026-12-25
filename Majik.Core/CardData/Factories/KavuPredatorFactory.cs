@@ -78,18 +78,11 @@ public static class KavuPredatorFactory
         // non-controller player AND NewLife > PreviousLife. Resolution: place
         // this firing's amount of +1/+1 counters on this creature.
         // ----------------------------------------------------------------
-        TriggeredAbility? punishTrigger = null;
-
         var counterEffect = Effect.WithContext(
             $"{CardName}: put that many +1/+1 counters on this creature",
-            rc =>
-            {
-                var amount = punishTrigger?.TriggeringAmount ?? 0;
-                if (amount <= 0) return;
-                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, amount, ResolvingGame.Replacements(rc, null), ResolvingGame.EventBus(rc, null));
-            });
+            rc => CountersService.AddToSource(rc, abilitySource, CounterType.PlusOnePlusOne, rc.TriggeringAmount ?? 0));
 
-        punishTrigger = new TriggeredAbility(
+        var punishTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
             condition: Triggers.OnLifeGainedByOpponent(owner),

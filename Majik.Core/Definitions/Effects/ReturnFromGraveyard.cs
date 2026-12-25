@@ -8,8 +8,8 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"Return ... from your graveyard to your hand / the battlefield": the named cards still in a graveyard leave
-    /// it at one time (CR 400.7, 603.2c, 603.6a). A target is read again as it resolves (CR 608.2b).</summary>
+    /// <summary>The named cards leave the graveyard together for a hand, the battlefield or a library (CR 400.7,
+    /// 401.4, 603.2c, 603.6a). A target is checked again at resolution (CR 608.2b).</summary>
     public sealed record ReturnFromGraveyard(Affected Who, ReturnTo To) : EffectDef
     {
         internal override IEnumerable<LinkDef> Links => Who.Links;
@@ -27,6 +27,7 @@ public abstract partial record EffectDef
             {
                 ReturnTo.Battlefield { Tapped: true } => "new ReturnTo.Battlefield(Tapped: true)",
                 ReturnTo.Battlefield => "new ReturnTo.Battlefield()",
+                ReturnTo.LibraryBottom => "new ReturnTo.LibraryBottom()",
                 ReturnTo.LibraryTop => "new ReturnTo.LibraryTop()",
                 _ => "new ReturnTo.Hand()",
             };
@@ -38,6 +39,7 @@ public abstract partial record EffectDef
                 ? To switch
                 {
                     ReturnTo.Hand => $"return {target.Description} to your hand",
+                    ReturnTo.LibraryBottom => $"put {target.Description} on the bottom of your library",
                     ReturnTo.LibraryTop => $"put {target.Description} on top of your library",
                     _ => $"return {target.Description} to the battlefield",
                 }
@@ -58,7 +60,8 @@ public abstract partial record EffectDef
             (moves ??= new(picks.Count)).Add(to switch
             {
                 ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield, you, battlefield.Tapped),
-                // CR 401.7: 0 is the top.
+                // CR 401.7: 0 is the top, the default is the bottom.
+                ReturnTo.LibraryBottom => new ZoneMove(card, ZoneType.Library, owner),
                 ReturnTo.LibraryTop => new ZoneMove(card, ZoneType.Library, owner) { LibraryIndex = 0 },
                 _ => new ZoneMove(card, ZoneType.Hand, owner),
             });
@@ -67,6 +70,8 @@ public abstract partial record EffectDef
         if (moves is null) return ValueTask.CompletedTask;
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        return zones.MoveCardsToAsync(moves, context.Resolution);
+        return moves.Count > 1 && to is ReturnTo.LibraryTop or ReturnTo.LibraryBottom
+            ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
+            : zones.MoveCardsToAsync(moves, context.Resolution);
     }
 }

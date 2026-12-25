@@ -43,19 +43,9 @@ public static class AdditiveLandSubtypeBinder
     // The "land" before "types" is optional — Urborg/Yavimaya read "other land
     // types"; older templating reads "other types". Both are CR 305.7 grants.
     private static readonly Regex EachLandIsBasic = new(
-        @"Each\s+land\s+is\s+an?\s+(?<type>Plains|Island|Swamp|Mountain|Forest)\s+" +
+        $@"Each\s+land\s+is\s+an?\s+(?<type>{BasicLandWords.Pattern})\s+" +
         @"in\s+addition\s+to\s+its\s+other(?:\s+land)?\s+types",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-    private static readonly Dictionary<string, CardSubtype> SubtypeByName =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Plains"]   = CardSubtype.Plains,
-            ["Island"]   = CardSubtype.Island,
-            ["Swamp"]    = CardSubtype.Swamp,
-            ["Mountain"] = CardSubtype.Mountain,
-            ["Forest"]   = CardSubtype.Forest,
-        };
 
     /// <summary>
     /// If <paramref name="entity"/>'s oracle text is an "Each land is a
@@ -86,7 +76,7 @@ public static class AdditiveLandSubtypeBinder
         var m = EachLandIsBasic.Match(text);
         if (!m.Success) return false;
 
-        if (!SubtypeByName.TryGetValue(m.Groups["type"].Value, out var subtype))
+        if (!BasicLandWords.Singular.TryGetValue(m.Groups["type"].Value, out var subtype))
         {
             return false;
         }

@@ -246,7 +246,9 @@ public sealed class AffectedAttachedProof : TreeProof<Affected.AttachedHost>
 
     // The two words are distinct in print, with the same host in play (CR 301.5f, 303.4m).
     public override IEnumerable<Affected.AttachedHost> Mutations(Affected.AttachedHost node) =>
-        [new(node.Attachment == Attachment.Enchanted ? Attachment.Equipped : Attachment.Enchanted)];
+        // "permanent" is print only (the host is the same), which the round trip checks.
+        [new(node.Attachment == Attachment.Enchanted ? Attachment.Equipped : Attachment.Enchanted),
+            node with { AnyPermanent = !node.AnyPermanent }];
 }
 
 public sealed class AffectedTargetProof : TreeProof<Affected.Target>

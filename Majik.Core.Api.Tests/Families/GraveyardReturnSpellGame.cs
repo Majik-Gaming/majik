@@ -110,6 +110,14 @@ internal static class GraveyardReturnSpellGame
     internal static void Returned(IReadOnlyList<Card> picked, IReadOnlyList<Card> others, Player you, LineReading reading)
     {
         var (to, _) = Parts(reading);
+        if (to is GraveyardReturnSpellFamily.ToLibrary or "library-bottom")
+        {
+            var library = you.Zones.Library.GetCards();
+            var placed = to == "library-bottom" ? library.TakeLast(picked.Count) : library.Take(picked.Count);
+            placed.Should().BeEquivalentTo(picked, "the chosen cards occupy the printed end of your library");
+            others.Where(card => card.Zone != ZoneType.Graveyard).Should().BeEmpty();
+            return;
+        }
         foreach (var card in picked)
         {
             if (to == GraveyardReturnSpellFamily.ToHand)
@@ -130,6 +138,11 @@ internal static class GraveyardReturnSpellGame
 
     internal static async Task Plays(string name, Variant variant)
     {
+        if (SpellParagraphsInAGameTests.Composes(name))
+        {
+            await SpellParagraphsInAGameTests.Plays(name, variant);
+            return;
+        }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = ReadingOf(name);
         var (_, words) = Parts(reading);
@@ -197,6 +210,11 @@ internal static class GraveyardReturnSpellGame
     /// a new object the spell does not return.</summary>
     internal static async Task CounteredAndMoved(string name, Variant variant)
     {
+        if (SpellParagraphsInAGameTests.Composes(name))
+        {
+            await SpellParagraphsInAGameTests.CounteredThenCastAgain(name);
+            return;
+        }
         _ = variant;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = ReadingOf(name);

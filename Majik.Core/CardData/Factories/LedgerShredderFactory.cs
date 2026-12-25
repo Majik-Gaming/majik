@@ -1,9 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
-using Majik.Core.Primitives;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -22,6 +21,9 @@ public static class LedgerShredderFactory
 {
     public const string CardName = "Ledger Shredder";
 
+    private static readonly TriggeredAbilityDef Connive =
+        new(new TriggerDef.NthSpellEachTurn(2), new EffectDef.ConniveSelf(1));
+
     public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -32,22 +34,12 @@ public static class LedgerShredderFactory
             power: 1,
             toughness: 3,
             subtypes: new[] { CardSubtype.Bird, CardSubtype.Advisor });
-        Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
 
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
-        var connive = new Effect(
-            $"{CardName}: this creature connives",
-            _ => Fx.ConniveAsync(abilitySource));
-
-        card.AddAbility(new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnAnyPlayerCastsTheirNthSpellEachTurn(2),
-            effects: new IEffect[] { connive },
-            activeZones: new[] { ZoneType.Battlefield }));
+        card.AddAbility(Connive.Build(card, owner));
 
         return card;
     }

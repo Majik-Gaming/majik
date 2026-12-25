@@ -203,8 +203,9 @@ public sealed class DeckBuiltCardTextTests
         var bear = Bear(Alice);
         var bria = (Creature)await CastAndResolve(Alice, "Bria, Riptide Rogue", "2UR");
         var briaPower = bria.GetPower();
+        _game.Script(Alice).QueueTargets([bear]);
 
-        await Bolt(Alice, Bob);
+        await CastAndResolve(Alice, "Sol Ring", "C");
 
         bear.GetPower().Should().Be(3);
         bria.GetPower().Should().Be(briaPower + 1, "her own prowess, once");

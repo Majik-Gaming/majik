@@ -230,12 +230,14 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         target.Zone.Should().Be(ZoneType.Hand);
     }
 
-    [Fact]
-    public async Task TwoNestedForksOfferAndResolveTheActivationWithTheirOwnObjects()
+    [Theory]
+    [InlineData(Haven, Ugin)]
+    [InlineData("Buried Ruin", "Mind Stone")]
+    public async Task TwoNestedForksOfferAndResolveTheActivationWithTheirOwnObjects(string name, string card)
     {
         using var game = new TestGame();
-        var source = (Permanent)game.Place(game.Alice, Haven);
-        var target = game.Place(game.Alice, Ugin, ZoneType.Graveyard);
+        var source = (Permanent)game.Place(game.Alice, name);
+        var target = game.Place(game.Alice, card, ZoneType.Graveyard);
         game.AddMana(game.Alice, "2");
         var first = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
             game.Services.Stack, game.Services.TurnState, game.Services.Cards);
@@ -293,7 +295,8 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
 
     private static ActivatedAbility ReturnAbility(ICard source) => source.Abilities.OfType<ActivatedAbility>()
         .Should().ContainSingle(ability => ability.Definition is ActivatedAbilityDef
-            && ((ActivatedAbilityDef)ability.Definition).Effect is EffectDef.ReturnCardFromGraveyard).Subject;
+            && (((ActivatedAbilityDef)ability.Definition).Effect is EffectDef.ReturnCardFromGraveyard
+                || ((ActivatedAbilityDef)ability.Definition).Effect is EffectDef.ReturnFromGraveyard)).Subject;
 
     private static IReadOnlyList<object> Candidates(TestGame game, Player you, Permanent source) =>
         TargetEvaluator.Candidates(ReturnAbility(source).TargetRequests.Single().Spec, game.Context(), new TargetChooser(you, source));

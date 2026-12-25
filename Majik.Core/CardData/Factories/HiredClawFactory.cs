@@ -114,15 +114,7 @@ public static class HiredClawFactory
         // CounterAddedEvent publishes.
         var counterEffect = Effect.WithContext(
             $"{CardName}: put a +1/+1 counter on this creature",
-            rc =>
-            {
-                CountersService.Add(
-                    card,
-                    CounterType.PlusOnePlusOne,
-                    CounterAmount,
-                    ResolvingGame.Replacements(rc, null),
-                    ResolvingGame.EventBus(rc, null));
-            });
+            rc => CountersService.AddToSource(rc, card, CounterType.PlusOnePlusOne, CounterAmount));
 
         var counterAbility = new ActivatedAbility(
             source: card,

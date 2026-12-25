@@ -226,6 +226,20 @@ public class ThreeSeatEachOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Grave Venerations", 3, Each)]
+    public async Task GraveVenerations_WhenACreatureDies_EachOpponentLosesOne()
+    {
+        _game.Place(Alice, "Grave Venerations");
+        var bears = (Card)_game.Place(Alice, "Grizzly Bears");
+
+        _game.Leave(bears, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(19);
+        Alice.LifeTotal.Should().Be(21);
+    }
+
+    [Fact]
     [ThreeSeatProof("Dominator Drone", 3, Each)]
     public async Task DominatorDrone_WithAnotherColorlessCreature_EachOpponentLosesTwo()
     {
@@ -533,6 +547,7 @@ public class ThreeSeatEachOpponentTests
 
     [Theory]
     [ThreeSeatCase("Bastion of Remembrance", 2, Each, 1)]
+    [ThreeSeatCase("Cauldron of Essence", 1, Each, 1)]
     [ThreeSeatCase("Cruel Celebrant", 1, Each, 1)]
     [ThreeSeatCase("The Meathook Massacre", 2, Each, 0)]
     [ThreeSeatCase("Vindictive Vampire", 1, Each, 1)]
@@ -1095,6 +1110,7 @@ public class ThreeSeatEachOpponentTests
     [InlineData("Guttersnipe", "cast", "")]
     [InlineData("Kessig Flamebreather", "cast", "")]
     [InlineData("Bastion of Remembrance", "dies", "")]
+    [InlineData("Cauldron of Essence", "dies", "")]
     [InlineData("Cruel Celebrant", "dies", "")]
     [InlineData("The Meathook Massacre", "dies", "")]
     [InlineData("Vindictive Vampire", "dies", "")]

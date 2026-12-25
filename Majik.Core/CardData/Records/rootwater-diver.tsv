@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rootwater Diver	hash	25a875236305ad30	
+Rootwater Diver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk 1/1
+Rootwater Diver	1	family:simple-activation(graveyard-return;{T}%2C Sacrifice this creature: Return target artifact card from your graveyard to your hand.)	{T}, Sacrifice this creature: Return target artifact card from your graveyard to your hand.

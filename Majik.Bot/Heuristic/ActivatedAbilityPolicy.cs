@@ -118,6 +118,9 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        if (GraveyardReturnPolicy.Gain(ability, ctx) is { } gain)
+            return weights.HandSize * gain / CreatureSacrificeActivationPolicy.PointsPerCard;
+
         var costDelta = CostDelta(ability, self, weights);
         var effectDelta = EffectDelta(ability, ctx, self, weights);
         return costDelta + effectDelta;
@@ -184,13 +187,7 @@ public static class ActivatedAbilityPolicy
     /// fetch predicate back out of the effect description so the
     /// has-a-target gate can scan the library for a matching land.</summary>
     private static readonly (string Token, CardSubtype Subtype)[] BasicLandTypes =
-    {
-        ("plains",   CardSubtype.Plains),
-        ("island",   CardSubtype.Island),
-        ("swamp",    CardSubtype.Swamp),
-        ("mountain", CardSubtype.Mountain),
-        ("forest",   CardSubtype.Forest),
-    };
+        BasicLandManaColors.Map.Keys.Select(type => (type.ToString(), type)).ToArray();
 
     /// <summary>
     /// Shape detection: a <see cref="Land"/> source whose activation cost

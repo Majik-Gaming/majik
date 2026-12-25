@@ -86,12 +86,8 @@ internal static partial class TriggeredIfWitness
             || name.EndsWith('s') && Enum.TryParse(name[..^1], out type) ? type : null;
     }
 
-    private static CardType TypeOf(CardSubtype subtype) => subtype switch
-    {
-        CardSubtype.Equipment or CardSubtype.Attraction => CardType.Artifact,
-        CardSubtype.Island or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Gate => CardType.Land,
-        _ => CardType.Creature,
-    };
+    private static CardType TypeOf(CardSubtype subtype) => SubtypeClasses.PermanentType(subtype)
+        ?? throw new NotSupportedException($"No permanent type for {subtype}.");
 
     /// <summary>Makes the words true for <paramref name="you"/> on the line games' board, which already has an artifact
     /// creature of every creature type, an enchantment, green creatures and power to spare. Only permanents that are no

@@ -10,10 +10,10 @@ namespace Majik.Core.CardText;
 public sealed class FetchLandFamily() : WholeLineFamily("fetch-land", "CR 701.23", "CR 305.6")
 {
     private static readonly Regex Shape = new(
-        @"^\{T\}, Pay 1 life, Sacrifice this land: Search your library for an? (Plains|Island|Swamp|Mountain|Forest) or (Plains|Island|Swamp|Mountain|Forest) card, put it onto the battlefield, then shuffle\.$",
+        $@"^\{{T\}}, Pay 1 life, Sacrifice this land: Search your library for an? ({BasicLandWords.Pattern}) or ({BasicLandWords.Pattern}) card, put it onto the battlefield, then shuffle\.$",
         RegexOptions.CultureInvariant);
 
-    private static readonly Regex Parameters = new(@"^(Plains|Island|Swamp|Mountain|Forest) or (Plains|Island|Swamp|Mountain|Forest)$", RegexOptions.CultureInvariant);
+    private static readonly Regex Parameters = new($@"^({BasicLandWords.Pattern}) or ({BasicLandWords.Pattern})$", RegexOptions.CultureInvariant);
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         Shape.Match(text) is { Success: true } m && m.Groups[1].Value != m.Groups[2].Value

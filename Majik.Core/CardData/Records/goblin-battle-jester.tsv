@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Battle Jester	hash	837a857b3f6d04b6	
+Goblin Battle Jester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin 2/2
+Goblin Battle Jester	1	family:triggered(watched-event;Whenever you cast a red spell^ target creature can't block this turn.)	Whenever you cast a red spell, target creature can't block this turn.

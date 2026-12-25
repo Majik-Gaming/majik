@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 
 namespace Majik.Core.Api.Tests.DeckCoverage;
@@ -139,6 +140,13 @@ public static class AbilityPresence
                     break;
                 case LineKind.Keyword:
                     verdicts[i] = JudgeKeyword(l, card, keywordMarkers, ref protection, castOptionKinds, activated, OffBattlefield);
+                    break;
+                // CR 103.6a. The opening-hand action has its own marker. It consumes
+                // none of the permanent's continuous effects on the battlefield.
+                case LineKind.Static when l.Text == "If this card is in your opening hand, you may begin the game with it on the battlefield.":
+                    verdicts[i] = keywordMarkers.Any(k => k.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword)
+                        ? new LineVerdict(l, Presence.Present, "opening-hand Leyline marker")
+                        : new LineVerdict(l, Presence.Absent, "no opening-hand Leyline marker");
                     break;
                 case LineKind.Loyalty:
                     var match = loyalty.FirstOrDefault(a => LoyaltyText(a.LoyaltyChange) == l.Cost || l.Cost!.EndsWith("X", StringComparison.Ordinal));

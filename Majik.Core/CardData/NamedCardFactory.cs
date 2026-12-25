@@ -124,12 +124,9 @@ public static partial class NamedCardFactory
         {
             // Basic lands — given an inline mana ability so the simplest
             // tests don't need a fake repo just to pay {R}, etc.
-            "Mountain" => Land(name, CardSubtype.Mountain),
-            "Forest"   => Land(name, CardSubtype.Forest),
-            "Plains"   => Land(name, CardSubtype.Plains),
-            "Island"   => Land(name, CardSubtype.Island),
-            "Swamp"    => Land(name, CardSubtype.Swamp),
-            "Wastes"   => Land(name, CardSubtype.Wastes),
+            "Wastes" => new Land(name, [CardSupertype.Basic]),
+            _ when BasicLandWords.Singular.TryGetValue(name, out var type) && name == type.ToString()
+                => new Land(name, [CardSupertype.Basic], [type]),
 
             // A few common vanilla creatures the test suite relies on.
             // Grizzly Bears / Runeclaw Bear / Hill Giant ALSO have real
@@ -160,9 +157,6 @@ public static partial class NamedCardFactory
         ConstructionAudit.Current?.RecordRoute(card, "named factory");
         return card;
     }
-
-    private static Land Land(string name, CardSubtype subtype) =>
-        new(name, new[] { CardSupertype.Basic }, new[] { subtype });
 
     private static void AttachBasicLandMana(ICard land, Player controller) =>
         OracleManaBinder.BindBasicLandMana(land, controller);

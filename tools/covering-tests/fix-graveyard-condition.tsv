@@ -1,0 +1,11 @@
+Majik.Core/Definitions/Conditions/SourceInZone.cs	Majik.Core.Api.Tests	class	DeckValidation.SourceZoneConditionGuardTests	1.4	Project item 356899022, source identity on both evaluations
+Majik.Core/CardData/Factories/*.cs	Majik.Core.Api.Tests	class	DeckValidation.SourceZoneConditionGuardTests	1.4	Project item 356899022, conditions in hand-written triggers
+Majik.Core/CardData/Records/bridge-from-below.tsv	Majik.Core.Api.Tests	class	DeckValidation.SourceZoneConditionGuardTests	1.4	Project item 356899022, admission of the two self-zone lines
+Majik.Core/Definitions/Conditions/SourceInZone.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GraveyardConditionInAGameTests	2.4	Project item 356899022, unchanged, departed and returned sources
+Majik.Core/Definitions/Effects/ExileSourceFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GraveyardConditionInAGameTests	2.4	Project item 356899022, exile the original graveyard object
+Majik.Core/Definitions/Frames/TriggerDef.ObjectLeaves.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GraveyardConditionInAGameTests	2.4	Project item 356899022, whose graveyard the creature reaches
+Majik.Core/CardData/Factories/BridgeFromBelowFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GraveyardConditionInAGameTests	2.4	Project item 356899022, both source conditions
+Majik.Core/CardData/Factories/BridgeFromBelowFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GraveyardConditionReplayTests	4.1	Project item 356899022, replay after the source returns
+Majik.Core/CardData/Factories/PrizedAmalgamFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GraveyardConditionInAGameTests	2.4	Project item 356899022, delayed graveyard return
+Majik.Core.Tests/Definitions/Cases/ConditionDefSourceInZoneCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	0.2	Project item 356899022, condition example
+Majik.Core.Tests/Definitions/Cases/EffectDefExileSourceFromGraveyardCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	0.2	Project item 356899022, effect example

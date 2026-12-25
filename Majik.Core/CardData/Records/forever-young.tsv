@@ -1,0 +1,5 @@
+card	line	proved by	text
+Forever Young	hash	9a8fc1d70fc91b78	
+Forever Young	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Forever Young	1	family:graveyard-return-spell(library;any number of target creature cards)	Put any number of target creature cards from your graveyard on top of your library.
+Forever Young	2	family:draw-cards(1)	Draw a card.

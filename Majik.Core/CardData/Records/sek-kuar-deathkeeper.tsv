@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sek'Kuar, Deathkeeper	hash	4b899a20b8513432	
+Sek'Kuar, Deathkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R}{G} Legendary Creature — Orc Shaman 4/3
+Sek'Kuar, Deathkeeper	1	family:triggered(watched-event;Whenever another nontoken creature you control dies^ create a 3/1 black and red Graveborn creature token with haste.)	Whenever another nontoken creature you control dies, create a 3/1 black and red Graveborn creature token with haste.

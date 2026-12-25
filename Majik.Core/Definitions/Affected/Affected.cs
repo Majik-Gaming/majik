@@ -12,6 +12,9 @@ public abstract partial record Affected : IDefinitionData
 {
     private protected Affected() { }
 
+    /// <summary>What "it" can refer to after changing this object (CR 608.2c). No group or target slot is implied.</summary>
+    internal virtual Referent AsAntecedent => Referent.None;
+
     /// <summary>The objects, as the effect resolves. An illegal target at
     /// resolution is not among them (CR 608.2b).</summary>
     internal abstract IReadOnlyList<object> Resolve(EffectContext context);

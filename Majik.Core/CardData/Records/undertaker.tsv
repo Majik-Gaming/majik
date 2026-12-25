@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undertaker	hash	e81d20ae04957e86	
+Undertaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Spellshaper 1/1
+Undertaker	1	family:simple-activation(graveyard-return;{B}%2C {T}%2C Discard a card: Return target creature card from your graveyard to your hand.)	{B}, {T}, Discard a card: Return target creature card from your graveyard to your hand.

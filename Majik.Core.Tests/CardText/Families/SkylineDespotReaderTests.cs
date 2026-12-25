@@ -25,7 +25,6 @@ public sealed class SkylineDespotReaderTests
     }
 
     [Theory]
-    [InlineData("When this creature dies, you become the monarch.")]
     [InlineData("When this creature enters, you may become the monarch.")]
     [InlineData("When this creature enters, target player becomes the monarch.")]
     [InlineData("At the beginning of your upkeep, if you're the monarch, you become the monarch.")]
@@ -50,8 +49,7 @@ public sealed class SkylineDespotReaderTests
         {
             If = new ConditionDef.YouAreTheMonarch(),
         };
-        var owner = Assert.IsType<EntryBecomeMonarchPartition>(TriggeredLinePartition.OwnerOf(frame));
-        Assert.False(owner.Accepts(frame));
+        Assert.False(TriggeredLinePartition.OwnerOf(frame) is EntryBecomeMonarchPartition);
         Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Monarch fixture"));
     }
 

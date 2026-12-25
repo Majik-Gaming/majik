@@ -756,10 +756,9 @@ public static class TokenFactory
             {
                 new Effect("put a +1/+1 counter on it", ctx =>
                 {
-                    if (bearer.Zone == ZoneType.Battlefield && bearer.GetEffectiveToughness() <= 3)
-                    {
-                        CountersService.Add(bearer, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(ctx, null));
-                    }
+                    // CR 400.7, 603.4. Test the enchanted creature that actually attacked.
+                    if (ctx.CurrentSource(bearer) is { } self && self.GetEffectiveToughness() <= 3)
+                        CountersService.Add(self, Majik.Core.Counters.CounterType.PlusOnePlusOne);
                     return ValueTask.CompletedTask;
                 }),
             },
@@ -1026,16 +1025,7 @@ public static class TokenFactory
                 // CR 608.2b — an illegal or absent target explores nothing.
                 if (ctx.ChosenTargets is not [[Permanent target, ..], ..]) return;
                 if (target.Zone != ZoneType.Battlefield || !target.IsEffectivelyCreature()) return;
-                var explorerController = target.Controller ?? ctx.Controller;
-                await Majik.Core.Keywords.ExploreAction.ExploreAsync(
-                    creature: target,
-                    controller: explorerController,
-                    decisions: ctx.Decisions,
-                    game: ctx.Game,
-                    replacements: null,
-                    eventBus: null,
-                    zones: ZoneServiceRegistry.Get(explorerController),
-                    ct: ctx.Ct).ConfigureAwait(false);
+                await Majik.Core.Keywords.ExploreAction.ExploreAsync(target, target.Ref, ctx).ConfigureAwait(false);
             },
             targets: new[]
             {

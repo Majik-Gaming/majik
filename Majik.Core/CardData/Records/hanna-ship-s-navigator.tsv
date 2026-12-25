@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hanna, Ship's Navigator	hash	06c347e43094c6ab	
+Hanna, Ship's Navigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Legendary Creature — Human Artificer 1/2
+Hanna, Ship's Navigator	1	family:simple-activation(graveyard-return;{1}{W}{U}%2C {T}: Return target artifact or enchantment card from your graveyard to your hand.)	{1}{W}{U}, {T}: Return target artifact or enchantment card from your graveyard to your hand.

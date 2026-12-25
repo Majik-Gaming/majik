@@ -52,9 +52,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override string Id => "joined";
 
+    private const string Counter = "put a +1/+1 counter on this creature";
+    private const string Unblockable = Counter + ". It can't be blocked this turn";
+    private const string LifeGain = Counter + " and you gain 1 life";
+
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, TapAndCrown];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
@@ -82,6 +86,16 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             };
         }
 
+        if (words is Unblockable or LifeGain)
+        {
+            var gain = Life(game, seat => words == LifeGain && seat == you ? 1 : 0);
+            return times =>
+            {
+                gain(times);
+                Assert.Equal(times, source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
+                Assert.Equal(words == Unblockable, game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
+            };
+        }
         if (Steps.TryGetValue(words, out var change)) return WatchSteps(game, you, change);
         var (draws, yours, theirs) = Wordings[words];
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();

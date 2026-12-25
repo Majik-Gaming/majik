@@ -26,10 +26,6 @@ internal static partial class TriggeredLineGames
 
     private static readonly string[] ColorWords = ["white", "blue", "black", "red", "green"];
 
-    private static readonly CardSubtype[] LandSubtypes =
-        [CardSubtype.Forest, CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Gate,
-            CardSubtype.Cave, CardSubtype.Desert, CardSubtype.Town];
-
     /// <summary>The entry a trigger names, or null for a trigger on anything else (and on the source's own entry alone).</summary>
     internal static Entry? EntryOf(string trigger)
     {
@@ -132,9 +128,9 @@ internal static partial class TriggeredLineGames
 
         // A creature subtype or a creature noun is a creature; a land type is a land; "artifact creature" is both.
         if (subtype is { } s && !creature && !artifact && !enchantment && !land)
-            if (LandSubtypes.Contains(s)) land = true;
-            else if (s == CardSubtype.Aura) enchantment = true;
-            else if (s is CardSubtype.Equipment or CardSubtype.Food) artifact = true;
+            if (LandSubtypes.All.Contains(s)) land = true;
+            else if (SubtypeClasses.Enchantments.Contains(s)) enchantment = true;
+            else if (ArtifactSubtypes.All.Contains(s)) artifact = true;
             else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land && !planeswalker) creature = true;
         return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,

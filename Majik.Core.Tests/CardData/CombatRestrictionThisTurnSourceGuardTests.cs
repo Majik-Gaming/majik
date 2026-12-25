@@ -14,10 +14,8 @@ public sealed class CombatRestrictionThisTurnSourceGuardTests
 {
     private static readonly string[] ByHand =
     [
-        "Factories/BriaRiptideRogueFactory.cs",
         "Factories/EarthshakerKhenraFactory.cs",
         "Factories/FrenziedGoblinFactory.cs",
-        "Factories/KappaCannoneerFactory.cs",
         "Factories/OrimSChantFactory.cs",
         "Factories/RazzleDazzlerFactory.cs",
         "Factories/SunderingEruptionFactory.cs",

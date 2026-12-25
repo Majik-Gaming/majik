@@ -70,21 +70,6 @@ public static class SunderingTitanFactory
     public const int Toughness = 10;
 
     /// <summary>
-    /// The five basic land types per CR 305.6 (Plains/Island/Swamp/
-    /// Mountain/Forest). Wastes is excluded — Sundering Titan predates
-    /// Wastes and the printed oracle wording stays restricted to the
-    /// classic five.
-    /// </summary>
-    private static readonly CardSubtype[] BasicLandTypes =
-    {
-        CardSubtype.Plains,
-        CardSubtype.Island,
-        CardSubtype.Swamp,
-        CardSubtype.Mountain,
-        CardSubtype.Forest,
-    };
-
-    /// <summary>
     /// Construct Sundering Titan with no live <see cref="TriggerManager"/>
     /// and a default players-snapshot that contains only <paramref name="owner"/>.
     /// ETB + LTB triggered abilities are attached to the card shape but
@@ -203,7 +188,7 @@ public static class SunderingTitanFactory
         if (players == null || players.Count == 0) return;
 
         var leaving = new List<ICard>();
-        foreach (var basicType in BasicLandTypes)
+        foreach (var basicType in BasicLandManaColors.Types)
         {
             ICard? pick = null;
             foreach (var p in players)

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Barkform Harvester	hash	39bd248959e985ac	
+Barkform Harvester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Shapeshifter 2/3
+Barkform Harvester	1	family:changeling(changeling)	Changeling
+Barkform Harvester	2	family:combat-keyword(reach)	Reach
+Barkform Harvester	3	family:simple-activation(graveyard-return;{2}: Put target card from your graveyard on the bottom of your library.)	{2}: Put target card from your graveyard on the bottom of your library.

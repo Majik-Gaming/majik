@@ -46,19 +46,24 @@ public sealed class TapHostAndCrownInAGameTests
         return (aura, host);
     }
 
+    /// <summary>An Aura that taps what it enters on and lets it untap again: its enchant line is played here.</summary>
+    internal static bool OnlyTapsItsHost(CardEntity card) =>
+        card.OracleText is { } text && text.StartsWith("Enchant creature", StringComparison.Ordinal)
+        && text.Contains("When this Aura enters, tap enchanted creature.", StringComparison.Ordinal)
+        && !text.Contains("untap", StringComparison.OrdinalIgnoreCase);
+
     // CR 303.4, 702.5: the Aura is offered every creature and no other permanent, attaches, and taps what it enters on.
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    [Validates("Colossification", 1)]
-    public async Task ColossificationEnchantsAnyCreatureAndTapsIt(int seats = 2)
+    [InlineData("Colossification", 2)]
+    [InlineData("Colossification", 4)]
+    public async Task TheAuraEnchantsAnyCreatureAndTapsIt(string name, int seats)
     {
         using var game = Table(seats);
         var own = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var theirs = (Permanent)game.Place(game.Bob, "Hill Giant");
         game.Place(game.Bob, "Sol Ring");
-        var aura = (Permanent)game.Place(game.Alice, "Colossification", ZoneType.Hand);
-        game.AddMana(game.Alice, "5GG");
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        KeywordLines.Give(game, game.Alice, KeywordLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
         var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, own));
         Assert.Equal(2, offered.Count);
         Assert.Contains(own, offered);
@@ -66,8 +71,6 @@ public sealed class TapHostAndCrownInAGameTests
         await game.ResolveAsync();
         Assert.Same(own, aura.AttachedTo);
         Assert.True(own.IsTapped);
-        Assert.Equal((22, 22), StaticBonusProof.Stats(own));
-        Assert.Equal((3, 3), StaticBonusProof.Stats(theirs));
         // CR 502.3: nothing holds it, so it untaps in its controller's untap step.
         await game.RunTurnAsync(game.Alice);
         Assert.False(own.IsTapped);

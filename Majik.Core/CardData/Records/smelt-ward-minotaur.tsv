@@ -1,0 +1,4 @@
+card	line	proved by	text
+Smelt-Ward Minotaur	hash	439da056ee21791c	
+Smelt-Ward Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Minotaur Warrior 2/3
+Smelt-Ward Minotaur	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ target creature an opponent controls can't block this turn.)	Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block this turn.

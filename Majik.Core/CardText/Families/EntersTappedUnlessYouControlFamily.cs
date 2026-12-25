@@ -18,13 +18,10 @@ public sealed class EntersTappedUnlessYouControlFamily()
     : WholeLineFamily("enters-tapped-unless-you-control", "CR 614.1c", "CR 305.6"), IAbilitySourceWriter
 {
     private static readonly Regex Shape = new(
-        @"^This land enters tapped unless you control an? (Plains|Island|Swamp|Mountain|Forest) or an? (Plains|Island|Swamp|Mountain|Forest)\.$",
+        $@"^This land enters tapped unless you control an? ({BasicLandWords.Pattern}) or an? ({BasicLandWords.Pattern})\.$",
         RegexOptions.CultureInvariant);
 
-    private static readonly Regex Parameters = new(@"^(Plains|Island|Swamp|Mountain|Forest) or (Plains|Island|Swamp|Mountain|Forest)$", RegexOptions.CultureInvariant);
-
-    private static readonly CardSubtype[] LandTypes =
-        [CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest];
+    private static readonly Regex Parameters = new($@"^({BasicLandWords.Pattern}) or ({BasicLandWords.Pattern})$", RegexOptions.CultureInvariant);
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         Shape.Match(text) is { Success: true } m && m.Groups[1].Value != m.Groups[2].Value
@@ -54,7 +51,7 @@ public sealed class EntersTappedUnlessYouControlFamily()
             {
                 Condition: PermanentsControlled { Whose: CountedControl.You, AtMost: false, Count: 1 } condition,
             }
-            || !LandTypes.Any(first => LandTypes.Any(second =>
+            || !BasicLandManaColors.Types.Any(first => BasicLandManaColors.Types.Any(second =>
                 first != second && condition.Filter == (ObjectFilter.Is(first) | ObjectFilter.Is(second))))) return null;
 
         var filter = TargetSpecSource.WriteFilter(condition.Filter)!;

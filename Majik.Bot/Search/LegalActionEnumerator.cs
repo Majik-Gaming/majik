@@ -132,6 +132,9 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: var damaging }
                     when !TargetedDamageActivationPolicy.WorthActivating(damaging, ctx):
                     continue;
+                case PriorityAction.ActivateAbility { Ability: var back }
+                    when GraveyardReturnPolicy.Gain(back, ctx) is <= 0:
+                    continue;
                 // Nor a harm that must have more targets than opponents have to lose.
                 case PriorityAction.ActivateAbility { Ability: var several }
                     when !RequiredTargetsPolicy.WorthActivating(several, ctx):

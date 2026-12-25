@@ -60,12 +60,7 @@ public static class HeartfireHeroFactory
 
         var counter = Effect.WithContext(
             "Valiant — put a +1/+1 counter on this creature",
-            rc =>
-            {
-                if (card.Zone != ZoneType.Battlefield) return;
-                CountersService.Add(card, CounterType.PlusOnePlusOne, 1,
-                    ResolvingGame.Replacements(rc, null), ResolvingGame.EventBus(rc, null));
-            });
+            rc => CountersService.AddToSource(rc, card, CounterType.PlusOnePlusOne));
 
         return new TriggeredAbility(
             source: card,
