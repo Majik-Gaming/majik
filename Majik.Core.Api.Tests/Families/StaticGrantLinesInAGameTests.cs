@@ -237,7 +237,8 @@ public sealed class StaticGrantLinesInAGameTests
         var looks = new List<string>();
         game.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
         {
-            if (e.Action.ToLowerInvariant() is "scry" or "surveil") looks.Add($"{e.Action.ToLowerInvariant()} {e.Amount}");
+            if (e.Action.ToLowerInvariant() is "scry" or "surveil")
+                looks.Add($"{(e.Player == you ? "" : e.Player.Name + " ")}{e.Action.ToLowerInvariant()} {e.Amount}");
         });
         var (hand, life, counters) = (you.Zones.Hand.Count, you.LifeTotal, Net(bearer));
         var power = bearer.GetEffectivePower();
