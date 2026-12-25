@@ -5,7 +5,7 @@ using Majik.Core.Effects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"[one object] can't be blocked / can't block / can't attack or block this turn" (CR 508.1c, 509.1b, 514.2). The
-/// subject is the card itself, a target or the permanent it is attached to; a group and a filtered other side are other
+/// subject is the card itself, the entrant, a target or the attached permanent; a group and a filtered other side are other
 /// shapes and are not read.</summary>
 public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictCombat>
 {
@@ -42,7 +42,7 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
         {
             if (body.Length <= words.Length + 1 || !body.EndsWith(" " + words, StringComparison.Ordinal)) continue;
             return EffectPhrases.Subject(grammar, phrase, body[..^(words.Length + 1)])
-                is { } who and (Affected.ThisObject or Affected.Target or Affected.AttachedHost)
+                is { } who and (Affected.ThisObject or Affected.Target or Affected.AttachedHost or Affected.TriggeringPermanent)
                     ? new EffectDef.RestrictCombat(who, restrictions)
                     : null;
         }

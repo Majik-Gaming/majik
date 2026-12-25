@@ -1,0 +1,6 @@
+card	line	proved by	text
+Neva, Stalked by Nightmares	hash	c9774685f1cb7cb6	
+Neva, Stalked by Nightmares	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Legendary Creature — Human Noble 2/2
+Neva, Stalked by Nightmares	1	family:combat-keyword(menace)	Menace
+Neva, Stalked by Nightmares	2	family:triggered(watched-event;When ~ enters^ return target creature or enchantment card from your graveyard to your hand.)	When Neva enters, return target creature or enchantment card from your graveyard to your hand.
+Neva, Stalked by Nightmares	3	family:triggered(watched-event;Whenever an enchantment you control is put into a graveyard from the battlefield^ put a +1/+1 counter on ~^ then scry 1.)	Whenever an enchantment you control is put into a graveyard from the battlefield, put a +1/+1 counter on Neva, then scry 1.

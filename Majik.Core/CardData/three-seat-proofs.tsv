@@ -433,6 +433,7 @@ Slagstorm	1	each player	ThreeSeatEachPlayerTests.Slagstorm_SecondMode_DamagesEac
 Slash, Reptile Rampager	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Alliance — Whenever another creature you control enters, Slash deals 2 damage to each opponent.
 Slipstream Eel	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Smallpox	1	each player	ThreeSeatEachPlayerTests.Smallpox_EachPlayerLosesOneDiscardsAndSacrificesACreatureAndALand	Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
+Smelt-Ward Minotaur	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerCanDenyEitherOpponentsBlocker	Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block this turn.
 Sneering Shadewriter	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Soaring Thought-Thief	3	an opponent	-	As long as an opponent has eight or more cards in their graveyard, Rogues you control get +1/+0.
 Soaring Thought-Thief	4	each opponent	ThreeSeatEachOpponentTests.SoaringThoughtThief_WhenRoguesAttack_EachOpponentMillsTwo	Whenever one or more Rogues you control attack, each opponent mills two cards.

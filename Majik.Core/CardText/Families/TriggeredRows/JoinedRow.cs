@@ -38,8 +38,22 @@ internal sealed class JoinedRow : TriggerInstructionRow
         return targeted is null ? targets.Count == 0 : TriggerProduct.InstructionOf(targeted)!.Takes(targeted, targets);
     }
 
-    internal override TriggerOffer Needs(EffectDef effect) => ((EffectDef.Instructions)effect).Steps.Aggregate(
-        TriggerOffer.None, (needs, step) => needs | (TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None));
+    internal override TriggerOffer Needs(EffectDef effect)
+    {
+        var joined = (EffectDef.Instructions)effect;
+        var needs = TriggerOffer.None;
+        for (var i = 0; i < joined.Steps.Count; i++)
+        {
+            var step = joined.Steps[i];
+            var asks = TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None;
+            // The preceding sentence supplied "it". The source still has to be a permanent (CR 400.7).
+            if (i > 0 && joined.Joins[i - 1] == EffectDef.StepJoin.Sentence
+                && joined.Steps[i - 1].NextReferent == Referent.Source)
+                asks &= ~TriggerOffer.It;
+            needs |= asks;
+        }
+        return needs;
+    }
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => OrderedSteps.Read(phrase, session, Steps);
 

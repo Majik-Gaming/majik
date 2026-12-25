@@ -444,6 +444,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
 
+    // A factory with other, hand-built lines uses the very frame that the printed line's games prove.
+    internal static Lazy<TriggeredAbilityDef> PrintedFrame(string name, int number) => new(() =>
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var reading = new TriggeredLineFamily().Read(card, PrintedLines.Of(card).Single(line => line.Number == number));
+        return reading is not null && Frame(reading) is { } frame
+            ? frame : throw new InvalidOperationException($"{name}, line {number} has no trigger frame.");
+    });
+
     /// <summary>The frame a reading stands for, or null when it is not one this family reads.</summary>
     internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
 

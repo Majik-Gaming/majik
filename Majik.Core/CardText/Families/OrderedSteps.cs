@@ -84,25 +84,39 @@ internal static partial class OrderedSteps
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
-        var probes = new Dictionary<(int, int, bool), bool?>();
-        void Divide(int start, bool afterYou)
+        var probes = new Dictionary<(int, int, bool, Referent), EffectDef?>();
+        // CR 608.2c. "It" at the start of a new sentence refers to the single object just
+        // changed. A target, a group or a step without such an object gives no safe reading.
+        Phrase WordsOf(int start, int end, EffectDef? previous)
+        {
+            var words = phrase with { Text = Piece(start, end) };
+            if (previous is null || JoinOf(cuts[start - 1].Value) != EffectDef.StepJoin.Sentence
+                || !words.Text.StartsWith("it ", StringComparison.Ordinal)) return words;
+            var referent = previous.NextReferent;
+            return words with { Referent = referent == Referent.Source || referent == phrase.Referent
+                ? referent : Referent.None };
+        }
+
+        void Divide(int start, EffectDef? previous)
         {
             for (var end = start; end <= cuts.Count && found.Count < 2; end++)
             {
-                if (!probes.TryGetValue((start, end, afterYou), out var probe))
-                    probes[(start, end, afterYou)] = probe =
-                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou, reader) is { } read ? IsYours(read.Step) : null;
-                if (probe is not { } yours) continue;
+                var words = WordsOf(start, end, previous);
+                var afterYou = previous is not null && IsYours(previous);
+                var key = (start, end, afterYou, words.Referent);
+                if (!probes.TryGetValue(key, out var probe))
+                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), afterYou, reader)?.Step;
+                if (probe is null) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
                 {
                     if (chosen.Count > 1) found.Add([.. chosen]);
                 }
-                else Divide(end + 1, yours);
+                else Divide(end + 1, probe);
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
-        Divide(0, afterYou: false);
+        Divide(0, null);
         if (found.Count > 1) throw new Grammar.ConflictException(text, ["effect.sequence", "effect.sequence"]);
         if (found.Count == 0) return null;
 
@@ -113,7 +127,7 @@ internal static partial class OrderedSteps
         foreach (var (from, to) in found[0])
         {
             // A step that is one only with the first target slot is none after another target.
-            if (ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, reader) is not { } read) return null;
+            if (ReadStep(WordsOf(from, to, steps.LastOrDefault()), grammar, lastYours, reader) is not { } read) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
