@@ -16,14 +16,12 @@ namespace Majik.Core.CardText;
 public sealed class RevealOrEntersTappedFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private const string Land = "land";
-    private const string Type = "Plains|Island|Swamp|Mountain|Forest";
-
     private static readonly Regex Shape = new(
-        $@"^As this land enters, you may reveal an? (?<first>{Type}) or (?<second>{Type}) card from your hand\. "
+        $@"^As this land enters, you may reveal an? (?<first>{BasicLandWords.Pattern}) or (?<second>{BasicLandWords.Pattern}) card from your hand\. "
         + @"If you don't, this land enters tapped\.\z", RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        $@"^(?<first>{Type}) or (?<second>{Type})\z", RegexOptions.CultureInvariant);
+        $@"^(?<first>{BasicLandWords.Pattern}) or (?<second>{BasicLandWords.Pattern})\z", RegexOptions.CultureInvariant);
 
     public RevealOrEntersTappedFamily() : base("reveal-or-enters-tapped", "CR 614.1c", "CR 614.12", "CR 701.20a")
     {

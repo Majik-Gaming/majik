@@ -435,8 +435,13 @@ public abstract record TypeChange
     /// types, supertypes and other subtypes, and keeps abilities other effects
     /// gave it. The mana ability of each new type is the engine's (CR 305.6).
     /// </summary>
-    public static TypeChange SetLandTypes(params CardSubtype[] landTypes) =>
-        new SetLandSubtypes(landTypes.ToImmutableArray());
+    public static TypeChange SetLandTypes(params CardSubtype[] landTypes)
+    {
+        ArgumentNullException.ThrowIfNull(landTypes);
+        if (landTypes.Length == 0 || !landTypes.All(BasicLandManaColors.IsBasicLandSubtype))
+            throw new ArgumentException("CR 305.7: a land's types are set to basic land types.", nameof(landTypes));
+        return new SetLandSubtypes(landTypes.ToImmutableArray());
+    }
 
     private static ImmutableArray<T> Array<T>(IEnumerable<T>? items) =>
         items is null ? ImmutableArray<T>.Empty : items.ToImmutableArray();

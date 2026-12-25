@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -40,14 +41,7 @@ public static class Domain
     /// — it's a basic land without a basic land type — so it's
     /// deliberately omitted.
     /// </summary>
-    public static readonly IReadOnlySet<CardSubtype> BasicLandTypes = new HashSet<CardSubtype>
-    {
-        CardSubtype.Plains,
-        CardSubtype.Island,
-        CardSubtype.Swamp,
-        CardSubtype.Mountain,
-        CardSubtype.Forest,
-    };
+    public static readonly IReadOnlySet<CardSubtype> BasicLandTypes = BasicLandManaColors.Types.ToFrozenSet();
 
     /// <summary>
     /// CR 207.2c — count the distinct current basic land types among lands the controller controls.
@@ -76,16 +70,8 @@ public static class Domain
                 : CurrentTypes.Subtypes(land);
 
             foreach (var st in subtypes)
-                seen |= st switch
-                {
-                    CardSubtype.Plains => 1u,
-                    CardSubtype.Island => 2u,
-                    CardSubtype.Swamp => 4u,
-                    CardSubtype.Mountain => 8u,
-                    CardSubtype.Forest => 16u,
-                    _ => 0u,
-                };
-            if (seen == 0b11111u) return 5;
+                seen |= BasicLandManaColors.Bit(st);
+            if (seen == (1u << BasicLandManaColors.Types.Length) - 1) return BasicLandManaColors.Types.Length;
         }
         return BitOperations.PopCount(seen);
     }

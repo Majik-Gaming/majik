@@ -49,18 +49,8 @@ public static class ConditionalEntersTappedBinder
     // OtherLandsClause does NOT claim. Captures the count word and the basic
     // land subtype so the predicate counts that subtype on the battlefield.
     private static readonly Regex OtherSubtypeLandsClause = new(
-        @"enters\s+(?:the\s+battlefield\s+)?tapped\s+unless\s+you\s+control\s+(?<count>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+or\s+more\s+other\s+(?<subtype>Plains|Islands|Swamps|Mountains|Forests)",
+        $@"enters\s+(?:the\s+battlefield\s+)?tapped\s+unless\s+you\s+control\s+(?<count>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+or\s+more\s+other\s+(?<subtype>{BasicLandWords.PluralPattern})",
         RegexOptions.IgnoreCase);
-
-    private static readonly Dictionary<string, CardSubtype> SubtypeByPlural =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Plains"]    = CardSubtype.Plains,
-            ["Islands"]   = CardSubtype.Island,
-            ["Swamps"]    = CardSubtype.Swamp,
-            ["Mountains"] = CardSubtype.Mountain,
-            ["Forests"]   = CardSubtype.Forest,
-        };
 
     public static bool Bind(ICard card, CardEntity entity, ReplacementBus replacements)
     {
@@ -92,7 +82,7 @@ public static class ConditionalEntersTappedBinder
         // carrying that basic land subtype (basic OR nonbasic).
         var subtypeMatch = OtherSubtypeLandsClause.Match(text);
         if (subtypeMatch.Success
-            && SubtypeByPlural.TryGetValue(subtypeMatch.Groups["subtype"].Value, out var subtype))
+            && BasicLandWords.Plural.TryGetValue(subtypeMatch.Groups["subtype"].Value, out var subtype))
         {
             var subtypeThreshold = WordToInt(subtypeMatch.Groups["count"].Value);
             replacements.Register(new ConditionalEntersTappedReplacement(

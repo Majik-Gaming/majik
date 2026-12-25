@@ -3,7 +3,7 @@ namespace Majik.Core.Cards.Types;
 /// <summary>
 /// Common card subtypes as defined in Magic: The Gathering rules (Rule 205.3).
 /// Subtypes are type-specific (e.g., Creature subtypes, Land subtypes).
-/// This is a simplified list; full implementation would have separate enums per type.
+/// Keep existing ordinals stable for saved games. See SubtypeClasses for current membership.
 /// </summary>
 public enum CardSubtype
 {
@@ -224,8 +224,7 @@ public enum CardSubtype
     /// Thunder Junction), Stormchaser's Talent's 1/1 U/R Mercenary token
     /// (Modern Horizons 3), and the Mercadian Masques cycle. CR 205.3m.</summary>
     Mercenary,
-    /// <summary>Jock creature subtype — Slickshot Show-Off (Outlaws of Thunder
-    /// Junction). One of the OTJ "outlaw" character class subtypes. CR 205.3m.</summary>
+    /// <summary>Legacy identifier, not a current creature type (CR 205.3m).</summary>
     Jock,
     /// <summary>Mouse creature subtype — Emberheart Challenger (Bloomburrow),
     /// and the rest of the Bloomburrow Mouse "Valiant" lineage. CR 205.3m.</summary>
@@ -321,8 +320,7 @@ public enum CardSubtype
     /// Siege Tower. Historically paired with Forestcycling and
     /// toughness-matters payoffs. CR 205.3m.</summary>
     Treefolk,
-    /// <summary>Naga creature subtype — Ramunap Excavator (Hour of Devastation),
-    /// Hapatra, Vizier of Poisons, the Amonkhet snake-people lineage. CR 205.3m.</summary>
+    /// <summary>Legacy identifier, not a current creature type (CR 205.3m).</summary>
     Naga,
     /// <summary>Vedalken creature subtype — Master of Etherium (Shards of
     /// Alara), Vedalken Shackles, Trinket Mage's adjacent Mirrodin /
@@ -349,7 +347,7 @@ public enum CardSubtype
     Mountain,
     Plains,
     Swamp,
-    Wastes,
+    Wastes, // Legacy identifier. A basic land with no subtype (CR 305.6).
     Desert,
     Gate,
     Lair,
@@ -988,4 +986,9 @@ public enum CardSubtype
     /// <summary>Role enchantment subtype — the predefined Role tokens, each
     /// an Aura (CR 111.10j to 111.10r, 205.3h, 303.7).</summary>
     Role,
+
+    // CR 205.3g, 205.3m. Include types that occur only on tokens.
+    Contraption, Heartwood, Mutagen, Vibranium,
+    Balloon, Camarid, Caribou, Deserter, Graveborn, Orb, Pentavite, Pincher,
+    Prism, Sculpture, Serf, Splinter, Tentacle, Tetravite, Triskelavite,
 }

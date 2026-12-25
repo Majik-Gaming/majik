@@ -210,7 +210,7 @@ public readonly record struct TargetEffect(
         Rx(@"\bactivated abilities can['’]t be activated\b"),
         Rx(@"\bhas defender\b"),
         // CR 305.7: the land loses what it was. Not "in addition to its other types".
-        Rx(@"\benchanted land is an? (?:Plains|Island|Swamp|Mountain|Forest)\.?$"),
+        Rx($@"\benchanted land is an? (?:{BasicLandWords.Pattern})\.?$"),
     ];
 
     /// <summary>

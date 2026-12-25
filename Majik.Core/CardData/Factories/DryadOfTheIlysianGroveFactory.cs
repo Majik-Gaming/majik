@@ -67,17 +67,6 @@ public static class DryadOfTheIlysianGroveFactory
     /// <summary>CR 720 — Dryad grants one additional land play each turn.</summary>
     public const int AdditionalLandPlays = 1;
 
-    /// <summary>Basic land types granted to the controller's lands —
-    /// CR 305.6 / 205.3i "every basic land type".</summary>
-    private static readonly CardSubtype[] BasicLandTypes =
-    {
-        CardSubtype.Plains,
-        CardSubtype.Island,
-        CardSubtype.Swamp,
-        CardSubtype.Mountain,
-        CardSubtype.Forest,
-    };
-
     /// <summary>
     /// Construct Dryad with the land-play static wired but without the
     /// Layer-4 basic-land-type grant (no continuous-effects service).
@@ -126,7 +115,7 @@ public static class DryadOfTheIlysianGroveFactory
         // is resolved live so a control-change re-scopes.
         if (effects != null)
         {
-            foreach (var subtype in BasicLandTypes)
+            foreach (var subtype in BasicLandManaColors.Types)
             {
                 var landGrant = new GrantLandSubtypeStaticEffect(
                     card,

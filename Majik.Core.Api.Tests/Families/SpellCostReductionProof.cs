@@ -230,12 +230,9 @@ internal static class SpellCostReductionGames
 
     private static CardType KindOf(CardSubtype subtype) => subtype switch
     {
-        CardSubtype.Equipment or CardSubtype.Vehicle => CardType.Artifact,
-        CardSubtype.Aura => CardType.Enchantment,
         CardSubtype.Arcane => CardType.Instant,
         CardSubtype.Lesson => CardType.Sorcery,
-        _ when CreatureTypes.IsCreatureType(subtype) => CardType.Creature,
-        _ => throw new NotSupportedException($"No card type for the subtype {subtype}."),
+        _ => SubtypeClasses.PermanentType(subtype) ?? throw new NotSupportedException($"No card type for the subtype {subtype}."),
     };
 
     // The smallest spell that has what the need asks and none of what it forbids.

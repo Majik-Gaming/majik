@@ -42,7 +42,7 @@ public static class OracleLandActivatedAbilityBinder
     // fetchlands as do-nothing lands in real games.
     private static readonly Regex FetchLand = new(
         @"\{T\}\s*,\s*Pay\s+1\s+life\s*,\s*Sacrifice\s+[^:]+:\s*Search\s+your\s+library\s+for\s+an?\s+" +
-        @"(?<a>Plains|Island|Swamp|Mountain|Forest)\s+or\s+(?<b>Plains|Island|Swamp|Mountain|Forest)\s+card" +
+        $@"(?<a>{BasicLandWords.Pattern})\s+or\s+(?<b>{BasicLandWords.Pattern})\s+card" +
         // The one destination this binder implements: another is left unbound.
         @"\s*,\s*put\s+it\s+onto\s+the\s+battlefield\s*,",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -99,17 +99,6 @@ public static class OracleLandActivatedAbilityBinder
     private static readonly Regex HorizonSacDraw = new(
         @"\{1\}\s*,\s*\{T\}\s*,\s*Sacrifice\s+[^:]+:\s*Draw\s+a\s+card",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-    // Map from oracle name → CardSubtype enum value.
-    private static readonly Dictionary<string, CardSubtype> SubtypeByName =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Plains"]   = CardSubtype.Plains,
-            ["Island"]   = CardSubtype.Island,
-            ["Swamp"]    = CardSubtype.Swamp,
-            ["Mountain"] = CardSubtype.Mountain,
-            ["Forest"]   = CardSubtype.Forest,
-        };
 
     /// <summary>
     /// #3981 review — whether this binder builds the ability for an activation
@@ -186,8 +175,8 @@ public static class OracleLandActivatedAbilityBinder
         var subtypeNameA = m.Groups["a"].Value;
         var subtypeNameB = m.Groups["b"].Value;
 
-        if (!SubtypeByName.TryGetValue(subtypeNameA, out var subtypeA) ||
-            !SubtypeByName.TryGetValue(subtypeNameB, out var subtypeB))
+        if (!BasicLandWords.Singular.TryGetValue(subtypeNameA, out var subtypeA) ||
+            !BasicLandWords.Singular.TryGetValue(subtypeNameB, out var subtypeB))
         {
             return false;
         }

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Rules;
@@ -316,10 +317,8 @@ public static partial class DeckValidator
             && string.Equals(card.Faces[0].Name, name, StringComparison.OrdinalIgnoreCase));
 
     private static readonly (string Name, ColorSet Color)[] BasicLandTypeColors =
-    [
-        ("Plains", ColorSet.White), ("Island", ColorSet.Blue), ("Swamp", ColorSet.Black),
-        ("Mountain", ColorSet.Red), ("Forest", ColorSet.Green),
-    ];
+        BasicLandManaColors.Types.Select(type =>
+            (type.ToString(), ColorSets.OfLetter(BasicLandManaColors.Map[type][0]))).ToArray();
 
     /// <summary>CR 305.6 — the basic land types on any face of the card, each
     /// with the colour of mana it makes.</summary>
