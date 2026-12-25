@@ -23,7 +23,8 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         "destroy target creature", "destroy target artifact", "destroy up to one target artifact",
         "destroy another target artifact", "destroy target artifact an opponent controls", "you may destroy target creature",
         "destroy two target creatures", "destroy up to two target creatures", "destroy target creature. It can't be regenerated",
-        "destroy up to two target creatures. They can't be regenerated",
+        "destroy up to two target creatures. They can't be regenerated", "destroy one or two target artifacts",
+        "destroy up to three target artifacts and/or creatures",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
@@ -65,7 +66,8 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         Assert.All(victims.Skip(times), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
     }
 
-    internal static int Picks(string words) => words.Contains(" two ", StringComparison.Ordinal) ? 2 : 1;
+    internal static int Picks(string words) => words.Contains("three ", StringComparison.Ordinal) ? 3
+        : words.Contains("two ", StringComparison.Ordinal) ? 2 : 1;
 
     internal static Permanent Trinket(TestGame game, Player owner) => (Permanent)game.Place(owner,
         (Card)DefinitionBuild.Build(CardDefinition.Artifact("Fixture Trinket", "").Build(), owner));

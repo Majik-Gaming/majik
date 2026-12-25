@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "exile target ...", "exile up to one target ...", two targets or up to two (CR 701.13a): chosen, rechecked and moved as
+/// "exile target ...", "exile up to one target ...", several targets (CR 701.13a): chosen, rechecked and moved as
 /// <see cref="DestroyTargetRow"/>'s are. Indestructible does not stop it (CR 702.12b).
 /// </summary>
 internal sealed class ExileTargetRow : TriggerInstructionRow
@@ -17,7 +17,7 @@ internal sealed class ExileTargetRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.Exile { Who: Affected.Target { JoinedSource: null } };
 
-    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => DestroyTargetRow.OneOrTwo(targets);
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => DestroyTargetRow.Several(targets, ZoneType.Battlefield);
 
     internal override bool Joins(EffectDef effect) => true;
 

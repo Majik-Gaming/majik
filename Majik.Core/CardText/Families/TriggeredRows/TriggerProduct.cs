@@ -124,6 +124,13 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
         [{ Min: 0 or 1, Max: 1, Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter: ZoneSelector chosen }]
         && chosen.Zone == zone;
 
+    /// <summary>One slot of one or more permanents, any count the phrase reader prints ("one or two", "up to seven"), but no
+    /// unbounded "any number of": chosen
+    /// together (CR 601.2c) and each asked again as the ability resolves (CR 608.2b).</summary>
+    protected static bool Several(IReadOnlyList<TargetSpec> targets, ZoneType zone) => targets is
+        [{ Max: >= 1 and <= 10, Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter: ZoneSelector chosen }]
+        && chosen.Zone == zone;
+
     /// <summary>What an effect on the source needs, by the words that name it: "it" is the source only where the event says
     /// so. After another permanent's event "it" is that permanent, or a card in the graveyard (CR 400.7).</summary>
     protected static TriggerOffer Named(string? words, TriggerOffer needed) =>

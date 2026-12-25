@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hex	hash	77093d152eb05c4b	
+Hex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Hex	1	family:targeted-removal-spell(destroy;six target creatures)	Destroy six target creatures.

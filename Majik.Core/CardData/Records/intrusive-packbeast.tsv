@@ -1,0 +1,5 @@
+card	line	proved by	text
+Intrusive Packbeast	hash	635d6f412f95c3c2	
+Intrusive Packbeast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Beast 3/3
+Intrusive Packbeast	1	family:combat-keyword(vigilance)	Vigilance
+Intrusive Packbeast	2	family:triggered(watched-event;When ~ enters^ tap up to two target creatures your opponents control.)	When this creature enters, tap up to two target creatures your opponents control.

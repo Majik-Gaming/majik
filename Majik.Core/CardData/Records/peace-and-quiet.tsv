@@ -1,0 +1,4 @@
+card	line	proved by	text
+Peace and Quiet	hash	6ce1de7791268812	
+Peace and Quiet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Peace and Quiet	1	family:targeted-removal-spell(destroy;two target enchantments)	Destroy two target enchantments.

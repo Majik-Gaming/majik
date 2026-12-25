@@ -548,6 +548,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => TargetedRemovalActivationPolicy.WorthActivating(a, ctx))
             // Nor damage that could only hit the bot's own, or a source sacrificed for nothing.
             .Where(a => TargetedDamageActivationPolicy.WorthActivating(a, ctx))
+            // Nor a harm that must have more targets than opponents have to lose.
+            .Where(a => RequiredTargetsPolicy.WorthActivating(a, ctx))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first
@@ -575,7 +577,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             && !Majik.Core.CardData.CardImplementation.IsFacePlayable(card, backFace: false, out _)) return false;
         return ctx.SpellDefinitions?.Invoke(card, ctx.Self) is not { } definition
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
-                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));
+                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx)
+                && RequiredTargetsPolicy.WorthCasting(definition, card, ctx.Self, ctx));
     }
 
     private static bool IsCastableSpell(ICard c) =>
@@ -764,8 +767,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                 }
             }
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
-            return Task.FromResult<IReadOnlyList<object>>(
-                ordered.Take(request.MinTargets).ToList());
+            return Task.FromResult<IReadOnlyList<object>>(SeveralTargets(ordered, request, ctx)
+                ?? ordered.Take(request.MinTargets).ToList());
         }
 
         // Empty candidate list — fall back to engine-side picks. Card
@@ -796,6 +799,38 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     }
 
     // ----- target-selection helpers -----
+
+    /// <summary>
+    /// The picks of a slot of several permanents whose effect says whether it helps (CR 601.2c): every one of the bot's own
+    /// for a help, every opponent's that the change does something to for a harm, then only what the minimum forces. Null for
+    /// any other request. One pass over the ranked candidates: no subset is searched.
+    /// </summary>
+    private static IReadOnlyList<object>? SeveralTargets(IEnumerable<object> ordered, TargetRequest request, GameContext ctx)
+    {
+        var self = ctx.Self;
+        if (request.MaxTargets <= 1 || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
+        // A change until end of turn is read from its numbers, one with keywords and numbers among them; a trade of
+        // toughness for power is neither a help nor a harm and is left to the ranking.
+        var turn = CardText.Families.TurnChangeRows.Of(effect);
+        if (turn is { Power: > 0, Toughness: < 0 }) return null;
+        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex);
+        if ((turn is null ? change?.Helps : turn.Toughness >= 0 && turn.Power >= 0) is not { } helps) return null;
+        var ranked = ordered.ToList();
+        var wanted = ranked.Where(c => c is Permanent p && (helps
+                ? p.Controller == self
+                : p.Controller != self && self.Game?.AreOpponents(self.Id, p.Controller!.Id) != false)
+                && (change is not { } does || RequiredTargetsPolicy.Touches(does, p)))
+            .Take(request.MaxTargets).ToList();
+        if (wanted.Count < request.MinTargets)
+            wanted.AddRange(ranked.Except(wanted).Take(request.MinTargets - wanted.Count));
+        return wanted;
+    }
+
+    // A spell's request carries no effect: its definition does. A mode's targets are the mode's own (CR 700.2c).
+    private static Definitions.EffectDef? EffectBeingCast(GameContext ctx) =>
+        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self)) is { } cast
+            && ctx.SpellDefinitions?.Invoke(cast.Card, ctx.Self)?.AsAnnounced(cast.Additional) is { Modes.Count: 0 } definition
+            ? definition.Effect : null;
 
     /// <summary>Heuristic: rank candidates so high-impact picks come first.
     /// Removal/burn defaults to opponent's biggest threat. Buff defaults to
