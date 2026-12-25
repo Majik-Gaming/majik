@@ -108,14 +108,19 @@ public sealed class AttackRequest
     internal string? CheckBoard(CombatPlan plan) =>
         CombatDeclarationRules.ValidateAttacks(plan, Eligible, Attacker, Players, Effects, _costs);
 
-    internal string? Unpayable(CombatPlan plan)
+    internal static ManaSpendContext SpendFor(CombatPlan plan)
     {
-        if (CostOf(plan) is not { } cost) return null;
         // CR 508.1f, 508.1i — a creature that taps to attack is tapped before
         // mana abilities are activated, so it makes no mana for the attack.
         var tapping = plan.Attackers.Select(d => d.Attacker)
             .Where(c => !CombatAbilities.HasVigilance(c)).Cast<ICard>().ToList();
-        var total = TotalCost.OfMana(cost, ManaSpendContext.None.TappedByDeclaring(tapping), what: "attacking");
+        return ManaSpendContext.None.TappedByDeclaring(tapping);
+    }
+
+    internal string? Unpayable(CombatPlan plan)
+    {
+        if (CostOf(plan) is not { } cost) return null;
+        var total = TotalCost.OfMana(cost, SpendFor(plan), what: "attacking");
         return Payment.IsPayable(total, new PaymentContext(Attacker, Effects))
             ? null
             : $"You can't pay {cost.ToBraceString()} to attack with {Names(plan)} (CR 508.1h, 508.1j).";
@@ -143,7 +148,7 @@ public sealed class AttackRequest
         return legal;
     }
 
-    private CombatPlan Settle(CombatPlan plan)
+    internal CombatPlan Settle(CombatPlan plan)
     {
         var repaired = CombatDeclarationRules.RepairAttacks(plan, Eligible, Attacker, Players, Effects, _costs);
         return repaired.Attackers.Count == 0 ? CombatPlan.None : repaired;

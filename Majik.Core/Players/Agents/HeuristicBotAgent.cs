@@ -1346,8 +1346,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        var plan = TollJudge.Attacks(ctx, new CombatPlan(attacks));
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        return Task.FromResult(TollJudge.Attacks(ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx,
+            new CombatPlan(attacks)));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1918,7 +1918,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
+        ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
+            : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>
         BaselineAnswers.ChooseOptionalAsync(this, question, intent, sourceCardName, ct);

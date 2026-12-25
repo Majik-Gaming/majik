@@ -29,10 +29,6 @@ public sealed record YesNo(Player For, DecisionContext Context) : Decision<bool>
     /// <summary>The ability asking, when its answer may be remembered for later times; else null.</summary>
     public string? AbilityKey { get; init; }
 
-    /// <summary>The engine's own question whether to pay the total cost of an attack or block just declared (CR 508.1j,
-    /// 509.1f): a bot declared only what it will pay for (<see cref="Players.Agents.TollJudge"/>).</summary>
-    internal bool ForDeclaration { get; init; }
-
     public override DecisionCheck Check(bool answer) => DecisionCheck.Legal;
 
     /// <summary>No: what may be done may be left undone.</summary>
