@@ -1721,6 +1721,24 @@ restart() {
 }
 restart
 
+# The wait ends in the same instant as the TERM arrives. On Linux the stand-in for sleep
+# shares one CPU with the loop, which only runs when nothing else wants that CPU: the
+# stand-in has ended before the loop sees the TERM. Bash loses the end of a background
+# child this way, and a loop that asked whether its timer still ran never ended.
+fresh
+world '[]'
+cat >"$FAKE_GH/on-sleep/1" <<'EOF'
+if command -v taskset && command -v chrt; then
+    cpu=$(taskset -pc "$$") cpu=${cpu##*: } cpu=${cpu%%[,-]*}
+    taskset -pc "$cpu" "$$"
+    taskset -pc "$cpu" "$PPID"
+    chrt -i -p 0 "$PPID"
+fi >/dev/null 2>&1
+EOF
+loop 1
+check "a TERM in the instant the wait ends is not lost" test "$CODE" == 130
+check "and no second pass runs" test "$(cat "$FAKE_GH/graphql-count")" == 1
+
 # TERM at each point where it could be lost. A function put in through BASH_ENV sends it
 # from inside the loop, so that the order does not depend on the machine's speed.
 term_at() { # term_at <when> <functions for the loop>
@@ -1770,27 +1788,6 @@ printf() {
 }'
 shep --once
 check "a loop that has ended has given its lock back" test "$CODE" == 0
-
-# The wait ends in the same instant as the TERM arrives: the loop is held (STOP) until
-# the wait is over and then sees both at once. Bash loses the end of a background child
-# this way, and a loop that asked whether its timer still ran never ended.
-fresh
-world '[]'
-cat >"$FAKE_GH/on-sleep/1" <<'EOF'
-kill -STOP "$PPID"
-kill -TERM "$PPID"
-(
-    exec >/dev/null 2>&1
-    for _ in {1..100}; do
-        [[ $(sed 's/.*) //' "/proc/$$/stat") == [RSD]* ]] || break
-        sleep 0.1
-    done
-    kill -CONT "$PPID"
-) &
-EOF
-loop 99
-check "a TERM in the instant the wait ends is not lost" test "$CODE" == 130
-check "and no second pass runs" test "$(cat "$FAKE_GH/graphql-count")" == 1
 
 fresh
 world '[]'
