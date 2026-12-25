@@ -181,7 +181,7 @@ public sealed class SpellCastFlow
             throw new InvalidOperationException(notPlayable);
         }
 
-        // CR 709.3 / 702.102 / 715.3 — a cast of a split card's right half, a
+        // CR 709.3 / 702.102 / 716.3 — a cast of a split card's right half, a
         // fused split card or an adventure casts that spell, not the card's
         // printed one: its definition replaces the one passed in.
         if (alternativeCost is IFaceCastCost face)
@@ -191,7 +191,7 @@ public sealed class SpellCastFlow
                     $"{face.FaceName} is not supported yet: the engine has no rules for this spell, so it can't be cast.");
         }
 
-        // CR 709.3a / 709.4d / 715.3b — from here the spell has only the
+        // CR 709.3a / 709.4d / 716.3b — from here the spell has only the
         // characteristics of the face cast (a split card's half, both halves
         // fused, an adventure): its name, mana cost, colours and types are
         // that face's while it is on the stack. Cleared when it leaves the

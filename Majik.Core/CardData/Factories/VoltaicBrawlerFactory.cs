@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 3/2 Creature — Human Warrior, mana cost {R}{G}, owner / controller wired.
-/// - <b>Energy ETB trigger</b> (CR 603.6a + CR 106.13b) — a
+/// - <b>Energy ETB trigger</b> (CR 603.6a + CR 107.14) — a
 ///   <see cref="TriggeredAbility"/> over <see cref="Triggers.OnEnterBattlefieldSelf"/>
 ///   (this creature entering the battlefield). On resolution
 ///   <see cref="Player.GainEnergy"/>(2) increments the controller's
@@ -82,7 +82,7 @@ public static class VoltaicBrawlerFactory
     public const int Power = 3;
     public const int Toughness = 2;
 
-    /// <summary>Energy banked on ETB — {E}{E} (CR 106.13b).</summary>
+    /// <summary>Energy banked on ETB — {E}{E} (CR 107.14).</summary>
     public const int EtbEnergyGain = 2;
 
     /// <summary>Energy spent per attack to fuel the pump rider.</summary>
@@ -120,7 +120,7 @@ public static class VoltaicBrawlerFactory
         Permanent abilitySource = card;
 
         // ----------------------------------------------------------------
-        // ETB — CR 603.6a + CR 106.13b.
+        // ETB — CR 603.6a + CR 107.14.
         //   "When this creature enters, you get {E}{E}."
         // No target; on resolution the controller banks two energy. The
         // three-pip-style oracle wording collapses to a single ledger call

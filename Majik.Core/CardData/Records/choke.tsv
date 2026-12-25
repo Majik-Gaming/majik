@@ -1,4 +1,4 @@
 card	line	proved by	text
 Choke	hash	301fd88764fdce67	
-Choke	0	-	{2}{G} Enchantment
-Choke	1	-	Islands don't untap during their controllers' untap steps.
+Choke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Choke	1	family:static-does-not-untap(Islands)	Islands don't untap during their controllers' untap steps.

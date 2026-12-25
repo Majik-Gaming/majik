@@ -446,7 +446,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     internal ConditionalSelfGrant? SelfGrant { get; init; }
     internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
 
-    // CR 716.3. A Class levels up on resolution. Its level cannot change
+    // CR 717.2a. A Class levels up on resolution. Its level cannot change
     // during declared mana activation costs (CR 605.3a).
     private sealed record ClassLevelGate(int Level)
     {
@@ -474,6 +474,11 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         _namesSource = namesSource;
         HasLaterColor = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.Color);
         HasLaterBasePowerAndToughness = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.PtSet);
+        // A group adding just a creature type still depends on animations in the same layer (CR 613.8a).
+        AddsCreatureSubtypes = layer == Layer.Type && def.Affects is ZoneSelector
+            && def.Parts is [LayerPart.Type { Change: TypeChange.AddTypes([], var subtypes, []) }, ..]
+            && !subtypes.IsEmpty && subtypes.All(CreatureTypes.IsCreatureType)
+            && def.Parts is [_] or [_, LayerPart.PtSet];
     }
 
     /// <summary>What the effect does.</summary>
@@ -515,6 +520,8 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     public override Layer Layer => _layer;
 
     internal bool HasLaterBasePowerAndToughness { get; }
+    internal bool AddsCreatureSubtypes { get; }
+    internal bool NeedsOrderedTypes => HasLaterBasePowerAndToughness || AddsCreatureSubtypes;
     internal bool HasLaterColor { get; }
 
     /// <summary>Null for an attached boost and for an effect on the rules,

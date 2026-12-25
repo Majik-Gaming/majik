@@ -543,7 +543,7 @@ public static class TokenFactory
         }
 
         // Read the other printed face before entry, while no battlefield effect applies. Choosing
-        // the initial face does not transform a permanent (CR 707.8a, 712.14a).
+        // the initial face does not transform a permanent (CR 707.8a, 712.11a).
         var faces = token.MdfcState!;
         if (backUp) faces.ReturnToFrontFace(); else faces.TurnBackFaceUpToEnter();
         var other = CopyEffects.CopiableValuesOf(token);
@@ -802,7 +802,7 @@ public static class TokenFactory
         permanent.SetTokenColors(token.Colors);
         if (token.BackFace is { } back)
         {
-            // CR 111.10i, 712.8d-e — a double-faced token: the quoted ability is its front face's.
+            // CR 111.10i, 712.6c-d — a double-faced token: the quoted ability is its front face's.
             permanent.MdfcState = new Majik.Core.CardData.MDFCs.MdfcState(
                 token.TokenName, back.Name,
                 new Majik.Core.CardData.MDFCs.BackFaceCharacteristics(

@@ -59,7 +59,7 @@ public class TurnStateTests
         reverse();
 
         ts.WasDealtDamageBy(_game.Bob, before, combat: true).Should().BeTrue();
-        ts.WasDealtDamageBy(_game.Alice, after, combat: true).Should().BeFalse("CR 732.1");
+        ts.WasDealtDamageBy(_game.Alice, after, combat: true).Should().BeFalse("CR 734.1");
         ts.PlayersDealtCombatDamageThisTurn.Should().Be(1);
     }
 
@@ -126,7 +126,7 @@ public class TurnStateTests
         ts.RecordSpellCast(_game.Alice, Red, isNoncreatureSpell: true, spell: Spell());
         reverse();
 
-        ts.SpellsCast.Should().ContainSingle().Which.Caster.Should().Be(_game.Bob.Id, "CR 732.1");
+        ts.SpellsCast.Should().ContainSingle().Which.Caster.Should().Be(_game.Bob.Id, "CR 734.1");
         ts.SpellsCastByPlayer(_game.Alice).Should().Be(0);
         ts.NoncreatureSpellsCastByPlayer(_game.Alice).Should().Be(0);
         ts.OpponentCastSpellOfColor(_game.Bob, [ManaColor.Red]).Should().BeFalse();

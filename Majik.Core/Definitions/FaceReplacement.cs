@@ -18,7 +18,7 @@ internal interface IFaceReplacement : IReplacementSource
     CopyEntryAbility? CopyEntry { get; }
 }
 
-/// <summary>CR 712.8d–f, 614.12 and 712.20. A replacement is eligible only on its printed face.</summary>
+/// <summary>CR 712.6c–e, 614.12 and 701.27i. A replacement is eligible only on its printed face.</summary>
 internal sealed class FaceReplacement<TIntent>(
     Card card, int faceOrdinal, IReplacementEffect<TIntent> effect, bool copiedFlip = false, IAbility? requirement = null) : IReplacementEffect<TIntent>, IFaceReplacement
     where TIntent : class

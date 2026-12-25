@@ -2016,7 +2016,7 @@ public static class CardDefRuntime
     private static IEffect BuildMillThenPickEffect(
         MillThenPickFirstMatchingToHandEffectDef def, ICard card, Player controller)
     {
-        // CR 116.1b — "mill N. You MAY put a matching card from among the
+        // CR 608.2d — "mill N. You MAY put a matching card from among the
         // milled cards into your hand." The pick is a genuine player choice,
         // not an auto-pick: mill, then PROMPT the controller's agent to choose
         // zero-or-one of the milled matching cards. Reuses the existing
@@ -2089,7 +2089,7 @@ public static class CardDefRuntime
         // agent off the resolution context (falling back to the player's own seat, then
         // the deterministic first-card auto-pick for agentless harnesses), and
         // treats an empty / short library cleanly. CR 120.6 (reveal) + CR
-        // 116.1b (player choice) + CR 701.13 graveyard routing.
+        // 608.2d (player choice) + CR 701.13 graveyard routing.
         var amount = def.Amount;
         return new Effect(
             $"{card.Name}: look at top {amount}, put one in hand, rest to graveyard",
@@ -2937,7 +2937,7 @@ public static class CardDefRuntime
         // CR 701.21a — real targeted tap, the mirror of BuildUntapTargetEffect.
         // Reads the chosen permanent off ChosenTargets at the reserved index
         // and taps it via Fx.Tap. Tapping an already-tapped permanent is a
-        // no-op (CR 701.21b — Permanent.Tap is idempotent). CR 608.2b — fizzle
+        // no-op (CR 701.26a — Permanent.Tap is idempotent). CR 608.2b — fizzle
         // if it is no longer a battlefield permanent at resolution. The only
         // new piece is the declarative wiring onto the pre-existing Fx.Tap
         // primitive.
@@ -2946,7 +2946,7 @@ public static class CardDefRuntime
             ctx =>
             {
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
-                // CR 701.21b — tapping an already-tapped permanent is a no-op
+                // CR 701.26a — tapping an already-tapped permanent is a no-op
                 // (Permanent.Tap throws on an already-tapped permanent, so the
                 // guard models the "taps with no effect" rule).
                 if (live is Permanent permanent
@@ -2979,7 +2979,7 @@ public static class CardDefRuntime
         //      then taps each surviving battlefield member via Fx.Tap.
         // A creature that dies to the damage SBA before the tap pass is skipped
         // for the tap (it has left the battlefield) — tapping it would be a
-        // meaningless no-op anyway (CR 701.21b).
+        // meaningless no-op anyway (CR 701.26a).
         var amount = def.Amount;
         return new Effect(
             $"{card.Name}: deal {amount} damage to each creature with flying your opponents control, then tap those creatures",

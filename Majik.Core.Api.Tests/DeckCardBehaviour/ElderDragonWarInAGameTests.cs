@@ -23,7 +23,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>The Elder Dragon War as printed, in real games: every chapter from I, and from each chapter it can be
-/// started at (CR 702.155, 714).</summary>
+/// started at (CR 702.155, 715).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class ElderDragonWarInAGameTests
 {
@@ -74,7 +74,7 @@ public sealed class ElderDragonWarInAGameTests
     public void APlayersGameAdmitsIt(int seats) =>
         CardPlayability.RefusedIn([War], EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
 
-    // CR 714.2, 714.3, 714.4, 120.3, 608.2c, 111.3: the whole card at two and four seats.
+    // CR 715.2, 715.3, 715.4, 120.3, 608.2c, 111.3: the whole card at two and four seats.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -119,7 +119,7 @@ public sealed class ElderDragonWarInAGameTests
         opponents.Should().OnlyContain(p => p.LifeTotal == life[p] - 2, "only chapter I deals damage");
     }
 
-    // CR 702.155a, 714.3a: the skipped chapters never trigger.
+    // CR 702.155a, 715.3b: the skipped chapters never trigger.
     [Fact]
     public async Task StartedAtTwo_NoDamageAndTheDragonComesNextTurn()
     {
@@ -160,7 +160,7 @@ public sealed class ElderDragonWarInAGameTests
         game.Bob.LifeTotal.Should().Be(life);
     }
 
-    // CR 714.2: the counter added by proliferate crosses chapter II in the turn chapter I resolved.
+    // CR 715.2: the counter added by proliferate crosses chapter II in the turn chapter I resolved.
     [Fact]
     public async Task ProliferateAfterTheDamageReachesChapterTwoTheSameTurn()
     {
@@ -182,7 +182,7 @@ public sealed class ElderDragonWarInAGameTests
         discards.Should().ContainSingle();
     }
 
-    // CR 109.5, 714.3: the new controller advances it, discards from their own hand and gets the Dragon.
+    // CR 109.5, 715.3: the new controller advances it, discards from their own hand and gets the Dragon.
     [Fact]
     public async Task ItsNewControllerHasTheLaterChapters()
     {

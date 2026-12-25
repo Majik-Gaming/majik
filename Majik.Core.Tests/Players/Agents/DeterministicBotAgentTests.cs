@@ -78,7 +78,7 @@ public class DeterministicBotAgentTests
         (await _bot.ChoosePaymentAsync(NewContext(), TestPayments.Request(_alice, "R")))
             .Should().Be(PaymentAnswer.Proposed);
 
-        // CR 601.2 / 732.1 — nothing pays: a program seat backs out rather
+        // CR 601.2 / 734.1 — nothing pays: a program seat backs out rather
         // than give an answer the decision does not allow (#4610).
         (await _bot.ChoosePaymentAsync(NewContext(), TestPayments.Request(_alice, "U")))
             .Should().Be(PaymentAnswer.Cancelled);

@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 702.5b). BotIntent.Buff signals the buff intent.
 /// - <b>Static "+1/+1 and has vigilance"</b> via a single
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> carrying both the Layer 7c P/T bump
-///   (CR 613.3c) and the Layer 6 Vigilance keyword grant (CR 702.21). The
+///   (CR 613.4c) and the Layer 6 Vigilance keyword grant (CR 702.21). The
 ///   effect reads <see cref="Permanent.AttachedTo"/> dynamically so the boost
 ///   transfers cleanly if the aura is ever re-attached. Registered against
 ///   the supplied <see cref="ContinuousEffectsService"/> when provided.

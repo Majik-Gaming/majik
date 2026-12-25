@@ -21,7 +21,7 @@ public static class PrintedLines
         ],
     };
 
-    /// <summary>CR 721.2c: whether the text prints station. A station card has power and toughness only as the creature its
+    /// <summary>CR 722.2c: whether the text prints station. A station card has power and toughness only as the creature its
     /// symbol makes it, so none is read from its card data.</summary>
     internal static bool IsStation(string? oracleText) =>
         oracleText is not null && oracleText.Contains("Station", StringComparison.Ordinal)

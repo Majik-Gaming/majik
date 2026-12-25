@@ -46,13 +46,13 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AncientStirringsFactory"/>; the default selector picks the
 ///   first <em>historic</em> card. Per the reminder text, historic =
 ///   Artifact (CR 205.2b) OR Legendary supertype (CR 205.4) OR a Saga
-///   subtype (CR 714). Remaining cards are shuffled before being re-bottomed
+///   subtype (CR 715). Remaining cards are shuffled before being re-bottomed
 ///   so the "random order" clause (CR 701.20a) is honoured.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Agent-driven "may reveal" prompt</b> — the default selector always
 ///   reveals if a historic card is present. The selector seam lets tests /
-///   future agent wiring model the "may" opt-out (CR 116.1b). Same posture
+///   future agent wiring model the "may" opt-out (CR 608.2d). Same posture
 ///   as <see cref="AncientStirringsFactory"/>.
 /// - Bottom order is randomised with the game's seeded RNG (<see cref="Majik.Core.Random.GameRandomRegistry"/>),
 ///   so same-seed games replay.

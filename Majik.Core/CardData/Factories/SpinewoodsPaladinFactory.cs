@@ -34,13 +34,13 @@ namespace Majik.Core.CardData.Factories;
 ///   Dusk Legion Zealot's ETB body.
 ///
 /// ## Deferred (v1 gap)
-/// - <b>Plot {3}{G} (CR 718)</b>: the printed Plot rider is NOT wired — the
+/// - <b>Plot {3}{G} (CR 702.170)</b>: the printed Plot rider is NOT wired — the
 ///   same deliberate deferral as <see cref="SlickshotShowOffFactory"/>. Plot
 ///   is the cast-from-exile-on-a-later-turn alt-cost cluster (pay {3}{G} from
-///   hand to exile with a "plotted" marker per CR 718.2; on a later turn,
+///   hand to exile with a "plotted" marker per CR 702.170d; on a later turn,
 ///   during a main phase with an empty stack, cast from exile for {0} at
-///   sorcery speed per CR 718.2 / CR 117.1a, capped once-per-turn per plotted
-///   card per CR 718.2c). No activated-from-hand-with-alt-cost +
+///   sorcery speed per CR 702.170d / CR 117.1a, capped once-per-turn per plotted
+///   card per CR 702.170d). No activated-from-hand-with-alt-cost +
 ///   sorcery-speed-later-turn-cast-from-exile primitive exists in the engine
 ///   yet; ship the printed body (Trample + ETB lifegain), defer Plot until its
 ///   primitive lands. Until then the bot treats Spinewoods Paladin as a

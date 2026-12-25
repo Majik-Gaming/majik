@@ -1,0 +1,4 @@
+card	line	proved by	text
+Invoke the Firemind	hash	c596e04bb32f4fda	
+Invoke the Firemind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U}{R} Sorcery
+Invoke the Firemind	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Draw X cards|targeted-damage~Invoke the Firemind deals X damage to any target)	Choose one — • Draw X cards. • Invoke the Firemind deals X damage to any target.

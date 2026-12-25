@@ -520,7 +520,7 @@ public class ManaAbility : IManaAbility
 
         // #4492 — CR 601.2h, 602.2b, 605.3: the costs that can be refused are
         // paid before anything else happens. A refusal reverses the
-        // activation (CR 732.1): nothing tapped, sacrificed or added.
+        // activation (CR 734.1): nothing tapped, sacrificed or added.
         PayDeclaredCost(controller, units);
         if (mana is not null) ManaGenerated = mana;
         if (_turnUseKey is { } line && Source is Cards.Card card) card.NoteActivatedOnTurn(line, TurnNow);

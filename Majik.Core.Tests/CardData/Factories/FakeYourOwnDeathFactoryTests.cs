@@ -216,7 +216,7 @@ public class FakeYourOwnDeathFactoryTests
 
         bear.Power.Should().Be(2, "the +2/+0 expires at end of turn (CR 514.2)");
         bear.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
-            "the until-end-of-turn grant is revoked at cleanup (CR 514.2 / CR 613.6e)");
+            "the until-end-of-turn grant is revoked at cleanup (CR 514.2 / CR 613.1f)");
     }
 
     // =========================================================================

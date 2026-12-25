@@ -29,7 +29,7 @@ public sealed class ReplacementBus
 
     /// <summary>How many replacements may be running <c>Replace</c> one inside another on one thread (CR 614.5,
     /// 104.4b). A replacement that does something (a damage rider) starts a new event, and that event is offered
-    /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 731.4). Two opposing
+    /// to the bus again. This is a stack safety limit, not proof of a mandatory loop (CR 733.4). Two opposing
     /// shields reach depth two. An unexpectedly deep chain faults the game before the process overflows.</summary>
     internal const int MaxNestedReplacements = 64;
 
@@ -273,14 +273,14 @@ public sealed class ReplacementBus
                 item.Recorded, (Cards.Card?)rebinder.Rebind(item.Card))).ToList();
     }
 
-    /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
+    /// <summary>CR 734.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
     internal List<Spent>? UsedSince { get; set; }
 
     // Keep an origin only for as long as the payment can still be reversed.
     internal readonly record struct Spent(object Effect, bool Recorded, Cards.Card? Card);
 
-    /// <summary>CR 732.1 — what used <paramref name="effect"/> up is undone.</summary>
+    /// <summary>CR 734.1 — what used <paramref name="effect"/> up is undone.</summary>
     internal void Resume(Spent effect)
     {
         if (!_effects.Contains(effect.Effect)) AddRegistration(effect.Effect);
@@ -570,7 +570,7 @@ public sealed class ReplacementBus
 
         /// <summary>CR 614.5, 615.5 — a "the next time" effect is used up when it is applied, before its
         /// <c>Replace</c> runs: it has had its one opportunity, and what it then does (a rider that deals damage)
-        /// is a new event it no longer sees. A cost being paid may take it back (CR 732.1,
+        /// is a new event it no longer sees. A cost being paid may take it back (CR 734.1,
         /// <see cref="Resume"/>). Call it once, when the effect is chosen. Returns what puts it back, or null when
         /// nothing was used up.</summary>
         public UsedUp? UseUp(bool skipChoices)

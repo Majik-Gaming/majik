@@ -78,7 +78,7 @@ public sealed class CastPermissionGuardTests
     /// it to a zone (flashback, escape, madness, the exile and graveyard
     /// permissions, miracle, fuse, suspend, the graveyard blitz of Tenacious
     /// Underdog) or because no cast option offers it outside the hand yet
-    /// (#5282). An adventure (CR 715.3), a split card's half (CR 709.3) and a
+    /// (#5282). An adventure (CR 716.3), a split card's half (CR 709.3) and a
     /// blitz cast from the hand are not zone-bound: each is cast from any zone
     /// its card may be (#5284), and a fused cast is kept to the hand by
     /// <c>CastFrom</c> (CR 702.102a). A cost added to this list must be one

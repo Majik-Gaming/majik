@@ -10,7 +10,7 @@ namespace Majik.Core.Game;
 /// during a main phase, when the stack is empty. Tracks per-player drops
 /// used this turn; reset by <see cref="TurnDriver"/> on turn change.
 ///
-/// Lands can normally be played up to once per turn (CR 505.5b — the
+/// Lands can normally be played up to once per turn (CR 305.2 — the
 /// "play a land" turn-based permission resets each turn). Two independent
 /// kinds of effect raise that cap:
 ///
@@ -19,7 +19,7 @@ namespace Majik.Core.Game;
 ///   update <see cref="_maxPerTurn"/> on resolution. The grants expire at cleanup (CR 514.2).</item>
 ///   <item><b>Persistent battlefield statics</b> (Azusa, Lost but Seeking +2;
 ///   Dryad of the Ilysian Grove / Exploration +1) — "you may play N
-///   additional lands on each of your turns" (CR 720). These are NOT stored
+///   additional lands on each of your turns" (CR 305.2). These are NOT stored
 ///   here: they are summed live from
 ///   <see cref="Majik.Core.Cards.Permanent.AdditionalLandPlaysGranted"/> over
 ///   the battlefield permanents the player controls, so the bonus appears
@@ -61,7 +61,7 @@ public sealed class LandDropTracker
     }
 
     /// <summary>
-    /// CR 720 — the number of additional land plays granted to
+    /// CR 305.2 — the number of additional land plays granted to
     /// <paramref name="player"/> by battlefield permanents they control
     /// ("you may play N additional lands on each of your turns"). Summed
     /// live so the grant tracks the battlefield (enters/leaves) and stacks

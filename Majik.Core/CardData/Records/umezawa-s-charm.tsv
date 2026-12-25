@@ -1,0 +1,4 @@
+card	line	proved by	text
+Umezawa's Charm	hash	6213007e528c2c3a	
+Umezawa's Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Umezawa's Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;target-creature-gets~Target creature gets +2/+2 until end of turn|target-creature-gets~Target creature gets -1/-1 until end of turn|spell-instruction~You gain 2 life)	Choose one — • Target creature gets +2/+2 until end of turn. • Target creature gets -1/-1 until end of turn. • You gain 2 life.

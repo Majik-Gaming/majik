@@ -29,6 +29,17 @@ public class CopiedDefinitionCardsGuardTests
     private static readonly CardType[] PermanentTypes =
         [CardType.Creature, CardType.Artifact, CardType.Enchantment, CardType.Land, CardType.Planeswalker];
 
+    // CR 303.4f. Include a tapped creature and an artifact for restricted enchant abilities.
+    private static Permanent LegalHost(TestGame game, Permanent aura)
+    {
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        creature.Tap();
+        if (AuraEnchant.CanEnchant(aura, creature)) return creature;
+        var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
+        Assert.True(AuraEnchant.CanEnchant(aura, artifact), aura.Name);
+        return artifact;
+    }
+
     [Fact]
     public async Task EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy()
     {
@@ -54,7 +65,7 @@ public class CopiedDefinitionCardsGuardTests
                 game.UseRiotCounterForUnscriptedEntry();
                 var source = (Permanent)game.Place(game.Alice, name);
                 // CR 303.4f, 707.2: a new Aura token needs its own legal host as it enters.
-                var entry = aura ? AuraEntry.AttachedTo(game.Place(game.Alice, "Grizzly Bears")) : null;
+                var entry = aura ? AuraEntry.AttachedTo(LegalHost(game, source)) : null;
                 var before = game.Services.Replacements.Count;
                 // CR 702.155a, 614.12: a read-ahead Saga asks for its chapter on an awaited entry only.
                 var asks = face.Abilities.OfType<ReadAheadDef>().Any();
@@ -78,7 +89,7 @@ public class CopiedDefinitionCardsGuardTests
                 var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
                 var before = game.Services.Replacements.Count;
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
-                if (aura) target.AttachTo((Permanent)game.Place(game.Alice, "Runeclaw Bear"));
+                if (aura) target.AttachTo(LegalHost(game, target));
                 game.Services.Effects.SyncAbilityGrants();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, becomes a copy", face, target, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, becomes a copy", statics, target);

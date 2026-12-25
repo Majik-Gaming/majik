@@ -9,7 +9,7 @@ namespace Majik.Core.Costs;
 /// any number of times" as the spell is cast. The caster chooses how many
 /// times to pay the kicker cost at announcement (CR 601.2b — the number of
 /// times is locked in then), and the spell's resolution scales on the count
-/// (CR 702.32c — "if a spell was kicked N times, …"). Everflowing Chalice
+/// (CR 702.33d — "if a spell was kicked N times, …"). Everflowing Chalice
 /// ("enters with a charge counter on it for each time it was kicked") is the
 /// canonical scaling payoff.
 ///

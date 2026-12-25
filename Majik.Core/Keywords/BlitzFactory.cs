@@ -19,7 +19,7 @@ namespace Majik.Core.Keywords;
 ///
 /// All three are gated on <see cref="Creature.BlitzWasPaid"/> (set by
 /// <see cref="Majik.Core.Costs.BlitzAlternativeCost.OnResolved"/> only when the
-/// spell was cast for its blitz cost — CR 702.152c). A creature cast for its
+/// spell was cast for its blitz cost — CR 702.152a). A creature cast for its
 /// normal mana cost leaves the flag false and gets none of the riders, so this
 /// factory is harmless to attach generically.
 ///

@@ -21,7 +21,7 @@ namespace Majik.Core.Effects;
 /// source's live tap state at consultation time. Unconditional caps
 /// (Smoke) pass <c>() => true</c>.
 ///
-/// Lifecycle mirrors <see cref="DoesNotUntapStaticEffect"/>:
+/// Lifecycle:
 /// <list type="bullet">
 ///   <item>Subscribe to <see cref="CardMovedEvent"/> on Attach.</item>
 ///   <item>Sync on Attach (active if the source is already on the battlefield).</item>

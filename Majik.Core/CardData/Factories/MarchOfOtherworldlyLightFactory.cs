@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 ///
 /// - <b>Instant</b> at <c>{X}{W}</c>, owner/controller wired.
-/// - <b>March additional cost (CR 601.2f + CR 117.7c)</b> — reuses the
+/// - <b>March additional cost (CR 601.2f + CR 118.7a)</b> — reuses the
 ///   existing <see cref="MarchAdditionalCost"/> primitive with
 ///   <see cref="ManaColor.White"/>. The cost is OPTIONAL (the caster may
 ///   exile zero white cards). For each white hand card exiled, the cast's

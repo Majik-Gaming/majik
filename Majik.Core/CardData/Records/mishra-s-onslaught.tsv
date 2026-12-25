@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mishra's Onslaught	hash	c6e3ba592559264e	
+Mishra's Onslaught	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Mishra's Onslaught	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create two 1/1 colorless Soldier artifact creature tokens|pump-until-end-of-turn~Creatures you control get +2/+0 until end of turn)	Choose one — • Create two 1/1 colorless Soldier artifact creature tokens. • Creatures you control get +2/+0 until end of turn.

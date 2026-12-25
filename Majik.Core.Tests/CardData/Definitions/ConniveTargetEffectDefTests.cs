@@ -107,7 +107,7 @@ public class ConniveTargetEffectDefTests : IDisposable
         await ConniveTargetAsync(new ConniveTargetEffectDef { Amount = 2 }, host, target);
 
         target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2,
-            "CR 701.50b — connive 2 draws 2 then discards 2; both nonland → two counters");
+            "CR 701.50d — connive 2 draws 2 then discards 2; both nonland → two counters");
     }
 
     [Fact]

@@ -221,8 +221,6 @@ public sealed partial class LostRegistrationsInAGameTests
         var bus = game.Services.EventBus;
         Card? built = name switch
         {
-            "Choke" => ChokeFactory.Create(game.Alice, bus),
-            "Nettle Sentinel" => NettleSentinelFactory.Create(game.Alice, triggers: null, bus),
             "Endbringer" => EndbringerFactory.Create(game.Alice, bus),
             "Winter Orb" => WinterOrbFactory.Create(game.Alice, bus),
             _ => null,
@@ -418,7 +416,7 @@ public sealed partial class LostRegistrationsInAGameTests
         Permanent[] islands = [Put(game, game.Bob, "Island"), Put(game, game.Bob, "Island")];
         var lose = Lose(game, source);
         static bool Holds(Player bob, Permanent[] lands) =>
-            UntapStepRestrictions.ShouldSkipUntap(lands[1], bob)
+            lands[1].ActiveEffects?.PreventsUntapDuringStep(lands[1]) == true
             || UntapStepRestrictions.ApplyCountCaps(lands, bob).Contains(lands[1]);
         Assert.False(Read(game, () => Holds(game.Bob, islands)));
 

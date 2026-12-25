@@ -6,8 +6,29 @@ set -uo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/.." && pwd)
-T=$(mktemp -d "${TMPDIR:-/tmp}/pr-shepherd-tests.XXXXXX")
-trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d "${TMPDIR:-/tmp}/pr-shepherd-tests.XXXXXX") || exit 1
+declare -A running=()
+cleanup_tests() {
+    local pid deadline
+    trap '' INT TERM
+    for pid in "${!running[@]}"; do
+        # Git Bash can miss a signal during startup. The leader may
+        # also exit before its timer or lock holder.
+        deadline=$((SECONDS + 3))
+        while kill -0 "$pid" 2>/dev/null || kill -0 -- "-$pid" 2>/dev/null; do
+            kill -KILL -- "-$pid" 2>/dev/null
+            if ((SECONDS >= deadline)); then
+                echo "FAIL timed out cleaning up ${running[$pid]} (group $pid)" >&2
+                break
+            fi
+            sleep 0.1
+        done
+    done
+    rm -rf "$T"
+}
+trap cleanup_tests EXIT
+trap 'exit 130' INT TERM
+timed_out() { echo "FAIL timed out waiting for $* (line ${BASH_LINENO[1]})" >&2; exit 1; }
 export TMPDIR=$T/tmp
 mkdir -p "$TMPDIR" "$T/bin" "$T/gh"
 
@@ -186,7 +207,12 @@ if [[ -f $FAKE_GH/refresh-error ]]; then
     cat "$FAKE_GH/refresh-error" >&2
     exit 1
 fi
-[[ ! -f $FAKE_GH/refresh-delay-$pr ]] || sleep "$(cat "$FAKE_GH/refresh-delay-$pr")"
+if [[ -f $FAKE_GH/refresh-delay-$pr ]]; then
+    delay=$(cat "$FAKE_GH/refresh-delay-$pr")
+    # In the interrupted-refresh case TERM must not orphan a separate sleep.
+    [[ -f $FAKE_GH/refresh-$pr ]] || exec sleep "$delay"
+    sleep "$delay"
+fi
 [[ ! -f $FAKE_GH/refresh-$pr ]] || cat "$FAKE_GH/refresh-$pr"
 EOF
 cat >"$T/bin/sleepstub" <<'EOF'
@@ -202,7 +228,15 @@ if [[ ! -f $FAKE_GH/no-child-wait ]]; then
     for marker in "$SHEPHERD_DIR"/drafting/*; do
         [[ -f $marker ]] || continue
         child=$(tail -1 "$marker")
-        for _ in $(seq 300); do kill -0 "$child" 2>/dev/null || break; sleep 0.1; done
+        deadline=$((SECONDS + 30))
+        while kill -0 "$child" 2>/dev/null; do
+            if ((SECONDS >= deadline)); then
+                echo "draft worker $child for PR ${marker##*/}" >"$FAKE_GH/timed-out"
+                kill -TERM "$PPID"
+                exit 1
+            fi
+            sleep 0.1
+        done
     done
 fi
 n=$(($(cat "$FAKE_GH/naps" 2>/dev/null || echo 0) + 1))
@@ -318,12 +352,19 @@ world() { printf '%s' "$1" | "$PY" "$T/world.py" "$NOW" "${2-bbbbbbbbbbbbbbbbbbb
 
 # fresh — nothing recorded, nothing answered
 fresh() { rm -rf "$FAKE_GH" "$T/state" "$T/dir" "$T/commander"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq" "$FAKE_GH/on-sleep"; }
-# shep <args> — one run of the script; OUT and CODE
-shep() {
-    OUT=$(SHEPHERD_NOW=$NOW bash "$here/pr-shepherd.sh" "$@" 2>"$T/stderr")
+# Bound foreground calls too: --stop itself can wait for a stuck loop.
+run_shepherd() {
+    local began=$SECONDS
+    SHEPHERD_NOW=$NOW timeout -k 3 45 "$@" >"$T/stdout" 2>"$T/stderr"
     CODE=$?
+    [[ ! -s $FAKE_GH/timed-out ]] || timed_out "$(<"$FAKE_GH/timed-out")"
+    if ((CODE == 124 || (CODE == 137 && SECONDS - began >= 45))); then
+        timed_out "$*"
+    fi
+    OUT=$(<"$T/stdout")
     OUT=${OUT//$'\r'/}
 }
+shep() { run_shepherd bash "$here/pr-shepherd.sh" "$@"; }
 now_is() { NOW=$1; }
 # loop <passes> <args> — a loop that is told to stop after that many passes
 loop() {
@@ -1596,31 +1637,56 @@ check "the refresh rate limit does not label the PR" uncalled "issues/40/labels"
 
 # ---- one loop for a directory, stop and restart (#5975) --------------------------------------------
 
+# Give each background command its own process group so a failed test can
+# tear down just its own loops, including their sleep and lock processes.
+background() {
+    # If interrupted between fork and registration, let cleanup see the
+    # new process group before acting on the signal.
+    local interrupted=0
+    trap 'interrupted=1' INT TERM
+    set -m
+    "$@" &
+    LOOP_PID=$!
+    set +m
+    running[$LOOP_PID]="$*"
+    trap 'exit 130' INT TERM
+    ((interrupted == 0)) || exit 130
+}
 # A loop in the background with a real 90 s wait, which a signal ends.
 start_loop() { # start_loop <log> <args>
     local log=$1
     shift
-    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP=sleep bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1 &
-    LOOP_PID=$!
+    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP=sleep background bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1
 }
-# until_ok <command...> — up to 30 s
+# A missing prerequisite ends the test here. In particular, never send
+# --stop until the new loop has actually taken over the directory.
 until_ok() {
-    local i
-    for ((i = 0; i < 150; i++)); do
-        "$@" >/dev/null 2>&1 && return 0
+    local what=$1 deadline=$((SECONDS + 30))
+    shift
+    until "$@" >/dev/null 2>&1; do
+        ((SECONDS < deadline)) || timed_out "$what"
         sleep 0.2
     done
-    return 1
+    echo "ok   $what"
 }
 pid_is() { [[ $(cat "$T/dir/pid" 2>/dev/null) == "$1" ]]; }
 marked() { [[ $(wc -l <"$T/dir/refreshing/$1") -eq 6 ]]; }   # the whole marker is written
-reap() { wait "$1" 2>/dev/null; CODE=$?; }
+reap() {
+    local deadline=$((SECONDS + 30))
+    while kill -0 "$1" 2>/dev/null; do
+        ((SECONDS < deadline)) || timed_out "${running[$1]} (pid $1) to exit"
+        sleep 0.1
+    done
+    wait "$1" 2>/dev/null
+    CODE=$?
+    unset 'running[$1]'
+}
 
 fresh
 world '[]'
 start_loop "$T/loop1" --loop
 first=$LOOP_PID
-check "a loop writes its pid" until_ok pid_is "$first"
+until_ok "a loop writes its pid" pid_is "$first"
 shep --loop
 check "a second loop on the same directory is refused" test "$CODE" == 4
 check "and leaves the first one's pid file" pid_is "$first"
@@ -1637,18 +1703,59 @@ check "and removes its pid file" test ! -e "$T/dir/pid"
 shep --stop
 check "--stop with no loop says so" grep -q "no loop is running" "$T/stderr"
 
-fresh
-world '[]'
-start_loop "$T/loop1" --loop
-first=$LOOP_PID
-until_ok pid_is "$first"
-start_loop "$T/loop2" --restart
-second=$LOOP_PID
-check "--restart takes over" until_ok pid_is "$second"
-reap "$first"
-check "the old loop has ended" test "$CODE" == 130
-shep --stop
-reap "$second"
+# Force the old loop to handle TERM after starting its 90 s timer but
+# before entering the wait builtin. A trap cannot interrupt a future wait.
+cat >"$T/before-wait" <<'EOF'
+unset BASH_ENV
+wait() {
+    if [[ " ${FUNCNAME[*]} " == *" nap "* ]]; then
+        : >"$SHEPHERD_DIR/before-wait"
+        local deadline=$((SECONDS + 15))
+        while ((STOP == 0 && SECONDS < deadline)); do sleep 0.05; done
+        ((STOP)) || exit 1
+        : >"$SHEPHERD_DIR/stop-seen"
+    fi
+    builtin wait "$@"
+}
+EOF
+restart() {
+    local first second
+    fresh
+    world '[]'
+    BASH_ENV=$1 start_loop "$T/loop1" --loop
+    first=$LOOP_PID
+    until_ok "the original loop owns the directory" pid_is "$first"
+    if [[ -n $1 ]]; then
+        until_ok "the poll timer has started before --restart" test -f "$T/dir/before-wait"
+    fi
+    start_loop "$T/loop2" --restart
+    second=$LOOP_PID
+    if [[ -n $1 ]]; then
+        until_ok "the old loop handles TERM before wait" test -f "$T/dir/stop-seen"
+    fi
+    until_ok "--restart takes over" pid_is "$second"
+    reap "$first"
+    check "the old loop has ended" test "$CODE" == 130
+    shep --stop
+    reap "$second"
+    check "the replacement loop has ended" test "$CODE" == 130
+}
+restart ''
+restart "$T/before-wait"
+
+# On Git Bash a kill during the switch from bash to sleep can report
+# success and leave sleep running. Lose just the first timer signal.
+cat >>"$T/before-wait" <<'EOF'
+kill() {
+    if [[ ${!#} == "${NAP_PID-}" && ! -e $SHEPHERD_DIR/missed ]]; then
+        : >"$SHEPHERD_DIR/missed"
+        return 0
+    fi
+    builtin kill "$@"
+}
+EOF
+restart "$T/before-wait"
+check "the timer missed its first cancellation" test -f "$T/dir/missed"
 
 fresh
 world '[]'
@@ -1664,7 +1771,7 @@ echo "NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs" >"$FAKE_GH/refresh-40"
 echo 4 >"$FAKE_GH/refresh-delay-40"
 start_loop "$T/loop1" --loop
 first=$LOOP_PID
-check "the refresh starts" until_ok called "refresh --rerun-flaky 40"
+until_ok "the refresh starts" called "refresh --rerun-flaky 40"
 shep --stop
 reap "$first"
 check "--stop waited for the refresh and its label" called "issues/40/labels"
@@ -1677,7 +1784,8 @@ start_loop "$T/loop1" --loop
 first=$LOOP_PID
 start_loop "$T/loop2" --loop
 second=$LOOP_PID
-check "simultaneous starts elect a writer" until_ok grep -qF "could not lock" "$T/loop1" "$T/loop2"
+until_ok "simultaneous starts elect a writer" grep -qF "could not lock" "$T/loop1" "$T/loop2"
+until_ok "the elected writer publishes its pid" test -s "$T/dir/pid"
 shep --stop
 reap "$first"
 first_code=$CODE
@@ -1692,8 +1800,8 @@ echo "NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs" >"$FAKE_GH/refresh-40"
 echo 6 >"$FAKE_GH/refresh-delay-40"
 start_loop "$T/loop1" --loop
 first=$LOOP_PID
-until_ok called "refresh --rerun-flaky 40"
-until_ok marked 40
+until_ok "the refresh starts before the hard kill" called "refresh --rerun-flaky 40"
+until_ok "the refresh marker is complete before the hard kill" marked 40
 kill -9 "$first"
 reap "$first"
 loop 1
@@ -1738,8 +1846,8 @@ world "$CONFLICTED"
 echo 30 >"$FAKE_GH/refresh-delay-40"
 start_loop "$T/loop1" --loop
 first=$LOOP_PID
-until_ok called "refresh --rerun-flaky 40"
-until_ok marked 40
+until_ok "the refresh starts before TERM" called "refresh --rerun-flaky 40"
+until_ok "the refresh marker is complete before TERM" marked 40
 child=$(tail -1 "$T/dir/refreshing/40")
 kill -TERM "$first"
 kill -TERM "$child"
@@ -1758,7 +1866,7 @@ fresh
 world '[]'
 rm -rf "$TMPDIR"/pr-shepherd-*
 echo "held:1:x $NOW" >"$TMPDIR/pr-shepherd-state-Majik-Gaming-majik"
-OUT=$(env -u SHEPHERD_STATE -u SHEPHERD_DIR SHEPHERD_NOW="$NOW" bash "$here/pr-shepherd.sh" --once 2>"$T/stderr")
+run_shepherd env -u SHEPHERD_STATE -u SHEPHERD_DIR bash "$here/pr-shepherd.sh" --once
 check "the old state file is carried into the new directory" grep -q '^held:1:x ' "$TMPDIR/pr-shepherd-Majik-Gaming-majik/state"
 
 shep --once --dir
@@ -1817,14 +1925,14 @@ check "a dry loop prints DISK once" test "$(grep -c ' DISK ' <<<"$OUT")" == 1
 fresh
 world '[]'
 mkdir -p "$T/dir"
-bash -c 'sleep 60; :' pr-shepherd-prune &
-other=$!
+background bash -c 'exec -a pr-shepherd-prune sleep 45'
+other=$LOOP_PID
 echo "$other" >"$T/dir/pruning"
 SHEPHERD_PRUNE_GIB=999999999 shep --once
 check "a prune that runs is not started a second time" uncalled pruned
 check "and it says so" grep -qF "a prune is already running" "$T/stderr"
 kill "$other" 2>/dev/null
-wait "$other" 2>/dev/null
+reap "$other"
 SHEPHERD_PRUNE_GIB=999999999 shep --once
 check "the marker of a prune that is gone does not block" called pruned
 
@@ -1834,7 +1942,7 @@ world '[]'
 echo 15 >"$FAKE_GH/prune-delay"
 SHEPHERD_PRUNE_GIB=999999999 start_loop "$T/loop1" --loop
 first=$LOOP_PID
-check "the first directory started a prune" until_ok called pruned
+until_ok "the first directory started a prune" called pruned
 mkdir -p "$T/other"
 SHEPHERD_STATE="$T/other/state" SHEPHERD_PRUNE_GIB=999999999 shep --once --repo Other/Repo --dir "$T/other"
 check "a second directory cannot start an overlapping prune" grep -qF "a prune is already running for this umbrella" "$T/stderr"
@@ -1848,7 +1956,7 @@ world '[]'
 echo 4 >"$FAKE_GH/prune-delay"
 SHEPHERD_PRUNE_GIB=999999999 start_loop "$T/loop1" --loop
 first=$LOOP_PID
-check "the prune starts" until_ok called pruned
+until_ok "the prune starts" called pruned
 shep --stop
 reap "$first"
 check "--stop waited for the prune" called "prune finished"
@@ -2897,7 +3005,7 @@ server = socket.create_server(('127.0.0.1', 0))
 began = time.time()
 done = subprocess.run([sys.executable, '-I', sys.argv[1], '--url', 'http://127.0.0.1:%d/x.git' % server.getsockname()[1],
                        '--dir', sys.argv[2], '--approved', 'a' * 40, '--head', 'b' * 40, '--fetch-timeout', '2'],
-                      capture_output=True, text=True, timeout=60)
+                      capture_output=True, text=True, timeout=45)
 print(done.returncode, 'in time' if time.time() - began < 40 else 'late', done.stdout)
 PY
 check "a fetch that hangs ends at its time limit, and is a no" grep -q '^1 in time NO git fetch could not run (TimeoutExpired)' "$T/silent.txt"
@@ -3873,7 +3981,7 @@ echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
 echo 1 >"$FAKE_GH/limit-times"
 start_loop "$T/paused" --loop
 first=$LOOP_PID
-check "the loop pauses with a removal outstanding" until_ok grep -q ' PAUSED ' "$T/dir/events"
+until_ok "the loop pauses with a removal outstanding" grep -q ' PAUSED ' "$T/dir/events"
 shep --loop
 check "the paused owner still excludes a second loop" test "$CODE" == 4
 shep --stop
@@ -4533,8 +4641,8 @@ world "$(dr 354)"
 # It runs until the last wait, not for a fixed time: the stop waits for it.
 rm -f "$FAKE_GH/release"
 # shellcheck disable=SC2016  # the child expands it
-bash -c 'until [[ -e $FAKE_GH/release ]]; do sleep 0.1; done' pr-refresh &
-live_child=$!
+background bash -c 'until [[ -e $FAKE_GH/release ]]; do ((SECONDS < 45)) || exit 1; sleep 0.1; done' pr-refresh
+live_child=$LOOP_PID
 mkjob 354 job-live "$live_child"
 : >"$FAKE_GH/no-child-wait"
 mkdir -p "$FAKE_GH/on-sleep"
@@ -4542,7 +4650,8 @@ mkdir -p "$FAKE_GH/on-sleep"
 echo ': >"$FAKE_GH/release"' >"$FAKE_GH/on-sleep/3"
 loop 3
 check "a job whose child still runs is waited for: no second preparation, no publish" test "$(prepares) $(publishes) $(discards)" == "0 0 0"
-kill "$live_child" 2>/dev/null; wait "$live_child" 2>/dev/null
+reap "$live_child"
+check "the live draft worker saw its release before timing out" test "$CODE" == 0
 # a pass limited to another pull request leaves a finished job alone
 fresh0
 preload 356
@@ -5294,8 +5403,13 @@ check "and cleared by the next success" test "$(event_count 'COMMANDER-REFRESH c
 
 cat >"$T/bin/commander" <<'EOF'
 #!/usr/bin/env bash
-echo "$*" >>"$FAKE_GH/../commander-calls"
-[[ ! -f $FAKE_GH/../commander-slow ]] || exec sleep 60
+dir=$FAKE_GH/..
+echo "$*" >>"$dir/commander-calls"
+while [[ -f $dir/commander-slow ]]; do
+    ((SECONDS < 45)) || exit 1
+    sleep 0.1
+done
+: >"$dir/commander-done"
 EOF
 chmod +x "$T/bin/commander"
 MAIN_A=$(printf 'a%.0s' {1..40}) MAIN_B=$(printf 'b%.0s' {1..40})
@@ -5309,7 +5423,14 @@ started() {
     (($1 > 0)) || sleep 1
     (($(cat "$T/commander-calls" 2>/dev/null | wc -l) == $1))
 }
-reset_refresh() { fresh; rm -rf "$T/commander-calls" "$T/commander-slow" "$T/fixtures"; }
+reset_refresh() {
+    if [[ -f $T/commander-slow ]]; then
+        rm "$T/commander-slow"
+        until_ok "the stand-in refresh finishes" test -f "$T/commander-done"
+    fi
+    fresh
+    rm -rf "$T/commander-calls" "$T/commander-done" "$T/fixtures"
+}
 
 reset_refresh
 world '[]' "$MAIN_A"

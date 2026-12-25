@@ -22,7 +22,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// What a permanent has under a symbol it prints (a station symbol, CR 721.2a; max speed, CR 702.178a; a level
+/// What a permanent has under a symbol it prints (a station symbol, CR 722.2a; max speed, CR 702.178a; a level
 /// symbol, CR 711.2a) is its own: the snapshot does not say an effect added it. What an effect gives it, its own
 /// included (CR 613.1f), still says so.
 /// </summary>
@@ -71,7 +71,7 @@ public sealed class OwnPrintedAbilityOriginInAGameTests
 
     [Theory]
     [MemberData(nameof(Stations))]
-    public async Task Rule721_2a_WhatAStationCardHasAtItsNumberIsItsOwn(string name, int seats, int counters, string[] keywords)
+    public async Task Rule722_2a_WhatAStationCardHasAtItsNumberIsItsOwn(string name, int seats, int counters, string[] keywords)
     {
         var t = Table(seats, new Seat(Battlefield: [name]));
         var ship = t.In(t.Alice, ZoneType.Battlefield, name);

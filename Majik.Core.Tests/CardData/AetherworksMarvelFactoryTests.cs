@@ -162,7 +162,7 @@ public class AetherworksMarvelFactoryTests
         foreach (var effect in trigger.Effects) effect.Execute();
 
         alice.EnergyCounters.Should().Be(1,
-            "death trigger grants one energy on resolve (CR 106.13b)");
+            "death trigger grants one energy on resolve (CR 107.14)");
     }
 
     [Fact]

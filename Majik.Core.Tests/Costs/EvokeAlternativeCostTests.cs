@@ -10,7 +10,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
-/// Unit tests for <see cref="EvokeAlternativeCost"/> (CR 702.74 + CR 117.11).
+/// Unit tests for <see cref="EvokeAlternativeCost"/> (CR 702.74 + CR 118.9).
 /// Exercises both the pure-mana evoke (classic Lorwyn — Mulldrifter "Evoke
 /// {3}{U}") and pitch-evoke (MH2 incarnation cycle — Solitude "Evoke—Exile
 /// a white card from your hand") shapes.

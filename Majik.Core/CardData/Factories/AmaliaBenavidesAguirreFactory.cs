@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 2/2 Legendary Vampire Scout, mana cost {W}{B}, owner / controller wired.
-/// - <b>Ward—Pay 3 life (CR 702.21c)</b>: a <see cref="KeywordAbility"/>("Ward")
+/// - <b>Ward—Pay 3 life (CR 702.21a)</b>: a <see cref="KeywordAbility"/>("Ward")
 ///   marker for the uniform discovery surface plus a bound
 ///   <see cref="WardEffect"/> via <see cref="BuildWardEffect"/> whose payment is
 ///   a real <see cref="PayLifeCost"/>(3) — same posture as
@@ -63,7 +63,7 @@ public static class AmaliaBenavidesAguirreFactory
     public const int Power = 2;
     public const int Toughness = 2;
 
-    /// <summary>The life an opponent pays for Amalia's Ward (CR 702.21c).</summary>
+    /// <summary>The life an opponent pays for Amalia's Ward (CR 702.21a).</summary>
     public const int WardLifeAmount = 3;
 
     /// <summary>The exact power at which the board wipe fires (CR 711 power read

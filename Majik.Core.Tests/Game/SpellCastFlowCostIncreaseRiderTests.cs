@@ -148,7 +148,7 @@ public class SpellCastFlowCostIncreaseRiderTests
         agent.CapturedManaCost!.Generic.Should().Be(1,
             "Sphere of Resistance adds {1} generic (CR 117.7)");
         agent.CapturedManaCost.Red.Should().Be(1,
-            "coloured pips are untouched (CR 117.7c)");
+            "coloured pips are untouched (CR 118.7a)");
         agent.CapturedManaCost.TotalValue.Should().Be(2,
             "Bolt under Sphere = {1}{R}");
     }

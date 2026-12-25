@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Cycling" marker, layers the <see cref="DiscardSelfCost"/>
 ///   hand-zone gate (CR 702.32a) onto the cost stack, and on resolve
 ///   publishes <see cref="CardCycledEvent"/> for any "Whenever a player
-///   cycles" triggers (CR 702.32d — Lightning Rift, Living End cascade
+///   cycles" triggers (CR 702.29d — Lightning Rift, Living End cascade
 ///   shells, Curator of Mysteries scry-1).
 ///
 /// ## Wiring overloads
@@ -87,7 +87,7 @@ public static class ArchitectsOfWillFactory
     /// supplied the ETB trigger is registered so a self-enter
     /// <see cref="CardMovedEvent"/> queues the look-and-reorder body.
     /// In a game the cycling resolve
-    /// body publishes <see cref="CardCycledEvent"/> so CR 702.32d
+    /// body publishes <see cref="CardCycledEvent"/> so CR 702.29d
     /// "Whenever a player cycles" triggers fire.
     /// </summary>
     public static Creature Create(
@@ -164,7 +164,7 @@ public static class ArchitectsOfWillFactory
         // Cycling {U/B} — CR 702.32. Routed through the shared
         // CyclingFactory primitive; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
-        // CardCycledEvent publish (CR 702.32d) automatically.
+        // CardCycledEvent publish (CR 702.29d) automatically.
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 

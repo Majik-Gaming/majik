@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Conditional ETB draw is suppressed (no draw) when the controller controls
 ///   no creature with power >= 4 (intervening-if, CR 603.4) — including a
 ///   lone Outcaster (its own 3/3 base power is below the threshold).
-/// - Plot (CR 718) is deferred — no activated ability is wired.
+/// - Plot (CR 702.170) is deferred — no activated ability is wired.
 /// </summary>
 [Trait("Color", "G")]
 public class BeastbondOutcasterFactoryTests
@@ -108,7 +108,7 @@ public class BeastbondOutcasterFactoryTests
     }
 
     // -------------------------------------------------------------------
-    // Plot deferral guardrail — ships without Plot activation (CR 718).
+    // Plot deferral guardrail — ships without Plot activation (CR 702.170).
     // -------------------------------------------------------------------
 
     [Fact]

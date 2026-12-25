@@ -68,7 +68,7 @@ namespace Majik.Core.CardData;
 ///     observationally always-true; matches RestlessSpireFactory).</item>
 ///   <item><b>Quoted granted ACTIVATED ability "with \"{cost}: &lt;effect&gt;\""</b>
 ///     — registered at animate-resolution via a <see cref="Majik.Core.Effects.AbilityEffects"/> grant
-///     (CR 613.1f; revoked when the animation lifts per CR 613.6e). Bound
+///     (CR 613.1f; revoked when the animation lifts per CR 613.1f). Bound
 ///     bodies (<see cref="ParseQuotedActivatedAbility"/>): firebreathing
 ///     <c>"{X}: This creature gets +X/+0 until end of turn."</c> (Lavaclaw
 ///     Reaches — the +X reads <see cref="ResolutionContext.ChosenX"/>) and
@@ -425,7 +425,7 @@ public static class ManlandBinder
         // Two firebreathing-family shapes bind (Lavaclaw Reaches, Wandering
         // Fumarole); the rest defer. Registered at animate-resolution via a
         // layer 6 grant so it is revoked when the animation expires
-        // (CR 613.6e). Returns null when no such quoted activated rider exists.
+        // (CR 613.1f). Returns null when no such quoted activated rider exists.
         var grantedActivatedQuote = ParseQuotedActivatedAbility(rest, land, effects);
 
         // CR 603.1 — granted quoted "Whenever you cast an instant or sorcery
@@ -1280,7 +1280,7 @@ public static class ManlandBinder
     /// animate-resolution, registers a <see cref="Majik.Core.Effects.AbilityEffects"/> grant
     /// (CR 613.1f, Layer 6) attaching the parsed <see cref="ActivatedAbility"/>
     /// to the animated body for the animation's duration (revoked at end of
-    /// turn per CR 613.6e). Returns null for an unrecognised body (deferred —
+    /// turn per CR 613.1f). Returns null for an unrecognised body (deferred —
     /// the N/N body + simple keywords still animate). Bound effect bodies:
     /// <list type="bullet">
     ///   <item><b>"{X}: This creature gets +X/+0 until end of turn."</b> —
@@ -1346,7 +1346,7 @@ public static class ManlandBinder
     /// Register a <see cref="Majik.Core.Effects.AbilityEffects"/> grant (EOT-expiring) that grants
     /// the animated <paramref name="land"/> a quoted activated ability with the
     /// given mana <paramref name="costText"/> and a one-shot resolution body.
-    /// The grant is revoked when the animation lifts (CR 613.6e).
+    /// The grant is revoked when the animation lifts (CR 613.1f).
     /// </summary>
     private static void RegisterGrantedActivated(
         Permanent land, Player controller, ContinuousEffectsService effects,

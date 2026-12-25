@@ -50,6 +50,8 @@ public abstract partial record EffectDef
     /// (CR 608.2h).</summary>
     public sealed record Draw(QuantityDef Count) : EffectDef
     {
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Count is QuantityDef.Fixed cards ? cards.Value : 1;
+
         internal override QuantityDef? PlayerAmount => Count;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

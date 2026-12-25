@@ -31,12 +31,12 @@ namespace Majik.Core.CardData.Factories;
 ///   even though the engine has no Adventure cast pipeline yet (see
 ///   Deferred).
 ///
-/// - <b>Adventure cast pipeline (CR 715)</b>: the Battle Display half is
+/// - <b>Adventure cast pipeline (CR 716)</b>: the Battle Display half is
 ///   attached as an <see cref="AdventureSpec"/> on the card. The cast flow
 ///   (<see cref="Costs.AdventureAlternativeCost"/> + <see cref="SpellCastFlow"/>)
 ///   routes Battle Display through the standard Rule 601 sequence with
 ///   the Adventure mana cost (sorcery-speed gated — Battle Display is a
-///   Sorcery), exiles the card on resolve (CR 715.3d), and grants the
+///   Sorcery), exiles the card on resolve (CR 716.3d), and grants the
 ///   owner a runtime "may cast from exile" permission for the printed
 ///   Embereth Shieldbreaker cost via
 ///   <see cref="Card.GrantRuntimeExileCast"/>.
@@ -76,7 +76,7 @@ public static class EmberethShieldbreakerFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 715 — Battle Display Adventure attached for the cast pipeline.
+        // CR 716 — Battle Display Adventure attached for the cast pipeline.
         card.AdventureSpec = new AdventureSpec(
             Name: AdventureName,
             ManaCost: ManaCost.Parse(AdventureManaCost),

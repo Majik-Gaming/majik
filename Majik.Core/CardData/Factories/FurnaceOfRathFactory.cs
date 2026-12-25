@@ -32,12 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Planeswalker-damage targets are doubled too: the v1
 ///   <see cref="DamageDoubleReplacement"/> primitive doesn't gate on
 ///   <see cref="DamageIntent.TargetCreature"/> vs
-///   <see cref="DamageIntent.TargetPlaneswalker"/>, and Furnace's
-///   pre-planeswalker oracle text ("creature or player") is the printed
-///   <i>2025-11-14</i> Comp Rules reading of "creature, player, or
-///   planeswalker" via CR 605 → CR 119.3 (damage redirected to a
-///   planeswalker is still "damage dealt to a player" for replacement
-///   purposes pre-MoM; the doubling applies before that redirection).
+///   <see cref="DamageIntent.TargetPlaneswalker"/> (CR 120.1, 120.3).
 ///   The simpler "double everything on the bus" predicate matches
 ///   real-world expectations for the family.
 /// - Two-overload shape mirrors Inquisitor's Flail / Manabarbs: single-arg

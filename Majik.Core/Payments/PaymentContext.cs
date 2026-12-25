@@ -72,7 +72,7 @@ public sealed record PaymentReceipt(
     IReadOnlyList<Mana.ManaUnit> Spent,
     IReadOnlyList<(Abilities.IManaAbility Ability, ValueObjects.ManaCost Produced)> Produced)
 {
-    /// <summary>CR 732.1 — the payment failed after mana abilities were
+    /// <summary>CR 734.1 — the payment failed after mana abilities were
     /// activated for it, and they were reversed.</summary>
     public bool Reversed { get; init; }
 
@@ -80,7 +80,7 @@ public sealed record PaymentReceipt(
     public ImmutableArray<PaidObjectCost> PaidObjects { get; init; } = [];
 
     /// <summary>The mana abilities activated for the payment, to reverse
-    /// when the action it paid for is reversed (CR 732.1).</summary>
+    /// when the action it paid for is reversed (CR 734.1).</summary>
     internal ProducedMana? Mana { get; init; }
 
     /// <summary>CR 603.2 — occurrences matched at mana spend, to publish if the cast succeeds.</summary>

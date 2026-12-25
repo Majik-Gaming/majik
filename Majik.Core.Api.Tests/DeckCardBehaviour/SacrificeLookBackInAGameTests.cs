@@ -106,7 +106,7 @@ public sealed class SacrificeLookBackInAGameTests
     [Fact]
     public async Task SagaSacrificedAfterItsLastChapter_TriggersMayhemDevil()
     {
-        // CR 714.4: the Saga's controller sacrifices it (a state-based action).
+        // CR 715.4: the Saga's controller sacrifices it (a state-based action).
         var t = LiveTable.Create(
             new Seat(Battlefield: ["Mayhem Devil", "Urza's Saga"]),
             new Seat());

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glimmerdust Nap	hash	e70f6e4fd0f64889	
+Glimmerdust Nap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Glimmerdust Nap	1	family:enchant-creature(tapped creature)	Enchant tapped creature
+Glimmerdust Nap	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

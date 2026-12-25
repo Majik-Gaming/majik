@@ -20,11 +20,11 @@ namespace Majik.Core.CardData.Factories;
 /// dispatch and its <c>IsImplemented</c> flag flips on. Same precedent as
 /// <see cref="FableOfTheMirrorBreakerReflectionOfKikiJikiFactory"/>.
 ///
-/// A transforming DFC enters the battlefield on its FRONT face (CR 712.4), so
+/// A transforming DFC enters the battlefield on its FRONT face (CR 712.11), so
 /// the combined-name build delegates to
 /// <see cref="TheRestorationOfEiganjoFactory.Create(Player)"/> — the Saga.
 /// Chapter III then exiles + returns it transformed into Architect of
-/// Restoration via that factory's own chapter wiring (CR 714.4 / 712.4). All
+/// Restoration via that factory's own chapter wiring (CR 715.4 / 712.6). All
 /// chapter / transform behaviour, plus its CR citations, lives in the two
 /// underlying factories; this is a thin dispatch alias only.
 ///
@@ -46,7 +46,7 @@ public static class TheRestorationOfEiganjoArchitectOfRestorationFactory
     /// <summary>
     /// Single-arg dispatcher path — the overload <see cref="NamedCardFactory"/>
     /// resolves the combined printed name to. Delegates to the front-face Saga
-    /// factory (a transforming DFC enters on its front face, CR 712.4) with no
+    /// factory (a transforming DFC enters on its front face, CR 712.11) with no
     /// live runtime services attached.
     /// </summary>
     public static Enchantment Create(Player owner)

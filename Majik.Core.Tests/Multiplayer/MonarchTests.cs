@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>CR 724.1, 724.3, 724.4. The designation in a running game.</summary>
+/// <summary>CR 726.1, 726.3, 726.4. The designation in a running game.</summary>
 public sealed class MonarchTests
 {
     [Fact]

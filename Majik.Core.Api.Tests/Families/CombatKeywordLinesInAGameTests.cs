@@ -143,7 +143,7 @@ public sealed class CombatKeywordLinesInAGameTests
     internal sealed record CombatSubject(string Name, Variant Variant, Func<string, bool> Prints, bool CanBlock,
         CardDefinition? Definition = null, List<Action>? Checks = null, bool RemovedFlying = false)
     {
-        /// <summary>The name the game shows for the permanent: an adventurer card's front (CR 715.4, 720.4).</summary>
+        /// <summary>The name the game shows for the permanent: an adventurer card's front (CR 716.4, 721.4).</summary>
         public string Shown => Definition is null ? FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(Name)!).Name : Name;
 
         public Permanent Put(TestGame game, bool testingDefender = false)

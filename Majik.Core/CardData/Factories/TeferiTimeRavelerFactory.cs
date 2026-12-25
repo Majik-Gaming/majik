@@ -147,7 +147,7 @@ public static class TeferiTimeRavelerFactory
         }
 
         // -- +1: "Until your next turn, you may cast sorcery spells as though
-        //    they had flash." (CR 702.8d-style permission, CR 611.2b duration):
+        //    they had flash." (CR 702.8a-style permission, CR 611.2b duration):
         //    a flash grant for the controller's sorcery cards, lifted when the
         //    controller's next turn begins (UntilNextTurnOf).
         teferi.AddAbility(new LoyaltyAbility(teferi, +1, (ResolutionContext rc) =>

@@ -33,7 +33,7 @@ namespace Majik.Core.Tests.CardData;
 ///     NOT trigger — only spells (CR 115.6).
 ///   - NamedCardFactory dispatch.
 ///
-/// Adventure cast-from-exile (CR 715) + the Stomp instant half are
+/// Adventure cast-from-exile (CR 716) + the Stomp instant half are
 /// deferred — see <see cref="BonecrusherGiantFactory"/> XML doc.
 /// </summary>
 public class BonecrusherGiantTests

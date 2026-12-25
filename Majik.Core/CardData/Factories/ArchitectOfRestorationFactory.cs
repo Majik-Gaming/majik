@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="MdfcState"/> attached (front = "The Restoration of Eiganjo",
 ///   back = "Architect of Restoration") pre-flipped to the back face — this
 ///   face only ever exists as the transformed (back) face on the battlefield
-///   (CR 712.4). <see cref="TheRestorationOfEiganjoFactory"/>'s chapter III
+///   (CR 712.6). <see cref="TheRestorationOfEiganjoFactory"/>'s chapter III
 ///   builds this permanent when the Saga transforms.
 /// - <b>Vigilance</b> — a <see cref="KeywordAbility"/> (CR 702.21).
 /// - <b>Attacks-or-blocks trigger</b> (CR 508.3a, 509.3a): "Whenever this
@@ -70,7 +70,7 @@ public static class ArchitectOfRestorationFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        // CR 712.4 — Architect of Restoration is a 3/4 Enchantment Creature —
+        // CR 712.6 — Architect of Restoration is a 3/4 Enchantment Creature —
         // Fox Monk. Built as a Creature (carries P/T) with the Enchantment card
         // type added (CR 205.2a).
         var card = new Creature(

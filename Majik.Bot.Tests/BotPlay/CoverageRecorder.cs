@@ -153,7 +153,7 @@ public sealed class CoverageRecorder
     }
 
     /// <summary>The marks of a card of a deck; null for a token or a copy (CR 707), which no deck
-    /// listed. A face standing for its card counts for the card (CR 712.8a).</summary>
+    /// listed. A face standing for its card counts for the card (CR 712.6a).</summary>
     private Marks? Of(object? source)
     {
         if (source is not ICard card) return null;

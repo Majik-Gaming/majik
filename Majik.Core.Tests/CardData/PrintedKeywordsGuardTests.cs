@@ -345,7 +345,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     }
 
     /// <summary>#3871 — keywords under a level band (CR 711.2) or a station
-    /// threshold (CR 721) apply only at that level; reading stops there.</summary>
+    /// threshold (CR 722) apply only at that level; reading stops there.</summary>
     [Theory]
     [InlineData("Level up {1}{W}\nLEVEL 2-6\n3/3\nFirst strike\nLEVEL 7+\n4/4\nDouble strike", "Level up {1}{W}")]
     [InlineData("Flying\nLevel up {2}\nLEVEL 4+\n6/6\nTrample, haste", "Flying|Level up {2}")]

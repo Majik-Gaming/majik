@@ -84,7 +84,7 @@ internal static class FlashGame
     internal static async Task Plays(string name, Variant variant, bool omitLine = false)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        // CR 715.4, 720.4: an adventurer card cast as itself has its front's cost.
+        // CR 716.4, 721.4: an adventurer card cast as itself has its front's cost.
         var cost = FaceCast.Front(row).ManaCost;
         cost.Should().NotBeNullOrEmpty();
         var mana = KeywordLines.Mana(cost);

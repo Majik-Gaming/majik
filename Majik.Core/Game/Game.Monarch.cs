@@ -9,7 +9,7 @@ public sealed partial class Game
     private HashSet<Player>? _barredFromMonarch;
     private PlayerDesignation? _monarch;
 
-    /// <summary>CR 724.1, 724.3. The one player who is the monarch, if any.</summary>
+    /// <summary>CR 726.1, 726.3. The one player who is the monarch, if any.</summary>
     public Player? Monarch => _monarch?.Holder;
 
     private PlayerDesignation MonarchDesignation => _monarch ??= new(this, new(
@@ -25,7 +25,7 @@ public sealed partial class Game
     internal void RecordMonarchAtTurnStart() => MonarchAtTurnStart = Monarch;
 
     /// <summary>
-    /// CR 724.3, 603.2e, 101.2. Returns true only if this player becomes the monarch.
+    /// CR 726.3, 603.2e, 101.2. Returns true only if this player becomes the monarch.
     /// Called on the game flow.
     /// </summary>
     public bool BecomeMonarch(Player player) => MonarchDesignation.Give(player);

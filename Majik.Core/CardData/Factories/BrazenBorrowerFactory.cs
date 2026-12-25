@@ -47,12 +47,12 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flash (CR 702.8)</b> + <b>Flying (CR 702.9)</b> attached as
 ///   <see cref="KeywordAbility"/> markers — same wiring as the Faerie flyer
 ///   <see cref="SpellstutterSpriteFactory"/>.
-/// - <b>Petty Theft Adventure half (CR 715)</b>: attached as an
+/// - <b>Petty Theft Adventure half (CR 716)</b>: attached as an
 ///   <see cref="AdventureSpec"/>. The cast flow
 ///   (<see cref="Costs.AdventureAlternativeCost"/> + <see cref="SpellCastFlow"/>)
 ///   routes Petty Theft through the standard Rule 601 sequence at the
 ///   Adventure mana cost ({1}{U}, instant-speed — Petty Theft is an Instant),
-///   exiles the card on resolve (CR 715.3d), and grants the owner a runtime
+///   exiles the card on resolve (CR 716.3d), and grants the owner a runtime
 ///   "may cast the creature later from exile" permission for the printed
 ///   Brazen Borrower cost via <see cref="Card.GrantRuntimeExileCast"/> — the
 ///   same exile-cast probe Bonecrusher Giant / Murderous Rider reuse.
@@ -120,7 +120,7 @@ public static class BrazenBorrowerFactory
         // be declared as a blocker only against a flying attacker.
         card.AddAbility(new KeywordAbility(CombatAbilities.CanBlockOnlyFlying, card, owner));
 
-        // CR 715 — attach the Petty Theft Adventure half for the cast
+        // CR 716 — attach the Petty Theft Adventure half for the cast
         // pipeline. The AdventureSpec carries the alternative characteristics
         // ({1}{U}, Instant) + an effects-factory closure; the cast path is
         // driven by AdventureAlternativeCost + SpellCastFlow.

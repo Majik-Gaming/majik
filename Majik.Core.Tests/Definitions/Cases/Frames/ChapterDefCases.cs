@@ -14,7 +14,7 @@ internal static class ChapterDefCases
         protected override ChapterDef Make() => new ChapterDef(Seq.Of(1, 2),
             EffectDef.Grant(new Affected.Target(0), "Flying"), Seq.Of(TargetSpec.Target("target creature")));
 
-        // CR 714.2, 714.2c: one chapter ability for each number of the line, whose program is the line and the number.
+        // CR 715.2, 715.2c: one chapter ability for each number of the line, whose program is the line and the number.
         private static object? ChapterOf(TriggeredAbility ability) =>
             ability.Program is TriggerProgram.ChapterProgram program ? (program.Chapter, program.Number) : null;
 

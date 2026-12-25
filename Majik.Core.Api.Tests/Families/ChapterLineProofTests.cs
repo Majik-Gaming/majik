@@ -32,7 +32,7 @@ public sealed class ChapterLineProofTests
     public Task Baseline_EveryReadingTriggersAtItsLoreCountAndDoesItsEffect(string parameters, string? self) =>
         ProofRunner.For(new ChapterLineProof()).Baseline(new LineReading(ChapterLineFamily.FamilyName, parameters, self));
 
-    // CR 109.5, 714.3: the new controller's turn advances it, and the chapter's "you" is theirs.
+    // CR 109.5, 715.3: the new controller's turn advances it, and the chapter's "you" is theirs.
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange)]
     public async Task ControlChange_TheNewControllersTurnAdvancesItAndTheTokenIsTheirs()

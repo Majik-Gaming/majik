@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// subtype. Snow-covered Swamps count; Cabal Coffers itself does not (no
 /// Swamp subtype).
 ///
-/// ## Zero-Swamp activation (CR 605.1c)
+/// ## Zero-Swamp activation (CR 605.2)
 /// Activating a mana ability is legal even when the net mana produced is
 /// zero. With 0 Swamps the generator returns <see cref="ManaCost.Zero"/>
 /// and the pool gains nothing. The {2} was still paid and the land is still

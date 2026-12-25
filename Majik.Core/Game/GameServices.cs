@@ -101,7 +101,7 @@ public sealed class GameServices
     /// <summary>CR 305.2 — the game's one land-play tally.</summary>
     public LandDropTracker LandDrops { get; }
 
-    /// <summary>CR 720 — the game's "control another player" grants.</summary>
+    /// <summary>CR 724 — the game's "control another player" grants.</summary>
     public Majik.Core.Players.ControlPlayerRegistry ControlPlayers { get; }
 
     /// <summary>CR 500.7 — the game's queued extra turns.</summary>

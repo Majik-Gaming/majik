@@ -332,7 +332,7 @@ public sealed class TreasureManaInAGameTests
         game.Alice.ManaPool.Units.Should().ContainSingle().Which.Treasure.Should().BeTrue();
     }
 
-    // CR 732.1, 707: the flag is a value of the unit and the record, so a copy
+    // CR 734.1, 707: the flag is a value of the unit and the record, so a copy
     // of the game and an identical run keep it.
     [Fact]
     public async Task TheFlag_SurvivesACopyOfTheGame()

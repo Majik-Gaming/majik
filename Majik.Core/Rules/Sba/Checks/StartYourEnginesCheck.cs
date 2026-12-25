@@ -3,7 +3,7 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Rules.Sba.Checks;
 
-/// <summary>CR 704.5z, 702.179a — controlling a permanent with start your engines! starts your speed.</summary>
+/// <summary>CR 704.5aa, 702.179a — controlling a permanent with start your engines! starts your speed.</summary>
 public sealed class StartYourEnginesCheck : IStateBasedActionCheck
 {
     public string Name => SpeedRules.Start;

@@ -14,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// <remarks>The citation is "partition;quality;word" (<see cref="LandSearchSource.Sought"/>), with "|" between land
 /// types, since a record's proofs are separated by commas. The paragraph is read whatever the card's other paragraphs say:
 /// they have proofs of their own, and a card is proved only when every paragraph is. A paragraph with a second sentence
-/// and a card with several faces (CR 712, 715) are not read.</remarks>
+/// and a card with several faces (CR 712, 716) are not read.</remarks>
 public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "land-search-spell";

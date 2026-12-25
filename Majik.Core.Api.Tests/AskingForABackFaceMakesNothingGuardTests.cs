@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// #6031, step 1 — asking what a card could be cast as puts no object in the game (CR 712.8a: a card outside the
+/// #6031, step 1 — asking what a card could be cast as puts no object in the game (CR 712.6a: a card outside the
 /// stack and the battlefield has its front face only), for every modal card of the pool. An object made to answer
 /// would be one a player who may not see the card could count.
 /// </summary>

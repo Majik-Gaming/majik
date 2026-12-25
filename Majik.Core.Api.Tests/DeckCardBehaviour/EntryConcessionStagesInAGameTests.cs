@@ -223,7 +223,7 @@ public sealed class EntryConcessionStagesInAGameTests
         if (leaver is "Dan") dans.HasLeftTheGame.Should().BeTrue();
     }
 
-    /// <summary>CR 732.1 — a player can't reverse an action that moved a card to a library or
+    /// <summary>CR 734.1 — a player can't reverse an action that moved a card to a library or
     /// had it shuffled: the Colossus sacrificed for the failed activation was put into its
     /// owner's library (CR 614.6) and stays there. The rest of the payment is taken back.</summary>
     [Fact]

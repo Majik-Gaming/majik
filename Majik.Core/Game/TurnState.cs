@@ -699,7 +699,7 @@ public sealed class TurnState
         }
     }
 
-    /// <summary>CR 732.1 — the action returned makes this turn's counts what they are now.</summary>
+    /// <summary>CR 734.1 — the action returned makes this turn's counts what they are now.</summary>
     internal Action RememberForReversal()
     {
         var (died, nontokenDied, left) = (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);

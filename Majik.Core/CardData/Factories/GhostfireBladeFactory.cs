@@ -38,10 +38,10 @@ namespace Majik.Core.CardData.Factories;
 ///   reduction is applied through the ability's
 ///   <see cref="EquipActivatedAbility.CostProvider"/> hook (CR 118.5 —
 ///   cost-reduction at activation), which inspects the chosen equip target's
-///   colour at cost-pay time. CR 117.7c — only the generic component is
+///   colour at cost-pay time. CR 118.7a — only the generic component is
 ///   reduced; the reduction floors at zero.
 ///
-/// ## Cost reduction (CR 118.5 / 117.7c)
+/// ## Cost reduction (CR 118.5 / 118.7a)
 ///
 /// At <see cref="EquipActivatedAbility.CostProvider"/> consult time the
 /// chosen equip target is read off the Blade's own
@@ -144,7 +144,7 @@ public static class GhostfireBladeFactory
     }
 
     /// <summary>
-    /// CR 118.5 / 117.7c — effective equip cost provider. Returns the printed
+    /// CR 118.5 / 118.7a — effective equip cost provider. Returns the printed
     /// {3} reduced by {2} (generic, floored at zero) when the equip ability is
     /// priced for a colorless <paramref name="target"/>; otherwise, or with no
     /// target, the printed {3}.
@@ -157,7 +157,7 @@ public static class GhostfireBladeFactory
         // set is empty.
         if (target == null || target.GetEffectiveColors().Count != 0) return printed;
 
-        // CR 117.7c — reduce only the generic component; floor at zero.
+        // CR 118.7a — reduce only the generic component; floor at zero.
         return printed.WithGeneric(printed.Generic - ColorlessEquipDiscount);
     }
 }

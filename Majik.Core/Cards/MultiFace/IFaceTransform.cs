@@ -10,7 +10,7 @@ namespace Majik.Core.Cards.MultiFace;
 /// Concrete plug-ins this contract is designed to fit (none implemented
 /// in this PR; this ships only the contract + a Plot reference stub):
 ///
-/// - <b>Plot</b> (CR 718) — exile from hand with a plot marker; while
+/// - <b>Plot</b> (CR 702.170) — exile from hand with a plot marker; while
 ///   plotted the card may be cast from exile as a sorcery without paying
 ///   its mana cost on a later turn. The transform <see cref="Apply"/>
 ///   stamps the plot marker + grants the cast-from-exile-as-sorcery
@@ -43,10 +43,10 @@ namespace Majik.Core.Cards.MultiFace;
 ///
 /// <para>
 /// <b>Why this is bistate, not N-state.</b> Mechanics like Class
-/// (CR 716) leveling have monotonic N-state progression with no revert
+/// (CR 717) leveling have monotonic N-state progression with no revert
 /// semantics — they are deliberately <em>not</em> face transforms and
 /// keep their existing per-mechanic state primitives. Adventure
-/// (CR 715) likewise is not a transform: the card itself never changes
+/// (CR 716) likewise is not a transform: the card itself never changes
 /// face, the cast pipeline simply consults
 /// <see cref="Majik.Core.CardData.Adventures.AdventureSpec"/> to compute
 /// alt-cost + post-resolution exile.

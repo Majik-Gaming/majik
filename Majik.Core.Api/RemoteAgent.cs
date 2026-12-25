@@ -410,7 +410,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 break;
             }
             case CancelCastCommand when tcs is not TaskCompletionSource<Majik.Core.Payments.PaymentAnswer>:
-                // CR 601.2 / 732.1 — backing out at a mode, X or targets
+                // CR 601.2 / 734.1 — backing out at a mode, X or targets
                 // prompt of a cast: the agent throws CastCancelledException
                 // and the cast flow reverses the cast as it does an illegal
                 // one. Only cast prompts list CancelCastCommand (checked by
@@ -418,7 +418,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 complete = FailWithCancel(tcs);
                 break;
             case CancelCastCommand:
-                // CR 601.2 / CR 727 — bailing out of a cast at the cost-
+                // CR 601.2 / CR 734 — bailing out of a cast at the cost-
                 // payment step. Surface the Cancelled sentinel so the
                 // dispatch site can refund any pool-deducted mana and
                 // leave the spell in hand. Validity of the prompt context
@@ -748,7 +748,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     private static Type[] WithCancel(bool cancellable, Type kind) =>
         cancellable ? new[] { kind, typeof(CancelCastCommand) } : new[] { kind };
 
-    /// <summary>CR 732.1 — shown once, on this player's next prompt.</summary>
+    /// <summary>CR 734.1 — shown once, on this player's next prompt.</summary>
     public void NotifyActionReversed(string reason)
     {
         lock (_closeLock) _notice = reason;
@@ -1136,7 +1136,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         var candidates = request.LegalCandidates;
         _pendingTargetCandidates = candidates;
         // #4349 — fewer targets than needed is not refused here: it backs out a
-        // cast or activation (CR 601.2c, 732.1), and the channel, which knows
+        // cast or activation (CR 601.2c, 734.1), and the channel, which knows
         // whether that is open, judges it.
         Judge<IReadOnlyList<object>>(
             new ChooseTargets(_player, Asks(DecisionReason.Targets), request) { MayBackOut = true }.Check);
@@ -1646,7 +1646,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         // or made by an ability the player could activate, under a key.
         var abilities = request.Abilities;
         var proposal = request.Proposal;
-        // CR 720.1, 720.3 — the payer's pool: this seat may make the decisions of
+        // CR 724.1, 724.5 — the payer's pool: this seat may make the decisions of
         // a player it controls.
         var payer = request.Context.Payer;
         var floating = payer.ManaPool.Units;
@@ -1701,7 +1701,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         });
         try
         {
-            // CR 601.2 / CR 727 — CancelCastCommand is offered alongside
+            // CR 601.2 / CR 734 — CancelCastCommand is offered alongside
             // ChooseManaCommand at the cost-payment prompt so the remote
             // (human) player can back out before any mana is spent.
             return PromptWithReview(review, ct, [typeof(ChooseManaCommand), typeof(CancelCastCommand)]);
@@ -2008,7 +2008,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         if (player != null) return player;
 
         // CR 508.1b — resolve the current permanent. AttackRequest checks who
-        // may attack it, including the battle's protector under CR 310.8.
+        // may attack it, including the battle's protector under CR 310.9.
         if (_cardLookup?.Invoke(defenderId) is Permanent permanent &&
             (permanent.IsEffectivePlaneswalker() ||
                 permanent is { Zone: Majik.Core.Zones.ZoneType.Battlefield, IsBattle: true }))
@@ -2149,7 +2149,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             candidates, searchedLibraryOf: null, kindLabel, ct);
 
     // The record of a library pick says what the player looks at: the library
-    // searched (CR 701.23a), which under player control (CR 720.1) is not this
+    // searched (CR 701.23a), which under player control (CR 724.1) is not this
     // seat's own, or only the cards an effect shows them (CR 701.20e).
     Task<ICard?> Majik.Core.Decisions.ILibraryPickScreen.ShowLibraryPickAsync(
         GameContext view, ChooseOne<ICard> pick, CancellationToken ct) =>
@@ -3187,7 +3187,7 @@ public sealed record PromptPayload(
     /// <summary>Forwarded onto <see cref="PromptDto.ChoiceOptions"/>.</summary>
     IReadOnlyList<ChoiceOptionDto>? ChoiceOptions = null,
     ManaPaymentViewDto? ManaPayment = null,
-    /// <summary>CR 732.1 — the engine's reason for reversing this player's
+    /// <summary>CR 734.1 — the engine's reason for reversing this player's
     /// last cast, forwarded onto <see cref="PromptDto.Notice"/>.</summary>
     string? Notice = null,
     /// <summary>CR 508.1 — forwarded onto <see cref="PromptDto.AttackOptions"/>.</summary>

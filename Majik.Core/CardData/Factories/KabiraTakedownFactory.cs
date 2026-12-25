@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="KabiraPlateauFactory"/> (Land — "This land enters
 /// tapped." / "{T}: Add {W}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Cast-either-face is modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — the same architecture as

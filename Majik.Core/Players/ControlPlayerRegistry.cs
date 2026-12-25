@@ -1,17 +1,17 @@
 namespace Majik.Core.Players;
 
 /// <summary>
-/// CR 720 ("Controlling Another Player") — per-game registry of active
+/// CR 724 ("Controlling Another Player") — per-game registry of active
 /// player-control grants. An effect such as Mindslaver or Emrakul, the
 /// Promised End's cast trigger calls <see cref="GrantControl"/> to mark
 /// "<paramref name="controller"/> controls <paramref name="controlled"/>
 /// during that player's next turn". When the controlled player's next turn
 /// begins, the turn loop routes every decision the controlled player would
-/// make to the controller's agent (CR 720.1 — the controller "makes all
+/// make to the controller's agent (CR 724.1 — the controller "makes all
 /// decisions and choices the controlled player would normally be allowed to
 /// make").
 ///
-/// <para>CR 720.2 / CR 720.3 — control is over <em>decisions only</em>. The
+/// <para>CR 724.3 / CR 724.5 — control is over <em>decisions only</em>. The
 /// controlled player's life total, cards, hand, library, and ownership of
 /// permanents remain entirely theirs; the controller merely chooses which
 /// plays they make. This registry holds nothing but the decision-routing
@@ -24,10 +24,10 @@ namespace Majik.Core.Players;
 /// queued but whose controlled player never takes another turn (e.g. the
 /// game ends first) simply expires unused.</para>
 ///
-/// <para>Deferred sub-caveats (CR 720.5 / CR 720.6), documented but NOT
+/// <para>Deferred sub-caveats (CR 724.5 / CR 724.6), documented but NOT
 /// modelled here because the engine has no surface for them yet:
 /// the controller still <b>can't</b> make the controlled player concede
-/// (CR 720.6 — conceding is always the conceding player's own choice) and
+/// (CR 724.6 — conceding is always the conceding player's own choice) and
 /// "discard at random" / other random/hidden choices that the rules assign
 /// to the controlled player are unaffected by who is making strategic
 /// decisions. These caveats do not regress any existing behaviour — the
@@ -38,7 +38,7 @@ namespace Majik.Core.Players;
 public sealed class ControlPlayerRegistry
 {
     // Pending grants keyed by the controlled player's Id. A later grant for
-    // the same controlled player overwrites an earlier one (CR 720.4 — the
+    // the same controlled player overwrites an earlier one (CR 724.1a — the
     // most recent control-changing effect's controller wins for that turn).
     // ExtraTurnAfter carries Emrakul's rider ("After that turn, that player
     // takes an extra turn"); Mindslaver grants it false.
@@ -73,18 +73,18 @@ public sealed class ControlPlayerRegistry
     public Player? ActiveController => _active?.Controller;
 
     /// <summary>
-    /// CR 720.1 — record that <paramref name="controller"/> will control
+    /// CR 724.1 — record that <paramref name="controller"/> will control
     /// <paramref name="controlled"/> during that player's next turn. A
-    /// player can't take control of themselves (no-op — CR 720.1 only
+    /// player can't take control of themselves (no-op — CR 724.1 only
     /// applies to gaining control of a different player). A second grant for
     /// the same controlled player before that player's next turn overwrites
-    /// the first (CR 720.4).
+    /// the first (CR 724.1a).
     /// </summary>
     public void GrantControl(Player controller, Player controlled)
         => GrantControl(controller, controlled, extraTurnAfter: false);
 
     /// <summary>
-    /// CR 720.1 + CR 500.7 — as <see cref="GrantControl(Player,Player)"/>, but
+    /// CR 724.1 + CR 500.7 — as <see cref="GrantControl(Player,Player)"/>, but
     /// <paramref name="extraTurnAfter"/> carries Emrakul, the Promised End's
     /// rider: "After that turn, that player takes an extra turn." When set,
     /// the controlled player is scheduled an extra turn (via
@@ -130,7 +130,7 @@ public sealed class ControlPlayerRegistry
     }
 
     /// <summary>
-    /// Turn-start hook (CR 720.1): if a control grant is pending for
+    /// Turn-start hook (CR 724.1): if a control grant is pending for
     /// <paramref name="turnPlayer"/>, promote it to the active control for
     /// the turn being driven and remove it from the pending set (a grant is
     /// for exactly one turn). Returns <see langword="true"/> and sets
@@ -153,7 +153,7 @@ public sealed class ControlPlayerRegistry
 
     /// <summary>
     /// Turn-end hook: drop the active control so the next turn's player
-    /// makes their own decisions again (CR 720.1 — control lasts for "that
+    /// makes their own decisions again (CR 724.1 — control lasts for "that
     /// player's next turn", a single turn). Safe to call when no control is
     /// active.
     ///
@@ -173,7 +173,7 @@ public sealed class ControlPlayerRegistry
     }
 
     /// <summary>
-    /// CR 720.1 — resolve the player who currently makes
+    /// CR 724.1 — resolve the player who currently makes
     /// <paramref name="player"/>'s decisions. Returns the active controller
     /// when <paramref name="player"/> is the actively-controlled player;
     /// otherwise returns <paramref name="player"/> unchanged (they make

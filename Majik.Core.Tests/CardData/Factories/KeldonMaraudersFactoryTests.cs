@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Upkeep tick removes a time counter; no sacrifice while counters
 ///     remain.
 ///   - Last upkeep tick removes the final counter and sacrifices the
-///     creature (CR 702.63d).
+///     creature (CR 702.63a).
 ///   - Two damage triggers (enters + leaves), each a 1..1
 ///     "target player or planeswalker" request.
 ///   - Damage resolution: 1 to a player; 1 to a planeswalker routes through
@@ -113,12 +113,12 @@ public class KeldonMaraudersFactoryTests
 
         // First tick: 2 → 1, no sacrifice.
         KeldonMaraudersFactory.PerformUpkeepTickAsync(km, _alice, Majik.Core.Abilities.ResolutionContext.Legacy).Sync();
-        // Second tick: 1 → 0, sacrifice (CR 702.63d).
+        // Second tick: 1 → 0, sacrifice (CR 702.63a).
         KeldonMaraudersFactory.PerformUpkeepTickAsync(km, _alice, Majik.Core.Abilities.ResolutionContext.Legacy).Sync();
 
         km.Counters.Count(CounterType.Time).Should().Be(0);
         km.Zone.Should().Be(ZoneType.Graveyard,
-            "last time counter removed — sacrifice it (CR 702.63d / CR 701.16)");
+            "last time counter removed — sacrifice it (CR 702.63a / CR 701.16)");
         _alice.Zones.Battlefield.GetCards().Should().NotContain(km);
         _alice.Zones.Graveyard.GetCards().Should().Contain(km);
     }

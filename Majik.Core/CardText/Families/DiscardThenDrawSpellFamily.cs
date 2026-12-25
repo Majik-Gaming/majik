@@ -5,7 +5,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Discard a card. If you do, draw two cards." as the one paragraph instruction of an instant or sorcery
-/// (CR 113.3a, 608.2c, 701.9a), an adventurer card's inset read alone (CR 715.2b, 720.2b). The parameter is the number
+/// (CR 113.3a, 608.2c, 701.9a), an adventurer card's inset read alone (CR 716.2b, 721.2b). The parameter is the number
 /// of cards drawn, one or two.</summary>
 public sealed class DiscardThenDrawSpellFamily : WholeLineFamily, IAbilitySourceWriter
 {

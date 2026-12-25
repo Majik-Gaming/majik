@@ -219,7 +219,7 @@ public sealed class ConstructedDefinitionTests
         card.PrintedBuild = other;
     }).Should().Contain(p => p.Contains("not declared", StringComparison.Ordinal));
 
-    // CR 614.1c, 712.8: the replacement belongs to the face the line is printed on.
+    // CR 614.1c, 712.6: the replacement belongs to the face the line is printed on.
     [Fact]
     public void AnEntryReplacementThatIsMissingOrOnAnotherFaceFails()
     {

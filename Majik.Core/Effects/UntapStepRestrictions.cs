@@ -28,12 +28,10 @@ namespace Majik.Core.Effects;
 ///
 /// The other predicate flavours are:
 /// <list type="bullet">
-///   <item><b>Permanent skip</b> — "this permanent doesn't untap during its
-///         controller's untap step" (Mana Vault, Stasis-style self-skip).
-///         Keyed by (token, permanent); idempotent for the same pair.</item>
+///   <item><b>Permanent skip</b> — a resolved restriction on one object.
+///         Static abilities use <see cref="RuleEffects.StaticDoesNotUntap"/>.</item>
 ///   <item><b>Subtype skip</b> — "permanents with the given subtype don't
-///         untap during their controllers' untap steps" (Choke for Islands;
-///         later Smoke / Static Orb-adjacent global filters). Symmetric: the
+///         untap during their controllers' untap steps". Symmetric: the
 ///         predicate fires against any permanent with the subtype regardless
 ///         of who controls it or whose untap step is current.</item>
 ///   <item><b>Untap count cap</b> — "players can't untap more than N
@@ -56,8 +54,7 @@ namespace Majik.Core.Effects;
 /// <see cref="ApplyCountCaps(IReadOnlyList{Permanent}, Player)"/> to thin
 /// the remaining candidate list by cap. Sources register on enter-the-
 /// battlefield and remove on leave-the-battlefield via lifecycle binders
-/// (<see cref="DoesNotUntapStaticEffect"/>, <see cref="SubtypeDoesNotUntapStaticEffect"/>,
-/// <see cref="UntapCountCapStaticEffect"/>).
+/// such as <see cref="UntapCountCapStaticEffect"/>.
 ///
 /// <para>
 /// Like its sibling <see cref="Majik.Core.Rules.CastingRestrictions"/>, the

@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   resolution the controller's agent is asked a Yes/No (CR 601.2b — an
 ///   optional "may" action) via
 ///   <c>ResolutionContext.Decisions</c>;
-///   on "yes" the controller mills two from their own library (CR 701.13b) via
+///   on "yes" the controller mills two from their own library (CR 701.17a) via
 ///   <see cref="MillAction.Apply"/>. Self-mill, so the controller is read off the
 ///   source card at resolution (CR 608.2 — resolve under current game state),
 ///   not "each opponent". Mirrors the optional-"may" agent-prompt posture of
@@ -85,7 +85,7 @@ public static class DeathcapMarionetteFactory
         // CR 603.6a — ETB triggered ability:
         //   "When this creature enters, you may mill two cards."
         // CR 601.2b — the "you may" is an optional action: ask the controller's
-        // agent before milling. CR 701.13b — Mill moves the top N of the
+        // agent before milling. CR 701.17a — Mill moves the top N of the
         // controller's library into their graveyard.
         var etbEffect = new Effect(
             $"{CardName}: you may mill {MillCount}",
@@ -101,7 +101,7 @@ public static class DeathcapMarionetteFactory
                     .ConfigureAwait(false);
                 if (!wantsTo) return;
 
-                // CR 701.13b — empty / short library handled inside MillAction.Apply
+                // CR 701.17a — empty / short library handled inside MillAction.Apply
                 // (mills all remaining; does NOT itself cause a loss).
                 MillAction.Apply(controller, MillCount);
             });

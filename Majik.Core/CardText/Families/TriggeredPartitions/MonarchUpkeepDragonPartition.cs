@@ -18,7 +18,7 @@ internal sealed class MonarchUpkeepDragonPartition : TriggeredLinePartition
         Effect: EffectDef.CreateCreatureTokens,
     };
 
-    // CR 603.4, 724.1. The firing's controller holds the crown at upkeep and when the ability resolves.
+    // CR 603.4, 726.1. The firing's controller holds the crown at upkeep and when the ability resolves.
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.YourStep { Step: StepStateType.Upkeep },

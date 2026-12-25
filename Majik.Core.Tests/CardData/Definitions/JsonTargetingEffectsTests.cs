@@ -519,7 +519,7 @@ public class JsonTargetingEffectsTests
         var victim = OnBattlefield(new Creature("Victim", "{G}", 2, 2), _bob);
         victim.Tap();
 
-        // CR 701.21b — "taps" with no effect; Permanent.Tap is idempotent.
+        // CR 701.26a — "taps" with no effect; Permanent.Tap is idempotent.
         await ActivateAndResolve(tap, victim);
 
         victim.IsTapped.Should().BeTrue();

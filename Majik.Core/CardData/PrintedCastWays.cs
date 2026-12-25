@@ -89,7 +89,7 @@ internal static class PrintedCastWays
         foreach (var card in pool)
         {
             if (Of(card) is { } gap) names[card.Name] = gap;
-            // CR 712.3, 712.8a — a face is judged by what it prints: a built
+            // CR 712.3, 712.6a — a face is judged by what it prints: a built
             // card carries its front face's name, and a modal double-faced
             // card's back face is cast or played under its own. A face that is
             // also a card of its own stays that card.

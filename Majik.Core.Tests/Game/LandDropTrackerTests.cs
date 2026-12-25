@@ -14,7 +14,7 @@ public class LandDropTrackerTests
     private Player _bob => _game.Bob;
 
     /// <summary>Put a permanent granting <paramref name="grant"/> additional
-    /// land plays onto <paramref name="player"/>'s battlefield (CR 720) — the
+    /// land plays onto <paramref name="player"/>'s battlefield (CR 305.2) — the
     /// Azusa / Dryad / Exploration static surface.</summary>
     private Permanent AddAdditionalLandSource(Player player, int grant)
     {
@@ -87,7 +87,7 @@ public class LandDropTrackerTests
     }
 
     // ---------------------------------------------------------------------
-    // CR 720 — "you may play N additional lands on each of your turns"
+    // CR 305.2 — "you may play N additional lands on each of your turns"
     // battlefield static. Summed live from the controller's permanents.
     // ---------------------------------------------------------------------
 

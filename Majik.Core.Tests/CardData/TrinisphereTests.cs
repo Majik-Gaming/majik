@@ -161,7 +161,7 @@ public class TrinisphereTests
         effective.TotalValue.Should().Be(3,
             "{U} floors to total cost 3 — the parenthetical reminder case");
         effective.Generic.Should().Be(2, "+{2} generic to reach total 3");
-        effective.Blue.Should().Be(1, "coloured pip preserved (CR 117.7c)");
+        effective.Blue.Should().Be(1, "coloured pip preserved (CR 118.7a)");
     }
 
     [Fact]

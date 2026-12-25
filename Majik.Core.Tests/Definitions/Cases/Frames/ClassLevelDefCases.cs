@@ -24,7 +24,7 @@ internal static class ClassLevelDefCases
         protected override ClassLevelDef Make() => new ClassLevelDef(2, new CostDef.Mana("{1}{R}"),
             Seq.Of<FrameDef>(new UnreadSectionLineDef("You have no maximum hand size.")));
 
-        // CR 716.2a: a new Class is level 1, so of the bar it has only the level-up ability, at sorcery speed.
+        // CR 717.2a: a new Class is level 1, so of the bar it has only the level-up ability, at sorcery speed.
         protected override Shown<BuiltAbility> Built(ClassLevelDef frame) =>
             Shown<BuiltAbility>.Of(BuiltAbility.Of<ActivatedAbility>(Shown, LevelUp(frame)));
 

@@ -66,7 +66,9 @@ internal sealed class Table
     public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null, int atLeast = 2,
         string[]?[]? commanders = null)
     {
-        var seats = Math.Max(Math.Max(atLeast, commanders is null ? Floor.Value : 0), variant == Variant.ThreeSeats ? 3 : 2);
+        // CR 903.3: honour the whole-card seat floor when every added seat has a commander.
+        var floor = commanders is null || commanders.Length >= Floor.Value ? Floor.Value : 0;
+        var seats = Math.Max(Math.Max(atLeast, floor), variant == Variant.ThreeSeats ? 3 : 2);
         TestSeat? Seat(int number) => seats >= number ? new TestSeat(Deck: deck, Commanders: CommandersOf(number)) : null;
         string[]? CommandersOf(int number) => commanders is not null && commanders.Length >= number ? commanders[number - 1] : null;
         var game = new TestGame(Seat(1), Seat(2), Seat(3), dave: Seat(4), erin: Seat(5),

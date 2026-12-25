@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// #4942 — the Role tokens (CR 111.10j to 111.10r, 303.7) as one family in
 /// real games: each is a colorless Aura Role enchantment token created
 /// attached to a creature, with the ability its rule quotes; a player's newer
-/// Role on a permanent replaces their older one (CR 704.5y); a Role is not
+/// Role on a permanent replaces their older one (CR 704.5z); a Role is not
 /// created attached to something it can't enchant (CR 303.4i) and goes when
 /// its creature does (CR 704.5m, 111.7). The theories run over every Role of
 /// <see cref="PredefinedToken.All"/>, so one cannot be added without them.
@@ -288,7 +288,7 @@ public sealed class RoleTokenFamilyInAGameTests
         t.Bob.LifeTotal.Should().Be(19, "Bob is the opponent of the player who controlled the Role");
     }
 
-    // ── one Role a player (CR 303.7a, 704.5y) ───────────────────────────
+    // ── one Role a player (CR 303.7a, 704.5z) ───────────────────────────
 
     /// <summary>A player's second Role on a creature puts their first into the
     /// graveyard: the creature has only the newer Role's effect.</summary>
@@ -309,7 +309,7 @@ public sealed class RoleTokenFamilyInAGameTests
         game.CheckStateBasedActions();
         await game.ResolveAsync();
 
-        Anywhere(game.Players, first).Should().BeFalse("the Role with the older timestamp is put into the graveyard (CR 704.5y)");
+        Anywhere(game.Players, first).Should().BeFalse("the Role with the older timestamp is put into the graveyard (CR 704.5z)");
         second.Zone.Should().Be(ZoneType.Battlefield);
         second.AttachedTo.Should().Be(bears);
         bears.Attachments.Should().Equal(second);
@@ -339,7 +339,7 @@ public sealed class RoleTokenFamilyInAGameTests
     }
 
     /// <summary>A token doubler makes two Roles on the creature (CR 614.1a);
-    /// one stays (CR 704.5y), and a Wicked Role that goes drains.</summary>
+    /// one stays (CR 704.5z), and a Wicked Role that goes drains.</summary>
     [Theory]
     [MemberData(nameof(Roles))]
     public async Task ADoubledRole_LeavesOne(string name)

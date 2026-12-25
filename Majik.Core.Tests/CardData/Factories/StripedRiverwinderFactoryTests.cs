@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Cycling activated ability shape ({U} mana + DiscardSelfCost).
 /// - Cycling end-to-end: pays {U}, discards self, draws one card,
 ///   publishes <see cref="CardCycledEvent"/> on the bus — the
-///   Living-End-enabler surface CR 702.32d subscribers (Lightning Rift,
+///   Living-End-enabler surface CR 702.29d subscribers (Lightning Rift,
 ///   Curator of Mysteries, cascade trigger of Living End itself once
 ///   reanimated) listen for.
 /// - <see cref="NamedCardFactory"/> dispatch.
@@ -111,7 +111,7 @@ public class StripedRiverwinderFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycling drew a card");
-        captured.Should().NotBeNull("CR 702.32d publication — the Living End enabler surface");
+        captured.Should().NotBeNull("CR 702.29d publication — the Living End enabler surface");
         captured!.Card.Should().BeSameAs(riverwinder);
         captured.Player.Should().BeSameAs(_alice);
     }

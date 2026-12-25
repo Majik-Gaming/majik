@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///       grant). Requires a <see cref="ContinuousEffectsService"/> to register
 ///       the until-EOT effects.
 /// - After chapter III resolves the Saga self-sacrifices via the generic
-///   Saga-sacrifice SBA (CR 714.5 / 704.5r) — this Saga does NOT transform, so
+///   Saga-sacrifice SBA (CR 715.4 / 704.5r) — this Saga does NOT transform, so
 ///   <see cref="Cards.Permanent.MdfcState"/> is intentionally left null and
 ///   <see cref="Cards.Sagas"/>… the <see cref="Majik.Core.CardData.Sagas.SagaState"/>
 ///   is NOT cleared (unlike the transforming Eiganjo / Fable / Roku Sagas).
@@ -87,7 +87,7 @@ public static class TheHuntsmansRedemptionFactory
     /// token, chapter-II sacrifice + tutor through <see cref="ZoneService"/> so
     /// <see cref="CardMovedEvent"/> publishes.</param>
     /// <param name="triggers">Optional trigger manager — routes the chapter
-    /// abilities through the stack (CR 714.2b).</param>
+    /// abilities through the stack (CR 715.2b).</param>
     /// <param name="effects">Optional continuous-effects service — required for
     /// chapter III's +2/+2 + trample until-EOT effects (CR 613).</param>
     public static Enchantment Create(

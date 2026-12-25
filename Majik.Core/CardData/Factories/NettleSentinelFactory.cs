@@ -2,7 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -20,16 +22,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 2/2 Creature — Elf Warrior, mana cost {G}, owner/controller stamped.
-/// - <b>"Doesn't untap during your untap step" static (CR 502.1)</b>:
-///   wired via <see cref="DoesNotUntapStaticEffect"/>. On enter-the-
-///   battlefield the lifecycle registers a per-permanent skip with
-///   <see cref="UntapStepRestrictions"/>; TurnDriver's UntapStep consults
-///   the registry and skips Nettle Sentinel. On LTB the registration is
-///   removed. Pass an <see cref="IEventBus"/> to the
-///   <see cref="Create(Player, TriggerManager?, IEventBus?)"/> overload
-///   to activate the lifecycle (it sync-attaches via
-///   <see cref="CardMovedEvent"/>); the no-arg overload still builds the
-///   shape without auto-attaching for structural tests.
+/// - <b>"Doesn't untap during your untap step" static (CR 502.3)</b>:
+///   the live static rule uses the shared layer frame.
 /// - <b>Untap-on-green-spell trigger (CR 603.1)</b>: a
 ///   <see cref="TriggeredAbility"/> over <see cref="SpellCastEvent"/>
 ///   filtered to (spell controller = Nettle Sentinel's controller) AND
@@ -63,33 +57,9 @@ public static class NettleSentinelFactory
     public const int Power = 2;
     public const int Toughness = 2;
 
-    /// <summary>
-    /// Construct Nettle Sentinel with no live TriggerManager / IEventBus
-    /// wiring. The untap-on-green-spell trigger is attached for shape but
-    /// isn't registered with a bus, and the doesn't-untap lifecycle
-    /// binder isn't attached (so structural tests don't get a stray
-    /// registration in <see cref="UntapStepRestrictions"/>).
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+    public static Creature Create(Player owner) => Create(owner, effects: null);
 
-    /// <summary>
-    /// Construct Nettle Sentinel with optional runtime wiring.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="triggers">When supplied, the untap-on-green-spell
-    /// trigger is registered with the bus so a
-    /// <see cref="SpellCastEvent"/> for a green spell cast by the
-    /// controller surfaces the ability as pending.</param>
-    /// <param name="eventBus">When supplied, the
-    /// <see cref="DoesNotUntapStaticEffect"/> lifecycle binder is
-    /// attached so the printed "doesn't untap during your untap step"
-    /// clause activates on ETB and lifts on LTB (CR 502.1). Without a
-    /// bus, the doesn't-untap registration is skipped.</param>
-    public static Creature Create(
-        Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+    public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -104,17 +74,8 @@ public static class NettleSentinelFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // CR 502.1 — "Nettle Sentinel doesn't untap during your untap
-        // step." Wired via the lifecycle binder; only attaches when an
-        // event bus is supplied so the shape-only constructor stays
-        // zero-side-effect for structural tests that don't drive zone
-        // moves. Mirrors ManaVaultFactory's lifecycle wiring.
-        // ----------------------------------------------------------------
-        if (eventBus != null)
-        {
-            new DoesNotUntapStaticEffect(card, eventBus).Attach();
-        }
+        if (effects is not null)
+            RuleEffects.StaticDoesNotUntap(Selector.Source).Materialize(new FrameBuildContext(card, 0, effects));
 
         // ----------------------------------------------------------------
         // Untap-on-green-spell-cast trigger — CR 603.1. The condition
@@ -151,7 +112,6 @@ public static class NettleSentinelFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(untapTrigger);
-        triggers?.RegisterTriggeredAbility(untapTrigger);
 
         return card;
     }

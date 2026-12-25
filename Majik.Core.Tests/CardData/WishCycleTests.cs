@@ -225,7 +225,7 @@ public class WishCycleTests : IDisposable
     public void GlitteringWish_ResolvesMulticoloredPick_FromWishboard()
     {
         // Wishboard mixes mono-colour, mono-colour, and a multicolored
-        // sorcery. Multicolored predicate (CR 105.1c — ≥2 distinct colours)
+        // sorcery. Multicolored predicate (CR 105.2b — ≥2 distinct colours)
         // gates to the gold card.
         var bolt = new Instant("Lightning Bolt", "{R}") { Owner = _alice };
         var doom = new Instant("Doom Blade", "{1}{B}") { Owner = _alice };

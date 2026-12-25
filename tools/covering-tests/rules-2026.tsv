@@ -1,0 +1,3 @@
+Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Multiplayer.MonarchCombatTests	-	CR 726.2: the controller at resolution receives the designation
+Majik.Core/Game/MonarchTriggers.cs	Majik.Core.Tests	class	Multiplayer.MonarchCombatTests	-	CR 726.2: the recorded damage source controls the transfer
+Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.2e and 734.1: commit a targeting event only once

@@ -10,7 +10,7 @@ namespace Majik.Core.Services;
 public static class SpellTargetRedirector
 {
     /// <summary>
-    /// CR 114.6 — change <paramref name="spell"/>'s single chosen target to
+    /// CR 115.7 — change <paramref name="spell"/>'s single chosen target to
     /// <paramref name="newTarget"/>, in place, while it is still on
     /// <paramref name="stack"/>. No-op (returns <c>false</c>) when the spell has
     /// left the stack (CR 608.2b — the redirecting effect's target is no longer

@@ -21,7 +21,7 @@ namespace Majik.Core.Costs;
 /// that swaps in a different mana cost and toggles the effect branch).</para>
 ///
 /// <para>A fused instant/sorcery split card resolves and goes to the graveyard
-/// like any other (CR 712.6 — a split card is one card), so no post-resolution
+/// like any other (CR 709.2 — a split card is one card), so no post-resolution
 /// zone override is needed.</para>
 /// </summary>
 public sealed class FuseAlternativeCost : IAlternativeCost
@@ -41,7 +41,7 @@ public sealed class FuseAlternativeCost : IAlternativeCost
         card.Zone == ZoneType.Hand && ReferenceEquals(card.Owner, caster);
 
     /// <summary>
-    /// CR 712.6 — a split card is a single card; after resolving it heads to the
+    /// CR 709.2 — a split card is a single card; after resolving it heads to the
     /// graveyard via the printed-type default (instants/sorceries → graveyard).
     /// No side-effect to apply.
     /// </summary>

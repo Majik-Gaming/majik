@@ -119,11 +119,11 @@ public static class DefinitionGenerator
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
         var reasons = new List<string>();
         var lines = new List<(GeneratedLine Line, string? Face)>();
-        // A Class is read by its sections, never line by line (CR 716.3).
+        // A Class is read by its sections, never line by line (CR 717.3).
         if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
         else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families) is { } read) lines.Add((read, line.Face));
-        // CR 721.2 — one symbol for each number, holding every line under it.
+        // CR 722.2 — one symbol for each number, holding every line under it.
         StationSections.Of(row, out var misfit);
         if (misfit is not null) reasons.Add(misfit);
         JoinStationSymbols(lines);
@@ -135,7 +135,7 @@ public static class DefinitionGenerator
                 entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
             reasons.Add($"its class name '{className}' is another type's");
 
-        // Each face is built from its own characteristics and lines (CR 715.2b, 720.2b).
+        // Each face is built from its own characteristics and lines (CR 716.2b, 721.2b).
         var faces = adventurer
             ? row.Faces.Select(f => (Row: LineText.AdventurerFace(f),
                 Lines: lines.Where(l => l.Face == f.Name).Select(l => l.Line).ToList())).ToList()
@@ -231,7 +231,8 @@ public static class DefinitionGenerator
         var number = line.Face is null ? $"line {line.Number}" : $"line {line.Number} ({line.Face})";
         if (found.Count == 0)
         {
-            reasons.Add($"{number} is not read whole by any family");
+            var why = families.Select(f => f.Refusal(row, line)).FirstOrDefault(r => r is not null);
+            reasons.Add($"{number} is not read whole by any family{(why is null ? "" : ": " + why)}");
             return null;
         }
         var reading = found[0].Reading!;

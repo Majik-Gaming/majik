@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     * Red creature — reduced by {1} (any red spell, not just I/S — the
 ///       distinguishing difference from Goblin Anarchomancer).
 ///     * Blue spell — NOT reduced (predicate rejects non-red).
-///     * {R} bolt floors at zero — coloured pip untouched (CR 117.7c).
+///     * {R} bolt floors at zero — coloured pip untouched (CR 118.7a).
 ///     * Off-battlefield Medallion — no reduction (rider inert).
 ///     * Two Medallions stack ({2} reduction).
 ///     * Opponent's Medallion doesn't discount your spells.
@@ -111,7 +111,7 @@ public class RubyMedallionFactoryTests
     public void RedBolt_FloorsAtZero_ColouredPipUntouched()
     {
         // Lightning Bolt — {R}, no generic. Cost floors at 0 and the
-        // coloured pip is untouched (CR 117.7c).
+        // coloured pip is untouched (CR 118.7a).
         var medallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 

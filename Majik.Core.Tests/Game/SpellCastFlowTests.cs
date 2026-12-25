@@ -118,7 +118,7 @@ public class SpellCastFlowTests
         // CR 115.6 / 603.6c — once a spell's targets are locked in (CR 601.2c)
         // the engine must broadcast that the chosen permanents "became the
         // target", so battlefield-attached "becomes the target of a spell"
-        // triggers (Ward — CR 702.21e, Bonecrusher Giant's Stomp, etc.) can
+        // triggers (Ward — CR 702.21a, Bonecrusher Giant's Stomp, etc.) can
         // fire. The live cast path is SpellCastFlow; without this broadcast the
         // whole becomes-targeted family is dead on the real engine.
         var bear = _game.Place(_bob, new Creature("Bear", "1G", 2, 2));
@@ -143,7 +143,7 @@ public class SpellCastFlowTests
 
         targeted.Should().NotBeNull(
             "SpellCastFlow must broadcast a TargetsChosenEvent so becomes-targeted "
-            + "triggers (Ward, CR 702.21e) fire on the live cast path");
+            + "triggers (Ward, CR 702.21a) fire on the live cast path");
         targeted!.StackObject.Should().BeSameAs(spell);
         targeted.Targets.Should().ContainSingle()
             .Which.Should().BeOfType<Target>()

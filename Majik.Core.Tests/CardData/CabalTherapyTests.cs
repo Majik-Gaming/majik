@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Cast: name "Lightning Bolt", opponent has 2 Bolts → both discarded.
 ///   - Empty match: named card not in hand → no discards, no exceptions.
 ///   - Flashback cast from graveyard: cost mana-zero + sacrifice rider
-///     legal; OnResolved exiles the card (CR 702.34b).
+///     legal; OnResolved exiles the card (CR 702.34a).
 ///   - Hand reveal publishes one <see cref="CardRevealedEvent"/> per card.
 /// </summary>
 // Cabal Therapy is not in the card data, so no game can build it by name: these
@@ -201,7 +201,7 @@ public class CabalTherapyTests
         _alice.Zones.Battlefield.GetCards().Should().NotContain(bear);
         _alice.Zones.Graveyard.GetCards().Should().Contain(bear);
 
-        // Post-resolve hook exiles Cabal Therapy (CR 702.34b).
+        // Post-resolve hook exiles Cabal Therapy (CR 702.34a).
         fb.OnResolved(ct, _alice);
 
         ct.Zone.Should().Be(ZoneType.Exile);

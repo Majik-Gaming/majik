@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Fire	hash	1b92e03222677872	
+Shivan Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Shivan Fire	1	family:kicker-keyword({4})	Kicker {4}
+Shivan Fire	2	family:spell-instruction(kicked;Shivan Fire deals 2 damage to target creature. If this spell was kicked%2C it deals 4 damage instead)	Shivan Fire deals 2 damage to target creature. If this spell was kicked, it deals 4 damage instead.

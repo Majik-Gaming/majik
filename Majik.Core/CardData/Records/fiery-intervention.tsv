@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fiery Intervention	hash	7b7fff1d84ff4a1d	
+Fiery Intervention	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Fiery Intervention	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Fiery Intervention deals 5 damage to target creature|destroy-target~Destroy target artifact)	Choose one — • Fiery Intervention deals 5 damage to target creature. • Destroy target artifact.

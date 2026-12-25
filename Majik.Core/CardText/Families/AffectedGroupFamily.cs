@@ -111,7 +111,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     /// <summary>One group, with its "other", controller and qualifier.</summary>
     private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar,
-        bool declaration = false, bool sweep = false)
+        bool declaration = false, bool sweep = false, bool withoutKeyword = false)
     {
         var i = 0;
         var all = !each && words[i] == "all" && words.Length > 1;
@@ -130,7 +130,10 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         ObjectFilter? qualifier = null;
         if (i < words.Length)
         {
-            qualifier = Qualifier(string.Join(' ', words[i..]), member, each, phrase, grammar, declaration);
+            var tail = string.Join(' ', words[i..]);
+            qualifier = withoutKeyword && tail.StartsWith("without ", StringComparison.Ordinal)
+                ? SweepQualifier(tail, each, phrase)
+                : Qualifier(tail, member, each, phrase, grammar, declaration);
             if (qualifier is null) return null;
         }
 
@@ -153,13 +156,13 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     /// <summary>CR 611.3a. A declaration keeps the group as a live selector. Bare plurals need no "all" here.</summary>
-    internal static ZoneSelector? ReadDeclarationGroup(string text)
+    internal static ZoneSelector? ReadDeclarationGroup(string text, bool modifiers = false)
     {
         var words = text.Split(' ');
         if (!IsTypeWord(words[0])) words[0] = SliceInfo.Lower(words[0]);
         var phrase = new Phrase(text, null);
         var grammar = Grammar.Engine.Start();
-        var filter = Group(words, each: false, phrase, grammar, declaration: true);
+        var filter = Group(words, each: false, phrase, grammar, declaration: true, sweep: modifiers, withoutKeyword: modifiers);
         if (filter is null)
         {
             var join = Array.IndexOf(words, "and");
@@ -167,19 +170,19 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 && Group(words[(join + 1)..], false, phrase, grammar, declaration: true) is { } right)
                 filter = left | right;
         }
-        return filter is not null && PrintDeclarationGroup(filter) is { } printed
+        return filter is not null && PrintDeclarationGroup(filter, modifiers) is { } printed
             && string.Equals(printed, text, StringComparison.OrdinalIgnoreCase)
             ? (ZoneSelector)Selector.Permanents(filter) : null;
     }
 
-    internal static string? PrintDeclarationGroup(ObjectFilter filter)
+    internal static string? PrintDeclarationGroup(ObjectFilter filter, bool modifiers = false)
     {
         try
         {
             return filter is ObjectFilter.Or { A: ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor },
                 B: ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasColor } } colors
                 ? $"{Phrased(Terms(colors.A), false, declaration: true)} and {Phrased(Terms(colors.B), false, declaration: true)}"
-                : Phrased(Terms(filter), false, whole: true, declaration: true);
+                : Phrased(Terms(filter), false, whole: true, declaration: true, sweep: modifiers);
         }
         catch (InvalidOperationException)
         {

@@ -239,7 +239,7 @@ internal static class EffectQuestions
     // at (ChooseOne.Shown), and a person is shown that and nothing more: a
     // library is hidden (CR 401.2) except to the player searching it or to the
     // cards an effect has them look at. Asked under another player's control,
-    // the controller sees the same (CR 720.1).
+    // the controller sees the same (CR 724.1).
 
     /// <summary>
     /// CR 701.23a — a card found by a search of <paramref name="searcher"/>'s

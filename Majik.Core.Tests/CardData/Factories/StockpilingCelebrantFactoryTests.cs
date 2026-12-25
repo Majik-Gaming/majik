@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - ETB resolution: chosen target is returned to its owner's hand.
 /// - ETB resolution: declining (no chosen target) is a no-op (no bounce).
 /// - ETB resolution: a land target / the Celebrant itself is rejected at
-///   resolution (CR 608.2b / 115.5b).
+///   resolution (CR 608.2b / 601.2c).
 /// (Scry-2-after-bounce is verified for its gate — it only happens "if you do";
 ///  the actual scry partition is the shared ScryAction pipeline, tested
 ///  elsewhere.)

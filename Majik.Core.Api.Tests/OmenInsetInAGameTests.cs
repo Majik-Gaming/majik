@@ -30,7 +30,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// An adventurer-layout card built from a definition whose inset has a spell (CR 715, 720): both casts are
+/// An adventurer-layout card built from a definition whose inset has a spell (CR 716, 721): both casts are
 /// offered, the inset is the spell on the stack, an Omen is shuffled into its owner's library as it resolves
 /// and an Adventure is exiled.
 /// </summary>
@@ -231,7 +231,7 @@ public sealed class OmenInsetInAGameTests
         shuffles.Should().ContainSingle();
     }
 
-    // CR 702.138a, 715.3a, 720.3 — an escape an effect gave the card casts its Omen, for the Omen's cost.
+    // CR 702.138a, 716.3a, 721.3 — an escape an effect gave the card casts its Omen, for the Omen's cost.
     [Fact]
     public async Task AnOmenThatEscaped_IsShuffledIntoTheLibrary()
     {
@@ -479,7 +479,7 @@ public sealed class OmenInsetInAGameTests
         await game.ResolveAsync();
         card.Zone.Should().Be(ZoneType.Exile);
 
-        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(card))).Should().BeTrue("CR 715.3d");
+        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(card))).Should().BeTrue("CR 716.3d");
 
         card.Zone.Should().Be(ZoneType.Battlefield);
     }
@@ -521,11 +521,11 @@ public sealed class OmenInsetInAGameTests
         card.Zone.Should().Be(ZoneType.Exile);
 
         game.SetTurn(game.Alice, turn: 2);
-        (await Play(game.Alice)).Should().BeFalse("only the Adventure's caster may play it (CR 715.3d)");
+        (await Play(game.Alice)).Should().BeFalse("only the Adventure's caster may play it (CR 716.3d)");
         (await Play(game.Bob)).Should().BeFalse("it is not Bob's turn (CR 305.3)");
         game.SetTurn(game.Bob, turn: 3);
         (await game.ActAsync(game.Bob, new PriorityAction.CastSpell(card, [],
-            AlternativeCost: new AdventureAlternativeCost(card.AdventureSpec!)))).Should().BeFalse("not as an Adventure again (CR 715.3d)");
+            AlternativeCost: new AdventureAlternativeCost(card.AdventureSpec!)))).Should().BeFalse("not as an Adventure again (CR 716.3d)");
         (await Play(game.Bob)).Should().BeTrue();
 
         card.Controller.Should().BeSameAs(game.Bob);

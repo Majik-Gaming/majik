@@ -43,7 +43,7 @@ public static class Transforming
             turns.Add((permanent, faces, game, bus, game?.ObserveCard?.Invoke(permanent, ZoneType.Battlefield)));
         }
 
-        // CR 712.20 — use the destination's replacement effects while turning,
+        // CR 701.27i — use the destination's replacement effects while turning,
         // before the new face is observable. Build the committed set first.
         turns.RemoveAll(t => t.Game?.Services.Replacements is { } replacements
             && replacements.Apply(new FaceTurnIntent(t.Permanent, kind, !t.Faces.IsBackFace)) is null);
@@ -82,7 +82,7 @@ public static class Transforming
         if (DayboundNightbound.HasDaybound(permanent) || DayboundNightbound.HasNightbound(permanent)) return false;
         if (!ReferenceEquals(instruction.Source, permanent)) return true;
 
-        // CR 400.7, 701.27f and 701.28e. One count for both actions; an old
+        // CR 400.7, 701.27g and 701.28f. One count for both actions; an old
         // instruction stays stale even when the same face is showing again.
         if (instruction.SourceObject is { } self && permanent.Ref != self) return false;
         return (instruction.SourceTransformsWhenActivated ?? instruction.SourceTransformsWhenTriggered) is not { } then

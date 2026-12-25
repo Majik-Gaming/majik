@@ -31,7 +31,7 @@ public enum GameFormat
 /// <param name="ExactSize">The main deck has exactly
 /// <paramref name="MinimumCards"/> cards (CR 903.5a).</param>
 /// <param name="SideboardMaximum">CR 100.4a. Not read for a format with a
-/// commander, which has no sideboard (CR 903.5e) and at most one companion
+/// commander, which has no sideboard (CR 903.5f) and at most one companion
 /// outside the deck (CR 103.2b).</param>
 /// <param name="CopyLimit">Cards of one English name, unless the card is a
 /// basic land or says otherwise (CR 100.2a, 903.5b).</param>

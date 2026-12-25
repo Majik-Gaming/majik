@@ -46,7 +46,7 @@ internal static class SeedFaces
     internal static PrintedFace Printed(CardEntityFace face)
     {
         var types = TypeLineParser.Parse(face.TypeLine ?? "");
-        // CR 721.2c: the box of a station card belongs to its creature symbol.
+        // CR 722.2c: the box of a station card belongs to its creature symbol.
         var hasStats = !CardText.PrintedLines.IsStation(face.OracleText);
         return new PrintedFace(face.Name, face.ManaCost ?? "", new Seq<CardType>(types.Types),
             new Seq<CardSubtype>(types.Subtypes), new Seq<CardSupertype>(types.Supertypes),

@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   stays uniform with Reality Smasher / Kappa Cannoneer / other Ward
 ///   carriers, plus a bound <see cref="WardEffect"/> via
 ///   <see cref="BuildWardEffect"/> whose payment is a real
-///   <see cref="PayLifeCost"/>(7) (non-mana ward, CR 702.21c).
+///   <see cref="PayLifeCost"/>(7) (non-mana ward, CR 702.21a).
 ///   <see cref="WardEffect.Resolve"/> counters an opponent's targeting
 ///   spell/ability unless they pay 7 life — the life rider is now
 ///   functional, not structural-only.
@@ -105,7 +105,7 @@ public static class SireOfSevenDeathsFactory
         // becomes the target of a spell or ability an opponent controls,
         // counter it unless its controller pays 7 life"), wired off the shared
         // WardTriggerWiring helper from the bound WardEffect (PayLifeCost(7),
-        // a non-mana ward — CR 702.21c). The trigger is attached to the card
+        // a non-mana ward — CR 702.21a). The trigger is attached to the card
         // shape; TriggerManager auto-registers it on the battlefield.
         card.AddAbility(new KeywordAbility("Ward", card, owner));
         Majik.Core.Keywords.WardTriggerWiring.Attach(BuildWardEffect(card), owner);

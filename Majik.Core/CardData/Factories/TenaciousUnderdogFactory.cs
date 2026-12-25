@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   - <see cref="BlitzFactory"/> — the three printed riders (haste,
 ///     "when this creature dies, draw a card", delayed end-step sacrifice),
 ///     each gated on <see cref="Creature.BlitzWasPaid"/> so a card returned to
-///     play any OTHER way gets none of them (CR 702.152c).
+///     play any OTHER way gets none of them (CR 702.152a).
 ///
 /// ## Implemented (v1)
 /// - 3/2 Creature — Human Warrior, mana cost {1}{B}.

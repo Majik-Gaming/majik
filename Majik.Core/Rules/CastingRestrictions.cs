@@ -1488,7 +1488,7 @@ public static class CastingRestrictions
     /// <summary>
     /// Remove every spells-per-turn cap entry registered under
     /// <paramref name="token"/> (across all players). Used when the source
-    /// permanent leaves the battlefield (CR 611.2g — the static stops applying).
+    /// permanent leaves the battlefield (CR 611.3b — the static stops applying).
     /// Scoped by token, so removing one source (e.g. one Archon) does not tear
     /// down a second source's (e.g. an Eidolon's) entries.
     /// </summary>

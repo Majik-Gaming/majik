@@ -57,12 +57,12 @@ namespace Majik.Core.CardData.Factories;
 ///   layers compute (CR 613 — Layer 7c applies <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>).
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Plot (CR 718)</b>: the printed "Plot {R}" rider is NOT yet wired. Plot is
+/// - <b>Plot (CR 702.170)</b>: the printed "Plot {R}" rider is NOT yet wired. Plot is
 ///   a brand-new OTJ mechanic — same family shape as Suspend (cast-from-exile
 ///   alternative on a later turn) but with sorcery-speed semantics: the
 ///   {R} plot cost is paid from the hand to exile this card with a "plotted"
 ///   marker; on any subsequent turn during a main phase with an empty stack,
-///   the controller may cast it from exile for {0} mana cost (CR 718.2).
+///   the controller may cast it from exile for {0} mana cost (CR 702.170d).
 ///   Wiring needs (a) an activated-from-hand "pay {R}, exile with plot
 ///   marker" ability — currently no activated-from-hand-with-alt-cost
 ///   primitive exists in the engine (closest sibling is
@@ -71,8 +71,8 @@ namespace Majik.Core.CardData.Factories;
 ///   "plotted card may be cast on a later turn at sorcery speed for {0}"
 ///   permission slot — adjacent to <see cref="Costs.CastFromExileAlternativeCost"/>
 ///   but additionally gated by "turn-cast-on > turn-plotted" + sorcery
-///   speed (CR 718.2 / CR 117.1a), and (c) a once-per-turn-per-plotted-card
-///   cast cap (CR 718.2c). Plot is its own alt-cost primitive cluster
+///   speed (CR 702.170d / CR 117.1a), and (c) a once-per-turn-per-plotted-card
+///   cast cap (CR 702.170d). Plot is its own alt-cost primitive cluster
 ///   (not Kicker — Kicker is the cast-time additive cost shipped via
 ///   <see cref="Costs.KickerAdditionalCost"/>; Plot is the cast-from-
 ///   exile-on-a-later-turn shape). Ship the printed shape + the most

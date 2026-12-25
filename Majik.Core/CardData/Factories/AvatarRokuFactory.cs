@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="MdfcState"/> attached (front = "The Legend of Roku",
 ///   back = "Avatar Roku") pre-flipped to the back face — Avatar Roku only
 ///   ever exists as the transformed (back) face on the battlefield
-///   (CR 712.4). <see cref="TheLegendOfRokuFactory"/>'s chapter III builds
+///   (CR 712.6). <see cref="TheLegendOfRokuFactory"/>'s chapter III builds
 ///   this permanent when the Saga transforms.
 /// - <b>Firebending 4</b> — a NEW attack-triggered keyword (CR 508.1f). When
 ///   this creature attacks it adds {R}{R}{R}{R} to its controller's pool. The
@@ -81,7 +81,7 @@ public static class AvatarRokuFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        // CR 712.4 — Avatar Roku is a 4/4 Legendary Creature — Avatar.
+        // CR 712.6 — Avatar Roku is a 4/4 Legendary Creature — Avatar.
         var card = new Creature(
             name: CardName,
             manaCost: "",

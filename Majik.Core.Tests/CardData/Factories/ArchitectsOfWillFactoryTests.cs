@@ -169,7 +169,7 @@ public class ArchitectsOfWillFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycling drew a card");
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(architects);
         captured.Player.Should().BeSameAs(_alice);
     }

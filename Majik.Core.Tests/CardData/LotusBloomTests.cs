@@ -71,7 +71,7 @@ public class LotusBloomTests
         var bloom = LotusBloomFactory.Create(_alice);
 
         bloom.RestrictedCastZones.Should().Contain(ZoneType.Hand,
-            "Lotus Bloom has no printed mana cost — only castable via Suspend (CR 117.7c)");
+            "Lotus Bloom has no printed mana cost — only castable via Suspend (CR 118.6)");
     }
 
     // --------------------------------------------------------------

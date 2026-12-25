@@ -1,0 +1,5 @@
+card	line	proved by	text
+Controlled Instincts	hash	a7a955ca5eba43eb	
+Controlled Instincts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Controlled Instincts	1	family:enchant-creature(red or green creature)	Enchant red or green creature
+Controlled Instincts	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

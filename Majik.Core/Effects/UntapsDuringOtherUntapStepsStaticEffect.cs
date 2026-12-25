@@ -15,8 +15,7 @@ namespace Majik.Core.Effects;
 /// untap step then untaps it during a non-controller's untap step too. When
 /// the source leaves the battlefield, the entry is removed.
 ///
-/// Lifecycle mirrors <see cref="DoesNotUntapStaticEffect"/> exactly (the
-/// inverse rider):
+/// Lifecycle:
 /// <list type="bullet">
 ///   <item>Subscribe to <see cref="CardMovedEvent"/> on Attach.</item>
 ///   <item>Sync on Attach (active if the source is already on the

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Splatter Technique	hash	386eb1b15b42249c	
+Splatter Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U}{R}{R} Sorcery
+Splatter Technique	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;draw-cards~Draw four cards|group-damage~Splatter Technique deals 4 damage to each creature and planeswalker)	Choose one — • Draw four cards. • Splatter Technique deals 4 damage to each creature and planeswalker.

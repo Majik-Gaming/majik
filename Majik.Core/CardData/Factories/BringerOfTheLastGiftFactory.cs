@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 /// next clause begins, matching the oracle's "each player … Then each player …".
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>In-player sacrifice / return ordering prompt</b> (CR 701.16b /
+/// - <b>In-player sacrifice / return ordering prompt</b> (CR 701.21 /
 ///   CR 603.3d): "all other creatures" / "all creature cards" sweep every
 ///   eligible object, so the final game state is order-independent; v1 emits
 ///   moves in zone-iteration order without an agent prompt — same posture as

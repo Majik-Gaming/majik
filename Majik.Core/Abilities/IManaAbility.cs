@@ -65,7 +65,7 @@ public interface IManaAbility : IAbility
     /// not declared (<see cref="HasAdditionalCost"/>).</summary>
     ManaAbilityCost? ExtraCost => null;
 
-    /// <summary>CR 732.1 — all its cost does is tap permanents, so a
+    /// <summary>CR 734.1 — all its cost does is tap permanents, so a
     /// reversed action takes the activation back exactly.</summary>
     bool CostOnlyTaps => !CostSacrificesOrDiscards && (ExtraCost is { } cost ? cost.OnlyTaps : !HasAdditionalCost);
 

@@ -352,7 +352,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal void HoldModeTurnLedger(ObjectState ledger) => _modalState = new PendingModeHistory(ledger);
 
-    // CR 732.1: a reversed payment restores the state of the same object (CR 400.7).
+    // CR 734.1: a reversed payment restores the state of the same object (CR 400.7).
     internal void RestoreModeTurnLedgerAfterReversal()
     {
         if (_modalState is PendingModeHistory pending && Source is Card card && SourceObject == card.Ref)
@@ -742,7 +742,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// object its source was then. Null for an ability of the card itself.</summary>
     private protected virtual ObjectRef? SourceObjectWhenCreated => null;
 
-    /// <summary>CR 701.27f. The source's transform count when the delayed ability was created.</summary>
+    /// <summary>CR 701.27g. The source's transform count when the delayed ability was created.</summary>
     private protected virtual int? SourceTransformsWhenCreated => null;
 
     /// <summary>What a subclass refers to besides its source and the object
@@ -771,7 +771,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps) _firingStamps.Clear();
     }
 
-    /// <summary>The newest queued firing was undone (CR 732.1).</summary>
+    /// <summary>The newest queued firing was undone (CR 734.1).</summary>
     internal void ForgetLatestFiring()
     {
         lock (_firingStamps)
@@ -1533,7 +1533,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     // Exiling and returning the controller's own permanent only costs them when it is a token (CR 111.7), goes to
     // another player (CR 110.2a), or, with nothing to save it from, loses its +1/+1 counters or has an entry not worth using
-    // again; and one entry ability of this kind that answers another could go on for ever (CR 732.2).
+    // again; and one entry ability of this kind that answers another could go on for ever (CR 733.2).
     private static bool ReturnGainsNothing(ResolutionContext context, Player controller,
         Definitions.TriggeredAbilityDef frame, Definitions.EffectDef.ExileThenReturn returns)
     {
@@ -1574,7 +1574,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     // CR 704.5j: one of the two goes to the graveyard at once, so a bot gains nothing; two that return an artifact as they
-    // enter would bring each other back for ever (CR 732.2).
+    // enter would bring each other back for ever (CR 733.2).
     private static bool ReturnsOnlySecondLegends(ResolutionContext context, Player controller)
     {
         var any = false;

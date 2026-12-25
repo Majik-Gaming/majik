@@ -1,0 +1,6 @@
+card	line	proved by	text
+Harmonious Archon	hash	6d95dc0686271dd7	
+Harmonious Archon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Archon 4/5
+Harmonious Archon	1	family:combat-keyword(flying)	Flying
+Harmonious Archon	2	family:static-base-and-type(Non-Archon_creatures 3/3)	Non-Archon creatures have base power and toughness 3/3.
+Harmonious Archon	3	family:triggered(enters;When ~ enters^ create two 1/1 white Human creature tokens.)	When this creature enters, create two 1/1 white Human creature tokens.

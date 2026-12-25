@@ -181,7 +181,7 @@ public class DelveCostTests
         var cost = new DelveCost(src, new ICard[] { foreign });
 
         // An additional cost reports an unpayable selection; the cast flow
-        // rolls the cast back (CR 601.2h, 732.1).
+        // rolls the cast back (CR 601.2h, 734.1).
         cost.Pay(_alice).Should().BeFalse();
         foreign.Zone.Should().Be(ZoneType.Graveyard);
     }

@@ -280,7 +280,7 @@ public class PyromancerAscensionTests
         copyTrigger.Condition.Matches(evt, copyTrigger).Should().BeTrue();
 
         // Resolve original + copy. The copy trigger pushes a distinct copy
-        // stack object (CR 706.10a); draining the stack resolves it (then it
+        // stack object (CR 707.10); draining the stack resolves it (then it
         // ceases to exist, CR 707.10c).
         foreach (var e in spell.Effects) e.Execute();
         foreach (var e in copyTrigger.Effects) e.Execute();

@@ -1503,7 +1503,7 @@ public static class OracleActivatedAbilityBinder
         foreach (var printed in CardText.PrintedLines.Of(entity).Skip(1))
         {
             var line = printed.Text;
-            // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
+            // CR 722.2: a station symbol starts a conditional block, including subsequent paragraphs.
             if (printed.IsThresholdScoped) break;
             if (!CardText.LineText.IsUnconditional(printed) || !line.Contains(':')) continue;
             // ManlandBinder owns these paragraphs, including the animation's combat rider.

@@ -7,6 +7,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -234,7 +235,7 @@ public sealed partial class ContinuousEffectsService
     // (CounterCollection mutation) never need to bump generation.
     // -----------------------------------------------------------------------
     private long _generation;
-    private int _typeAnimations;
+    private int _orderedTypeEffects;
     private (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
     private Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> _cache
         = new(ReferenceEqualityComparer.Instance);
@@ -666,9 +667,31 @@ public sealed partial class ContinuousEffectsService
         return true;
     }
 
-    internal bool PreventsUntapDuringStep(Permanent target) =>
-        _conditionalEffects != 0 && _effects.Any(e =>
-            DefinedEffects.RuleOf(e) is RuleChange.CantUntapDuringStep && IsInForce(e) && e.AppliesTo(target));
+    private List<ContinuousEffect>? _untapRules;
+
+    private void NoteUntapRule(ContinuousEffect effect)
+    {
+        if (DefinedEffects.RuleOf(effect) is RuleChange.CantUntapDuringStep) (_untapRules ??= []).Add(effect);
+    }
+
+    // CR 502.3, 613.11. The active player's tapped permanents are checked before the count
+    // caps. Like the selector, the exception sees settled characteristics. Only its "you"
+    // changes from the source's controller to the player whose step it is.
+    internal bool PreventsUntapDuringStep(Permanent target)
+    {
+        if (_untapRules is not { Count: > 0 }) return false;
+        foreach (var effect in _untapRules)
+        {
+            if (!IsInForce(effect) || !DefinedEffects.PicksAtDeclaration(effect, this, target)) continue;
+            if (DefinedEffects.RuleOf(effect) is not RuleChange.CantUntapDuringStep { When: { } when }) return true;
+            // CR 726.5. Even a negated monarch condition is inactive without a monarch.
+            if (when is ObjectFilter.Not { A: ObjectFilter.YouHoldTheCrown } && target.Controller?.Game?.Monarch is null)
+                continue;
+            if (LiveDefinition.Matches(when, new LiveScope(((IDefinedEffect)effect).Anchor, target.Controller, this)
+                { AtDeclaration = true }, target)) return true;
+        }
+        return false;
+    }
 
     /// <summary>CR 611.2b: settle after a real change, before priority or SBAs.
     /// A control teardown can make more durations fail.</summary>
@@ -791,11 +814,12 @@ public sealed partial class ContinuousEffectsService
         if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, 1);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
-        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
+        if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         NoteStaticGoad(effect);
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
@@ -852,7 +876,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
-            ForgetTypeAnimation(effect);
+            ForgetOrderedTypes(effect);
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(effect)) _unleashGrants--;
             if (RiotReplacement.Grants(effect)) _riotGrants--;
@@ -860,6 +884,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(effect);
             ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
+            _untapRules?.Remove(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(effect);
@@ -1150,7 +1175,7 @@ public sealed partial class ContinuousEffectsService
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        if (typeLayer is not null)
+        if (_orderedTypeEffects > 0)
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
@@ -1280,7 +1305,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (permanent.IsFaceDown) return SeedFaceDown(permanent, granted);
 
-        // CR 712.8e — a transforming permanent with its back face up has the
+        // CR 712.6d — a transforming permanent with its back face up has the
         // back face's characteristics: every read below goes through
         // Card.UpBackFace. A back face that is not a creature (a planeswalker)
         // has no power or toughness.
@@ -1309,7 +1334,7 @@ public sealed partial class ContinuousEffectsService
         }
         else if (permanent.UpBackFace is { IsCreature: true } back)
         {
-            // CR 712.8e, 111.10i — a front face that is no creature with a
+            // CR 712.6d, 111.10i — a front face that is no creature with a
             // creature back face up (an Incubator token as a Phyrexian).
             chars = new CreatureCharacteristics { Power = back.Power, Toughness = back.Toughness };
         }
@@ -1709,17 +1734,17 @@ public sealed partial class ContinuousEffectsService
         foreach (var idx in remaining) yield return group[idx];
     }
 
-    /// <summary>CR 732.1 — while a cost is being paid, the effects whose duration ended with
+    /// <summary>CR 734.1 — while a cost is being paid, the effects whose duration ended with
     /// what was paid (<see cref="Resume"/>); null otherwise.</summary>
     internal List<ContinuousEffect>? EndedSince { get; set; }
 
-    /// <summary>CR 732.1 — what ended <paramref name="effect"/> is undone: it goes on, about the
+    /// <summary>CR 734.1 — what ended <paramref name="effect"/> is undone: it goes on, about the
     /// same objects and with the timestamp it had.</summary>
     internal void Resume(ContinuousEffect effect)
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
-        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
+        if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
         if (RiotReplacement.Grants(effect)) _riotGrants++;
@@ -1727,6 +1752,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1754,7 +1780,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!ended(e)) return false;
             dropped.Add(e);
-            ForgetTypeAnimation(e);
+            ForgetOrderedTypes(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(e)) _unleashGrants--;
             if (RiotReplacement.Grants(e)) _riotGrants--;
@@ -1762,6 +1788,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(e);
             ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
+            _untapRules?.Remove(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(e);
@@ -1873,7 +1900,7 @@ public sealed partial class ContinuousEffectsService
     private Layers.CharacteristicSet OtherEffectsChange(ContinuousEffect? except = null)
     {
         var writes = Layers.CharacteristicSet.None;
-        if (_typeAnimations == 0 && _effects.Count == _grantEffects.Count) return writes;
+        if (_orderedTypeEffects == 0 && _effects.Count == _grantEffects.Count) return writes;
         foreach (var effect in _effects)
         {
             if (ReferenceEquals(effect, except) || !effect.ChangesCharacteristics || (DefinedEffects.GrantOf(effect) is not null
@@ -2701,11 +2728,11 @@ public sealed partial class ContinuousEffectsService
         finally { ExitPass(perm, PassKind.Types); }
     }
 
-    // Share one ordered type pass per generation when an effect carries its layer-4 recipients
-    // into a later layer. Ordinary games keep the per-object legacy reads (CR 613.6, 613.8).
+    // Share one ordered pass per generation for effects carrying their type-layer recipients
+    // forward or adding a creature subtype to a group that can change in layer 4 (CR 613.6, 613.8).
     private Majik.Core.Layers.Legacy.LiveTypeLayer? TypeLayerAt(Permanent permanent)
     {
-        if (_typeAnimations == 0 || permanent.Zone != ZoneType.Battlefield
+        if (_orderedTypeEffects == 0 || SoleSubtypeEffect || permanent.Zone != ZoneType.Battlefield
             || (permanent.Controller ?? permanent.Owner)?.Game is not { } game
             || !ReferenceEquals(game.Services.Effects, this)) return null;
         var generation = _generation;
@@ -2714,8 +2741,13 @@ public sealed partial class ContinuousEffectsService
         return _typeLayer.Result.View.TryGet(permanent.Ref, out _) ? _typeLayer.Result : null;
     }
 
+    // CR 613.6, 613.8: with no competing effect the seed is the complete layer-4 input.
+    // CharacteristicEffectsOn selects once and reuses that selection for the 7b continuation.
+    private bool SoleSubtypeEffect => _effects is [DefinedStaticEffect { AddsCreatureSubtypes: true }];
+
     internal bool StartedOn(DefinedStaticEffect effect, Permanent permanent) =>
-        TypeLayerAt(permanent)?.Includes(effect, permanent.Ref) is true;
+        SoleSubtypeEffect ? DefinedEffects.Picks(effect, this, permanent)
+            : TypeLayerAt(permanent)?.Includes(effect, permanent.Ref) is true;
 
     private static bool Applies(ContinuousEffect effect, Permanent permanent, Majik.Core.Layers.Legacy.LiveTypeLayer? typeLayer) =>
         typeLayer is not null && effect.Layer == Layer.Type
@@ -2737,9 +2769,9 @@ public sealed partial class ContinuousEffectsService
         return applicable;
     }
 
-    private void ForgetTypeAnimation(ContinuousEffect effect)
+    private void ForgetOrderedTypes(ContinuousEffect effect)
     {
-        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true } && --_typeAnimations == 0)
+        if (effect is DefinedStaticEffect { NeedsOrderedTypes: true } && --_orderedTypeEffects == 0)
             _typeLayer = default;
     }
 

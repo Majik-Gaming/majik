@@ -1308,7 +1308,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         var reserved = TotalCost.Of([mana, new PayLifeCost(20)], alice, ManaSpendContext.None);
         Payment.Propose(reserved, context).Should().BeNull();
 
-        // A declared life cost now fails before tapping. Keep exercising CR 732.1
+        // A declared life cost now fails before tapping. Keep exercising CR 734.1
         // with the same payment checked only after the mana trigger resolves.
         var cost = TotalCost.Of([mana, new LateLifeCost(reverse ? 20 : 0)], alice, ManaSpendContext.None);
         var plan = Payment.Propose(cost, context);

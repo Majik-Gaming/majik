@@ -193,7 +193,7 @@ public sealed class CelebrationAdversarialTests
         ShouldRead(game.Game, wielder, resetTheFork, 2, 3, "Double strike");
     }
 
-    // CR 732.1: a reversal takes back a granted keyword as well as the count, in both evaluators.
+    // CR 734.1: a reversal takes back a granted keyword as well as the count, in both evaluators.
     [Fact]
     public void AReversalTakesTheGrantedKeywordBack()
     {

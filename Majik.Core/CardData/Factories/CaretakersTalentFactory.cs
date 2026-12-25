@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///    {3}{W}: Level 3
 ///    Creature tokens you control get +2/+2."
 ///
-/// ## Implementation (full Class leveling — CR 716)
+/// ## Implementation (full Class leveling — CR 717)
 /// Mirrors <see cref="ArtistsTalentFactory"/> / <see cref="BanditsTalentFactory"/>
 /// (the Enchantment — Class shell + <see cref="ClassState"/> side-table +
 /// sorcery-speed level-up activated abilities), with Caretaker's Talent's
@@ -42,9 +42,9 @@ namespace Majik.Core.CardData.Factories;
 ///   the battlefield. "This ability triggers only once each turn" is
 ///   <see cref="TriggeredAbility.OnceEachTurnLine"/>. Level-1
 ///   abilities are unconditional (a Class enters at level 1 with its level-1
-///   ability active, CR 716.2).
+///   ability active, CR 717.2).
 ///
-/// - <b>Level 2 — "becomes level 2" copy-token trigger</b> (CR 716.2d /
+/// - <b>Level 2 — "becomes level 2" copy-token trigger</b> (CR 717.3 /
 ///   CR 706): a <see cref="TriggeredAbility"/> over <see cref="ClassLevelUpEvent"/>
 ///   filtered to THIS Class advancing to level 2. "Create a token that's a
 ///   copy of target token you control" is a true target (CR 115.1): a 1..1
@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   exposes no level predicate, the anthem is REGISTERED on the
 ///   <see cref="ContinuousEffectsService"/> the moment the Class reaches level
 ///   3 (via the level-up hook), not gated up-front — keeping the well-tested,
-///   sim-cloneable lord effect. Classes only gain levels (CR 716 — levels
+///   sim-cloneable lord effect. Classes only gain levels (CR 717 — levels
 ///   never decrease), so a once-registered level-3 anthem stays correct.
 ///
 /// </summary>
@@ -123,7 +123,7 @@ public static class CaretakersTalentFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Class state binder (CR 716). MaxLevel=3, per-level costs {W} / {3}{W}.
+        // Class state binder (CR 717). MaxLevel=3, per-level costs {W} / {3}{W}.
         // The OnLevelUp hook publishes ClassLevelUpEvent (when a bus exists)
         // AND registers the Level-3 anthem once level 3 is reached.
         // ----------------------------------------------------------------
@@ -140,9 +140,9 @@ public static class CaretakersTalentFactory
             // Publish for the becomes-level-2 copy trigger + UI/bots.
             eventBus?.Publish(new ClassLevelUpEvent(abilitySource, abilitySource.Controller ?? owner, from, to));
 
-            // CR 716.2c — the Level-3 static anthem exists only while at
+            // CR 717.2c — the Level-3 static anthem exists only while at
             // level 3. Register the lord effect the instant the Class reaches
-            // level 3 (Classes never lose levels — CR 716, so it stays valid).
+            // level 3 (Classes never lose levels — CR 717, so it stays valid).
             if (to == 3 && continuousEffects != null)
             {
                 RegisterLevelThreeAnthem(abilitySource, continuousEffects);
@@ -183,15 +183,15 @@ public static class CaretakersTalentFactory
         triggers?.RegisterTriggeredAbility(drawTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 716.4 (sequential), sorcery speed
-        // (CR 716.3). Mirrors ArtistsTalentFactory / BanditsTalentFactory.
+        // Level-up activated abilities — CR 717.2a (sequential), sorcery speed
+        // (CR 717.2a). Mirrors ArtistsTalentFactory / BanditsTalentFactory.
         // ----------------------------------------------------------------
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName));
 
         // ----------------------------------------------------------------
         // Level 2 — "When this Class becomes level 2, create a token that's a
-        // copy of target token you control." (CR 716.2d / CR 706.)
+        // copy of target token you control." (CR 717.3 / CR 706.)
         // A TriggeredAbility over ClassLevelUpEvent (this Class → level 2)
         // with a 1..1 "target token you control" request. Resolution reuses
         // the common token copy path.

@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   - <b>Dynamic +N/+N where N = controller's live count of permanents
 ///     that are an artifact and/or an enchantment</b> — same closure
 ///     pattern as <see cref="CranialPlatingFactory"/>: the dynamic-N
-///     <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> overload (Layer 7c, CR 613.3c)
+///     <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> overload (Layer 7c, CR 613.4c)
 ///     samples <see cref="CountArtifactsAndEnchantments"/> at each layer
 ///     pass. The aura reads its CURRENT controller dynamically so a
 ///     control-change effect re-targets the count correctly, and the
@@ -78,7 +78,7 @@ public static class AllThatGlittersFactory
     /// <summary>
     /// Constructs an All That Glitters. When
     /// <paramref name="continuousEffects"/> is supplied, the dynamic
-    /// +N/+N boost (Layer 7c, CR 613.3c) is registered against the
+    /// +N/+N boost (Layer 7c, CR 613.4c) is registered against the
     /// service; the effect gates on the aura being on the battlefield AND
     /// attached to a battlefield permanent.
     /// </summary>
@@ -98,7 +98,7 @@ public static class AllThatGlittersFactory
 
         if (continuousEffects != null)
         {
-            // CR 613.3c — Layer 7c P/T modification. Dynamic-N closures
+            // CR 613.4c — Layer 7c P/T modification. Dynamic-N closures
             // sample the controller's live artifact/enchantment count at
             // each layer pass (same posture as Cranial Plating).
             continuousEffects.Register(PtEffects.AttachedBoost(

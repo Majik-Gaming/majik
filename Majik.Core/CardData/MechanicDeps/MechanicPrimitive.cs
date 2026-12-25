@@ -54,8 +54,8 @@ public static class MechanicPrimitiveRegistry
             }),
 
         // --- Cast-from-elsewhere alt-cost mechanics ---
-        new("adventure", "Adventure cast pipeline (CR 715)",
-            "CR 715",
+        new("adventure", "Adventure cast pipeline (CR 716)",
+            "CR 716",
             "Adventure half is a non-creature spell cast from hand that exiles + permits a single later creature cast. Largely closed in PR #402; remaining mentions probably stale.",
             new[]
             {
@@ -70,8 +70,8 @@ public static class MechanicPrimitiveRegistry
                 Rx(@"\bescape\b.{0,80}\bdefer"),
                 Rx(@"\bdefer\w*\b.{0,80}\bescape\b"),
             }),
-        new("plot", "Plot (CR 718)",
-            "CR 718",
+        new("plot", "Plot (CR 702.170)",
+            "CR 702.170",
             "Activated-from-hand alt cost that exiles with a plotted marker; subsequent turn permits sorcery-speed cast for {0}. Sibling of Suspend's cast-from-exile rider.",
             new[]
             {
@@ -174,8 +174,8 @@ public static class MechanicPrimitiveRegistry
                 Rx(@"\bcloak\b.{0,80}\bdefer"),
                 Rx(@"\bdefer\w*\b.{0,80}\b(disguise|cloak)\b"),
             }),
-        new("class-leveling", "Class leveling (CR 716)",
-            "CR 716",
+        new("class-leveling", "Class leveling (CR 717)",
+            "CR 717",
             "Class enchantment level-up cost + per-level static/triggered ability accretion.",
             new[]
             {

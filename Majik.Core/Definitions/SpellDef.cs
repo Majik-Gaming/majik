@@ -39,7 +39,7 @@ public sealed record SpellDef : IDefinitionData
 
     /// <summary>CR 601.2b, 601.2c, 702.33g: the spell as it reads when it was kicked, with its own targets and effect.
     /// Null for a spell no kicker changes. The choice between the two is made once, as the cast announces its costs
-    /// (<see cref="SpellDefinition.AsAnnounced"/>), so no condition is asked as the spell resolves.</summary>
+    /// (<see cref="SpellDefinition.AsAnnounced(IReadOnlyList{Costs.IAdditionalCost})"/>), so no condition is asked as the spell resolves.</summary>
     public SpellDef? Kicked { get; }
 
     /// <summary>How the card prints the kicked part. Printed words only.</summary>
@@ -56,11 +56,13 @@ public sealed record SpellDef : IDefinitionData
 
     internal SpellDefinition ToSpellDefinition(ICard? card, string name, string? manaCost, Player? builtFor = null)
     {
-        var printed = Printed(card, name, manaCost, builtFor);
-        return Kicked is { } kicked ? printed with { Kicked = kicked.Printed(card, name, manaCost, builtFor) } : printed;
+        var printed = Printed(card, name, manaCost, builtFor, announcedVariant: Kicked is not null);
+        return Kicked is { } kicked
+            ? printed with { Kicked = kicked.Printed(card, name, manaCost, builtFor, announcedVariant: true) }
+            : printed;
     }
 
-    private SpellDefinition Printed(ICard? card, string name, string? manaCost, Player? builtFor)
+    private SpellDefinition Printed(ICard? card, string name, string? manaCost, Player? builtFor, bool announcedVariant)
     {
         var effect = Effect;
         // What was chosen as the spell was cast (CR 601.2b-c, 700.2) is the cast's parameters: the
@@ -84,7 +86,9 @@ public sealed record SpellDef : IDefinitionData
             return new SpellDefinition(
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
-                TargetRequests: [.. Targets.Select(spec => TargetRequest.For(spec, effect.Intent))],
+                // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
+                TargetRequests: [.. Targets.Select(spec => announcedVariant
+                    ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: (effect as EffectDef.DivideDamage)?.Division)
                 { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
@@ -105,7 +109,7 @@ public sealed record SpellDef : IDefinitionData
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)],
             MinModes: modal.Min,
             MaxModes: modal.Max)
-            { ModeLimit = modal.Limit };
+            { ModeLimit = modal.Limit, Effect = modal, WouldChangeSomething = modal.WouldChangeSpell };
     }
 }
 

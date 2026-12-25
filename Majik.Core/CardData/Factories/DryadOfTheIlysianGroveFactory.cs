@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Two independent clauses:
 ///
 /// 1. <b>"You may play an additional land on each of your turns."</b>
-///    (CR 305.2 / 720) — a controller-scoped, battlefield-gated static that
+///    (CR 305.2) — a controller-scoped, battlefield-gated static that
 ///    raises the controller's per-turn land-play cap by 1. Modeled as
 ///    <see cref="Permanent.AdditionalLandPlaysGranted"/> = 1, summed live by
 ///    <see cref="Majik.Core.Game.LandDropTracker"/> over the active player's
@@ -64,7 +64,7 @@ public static class DryadOfTheIlysianGroveFactory
     public const int Power = 2;
     public const int Toughness = 4;
 
-    /// <summary>CR 720 — Dryad grants one additional land play each turn.</summary>
+    /// <summary>CR 305.2 — Dryad grants one additional land play each turn.</summary>
     public const int AdditionalLandPlays = 1;
 
     /// <summary>Basic land types granted to the controller's lands —
@@ -115,7 +115,7 @@ public static class DryadOfTheIlysianGroveFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Clause 1 — CR 305.2 / 720 — "You may play an additional land on each
+        // Clause 1 — CR 305.2 — "You may play an additional land on each
         // of your turns." Battlefield-gated, controller-scoped, summed live by
         // LandDropTracker.AdditionalLandPlaysFromBattlefield.
         card.AdditionalLandPlaysGranted = AdditionalLandPlays;

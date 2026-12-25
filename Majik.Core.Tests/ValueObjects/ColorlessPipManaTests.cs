@@ -13,7 +13,7 @@ namespace Majik.Core.Tests.ValueObjects;
 /// Ugin / Wastes / Karn's Bastion. A {C} pip can be paid ONLY by colorless mana
 /// (CR 601.2g / 118.5) — generic mana, colored mana, or "any color" mana does
 /// NOT satisfy it. Conversely colorless mana is perfectly good for paying a
-/// generic {N} requirement (CR 106.1c).
+/// generic {N} requirement (CR 107.4b).
 /// </summary>
 public class ColorlessPipManaTests
 {
@@ -106,7 +106,7 @@ public class ColorlessPipManaTests
     [Fact]
     public void ColorlessManaCanPayGenericRequirement()
     {
-        // CR 106.1c — colorless mana is fine for generic costs.
+        // CR 107.4b — colorless mana is fine for generic costs.
         var pool = ManaCounts.None.Add(ManaCost.Parse("{C}{C}"));
 
         pool.CanPay(ManaCost.Parse("2")).Should().BeTrue(

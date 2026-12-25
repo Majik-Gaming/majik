@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"Whenever you attack with one or more non-Gnome creatures, put a +1/+1
 ///   counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature
 ///   tokens that are tapped and attacking, where X is the number of +1/+1
-///   counters on Anim Pakal" (CR 508.1 / 508.3g)</b> — a
+///   counters on Anim Pakal" (CR 508.1 / 508.4)</b> — a
 ///   <see cref="TriggeredAbility"/> scoped to <see cref="AttackersDeclaredEvent"/>
 ///   gated on (a) the attacking player being Anim Pakal's controller ("Whenever
 ///   you attack", CR 508.1 / 109.5) AND (b) at least one declared attacker being
@@ -131,7 +131,7 @@ public static class AnimPakalThousandthMoonFactory
     // Attack trigger — "Whenever you attack with one or more non-Gnome
     // creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless
     // Gnome artifact creature tokens that are tapped and attacking, where X is
-    // the number of +1/+1 counters on Anim Pakal." (CR 508.1 / 508.3g.)
+    // the number of +1/+1 counters on Anim Pakal." (CR 508.1 / 508.4.)
     // -----------------------------------------------------------------------
     private static void AddAttackTrigger(
         Permanent card,

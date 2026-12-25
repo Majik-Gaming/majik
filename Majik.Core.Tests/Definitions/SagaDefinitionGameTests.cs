@@ -15,7 +15,7 @@ using Xunit;
 namespace Majik.Core.Tests.Definitions;
 
 /// <summary>
-/// #5540, CR 714. A Saga built from its definition, played in a game, as the card and as a copy of it.
+/// #5540, CR 715. A Saga built from its definition, played in a game, as the card and as a copy of it.
 /// No pool Saga has every chapter in the grammar yet, so most games use a printed card made for the test: its
 /// lines are shapes pool Sagas print, read by the same build path. Founding of Omashu plays its one read chapter.
 /// </summary>
@@ -70,7 +70,7 @@ public sealed class SagaDefinitionGameTests
         using (game.Game.EnterScope()) CountersService.Add(saga, CounterType.Lore, 2);
         game.CheckStateBasedActions();
 
-        saga.Zone.Should().Be(ZoneType.Battlefield, "chapters II and III have not left the stack (CR 714.4)");
+        saga.Zone.Should().Be(ZoneType.Battlefield, "chapters II and III have not left the stack (CR 715.4)");
 
         await game.ResolveAsync();
 
@@ -121,7 +121,7 @@ public sealed class SagaDefinitionGameTests
         bears.GetEffectivePower().Should().Be(3, "chapter II triggered and chapter I was skipped (CR 702.155a)");
     }
 
-    /// <summary>CR 207.2, 714.2. A chapter's name before a second dash is no part of its ability, and an effect whose reader
+    /// <summary>CR 207.2, 715.2. A chapter's name before a second dash is no part of its ability, and an effect whose reader
     /// takes only a small first letter is read as well: both chapters resolve.</summary>
     [Fact]
     public async Task ANamedChapter_AndOneReadWithASmallFirstLetter_Resolve()
@@ -159,7 +159,7 @@ public sealed class SagaDefinitionGameTests
         reason.Should().Contain("Venture into the dungeon");
         saga.SagaState!.FinalChapter.Should().Be(2);
         bears.GetEffectivePower().Should().Be(3);
-        saga.Zone.Should().Be(ZoneType.Battlefield, "chapter I is not its final chapter (CR 714.4)");
+        saga.Zone.Should().Be(ZoneType.Battlefield, "chapter I is not its final chapter (CR 715.4)");
 
         using (game.Game.EnterScope()) CountersService.Add(saga, CounterType.Lore, 1);
         await game.ResolveAsync();
@@ -167,7 +167,7 @@ public sealed class SagaDefinitionGameTests
         saga.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    /// <summary>CR 714.2d, 714.3b, 714.4. A pool Saga whose last chapter is read: chapters I and II do nothing yet
+    /// <summary>CR 715.2d, 715.3c, 715.4. A pool Saga whose last chapter is read: chapters I and II do nothing yet
     /// but it advances through them, chapter III resolves, and it is sacrificed.</summary>
     [Theory]
     [InlineData(false)]
@@ -203,7 +203,7 @@ public sealed class SagaDefinitionGameTests
         saga.Zone.Should().NotBe(ZoneType.Battlefield, "its final chapter is done");
     }
 
-    /// <summary>CR 712.14a, 714.3a. The creature Saga on the back of a transform card, entering transformed.</summary>
+    /// <summary>CR 712.11a, 715.3a. The creature Saga on the back of a transform card, entering transformed.</summary>
     [Fact]
     public async Task ASagaCreatureBackEntersTransformed_WithItsOwnChaptersAndKeywords()
     {
@@ -247,10 +247,10 @@ public sealed class SagaDefinitionGameTests
 
         bears.GetEffectivePower().Should().Be(4);
         card.Zone.Should().Be(ZoneType.Graveyard);
-        card.Name.Should().Be("Chronicler of the Test", "only its front is up there (CR 712.8a)");
+        card.Name.Should().Be("Chronicler of the Test", "only its front is up there (CR 712.6a)");
     }
 
-    /// <summary>CR 305.7, 714.4. Blood Moon takes the chapters away, unread ones too: no counter, no sacrifice.</summary>
+    /// <summary>CR 305.7, 715.4. Blood Moon takes the chapters away, unread ones too: no counter, no sacrifice.</summary>
     [Fact]
     public async Task UrzasSagaUnderBloodMoonDoesNotAdvance_AndIsNotSacrificed()
     {

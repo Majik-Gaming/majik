@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 603.6a / CR 603.2c)</b> — fires on a <see cref="CardMovedEvent"/> →
 ///   Battlefield for a creature OTHER than this card, controlled by this
 ///   card's controller, whose power is 4 or greater (read at trigger time off
-///   <see cref="Creature.Power"/> — CR 603.3e, the printed "power 4 or greater"
+///   <see cref="Creature.Power"/> — CR 603.2, the printed "power 4 or greater"
 ///   gate, same read shape as Big Game Hunter / Reprisal). On resolution the
 ///   controller draws a card (<see cref="Fx.DrawCards"/>). Outcaster
 ///   Trailblazer itself is power 4, but the printed "ANOTHER creature" clause
@@ -65,11 +65,11 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>Plot (CR 718)</b>: the printed "Plot {2}{G}" rider is NOT yet wired —
+/// - <b>Plot (CR 702.170)</b>: the printed "Plot {2}{G}" rider is NOT yet wired —
 ///   identical deferral to <see cref="SlickshotShowOffFactory"/>. Plot is a
 ///   cast-from-exile-on-a-later-turn alternative-cost mechanic (pay {2}{G} to
 ///   exile from hand with a plot marker; cast for {0} at sorcery speed on a
-///   subsequent turn, once per turn — CR 718.2). No activated-from-hand
+///   subsequent turn, once per turn — CR 702.170d). No activated-from-hand
 ///   alt-cost / plotted-permission primitive exists in the engine yet; ship
 ///   the printed body, defer Plot until its primitive lands. The bot treats
 ///   Outcaster Trailblazer as a vanilla 4/2 with the two triggers until Plot
@@ -81,7 +81,7 @@ public static class OutcasterTrailblazerFactory
     public const string CardName = "Outcaster Trailblazer";
     public const string Slug = "outcaster-trailblazer";
 
-    /// <summary>CR 603.3e — the printed "power 4 or greater" gate on the
+    /// <summary>CR 603.2 — the printed "power 4 or greater" gate on the
     /// other-creature-enters draw trigger.</summary>
     public const int PowerThreshold = 4;
 
@@ -158,7 +158,7 @@ public static class OutcasterTrailblazerFactory
         // creature other than self entering the battlefield under this
         // controller — the Soul Warden shape), narrowed by the printed
         // "power 4 or greater" gate (read off Creature.Power at trigger time —
-        // CR 603.3e, the same effective-power read as Big Game Hunter /
+        // CR 603.2, the same effective-power read as Big Game Hunter /
         // Reprisal). Self-exclusion (!ReferenceEquals) means Outcaster's own
         // ETB — it is itself power 4 — does NOT draw ("ANOTHER creature").
         // ----------------------------------------------------------------

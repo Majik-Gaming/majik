@@ -759,7 +759,7 @@ public sealed class UntapTargetEffectDef : EffectDefinition
 /// chosen permanent off
 /// <see cref="Majik.Core.Abilities.ResolutionContext.ChosenTargets"/> and taps
 /// it via <see cref="Majik.Core.Primitives.Fx.Tap(Majik.Core.Cards.Permanent, Majik.Core.Players.Player, bool)"/>.
-/// Tapping an already-tapped permanent is a no-op (CR 701.21b — "taps" with no
+/// Tapping an already-tapped permanent is a no-op (CR 701.26a — "taps" with no
 /// effect; <see cref="Majik.Core.Cards.Permanent.Tap"/> is idempotent). CR
 /// 608.2b — an illegal target at resolution (the permanent has left the
 /// battlefield since the ability went on the stack) fizzles cleanly. Mirrors
@@ -1132,7 +1132,7 @@ public sealed class DealDamageEachOpponentEffectDef : EffectDefinition
 
 /// <summary>
 /// "Mill N cards. You may put a card with one of the given types from
-/// among the milled cards into your hand." (CR 116.1b — the pick is a
+/// among the milled cards into your hand." (CR 608.2d — the pick is a
 /// genuine player choice.) Mills <see cref="Amount"/>, then prompts the
 /// controller's agent (via the reveal-and-choose prompt) to put one of
 /// the matching milled cards into hand, or decline. With no agent
@@ -1151,7 +1151,7 @@ public sealed class MillThenPickFirstMatchingToHandEffectDef : EffectDefinition
 
 /// <summary>
 /// "Look at the top N cards of your library. Put one of them into your hand
-/// and the other(s) into your graveyard." (CR 120.6 reveal / CR 116.1b player
+/// and the other(s) into your graveyard." (CR 120.6 reveal / CR 608.2d player
 /// choice). The declarative serialization of the Nagging Thoughts / Sight
 /// Beyond Sight dig-into-graveyard shape onto the shared
 /// <see cref="Majik.Core.Zones.RevealAndChoose.RevealTopAndChooseAsync"/>

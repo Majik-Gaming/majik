@@ -57,7 +57,7 @@ public static class Payment
     /// cost's own payment.
     /// <para>A standalone payment keeps the mana from completed activations
     /// when their actual output cannot pay. A refused cost or an interrupted
-    /// activation reverses its reversible activations (CR 732.1).</para>
+    /// activation reverses its reversible activations (CR 734.1).</para>
     /// </summary>
     /// <exception cref="InvalidOperationException">A component that was
     /// payable when it was checked could not be paid.</exception>
@@ -81,7 +81,7 @@ public static class Payment
             if (refused is null) before = Majik.Core.Game.Proposals.PaidCosts.Remember(cost, plan, context);
             receipt = refused ?? await PayActivatedAsync(cost, plan, context, mana, ct).ConfigureAwait(false);
             if (receipt.Paid) before?.Paid(); else before?.Undo();
-            // CR 732.1: a standalone payer keeps resolved mana abilities if
+            // CR 734.1: a standalone payer keeps resolved mana abilities if
             // their actual output falls short. A cast has its own reversal journal.
             if (refused is null && receipt.Check.IsValid) return receipt;
         }
@@ -91,7 +91,7 @@ public static class Payment
             mana.Reverse();
             throw;
         }
-        // CR 602.2b, 732.1 — a mana ability may have taken what a cost needs
+        // CR 602.2b, 734.1 — a mana ability may have taken what a cost needs
         // (it tapped or sacrificed it): nothing is paid, and the mana
         // abilities activated for it are reversed.
         if (receipt.Paid || mana.IsEmpty) return receipt;
@@ -619,7 +619,7 @@ public static class Payment
     /// returns it, else the player's own. A source whose mana ability
     /// sacrifices a permanent of the player's choice (Phyrexian Tower) is
     /// asked for it here, before anything is activated. Null when the player
-    /// cancelled, at either prompt; nothing is paid (CR 732.1).
+    /// cancelled, at either prompt; nothing is paid (CR 734.1).
     /// </summary>
     public static Task<PaymentPlan?> AskAsync(PaymentRequest request, IDecisions decisions, GameContext ctx,
         CancellationToken ct = default) => AskAsync(request, decisions, ctx, sacrificed: null, ct);
@@ -648,7 +648,7 @@ public static class Payment
     /// sacrifice a permanent the payer chooses (Phyrexian Tower, Phyrexian
     /// Altar, Gilded Goose): ask which, through the shared sacrifice choice,
     /// before any is activated. Cancel throws
-    /// <see cref="CastCancelledException"/> with nothing paid (CR 732.1).
+    /// <see cref="CastCancelledException"/> with nothing paid (CR 734.1).
     /// </summary>
     public static Task<PaymentPlan> ChooseSacrificesAsync(PaymentRequest request, PaymentPlan plan, IDecisions decisions,
         GameContext ctx, CancellationToken ct = default) =>

@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><see cref="ManaAbility"/> checks and pays the declared {3}
 ///     from its controller's pool (CR 109.5, 605.3).</item>
 /// </list>
-/// Activating with zero basic Swamps is legal (CR 605.1c) — it produces no
+/// Activating with zero basic Swamps is legal (CR 605.2) — it produces no
 /// mana, still pays {3} and taps the land.
 ///
 /// ## "basic Swamp" (CR 305.6 + CR 205.4a)
@@ -130,7 +130,7 @@ public static class CabalStrongholdFactory
     /// <summary>
     /// Build a <see cref="ManaCost"/> representing <paramref name="n"/> black
     /// mana pips. Returns <see cref="ManaCost.Zero"/> when <paramref name="n"/>
-    /// is ≤ 0 (CR 605.1c — zero-mana activation is legal).
+    /// is ≤ 0 (CR 605.2 — zero-mana activation is legal).
     /// </summary>
     internal static ManaCost BuildBlackMana(int n)
     {

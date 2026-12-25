@@ -13,7 +13,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
 /// #4461 — Ajani, Ral and Tamiyo: both faces, every printed line, in real games
-/// through the facade. Each is exiled and returns transformed (CR 712.14a), a
+/// through the facade. Each is exiled and returns transformed (CR 712.11a), a
 /// new object (CR 400.7) that enters with its loyalty (CR 306.5b), and its
 /// loyalty abilities are activated at sorcery speed, once a turn (CR 606.3).
 /// </summary>

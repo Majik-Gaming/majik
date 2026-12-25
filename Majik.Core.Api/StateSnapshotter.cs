@@ -259,7 +259,7 @@ public static class StateSnapshotter
         viewer is null ? card.InstanceId : SeatCardView.KeyFor(card, viewer);
 
     /// <summary>The card a face-down permanent is: a manifested / cloaked
-    /// permanent is a wrapper around the card it represents (CR 708.2c).</summary>
+    /// permanent is a wrapper around the card it represents (CR 708.2).</summary>
     internal static ICard RepresentedCard(ICard card) => SeatCardView.RepresentedCard(card);
 
     /// <summary>The name to show <paramref name="viewer"/> for <paramref name="card"/>:
@@ -452,7 +452,7 @@ public static class StateSnapshotter
         var supertypes = layered?.Supertypes.AsEnumerable() ?? card.Supertypes;
         var subtypes = layered?.Subtypes.AsEnumerable() ?? card.Subtypes;
         // A creature-front card transformed into a planeswalker carries its
-        // loyalty too (CR 306.5b, 712.8e).
+        // loyalty too (CR 306.5b, 712.6d).
         int? loyalty = card is Planeswalker pw
             ? (card.Zone == ZoneType.Battlefield ? pw.Loyalty : pw.StartingLoyalty)
             : card is Permanent { Zone: ZoneType.Battlefield } walker ? walker.GetEffectiveLoyalty() : null;
@@ -569,7 +569,7 @@ public static class StateSnapshotter
         // CR 208.3 — on the battlefield only a creature has power and
         // toughness, whatever object class it is: a crewed Vehicle or animated
         // land does, an uncrewed Vehicle (or a copy of one) does not, and nor
-        // does a planeswalker back face (CR 712.8e).
+        // does a planeswalker back face (CR 712.6d).
         // CR 604.3 / 113.6 — a card whose own ability gives it a body off the
         // battlefield (Grist, the Hunger Tide: a 1/1 Insect creature there).
         if (card is Card { OffBattlefieldPower: { } offPower, OffBattlefieldToughness: { } offToughness } && (zone ?? card.Zone) != ZoneType.Battlefield)

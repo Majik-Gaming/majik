@@ -7,7 +7,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Put [N] +1/+1 counters on [a target, each of several targets, or each permanent of a group]." as a spell paragraph
-/// of an instant or sorcery, an adventurer card's inset read alone (CR 113.3a, 115.1a, 122.6, 715.3b, 720.3b), read by
+/// of an instant or sorcery, an adventurer card's inset read alone (CR 113.3a, 115.1a, 122.6, 716.3b, 721.3b), read by
 /// <see cref="SpellLineFamily"/>. A group is picked as the spell resolves and is not a target (CR 608.2c); each target is
 /// checked then, and an illegal one gets nothing (CR 608.2b). Each permanent gets its counters as one placement, so a
 /// replacement applies to them once for that permanent (CR 614.16). The parameters are <c>count;recipient</c>, the

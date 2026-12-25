@@ -32,6 +32,10 @@ internal static class LineReadingCache
         /// (<see cref="Families.SpellStepReader.Claim"/>).</summary>
         internal Dictionary<(CardEntity Card, string Words), Definitions.SpellDef?> Claims { get; } = [];
 
+        /// <summary>The spell one mode's words make of a face of a card (<see cref="Families.OneLineSpell"/>).</summary>
+        internal Dictionary<(string Name, string Type, string? Cost, string Words), (WholeLineFamily Family, LineReading Reading, Definitions.SpellDef Spell)?>
+            OneLines { get; } = [];
+
         public void Dispose() => _current = outer;
     }
 }

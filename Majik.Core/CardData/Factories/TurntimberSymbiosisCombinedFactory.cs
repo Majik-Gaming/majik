@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Scryfall (and therefore the embedded Modern seed) ALSO keys MDFCs under the
 /// combined "Front // Back" name, so the combined name must dispatch too. Per
-/// CR 712.3 / 712.4 (cast-either-face — no transform happens; the controller
+/// CR 712.3 / 712.6e (cast-either-face — no transform happens; the controller
 /// chooses which face to use at cast / play time and only that face exists),
 /// the combined-name object is built as the FRONT face: a castable
 /// <see cref="Sorcery"/> carrying the same <see cref="MdfcState"/> back-face
@@ -52,7 +52,7 @@ public static class TurntimberSymbiosisCombinedFactory
     /// Construct the combined-name card as its castable FRONT face — a
     /// <see cref="Sorcery"/> (identity from the combined-slug JSON) with the
     /// <see cref="MdfcState"/> back-face LAND descriptor wired exactly as the
-    /// standalone front-face factory does (CR 712.3 / 712.4).
+    /// standalone front-face factory does (CR 712.3 / 712.6e).
     /// </summary>
     public static Sorcery Create(Player owner)
     {
@@ -62,7 +62,7 @@ public static class TurntimberSymbiosisCombinedFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Sorcery)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor. Same back-face-land wiring as
         // TurntimberSymbiosisFactory.Create: the back face (Turntimber,
         // Serpentine Wood) is a LAND played with no stack; MdfcCastFlow

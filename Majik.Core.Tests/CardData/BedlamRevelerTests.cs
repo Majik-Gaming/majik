@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData;
 ///     Prowess keyword markers).
 ///   - <see cref="NamedCardFactory"/> dispatcher entry.
 ///   - Cost reduction at 0 / 5 / 8 instants+sorceries in graveyard (floor
-///     at coloured {R}{R} pips per CR 117.7c).
+///     at coloured {R}{R} pips per CR 118.7a).
 ///   - ETB trigger structure (single TriggeredAbility, Battlefield active
 ///     zone, intervening-if present).
 ///   - ETB resolution paths: cast-from-hand fires (discard hand + draw 3);
@@ -111,7 +111,7 @@ public class BedlamRevelerTests
     {
         // 8 instants/sorceries → reduction = 8 generic. Printed generic
         // is 6, so reduction floors at 0 generic. Coloured pips
-        // untouched (CR 117.7c) — still pays {R}{R}.
+        // untouched (CR 118.7a) — still pays {R}{R}.
         var reveler = BedlamRevelerFactory.Create(_alice);
         SeedGraveyardWithSpells(_alice, instants: 4, sorceries: 4);
 

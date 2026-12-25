@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Permanent.AttachedTo"/> dynamically and gates on the aura being
 ///   on the battlefield AND attached (its <c>IsActive</c> check), so the grant
 ///   registers on attach and is revoked on detach / host-leaves (CR 613.1f /
-///   613.6e). The granted marker is the SAME keyword that Breaker of Armies
+///   613.1f). The granted marker is the SAME keyword that Breaker of Armies
 ///   carries as a printed <see cref="Majik.Core.Abilities.KeywordAbility"/>, so
 ///   <see cref="Majik.Core.Combat.CombatAbilities.MustBeBlockedByAllAble"/>
 ///   reads it through <c>Compute(...).Keywords</c> and <see cref="Majik.Core.Combat.BlockRequest"/>

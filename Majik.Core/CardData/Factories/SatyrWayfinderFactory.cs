@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller's <b>graveyard</b>. Routed through the shared
 ///   <see cref="RevealAndChoose.RevealTopAndChooseAsync"/> primitive — the
 ///   identical closure <see cref="MalevolentRumbleFactory"/> uses, which
-///   handles library underflow, the "you may" opt-out (CR 116.1b — an agent
+///   handles library underflow, the "you may" opt-out (CR 608.2d — an agent
 ///   returning null declines; the agentless path defaults to first eligible
 ///   land to preserve the deck-fix tempo line), and routes the zone moves
 ///   through the registered <c>ZoneService</c>.
@@ -108,7 +108,7 @@ public static class SatyrWayfinderFactory
         // Basic supertype restriction, unlike Civic Wayfinder). Routed
         // through the shared RevealAndChoose primitive (reveal top 4 → may
         // put a land into hand → rest into graveyard), the identical closure
-        // Malevolent Rumble uses. CR 116.1b "you may" opt-out + deterministic
+        // Malevolent Rumble uses. CR 608.2d "you may" opt-out + deterministic
         // first-eligible fallback when no agent is registered.
         // ----------------------------------------------------------------
         var etbEffect = new Effect(

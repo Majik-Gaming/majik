@@ -45,9 +45,9 @@ namespace Majik.Core.CardData.Factories;
 ///   flag.
 ///     - no creatures attacked this turn → {3}{R}
 ///     - 2 creatures attacked this turn → {1}{R} (two generic peeled)
-///     - 4+ creatures attacked this turn → still {R} (CR 117.7c — generic
+///     - 4+ creatures attacked this turn → still {R} (CR 118.7a — generic
 ///       floors at the coloured pip; the {R} is never reduced)
-///   <b>Generic-only reduction (CR 117.7c)</b>: the engine's cost-reduction
+///   <b>Generic-only reduction (CR 118.7a)</b>: the engine's cost-reduction
 ///   pipeline (<see cref="CostReduction.GetEffectiveCost"/>) reduces generic
 ///   mana and floors at the coloured pips, which exactly matches this card —
 ///   "{1} less" is plain generic. No colored-pip approximation is needed
@@ -115,7 +115,7 @@ public static class WitchstalkerFrenzyFactory
         // count). With no live bus the set stays empty → no discount (printed
         // cost), the correct shape-path default.
         //
-        // CR 117.7c — the engine reduces GENERIC mana only and floors at the
+        // CR 118.7a — the engine reduces GENERIC mana only and floors at the
         // coloured pips. "{1} less" is plain generic, so the {R} pip is never
         // touched and the reduction maps onto the pipeline exactly (no
         // coloured-pip approximation needed).

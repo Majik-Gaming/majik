@@ -323,7 +323,7 @@ public sealed class GeneratedFilterAndSurveilLandsInAGameTests
         filter.IsTapped.Should().BeFalse("its hybrid cost cannot be paid with restricted mana");
     }
 
-    /// <summary>CR 732.1 — a payment that names the filter without what feeds it is refused, and cancelling the cast
+    /// <summary>CR 734.1 — a payment that names the filter without what feeds it is refused, and cancelling the cast
     /// leaves both lands untapped, the pool empty and the spell in hand.</summary>
     [Theory]
     [MemberData(nameof(FiltersAtSeats))]

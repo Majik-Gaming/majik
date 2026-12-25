@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// This combined-name factory closes that gap: dispatching the combined name
 /// builds the FRONT face (the Sorcery) wired with the same
 /// <see cref="Majik.Core.CardData.MDFCs.MdfcState"/> back-face-land descriptor
-/// as <see cref="SeaGateRestorationFactory"/> (CR 712.3 / 712.4 — cast either
+/// as <see cref="SeaGateRestorationFactory"/> (CR 712.3 / 712.6e — cast either
 /// face; the back face is the land Sea Gate, Reborn).
 ///
 /// Covers:

@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests;
 ///    lets the portal's "tap lands → drag spell" flow work without
 ///    surfacing a second confirmation dialog.
 ///
-/// 2. <b><see cref="CancelCastCommand"/></b> (CR 601.2 / CR 727) — a
+/// 2. <b><see cref="CancelCastCommand"/></b> (CR 601.2 / CR 734) — a
 ///    response to the cost-payment prompt that aborts the cast: spell
 ///    stays in hand, no <c>SpellCastEvent</c>, no priority change.
 /// </summary>
@@ -141,7 +141,7 @@ public class CastPoolFirstAndCancelTests
 
         // Spell is back in hand (never left it — no payment was attempted).
         facade.Alice.Zones.Hand.GetCards().Should().Contain(goblin,
-            "CR 601.2 / CR 727 — cancelled cast leaves the spell in hand.");
+            "CR 601.2 / CR 734 — cancelled cast leaves the spell in hand.");
         mountain.IsTapped.Should().BeFalse("no mana ability was activated.");
         facade.Alice.ManaPool.IsEmpty.Should().BeTrue("no mana was deducted.");
 
