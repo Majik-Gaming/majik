@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
@@ -109,6 +110,7 @@ internal sealed partial record PrintedActivation(
 
     /// <summary>"Remove a charge counter from ...", as printed.</summary>
     internal string? Removes { get; init; }
+    internal (CounterType Type, int Count)? Places { get; init; }
 
     private static int Count(string word) => word switch
         { "a" or "an" or "another" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
@@ -159,10 +161,13 @@ internal sealed partial record PrintedActivation(
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
         ChosenCost? chosen = null;
         string? removes = null;
+        (CounterType, int)? places = null;
         foreach (var cost in costs)
         {
             if (ChosenOf(cost) is { } counted) chosen = counted;
             else if (ActivationCostGame.Removing().IsMatch(cost)) removes = cost;
+            else if (ActivationCostGame.Placing().Match(cost) is { Success: true } put)
+                places = (ActivationCostGame.CounterOf(put.Groups["counter"].Value), Count(put.Groups["n"].Value));
             else if (cost == "{T}") tap = true;
             else if (cost.StartsWith('{')) mana += cost;
             else if (SacrificeOther().Match(cost) is { Success: true } other)
@@ -185,6 +190,7 @@ internal sealed partial record PrintedActivation(
             Removal = removal,
             Chosen = chosen,
             Removes = removes,
+            Places = places,
             Taps = taps,
             Counted = amount,
             FromHand = fromHand,
@@ -480,7 +486,10 @@ internal sealed partial class SimpleActivationGame
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         QueueAnswers();
         var tapped = _game.Record<PermanentTappedEvent>();
+        var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _activated = await _game.ActivateAsync(_you, ability);
+        if (_printed.Places is { } placement)
+            _source.Counters.Count(placement.Type).Should().Be(before + (_activated ? placement.Count : 0), _line);
         if (_picked.Count > 0 && _activated)
         {
             var request = _game.Script(_you).TargetRequestsSeen[^1];

@@ -52,6 +52,14 @@ public static class CountersService
         ArgumentNullException.ThrowIfNull(target);
         if (amount <= 0) return 0;
 
+        var player = target.Controller ?? target.Owner;
+        putBy ??= PutBy(player, byEffect) ?? player;
+        return Add(new CounterAddIntent(target, type, amount) { ByEffect = byEffect, PutBy = putBy }, replacements, eventBus);
+    }
+
+    internal static int Add(CounterAddIntent intent, ReplacementBus? replacements, IEventBus? eventBus = null)
+    {
+        var target = intent.Target;
         // The controller's bus is the one of the game the permanent is in (the
         // same ResolvingGame reads; a simulated copy's players carry the
         // copy's). Counters seeded on a card that is not on the battlefield
@@ -63,9 +71,6 @@ public static class CountersService
         {
             eventBus ??= player?.Game?.Services.EventBus ?? player?.AttachedEventBus;
         }
-
-        putBy ??= PutBy(player, byEffect) ?? player;
-        var intent = new CounterAddIntent(target, type, amount) { ByEffect = byEffect, PutBy = putBy };
 
         if (replacements != null)
         {
@@ -156,7 +161,7 @@ public static class CountersService
         return CanPut(new CounterAddIntent(target, type, 1) { ByEffect = false }, replacements);
     }
 
-    // An optional effect checks the actual placement, including who puts the counters (CR 118.12).
+    // Costs and optional effects check the actual placement, including who puts the counters (CR 118.3, 118.12).
     internal static bool CanPut(CounterAddIntent intent, ReplacementBus? replacements = null)
     {
         replacements ??= (intent.Target.Controller ?? intent.Target.Owner)?.Replacements;

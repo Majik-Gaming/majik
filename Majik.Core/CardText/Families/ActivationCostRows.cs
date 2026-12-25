@@ -30,6 +30,10 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    /// <summary>Putting markers on the source is a cost only in the frames proved for it (CR 118.11, 602.2b).</summary>
+    internal static readonly ActivationCostRow Placement = new("put-counters", static cost =>
+        cost is CostDef.PutCounters put && PutSourceCountersCostFamily.Counters(put) is not null);
+
     /// <summary>The costs whose objects are counted, which <see cref="SimpleActivationFamily"/>'s games pay. Each permanent
     /// pays one part once (CR 118.3).</summary>
     internal static readonly IReadOnlyList<ActivationCostRow> Counted =

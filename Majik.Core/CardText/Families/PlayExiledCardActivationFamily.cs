@@ -105,7 +105,7 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
         var costs = new List<CostDef>();
         foreach (var part in parts[1].Split('+'))
         {
-            if (grammar.Read<CostDef>(NodeKind.Cost, new Phrase(part, host)) is not { } cost) return null;
+            if (grammar.Read<CostDef>(NodeKind.Cost, new Phrase(part, host)) is not { } cost || cost is CostDef.PutCounters) return null;
             costs.Add(cost);
         }
 

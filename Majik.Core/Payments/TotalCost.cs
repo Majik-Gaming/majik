@@ -212,7 +212,7 @@ public sealed record TotalCost
             }
             else
             {
-                parts.Add(cost);
+                parts.Add(cost is AddCounterCost placement ? placement.ForPayment() : cost);
             }
         }
 
