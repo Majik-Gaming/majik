@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -25,19 +26,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 2/3 Enchantment Creature — Human at {1}{G}.
-/// - <b>"Creature and enchantment spells you control can't be countered"
-///   (CR 701.5b)</b> — wired as a controller-scoped
-///   <see cref="UncounterableControllerStatic"/> marker covering
-///   {<see cref="CardType.Creature"/>, <see cref="CardType.Enchantment"/>}.
-///   <see cref="Majik.Core.Game.SpellCastFlow"/> scans the caster's
-///   battlefield at cast time and, when a live marker covers the cast spell's
-///   type, stamps <see cref="Majik.Core.Spells.Spell.CannotBeCountered"/> on
-///   the resolving spell — which every counter primitive
-///   (<c>Fx.Counter</c> + the counter templates) and
-///   <c>OracleSpellBinder.RemoveFromStack</c> already honour. The marker is
-///   battlefield-gated (only counts while Destiny Spinner is on the
-///   battlefield) and controller-scoped (only the marker's controller
-///   benefits).
+/// - "Creature and enchantment spells you control can't be countered" (CR 101.2, 611.3a): a
+///   <see cref="SpellsCannotBeCounteredAbility"/>.
 /// - <b>"{3}{G}: Target land you control becomes an X/X Elemental creature
 ///   with trample and haste until end of turn, where X is the number of
 ///   enchantments you control. It's still a land." (CR 602 / CR 613)</b> —
@@ -75,8 +65,8 @@ public static class DestinySpinnerFactory
 
     /// <summary>
     /// Construct Destiny Spinner with no continuous-effects service / target
-    /// resolver wired. The static marker is attached (so the can't-be-countered
-    /// behaviour works through <see cref="Majik.Core.Game.SpellCastFlow"/>) and
+    /// resolver wired. The static ability is attached (so the can't-be-countered
+    /// behaviour works) and
     /// the activated ability is attached but its animate resolution is a no-op
     /// (no target, no effect service). This is the overload
     /// <see cref="NamedCardFactory"/> dispatches to.
@@ -114,17 +104,8 @@ public static class DestinySpinnerFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // "Creature and enchantment spells you control can't be countered."
-        // CR 701.5b — controller-scoped static. Read at cast time by
-        // SpellCastFlow, which stamps Spell.CannotBeCountered on any creature
-        // or enchantment spell this card's controller casts while Destiny
-        // Spinner is on the battlefield.
-        // ----------------------------------------------------------------
-        card.AddAbility(new UncounterableControllerStatic(
-            card,
-            owner,
-            cardTypes: new[] { CardType.Creature, CardType.Enchantment }));
+        // CR 604.1, 611.3a — a static ability, asked as something would counter.
+        card.AddAbility(new SpellsCannotBeCounteredAbility(card, yoursOnly: true, CardType.Creature, CardType.Enchantment));
 
         // ----------------------------------------------------------------
         // {3}{G}: Target land you control becomes an X/X Elemental creature
