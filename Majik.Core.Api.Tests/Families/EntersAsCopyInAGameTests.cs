@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -29,6 +30,9 @@ public sealed class EntersAsCopyInAGameTests
 {
     private const string Voq = "Voq, Torchbearer";
     public static readonly IReadOnlyDictionary<string, string> NotYet = FrozenDictionary<string, string>.Empty;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new EntersAsCopyInAGameTests().EveryClaimIsOfferedWhatItsLineNamesAndEntersAsTheChosenOne(name, 2));
 
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<EntersAsCopyFamily>().Cards();
 
@@ -177,6 +181,7 @@ public sealed class EntersAsCopyInAGameTests
         using (game.Game.EnterScope())
         {
             source.Tap();
+            ((Permanent)game.Place(game.Bob, "Holy Strength")).AttachTo(source);
             source.Counters.Add(CounterType.PlusOnePlusOne, 2);
             game.Services.Effects.Register(PtEffects.AnimatedBasePt(source, 5, 5, untilEndOfTurn: true));
         }
@@ -187,6 +192,7 @@ public sealed class EntersAsCopyInAGameTests
         (clone.GetEffectivePower(), clone.GetEffectiveToughness()).Should().Be((2, 2));
         clone.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
         clone.IsTapped.Should().BeFalse();
+        clone.Attachments.Should().BeEmpty("an Aura is not a copiable value (CR 707.2)");
     }
 
     // ── Copies of copies and the exceptions among the copiable values ──────────────────
