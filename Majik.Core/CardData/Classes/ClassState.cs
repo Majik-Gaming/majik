@@ -127,8 +127,20 @@ public sealed class ClassState
     /// nothing levelled.</summary>
     internal void ResetToLevelOne() => CurrentLevel = 1;
 
-    /// <summary>CR 716.2b — the level a permanent already has, as it becomes a copy of this Class.</summary>
-    internal void KeepLevel(int level) => CurrentLevel = level;
+    private ClassState? _covered;
+
+    /// <summary>CR 716.2b — a permanent becomes a copy of this Class and keeps the level it has.</summary>
+    internal void Cover(ClassState? own) => (_covered, CurrentLevel) = (own, own?.CurrentLevel ?? 1);
+
+    /// <summary>CR 716.2b — the copy ends: what it covered, which its own abilities read, at the level reached meanwhile.
+    /// A permanent that had no level state keeps this one, which holds its level.</summary>
+    internal ClassState Uncover()
+    {
+        if (_covered is not { } own) return this;
+        _covered = null;
+        own.CurrentLevel = CurrentLevel;
+        return own;
+    }
 
     /// <summary>CR 716.2a — a class level bar the permanent has: the level it makes and its cost.</summary>
     internal void AddLevelBar(int level, ManaCost cost)

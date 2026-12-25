@@ -27,7 +27,7 @@ public static class HandEntryPolicy
     /// creature with no toughness of its own dies and a spell is copied for nothing. Nor one whose entry could only hit
     /// its owner's side (<see cref="EntryReturnPolicy"/>).</summary>
     internal static bool Worth(ICard card) =>
-        !HandPickPolicy.WastedAtZero(card)
+        !CastJudge.WastedAtZero(card)
         && !(ManaCost.Parse(card.ManaCost ?? "").HasX
             && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)))
         && (card.Owner is not { Game: { } game } owner || EntryReturnPolicy.WorthEntry(card, owner, game.Players));

@@ -52,8 +52,11 @@ namespace Majik.Bot.Search;
 /// deferred to Task B1.
 /// </para>
 /// </summary>
-public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
+public sealed class SearchAgent : ICastJudgingAgent, IEntryDecisionAgent
 {
+    bool Majik.Core.Players.Agents.ICastJudgingAgent.WouldCast(GameContext game, Majik.Core.Cards.ICard card) =>
+        BotPlayerAgent.WouldCastFree(game, card);
+
     Task<T> IEntryDecisionAgent.DecideEntryAsync<T>(Decision<T> decision, CancellationToken ct) =>
         EntryDecisionPolicy.AnswerAsync(this, decision, ct);
 

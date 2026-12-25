@@ -97,4 +97,7 @@ public sealed class SacrificeAnArtifactOrDiscardCardAdditionalCost : CostWithSou
         caster != null && (index == 0
             ? SacrificeChoice.Eligible(caster, p => CurrentTypes.HasType(p, CardType.Artifact), Cause).Count > 0
             : AdditionalCostHand.Without(caster, spell).Any());
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
 }

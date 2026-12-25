@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+land-search-spell	battlefield	Baseline	passed	LandSearchSpellProofTests.Baseline_EveryReadingSearchesAsTheSorceryResolves	-
+land-search-spell	battlefield	ControlChange	passed	LandSearchSpellProofTests.ControlChange_TheCasterSearchesTheirOwnLibrary	-
+land-search-spell	battlefield	LastKnownInformation	passed	LandSearchSpellProofTests.LastKnownInformation_ACounteredSpellSearchesNothing_AndTheNewObjectSearchesOnce	-
+land-search-spell	battlefield	ThreeSeats	passed	LandSearchSpellProofTests.ThreeSeats_OnlyTheThirdSeatSearches	-
+land-search-spell	battlefield	Replacement	passed	LandSearchSpellProofTests.Replacement_AnExiledSpellStillSearched	-
+land-search-spell	battlefield	Copy	passed	LandSearchSpellProofTests.Copy_TheCopySearchesForItsController	-

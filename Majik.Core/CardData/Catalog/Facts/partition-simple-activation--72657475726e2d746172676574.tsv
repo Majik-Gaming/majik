@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	return-target	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	return-target	ControlChange	passed	SimpleActivationProofTests.ReturnTargetUnderAnotherControllersControl	-
+simple-activation	return-target	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	return-target	ThreeSeats	passed	SimpleActivationProofTests.ReturnTargetAtThreeSeats	-
+simple-activation	return-target	Replacement	passed	SimpleActivationProofTests.EveryReturnTargetCardWithTheReturnReplaced	-
+simple-activation	return-target	Copy	passed	SimpleActivationProofTests.ReturnTargetAsATokenCopy	-

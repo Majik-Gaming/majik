@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	opponent-draws	Baseline	passed	PlayersDrawRowProofTests.OpponentDraws_Baseline	-
+spell-instruction	opponent-draws	ControlChange	passed	PlayersDrawRowProofTests.OpponentDraws_ControlChange	-
+spell-instruction	opponent-draws	LastKnownInformation	passed	PlayersDrawRowProofTests.OpponentDraws_Countered	-
+spell-instruction	opponent-draws	ThreeSeats	passed	PlayersDrawRowProofTests.OpponentDraws_ThreeSeats	-
+spell-instruction	opponent-draws	Replacement	passed	PlayersDrawRowProofTests.OpponentDraws_RestInPeace	-
+spell-instruction	opponent-draws	Copy	passed	PlayersDrawRowProofTests.OpponentDraws_Copy	-

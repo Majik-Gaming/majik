@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+self-cost-reduction	total	Baseline	passed	SelfCostReductionLinesInAGameTests.Baseline_EveryReadingTakesOffExactlyWhatItCounts	-
+self-cost-reduction	total	ControlChange	passed	SelfCostReductionLinesInAGameTests.ControlChange_WhatYouControlCountsWhoeverOwnsIt	-
+self-cost-reduction	total	LastKnownInformation	passed	SelfCostReductionLinesInAGameTests.LastKnownInformation_ThePaidSpellStandsAndTheNextOneCostsMore	-
+self-cost-reduction	total	ThreeSeats	passed	SelfCostReductionLinesInAGameTests.ThreeSeats_TheCasterCountsAlone	-
+self-cost-reduction	total	Replacement	excluded	-	CR 118.7, 601.2f, 614.1: applying a cost reduction produces no event, so nothing replaces it
+self-cost-reduction	total	Copy	passed	SelfCostReductionLinesInAGameTests.Copy_TokenCopiesCount	-

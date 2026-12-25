@@ -31,6 +31,7 @@ merges main into such a pull request after each push to main (#4897).
 import collections
 import fnmatch
 import glob
+import importlib.util
 import os
 import subprocess
 import sys
@@ -49,7 +50,7 @@ def list_rows():
 # The judges of what is no row table: a folder of one file per record, a file gone. ("manual" is
 # never run by pr-refresh, but its rows merge like any other.)
 NOT_ROWS = ("files", "old")
-# The done records (#4884): one file a card, "card, line, proved by, text"; "-" proves nothing.
+# The done records (#4884): one file a card, read by card_records.py.
 RECORDS = "Majik.Core/CardData/Records"
 
 # (path pattern, key columns, True when the last column is a count that only falls).
@@ -207,12 +208,21 @@ def proved_at(revision, card):
         return split(run.stdout.decode("utf-8"))
 
     # git grep: exit 1 is "no record of that card".
+    reading = card_records()
     for found in output("grep", "-l", "-F", "-e", f"{card}\thash\t", revision, "--", RECORDS, none=(1,)):
-        rows = [line.split("\t") for line in output("cat-file", "blob", found)]
-        proofs = [row[2] for row in rows if len(row) > 2 and row[0] == card and row[1] != "hash"]
-        if proofs and all(proof not in ("", "-") for proof in proofs):
+        if reading.proved_card("\n".join(output("cat-file", "blob", found))) == card:
             return True
     return False
+
+
+def card_records():
+    """card_records.py beside this script. Loaded by path and only for a judge:
+    the merge driver runs with -I, which leaves this folder off the import path."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "card_records.py")
+    spec = importlib.util.spec_from_file_location("card_records", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def worse(base, ours, theirs, new, columns, judge, playable=lambda card: False):

@@ -23,6 +23,10 @@ internal sealed class TokenCopyRow : TriggerInstructionRow
     // CR 603.5: "you may" is chosen as the ability resolves.
     internal override bool MayBeOptional(EffectDef effect) => true;
 
+    // A copy of the source reads nothing an earlier step did.
+    internal override bool Joins(EffectDef effect) =>
+        effect is EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject };
+
     // A limit of the engine, not of the rules: see TriggerOffer.Once.
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Once
         | ((EffectDef.CreateTokenCopies)effect).Of switch

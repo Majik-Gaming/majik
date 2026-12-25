@@ -250,4 +250,7 @@ internal sealed class DiscardYourHandCost : ICost
         // CR 701.9 — the whole hand, paid as a cost: nothing to choose.
         Majik.Core.Primitives.DiscardChoice.Together(player.Zones.Hand.GetCards().ToList(), asCost: true);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

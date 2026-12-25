@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ornery Dilophosaur	hash	d9056f69c91295a8	
+Ornery Dilophosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Dinosaur 2/2
+Ornery Dilophosaur	1	family:combat-keyword(deathtouch)	Deathtouch
+Ornery Dilophosaur	2	family:triggered(watched-event;Whenever ~ attacks^ if you control a creature with power 4 or greater^ ~ gets +2/+2 until end of turn.)	Whenever this creature attacks, if you control a creature with power 4 or greater, this creature gets +2/+2 until end of turn.

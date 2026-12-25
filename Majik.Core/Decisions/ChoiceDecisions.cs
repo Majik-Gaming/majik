@@ -171,6 +171,9 @@ public sealed record ChooseOrder<T>(Player For, DecisionContext Context, IReadOn
 public sealed record ChooseOption(Player For, DecisionContext Context, IReadOnlyList<string> Options, int Min = 1, int Max = 1)
     : Decision<IReadOnlyList<int>>(For, Context)
 {
+    /// <summary>For <see cref="DecisionReason.CastWay"/>: the ways themselves, in the order of the first options.</summary>
+    internal IReadOnlyList<Game.Offering.CastOption>? Ways { get; init; }
+
     /// <summary>Per option, why it cannot be chosen (CR 700.2: a mode with no
     /// legal target); a null entry is an option that can. Null: every option can.</summary>
     public IReadOnlyList<string?>? Unavailable { get; init; }

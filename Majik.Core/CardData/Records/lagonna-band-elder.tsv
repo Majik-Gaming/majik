@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lagonna-Band Elder	hash	a6b32284cde3fb11	
+Lagonna-Band Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Centaur Advisor 3/2
+Lagonna-Band Elder	1	family:triggered(watched-event;When ~ enters^ if you control an enchantment^ you gain 3 life.)	When this creature enters, if you control an enchantment, you gain 3 life.

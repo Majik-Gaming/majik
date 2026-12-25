@@ -18,7 +18,7 @@ internal sealed class ExileTargetInstructionGame : TriggerInstructionGame
     [
         "exile target creature", "exile target artifact", "exile up to one target artifact", "exile another target artifact",
         "exile target artifact an opponent controls", "you may exile target creature", "exile two target creatures",
-        "exile up to two target creatures",
+        "exile up to two target creatures", "exile up to two target artifacts and/or enchantments",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>

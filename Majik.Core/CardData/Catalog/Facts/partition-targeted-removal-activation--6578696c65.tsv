@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+targeted-removal-activation	exile	Baseline	passed	TargetedRemovalActivationProofTests.Baseline_EveryReadingPaysAndRemovesWhatItsWordsName	-
+targeted-removal-activation	exile	ControlChange	passed	TargetedRemovalActivationProofTests.ControlChange_EveryCard	-
+targeted-removal-activation	exile	LastKnownInformation	passed	TargetedRemovalActivationProofTests.LastKnownInformation_EveryCard_TargetBlinkedAndSourceGone	-
+targeted-removal-activation	exile	ThreeSeats	passed	TargetedRemovalActivationProofTests.ThreeSeats_EveryCard	-
+targeted-removal-activation	exile	Replacement	passed	TargetedRemovalActivationProofTests.Replacement_EveryCard_WithTheGraveyardReplaced	-
+targeted-removal-activation	exile	Copy	passed	TargetedRemovalActivationProofTests.Copy_EveryCard	-

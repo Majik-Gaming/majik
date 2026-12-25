@@ -1,0 +1,4 @@
+card	line	proved by	text
+Early Frost	hash	2b5cc2f91d7eb21b	
+Early Frost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Early Frost	1	family:spell-instruction(tap;tap up to three target lands)	Tap up to three target lands.

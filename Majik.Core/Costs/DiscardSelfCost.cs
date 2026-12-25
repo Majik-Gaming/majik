@@ -109,4 +109,7 @@ public sealed class DiscardSelfCost : ICost, IRebindableCost, IBusAwareCost
         // CR 702.29c — discarding the card to pay a cycling cost is cycling it.
         if (Cycling) eventBus?.Publish(new Majik.Core.Events.CardCycledEvent(_self, caster));
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

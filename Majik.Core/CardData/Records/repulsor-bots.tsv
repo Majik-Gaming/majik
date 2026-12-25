@@ -1,0 +1,5 @@
+card	line	proved by	text
+Repulsor Bots	hash	1043a2e477386507	
+Repulsor Bots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Artifact Creature — Robot Hero 4/4
+Repulsor Bots	1	family:combat-keyword(flying)	Flying
+Repulsor Bots	2	family:triggered(watched-event;When ~ enters^ return up to two other target artifacts and/or creatures to their owners' hands.)	When this creature enters, return up to two other target artifacts and/or creatures to their owners' hands.

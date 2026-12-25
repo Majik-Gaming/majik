@@ -96,3 +96,5 @@ awaited-entry	D6D02DEFD31EB7F249906E834EB1A4DDE65E5B743B1BC6B1EED0A0683782C469.1
 awaited-entry	E3619410123E50F4D299E9D689D69B15BD0038C27A153F4FB34E80E31773F7BD.1	0	1	#7031: not a new site; AetherChannelerFactory.cs re-keyed from 0B66FC67D9798A3C when the token name argument went
 awaited-entry	E42CDE47B6FFA9C03942CEC36019112711962E1B4EB98CAAAA637B22773CBC76.1	0	1	#7031: not a new site; PrintedFlipFaces.cs re-keyed from 8520832D3FD5F3B4 when the token name argument went
 awaited-entry	FD713CC0A94BBF2FED126D40F115B68604016BDFFE089DB0DFFC4ADF09CE8CE5.1	0	1	#7031: not a new site; AjaniNacatlPariahFactory.cs re-keyed from CB226ADA48A97E58 when the token name argument went
+process-wide-state	Majik.Core.Players.Agents.TargetEffect.AuraCache	0	1	moved from Majik.Bot.Heuristic.TargetEffect so both bots read one card text reader
+process-wide-state	Majik.Core.Players.Agents.TargetEffect.Cache	0	1	moved from Majik.Bot.Heuristic.TargetEffect so both bots read one card text reader

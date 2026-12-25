@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-until-end-of-turn	enters	Baseline	passed	PumpUntilEndOfTurnProofTests.Baseline_AReadingFromEachPartition	-
+pump-until-end-of-turn	enters	ControlChange	passed	PumpUntilEndOfTurnProofTests.EntersUnderAnotherControllersControl	-
+pump-until-end-of-turn	enters	LastKnownInformation	passed	PumpUntilEndOfTurnProofTests.TheStackedTargetRemainsTheOnlyTarget	-
+pump-until-end-of-turn	enters	ThreeSeats	passed	PumpUntilEndOfTurnProofTests.ThirdSeatChoosesItsOwnTarget	-
+pump-until-end-of-turn	enters	Replacement	passed	PumpUntilEndOfTurnProofTests.OnlyActualEntriesTrigger	-
+pump-until-end-of-turn	enters	Copy	passed	PumpUntilEndOfTurnProofTests.TokenCopiesGetTheirOwnEntryTrigger	-

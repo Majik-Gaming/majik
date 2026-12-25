@@ -63,4 +63,7 @@ public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource
     {
         if (!TryBehold(player)) throw new CastCancelledException();
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

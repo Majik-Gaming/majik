@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+flashback-keyword	mana	Baseline	passed	FlashbackProofTests.Baseline_ManaAlone	-
+flashback-keyword	mana	ControlChange	passed	FlashbackProofTests.ControlChange_ManaAlone	-
+flashback-keyword	mana	LastKnownInformation	passed	FlashbackProofTests.TheSpellIsExiledWhenItsTargetIsGone	-
+flashback-keyword	mana	ThreeSeats	passed	FlashbackProofTests.ThreeSeats_ManaAlone	-
+flashback-keyword	mana	Replacement	passed	FlashbackProofTests.RestInPeace_ManaAlone	-
+flashback-keyword	mana	Copy	passed	FlashbackProofTests.Copy_ManaAlone	-

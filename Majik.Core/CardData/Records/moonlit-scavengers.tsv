@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moonlit Scavengers	hash	ba95496a25f12d90	
+Moonlit Scavengers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Merfolk Rogue 4/5
+Moonlit Scavengers	1	family:triggered(watched-event;When ~ enters^ if you control an artifact or enchantment^ return target creature an opponent controls to its owner's hand.)	When this creature enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Donatello, Turtle Techie	hash	c36305c09b611ed6	
+Donatello, Turtle Techie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Mutant Ninja Turtle 3/4
+Donatello, Turtle Techie	1	family:triggered(watched-event;When ~ enters^ if you control an artifact^ draw a card.)	When Donatello enters, if you control an artifact, draw a card.

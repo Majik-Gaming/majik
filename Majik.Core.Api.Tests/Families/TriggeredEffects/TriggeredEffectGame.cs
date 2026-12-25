@@ -31,6 +31,10 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// <summary>Puts what the words change into the state they change it from, before the ability resolves.</summary>
     internal virtual void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named) { }
 
+    /// <summary>Looks at the board each time the games do: the last look before <see cref="Check"/> is the board as the
+    /// ability left it, which may be gone by then ("until end of turn").</summary>
+    internal virtual void Observe(TestGame game) { }
+
     /// <summary>Whether a permanent the words do not name changes by what they do all the same; <see cref="Check"/> or this
     /// method asserts what it is then.</summary>
     internal virtual bool ChangesUnnamed(Permanent permanent) => false;

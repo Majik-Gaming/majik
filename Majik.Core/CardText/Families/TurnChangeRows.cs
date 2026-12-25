@@ -29,9 +29,9 @@ internal static class TurnChangeRows
         var (power, toughness) = (0, 0);
         if (pump is not null)
         {
-            if (pump.Duration != DurationDef.UntilEndOfTurn || pump.Power is not QuantityDef.Fixed p
-                || pump.Toughness is not QuantityDef.Fixed t || p.Value == 0 && t.Value == 0) return null;
-            (power, toughness) = (p.Value, t.Value);
+            if (pump.Duration != DurationDef.UntilEndOfTurn || Number(pump.Power) is not { } p
+                || Number(pump.Toughness) is not { } t || p == 0 && t == 0) return null;
+            (power, toughness) = (p, t);
         }
 
         if (grant is not null && (grant.Duration != DurationDef.UntilEndOfTurn
@@ -39,9 +39,16 @@ internal static class TurnChangeRows
 
         var who = pump?.Who ?? grant!.Who;
         return who is Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent
-            || who is Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }
+            || who is Affected.Target { Slot: 0, JoinedSource: null }
             ? new TurnChange(who, power, toughness, [.. grant?.Keywords.Select(k => k.Name) ?? []])
             : null;
+    }
+
+    // "-0" is printed beside a negative number ("-3/-0") and reads as a negated zero, which is zero.
+    private static int? Number(QuantityDef quantity)
+    {
+        if (quantity is QuantityDef.Fixed stated) return stated.Value;
+        return quantity is QuantityDef.Negated { Inner: QuantityDef.Fixed { Value: 0 } } ? 0 : null;
     }
 
     /// <summary>What "you may" asks before an effect of this list (CR 603.5); null for any other effect.</summary>

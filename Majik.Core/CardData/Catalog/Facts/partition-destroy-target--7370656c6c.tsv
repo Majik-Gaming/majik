@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+destroy-target	spell	Baseline	passed	DestroyTargetScenarioTests.Baseline_EachReadingUsesExactlyItsPrintedTargets	-
+destroy-target	spell	ControlChange	passed	DestroyTargetScenarioTests.AStolenTargetGoesToItsOwnersGraveyard	-
+destroy-target	spell	LastKnownInformation	passed	DestroyTargetScenarioTests.ATargetThatReturnedIsANewObject	-
+destroy-target	spell	ThreeSeats	passed	DestroyTargetScenarioTests.TheThirdSeatDestroysOnlyTheChosenPermanent	-
+destroy-target	spell	Replacement	passed	DestroyTargetScenarioTests.RestInPeaceExilesTheDestroyedPermanentInstead	-
+destroy-target	spell	Copy	passed	DestroyTargetScenarioTests.ACopyDestroysFirstAndTheOriginalHasNoTarget	-

@@ -131,6 +131,8 @@ public static class CascadeAction
                             {
                                 View = rc.Game,
                                 SourceName = eligible.Name,
+                                Casting = free,
+                                CastCard = eligible,
                             }),
                         rc.Ct).ConfigureAwait(false);
             if (wants && ManaValueOf(eligible) < sourceManaValue)

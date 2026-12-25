@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+enters-gain-life	more than 1	Baseline	passed	EntersGainLifeProofTests.Baseline_EveryPrintedAmount_ThroughTheDefinition	-
+enters-gain-life	more than 1	ControlChange	passed	EntersGainLifeProofTests.ControlChange_EachCardEntersForSomeoneBesidesItsOwner	-
+enters-gain-life	more than 1	LastKnownInformation	passed	EntersGainLifeProofTests.LastKnownInformation_TheSourceLeftWithItsAbilityOnTheStack	-
+enters-gain-life	more than 1	ThreeSeats	passed	EntersGainLifeProofTests.ThreeSeats_EachCardEntersForTheThirdSeat	-
+enters-gain-life	more than 1	Replacement	passed	EntersGainLifeProofTests.Replacement_BoonReflectionDoublesTheGain	-
+enters-gain-life	more than 1	Copy	passed	EntersGainLifeProofTests.Copy_EachCardEntersAsATokenCopy	-

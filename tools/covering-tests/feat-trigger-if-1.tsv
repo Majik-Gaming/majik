@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.TriggerConditionsInAGameTests	-	Project 355933058: each condition row at the event and on resolution
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.TriggerConditionEdgesInAGameTests	-	Project 355933058: stolen source, entries together, the turn before the source
+Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Families.TriggerConditionEdgesInAGameTests	-	Project 355933058: who a waiting condition asks
+Majik.Core/Players/Agents/EntryReturnPolicy.cs	Majik.Bot.Tests	class	BotConditionalEntryTests	-	Project 355933058: the bot reads the condition of an entry

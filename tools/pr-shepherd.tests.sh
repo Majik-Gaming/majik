@@ -2761,6 +2761,9 @@ CLEAN=$(merge_of "$(rows "$APPROVED" "$CLEAN_MAIN")" "$APPROVED" "$CLEAN_MAIN")
 APPROVED_FACT=$(on "$APPROVED" "$FACTS/family-draw.tsv" ours)
 MAIN_FACT=$(on "$MAIN" "$FACTS/partition-draw--0a.tsv" theirs)
 FACTS_HEAD=$(merge_of "$(rows "$APPROVED_FACT" "$MAIN_FACT")" "$APPROVED_FACT" "$MAIN_FACT")
+# Two different partition files of one family: no file is on both sides, the family is.
+APPROVED_PART=$(on "$APPROVED" "$FACTS/partition-draw--0b.tsv" ours)
+PARTS_HEAD=$(merge_of "$(rows "$APPROVED_PART" "$MAIN_FACT")" "$APPROVED_PART" "$MAIN_FACT")
 # One row changed on both sides, beside the table that merges by row: a count the driver
 # would settle at the lower one, the same row removed twice, one card added at two places
 # (clean as text, so git keeps both).
@@ -2778,7 +2781,7 @@ SOURCE_NAME=$'src/\u65e5.cs'
 APPROVED_NAME=$(on "$APPROVED" "$SOURCE_NAME" ours)
 MAIN_NAME=$(on "$MAIN" "$SOURCE_NAME" theirs)
 NAME_HEAD=$(merge_of "$(rows "$APPROVED_NAME" "$MAIN_NAME")" "$APPROVED_NAME" "$MAIN_NAME")
-GUARDED_FILES=(scripts/merge-rows.py scripts/generated-tables.tsv .github/workflows/merge-rows.yml
+GUARDED_FILES=(scripts/merge-rows.py scripts/card_records.py scripts/generated-tables.tsv .github/workflows/merge-rows.yml
     tools/merge-rows-branches.py tools/pr-refresh.sh tools/pr-shepherd.sh tools/pr-shepherd-carry.py src/.gitattributes)
 GUARDED_HEADS=() GUARDED_MAINS=()
 for path in "${GUARDED_FILES[@]}"; do
@@ -2790,7 +2793,7 @@ done
 parents=(-p "$MAIN")
 for m in "$TWICE_MAIN" "$MAIN_SRC" "$CLEAN_MAIN" "$MAIN_FACT" "$MAIN_NAME" "${TWICE_MAINS[@]}" "${GUARDED_MAINS[@]}"; do parents+=(-p "$m"); done
 cg update-ref refs/heads/main "$(cg commit-tree "$MAIN^{tree}" "${parents[@]}" -m tip)"
-for c in "$GOOD" "$PERSON" "$TWICE" "$SWAPPED" "$FOREIGN" "$AMENDED" "$SOURCE" "$CLEAN" "$FACTS_HEAD" "$NAME_HEAD" "${TWICE_HEADS[@]}" "${GUARDED_HEADS[@]}"; do keep "$c"; done
+for c in "$GOOD" "$PERSON" "$TWICE" "$SWAPPED" "$FOREIGN" "$AMENDED" "$SOURCE" "$CLEAN" "$FACTS_HEAD" "$PARTS_HEAD" "$NAME_HEAD" "${TWICE_HEADS[@]}" "${GUARDED_HEADS[@]}"; do keep "$c"; done
 export SHEPHERD_CARRY_URL=$CR
 
 BOT_LOGIN='github-actions[bot]'
@@ -2873,6 +2876,7 @@ refused_carry "an amended tree" "another tree than the head has" "$AMENDED"
 refused_carry "a conflict outside the tables" "conflicts outside the generated tables: src/Code.cs" "$SOURCE" "$APPROVED_SRC"
 refused_carry "a merge without a conflict" "merge without a conflict" "$CLEAN"
 refused_carry "catalog facts of one family on both sides" "catalog facts of draw" "$FACTS_HEAD" "$APPROVED_FACT"
+refused_carry "different partition files of one family on both sides" "catalog facts of draw" "$PARTS_HEAD" "$APPROVED_PART"
 for i in "${!TWICE_HEADS[@]}"; do
     refused_carry "${TWICE_WHAT[i]}" "both sides changed one row" "${TWICE_HEADS[i]}" "${TWICE_APPROVED[i]}"
 done

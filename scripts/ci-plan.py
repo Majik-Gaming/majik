@@ -38,7 +38,8 @@ WINDOWS_FILES = (
     "tools/test-slot.sh",
     "tools/test-slot-times.ps1",
     "scripts/merge-rows.py",            # test-slot.sh --guards runs its self-test,
-    "scripts/generated-tables.tsv",     # which reads these two
+    "scripts/generated-tables.tsv",     # which reads these
+    "scripts/card_records.py",          # and, for its --worse case, this one
     ".gitattributes",
     "scripts/ci-shard.py",              # test-slot.sh --shard
     "scripts/ci-shards.json",

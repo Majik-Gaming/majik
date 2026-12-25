@@ -53,7 +53,7 @@ public abstract partial record EffectDef
             var free = EffectCast.WithoutPaying(MaximumManaValue + 1);
             if (resolution.Game is { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game
                 && whyNot(you, found, free) is null
-                && await resolution.Decisions.MayAsync(you, game, $"Cast {found.Name} without paying its mana cost?",
+                && await resolution.Decisions.MayCastAsync(you, game, found, free, $"Cast {found.Name} without paying its mana cost?",
                     BotIntent.CardAdvantage, context.SourceName, resolution.Ct).ConfigureAwait(false)
                 && StillInExile() && await cast(you, found, free, resolution.Ct).ConfigureAwait(false)) return;
 

@@ -1,2 +1,2 @@
 family	standing	cells	exclusions	blocks
-equipped-creature-gets	family proved	10/10	1	-
+equipped-creature-gets	family proved	per partition	per partition	-

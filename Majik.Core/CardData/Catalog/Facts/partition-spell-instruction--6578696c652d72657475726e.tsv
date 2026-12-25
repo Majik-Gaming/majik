@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	exile-return	Baseline	passed	InstructionRowProofTests.ExileReturn_Baseline	-
+spell-instruction	exile-return	ControlChange	passed	InstructionRowProofTests.ExileReturn_ControlChange	-
+spell-instruction	exile-return	LastKnownInformation	passed	InstructionRowProofTests.ExileReturn_Countered	-
+spell-instruction	exile-return	ThreeSeats	passed	InstructionRowProofTests.ExileReturn_ThreeSeats	-
+spell-instruction	exile-return	Replacement	passed	InstructionRowProofTests.ExileReturn_RestInPeace	-
+spell-instruction	exile-return	Copy	passed	InstructionRowProofTests.ExileReturn_Copy	-

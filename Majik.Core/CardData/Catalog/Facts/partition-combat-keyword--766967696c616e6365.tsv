@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	vigilance	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	vigilance	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	vigilance	LastKnownInformation	passed	CombatKeywordCells.KeywordChangeAfterAttacksKeepsTheDeclaration	-
+combat-keyword	vigilance	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	vigilance	Replacement	excluded	-	CR 702.20b, 508.1f, 614.1: there is no tap event from attacking with vigilance
+combat-keyword	vigilance	Copy	passed	CombatKeywordCells.Copy	-

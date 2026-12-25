@@ -137,8 +137,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         // Your own cast is a row of the product: what the rows hold is theirs before any other reader of the family.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You } && condition is null
-            && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word) is { } cast)
+        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You }
+            && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } cast)
             return cast;
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
@@ -147,7 +147,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
         if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws)
-            return condition is null ? WatchedEventPartition.Read(phrase, session, trigger, effect, word) : null;
+            return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
         var after = new TriggeredWordsAfter(trigger, effect, word, condition, phrase);
@@ -197,6 +197,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return (becomes, []);
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
+            // A condition the rows hold is theirs, whatever the instruction.
+            if (condition is not null && WatchedEventPartition.Watches(trigger) && WatchedEventPartition.Read(
+                    phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } asked)
+                return asked;
             if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }

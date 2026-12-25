@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resistance Squad	hash	d32f443f5cddd51e	
+Resistance Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/2
+Resistance Squad	1	family:triggered(watched-event;When ~ enters^ if you control another Human^ draw a card.)	When this creature enters, if you control another Human, draw a card.

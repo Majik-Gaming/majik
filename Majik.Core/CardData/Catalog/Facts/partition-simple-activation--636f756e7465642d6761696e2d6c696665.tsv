@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	counted-gain-life	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	counted-gain-life	ControlChange	passed	SimpleActivationProofTests.CountedGainLifeUnderAnotherControllersControl	-
+simple-activation	counted-gain-life	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	counted-gain-life	ThreeSeats	passed	SimpleActivationProofTests.CountedGainLifeAtThreeSeats	-
+simple-activation	counted-gain-life	Replacement	passed	SimpleActivationProofTests.EveryCountedGainLifeCardWithTheGainReplaced	-
+simple-activation	counted-gain-life	Copy	passed	SimpleActivationProofTests.CountedGainLifeAsATokenCopy	-

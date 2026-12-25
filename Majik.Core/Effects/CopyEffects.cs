@@ -212,7 +212,7 @@ public static class CopyEffects
                 build?.Give(gifts);
                 // CR 716.2b: a hand-built Class's level bars read the level kept here. It is the copier's own, not copied.
                 if (build?.Printed.ClassState is { } bars && build.Binding.Rebind(bars) is CardData.Classes.ClassState own)
-                    gifts.Add(() => target.AdoptClassState(own), static () => { });
+                    gifts.Add(() => target.AdoptClassState(own), () => target.ReturnClassState(own));
             }
             foreach (var ability in copied.AddedAbilities(target, (target.Controller ?? target.Owner)!))
                 gifts.Add(ability);

@@ -11,7 +11,6 @@ public sealed class CombatTotalPowerHasteWriterTests
 {
     [Theory]
     [InlineData("reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.")]
-    [InlineData("draw a card.")]
     public void TheCombatPowerConditionDoesNotClaimAnUnprovedEffect(string effect)
     {
         var line = "At the beginning of combat on your turn, if creatures you control have total power 8 or greater, " + effect;

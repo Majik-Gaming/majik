@@ -1,0 +1,4 @@
+Majik.Core/Effects/CopyEffects.cs	Majik.Core.Api.Tests	class	CopyOfAClassInAGameTests	-	Project 356614836: a copy of a Class has its own level
+Majik.Core/CardData/Classes/*.cs	Majik.Core.Api.Tests	class	CopyOfAClassInAGameTests	-	Project 356614836: a copy of a Class has its own level
+Majik.Core/Effects/CopyEffects.cs	Majik.Core.Api.Tests	class	CopyMadeOnTheBattlefieldInAGameTests	-	Project 356614836: state-based actions for a copy made on the battlefield
+Majik.Core/Rules/Sba/Checks/AttachmentLegalityCheck.cs	Majik.Core.Api.Tests	class	CopyMadeOnTheBattlefieldInAGameTests	-	Project 356614836: state-based actions for a copy made on the battlefield

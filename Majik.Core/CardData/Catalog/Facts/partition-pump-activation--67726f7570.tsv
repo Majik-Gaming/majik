@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-activation	group	Baseline	passed	PumpActivationProofTests.EveryDistinctReadingPaysItsCostAndChangesWhatItNames	-
+pump-activation	group	ControlChange	passed	PumpActivationProofTests.GroupUnderAnotherControllersControl	-
+pump-activation	group	LastKnownInformation	passed	PumpActivationProofTests.GroupChangeResolvesAfterItsSourceLeft	-
+pump-activation	group	ThreeSeats	passed	PumpActivationProofTests.GroupAtThreeSeats	-
+pump-activation	group	Replacement	excluded	-	CR 611.1, 614.1: a power or keyword change is a continuous effect, not an event.
+pump-activation	group	Copy	passed	PumpActivationProofTests.GroupAsATokenCopy	-

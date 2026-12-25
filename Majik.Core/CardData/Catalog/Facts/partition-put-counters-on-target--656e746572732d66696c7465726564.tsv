@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+put-counters-on-target	enters-filtered	Baseline	passed	PutCountersOnTargetProofTests.Baseline_AReadingFromEachPartition	-
+put-counters-on-target	enters-filtered	ControlChange	passed	PutCountersOnTargetProofTests.EntersUnderAnotherControllersControl	-
+put-counters-on-target	enters-filtered	LastKnownInformation	passed	PutCountersOnTargetProofTests.TheTargetMustStillMeetThePrintedFilter	-
+put-counters-on-target	enters-filtered	ThreeSeats	passed	PutCountersOnTargetProofTests.ThirdSeatChoosesItsOwnTarget	-
+put-counters-on-target	enters-filtered	Replacement	passed	PutCountersOnTargetProofTests.EachTargetGetsItsOwnReplacementChoice	-
+put-counters-on-target	enters-filtered	Copy	passed	PutCountersOnTargetProofTests.TokenCopiesGetTheirOwnEntryTrigger	-
