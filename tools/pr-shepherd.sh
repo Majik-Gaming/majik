@@ -341,7 +341,7 @@
 # was killed outright leaves a marker: the next one waits for that refresh if it
 # still runs, and otherwise runs it again at once, the lost try not counted.
 # Exit 2 on a bad command line, 3 on refusals that go on after the waits (or one, with
-# --once) or a missing tool, 4 when a writer already runs on DIR, or when --stop or
+# --once), a missing tool or a loop whose lock guard has ended, 4 when a writer already runs on DIR, or when --stop or
 # --restart cannot verify which process that is.
 #
 # Disk space: each pass first checks the umbrella's volume. Below 30 GiB it runs
@@ -810,7 +810,12 @@ run_recorded() {
 # lists that child as running for good.
 request_stop() { STOP=1; }
 
-# nap <seconds> — between two passes; a signal to stop ends it within two seconds.
+# guard_held — this shell's lock guard still runs. Without it the lock of DIR is free and
+# --stop cannot tell this shell from a stranger, so the loop ends itself.
+guard_held() { ((!LOCKED)) || kill -0 "$GUARD_PID" 2>/dev/null; }
+
+# nap <seconds> — between two passes; a signal to stop, or the end of the lock guard,
+# ends it within two seconds.
 # A signal can always arrive between the last look at STOP and the start of a wait, and
 # then does not interrupt it. So no single wait is long, and none is for a background
 # child.
@@ -821,7 +826,7 @@ nap() {
         ((STOP != 0)) || $SLEEP "$left"
         return 0
     fi
-    while ((STOP == 0 && left > 0)); do
+    while ((STOP == 0 && left > 0)) && guard_held; do
         slice=$((left < 2 ? left : 2))
         sleep "$slice"
         left=$((left - slice))
@@ -883,7 +888,12 @@ owns_dir() {
 dir_locked() {
     [[ -e $DIR/lock ]] || return 1
     "$PYTHON" -I -c "$LOCK_CODE" probe "$DIR/lock"
-    (($? == 75))
+    case $? in
+        75) return 0 ;;
+        0) return 1 ;;
+    esac
+    say "cannot tell whether $DIR is locked: nothing was signalled"
+    exit 4
 }
 
 # stop_loop — asks the loop on DIR to stop and waits until it has. Exits 4, with nothing
@@ -905,7 +915,7 @@ stop_loop() {
             break
         fi
         # A loop that is starting has the lock before it has written its id.
-        if ((++tries >= 30)); then
+        if ((++tries >= ${SHEPHERD_OWNER_TRIES:-30})); then
             say "$DIR is locked, but process ${pid:-(none recorded)} cannot be verified as its owner: nothing was signalled"
             exit 4
         fi
@@ -924,7 +934,9 @@ stop_loop() {
     fi
     say "asking the loop (process $pid) to stop; it finishes a running refresh or prune first"
     kill -TERM "$pid" 2>/dev/null
-    while proc_read "$pid" && [[ $P_STARTED == "$started" ]]; do sleep 1; done
+    # Git Bash works a start time out from the boot time, which a clock step moves: a
+    # process that still has the lock guard of DIR is the owner, whatever its time reads.
+    while proc_read "$pid" && [[ $P_STARTED == "$started" ]] || owns_dir "$pid"; do sleep 1; done
     say "stopped"
 }
 
@@ -3613,8 +3625,12 @@ cleanup() {
     rm -f "$JSON" "$ERR" "$RESP" "$FOUND"
     [[ $LOCKED == 1 ]] || return 0
     if [[ $MODE == loop ]]; then emit STOPPED "(exit $code)"; fi
-    rm -f "$DIR/pid"
-    printf '.' >&"$GUARD_INPUT"
+    # A loop that lost its guard may have a successor, whose pid file this is by now.
+    local recorded=''
+    [[ ! -f $DIR/pid ]] || read -r recorded <"$DIR/pid"
+    [[ $recorded != "$$" ]] || rm -f "$DIR/pid"
+    trap '' PIPE
+    { printf '.' >&"$GUARD_INPUT"; } 2>/dev/null   # the guard may have ended already
     # The lock is free once the guard is gone; a signal here must not cut that short.
     await "$GUARD_PID"
 }
@@ -3751,7 +3767,13 @@ main() {
         [[ $read_state != watch:read-error ]] || outage=1
     fi
     resume_pause
+    local lost=0
     while ((STOP == 0)); do
+        if ! guard_held; then
+            lost=1
+            emit ERROR "the lock guard of $DIR has ended: stopping; start the watch again"
+            break
+        fi
         state_prune
         code=0
         check_disk || code=$?
@@ -3812,6 +3834,7 @@ main() {
     done
     # A preparation that is running finishes first (its result stays for the next loop).
     [[ $DRY_RUN == 1 ]] || drafts_drain
+    ((!lost)) || exit 3
     exit 130
 }
 

@@ -1765,7 +1765,7 @@ start_loop "$T/loop1" --loop
 first=$LOOP_PID
 until_ok "a loop owns this directory" pid_is "$first"
 echo "$other" >"$T/dir/pid"
-shep --stop
+SHEPHERD_OWNER_TRIES=2 shep --stop   # each try costs seconds on a busy machine
 check "--stop cannot verify the owner of a locked directory and exits 4" test "$CODE" == 4
 check "and says that nothing was signalled" grep -q "nothing was signalled" "$T/stderr"
 check "the owner runs on" kill -0 "$first"
@@ -1777,6 +1777,36 @@ check "the owner is stopped once it is recorded again" test "$CODE" == 130
 shep --stop --dir "$T/apart"
 reap "$other"
 check "and the other loop through its own directory" test "$CODE" == 130
+
+# A lock that cannot be probed is not taken for a free one.
+fresh
+mkdir -p "$T/dir/lock"   # python cannot open a directory
+shep --stop
+check "--stop with a lock it cannot probe exits 4" test "$CODE" == 4
+check "and does not say that no loop runs" grep -q "cannot tell whether" "$T/stderr"
+
+# A loop whose lock guard ends no longer owns the directory, and --stop could not tell it
+# from a stranger: it ends itself, so --restart does not put a second writer beside it.
+# guard_of — the lock guard of the loop on $T/dir, in GUARD
+guard_of() {
+    local proc args
+    GUARD=''
+    for proc in /proc/[0-9]*; do
+        args=$({ tr '\0' ' ' <"$proc/cmdline"; } 2>/dev/null)
+        [[ $args != *" hold "*"${T##*/}/dir/lock "* ]] || GUARD=${proc#/proc/}
+    done
+    [[ -n $GUARD ]]
+}
+fresh
+world '[]'
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok "a loop whose guard will end owns the directory" pid_is "$first"
+until_ok "its lock guard is found" guard_of
+kill -KILL "$GUARD"
+reap "$first"
+check "a loop without its lock guard ends with 3" test "$CODE" == 3
+check "and writes ERROR" grep -q "ERROR the lock guard of" "$T/dir/events"
 
 # The wait ends in the same instant as the TERM arrives. On Linux the stand-in for sleep
 # shares one CPU with the loop, which is a batch process and so does not push it off that
