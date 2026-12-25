@@ -1,0 +1,4 @@
+card	line	proved by	text
+Calamitous Tide	hash	cdcd341107358857	
+Calamitous Tide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Calamitous Tide	1	family:ordered-steps-spell(return up to two target creatures to their owners' hands. Draw two cards; then discard a card)	Return up to two target creatures to their owners' hands. Draw two cards, then discard a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grapple with Death	hash	b25e35a8256f8ea1	
+Grapple with Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Sorcery
+Grapple with Death	1	family:ordered-steps-spell(destroy target artifact or creature. You gain 1 life)	Destroy target artifact or creature. You gain 1 life.

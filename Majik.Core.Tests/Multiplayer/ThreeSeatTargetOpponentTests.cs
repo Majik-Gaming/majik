@@ -440,6 +440,20 @@ public class ThreeSeatTargetOpponentTests
         Bob.LifeTotal.Should().Be(20);
     }
 
+    [Theory]
+    [ThreeSeatCase("Kiss of Death", 1, Target, "4BB", 4)]
+    [ThreeSeatCase("Stolen Grain", 1, Target, "4BB", 5)]
+    [ThreeSeatCase("Vampiric Touch", 1, Target, "2B", 2)]
+    public async Task ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch(string spell, string mana, int amount)
+    {
+        await CastAsync(spell, mana, Carol);
+
+        BothOpponentsWereOffered();
+        Carol.LifeTotal.Should().Be(20 - amount);
+        Bob.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(20 + amount);
+    }
+
     [Fact]
     [ThreeSeatProof("Mind Sculpt", 1, Target)]
     public async Task MindSculpt_TheTargetedOpponentMillsSeven()

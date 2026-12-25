@@ -1,0 +1,4 @@
+card	line	proved by	text
+Solemn Offering	hash	fdf0e635ab74bbe7	
+Solemn Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Solemn Offering	1	family:ordered-steps-spell(destroy target artifact or enchantment. You gain 4 life)	Destroy target artifact or enchantment. You gain 4 life.

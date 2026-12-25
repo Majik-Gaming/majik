@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eriette's Lullaby	hash	82db2db24a6ea6e6	
+Eriette's Lullaby	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Eriette's Lullaby	1	family:ordered-steps-spell(destroy target tapped creature. You gain 2 life)	Destroy target tapped creature. You gain 2 life.

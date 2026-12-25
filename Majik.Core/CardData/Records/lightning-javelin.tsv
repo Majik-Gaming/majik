@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightning Javelin	hash	89184cbd0a73f8f5	
+Lightning Javelin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Lightning Javelin	1	family:ordered-steps-spell(Lightning Javelin deals 3 damage to any target. Scry 1)	Lightning Javelin deals 3 damage to any target. Scry 1.

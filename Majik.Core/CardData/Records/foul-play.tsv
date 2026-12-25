@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foul Play	hash	61cbf061fd66efc9	
+Foul Play	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Foul Play	1	family:ordered-steps-spell(destroy target creature with power 2 or less. Investigate)	Destroy target creature with power 2 or less. Investigate.

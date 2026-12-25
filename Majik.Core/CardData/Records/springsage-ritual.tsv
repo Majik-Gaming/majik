@@ -1,0 +1,4 @@
+card	line	proved by	text
+Springsage Ritual	hash	6e56b24a6a9aacac	
+Springsage Ritual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Springsage Ritual	1	family:ordered-steps-spell(destroy target artifact or enchantment. You gain 4 life)	Destroy target artifact or enchantment. You gain 4 life.
