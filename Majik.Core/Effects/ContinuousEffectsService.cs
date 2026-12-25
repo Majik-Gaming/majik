@@ -234,7 +234,7 @@ public sealed partial class ContinuousEffectsService
     // (CounterCollection mutation) never need to bump generation.
     // -----------------------------------------------------------------------
     private long _generation;
-    private int _typeAnimations;
+    private int _orderedTypeEffects;
     private (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
     private Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> _cache
         = new(ReferenceEqualityComparer.Instance);
@@ -791,7 +791,7 @@ public sealed partial class ContinuousEffectsService
         if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, 1);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
-        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
+        if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         NoteStaticGoad(effect);
         NoteBlockRule(effect);
         NoteAttackRule(effect);
@@ -852,7 +852,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
-            ForgetTypeAnimation(effect);
+            ForgetOrderedTypes(effect);
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(effect)) _unleashGrants--;
             if (RiotReplacement.Grants(effect)) _riotGrants--;
@@ -1150,7 +1150,7 @@ public sealed partial class ContinuousEffectsService
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        if (typeLayer is not null)
+        if (_orderedTypeEffects > 0)
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
@@ -1719,7 +1719,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
-        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
+        if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
         if (RiotReplacement.Grants(effect)) _riotGrants++;
@@ -1754,7 +1754,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!ended(e)) return false;
             dropped.Add(e);
-            ForgetTypeAnimation(e);
+            ForgetOrderedTypes(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(e)) _unleashGrants--;
             if (RiotReplacement.Grants(e)) _riotGrants--;
@@ -1873,7 +1873,7 @@ public sealed partial class ContinuousEffectsService
     private Layers.CharacteristicSet OtherEffectsChange(ContinuousEffect? except = null)
     {
         var writes = Layers.CharacteristicSet.None;
-        if (_typeAnimations == 0 && _effects.Count == _grantEffects.Count) return writes;
+        if (_orderedTypeEffects == 0 && _effects.Count == _grantEffects.Count) return writes;
         foreach (var effect in _effects)
         {
             if (ReferenceEquals(effect, except) || !effect.ChangesCharacteristics || (DefinedEffects.GrantOf(effect) is not null
@@ -2701,11 +2701,11 @@ public sealed partial class ContinuousEffectsService
         finally { ExitPass(perm, PassKind.Types); }
     }
 
-    // Share one ordered type pass per generation when an effect carries its layer-4 recipients
-    // into a later layer. Ordinary games keep the per-object legacy reads (CR 613.6, 613.8).
+    // Share one ordered pass per generation for effects carrying their type-layer recipients
+    // forward or adding a creature subtype to a group that can change in layer 4 (CR 613.6, 613.8).
     private Majik.Core.Layers.Legacy.LiveTypeLayer? TypeLayerAt(Permanent permanent)
     {
-        if (_typeAnimations == 0 || permanent.Zone != ZoneType.Battlefield
+        if (_orderedTypeEffects == 0 || SoleSubtypeEffect || permanent.Zone != ZoneType.Battlefield
             || (permanent.Controller ?? permanent.Owner)?.Game is not { } game
             || !ReferenceEquals(game.Services.Effects, this)) return null;
         var generation = _generation;
@@ -2714,8 +2714,13 @@ public sealed partial class ContinuousEffectsService
         return _typeLayer.Result.View.TryGet(permanent.Ref, out _) ? _typeLayer.Result : null;
     }
 
+    // CR 613.6, 613.8: with no competing effect the seed is the complete layer-4 input.
+    // CharacteristicEffectsOn selects once and reuses that selection for the 7b continuation.
+    private bool SoleSubtypeEffect => _effects is [DefinedStaticEffect { AddsCreatureSubtypes: true }];
+
     internal bool StartedOn(DefinedStaticEffect effect, Permanent permanent) =>
-        TypeLayerAt(permanent)?.Includes(effect, permanent.Ref) is true;
+        SoleSubtypeEffect ? DefinedEffects.Picks(effect, this, permanent)
+            : TypeLayerAt(permanent)?.Includes(effect, permanent.Ref) is true;
 
     private static bool Applies(ContinuousEffect effect, Permanent permanent, Majik.Core.Layers.Legacy.LiveTypeLayer? typeLayer) =>
         typeLayer is not null && effect.Layer == Layer.Type
@@ -2737,9 +2742,9 @@ public sealed partial class ContinuousEffectsService
         return applicable;
     }
 
-    private void ForgetTypeAnimation(ContinuousEffect effect)
+    private void ForgetOrderedTypes(ContinuousEffect effect)
     {
-        if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true } && --_typeAnimations == 0)
+        if (effect is DefinedStaticEffect { NeedsOrderedTypes: true } && --_orderedTypeEffects == 0)
             _typeLayer = default;
     }
 
