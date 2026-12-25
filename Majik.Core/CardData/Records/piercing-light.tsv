@@ -1,0 +1,4 @@
+card	line	proved by	text
+Piercing Light	hash	52f8db9c4a498177	
+Piercing Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Piercing Light	1	family:ordered-steps-spell(Piercing Light deals 2 damage to target attacking or blocking creature. Scry 1)	Piercing Light deals 2 damage to target attacking or blocking creature. Scry 1.

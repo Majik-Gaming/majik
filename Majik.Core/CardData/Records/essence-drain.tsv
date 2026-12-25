@@ -1,0 +1,4 @@
+card	line	proved by	text
+Essence Drain	hash	f193f7119257537e	
+Essence Drain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Essence Drain	1	family:ordered-steps-spell(Essence Drain deals 3 damage to any target and you gain 3 life)	Essence Drain deals 3 damage to any target and you gain 3 life.

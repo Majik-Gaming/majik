@@ -1,0 +1,4 @@
+card	line	proved by	text
+Poison Arrow	hash	a0c40f40cf6eeb38	
+Poison Arrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Poison Arrow	1	family:ordered-steps-spell(destroy target nonblack creature. You gain 3 life)	Destroy target nonblack creature. You gain 3 life.

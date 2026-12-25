@@ -1,0 +1,4 @@
+card	line	proved by	text
+Void Helix	hash	f19709c787207d69	
+Void Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Instant
+Void Helix	1	family:ordered-steps-spell(Void Helix deals 5 damage to any target and you gain 5 life)	Void Helix deals 5 damage to any target and you gain 5 life.

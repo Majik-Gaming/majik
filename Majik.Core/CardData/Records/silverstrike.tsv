@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverstrike	hash	1a2c2b829c1bd59f	
+Silverstrike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Silverstrike	1	family:ordered-steps-spell(destroy target attacking creature. You gain 3 life)	Destroy target attacking creature. You gain 3 life.
