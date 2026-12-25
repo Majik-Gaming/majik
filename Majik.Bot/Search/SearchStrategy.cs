@@ -728,6 +728,11 @@ internal sealed class SearchStrategy : IBotStrategy
         if (legal.Count <= 1)
             return PriorityAction.Pass;
 
+        // CR 602.2b, 117.3c. A players-only search root would keep the costs
+        // but lose the pending activation, even if another object is above it.
+        if (!ctx.Stack.IsEmpty && ctx.Stack.GetAll().Any(entry => entry is IActivatedAbility))
+            return _heuristic.PickPriorityAction(ctx, self);
+
         // Step 3 — build SimState and run MCTS.
         // CurrentPhase is StepStateType (fine-grained step). Convert to
         // PhaseStateType (coarse phase) for SimState. Default to PreCombatMain.

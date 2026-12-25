@@ -1,3 +1,5 @@
+Majik.Bot/Search/NodeSnapshot.cs	Majik.Bot.Tests	class	Search.GraveyardReturnSearchTests	-	Project item 352461493 slice 3, responses to paid returns
+Majik.Bot/Search/SearchStrategy.cs	Majik.Bot.Tests	class	Search.GraveyardReturnSearchTests	-	Project item 352461493 slice 3, responses to paid returns
 Majik.Core.Api.Tests/Definitions/RouteComparison.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.RouteComparisonTests	-	Project item 352461493 slice 3, graveyard activations and library order
 Majik.Core.Api.Tests/Definitions/released-cards/graveyard-activations.txt	Majik.Core.Api.Tests	class	WholeCards.ReleasedCardsAtFourSeatsInAGameTests	-	Project item 352461493 slice 3, graveyard activations and library order
 Majik.Core.Api.Tests/Families/GraveyardReturnSpellGame.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493 slice 3, graveyard activations and library order

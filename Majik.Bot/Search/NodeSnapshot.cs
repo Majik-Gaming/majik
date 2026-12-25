@@ -108,12 +108,11 @@ internal static class SnapshotPolicy
         if (decision.IsTerminal)
             return false;
 
-        // BREAK 1 — the stack must be empty across ALL players. The stack
-        // ZONE mirrors the Stack subsystem's contents per controller; any
-        // card there means an unresolvable orphan after restore.
+        // Abilities have no card in the stack zone (CR 602.2a, 603.3). Replay from
+        // an earlier node so the ability and its paid costs stay together.
         foreach (var p in players)
         {
-            if (p.Zones.GetZone(ZoneType.Stack).GetCards().Any())
+            if (p.Game?.Services.Stack.IsEmpty == false || p.Zones.GetZone(ZoneType.Stack).GetCards().Any())
                 return false;
         }
 
