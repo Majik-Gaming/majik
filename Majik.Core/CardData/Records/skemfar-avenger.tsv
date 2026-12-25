@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skemfar Avenger	hash	6fc815290d649e08	
+Skemfar Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Berserker 3/1
+Skemfar Avenger	1	family:triggered(watched-event;Whenever another nontoken Elf or Berserker you control dies^ you draw a card and you lose 1 life.)	Whenever another nontoken Elf or Berserker you control dies, you draw a card and you lose 1 life.
