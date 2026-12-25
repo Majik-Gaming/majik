@@ -16,7 +16,7 @@ internal sealed class CountedAmountSpellGame : BoardSpellGame
     internal override string Words => "draw a card for each creature you control";
 
     internal override IEnumerable<string> OtherWords =>
-        ["draw a card", "draw a card for each creature", "you gain 2 life for each creature you control"];
+        ["draw a card", "draw a card for each creature", "you gain 2 life"];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {

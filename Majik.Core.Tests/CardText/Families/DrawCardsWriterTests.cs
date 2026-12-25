@@ -216,7 +216,7 @@ public sealed class DrawCardsWriterTests
     [InlineData("Draw six cards.")]
     [InlineData("Draw zero cards.")]
     [InlineData("You may draw a card.")]
-    [InlineData("Draw a card for each creature you control.")]
+    [InlineData("Draw a card for each creature you control this turn.")]
     [InlineData("Draw X cards.")]
     public void AnyOtherWording_IsNotRead(string text) =>
         Refused(Spell(text)).Should().ContainSingle().Which.Should().Contain("line 1");

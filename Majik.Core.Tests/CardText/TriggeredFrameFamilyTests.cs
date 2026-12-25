@@ -663,7 +663,7 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("At the beginning of each upkeep, you may draw a card.")]
     [InlineData("At the beginning of your second main phase, target creature gets +1/+1 until end of turn.")]
     // Effects, targets and durations the grammar does not read.
-    [InlineData("Whenever this creature attacks, draw a card for each creature you control.")]
+    [InlineData("Whenever this creature attacks, draw a card for each creature you control this turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until your next turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of combat.")]

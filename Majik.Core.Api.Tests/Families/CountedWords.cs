@@ -17,7 +17,7 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
-    [GeneratedRegex(@"^(?<other>other )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    [GeneratedRegex(@"^(?<other>other )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
     private readonly string _verb;
@@ -32,13 +32,14 @@ internal sealed partial class CountedWords
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
         var noun = Noun().Match(sentence.Groups["noun"].Value);
-        return noun.Success && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact"
+        return noun.Success && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery"
                 || Enum.TryParse<CardSubtype>(head, out _))
             ? new(sentence.Groups["verb"].Value, noun) : null;
     }
 
     private static string Head(Match noun) => noun.Groups["head"].Value is var head && head.StartsWith("creature", StringComparison.Ordinal)
-        ? "creature" : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact" : head;
+        ? "creature" : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact"
+        : head.StartsWith("land", StringComparison.Ordinal) ? "land" : head;
 
     private string Where => _noun.Groups["where"].Value;
 
@@ -48,7 +49,7 @@ internal sealed partial class CountedWords
         : Where == "in your hand" ? ZoneType.Hand : ZoneType.Battlefield;
 
     /// <summary>Whether a spell resolving into "your" graveyard adds to the count: any card there is counted.</summary>
-    internal bool CountsAnyCardInAGraveyard => Zone == ZoneType.Graveyard && Head(_noun).Length == 0;
+    internal bool CountsAnyCardInAGraveyard => Zone == ZoneType.Graveyard && Head(_noun) is "" or "instant and sorcery";
 
     /// <summary>Puts out each seat's own number of the things counted, and one card of another kind beside them where the
     /// words name a kind.</summary>
@@ -71,7 +72,13 @@ internal sealed partial class CountedWords
             var card = game.Place(seat, "Grizzly Bears", Zone);
             if (_noun.Groups["state"].Value == "tapped") ((Permanent)card).Tap();
         }
-        else if (head == "Forest") game.Place(seat, "Forest", Zone);
+        else if (head is "Forest") game.Place(seat, "Forest", Zone);
+        else if (head == "land") game.Place(seat, "Mountain", Zone);
+        else if (head == "instant and sorcery")
+        {
+            game.Place(seat, "Shock", Zone);
+            game.Place(seat, "Divination", Zone);
+        }
         else
         {
             var builder = head switch
@@ -90,9 +97,16 @@ internal sealed partial class CountedWords
     {
         if (_noun.Groups["other"].Success && card == source) return false;
         var head = Head(_noun);
-        if (head == "creature" && !card.HasType(CardType.Creature) || head == "artifact" && !card.HasType(CardType.Artifact)
-            || head.Length > 0 && head is not ("creature" or "artifact") && !card.HasSubtype(Enum.Parse<CardSubtype>(head)))
-            return false;
+        var ofTheKind = head switch
+        {
+            "" => true,
+            "creature" => card.HasType(CardType.Creature),
+            "artifact" => card.HasType(CardType.Artifact),
+            "land" => card.HasType(CardType.Land),
+            "instant and sorcery" => card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery),
+            _ => card.HasSubtype(Enum.Parse<CardSubtype>(head)),
+        };
+        if (!ofTheKind) return false;
         return _noun.Groups["state"].Value switch
         {
             "tapped" => card is Permanent { IsTapped: true },
