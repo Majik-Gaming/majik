@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crash and Burn	hash	2500358c835b051a	
+Crash and Burn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Crash and Burn	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target Vehicle|targeted-damage~Crash and Burn deals 6 damage to target creature or planeswalker)	Choose one — • Destroy target Vehicle. • Crash and Burn deals 6 damage to target creature or planeswalker.

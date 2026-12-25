@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prowling Serpopard	hash	2c6c9c82f35b2e85	
+Prowling Serpopard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Cat Snake 4/3
+Prowling Serpopard	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Prowling Serpopard	2	family:spells-cant-be-countered(Creature spells you control)	Creature spells you control can't be countered.

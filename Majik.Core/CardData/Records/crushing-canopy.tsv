@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crushing Canopy	hash	3a7c68e91ba644ae	
+Crushing Canopy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Crushing Canopy	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target creature with flying|destroy-target~Destroy target enchantment)	Choose one — • Destroy target creature with flying. • Destroy target enchantment.

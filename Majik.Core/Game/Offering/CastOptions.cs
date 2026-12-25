@@ -31,6 +31,44 @@ internal sealed record CastOption(
 {
     internal bool? LibraryHaste { get; init; }
 
+    internal bool SpendsOtherPermanents { get; init; }
+
+    // CR 601.2b, 601.2h. Convoke and improvise are ways to pay mana that the player chooses
+    // later, not costs the cast option commits them to. Harmonize likewise asks before tapping.
+    internal CastOption WithCosts(CastProposal proposal)
+    {
+        string? label = null;
+        foreach (var part in proposal.Additional)
+            if (part.SpendsOtherPermanent(Card)) Add(part);
+        if (proposal.Alternative?.PermissionCost is { } price && price.SpendsOtherPermanent(Card))
+            Add(price);
+        return label is null ? this : this with { SpendsOtherPermanents = true, Label = label };
+
+        void Add(ICastCost cost)
+        {
+            // A printed alternative, flashback or grant can already say what goes.
+            label ??= Label;
+            var text = string.IsNullOrWhiteSpace(cost.Description) ? "Uses another permanent" : cost.Description;
+            if (!label.Contains(text, StringComparison.OrdinalIgnoreCase))
+                label += $" — {char.ToUpperInvariant(text[0])}{text[1..]}";
+            // A lone sacrifice is paid without a picker. Name only a visible permanent, and
+            // never look in the hand or choose an object on the player's behalf (CR 701.21a).
+            var caster = proposal.Caster;
+            var candidate = cost switch
+            {
+                IChooseCostOption => null,
+                IObjectSelectionCost selected => selected.Selection.LoneSacrifice(caster),
+                ISacrificeChoiceCost { SacrificeCount: 1 } sacrifice =>
+                    sacrifice.EligiblePermanents(caster) is [var one] ? one : null,
+                PrintedAlternativeCost { Spec.Parts: [{ FromHand: false, Count: 1 }] } alternative =>
+                    alternative.Eligible(0, Card, caster) is [var one] ? one : null,
+                _ => null,
+            };
+            if (candidate is Permanent { IsFaceDown: false } only && !text.Contains(only.Name, StringComparison.Ordinal))
+                label += $" ({only.Name})";
+        }
+    }
+
     internal FaceSelection? SelectedFace => Alternative is FaceDownCastCost ? null : BackFace switch
     {
         true => FaceSelection.Back,

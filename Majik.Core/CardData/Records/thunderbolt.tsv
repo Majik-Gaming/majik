@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thunderbolt	hash	954471eee89908c3	
+Thunderbolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Thunderbolt	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Thunderbolt deals 3 damage to target player or planeswalker|targeted-damage~Thunderbolt deals 4 damage to target creature with flying)	Choose one — • Thunderbolt deals 3 damage to target player or planeswalker. • Thunderbolt deals 4 damage to target creature with flying.

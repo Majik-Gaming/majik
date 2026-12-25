@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defend the Campus	hash	d01e046ceb53cb90	
+Defend the Campus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Defend the Campus	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +1/+1 until end of turn|targeted-removal-spell~Destroy target creature with power 4 or greater)	Choose one — • Creatures you control get +1/+1 until end of turn. • Destroy target creature with power 4 or greater.

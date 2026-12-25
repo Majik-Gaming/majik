@@ -249,7 +249,7 @@ internal static partial class TriggeredLineGames
             else
                 Compare(game, you, words with
                 {
-                    Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [], Own = null,
+                    Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [], Own = null, Looks = [],
                     Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null, Dealt = null,
                     Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null, Token = words.Token is { } token ? token with { Count = 0 } : null,
                 }, before with { Named = [] }, after);

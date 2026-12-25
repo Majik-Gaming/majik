@@ -13,6 +13,9 @@ internal sealed class DefinitionSourceWriter(string cardName)
 {
     public SortedSet<string> Namespaces { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The name of the card the file is for.</summary>
+    public string CardName => cardName;
+
     /// <summary>The argument that names the words a printed line uses for the card (CR 201.5).</summary>
     public string Self(string? reference) => DefinitionLiterals.SelfReference(reference, cardName);
 

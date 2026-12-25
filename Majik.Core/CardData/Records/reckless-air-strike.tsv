@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Air Strike	hash	846a21ca0013f586	
+Reckless Air Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Reckless Air Strike	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Reckless Air Strike deals 3 damage to target creature with flying|destroy-target~Destroy target artifact)	Choose one — • Reckless Air Strike deals 3 damage to target creature with flying. • Destroy target artifact.

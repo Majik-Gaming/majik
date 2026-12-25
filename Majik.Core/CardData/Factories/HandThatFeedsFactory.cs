@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   an attacker. Because "while there are four or more card types …" is an
 ///   intervening-if clause (CR 603.4), the delirium count is sampled live off
 ///   the controller's graveyard inside the trigger condition (reusing
-///   <see cref="TarmogoyfFactory.CountDistinctCardTypes"/> via
+///   <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> via
 ///   <see cref="IsDeliriumActive"/>) — when delirium is not met at declaration
 ///   the ability simply does not trigger. (CR 603.4 also re-checks on
 ///   resolution; the bonus is a single attack-declared one-shot, so the
@@ -183,13 +183,13 @@ public static class HandThatFeedsFactory
     /// there are <see cref="DeliriumThreshold"/>+ distinct
     /// <see cref="CardType"/> values across cards in
     /// <paramref name="controller"/>'s graveyard. Reuses
-    /// <see cref="TarmogoyfFactory.CountDistinctCardTypes"/> (same discipline as
+    /// <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> (same discipline as
     /// <see cref="GrimFlayerFactory.IsDeliriumActive"/>).
     /// </summary>
     public static bool IsDeliriumActive(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        return TarmogoyfFactory.CountDistinctCardTypes(
+        return Majik.Core.Rules.CardTypeCount.Distinct(
             controller.Zones.Graveyard.GetCards()) >= DeliriumThreshold;
     }
 }

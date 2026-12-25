@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirage Mirror	hash	23c5b6a0435e9b3d	
+Mirage Mirror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Mirage Mirror	1	family:simple-activation(become-copy;{2}: This artifact becomes a copy of target artifact%2C creature%2C enchantment%2C or land until end of turn.)	{2}: This artifact becomes a copy of target artifact, creature, enchantment, or land until end of turn.

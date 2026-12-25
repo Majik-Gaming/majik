@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sultai Charm	hash	0650ed9c64d42049	
+Sultai Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G}{U} Instant
+Sultai Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target monocolored creature|destroy-target~Destroy target artifact or enchantment|spell-instruction~Draw two cards%2C then discard a card)	Choose one — • Destroy target monocolored creature. • Destroy target artifact or enchantment. • Draw two cards, then discard a card.

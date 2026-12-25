@@ -35,6 +35,22 @@ internal sealed class ProjectedManaAbility(IManaAbility ability, ManaBundle bund
         { ActivationPayment = projection?.ActivationPayment, CostObjects = projection?.CostObjects };
     }
 
+    /// <summary><paramref name="ability"/> as its production is judged once <paramref name="gone"/> have left the
+    /// battlefield as costs: a trigger on this mana whose source is one of them doesn't trigger (CR 106.12a, 603.2).</summary>
+    internal static IManaAbility WithoutTriggersOf(IManaAbility ability, IReadOnlyCollection<Cards.ICard> gone)
+    {
+        if (gone.Count == 0 || ability is not ProjectedManaAbility { Bundle: var bundle } projection) return ability;
+        var own = ManaUnit.SourceOf(projection.Ability);
+        var left = gone.OfType<Cards.Card>().Select(card => card.Ref).Where(source => source != own).ToHashSet();
+        if (!bundle.Units.Any(unit => left.Contains(unit.Source))) return ability;
+        return new ProjectedManaAbility(projection.Ability, bundle with
+        {
+            Units = [.. bundle.Units.Where(unit => !left.Contains(unit.Source))],
+            Choices = [.. bundle.Choices.Where(choice => !left.Contains(choice.Source))],
+        }, projection.Spend, projection.ChoiceIndex ?? 0)
+        { ActivationPayment = projection.ActivationPayment, CostObjects = projection.CostObjects };
+    }
+
     internal static bool IsUnrestricted(IManaAbility output) =>
         output is ProjectedManaAbility projected ? !projected.Restricted : output.SpendRestriction == null;
 

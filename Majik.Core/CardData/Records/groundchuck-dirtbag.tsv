@@ -1,0 +1,5 @@
+card	line	proved by	text
+Groundchuck & Dirtbag	hash	3573146c20b082c1	
+Groundchuck & Dirtbag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Ox Mole Mutant 8/8
+Groundchuck & Dirtbag	1	family:combat-keyword(trample)	Trample
+Groundchuck & Dirtbag	2	family:tapped-for-mana(YouTap;land;mana;{G};plain)	Whenever you tap a land for mana, add {G}.

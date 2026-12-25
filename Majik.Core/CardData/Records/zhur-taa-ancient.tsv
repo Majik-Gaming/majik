@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zhur-Taa Ancient	hash	2d7060515aa51ba2	
+Zhur-Taa Ancient	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Beast 7/5
+Zhur-Taa Ancient	1	family:tapped-for-mana(APlayerTaps;land;mana;produced;plain)	Whenever a player taps a land for mana, that player adds one mana of any type that land produced.

@@ -1299,6 +1299,9 @@ public sealed record UnavailableAbilityDto(
 /// <param name="ManaCost">The mana to pay, e.g. <c>"{2}{R}"</c>; <c>"{0}"</c>
 /// when the option costs no mana.</param>
 /// <param name="Label">Human text for the option, e.g. <c>"Flashback {2}{R}"</c>.</param>
+/// <param name="SpendsOtherPermanents">Paying the costs of casting this way can take a permanent
+/// (CR 601.2h): sacrifice, return, exile, tap or put a counter on one, whether an additional or an
+/// alternative cost asks it. Show <paramref name="Label"/> before committing to this cast.</param>
 public sealed record CastOptionDto(
     string Id,
     Guid CardInstanceId,
@@ -1306,7 +1309,9 @@ public sealed record CastOptionDto(
     string Kind,
     string ManaCost,
     string Label,
-    IReadOnlyList<int>? FaceSelection = null);
+    IReadOnlyList<int>? FaceSelection = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool SpendsOtherPermanents = false);
 
 /// <summary>
 /// One activatable ability on <see cref="LegalActionsDto.ActivatableAbilities"/>.

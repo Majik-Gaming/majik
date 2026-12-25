@@ -219,7 +219,6 @@ Experimental Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Exquisite Blood	TriggerManager	Factory:owner/name/args	-	-
 Fable of the Mirror-Breaker	TriggerManager	FrontFactory:owner/name/args	BorosEnergy	-
 Fable of the Mirror-Breaker	ZoneService	FrontFactory:owner/name/args	BorosEnergy	-
-Faerie Seer	TriggerManager	Factory:owner/name/args	-	-
 Falkenrath Noble	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	ZoneService	Factory:owner/name/args	-	-
@@ -449,7 +448,6 @@ Mimeoplasm, Revered One	ContinuousEffectsService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
 Mindcrank	TriggerManager	Factory:owner/name/args	-	-
-Mirari's Wake	TriggerManager	Factory:effects	-	-
 Mishra's Bauble	TriggerManager	Factory:effects	Affinity | Prowess	-
 Mishra's Research Desk	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Research Desk	ZoneService	Factory:owner/name/args	-	-
@@ -515,7 +513,6 @@ Oko, Thief of Crowns	ContinuousEffectsService	Factory:owner/name/args	-	-
 Old-Growth Troll	ContinuousEffectsService	Factory:owner/name/args	-	-
 Old-Growth Troll	TriggerManager	Factory:owner/name/args	-	-
 Old-Growth Troll	ZoneService	Factory:owner/name/args	-	-
-Omen of the Sea	TriggerManager	Factory:effects	-	-
 Omnath, Locus of Creation	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Origin Spellbomb	TriggerManager	Factory:effects	-	-
 Origin Spellbomb	ZoneService	Factory:effects	-	-
@@ -606,7 +603,6 @@ Roxanne, Starfall Savant	ZoneService	Factory:owner/name/args	-	-
 Ruin Crab	TriggerManager	Factory:owner/name/args	-	-
 Ruination Guide	ContinuousEffectsService	Factory:owner/name/args	-	effect:ColorlessCreatureAnthemEffect
 Ruination Guide	TriggerManager	Factory:owner/name/args	-	effect:ColorlessCreatureAnthemEffect
-Rumbling Sentry	TriggerManager	Factory:owner/name/args	-	-
 Rune-Scarred Demon	TriggerManager	Factory:owner/name/args	-	-
 Saffi Eriksdotter	TriggerManager	Factory:owner/name/args	-	-
 Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gigantic Big Bear	hash	27f7d2e9b4e75efd	
+Gigantic Big Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Bear 10/7
+Gigantic Big Bear	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Gigantic Big Bear	2	family:combat-keyword(hexproof;haste)	Hexproof, haste

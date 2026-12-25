@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   registered, else defaults to "all to bottom" (matches
 ///   <see cref="ReadTheBonesFactory"/> / <see cref="SerumVisionsFactory"/>).
 /// - Mode 2's mana-value gate is checked at resolution (CR 202.3 / 608.2b),
-///   mirroring <see cref="AbruptDecayFactory"/>.
+///   mirroring Abrupt Decay.
 /// </summary>
 [CardName("Kozilek's Command")]
 public static class KozileksCommandFactory

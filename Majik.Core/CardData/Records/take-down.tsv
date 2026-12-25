@@ -1,0 +1,4 @@
+card	line	proved by	text
+Take Down	hash	bbef72ad9da58f93	
+Take Down	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Take Down	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Take Down deals 4 damage to target creature with flying|group-damage~Take Down deals 1 damage to each creature with flying)	Choose one — • Take Down deals 4 damage to target creature with flying. • Take Down deals 1 damage to each creature with flying.

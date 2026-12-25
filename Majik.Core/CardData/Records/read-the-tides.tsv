@@ -1,0 +1,4 @@
+card	line	proved by	text
+Read the Tides	hash	609754c3186ec5ce	
+Read the Tides	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Sorcery
+Read the Tides	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;draw-cards~Draw three cards|spell-instruction~Return up to two target creatures to their owners' hands)	Choose one — • Draw three cards. • Return up to two target creatures to their owners' hands.

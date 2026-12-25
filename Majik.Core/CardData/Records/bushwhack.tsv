@@ -1,4 +1,4 @@
 card	line	proved by	text
 Bushwhack	hash	e0a39d121a8f1afd	
-Bushwhack	0	-	{G} Sorcery
-Bushwhack	1	-	Choose one — • Search your library for a basic land card, reveal it, put it into your hand, then shuffle. • Target creature you control fights target creature you don't control.
+Bushwhack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Bushwhack	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;land-search-spell~Search your library for a basic land card%2C reveal it%2C put it into your hand%2C then shuffle|fight~Target creature you control fights target creature you don't control)	Choose one — • Search your library for a basic land card, reveal it, put it into your hand, then shuffle. • Target creature you control fights target creature you don't control.

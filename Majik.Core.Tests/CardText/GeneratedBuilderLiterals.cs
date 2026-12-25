@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun,
+        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -36,6 +36,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(KickedEntryCountersDef), nameof(KickedEntryCountersDef.GrantedKeyword), Rule.PlainKeyword),
         Constructor(typeof(TapManaDef), nameof(TapManaDef.Outputs), Rule.ManaSequence),
         Constructor(typeof(EffectDef.AddFixedMana), nameof(EffectDef.AddFixedMana.Mana), Rule.ManaOutput),
+        Constructor(typeof(TappedForManaDef), nameof(TappedForManaDef.Adds), Rule.ManaOutput),
         Constructor(typeof(CostDef.Sacrifice), "noun", Rule.SacrificeNoun),
         Constructor(typeof(CostDef.TapPermanents), "noun", Rule.TapNoun),
         Constructor(typeof(CostDef.ReturnPermanents), "noun", Rule.ReturnNoun),
@@ -46,6 +47,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CopiedObject.TriggeringPermanent), nameof(CopiedObject.TriggeringPermanent.Words), Rule.EventPermanent),
         Constructor(typeof(Affected.TriggeringPermanent), nameof(Affected.TriggeringPermanent.PrintedReference), Rule.EventPermanent),
         Constructor(typeof(EffectDef.ReturnSelfToOwnersHand), nameof(EffectDef.ReturnSelfToOwnersHand.PrintedReference), Rule.Source),
+        Constructor(typeof(EffectDef.BecomeCopy), nameof(EffectDef.BecomeCopy.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersSelf), nameof(TriggerDef.EntersSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DiesSelf), nameof(TriggerDef.DiesSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DamageReceivedSelf), nameof(TriggerDef.DamageReceivedSelf.PrintedReference), Rule.Source),
@@ -83,7 +85,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CardDefinitionBuilder))
         .GroupBy(method => method.Name, StringComparer.Ordinal)
-        .ToFrozenDictionary(group => group.Key, group => group.Select(method => new Call(method, "manaCost", Rule.CardMana)).ToArray(), StringComparer.Ordinal);
+        .ToFrozenDictionary(group => group.Key, group => group.Select(method => new Call(method, method.Name == nameof(CardDefinition.CreatureWithStarStats)
+                ? [("manaCost", Rule.CardMana), ("power", Rule.PrintedPower), ("toughness", Rule.PrintedToughness)]
+                : [("manaCost", Rule.CardMana)])).ToArray(), StringComparer.Ordinal);
     private static readonly FrozenSet<string> FluentMethods = typeof(CardDefinitionBuilder)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
         .Where(method => method.ReturnType == typeof(CardDefinitionBuilder)).Select(method => method.Name)
@@ -142,6 +146,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.FilterKeyword => Keywords.Contains(value),
             Rule.TargetCreature => value == "target creature",
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
+            // CR 208.2a: the starred numbers as the card prints them.
+            Rule.PrintedPower => CardAt(literal)?.Power == value,
+            Rule.PrintedToughness => CardAt(literal)?.Toughness == value,
             Rule.ManaCost => IsManaCost(value),
             Rule.ManaOutput => ProducedMana().IsMatch(value),
             Rule.PrintedTokenName => IsPrintedTokenName(literal, value),

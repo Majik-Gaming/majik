@@ -1,5 +1,5 @@
 card	line	proved by	text
 Abrupt Decay	hash	2fbe4085366eb922	
-Abrupt Decay	0	-	{B}{G} Instant
-Abrupt Decay	1	-	This spell can't be countered.
+Abrupt Decay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Instant
+Abrupt Decay	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
 Abrupt Decay	2	family:targeted-removal-spell(destroy;target nonland permanent with mana value 3 or less)	Destroy target nonland permanent with mana value 3 or less.

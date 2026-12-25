@@ -1,0 +1,4 @@
+card	line	proved by	text
+Destroy Evil	hash	38395eefd720503b	
+Destroy Evil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Destroy Evil	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target creature with toughness 4 or greater|destroy-target~Destroy target enchantment)	Choose one — • Destroy target creature with toughness 4 or greater. • Destroy target enchantment.

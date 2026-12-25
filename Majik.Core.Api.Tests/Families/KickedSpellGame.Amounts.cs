@@ -8,10 +8,10 @@ using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using PrintedCohort = Majik.Core.Api.Tests.Families.FixedCreatureTokenSpellInAGameTests.PrintedCohort;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -20,7 +20,10 @@ internal sealed partial class KickedSpellGame
     // Expectations from the printed paragraphs, independent of the definition and its instruction readers.
     private enum Action { Any, Creature, Flying, Ground, All, Pump, Team, Copy, Tokens }
     private sealed record Amount(Action Kind, int Plain, int Kicked, int? PlainToughness = null,
-        int? KickedToughness = null, params string[] Grants);
+        int? KickedToughness = null, params string[] Grants)
+    {
+        internal PrintedCohort? Tokens { get; init; }
+    }
 
     private static Amount? AmountOf(string words)
     {
@@ -56,8 +59,9 @@ internal sealed partial class KickedSpellGame
 
         if (words.Split(' ') is ["create", var from, .., "create", var to, "of", "those", "tokens", "instead"])
         {
-            var kind = first.Contains("a copy of", StringComparison.Ordinal) ? Action.Copy : Action.Tokens;
-            return new(kind, Count(from), Count(to));
+            if (first.Contains("a copy of", StringComparison.Ordinal)) return new(Action.Copy, Count(from), Count(to));
+            var tokens = PrintedCohort.Read("C" + first[1..] + ".");
+            return new(Action.Tokens, tokens.Count, Count(to)) { Tokens = tokens };
         }
         return null;
 
@@ -152,22 +156,19 @@ internal sealed partial class KickedSpellGame
                     foreach (var player in game.Players)
                     {
                         var tokens = player.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.IsToken).ToList();
-                        tokens.Should().HaveCount(player == caster || copying && player == table.You ? n : 0);
+                        var count = player == caster || copying && player == table.You ? n : 0;
+                        if (amount.Tokens is { } printed)
+                        {
+                            printed.Compare(player, tokens, count);
+                            continue;
+                        }
+                        tokens.Should().HaveCount(count);
                         foreach (var token in tokens)
                         {
                             Assert.Same(player, token.Controller);
-                            if (amount.Kind == Action.Copy)
-                            {
-                                Assert.Equal(wall.Name, token.Name);
-                                Assert.Equal((0, 8), (token.GetEffectivePower(), token.GetEffectiveToughness()));
-                                Assert.True(token.HasEffectiveKeyword("Defender"));
-                            }
-                            else
-                            {
-                                Assert.Contains(CardSubtype.Saproling, token.Subtypes);
-                                Assert.Equal([ManaColor.Green], token.GetEffectiveColors());
-                                Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
-                            }
+                            Assert.Equal(wall.Name, token.Name);
+                            Assert.Equal((0, 8), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+                            Assert.True(token.HasEffectiveKeyword("Defender"));
                         }
                     }
                     break;

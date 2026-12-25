@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soulless One	hash	302031a04d7d6e1e	
+Soulless One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Avatar */*
+Soulless One	1	family:counted-size(each the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards)	Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards.

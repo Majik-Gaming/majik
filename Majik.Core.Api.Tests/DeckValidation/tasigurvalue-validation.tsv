@@ -6,7 +6,7 @@ Arcane Signet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristi
 Arcane Signet	1	CommanderDeckCardsInAGameTests.EachPlayersCopy_ReadsThatPlayersCommander, CommanderDeckCardsInAGameTests.ItAddsOneManaOfAColourOfItsControllersCommandersIdentity_AndOfNoOther, CommanderDeckCardsInAGameTests.ItsMana_PaysForASpellOfTheCommandersColours_Only, CommanderDeckCardsInAGameTests.WithNoCommander_OrAColourlessOne_ItAddsNoMana, family:commander-identity-mana(identity)	{T}: Add one mana of any color in your commander's color identity.
 Badgermole Cub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Badger Mole 2/2
 Badgermole Cub	1	YawgmothRemainingLinesInAGameTests.BadgermoleCub_Enters_EarthbendOne_TheChosenLandIsAOneOneHasteCreatureLand_TheOthersAreNot	When this creature enters, earthbend 1.
-Badgermole Cub	2	YawgmothRemainingLinesInAGameTests.BadgermoleCub_TappingACreatureForMana_AddsAnAdditionalG_TappingALandDoesNot	Whenever you tap a creature for mana, add an additional {G}.
+Badgermole Cub	2	YawgmothRemainingLinesInAGameTests.BadgermoleCub_TappingACreatureForMana_AddsAnAdditionalG_TappingALandDoesNot, family:tapped-for-mana(YouTap;creature;mana;{G};additional)	Whenever you tap a creature for mana, add an additional {G}.
 Bake into a Pie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
 Bake into a Pie	1	PredefinedTokenCardsInAGameTests.BakeIntoAPie_DestroysTheCreature_AndItsCasterGetsTheFood, family:ordered-steps-spell(destroy target creature. Create a Food token)	Destroy target creature. Create a Food token.
 Beast Within	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant

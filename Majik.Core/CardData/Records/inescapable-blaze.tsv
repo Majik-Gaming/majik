@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inescapable Blaze	hash	4c31f2dc00109939	
+Inescapable Blaze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Instant
+Inescapable Blaze	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Inescapable Blaze	2	family:damage-to-any-target(6)	Inescapable Blaze deals 6 damage to any target.

@@ -9,11 +9,13 @@ namespace Majik.Core.Definitions;
 /// A creature's own size, counted from the game: "power and toughness are each equal to ..." and "power is equal to ..."
 /// (CR 208.2a, 604.3). It works in every zone and is read each time the size is (CR 613.4a).
 /// </summary>
-/// <param name="Power">The count that is its power.</param>
+/// <param name="Power">The count that is its power, or null when the card prints that number.</param>
 /// <param name="Toughness">The count that is its toughness, or null when the card prints that number.</param>
-public sealed record CountedPowerToughnessDef(Quantity Power, Quantity? Toughness) : FrameDef
+public sealed record CountedPowerToughnessDef(Quantity? Power, Quantity? Toughness) : FrameDef
 {
     internal override bool DefinesPowerToughness => true;
+
+    internal override bool DefinesPower => Power is not null;
 
     internal override bool DefinesToughness => Toughness is not null;
 
@@ -24,7 +26,7 @@ public sealed record CountedPowerToughnessDef(Quantity Power, Quantity? Toughnes
         var power = Power;
         var toughness = Toughness;
         return new CharacteristicPowerToughness(
-            context => context.Read(power),
+            power is null ? null : context => context.Read(power),
             toughness is null ? null : context => context.Read(toughness))
         {
             // CR 707.10. A copy of the spell shares the card, so a count that asks nothing of a source is read for the copy.

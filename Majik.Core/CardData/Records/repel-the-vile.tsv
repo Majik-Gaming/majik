@@ -1,0 +1,4 @@
+card	line	proved by	text
+Repel the Vile	hash	a02c5b454f71173f	
+Repel the Vile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Repel the Vile	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Exile target creature with power 4 or greater|targeted-removal-spell~Exile target enchantment)	Choose one — • Exile target creature with power 4 or greater. • Exile target enchantment.

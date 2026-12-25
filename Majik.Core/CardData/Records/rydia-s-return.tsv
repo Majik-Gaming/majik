@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rydia's Return	hash	c22a79af50dc2538	
+Rydia's Return	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Rydia's Return	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +3/+3 until end of turn|graveyard-return-spell~Return up to two target permanent cards from your graveyard to your hand)	Choose one — • Creatures you control get +3/+3 until end of turn. • Return up to two target permanent cards from your graveyard to your hand.

@@ -37,7 +37,7 @@ internal static class KickedAmountForms
         var amount = rest[Deal.Length..^end.Length];
         if (!FixedDamagePhrase.IsDigits(amount)) return null;
         var full = FixedDamagePhrase.Print(basis.Source, amount, recipient);
-        return KickedSpellRow.Half(full[..^1], face)?.Spell is { Effect: EffectDef.DealDamage
+        return OneLineSpell.Read(full[..^1], face)?.Spell is { Effect: EffectDef.DealDamage
             { Amount: QuantityDef.Fixed n } } spell && $"{Deal}{DefinitionLiterals.Number(n.Value)}{end}" == rest
             ? spell : null;
     }

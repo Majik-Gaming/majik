@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volcanic Fallout	hash	2048ea740a9e31db	
+Volcanic Fallout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Instant
+Volcanic Fallout	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Volcanic Fallout	2	family:group-damage(fixed;2;each creature and each player)	Volcanic Fallout deals 2 damage to each creature and each player.

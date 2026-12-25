@@ -45,6 +45,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SiblingCycling(card, line) is not null
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
+                || UncounterableSibling.Is(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null));
 
@@ -107,9 +108,9 @@ public sealed class TargetedDamageLinesInAGameTests
     /// <summary>Every other recipient, and an announced X.</summary>
     public static TheoryData<string> OtherRecipients() =>
     [
-        "Blaze", "Burning Fields", "Heat Ray", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Roast",
+        "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast",
         "Scorching Missile", "Sear",
-        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Thundering Rebuke", "Volcanic Geyser",
+        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Volcanic Geyser",
     ];
 
     /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>

@@ -76,10 +76,11 @@ public sealed class PrintedUncounterableInAGameTests
     [InlineData(true)]
     [Validates("Supreme Verdict", 1)]
     [Validates("Supreme Verdict", 2)]
-    public async Task VerdictUsesTheTemplateAndDestroysCreaturesThroughCounterspell(bool fourSeats)
+    public async Task VerdictDestroysCreaturesThroughCounterspell(bool fourSeats)
     {
         using var game = AtSeats(fourSeats);
         var verdict = game.Place(game.Alice, "Supreme Verdict", ZoneType.Hand);
+        verdict.Definition.Should().NotBeNull().And.BeSameAs(NamedCardFactory.DefinitionOf(verdict.Name));
         var opponent = game.Players.Last();
         var counterspell = game.Place(opponent, "Counterspell", ZoneType.Hand);
         var bears = game.Players.Select(player => game.Place(player, "Grizzly Bears")).ToArray();
@@ -89,9 +90,6 @@ public sealed class PrintedUncounterableInAGameTests
         boa.AddRegenerationShield();
         game.AddMana(game.Alice, "1WWU");
         game.AddMana(opponent, "UU");
-        var factory = new ScryfallCardFactory(EmbeddedCardRepository.Shared);
-        factory.LookupSpellDefinitionWithSource(verdict.Name, game.Alice, static target => target, card: verdict)
-            .Source.Should().Be(ScryfallCardFactory.SpellDefinitionSource.Template);
         var countered = game.Record<SpellCounteredEvent>();
         var resolved = game.Record<StackObjectResolvedEvent>();
 
@@ -101,7 +99,13 @@ public sealed class PrintedUncounterableInAGameTests
 
         resolved.Select(e => Assert.IsType<Spell>(e.StackObject).Card).Should().Equal(counterspell, verdict);
         countered.Should().BeEmpty();
-        bears.Should().OnlyContain(bear => bear.Zone == ZoneType.Graveyard);
+        foreach (var bear in bears)
+        {
+            bear.Zone.Should().Be(ZoneType.Graveyard);
+            var owner = bear.Owner!;
+            owner.Zones.Graveyard.GetCards().Should().Contain(bear, "CR 701.8a");
+            owner.Zones.Battlefield.GetCards().Should().NotContain(bear);
+        }
         hazard.Zone.Should().Be(ZoneType.Battlefield, "CR 702.12b");
         land.Zone.Should().Be(ZoneType.Battlefield);
         boa.Zone.Should().Be(ZoneType.Battlefield, "CR 701.19a");
@@ -193,6 +197,10 @@ public sealed class PrintedUncounterableInAGameTests
         {
             countered.Should().BeEmpty();
             resolved.Should().Contain(e => e.StackObject == copy, "copied printed ability (CR 707.10)");
+            // Neither sweep has a creature to destroy. Only the two actual cards reach the graveyard (CR 707.10a).
+            foreach (var player in game.Players) player.Zones.Battlefield.GetCards().Should().BeEmpty();
+            game.Alice.Zones.Graveyard.GetCards().Should().HaveCount(2).And.Contain(new ICard[] { card, counterspell });
+            game.Bob.Zones.Graveyard.GetCards().Should().BeEmpty();
         }
         else
         {

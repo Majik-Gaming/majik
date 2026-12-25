@@ -109,7 +109,7 @@ public sealed record SpellDef : IDefinitionData
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)],
             MinModes: modal.Min,
             MaxModes: modal.Max)
-            { ModeLimit = modal.Limit };
+            { ModeLimit = modal.Limit, Effect = modal, WouldChangeSomething = modal.WouldChangeSpell };
     }
 }
 

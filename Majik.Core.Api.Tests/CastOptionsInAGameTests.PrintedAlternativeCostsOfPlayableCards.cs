@@ -43,7 +43,7 @@ public partial class CastOptionsInAGameTests
         option.Should().NotBeNull("one land cannot pay three mana; {1} and returning it can");
         option!.ManaCost.Should().Be("{1}", "CR 118.9 — the alternative cost's mana replaces the mana cost");
         option.Label.Should().Be(
-            $"Cast {name}: pay {{1}} and return a basic land you control to its owner's hand rather than pay this spell's mana cost");
+            $"Cast {name}: pay {{1}} and return a basic land you control to its owner's hand rather than pay this spell's mana cost (Island)");
         Offered(prompts, post, "Normal").Should().BeNull("one land cannot pay the mana cost");
         post.Zone.Should().Be(ZoneType.Battlefield);
         island.Zone.Should().Be(ZoneType.Hand, "CR 601.2g-h — the land is tapped for {1}, then returned");
@@ -81,7 +81,7 @@ public partial class CastOptionsInAGameTests
         var option = Offered(prompts, flare, "Alternative");
         option.Should().NotBeNull();
         option!.ManaCost.Should().Be("{0}");
-        option.Label.Should().Be("Cast Flare of Denial: sacrifice a nontoken blue creature rather than pay this spell's mana cost");
+        option.Label.Should().Be("Cast Flare of Denial: sacrifice a nontoken blue creature rather than pay this spell's mana cost (Coral Merfolk)");
         merfolk.Zone.Should().Be(ZoneType.Graveyard, "sacrificed");
         bolt.Zone.Should().Be(ZoneType.Graveyard);
         t.Alice.LifeTotal.Should().Be(20, "the Bolt is countered");
@@ -115,7 +115,7 @@ public partial class CastOptionsInAGameTests
         var option = Offered(prompts, flare, "Alternative");
         option.Should().NotBeNull();
         option!.ManaCost.Should().Be("{0}");
-        option.Label.Should().Be("Cast Flare of Cultivation: sacrifice a nontoken green creature rather than pay this spell's mana cost");
+        option.Label.Should().Be("Cast Flare of Cultivation: sacrifice a nontoken green creature rather than pay this spell's mana cost (Grizzly Bears)");
         bears.Zone.Should().Be(ZoneType.Graveyard, "sacrificed");
         flare.Zone.Should().Be(ZoneType.Graveyard, "the spell was cast and resolved");
     }
@@ -138,7 +138,7 @@ public partial class CastOptionsInAGameTests
         var option = Offered(prompts, flare, "Alternative");
         option.Should().NotBeNull();
         option!.ManaCost.Should().Be("{0}");
-        option.Label.Should().Be("Cast Flare of Duplication: sacrifice a nontoken red creature rather than pay this spell's mana cost");
+        option.Label.Should().Be("Cast Flare of Duplication: sacrifice a nontoken red creature rather than pay this spell's mana cost (Goblin Piker)");
         piker.Zone.Should().Be(ZoneType.Graveyard, "sacrificed");
         flare.Zone.Should().Be(ZoneType.Graveyard);
         (t.Alice.LifeTotal + t.Bob.LifeTotal).Should().Be(34, "the Bolt and its copy each deal 3 damage");

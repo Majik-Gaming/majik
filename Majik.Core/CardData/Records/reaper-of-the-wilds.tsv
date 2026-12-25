@@ -1,0 +1,6 @@
+card	line	proved by	text
+Reaper of the Wilds	hash	eadbddf2f4c11e94	
+Reaper of the Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Creature — Gorgon 4/5
+Reaper of the Wilds	1	family:triggered(watched-event;Whenever another creature dies^ scry 1.)	Whenever another creature dies, scry 1.
+Reaper of the Wilds	2	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.
+Reaper of the Wilds	3	family:self-keyword-grant({1}{G};Hexproof)	{1}{G}: This creature gains hexproof until end of turn.

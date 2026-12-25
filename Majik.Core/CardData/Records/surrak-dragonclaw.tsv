@@ -1,0 +1,7 @@
+card	line	proved by	text
+Surrak Dragonclaw	hash	ca940df4536cd0cf	
+Surrak Dragonclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U}{R} Legendary Creature — Human Warrior 6/6
+Surrak Dragonclaw	1	family:flash(this)	Flash
+Surrak Dragonclaw	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Surrak Dragonclaw	3	family:spells-cant-be-countered(Creature spells you control)	Creature spells you control can't be countered.
+Surrak Dragonclaw	4	family:static-bonus(other-creatures-you-control trample)	Other creatures you control have trample.

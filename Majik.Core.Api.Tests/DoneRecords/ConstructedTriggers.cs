@@ -238,6 +238,8 @@ internal static class ConstructedTriggers
             else if (kind == LineKind.Keyword) Keywords();
             if (frames.Length > 0)
                 foreach (var frame in frames) Frame(frame);
+            // Not consumed: the line's definition comparison matches this same ability (CR 605.1b).
+            else if (kind == LineKind.Triggered && definitions.OfType<TappedForManaDef>().Any()) { }
             else if (kind == LineKind.Triggered && ManaTrigger()) NotCompared("Triggered, mana ability (#6319)");
             // CR 603.7: what a spell's text sets up is its resolution, not an ability of the card.
             else if (kind == LineKind.Triggered && (card is Instant || card is Sorcery))

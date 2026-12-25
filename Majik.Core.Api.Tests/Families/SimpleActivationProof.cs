@@ -76,7 +76,21 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
             ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
             : line + " Activate only as a sorcery.");
-        if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
+        if (effect.Contains(" becomes a copy of ", StringComparison.Ordinal))
+        {
+            // Another noun, and the exceptions dropped or one added.
+            var noun = effect.Contains("target creature you control", StringComparison.Ordinal)
+                    ? effect.Replace("target creature you control", "target creature", StringComparison.Ordinal)
+                : effect.Contains("another target ", StringComparison.Ordinal)
+                    ? effect.Replace("another target ", "target ", StringComparison.Ordinal)
+                    : effect.Replace("target artifact, creature, enchantment, or land", "target creature", StringComparison.Ordinal)
+                        .Replace("target artifact until", "target creature until", StringComparison.Ordinal);
+            yield return With(costs + noun);
+            var except = effect.IndexOf(", except ", StringComparison.Ordinal);
+            yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
+                : effect[..except] + "."));
+        }
+        else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
         {
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);
             yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),

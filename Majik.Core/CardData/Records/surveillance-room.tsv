@@ -1,0 +1,6 @@
+card	line	proved by	text
+Surveillance Room	hash	5de696669d7dca2b	
+Surveillance Room	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Surveillance Room	1	family:surveil(you;1;this enters)	When this land enters, surveil 1.
+Surveillance Room	2	family:tap-for-mana(C)	{T}: Add {C}.
+Surveillance Room	3	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.

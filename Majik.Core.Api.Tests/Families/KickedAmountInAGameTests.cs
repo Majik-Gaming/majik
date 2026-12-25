@@ -8,6 +8,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
@@ -47,6 +48,43 @@ public sealed class KickedAmountInAGameTests
         hit.SourceCard.Should().BeSameAs(card);
         hit.TargetCard.Should().BeSameAs(target);
         target.Zone.Should().Be(kicked ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    // CR 601.2b-c, 700.2c, 702.33g: a kicked response and a modal spell keep separate choices and targets.
+    [Fact]
+    public async Task AKickedResponseLeavesTheChosenModeIntact()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Card Read(string name)
+        {
+            var generated = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!);
+            Assert.Empty(generated.Refusals);
+            return (Card)game.Place(game.Alice, DefinitionBuild.Build(generated.Card!.Definition, game.Alice), ZoneType.Hand);
+        }
+
+        var modal = Read("Rip Apart");
+        var response = Read("Burst Lightning");
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var baloth = game.Place(game.Bob, "Rumbling Baloth");
+        var hits = game.Record<DamageDealtEvent>();
+        game.AddMana(game.Alice, "RW");
+        game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).QueueTargets([ring]);
+        Assert.True(await game.CastAsync(game.Alice, modal));
+        game.AddMana(game.Alice, "4R");
+        game.Script(game.Alice).QueueTargets([baloth]);
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(response, [],
+            AdditionalCosts: [PrintedCastCosts.Kicker(response)!])));
+        game.Services.Stack.GetAll().Should().HaveCount(2);
+        await game.ResolveAsync();
+
+        var hit = Assert.Single(hits);
+        Assert.Same(response, hit.SourceCard);
+        Assert.Same(baloth, hit.TargetCard);
+        Assert.Equal(4, hit.Amount);
+        Assert.Equal(ZoneType.Graveyard, baloth.Zone);
+        Assert.Equal(ZoneType.Graveyard, ring.Zone);
     }
 
     [Theory]

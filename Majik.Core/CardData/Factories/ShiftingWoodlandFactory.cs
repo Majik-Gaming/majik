@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   only if there are four or more card types among cards in your graveyard".
 ///   Reuses <see cref="UnholyHeatFactory.IsDeliriumActive"/> (which counts
 ///   distinct <see cref="CardType"/> values in the controller's graveyard via
-///   <see cref="TarmogoyfFactory.CountDistinctCardTypes"/>).</item>
+///   <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>).</item>
 /// </list>
 ///
 /// ## Delirium activation gating posture

@@ -36,6 +36,25 @@ internal static class GroupDamagePhrase
         return (new Affected.Each(Selector.Permanents(filter!), distributive: true), players);
     }
 
+    /// <summary>The words <see cref="Read"/> reads as these, or null.</summary>
+    internal static string? Print(Affected.Each recipients, DamagedPlayers players)
+    {
+        if (recipients.Filter is not ZoneSelector selector || Parts(selector.Filter) is not { } parts) return null;
+        var words = parts + (players == DamagedPlayers.Each ? EachPlayer
+            : players == DamagedPlayers.Opponents ? EachOpponent : "");
+        return Read(words) is var (read, to) && read == recipients && to == players ? words : null;
+    }
+
+    private static string? Parts(ObjectFilter filter)
+    {
+        var group = new Affected.Each(Selector.Permanents(filter), distributive: true);
+        foreach (var opponents in new[] { true, false })
+            if (AffectedGroupFamily.PrintSweepGroup(group, opponents) is { } one
+                && ReadPart(one)?.Filter == Selector.Permanents(filter)) return one;
+        return filter is ObjectFilter.Or(var left, var right) && Parts(left) is { } first && Parts(right) is { } second
+            ? first + " and " + second : null;
+    }
+
     // A group of one part, or parts joined by "and each", each one a group this reads.
     internal static bool IsReadGroup(ObjectFilter filter) =>
         AffectedGroupFamily.PrintSweepGroup(new Affected.Each(Selector.Permanents(filter), distributive: true)) is { } words

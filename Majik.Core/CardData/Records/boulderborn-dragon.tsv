@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boulderborn Dragon	hash	20dc2e26e1f8a216	
+Boulderborn Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Dragon 3/3
+Boulderborn Dragon	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Boulderborn Dragon	2	family:triggered(watched-event;Whenever ~ attacks^ surveil 1.)	Whenever this creature attacks, surveil 1.

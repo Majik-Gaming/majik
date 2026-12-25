@@ -71,6 +71,19 @@ internal static class LiveDefinition
         _ => ReadsNoSource(filter),
     };
 
+    /// <summary>The same of a number; a part that is no number asks nothing.</summary>
+    public static bool NeedsNoSource(Quantity? quantity) => quantity switch
+    {
+        null or Quantity.Constant or Quantity.LifeOfYou => true,
+        Quantity.CountOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.CardTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.Sum q => NeedsNoSource(q.A) && NeedsNoSource(q.B),
+        Quantity.Product q => NeedsNoSource(q.A),
+        Quantity.Negated q => NeedsNoSource(q.A),
+        _ => false,
+    };
+
     // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
     // taken to read the source.
     private static bool ReadsNoSource(ObjectFilter filter) => filter switch

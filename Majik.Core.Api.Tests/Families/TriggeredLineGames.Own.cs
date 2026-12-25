@@ -12,6 +12,9 @@ internal static partial class TriggeredLineGames
     {
         var own = words.Own!;
         own.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
+        if (words.Looks.Count > 0)
+            Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks).Select(look => (you, look)),
+                $"scries and surveils after '{words.Trigger}'");
         foreach (var (permanent, was) in moment.States.Where(state => !moment.Named.Contains(state.Key)))
         {
             if (own.ChangesUnnamed(permanent)) continue;

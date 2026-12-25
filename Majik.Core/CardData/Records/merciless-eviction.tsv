@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merciless Eviction	hash	9f37189f8cf0f67f	
+Merciless Eviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{B} Sorcery
+Merciless Eviction	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-removal~Exile all artifacts|group-removal~Exile all creatures|group-removal~Exile all enchantments|group-removal~Exile all planeswalkers)	Choose one — • Exile all artifacts. • Exile all creatures. • Exile all enchantments. • Exile all planeswalkers.

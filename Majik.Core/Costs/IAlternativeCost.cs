@@ -11,9 +11,8 @@ namespace Majik.Core.Costs;
 /// restrictions (e.g. Flashback only legal from graveyard) and
 /// post-resolution side-effects (Flashback exiles).
 /// </summary>
-public interface IAlternativeCost
+public interface IAlternativeCost : ICastCost
 {
-    string Description { get; }
     ManaCost AlternativeManaCost { get; }
     bool CanCastFor(ICard card, Player caster);
 

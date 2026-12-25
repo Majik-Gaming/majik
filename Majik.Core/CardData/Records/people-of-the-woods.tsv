@@ -1,0 +1,4 @@
+card	line	proved by	text
+People of the Woods	hash	ade5f5126f1f7750	
+People of the Woods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Human 1/*
+People of the Woods	1	family:counted-size(toughness the number of Forests you control)	People of the Woods's toughness is equal to the number of Forests you control.
