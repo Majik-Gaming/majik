@@ -1,0 +1,5 @@
+card	line	proved by	text
+Northern Air Temple	hash	83bd02bb842f6fe9	
+Northern Air Temple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Legendary Enchantment — Shrine
+Northern Air Temple	1	family:triggered(watched-event;When ~ enters^ each opponent loses X life and you gain X life^ where X is the number of Shrines you control.)	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
+Northern Air Temple	2	family:triggered(watched-event;Whenever another Shrine you control enters^ each opponent loses 1 life and you gain 1 life.)	Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.
