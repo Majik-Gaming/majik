@@ -51,12 +51,14 @@ internal static class EmptySpellRule
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.
-        if (Majik.Core.Players.Agents.LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
+        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
-        // CR 303.4a: an Aura on the wrong side, by the rule both bots share. An instant or sorcery is judged below, which
-        // knows what a pump on the other side's creature or a card drawn beside it is for.
-        if (CurrentTypes.HasSubtype(card, CardSubtype.Aura)
-            && Majik.Core.Players.Agents.CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)) return true;
+        // An Aura (CR 303.4a), or a spell no effect data describes, on the wrong side: by the rule both bots share. A
+        // spell with effect data is judged below, which knows what a pump on the other side's creature or a card drawn
+        // beside it is for.
+        if (definition.Effect is null && definition.TargetRequests.Count > 0
+            && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
+                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser))) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own

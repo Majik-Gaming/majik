@@ -1,7 +1,11 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Bot.Search;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -153,6 +157,158 @@ public sealed class BotCastJudgeTests
 
         aura.Zone.Should().Be(ZoneType.Hand);
         own.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // An Aura that enchants a card in a graveyard has no side: "-1/-0" is the price of the creature it returns.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AnimateDead_IsCast_OnTheOnlyCreatureCard_ItsOwn(bool clientBot, int seats)
+    {
+        foreach (var free in new[] { false, true })
+        {
+            using var game = Seated(clientBot, seats);
+            var dead = game.Place(game.Alice, "Craw Wurm", ZoneType.Graveyard);
+            var aura = game.Place(game.Alice, "Animate Dead", ZoneType.Hand);
+            if (free) await CastExpertiseAsync(game);
+            else Lands(game, "Swamp", 2);
+
+            await game.ResolveAsync();
+
+            aura.Zone.Should().Be(ZoneType.Battlefield, "free: {0}", free);
+            dead.Zone.Should().Be(ZoneType.Battlefield, "free: {0}", free);
+        }
+    }
+
+    // No effect data says what these do: their text does, to both bots alike.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ARemovalReadFromItsText_IsHeld_WithOnlyItsOwnToTake(bool clientBot, int seats)
+    {
+        foreach (var name in new[] { "Path to Exile", "Beast Within", "Snapback", "Hagra Mauling", "Wear // Tear" })
+        {
+            using var game = Seated(clientBot, seats);
+            game.Place(game.Alice, "Ornithopter", ZoneType.Battlefield);
+            foreach (var land in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest" }) Lands(game, land, 2);
+            var spell = game.Place(game.Alice, name, ZoneType.Hand);
+
+            await game.ResolveAsync();
+
+            spell.Zone.Should().Be(ZoneType.Hand, name);
+        }
+    }
+
+    // Exiling a card of its own graveyard costs little, and the spell says what for (Cling to Dust: a card or 3 life).
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ACardExiledFromAGraveyard_MayBeItsOwn(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var own = game.Place(game.Alice, "Craw Wurm", ZoneType.Graveyard);
+        Lands(game, "Swamp", 1);
+        var spell = game.Place(game.Alice, "Cling to Dust", ZoneType.Hand);
+
+        await game.ResolveAsync();
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        own.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // The client's bot is offered the halves and the adventure, and judges each as the spell it announces.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AtPriority_TheClientBotCastsTheHalfThatHasAUse(int seats)
+    {
+        using var game = Seated(clientBot: true, seats);
+        var own = game.Place(game.Alice, "Bonesplitter", ZoneType.Battlefield);
+        var theirs = game.Place(game.Players[seats - 1], "Glorious Anthem", ZoneType.Battlefield);
+        Lands(game, "Plains", 2);
+        Lands(game, "Mountain", 2);
+        game.Place(game.Alice, "Wear // Tear", ZoneType.Hand);
+
+        await game.ResolveAsync();
+
+        theirs.Zone.Should().Be(ZoneType.Graveyard);
+        own.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public void AnAdventureAtPriority_IsJudgedAsTheAdventure()
+    {
+        foreach (var (theirs, offered) in new[] { (false, false), (true, true) })
+        {
+            using var game = Seated(clientBot: true, seats: 2);
+            game.Place(game.Alice, "Centaur Courser", ZoneType.Battlefield);
+            if (theirs) game.Place(game.Bob, "Hill Giant", ZoneType.Battlefield);
+            Lands(game, "Swamp", 3);
+            var rider = game.Place(game.Alice, "Murderous Rider", ZoneType.Hand);
+
+            var casts = LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice).OfType<PriorityAction.CastSpell>()
+                .Where(cast => ReferenceEquals(cast.Card, rider)).ToList();
+
+            casts.Should().Contain(cast => cast.AlternativeCost == null, "the creature itself has a use");
+            casts.Exists(cast => cast.AlternativeCost is IFaceCastCost).Should().Be(offered, "theirs {0}", theirs);
+        }
+    }
+
+    [Theory]
+    [InlineData("Pacifism", TargetPolarity.Harmful)]
+    [InlineData("Luminous Bonds", TargetPolarity.Harmful)]
+    [InlineData("Dead Weight", TargetPolarity.Harmful)]
+    [InlineData("Cursed Flesh", TargetPolarity.Harmful)]
+    [InlineData("Kenrith's Transformation", TargetPolarity.Harmful)]
+    [InlineData("Guard Duty", TargetPolarity.Harmful)]
+    [InlineData("Immolation", TargetPolarity.Harmful)]
+    [InlineData("Spreading Seas", TargetPolarity.Harmful)]
+    [InlineData("Sea's Claim", TargetPolarity.Harmful)]
+    [InlineData("Twisted Experiment", TargetPolarity.Beneficial)]
+    [InlineData("Defensive Stance", TargetPolarity.Beneficial)]
+    [InlineData("Seeker", TargetPolarity.Beneficial)]
+    [InlineData("Rancor", TargetPolarity.Beneficial)]
+    [InlineData("Utopia Sprawl", TargetPolarity.Beneficial)]
+    [InlineData("Animate Dead", TargetPolarity.Unknown)]
+    public void AnAurasSide(string name, TargetPolarity side)
+    {
+        using var game = new TestGame();
+        var aura = game.Place(game.Alice, name, ZoneType.Hand);
+        var request = game.Context(game.Alice).SpellDefinitions!(aura, game.Alice)!.TargetRequests[0];
+
+        TargetEffect.OfSpell(aura, request, 0, 1).Polarity.Should().Be(side);
+    }
+
+    // The judge reads the filter for the phrase, which costs far less: they must name the same permanents.
+    [Fact]
+    public void TargetCreature_IsTheSamePool_ByItsPhraseAndByItsFilter()
+    {
+        using var game = new TestGame();
+        foreach (var player in game.Players)
+            foreach (var name in new[] { "Grizzly Bears", "Ornithopter", "Mishra's Factory", "Glorious Anthem", "Bonesplitter", "Dryad Arbor", "Smuggler's Copter" })
+                game.Place(player, name, ZoneType.Battlefield);
+        var card = game.Place(game.Alice, "Pacifism", ZoneType.Hand);
+        var chooser = new TargetChooser(game.Alice, card, SourceIsSpell: true);
+        var phrase = TargetSpec.Target("target creature");
+        phrase.Filter.Should().Be(CastJudge.CreaturePhrase);
+
+        var filtered = TargetEvaluator.Pool(phrase with { Filter = CastJudge.Creatures }, game.Context(game.Alice), chooser);
+
+        filtered.Should().HaveCount(6).And.Equal(TargetEvaluator.Pool(phrase, game.Context(game.Alice), chooser));
+    }
+
+    // CR 700.2: what the choice of a mode asks of the judge, with the mode's own effect and targets.
+    [Fact]
+    public void OneModeOfAModalSpell_IsJudgedByItself()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Battlefield);
+        var charm = game.Place(game.Alice, "Abrade", ZoneType.Hand);
+        var modal = game.Context(game.Alice).SpellDefinitions!(charm, game.Alice)!;
+        modal.Modes.Should().HaveCount(2);
+        bool Wrong() => CastJudge.OnlyReachesTheWrongSide(new EffectDef.Destroy(new Affected.Target(0)),
+            [modal.TargetRequests[0]], charm, game.Context(game.Alice));
+
+        Wrong().Should().BeTrue();
+        game.Place(game.Bob, "Hill Giant", ZoneType.Battlefield);
+        Wrong().Should().BeFalse();
     }
 
     // ── cast as something resolves: which way (CR 601.2b, 608.2g) ────────────

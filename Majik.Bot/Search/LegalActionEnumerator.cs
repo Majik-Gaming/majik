@@ -80,7 +80,12 @@ internal static class LegalActionEnumerator
                     // #4318 — nor a free cast whose effect is empty now.
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
-                case PriorityAction.CastSpell cast when cast.MdfcBackFace != true:
+                // An adventure, a half or a back face: judged as the spell it announces, not as the card.
+                case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
+                    if (!CastJudge.AsAnnounced(ctx, cast, view => BotAimsIt(cast, self, view)
+                        && !IsEmptyCast(view, self, cast, pools ??= new()))) continue;
+                    break;
+                case PriorityAction.CastSpell cast:
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
                     if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx)) continue;
@@ -181,7 +186,7 @@ internal static class LegalActionEnumerator
     private static bool IsEmptyCast(GameContext ctx, Player self, PriorityAction.CastSpell cast,
         EmptySpellRule.TargetPools pools) =>
         cast.AlternativeCost is not Majik.Core.Costs.SuspendAlternativeCost
-        && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not null,
+        && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not (null or Majik.Core.Costs.IFaceCastCost),
             // CR 107.3b — an alternative cost whose exiled card defines X (a Shoal).
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(

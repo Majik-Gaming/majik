@@ -220,6 +220,6 @@ internal static class XCastRule
             && ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: false });
 
     private static bool DoesNothingAtZero(GameContext ctx, Player self, ICard card) =>
-        card is Creature { Toughness: <= 0 }
+        Majik.Core.Players.Agents.CastJudge.WastedAtZero(card)
         || (ManaValueLockX.IsManaValueLock(card) && !ManaValueLockX.OpponentHasShown(ctx, self, 0));
 }

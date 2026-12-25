@@ -58,26 +58,79 @@ public static class CastJudge
 
     /// <summary>Whether a required harm of the spell could only be taken by its caster's own, a required help only by the
     /// others' (an Aura's side included, CR 303.4a), or a harmful group reaches only its caster's own.</summary>
-    public static bool OnlyReachesTheWrongSide(SpellDefinition definition, ICard card, GameContext game)
+    /// <param name="pool">Target pools shared by one decision; null: each is read here.</param>
+    public static bool OnlyReachesTheWrongSide(SpellDefinition definition, ICard card, GameContext game,
+        Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
+        // Which modes will be chosen is not known yet; where every one must be (a fused split card, CR 702.102d), each counts.
+        return (definition.Modes.Count == 0 || definition.MinModes >= definition.Modes.Count)
+            && OnlyReachesTheWrongSide(definition.Effect, definition.TargetRequests, card, game, pool);
+    }
+
+    /// <summary>The same of one mode of a modal spell (CR 700.2): its own effect, with only its own target requests.</summary>
+    public static bool OnlyReachesTheWrongSide(EffectDef? effect, IReadOnlyList<TargetRequest> requests, ICard card,
+        GameContext game, Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
-        // Which modes will be chosen is not known yet; where every one must be (a fused split card, CR 702.102d), each counts.
-        if (definition.Modes.Count > 0 && definition.MinModes < definition.Modes.Count) return false;
         var self = game.Self;
-        var slots = definition.TargetRequests.Count;
+        var slots = requests.Count;
         for (var slot = 0; slot < slots; slot++)
         {
-            var request = definition.TargetRequests[slot];
+            var request = requests[slot];
             // Words that name only the bot's own leave no choice of side (the bot's creature in a fight).
             if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
-            if ((Harms(definition.Effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful) continue;
-            var candidates = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(self, card, SourceIsSpell: true));
-            if (!candidates.Any(candidate => IsOf(candidate, self) is not { } own || own != harmful)) return true;
+            if ((Harms(effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful) continue;
+            var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+            var right = false;
+            // The first on the right side answers it.
+            var asked = request.Spec.Filter == CreaturePhrase ? request.Spec with { Filter = Creatures } : request.Spec;
+            foreach (var candidate in pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser))
+                if ((IsOf(candidate, self) is not { } own || own != harmful) && TargetEvaluator.Admits(request.Spec, candidate, chooser))
+                {
+                    right = true;
+                    break;
+                }
+            if (!right) return true;
         }
-        return HarmsOnlyItsOwnGroup(definition.Effect, game);
+        return HarmsOnlyItsOwnGroup(effect, game);
     }
+
+    /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an
+    /// adventure, a half, a back face: CR 709.3, 712.3, 715.3) and that face's definition, or as the card itself.</summary>
+    public static bool AsAnnounced(GameContext game, PriorityAction.CastSpell cast, Func<GameContext, bool> judge)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(judge);
+        return CastsAFace(cast)
+            ? As(game, cast.Card, cast.AlternativeCost, cast.MdfcBackFace == true, additional: null, judge)
+            : judge(game);
+    }
+
+    /// <summary>Whether the cast is of a face with a definition of its own.</summary>
+    public static bool CastsAFace(PriorityAction.CastSpell cast)
+    {
+        ArgumentNullException.ThrowIfNull(cast);
+        return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost;
+    }
+
+    private static bool As(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
+        IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, bool> judge)
+    {
+        var back = backFace ? (card as Card)?.MdfcState?.CastableBackFace : null;
+        if (back is { IsLand: true }) return false;
+        var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
+        using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
+        var definition = CastDefinitions.Of(card, game.Self, alternative, back, game)?.AsAnnounced(additional);
+        return judge(game.Casting(card, definition));
+    }
+
+    // The same permanents: the phrase is parsed for each permanent there is, the filter reads its types. Most Auras.
+    internal static readonly Selector CreaturePhrase = Selector.Described("target creature");
+    internal static readonly Selector Creatures = Selector.Permanents(ObjectFilter.Is(CardType.Creature));
 
     // What the card's text says of a slot its data says nothing of (an Aura, a spell with no effect data); else what the
     // request's intent says.
@@ -86,6 +139,9 @@ public static class CastJudge
         var read = TargetEffect.OfSpell(card, request, slot, slots);
         // A permanent exiled and returned is its own judgement (CR 400.7).
         if (read.Returns is not null) return null;
+        // Whose graveyard a card is exiled from is not a side: its own costs it little, and the text says there is more.
+        if (read.Polarity == TargetPolarity.Harmful
+            && request.Spec.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase)) return null;
         return read.Polarity switch
         {
             TargetPolarity.Harmful => true,
@@ -199,14 +255,6 @@ public static class CastJudge
         (way.Kind == CastOptions.FuseKind ? 2 : way.Kind == CastOptions.AdventureKind ? 1 : 0, way.ManaCost.CheapestTotal);
 
     // The way judged as the spell it would announce: the card read as that face, with that face's definition.
-    private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast)
-    {
-        var card = way.Card;
-        var back = way.BackFace == true ? (card as Card)?.MdfcState?.CastableBackFace : null;
-        if (back is { IsLand: true }) return false;
-        var face = back is null ? CastFaces.For(card, way.Alternative) : back.SpellFace;
-        using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
-        var definition = CastDefinitions.Of(card, game.Self, way.Alternative, back, game)?.AsAnnounced(way.Additional);
-        return wouldCast(game.Casting(card, definition), card);
-    }
+    private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast) =>
+        As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional, view => wouldCast(view, way.Card));
 }

@@ -262,7 +262,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !Holds(ctx, b.Card, b.Alt));
+        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !CastJudge.AsAnnounced(
+            ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
@@ -981,7 +982,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
-        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not null)
+        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
         || DiesAtZero(ctx, card, alternative);
 
     // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
@@ -992,7 +993,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     /// <summary>CR 107.3b, 704.5f: a creature that would be cast for X = 0 and has no toughness of its own.</summary>
     private static bool DiesAtZero(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        CastJudge.WastedAtZero(card) && (alternative is null
+        CastJudge.WastedAtZero(card) && (alternative is null or IFaceCastCost
             ? LargestX(ctx, card, alternative) == 0
             : alternative.AlternativeManaCost?.HasX != true);
 
@@ -1022,7 +1023,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // hold back before sinking the rest into X.
         // CR 601.2f — the same single calculation the cast pays, for the way
         // of casting the bot proposed (an alternative cost when it chose one).
-        // CR 601.2f — the same single calculation the cast pays, for the way of casting the bot proposed.
         return Majik.Core.Costs.CostReduction.LargestAffordableX(
             source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: Math.Min(untapped, upTo), alternative, cast?.Additional, ctx.ActivePlayer) ?? 0;
     }

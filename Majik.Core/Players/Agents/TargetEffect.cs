@@ -4,8 +4,10 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
-using Majik.Core.Players;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
@@ -20,9 +22,9 @@ public enum TargetPolarity
 }
 
 /// <summary>
-/// The bots' one reader of what a target slot does. The effect of one target slot of an instant or sorcery, or of an Aura spell's
-/// target (what it will enchant), read from the card's
-/// Oracle text (the request's <see cref="BotIntent"/> can't be used: hand-written
+/// The bots' one reader of what a target slot does: the effect of one target slot of an instant or sorcery, or of an Aura
+/// spell's target (what it will enchant). A card's definition is read first, its Oracle text only for what no definition
+/// says (the request's <see cref="BotIntent"/> can't be used: hand-written
 /// requests carry none, and "target creature" kinds carry Removal even for a
 /// pump spell). <paramref name="Damage"/> is the printed number of damage dealt
 /// to the target (0 when none or variable); <paramref name="Counters"/> is a
@@ -146,7 +148,7 @@ public readonly record struct TargetEffect(
     /// </summary>
     public static TargetEffect Of(ICard card, TargetRequest request, int slot, int slotCount)
     {
-        if (CurrentTypes.HasType(card, CardType.Enchantment) && CurrentTypes.HasSubtype(card, CardSubtype.Aura)) return OfAura(card);
+        if (CurrentTypes.HasType(card, CardType.Enchantment) && CurrentTypes.HasSubtype(card, CardSubtype.Aura)) return OfAura(card, request);
         if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return Unknown;
         var text = Cache.GetOrAdd(card.Name, static name => Read(name));
 
@@ -205,27 +207,77 @@ public readonly record struct TargetEffect(
         Rx(@"\bits controller (?:loses|sacrifices|discards)\b"),
         Rx(@"\bdeals \w+ damage to (?:that|enchanted)\b"),
         Rx(@"\bactivated abilities can['’]t be activated\b"),
+        Rx(@"\bhas defender\b"),
+        // CR 305.7: the land loses what it was. Not "in addition to its other types".
+        Rx(@"\benchanted land is an? (?:Plains|Island|Swamp|Mountain|Forest)\.?$"),
     ];
 
     /// <summary>
     /// CR 303.4a — the target of an Aura spell is what it will enchant. The
     /// Aura's controller keeps the Aura, so it helps the enchanted permanent
-    /// unless its text about the enchanted permanent harms it (it can't
-    /// attack or block, it gets -N/-N).
+    /// unless what it does to the enchanted permanent harms it (it can't
+    /// attack or block, it gets -N/-N): read from the static abilities of its
+    /// definition, and from its text when it has none. One that enchants a card
+    /// in a graveyard returns it, whoever's it is, so it has no side.
     /// </summary>
-    private static TargetEffect OfAura(ICard card) =>
-        new(AuraCache.GetOrAdd(card.Name, static name =>
+    private static TargetEffect OfAura(ICard card, TargetRequest request) =>
+        request.Spec.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase) ? Unknown
+        : new(AuraCache.GetOrAdd(card.Name, static (name, card) =>
         {
+            if (card is Card { Definition.Faces: [var face, ..] } && OfStatics(face) is { } defined) return defined;
             var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "", "");
             var harm = false;
             foreach (var sentence in oracle.Split('\n').SelectMany(l => SentenceBreak.Split(l)).Where(s => EnchantedSentence.IsMatch(s)))
             {
                 harm |= AuraHarm.Any(r => r.IsMatch(sentence));
                 foreach (Match m in PowerToughness.Matches(sentence))
-                    harm |= Signed(m.Groups[1].Value, m.Groups[2].Value) <= 0 && Signed(m.Groups[3].Value, m.Groups[4].Value) <= 0;
+                    harm |= Weakens(Signed(m.Groups[1].Value, m.Groups[2].Value), Signed(m.Groups[3].Value, m.Groups[4].Value));
             }
             return harm ? TargetPolarity.Harmful : TargetPolarity.Beneficial;
-        }));
+        }, card));
+
+    // -N/-N, or toughness given up for no more power than that (+2/-2 is a removal).
+    private static bool Weakens(int power, int toughness) =>
+        (power <= 0 && toughness <= 0) || (toughness < 0 && -toughness >= power);
+
+    // What the static abilities of a defined Aura do to what it is attached to; null when none says.
+    private static TargetPolarity? OfStatics(FaceDef face)
+    {
+        TargetPolarity? said = null;
+        foreach (var ability in face.Abilities)
+        {
+            if (ability is AbilityDef.Static { Effect: { Affects: AttachedToSelector } effect })
+            {
+                foreach (var part in effect.Parts)
+                    if (OfPart(part) is { } does) said = said is TargetPolarity.Harmful ? said : does;
+            }
+            else if (ability is RuleEffects.StaticCombatRule { Affects: AttachedToSelector } rule)
+            {
+                foreach (var change in rule.Changes)
+                    if (OfRule(change) is { } does) said = said is TargetPolarity.Harmful ? said : does;
+            }
+        }
+        return said;
+    }
+
+    private static TargetPolarity? OfPart(LayerPart part) => part switch
+    {
+        LayerPart.PtModify { Delta: { Power: Quantity.Constant power, Toughness: Quantity.Constant toughness } } =>
+            Weakens(power.Value, toughness.Value) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+        LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities } => TargetPolarity.Harmful,
+        LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } } =>
+            added.Any(static a => a is AbilityDef.Keyword { Name: "Defender" }) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+        LayerPart.Rule { Change: var change } => OfRule(change),
+        _ => null,
+    };
+
+    private static TargetPolarity? OfRule(RuleChange change) => change switch
+    {
+        RuleChange.CantAttack or RuleChange.CantBlock or RuleChange.CantActivate or RuleChange.CantUntapDuringStep
+            or RuleChange.CantCrew or RuleChange.Goad => TargetPolarity.Harmful,
+        RuleChange.CantBeBlocked or RuleChange.MaxBlockers or RuleChange.BlockCapacity => TargetPolarity.Beneficial,
+        _ => null,
+    };
 
     private static int Signed(string sign, string amount)
     {
