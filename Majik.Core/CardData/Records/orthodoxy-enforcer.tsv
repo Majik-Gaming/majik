@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orthodoxy Enforcer	hash	b61a44b813f55e08	
+Orthodoxy Enforcer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Phyrexian Cleric 2/4
+Orthodoxy Enforcer	1	family:combat-keyword(vigilance)	Vigilance
+Orthodoxy Enforcer	2	family:conditional-self-static(last;+2/+0;;you control two or more artifacts;)	This creature gets +2/+0 as long as you control two or more artifacts.

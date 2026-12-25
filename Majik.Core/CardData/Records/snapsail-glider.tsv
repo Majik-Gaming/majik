@@ -1,0 +1,4 @@
+card	line	proved by	text
+Snapsail Glider	hash	ffe2ae0534014303	
+Snapsail Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 2/2
+Snapsail Glider	1	family:conditional-self-static(last;;flying;you control three or more artifacts;)	Metalcraft — This creature has flying as long as you control three or more artifacts.

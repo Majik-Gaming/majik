@@ -205,6 +205,10 @@ internal sealed class StaticBonusGroupWorld
     {
         if (!_lines.All(l => l.Group.Filter is not ObjectFilter.Or && StaticBonusFamily.GroupTerms.Has(l.Group.Filter, ObjectFilter.Other))
             || source is not Creature creature) return;
-        StaticBonusProof.Stats(source).Should().Be((creature.BasePower, creature.BaseToughness), "other permanents");
+        // CR 604.3, 613.4a/c: a star has its defined value before the group's modifier applies.
+        var size = (creature.BasePower, creature.BaseToughness);
+        if (creature.CharacteristicPowerToughness is { } defined && CharacteristicContext.For(creature) is { } context)
+            size = (defined.Power?.Invoke(context) ?? creature.BasePower, defined.Toughness?.Invoke(context) ?? creature.BaseToughness);
+        StaticBonusProof.Stats(source).Should().Be(size, "other permanents");
     }
 }

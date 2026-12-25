@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chief of the Scale	hash	f131db6320eb8749	
+Chief of the Scale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Human Warrior 2/3
+Chief of the Scale	1	family:static-bonus(of other_Warrior_creatures_you_control +0/+1)	Other Warrior creatures you control get +0/+1.

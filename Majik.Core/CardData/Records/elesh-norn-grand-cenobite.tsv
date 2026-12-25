@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elesh Norn, Grand Cenobite	hash	1214c91b42c05833	
+Elesh Norn, Grand Cenobite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Legendary Creature — Phyrexian Praetor 4/7
+Elesh Norn, Grand Cenobite	1	family:combat-keyword(vigilance)	Vigilance
+Elesh Norn, Grand Cenobite	2	family:static-bonus(of other_creatures_you_control +2/+2)	Other creatures you control get +2/+2.
+Elesh Norn, Grand Cenobite	3	family:static-bonus(of creatures_your_opponents_control -2/-2)	Creatures your opponents control get -2/-2.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Arctic Aven	hash	fc78f602285e1f64	
+Arctic Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Wizard 2/1
+Arctic Aven	1	family:combat-keyword(flying)	Flying
+Arctic Aven	2	family:conditional-self-static(last;+1/+1;;you control a Plains;)	This creature gets +1/+1 as long as you control a Plains.
+Arctic Aven	3	family:self-keyword-grant({W};Lifelink)	{W}: This creature gains lifelink until end of turn.

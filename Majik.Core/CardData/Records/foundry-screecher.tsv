@@ -1,0 +1,5 @@
+card	line	proved by	text
+Foundry Screecher	hash	986394989bd62554	
+Foundry Screecher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Bat 2/1
+Foundry Screecher	1	family:combat-keyword(flying)	Flying
+Foundry Screecher	2	family:conditional-self-static(last;+1/+0;;you control an artifact;)	This creature gets +1/+0 as long as you control an artifact.

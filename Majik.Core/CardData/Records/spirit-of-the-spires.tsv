@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit of the Spires	hash	5db056d4399416f2	
+Spirit of the Spires	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 2/4
+Spirit of the Spires	1	family:combat-keyword(flying)	Flying
+Spirit of the Spires	2	family:static-bonus(of other_creatures_you_control_with_flying +0/+1)	Other creatures you control with flying get +0/+1.

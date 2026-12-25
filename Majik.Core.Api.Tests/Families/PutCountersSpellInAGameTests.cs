@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -28,8 +29,7 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(FamilyName)]
 public sealed class PutCountersSpellInAGameTests
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
-        new PutCountersSpellInAGameTests().EveryCard_PutsItsCountersOnTheChosenPermanents(name));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PutsCounters(name, seats: 2));
 
     private const string FamilyName = "put-counters-spell";
     private const string Soar = "Whirlwing Stormbrood // Dynamic Soar";
@@ -43,38 +43,53 @@ public sealed class PutCountersSpellInAGameTests
     public static TheoryData<string> Cards() => Family.Cards();
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        ["Basri's Solidarity", "Battlegrowth", "Common Bond", "Gird for Battle", "Honor", "Inspiring Roar", "Reap What Is Sown",
-            "Strength of the Pack", "Titania's Boon", "Travel Preparations", Soar]);
+    public void TheGamesPlayTheCardsOfTheirFrame()
+    {
+        string[] original = ["Basri's Solidarity", "Battlegrowth", "Common Bond", "Gird for Battle", "Honor", "Inspiring Roar",
+            "Reap What Is Sown", "Strength of the Pack", "Titania's Boon", "Travel Preparations", Soar];
+        var released = from name in ReleasedCardsAtFourSeatsInAGameTests.Names
+                       let card = EmbeddedCardRepository.Shared.GetByName(name)!
+                       where PrintedLines.Of(card).Any(line => Family.Read(card, line.RecordText) is not null)
+                       select name;
+        Family.PlayedCards().Should().BeEquivalentTo(original.Union(released));
+    }
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public async Task EveryCard_PutsItsCountersOnTheChosenPermanents(string name)
+    public Task EveryCard_PutsItsCountersOnTheChosenPermanents(string name) => PutsCounters(name, seats: 3);
+
+    private static async Task PutsCounters(string name, int seats)
     {
         var shape = ShapeOf(name);
-        using var game = NewGame(3);
-        var card = Held(game, name);
-        var theirs = (Permanent)game.Place(game.Carol, "Grizzly Bears");
-        var land = (Permanent)game.Place(game.Alice, "Plains");
-        var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
-        game.AddMana(game.Alice, Mana);
-        // Without a creature of the caster's: "you control" leaves no target, another target is Carol's, and a group or
-        // "up to" needs none (CR 601.2c, 115.6).
-        Offered(game, card).Should().Be(!shape.YouControl || shape.Group || shape.UpTo);
-        var mine = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
-        Offered(game, card).Should().BeTrue();
-        var chosen = shape.Chosen(mine);
-        (await Cast(game, card, shape)(chosen)).Should().BeTrue();
-        await game.ResolveAsync();
+        await Play(shape.Targets);
+        if (shape.OneOrTwo) await Play(1);
 
-        var given = shape.Group ? mine : chosen;
-        foreach (var creature in mine)
-            creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(given.Contains(creature) ? shape.Count : 0);
-        theirs.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
-        land.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
-        placements.Should().HaveCount(given.Length, "each permanent gets one placement");
-        placements.Should().OnlyContain(placed => placed.Amount == shape.Count);
-        card.Zone.Should().Be(card.AdventureSpec is null ? ZoneType.Graveyard : ZoneType.Library);
+        async Task Play(int targets)
+        {
+            using var game = NewGame(seats);
+            var card = Held(game, name);
+            var theirs = (Permanent)game.Place(game.Players[^1], "Grizzly Bears");
+            var land = (Permanent)game.Place(game.Alice, "Plains");
+            var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
+            game.AddMana(game.Alice, Mana);
+            // Without a creature of the caster's: "you control" leaves no target, another target is an opponent's, and a group or
+            // "up to" needs none (CR 601.2c, 115.6).
+            Offered(game, card).Should().Be(!shape.YouControl || shape.Group || shape.UpTo);
+            var mine = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
+            Offered(game, card).Should().BeTrue();
+            var chosen = mine.Take(targets * shape.Paragraphs).ToArray();
+            (await Cast(game, card, shape)(chosen)).Should().BeTrue();
+            await game.ResolveAsync();
+
+            var given = shape.Group ? mine : chosen;
+            foreach (var creature in mine)
+                creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(given.Contains(creature) ? shape.Count : 0);
+            theirs.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+            land.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+            placements.Should().HaveCount(given.Length, "each permanent gets one placement");
+            placements.Should().OnlyContain(placed => placed.Amount == shape.Count);
+            card.Zone.Should().Be(card.AdventureSpec is null ? ZoneType.Graveyard : ZoneType.Library);
+        }
     }
 
     // CR 614.16, 616.1: the replacement applies to each permanent's placement once.
@@ -124,8 +139,9 @@ public sealed class PutCountersSpellInAGameTests
         public bool Group => Recipient.StartsWith("each creature", StringComparison.Ordinal);
         public bool YouControl => Recipient.EndsWith("you control", StringComparison.Ordinal);
         public bool UpTo => Recipient.Contains("up to ", StringComparison.Ordinal);
+        public bool OneOrTwo => Recipient.Contains("one or two", StringComparison.Ordinal);
         public int Targets => Group ? 0
-            : Recipient.Contains("up to three", StringComparison.Ordinal) ? 3 : UpTo ? 2 : 1;
+            : Recipient.Contains("up to three", StringComparison.Ordinal) ? 3 : UpTo || OneOrTwo ? 2 : 1;
         public Permanent[] Chosen(Permanent[] mine) => mine.Take(Targets * Paragraphs).ToArray();
     }
 
@@ -156,11 +172,8 @@ public sealed class PutCountersSpellInAGameTests
         shuffles.Should().BeEmpty();
     }
 
-    private static TestGame NewGame(int seats = 2)
-    {
-        var seat = new TestSeat(Deck: ["Plains", "Plains", "Plains", "Plains"]);
-        return new TestGame(seat, seat, seats > 2 ? seat : null);
-    }
+    private static TestGame NewGame(int seats = 2) =>
+        Table.New(deck: ["Plains", "Plains", "Plains", "Plains"], atLeast: seats);
 
     private static bool Offered(TestGame game, Card card) =>
         KeywordLines.Offer(game, game.Alice).CastOptions!.Any(option => option.CardInstanceId == card.InstanceId

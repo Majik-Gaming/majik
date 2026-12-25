@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expedition Diviner	hash	2fe01ee065065310	
+Expedition Diviner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 3/2
+Expedition Diviner	1	family:combat-keyword(flying)	Flying
+Expedition Diviner	2	family:conditional-self-static(first;;;you control another Wizard;When this creature dies%2C draw a card.)	As long as you control another Wizard, this creature has "When this creature dies, draw a card."

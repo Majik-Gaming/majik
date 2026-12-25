@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hungry Ridgewolf	hash	ff9e86ca489f2a9e	
+Hungry Ridgewolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Wolf 2/2
+Hungry Ridgewolf	1	family:conditional-self-static(first;+1/+0;trample;you control another Wolf or Werewolf;)	As long as you control another Wolf or Werewolf, this creature gets +1/+0 and has trample.

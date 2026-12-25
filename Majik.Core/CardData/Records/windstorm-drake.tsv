@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windstorm Drake	hash	fff00d81894ffb9c	
+Windstorm Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Drake 3/3
+Windstorm Drake	1	family:combat-keyword(flying)	Flying
+Windstorm Drake	2	family:static-bonus(of other_creatures_you_control_with_flying +1/+0)	Other creatures you control with flying get +1/+0.
