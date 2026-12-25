@@ -578,6 +578,9 @@ public sealed class TurnDriver
     {
         // Beginning phase (CR 501-504: Untap, Upkeep, Draw).
         SetTurnState(PhaseStateType.TurnBeginning);
+        // CR 502.3-4, 611.2a. A restriction made during this step waits
+        // for the next one, even if it precedes the untap action.
+        var mark = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
         SetPhase(StepStateType.Untap);
 
         // CR 502.2, 732.2. Count the previous active player's spells for
@@ -588,7 +591,7 @@ public sealed class TurnDriver
         // "neither" until a daybound permanent/effect cares) is unaffected.
         CheckDayNightUntapTransition();
 
-        await UntapStep(activePlayer, ct).ConfigureAwait(false);
+        await UntapStep(activePlayer, mark, ct).ConfigureAwait(false);
 
         await RunBeginningStepsAsync(activePlayer, turnNumber, StepStateType.Upkeep, ct);
     }
@@ -897,12 +900,10 @@ public sealed class TurnDriver
         _eventBus?.Publish(new Majik.Core.Events.PhaseStateChangedEvent(previous, turnState));
     }
 
-    private async Task UntapStep(Player active, CancellationToken ct)
+    private async Task UntapStep(Player active, long mark, CancellationToken ct)
     {
         var permanents = active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
-        // "… next untap step" restrictions that exist as the step begins end
-        // with it, after its untap (CR 502.3, 611.2b).
-        var nextUntap = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
+        var step = Majik.Core.Effects.UntapStepRestrictions.DetermineUntapStep(active, mark);
 
         // CR 502.3. Determine which of the active player's permanents would untap
         // before applying the count caps. Extra untaps in other players' steps are separate.
@@ -910,7 +911,7 @@ public sealed class TurnDriver
         foreach (var card in permanents)
         {
             if (!card.IsTapped) continue;
-            if (Majik.Core.Effects.UntapStepRestrictions.ShouldSkipUntap(card, active)
+            if (step.ShouldSkipUntap(card)
                 || _continuousEffects?.PreventsUntapDuringStep(card) == true) continue;
             if (Majik.Core.Abilities.MayRemainTappedAbility.AppliesTo(card)
                 && _agents.TryGetValue(active, out var agent)
@@ -930,9 +931,9 @@ public sealed class TurnDriver
 
         if (blockedByCap.Count > 0) candidates.RemoveAll(blockedByCap.Contains);
         // CR 502.3: include the permanents with an extra untap in this same action.
-        candidates.AddRange(Majik.Core.Effects.UntapStepRestrictions.ExtraUntapsDuring(active));
+        candidates.AddRange(step.ExtraUntaps());
         Majik.Core.Primitives.Fx.UntapTogether(candidates, _continuousEffects);
-        Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(active, nextUntap);
+        Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(step);
 
         foreach (var card in permanents)
         {
