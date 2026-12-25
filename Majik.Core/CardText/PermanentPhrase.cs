@@ -28,7 +28,7 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
     /// you control"), or null when the words say more or less than a permanent phrase does. A phrase that names no controller is
     /// any player's (<see cref="TriggerPlayer.APlayer"/>).</summary>
     internal static PermanentPhrase? Read(string words, Majik.Core.CardData.CardEntity? card = null, bool plural = false,
-        bool departure = false)
+        bool departure = false, bool either = false)
     {
         var tokens = words.Split(' ');
         var i = 0;
@@ -62,21 +62,19 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         var filter = noun.Count == 0 ? null
             // "a token": a departing permanent is asked this with no type beside it (CR 111.1).
             : departure && noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
-            : departure && noun is ["creature", "or", var second] && SecondType(second) is { } type
-                ? ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(type)
-                : AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
+            : (either && !plural ? ReadEither(noun) : null) ?? AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
         if (filter is null) return null;
         if (toughness is not null) filter &= toughness;
         if (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter)) return null;
         var read = new PermanentPhrase(filter, whose, another);
-        return Print(read, plural, departure: departure) == words ? read : null;
+        return Print(read, plural, departure: departure, either: either) == words ? read : null;
     }
 
     /// <summary>The words of <paramref name="phrase"/>, or null when its filter is not one these words say. With
     /// <paramref name="controller"/> false the controller is left out, for a phrase that says it elsewhere ("enters under your
     /// control").</summary>
     internal static string? Print(PermanentPhrase phrase, bool plural = false, bool controller = true,
-        bool departure = false)
+        bool departure = false, bool either = false)
     {
         if (plural && phrase.Another) return null;
         try
@@ -97,9 +95,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
 
             var noun = (departure && what is ObjectFilter.IsAToken
                 ? (plural ? "tokens" : "token") + (whose is null ? "" : " " + whose)
-                : departure && what is ObjectFilter.Or { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasCardType other }
-                && !plural && SecondType(other.Type.ToString().ToLowerInvariant()) is not null
-                    ? "creature or " + other.Type.ToString().ToLowerInvariant() + (whose is null ? "" : " " + whose)
+                : either && !plural && EitherWords(what) is { } pair
+                    ? pair + (whose is null ? "" : " " + whose)
                     : AffectedGroupFamily.PrintEventNoun(what, plural, whose)) + toughness;
             if (plural) return noun;
             var article = phrase.Another ? "another" : Majik.Core.CardText.LineText.Article(noun);
@@ -158,11 +155,51 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
     private static string ToughnessWords(ObjectFilter.ToughnessCompared bound) =>
         string.Create(CultureInfo.InvariantCulture, $"with toughness {bound.Value} or {(bound.AtLeast ? "greater" : "less")}");
 
-    // "creature or planeswalker", "creature or artifact": the two types a departing permanent is asked together (CR 205.2a).
-    private static CardType? SecondType(string word) => word switch
+    // Two nouns joined by "or" (CR 205.2a, 205.3), in the two forms whose words reach plainly: two subtypes, where a word
+    // before them ("nontoken") or "creature" after them is said of both; and two card types with no word before them. A word
+    // before the first of two unlike nouns ("nontoken artifact creature or Vehicle") could be said of one or of both, and
+    // stays unread.
+    private static ObjectFilter? ReadEither(List<string> noun)
     {
-        "planeswalker" => CardType.Planeswalker,
-        "artifact" => CardType.Artifact,
+        var or = noun.IndexOf("or");
+        if (or < 1) return null;
+        var (left, right) = (noun[..or], noun[(or + 1)..]);
+        if (left is [var one] && right is [var two] && CardTypePair(one, two) is { } types) return types;
+
+        var nontoken = left is ["nontoken", _];
+        var creature = right is [_, "creature"];
+        if (left.Count != (nontoken ? 2 : 1) || right.Count != (creature ? 2 : 1)
+            || AffectedGroupFamily.PermanentSubtype(left[^1]) is not { } first
+            || AffectedGroupFamily.PermanentSubtype(right[0]) is not { } second || first == second) return null;
+        var filter = ObjectFilter.Is(first) | ObjectFilter.Is(second);
+        if (creature) filter = ObjectFilter.Is(CardType.Creature) & filter;
+        return nontoken ? !ObjectFilter.Token & filter : filter;
+    }
+
+    // The words ReadEither reads as this filter; null for any other.
+    private static string? EitherWords(ObjectFilter what)
+    {
+        if (what is ObjectFilter.Or { A: ObjectFilter.HasCardType a, B: ObjectFilter.HasCardType b })
+        {
+            var (one, two) = (a.Type.ToString().ToLowerInvariant(), b.Type.ToString().ToLowerInvariant());
+            return CardTypePair(one, two) is null ? null : $"{one} or {two}";
+        }
+
+        var nontoken = what is ObjectFilter.And { A: ObjectFilter.Not { A: ObjectFilter.IsAToken } };
+        if (nontoken) what = ((ObjectFilter.And)what).B;
+        var creature = what is ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature } };
+        if (creature) what = ((ObjectFilter.And)what).B;
+        return what is ObjectFilter.Or { A: ObjectFilter.HasCardSubtype first, B: ObjectFilter.HasCardSubtype second }
+            ? $"{(nontoken ? "nontoken " : "")}{first.Subtype} or {second.Subtype}{(creature ? " creature" : "")}"
+            : null;
+    }
+
+    // The pairs of card types the pool prints of one permanent (CR 205.2a), in the order it prints them.
+    private static ObjectFilter? CardTypePair(string one, string two) => (one, two) switch
+    {
+        ("creature", "planeswalker") => ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker),
+        ("creature", "artifact") => ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Artifact),
+        ("artifact", "creature") => ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature),
         _ => null,
     };
 
