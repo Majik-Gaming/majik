@@ -60,7 +60,7 @@ public static class SternScoldingFactory
                 TargetRequest.For(
                     TargetSpec.Matching(
                         "target creature spell with power 2 or less or toughness 2 or less",
-                        static view => view.Game.Stack.GetAll().OfType<ISpell>()
+                        static view => view.Game.Stack.OnStack().OfType<ISpell>()
                             .Where(sp => sp.Card is Creature c && (c.Power <= 2 || c.Toughness <= 2))
                             .Cast<object>().ToList())),
             },

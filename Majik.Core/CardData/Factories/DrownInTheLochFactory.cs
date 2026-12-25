@@ -98,7 +98,7 @@ public static class DrownInTheLochFactory
             TargetRequest.For(
                 TargetSpec.Matching(
                     "target spell with mana value less than or equal to the number of cards in its controller's graveyard",
-                    static view => view.Game.Stack.GetAll()
+                    static view => view.Game.Stack.OnStack()
                         .OfType<ISpell>()
                         .Where(s => WithinItsControllersGraveyard(s.Card))
                         .Cast<object>()

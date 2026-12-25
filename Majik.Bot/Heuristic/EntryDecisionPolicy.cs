@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -29,6 +30,7 @@ internal static class EntryDecisionPolicy
             ChooseOne<ManaColor> color => ChooseColor(color),
             ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand } reveal =>
                 reveal.Options.OrderBy(SpellManaValue.Of).FirstOrDefault(),
+            ChooseOne<ICard> { Context.Reason: DecisionReason.FromHand } cast when view is not null => ChooseCast(cast, view),
             ChooseOne<ICard> card => ChooseCard(card),
             ChooseOne<Player> player => ChoosePlayer(player),
             YesNo { Offer: { } offer } => await agent.ChooseToPayAsync(view, offer, ct).ConfigureAwait(false),
@@ -69,6 +71,12 @@ internal static class EntryDecisionPolicy
         }
         return best;
     }
+
+    // A cast offered as something resolves (CR 608.2g): the first, as for any card of the hand, leaving out
+    // one that could only aim at what is resolving.
+    private static ICard? ChooseCast(ChooseOne<ICard> offer, GameContext view) =>
+        offer.Options.FirstOrDefault(card => view.SpellDefinitions?.Invoke(card, offer.For) is not { } definition
+            || !TargetPoolDefaults.AimsOnlyAtResolving(definition, view.AsSeenBy(offer.For)));
 
     private static ICard? ChooseCard(ChooseOne<ICard> choice)
     {

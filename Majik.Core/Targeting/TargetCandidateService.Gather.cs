@@ -60,7 +60,7 @@ public static partial class TargetCandidateService
         IEnumerable<Permanent> Battles() => AllPermanents().Where(p => p.IsBattle);
         IEnumerable<Player> Players() => ctx.AllPlayers;
         IEnumerable<Majik.Core.Spells.ISpell> Spells() =>
-            ctx.Stack.GetAll().OfType<Majik.Core.Spells.ISpell>();
+            ctx.Stack.OnStack().OfType<Majik.Core.Spells.ISpell>();
 
         IEnumerable<object> raw = cat switch
         {
