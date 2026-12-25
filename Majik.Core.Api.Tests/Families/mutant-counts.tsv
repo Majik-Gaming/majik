@@ -97,10 +97,11 @@ line.simple-activation	3165
 line.soulshift	65
 line.source-counter-draw	5
 line.spell-cost-reduction	283
-line.spell-instruction	1195
+line.spell-instruction	1323
 line.spells-cant-be-countered	45
 line.static-bonus	4635
 line.static-combat-restriction	272
+line.static-does-not-untap	88
 line.static-grant	252
 line.static-keyword	6
 line.tap-cost-effect	139

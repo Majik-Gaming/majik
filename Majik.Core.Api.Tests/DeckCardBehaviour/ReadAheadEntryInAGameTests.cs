@@ -204,7 +204,7 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
-    /// <summary>CR 602.2b, 702.155a, 714.3a. Ghen sacrifices an enchantment as a cost.
+    /// <summary>CR 602.2b, 702.155a, 715.3b. Ghen sacrifices an enchantment as a cost.
     /// The targeted Saga asks its controller for a chapter as the ability resolves.</summary>
     [Fact]
     public async Task GhenReturnsASagaAndAsksForItsChapter()
