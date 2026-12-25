@@ -384,18 +384,27 @@ public sealed class GeneratedFilterAndSurveilLandsInAGameTests
         var top = live.Place(live.Alice, "Grizzly Bears", ZoneType.Library);
         live.AddMana(live.Alice, cost.Replace("{2}", "{C}{C}").Replace("{4}", "{C}{C}{C}{C}"));
 
-        var fork = SandboxGame.From(live.Game.Players, new GameRandom(101), _ => new ScriptedAgent { PlainAnswers = true },
+        var agents = new Dictionary<string, ScriptedAgent>(StringComparer.Ordinal);
+        var fork = SandboxGame.From(live.Game.Players, new GameRandom(101),
+            player => agents[player.Name] = new ScriptedAgent { PlainAnswers = true },
             live.Game.Services.Stack, live.Game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var alice = fork.State.Players[0];
+        var copy = (Permanent)fork.State.CardMap[card.InstanceId];
+        var copiedTop = fork.State.CardMap[top.InstanceId];
+        agents[alice.Name].QueueSurveilDecision(new SurveilAction.SurveilDecision([copiedTop], []));
         using (fork.Driver.Open())
         {
-            var copy = (Permanent)fork.State.CardMap[card.InstanceId];
-            copy.Abilities.OfType<ActivatedAbility>().Should().ContainSingle();
-            copy.Abilities.OfType<ManaAbility>().Should().HaveCount(2);
-            copy.Tap();
+            var ability = copy.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
+            (await fork.Driver.ActAsync(alice, new PriorityAction.ActivateAbility(ability, []))).Should().BeTrue();
+            await fork.Driver.PriorityRoundAsync();
         }
 
+        copy.IsTapped.Should().BeTrue();
+        alice.ManaPool.IsEmpty.Should().BeTrue();
+        copiedTop.Zone.Should().Be(ZoneType.Graveyard);
         card.IsTapped.Should().BeFalse();
         top.Zone.Should().Be(ZoneType.Library);
+        live.Alice.ManaPool.Total.Should().Be(4);
         live.Game.Services.Stack.GetAll().Should().BeEmpty();
     }
 
