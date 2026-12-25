@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ConditionalEntersTappedReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/>. Predicate: enters untapped iff the
 ///   controller controls another permanent with the Swamp OR Mountain
-///   land subtype. Mirrors the <see cref="CheckLandCycleFactory"/>
+///   land subtype. Mirrors the check lands
 ///   two-subtype "unless you control an X or a Y" shape using
 ///   <c>HasSubtype</c> (not <c>HasSupertype(Basic)</c>) so any land
 ///   with the named subtype qualifies (CR 205.3i — land subtypes).
@@ -116,7 +116,7 @@ public static class DalkovanEncampmentFactory
         // ----------------------------------------------------------------
         // Enters tapped unless you control a Swamp or a Mountain
         // (CR 614.1c). Predicate returns true ⇒ enters untapped, false ⇒
-        // enters tapped. Mirrors CheckLandCycleFactory's two-subtype
+        // enters tapped. Mirrors the check lands' two-subtype
         // ConditionalEntersTappedReplacement shape.
         // ----------------------------------------------------------------
         if (replacements != null)

@@ -22,6 +22,7 @@ internal static class ConstructedEntryReplacements
 {
     private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
     private static readonly EntersTappedUnlessBasicLandsFamily BasicLands = new();
+    private static readonly EntersTappedUnlessYouControlFamily YouControl = new();
     private static readonly EntersTappedFamily Tapped = new();
     private static readonly EntersTappedUnlessOpponentCountFamily Opponents = new();
     private static readonly EntersTappedUnlessOpponentsLandsFamily OpponentsLands = new();
@@ -104,6 +105,14 @@ internal static class ConstructedEntryReplacements
             return live.Condition.Equals(new PermanentsControlled(CountedControl.You,
                 int.Parse(counted.Parameters, CultureInfo.InvariantCulture),
                 ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic)));
+
+        // A check land: one permanent of the two types, in the printed order. A build from text still holds a
+        // predicate, which the boards below probe.
+        if (YouControl.Read(row, line.RecordText) is { } either && live.Condition is PermanentsControlled)
+        {
+            var named = either.Parameters.Split(" or ").Select(Enum.Parse<CardSubtype>).ToArray();
+            return live.Condition.Equals(EntersTappedUnlessYouControlFamily.Ability(named[0], named[1]).Condition);
+        }
 
         if (Opponents.Read(row, line.RecordText) is { } players)
             return Equals(live.Condition, new OpponentsAtLeast(int.Parse(players.Parameters, CultureInfo.InvariantCulture)));
