@@ -12,7 +12,7 @@ public abstract partial record Affected
     public sealed record Target(int Slot, bool Distributive = false, ThisObject? JoinedSource = null) : Affected
     {
         /// <summary>A printed fact: several targets changed with no "each" ("up to two target creatures gain flying").
-        /// Every pick is still affected, as <see cref="Distributive"/> says; resolution never reads this.</summary>
+        /// Every pick is still affected, as <see cref="Distributive"/> says: without that, resolution refuses it.</summary>
         public bool NoEach { get; init; }
 
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
