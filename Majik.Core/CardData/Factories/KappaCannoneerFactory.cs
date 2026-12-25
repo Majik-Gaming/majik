@@ -10,7 +10,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>Improvise (CR 702.127), ward (CR 702.21) and the printed artifact entry frame (CR 603.6a).</summary>
+/// <summary>Improvise (CR 702.126), ward (CR 702.21) and the printed artifact entry frame (CR 603.6a).</summary>
 [CardName("Kappa Cannoneer")]
 public static class KappaCannoneerFactory
 {
@@ -23,13 +23,13 @@ public static class KappaCannoneerFactory
     public const string WardCost = "{4}";
 
     /// <summary>
-    /// CR 702.127 — build the Improvise additional cost for this Kappa
+    /// CR 702.126 — build the Improvise additional cost for this Kappa
     /// Cannoneer spell with the caller-selected untapped artifacts. The
     /// caller threads the returned cost through
     /// <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>'s
     /// <c>additionalCosts</c> parameter; the cast flow taps the chosen
     /// artifacts and folds {1} of generic reduction per tap into the mana
-    /// payment (coloured pips preserved per CR 702.127). Tests + bots
+    /// payment (coloured pips preserved per CR 702.126). Tests + bots
     /// pre-select the artifact list, mirroring the deferred agent prompt
     /// pattern used for <see cref="DelveCost"/>.
     /// </summary>
@@ -56,7 +56,7 @@ public static class KappaCannoneerFactory
         card.AddCardType(CardType.Artifact);
         card.SetOwner(owner);
         card.SetController(owner);
-        // KeywordBinder reads Improvise from the printing (CR 702.127).
+        // KeywordBinder reads Improvise from the printing (CR 702.126).
         card.AddAbility(new KeywordAbility("Ward", card, owner));
         WardTriggerWiring.Attach(BuildWardEffect(card), owner, triggers: triggers);
 
