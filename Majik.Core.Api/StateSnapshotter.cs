@@ -814,8 +814,19 @@ public static class StateSnapshotter
         ICard card, IEnumerable<IAbility> abilities, Player? viewer)
     {
         var origins = OriginsOf(card);
-        return abilities.Select(a => SnapshotAbility(a, (card as Card)?.SelfGrantOf(a)?.GrantedText, origins.Of(a), viewer)).ToList();
+        return abilities.Select(a => SnapshotAbility(a, (card as Card)?.SelfGrantOf(a)?.GrantedText, origins.Of(a), viewer)
+            with { SpendsOtherPermanents = SpendsOtherPermanents(a, card) }).ToList();
     }
+
+    /// <summary>Asked of the ability's cost objects (CR 602.1a, 605.1a), never of its text. A mana
+    /// cost that states nothing counts as taking one: the client then asks first.</summary>
+    private static bool SpendsOtherPermanents(IAbility ability, ICard bearer) => ability switch
+    {
+        IActivatedAbility a => a.Costs.Any(c => c.SpendsOtherPermanent(bearer)),
+        IManaAbility m => Majik.Core.Payments.ManaPaymentState.BaseAbility(m) is not ManaAbility mana
+            || mana.SpendsOtherPermanent(bearer) != false,
+        _ => false,
+    };
 
     private static AbilityDto SnapshotAbility(IAbility ability, string? grantedText, AbilityOrigin? origin, Player? viewer)
     {

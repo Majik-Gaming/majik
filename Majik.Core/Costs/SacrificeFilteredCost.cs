@@ -149,4 +149,7 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
     public static SacrificeFilteredCost ForSubtype(CardSubtype subtype, IEventBus? eventBus = null) =>
         new(ObjectFilter.Is(subtype), 1, $"sacrifice a {subtype}");
 
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
 }

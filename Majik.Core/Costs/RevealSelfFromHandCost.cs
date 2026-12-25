@@ -37,4 +37,7 @@ public sealed class RevealSelfFromHandCost : ICost, IRebindableCost, IBusAwareCo
         using var showing = HandReveals.RevealToAll([_self]);
         eventBus?.Publish(new CardRevealedEvent(_self, caster, ZoneType.Hand, Description));
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }
