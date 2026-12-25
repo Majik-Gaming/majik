@@ -61,6 +61,9 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     // A caller-supplied callback has no such guarantee.
     private bool ReadsOnlyTapFacts { get; init; }
 
+    /// <summary>What <see cref="Watching"/> was asked to watch, as values, so two such abilities can be compared.</summary>
+    internal (ObjectFilter What, bool AnyPlayer, bool ColorlessOnly, string? Bonus)? Watched { get; private init; }
+
     internal static TappedForManaAbility ForController(object source, Player controller,
         CardType type, bool onlyTokens = false, ManaCost? bonus = null) =>
         Watching(source, controller,
@@ -85,6 +88,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         {
             Scope = anyPlayer ? TapScope.Any : TapScope.Controller,
             ReadsOnlyTapFacts = true,
+            Watched = (what, anyPlayer, colorlessOnly, bonus?.ToBraceString()),
         };
     }
 

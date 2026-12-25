@@ -449,7 +449,6 @@ Mimeoplasm, Revered One	ContinuousEffectsService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
 Mindcrank	TriggerManager	Factory:owner/name/args	-	-
-Mirari's Wake	TriggerManager	Factory:effects	-	-
 Mishra's Bauble	TriggerManager	Factory:effects	Affinity | Prowess	-
 Mishra's Research Desk	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Research Desk	ZoneService	Factory:owner/name/args	-	-
