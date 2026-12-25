@@ -14,7 +14,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     public const string FamilyName = "spell-instruction";
 
     public InstructionSpellFamily() : base(FamilyName, "CR 107.3a", "CR 113.3a", "CR 121.1", "CR 121.2", "CR 601.2b",
-        "CR 608.2c") => Info = Info with
+        "CR 608.2c", "CR 608.2d",
+        "CR 701.9a") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352971581",
         Form = ProofForm.Scenarios,

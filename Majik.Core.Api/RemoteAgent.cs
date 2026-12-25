@@ -28,7 +28,7 @@ namespace Majik.Core.Api;
 /// </summary>
 public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPickScreen, Majik.Core.Decisions.IEntryPromptScreen,
     Majik.Core.Decisions.IRememberableQuestionScreen,
-    INumberPromptScreen, ICorrectionDecider, IPendingDecision
+    INumberPromptScreen, IHandPickScreen, ICorrectionDecider, IPendingDecision
 {
     private readonly Player _player;
     private readonly Func<Guid, ICard?>? _cardLookup;
@@ -1229,6 +1229,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     public Task<ICard?> ChooseFromHandAsync(
         Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default)
         => PickCardAsync("choose from hand", candidates, optional, intent, ct);
+
+    Task<ICard?> IHandPickScreen.ShowHandPickAsync(ChooseOne<ICard> pick, CancellationToken ct) =>
+        PickCardAsync(pick.Context.Prompt, pick.Options, pick.Optional, pick.Context.Intent, ct);
 
     public Task<ICard?> ChooseFromBattlefieldAsync(
         Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default)

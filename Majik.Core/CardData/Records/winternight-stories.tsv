@@ -1,0 +1,5 @@
+card	line	proved by	text
+Winternight Stories	hash	ad3d50975d927855	
+Winternight Stories	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Winternight Stories	1	family:spell-instruction(draw-discard-unless;draw three cards. Then discard two cards unless you discard a creature card)	Draw three cards. Then discard two cards unless you discard a creature card.
+Winternight Stories	2	family:harmonize-keyword({4}{U})	Harmonize {4}{U}
