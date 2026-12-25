@@ -289,11 +289,11 @@ public static class PrintedStructure
 
     /// <summary>A power or toughness printed as a number is that number. One printed with a star
     /// ("*", "1+*") is a characteristic-defining ability (CR 208.2, 604.3): the card carries the
-    /// number before the star, or 0 (a card that carries only the star's placeholder), and the
+    /// number beside the star (CR 208.2a), or 0 (a card that carries only the star's placeholder), and the
     /// ability is the rules line the star belongs to, proved with that line.</summary>
     private static bool SameStat(string printed, string built) =>
         !printed.Contains('*', StringComparison.Ordinal) ? printed == built
-        : built == "0" || (printed.EndsWith("+*", StringComparison.Ordinal) && built == printed[..^2]);
+        : built == "0" || built == (printed.Split(['+', '-']).FirstOrDefault(part => int.TryParse(part, out _)) ?? "0");
 
     // ── what the card data prints ───────────────────────────────────────
 

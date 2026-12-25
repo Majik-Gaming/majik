@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nefarious Imp	hash	695b843034fd1aa9	
+Nefarious Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Imp 2/1
+Nefarious Imp	1	family:combat-keyword(flying)	Flying
+Nefarious Imp	2	family:triggered(watched-event;Whenever one or more permanents you control leave the battlefield^ scry 1.)	Whenever one or more permanents you control leave the battlefield, scry 1.

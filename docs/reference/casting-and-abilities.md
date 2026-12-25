@@ -155,7 +155,9 @@ or paid for during casting applies only to the original spell.
 "[Creature] spells [you control] can't be countered" on a permanent is not written on a spell. It is the
 permanent's `SpellsCannotBeCounteredAbility`, and `CounterRules.CanBeCountered` (the one judge) asks the
 battlefield as something would counter (CR 604.1, 611.3a): the source may arrive after the spell, leave,
-change controller or lose its abilities.
+change controller or lose its abilities. A definition states both forms: the spell's own line is the
+`Uncounterable` marker, and the permanent's line is a `SpellsCannotBeCounteredDef` (a spell filter that reads the
+spell alone, and whose spells).
 
 A typed modal spell whose largest number of modes depends on the game ("If you control a
 commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition
@@ -419,6 +421,15 @@ A static ability can give the keyword to spells ("Artifact spells you cast have 
 Where a convoke spell's total has a hybrid or Phyrexian symbol and the caster has a creature to tap, `AnnounceChoices` asks for the nonhybrid cost and the life first (CR 601.2b), lists only announcements that can be paid and takes a single one without asking. The announced mana (`Costs/AnnouncedSymbols.cs`) replaces the symbols before increases, reductions and minimums are applied (CR 601.2f), so Trinisphere counts the mana left after life. Other spells announce nothing and keep their symbols until payment.
 
 ## The offer is the dry run of the stages (CR 117.1; #4604)
+
+The priority prompt sets `CastOptionDto.SpendsOtherPermanents` for each way of casting whose
+cost can take a permanent. The client shows the option's label before casting, even for one
+eligible sacrifice. The label names a lone face-up sacrifice, without making a choice.
+`CastOption.WithCosts` reads the alternative price and the additional costs the dry run
+actually announced (CR 118.8, 118.9, 601.2b). Shared costs use `ICost.SpendsOtherPermanent`.
+Convoke and improvise are optional ways to pay mana (CR 702.51a, 702.126a). The player
+can decline to tap anything at the payment prompt. A tap required by the price itself counts,
+including a nonmana flashback cost (CR 702.34a).
 
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).
 

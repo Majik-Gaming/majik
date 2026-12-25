@@ -92,6 +92,8 @@ public sealed partial class SpellBesideLinesInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         foreach (var line in Lines(name))
         {
+            // CR 101.2: ThisSpellCannotBeCounteredInAGameTests counters the card every way.
+            if (UncounterableSibling.Is(row, line)) continue;
             // CR 702.33a: the kicked paragraph's game casts the card both ways and pays the kicker.
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
             else if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);

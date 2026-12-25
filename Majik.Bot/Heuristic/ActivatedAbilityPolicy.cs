@@ -85,6 +85,14 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        // A copy until cleanup: judged whole by the shared policy.
+        if (CopyActivationPolicy.Judges(ability))
+        {
+            return CopyActivationPolicy.WorthActivating(ability, ctx)
+                ? weights.BoardPower * 1.5
+                : -(weights.ManaSources + weights.KeyCardInPlay);
+        }
+
         // A group destroyed or exiled: judged whole by the shared policy, costs included.
         if (GroupRemovalPolicy.Judges(ability))
         {

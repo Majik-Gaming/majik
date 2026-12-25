@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hermes, Overseer of Elpis	hash	141d4b56b45be62c	
+Hermes, Overseer of Elpis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Elder Wizard 2/4
+Hermes, Overseer of Elpis	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ create a 1/1 blue Bird creature token with flying and vigilance.)	Whenever you cast a noncreature spell, create a 1/1 blue Bird creature token with flying and vigilance.
+Hermes, Overseer of Elpis	2	family:triggered(watched-event;Whenever you attack with one or more Birds^ scry 2.)	Whenever you attack with one or more Birds, scry 2.

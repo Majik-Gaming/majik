@@ -546,6 +546,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
+            // Nor a copy until cleanup that would not fight better.
+            .Where(a => CopyActivationPolicy.WorthActivating(a, ctx))
             // A group destroyed or exiled: not at more cost to the bot than to its opponents.
             .Where(a => GroupRemovalPolicy.WorthActivating(a, ctx))
             // Nor a removal that could only take the bot's own.
@@ -862,7 +864,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return candidates.OrderByDescending(c =>
         {
             if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
+            if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent);
+            if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });
     }
@@ -1352,8 +1356,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        var plan = new CombatPlan(attacks);
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        return Task.FromResult(TollJudge.Attacks(ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx,
+            new CombatPlan(attacks)));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1389,7 +1393,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackersAll, IReadOnlyList<Permanent> eligibleBlockersAll, CancellationToken ct = default)
     {
-        var plan = ProposeBlocks(ctx, attackersAll, eligibleBlockersAll);
+        var plan = TollJudge.Blocks(ctx, ProposeBlocks(ctx, attackersAll, eligibleBlockersAll));
         // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
         var request = ctx.BlockDeclaration
             ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
@@ -1924,7 +1928,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
+        ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
+            : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>
         BaselineAnswers.ChooseOptionalAsync(this, question, intent, sourceCardName, ct);

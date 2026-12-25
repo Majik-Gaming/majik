@@ -223,7 +223,7 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     /// <summary>The smallest attack that obeys what the printed card requires of the attacker's seat (CR 508.1d).</summary>
-    private static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
+    internal static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
     {
         if (p.RequirementsToObey is not > 0) return null;
         var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
@@ -570,7 +570,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
         string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // One that counts its caster's hand needs a card there.
-        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" ? ["Grizzly Bears"] : [];
+        string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
@@ -689,16 +689,17 @@ public sealed partial class CharacteristicsInAGameTests
         // A spell that returns "target enchanted permanent" has one to aim at, as one that removes it does.
         var returnsEnchanted = text.Contains("Return target enchanted permanent", StringComparison.Ordinal);
         if (removal) enchantment = [];
-        // A spell aimed at "target creature with flying" has one to aim at.
-        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
+        // A spell aimed at "target creature with flying", or at a white or blue one, has one to aim at.
+        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal)
+            || text.Contains("target white or blue creature", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
-        // CR 704.5f. Sturmgeist, Soramaro, Psychosis Crawler and Tishana are as large as their caster's hand.
+        // CR 704.5f. Sturmgeist, Soramaro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
-                or "Tishana, Voice of Thunder"
+                or "Tishana, Voice of Thunder" or "Masumaro, First to Live"
             ? new[] { "Grizzly Bears" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first

@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
@@ -47,33 +49,37 @@ internal static class CountedSizeGame
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var basePower = Printed(row.Power);
         var baseToughness = Printed(row.Toughness);
-        var counts = new[] { power.Value, toughness.Value }.OfType<Quantity>().Distinct().ToList();
-        counts.Should().ContainSingle($"{name} counts one thing");
-        var count = counts[0];
+        // CR 208.2a: each stat is what its value says, or the printed number.
+        var counts = new[] { power.Value, toughness.Value }.OfType<Quantity>().SelectMany(Leaves).Distinct().ToList();
+        counts.Should().NotBeEmpty($"{name} counts something");
 
         using var game = new TestGame(new TestSeat(Deck: ScenarioKitDeck), new TestSeat(Deck: ScenarioKitDeck), playersGame: true);
         var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
+        Table.Count();
         game.MoveOntoBattlefield(game.Alice, card);
         card.ClearSummoningSickness();
         var puts = new List<Put> { new(card, row, true, ZoneType.Battlefield, false, IsSource: true) };
 
-        int Expected() => Count(count, puts, game.Alice);
+        int Value(Quantity? value) => value is null ? 0 : Count(value, puts, game.Alice);
+        (int, int) Expected() => (basePower + Value(power.Value) * power.Each, baseToughness + Value(toughness.Value) * toughness.Each);
+        // What the count alone says, to tell a put that raised it from one that did not.
+        int Total() => counts.Sum(c => Count(c, puts, game.Alice));
 
         void Holds(string why) => $"{why}: {card.GetEffectivePower()}/{card.GetEffectiveToughness()}".Should().Be(
-            $"{why}: {basePower + Expected() * power.Each}/{baseToughness + Expected() * toughness.Each}",
+            $"{why}: {Expected().Item1}/{Expected().Item2}",
             $"{name} counts what it prints");
 
         Holds("with nothing but the card");
         var raised = 0;
         var still = 0;
-        var zone = ZoneOf(count);
-        foreach (var fixture in Fixtures.Concat(SubtypeFixtures(count)).Distinct(StringComparer.Ordinal))
+        var zones = counts.Select(ZoneOf).Distinct().Where(z => z != ZoneType.Battlefield).ToList();
+        foreach (var fixture in Fixtures.Concat(counts.SelectMany(SubtypeFixtures)).Distinct(StringComparer.Ordinal))
         {
             var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
             var (types, subtypes, _) = Types(printed);
             var permanent = !types.Contains(CardType.Instant) && !types.Contains(CardType.Sorcery);
             var places = new List<(ZoneType Zone, bool OnSource, bool OnOther)>();
-            if (zone != ZoneType.Battlefield) places.Add((zone, false, false));
+            places.AddRange(zones.Select(zone => (zone, false, false)));
             if (permanent)
             {
                 places.Add((ZoneType.Battlefield, false, false));
@@ -88,7 +94,7 @@ internal static class CountedSizeGame
             foreach (var yours in new[] { true, false })
             {
                 var player = yours ? game.Alice : game.Bob;
-                var before = Expected();
+                var before = Total();
                 var made = game.Place(player, fixture, where);
                 if (onSource) ((Permanent)made).AttachTo(card);
                 if (onOther) ((Permanent)made).AttachTo((Permanent)game.Place(game.Bob, "Wall of Stone"));
@@ -96,29 +102,67 @@ internal static class CountedSizeGame
                 if (onOther) puts.Add(new Put((Card)((Permanent)made).AttachedTo!, EmbeddedCardRepository.Shared.GetByName("Wall of Stone")!,
                     false, ZoneType.Battlefield, false));
                 Holds($"{(yours ? "your" : "their")} {fixture} {where}{(onSource ? " on it" : onOther ? " on another" : "")}");
-                if (Expected() == before) still++;
+                if (Total() == before) still++;
                 else raised++;
             }
         }
         raised.Should().BePositive($"{name}: something put raises its count");
         still.Should().BePositive($"{name}: something put is not counted");
 
-        // One counted thing leaves and the count follows.
-        var counted = puts.FindLastIndex(p => !p.IsSource && Count(count, puts.Where(o => o != p).ToList(), game.Alice) != Expected());
-        counted.Should().BeGreaterThanOrEqualTo(0);
-        var gone = puts[counted];
-        game.Services.Zones.MoveCard(gone.Card, gone.Zone, ZoneType.Exile);
-        puts.RemoveAt(counted);
-        Holds("one counted thing leaves");
+        // Counted things leave and the count follows. A count of different types falls only with the last card of one,
+        // so they go one at a time until it does. A life total has nothing to remove.
+        if (!counts.Contains(Quantity.YourLife))
+        {
+            var all = Total();
+            for (var i = puts.Count - 1; i > 0 && Total() == all; i--)
+            {
+                var gone = puts[i];
+                if (gone.Card.Zone != gone.Zone) continue;
+                game.Services.Zones.MoveCard(gone.Card, gone.Zone, ZoneType.Exile);
+                puts.RemoveAt(i);
+                Holds($"{gone.Row.Name} leaves");
+            }
+            Total().Should().BeLessThan(all, $"{name}: counted things left");
+        }
 
         if (card.HasEffectiveKeyword("Defender") || card.GetEffectivePower() <= 0 || card.GetEffectiveToughness() <= 0) return;
         game.CheckStateBasedActions();
         card.Zone.Should().Be(ZoneType.Battlefield);
+        // Read as the damage is dealt: the turn's draw changes a count of cards before it, and the cleanup discard after.
+        var dealt = -1;
+        game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(damage =>
+        {
+            if (ReferenceEquals(damage.Source, card)) dealt = card.GetEffectivePower();
+        });
         var fought = await KeywordLines.Fight(game, game.Alice, [card]);
-        fought.DealtBy(card, game.Bob).Should().Be(card.GetEffectivePower(), $"{name} deals the damage of its size");
+        fought.DealtBy(card, game.Bob).Should().Be(dealt, $"{name} deals the damage of its size");
     }
 
     private static string[] ScenarioKitDeck => ScenarioKit.Library;
+
+    /// <summary>A permanent to stock a board with for a creature whose count of the battlefield would leave it no
+    /// toughness (CR 704.5f): the first fixture it counts; none for any other card.</summary>
+    internal static (string Card, ZoneType Zone)? Fodder(string name)
+    {
+        // The engine's reader: the tests' registry reads an assembly, which would make every caller a guard.
+        var row = EmbeddedCardRepository.Shared.GetByName(name);
+        if (row is null) return null;
+        var family = new Majik.Core.CardText.Families.CountedSizeFamily();
+        var reading = PrintedLines.Of(row).Select(line => family.Read(row, line)).FirstOrDefault(read => read is not null);
+        if (reading is null) return null;
+        var (_, toughness) = Quantities(family.Define(reading)!.Value.Single());
+        if (toughness.Value is not { } value || Printed(row.Toughness) > 0) return null;
+        var leaves = Leaves(value).Where(leaf => ZoneOf(leaf) == ZoneType.Battlefield && leaf != Quantity.YourLife).ToList();
+        foreach (var fixture in Fixtures)
+        {
+            var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
+            var types = Types(printed).Types;
+            if (types.Contains(CardType.Instant) || types.Contains(CardType.Sorcery)) continue;
+            var put = new Put(null!, printed, true, ZoneType.Battlefield, false);
+            if (leaves.Any(leaf => Count(leaf, [put], null!) > 0)) return (fixture, ZoneType.Battlefield);
+        }
+        return null;
+    }
 
     private static int Printed(string? star) => int.TryParse(star, out var n) ? n : 0;
 
@@ -140,6 +184,15 @@ internal static class CountedSizeGame
         };
     }
 
+    // The counts inside "N plus ..." , "twice ..." and "... plus ..." (CR 107.1).
+    private static IEnumerable<Quantity> Leaves(Quantity value) => value switch
+    {
+        Quantity.Sum(var a, var b) => Leaves(a).Concat(Leaves(b)),
+        Quantity.Product(var factor, _) => Leaves(factor),
+        Quantity.Constant => [],
+        _ => [value],
+    };
+
     private static ZoneType ZoneOf(Quantity count) => count switch
     {
         Quantity.CountOf { Selector: ZoneSelector selector } => selector.Zone,
@@ -157,6 +210,9 @@ internal static class CountedSizeGame
         if (quantity == Quantity.YourLife) return you.LifeTotal;
         return quantity switch
         {
+            Quantity.Constant number => number.Value,
+            Quantity.Sum(var a, var b) => Count(a, puts, you) + Count(b, puts, you),
+            Quantity.Product(var factor, var times) => Count(factor, puts, you) * times,
             Quantity.CountOf(var selector) => Among(selector).Count(),
             Quantity.BasicLandTypesOf(var selector) => Among(selector).SelectMany(p => Types(p.Row).Subtypes)
                 .Where(s => s is CardSubtype.Plains or CardSubtype.Island or CardSubtype.Swamp or CardSubtype.Mountain

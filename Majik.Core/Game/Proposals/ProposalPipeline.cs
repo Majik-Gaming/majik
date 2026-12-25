@@ -117,18 +117,17 @@ internal static class ProposalPipeline
                 throw new InvalidOperationException("A target of the proposal has left the game (CR 601.2c, 732.1).");
     }
 
-    /// <summary>Why the proposal cannot be completed now, or null: every
-    /// step's dry run, in order.</summary>
-    public static string? DryRun<TProposal, TDry>(
+    /// <summary>The proposal after all the steps run dry, or the first refusal.</summary>
+    public static DryStep<TProposal> DryRun<TProposal, TDry>(
         IReadOnlyList<IDryStage<TProposal, TDry>> stages, TProposal proposal, TDry context, int firstStage = 0)
     {
         for (var index = firstStage; index < stages.Count; index++)
         {
             var step = stages[index].DryRun(proposal, context);
-            if (step.Refused is { } refused) return refused;
+            if (step.Refused is not null) return step;
             proposal = step.Proposal;
         }
-        return null;
+        return proposal;
     }
 
     /// <param name="happened">Whether the proposal has already happened (its

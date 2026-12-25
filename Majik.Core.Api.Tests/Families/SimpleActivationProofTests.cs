@@ -40,6 +40,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string CountedGainLife = SimpleInstructionRows.CountedGainLife;
     private const string Graveyard = SimpleInstructionRows.GraveyardReturn;
     private const string HandEntry = SimpleInstructionRows.HandEntry;
+    private const string BecomeCopy = SimpleInstructionRows.BecomeCopy;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
 
@@ -96,6 +97,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Graveyard)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -341,6 +343,18 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = HandEntry)]
     public Task EveryHandEntryCardWithTheEntryReplaced() => Proof.Sweep(HandEntry, Variant.Plain, Replaced, output);
 
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = BecomeCopy)]
+    public Task BecomeCopyUnderAnotherControllersControl() => Sweep(BecomeCopy, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = BecomeCopy)]
+    public Task BecomeCopyAtThreeSeats() => Sweep(BecomeCopy, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = BecomeCopy)]
+    public Task BecomeCopyAsATokenCopy() => Sweep(BecomeCopy, Variant.Copy);
+
     /// <summary>CR 614.6, 616.1: a draw, a life gain, a scry or a surveil that is replaced is replaced once, and a milled card
     /// that goes to exile instead is exiled.</summary>
     [Fact]
@@ -372,6 +386,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CountedGainLife)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeCopy)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 

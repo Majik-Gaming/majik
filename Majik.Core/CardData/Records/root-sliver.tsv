@@ -1,0 +1,5 @@
+card	line	proved by	text
+Root Sliver	hash	adbdabe39506c441	
+Root Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Sliver 2/2
+Root Sliver	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Root Sliver	2	family:spells-cant-be-countered(Sliver spells)	Sliver spells can't be countered.

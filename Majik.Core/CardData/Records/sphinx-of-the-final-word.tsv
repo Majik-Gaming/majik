@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sphinx of the Final Word	hash	10300823ed04d7e9	
+Sphinx of the Final Word	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Sphinx 5/5
+Sphinx of the Final Word	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Sphinx of the Final Word	2	family:combat-keyword(flying)	Flying
+Sphinx of the Final Word	3	family:static-keyword(hexproof)	Hexproof
+Sphinx of the Final Word	4	family:spells-cant-be-countered(Instant and sorcery spells you control)	Instant and sorcery spells you control can't be countered.

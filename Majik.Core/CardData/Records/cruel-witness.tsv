@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cruel Witness	hash	c8cf4c5452c06314	
+Cruel Witness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Bird Horror 3/3
+Cruel Witness	1	family:combat-keyword(flying)	Flying
+Cruel Witness	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ surveil 1.)	Whenever you cast a noncreature spell, surveil 1.

@@ -36,8 +36,6 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         ["investigate"] = NotBuiltFromADefinition,
         ["mill"] = NotBuiltFromADefinition,
         ["proliferate"] = NotBuiltFromADefinition,
-        ["scry"] = NotBuiltFromADefinition,
-        ["surveil"] = NotBuiltFromADefinition,
         ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
             + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };

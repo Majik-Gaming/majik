@@ -403,7 +403,7 @@ public sealed class ScryfallCardFactory
     }
 
     private static int ParseStat(string? raw) =>
-        int.TryParse(raw, out var n) ? n : 0;
+        int.TryParse(raw, out var n) ? n : Majik.Core.Definitions.PrintedFace.WithoutTheStar(raw) ?? 0;
 
     private static string StripBraces(string s) =>
         s.Replace("{", "").Replace("}", "");

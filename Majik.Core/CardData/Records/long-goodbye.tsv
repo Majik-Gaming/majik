@@ -1,0 +1,5 @@
+card	line	proved by	text
+Long Goodbye	hash	15c3842a15f418c5	
+Long Goodbye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Long Goodbye	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Long Goodbye	2	family:targeted-removal-spell(destroy;target creature or planeswalker with mana value 3 or less)	Destroy target creature or planeswalker with mana value 3 or less.

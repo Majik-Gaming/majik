@@ -122,6 +122,9 @@ internal sealed partial record PrintedActivation(
         return null;
     }
 
+    /// <summary>The words of a copy the source becomes.</summary>
+    internal CopyWords? Copies { get; init; }
+
     internal static PrintedActivation Of(string line)
     {
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
@@ -149,7 +152,7 @@ internal sealed partial record PrintedActivation(
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
-            && fromHand is null && amount is null && !graveyard.Success)
+            && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -185,6 +188,7 @@ internal sealed partial record PrintedActivation(
             Counted = amount,
             FromHand = fromHand,
             Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
+            Copies = CopyWords.Of(instruction),
         };
     }
 }
@@ -194,7 +198,7 @@ internal sealed partial record PrintedActivation(
 internal sealed record ReturnedTarget(string Noun, bool Another, string Who, bool WithCounter);
 
 /// <summary>One activation of one printed line: the objects its costs ask for, the payment, and every seat before and after.</summary>
-internal sealed class SimpleActivationGame
+internal sealed partial class SimpleActivationGame
 {
     private const string Defender = "creature with defender";
 
@@ -294,6 +298,7 @@ internal sealed class SimpleActivationGame
             _picked.Should().NotBeEmpty(_line);
             _others = GraveyardReturnSpellGame.Others(_game, _picked);
         }
+        if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn) _game.SetTurn(_you);
@@ -405,6 +410,8 @@ internal sealed class SimpleActivationGame
     internal ActivatedAbility? Ability()
     {
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
+        if (_printed.Copies is not null)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
@@ -475,7 +482,7 @@ internal sealed class SimpleActivationGame
             var offered = _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates;
             offered.Should().Contain(_chosen, _line);
             if (_decoy is not null) offered.Should().NotContain(_decoy, _line);
-            if (_printed.Returns!.Another) offered.Should().NotContain(_source, _line);
+            if (_printed.Returns?.Another == true || _printed.Copies?.Another == true) offered.Should().NotContain(_source, _line);
         }
 
         return _activated;
@@ -548,6 +555,7 @@ internal sealed class SimpleActivationGame
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
+        CheckCopy(sourceLeft: false);
     }
 
     // CR 608.2d, 110.5b: the chosen card is on the battlefield under its controller, and no other card of a hand moved.
@@ -567,12 +575,12 @@ internal sealed class SimpleActivationGame
     // The cards this seat's hand gains: the chosen permanent or the source, when the seat owns it. A token in a hand ceases
     // to exist (CR 111.7, 704.5d).
     private int Returned(Player seat) =>
-        (_chosen is { IsToken: false } && ReferenceEquals(_chosen.Owner, seat) ? 1 : 0)
+        (_printed.Returns is not null && _chosen is { IsToken: false } && ReferenceEquals(_chosen.Owner, seat) ? 1 : 0)
         + (_printed.ReturnsSelf && !_sourceWasToken && ReferenceEquals(_source.Owner, seat) ? 1 : 0);
 
     private void CheckReturned(ZoneType to, bool sourceLeft)
     {
-        if (_chosen is { } chosen)
+        if (_printed.Returns is not null && _chosen is { } chosen)
         {
             if (!chosen.IsToken) chosen.Zone.Should().Be(to, $"{_line}: the chosen permanent (CR 400.3)");
             else chosen.Zone.Should().NotBe(ZoneType.Battlefield, _line);
@@ -633,6 +641,7 @@ internal sealed class SimpleActivationGame
         // A source that has left is not the object the words name (CR 400.7), and its chosen target is returned anyway
         // (CR 113.7a).
         CheckReturned(ZoneType.Hand, sourceLeft);
+        CheckCopy(sourceLeft);
         CheckFromHand(redirected: false);
         _printed.Taps?.Check(_taps, _printed.Taps.Count);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)

@@ -153,7 +153,7 @@ public class ManaAbilityActivator
         player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider, snow,
             ManaUnit.IsTreasureSource(ability.Source, source));
         libraryTopSight.Dispose();
-        var firings = TriggeredMana.ForProduction(ability, player, mana, triggers);
+        var firings = TriggeredMana.ForProduction(ability, player, mana, triggers, source);
         eventBus?.Publish(new ManaAbilityActivatedEvent(ability, player, mana));
         return (mana, firings);
     }

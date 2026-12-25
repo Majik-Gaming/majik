@@ -1,0 +1,5 @@
+card	line	proved by	text
+Great Sable Stag	hash	c41cbbf6a39b765a	
+Great Sable Stag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Elk 3/3
+Great Sable Stag	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Great Sable Stag	2	family:intrinsic-color-protection(blue;black)	Protection from blue and from black

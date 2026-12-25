@@ -2,6 +2,19 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Costs;
 
+/// <summary>What the priority offer shows for an additional or alternative cost (CR 601.2b).</summary>
+public interface ICastCost
+{
+    string Description { get; }
+
+    /// <summary>As for an ability, ask what the cost can take, regardless of the current board.
+    /// A shared cost uses its <see cref="ICost"/> answer. For casting alone, a cost that removes
+    /// or taps a permanent says so by its payment interface. Other shapes override this.</summary>
+    bool SpendsOtherPermanent(object source) => this is ICost cost
+        ? cost.SpendsOtherPermanent(source)
+        : this is IRemovesPermanentCost or ITapChoiceCost;
+}
+
 /// <summary>
 /// CR 601.2f — additional cost on top of mana cost. Resolved at spell
 /// announcement, before mana payment. Examples:
@@ -11,9 +24,8 @@ namespace Majik.Core.Costs;
 /// Implementations are responsible for both checking legality + paying
 /// the cost. <see cref="Pay"/> returns true on success.
 /// </summary>
-public interface IAdditionalCost
+public interface IAdditionalCost : ICastCost
 {
-    string Description { get; }
     bool CanPay(Player caster);
     bool Pay(Player caster);
 

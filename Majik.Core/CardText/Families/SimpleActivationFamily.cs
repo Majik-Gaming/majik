@@ -22,13 +22,15 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
-        "CR 701.25", "CR 701.26a", "CR 701.26b", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1") => Info = Info with
+        "CR 701.25", "CR 701.26a", "CR 701.26b", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1",
+        "CR 707.2", "CR 707.4", "CR 707.9", "CR 514.2", "CR 613.2a") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
         Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition)],
         // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
-        Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget)],
+        Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget),
+            new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming a copy", SimpleInstructionRows.BecomeCopy)],
     };
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line);
@@ -40,7 +42,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     // The frame hands over the sentence with its capital; the effect readers read it as inside a sentence. Scry, surveil and
     // mill are read only as a step, so no other frame's claims change with their readers.
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
-        grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text), AsStep = true });
+        BecomeCopyPhrase.Read(phrase, grammar)
+        ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text), AsStep = true });
+
+    private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
+        BecomeCopyPhrase.Write(effect, renderer.Target);
 
     private protected override bool Accepts(ActivatedAbilityDef frame) =>
         SimpleInstructionRows.Of(frame) is not null;

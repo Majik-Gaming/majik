@@ -333,7 +333,7 @@ public sealed class ForestCountCharacteristicInAGameTests
 
         var failure = Assert.Throws<NotSupportedException>(() => DefinitionBuild.Build(invalid, game.Alice));
 
-        Assert.Contains("normal creature with two stars", failure.Message);
+        Assert.Contains("with the stars it supplies", failure.Message);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class ForestCountCharacteristicInAGameTests
         var invalid = new CardDefinition(creature.Name, Layout.Normal, Seq.Of(artifact));
 
         var failure = Assert.Throws<NotSupportedException>(() => DefinitionBuild.Build(invalid, game.Alice));
-        Assert.Contains("normal creature with two stars", failure.Message);
+        Assert.Contains("with the stars it supplies", failure.Message);
     }
 
     private static void AssertNoncreatureElder(Permanent copy)

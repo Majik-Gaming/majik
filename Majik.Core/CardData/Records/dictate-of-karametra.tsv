@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dictate of Karametra	hash	70789a20e51be643	
+Dictate of Karametra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment
+Dictate of Karametra	1	family:flash(this)	Flash
+Dictate of Karametra	2	family:tapped-for-mana(APlayerTaps;land;mana;produced;plain)	Whenever a player taps a land for mana, that player adds one mana of any type that land produced.

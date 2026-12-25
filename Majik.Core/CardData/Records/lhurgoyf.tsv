@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lhurgoyf	hash	bc5252337c2a4fe9	
+Lhurgoyf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Lhurgoyf */1+*
+Lhurgoyf	1	family:counted-size(next the number of creature cards in all graveyards)	Lhurgoyf's power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scragnoth	hash	45ee300dca74ccd7	
+Scragnoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 3/4
+Scragnoth	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Scragnoth	2	family:intrinsic-color-protection(blue)	Protection from blue

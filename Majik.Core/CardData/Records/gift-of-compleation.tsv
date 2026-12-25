@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gift of Compleation	hash	221074d77d752530	
+Gift of Compleation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Gift of Compleation	1	family:incubator(you;incubate 3;this enters)	When this enchantment enters, incubate 3.
+Gift of Compleation	2	family:triggered(watched-event;Whenever a Phyrexian you control dies^ surveil 1.)	Whenever a Phyrexian you control dies, surveil 1.

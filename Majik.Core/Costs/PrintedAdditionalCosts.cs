@@ -175,6 +175,7 @@ public sealed class TapUntappedPermanentsAdditionalCost : IAdditionalCost, ITapC
 public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost
 {
     public string Description => "put a -1/-1 counter on a creature you control";
+    public bool SpendsOtherPermanent(object source) => true;
     public Permanent? Countered { get; private set; }
 
     private static Permanent? Candidate(Player caster) =>
@@ -271,6 +272,9 @@ public sealed class OneOfAdditionalCost : IAddsManaToTotalCost, IChooseCostOptio
     public ManaCost? ManaAddedToTotal(Player caster, ICard? spell) =>
         ManaOption is not null && caster != null && (ManaChosen || (ChosenOption is null && Payable(caster, spell) is null))
             ? ManaOption : null;
+
+    // "Discard a card or pay {2}" has the ordering shape above and takes no permanent.
+    public bool SpendsOtherPermanent(object source) => Options.Any(o => o.SpendsOtherPermanent(source));
 
     public bool Pay(Player caster)
     {

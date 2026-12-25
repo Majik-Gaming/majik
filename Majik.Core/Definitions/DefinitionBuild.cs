@@ -154,9 +154,12 @@ public static class DefinitionBuild
     }
 
     // CR 208.2a. The definition supplies exactly the numbers the card prints as a star.
-    private static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) => defining.DefinesToughness
-        ? printed is { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
-        : printed is { PrintedPower: "*", Power: null, Toughness: not null };
+    internal static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) =>
+        Starred(printed.Power, printed.PrintedPower) == defining.DefinesPower
+        && Starred(printed.Toughness, printed.PrintedToughness) == defining.DefinesToughness;
+
+    // "*", "1+*", "*+1": a number the face leaves to an ability.
+    private static bool Starred(int? number, string? printed) => number is null && printed?.Contains('*') == true;
 
     /// <summary>
     /// The one place a face's abilities become runtime objects: for a card being built
@@ -255,7 +258,7 @@ public static class DefinitionBuild
                         || !PrintsStarsFor(printed, defining)
                         || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
                     throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with "
-                        + (defining.DefinesToughness ? "two stars." : "a printed star for its power."));
+                        + "the stars it supplies.");
                 // CR 702.41a, 702.125a. A cost line printed as a keyword keeps the keyword on the card.
                 case CostModifierDef { PrintedKeyword: not CostKeyword.None } reduction:
                     if (markers) frames.Add(new KeywordAbility(reduction.PrintedKeyword.ToString(), card, owner));

@@ -34,6 +34,12 @@ public sealed record CharacteristicPowerToughness(
     /// <summary>The same numbers as data, when a definition gives them: what a payment search and the layer board read
     /// instead of the functions, which only the live game can answer.</summary>
     internal Layers.PtFormula? Formula { get; init; }
+
+    /// <summary>The numbers of a copy of the creature spell, which has no object of its own to be the source (CR 707.10);
+    /// null when one of them asks something of its source.</summary>
+    internal Layers.PtFormula? ReadWithoutASource => SourceIndependentCount is { } count ? Layers.PtFormula.Each(count)
+        : Formula is { } formula && Effects.LiveDefinition.NeedsNoSource(formula.Power)
+            && Effects.LiveDefinition.NeedsNoSource(formula.Toughness) ? formula : null;
 }
 
 /// <summary>What an object's own power and toughness ability

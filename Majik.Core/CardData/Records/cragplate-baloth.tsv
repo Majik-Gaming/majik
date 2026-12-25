@@ -1,0 +1,7 @@
+card	line	proved by	text
+Cragplate Baloth	hash	f1a2570a669f6e1e	
+Cragplate Baloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Beast 6/6
+Cragplate Baloth	1	family:kicker-keyword({2}{G})	Kicker {2}{G}
+Cragplate Baloth	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Cragplate Baloth	3	family:combat-keyword(hexproof;haste)	Hexproof, haste
+Cragplate Baloth	4	family:kicked-entry-counters(4)	If this creature was kicked, it enters with four +1/+1 counters on it.

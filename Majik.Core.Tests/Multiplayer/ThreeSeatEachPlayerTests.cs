@@ -177,6 +177,7 @@ public class ThreeSeatEachPlayerTests
     [ThreeSeatCase("Squall Line", 1, Each, 2, "Serra Angel")]
     [ThreeSeatCase("Steam Blast", 1, Each, 2, "Hill Giant")]
     // One Beast a seat, so X is 3.
+    [ThreeSeatCase("Volcanic Fallout", 2, Each, 2, "Hill Giant")]
     [ThreeSeatCase("Thunder of Hooves", 1, Each, 3, "Leatherback Baloth")]
     public async Task DamageToEachCreatureAndEachPlayer_ReachesAllThree(string spell, int amount, string named)
     {

@@ -21,6 +21,8 @@ internal static class TriggeredAbilityDefCases
                     // A chapter ability is its chapter frame's (CR 714.2).
                     && ability.Condition is not Majik.Core.CardData.Sagas.SagaChapter
                     && ReferenceEquals(ability.Source, copy)
+                    // A tapped-for-mana trigger is its own frame's (TappedForManaDefCase).
+                    && ability is not Majik.Core.Abilities.TappedForManaAbility
                     // CR 201.5a: an ability that names its granter was given by another object.
                     && (ability.Program as TriggerProgram.FrameProgram)?.Granter is null)
                 .Select(FrameOf));

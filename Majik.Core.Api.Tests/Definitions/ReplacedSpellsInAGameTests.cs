@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -29,6 +30,7 @@ public sealed class ReplacedSpellsInAGameTests
     // Name | type | subtypes | cost | colours | mana value.
     public static TheoryData<string, string, string, string, string, int> Cards() => new()
     {
+        { "Abrupt Decay", "Instant", "", "{B}{G}", "BG", 2 },
         { "Ancient Grudge", "Instant", "", "{1}{R}", "R", 2 },
         { "Bedevil", "Instant", "", "{B}{B}{R}", "BR", 3 },
         { "Brute Force", "Instant", "", "{R}", "R", 1 },
@@ -46,6 +48,7 @@ public sealed class ReplacedSpellsInAGameTests
         { "Grasp of Darkness", "Instant", "", "{B}{B}", "B", 2 },
         { "Gut Shot", "Instant", "", "{R/P}", "R", 1 },
         { "Harmonize", "Sorcery", "", "{2}{G}{G}", "G", 4 },
+        { "Heated Debate", "Instant", "", "{2}{R}", "R", 3 },
         { "Hero's Downfall", "Instant", "", "{1}{B}{B}", "B", 3 },
         { "Infuriate", "Instant", "", "{R}", "R", 1 },
         { "Jace's Ingenuity", "Instant", "", "{3}{U}{U}", "U", 5 },
@@ -62,12 +65,14 @@ public sealed class ReplacedSpellsInAGameTests
         { "Quick Study", "Instant", "", "{2}{U}", "U", 3 },
         { "Rampant Growth", "Sorcery", "", "{1}{G}", "G", 2 },
         { "Reach Through Mists", "Instant", "Arcane", "{U}", "U", 1 },
+        { "Rending Volley", "Instant", "", "{R}", "R", 1 },
         { "Shatter", "Instant", "", "{1}{R}", "R", 2 },
         { "Show of Valor", "Instant", "", "{1}{W}", "W", 2 },
         { "Smelt", "Instant", "", "{R}", "R", 1 },
         { "Spatial Contortion", "Instant", "", "{1}{C}", "", 2 },
         { "Stab", "Instant", "", "{B}", "B", 1 },
         { "Stone Rain", "Sorcery", "", "{2}{R}", "R", 3 },
+        { "Supreme Verdict", "Sorcery", "", "{1}{W}{W}{U}", "WU", 4 },
         { "Tainted Strike", "Instant", "", "{B}", "B", 1 },
         { "Tidings", "Sorcery", "", "{3}{U}{U}", "U", 5 },
         { "Titanic Growth", "Instant", "", "{1}{G}", "G", 2 },
@@ -87,6 +92,9 @@ public sealed class ReplacedSpellsInAGameTests
         card.Should().BeOfType(type == "Instant" ? typeof(Instant) : typeof(Sorcery));
         card.ManaCost.Should().Be(cost);
         card.ManaCostValue.TotalValue.Should().Be(manaValue);
+        var spell = SpellDefinitionResolverFactory.Create(game.Services.Cards, game.Services)!(card, game.Alice, null);
+        spell.Should().NotBeNull();
+        spell!.HasVariableX.Should().Be(cost.Contains("{X}", StringComparison.Ordinal));
         card.Owner.Should().BeSameAs(game.Alice);
         card.Controller.Should().BeSameAs(game.Alice);
         card.Subtypes.Select(s => s.ToString()).Should().BeEquivalentTo(
@@ -120,6 +128,7 @@ public sealed class ReplacedSpellsInAGameTests
 
     // Spell | the permanents it may target, of the list above.
     [Theory]
+    [InlineData("Abrupt Decay", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Bone Saw|Glorious Anthem|Jace Beleren")]
     [InlineData("Murder", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter")]
     [InlineData("Fell", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter")]
     [InlineData("Dreadbore", "Grizzly Bears|Child of Night|Rakdos Guildmage|Ornithopter|Jace Beleren")]
@@ -162,6 +171,7 @@ public sealed class ReplacedSpellsInAGameTests
     }
 
     [Theory]
+    [InlineData("Abrupt Decay", "Glorious Anthem")]
     [InlineData("Murder", "Grizzly Bears")]
     [InlineData("Shatter", "Bone Saw")]
     [InlineData("Vindicate", "Forest")]

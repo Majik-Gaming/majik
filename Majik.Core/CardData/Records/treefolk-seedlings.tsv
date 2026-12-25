@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treefolk Seedlings	hash	81421b7f635c12cb	
+Treefolk Seedlings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Treefolk 2/*
+Treefolk Seedlings	1	family:counted-size(toughness the number of Forests you control)	Treefolk Seedlings's toughness is equal to the number of Forests you control.

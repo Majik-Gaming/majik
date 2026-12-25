@@ -27,6 +27,7 @@ internal static class SimpleInstructionRows
 
     internal const string CountedGainLife = "counted-gain-life";
     internal const string HandEntry = "hand-entry";
+    internal const string BecomeCopy = "become-copy";
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
@@ -74,6 +75,11 @@ internal static class SimpleInstructionRows
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
         // CR 400.2, 608.2d: the controller chooses a card of their own hand as the ability resolves.
         Untargeted(HandEntry, ": You may put ", static effect => effect is EffectDef.MayPutFromHand put && HandEntryRows.Plain(put)),
+        // CR 707.2, 514.2, 608.2b: the source takes the copiable values of the chosen permanent until end of turn.
+        new(BecomeCopy, BecomeCopyPhrase.Verb, static frame => frame is
+        {
+            Targets.Count: 1, Effect: EffectDef.BecomeCopy { Of: CopiedObject.Target { Slot: 0 } },
+        }),
     ];
 
     private static SimpleInstructionRow Untargeted(string partition, string marker, Func<EffectDef, bool> effect) =>

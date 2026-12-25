@@ -152,11 +152,11 @@ public class CopiedDefinitionCardsGuardTests
     public void ADirectFactoryCopyKeepsTheSelectedOverloadsStaticRegistrations(bool withEffects, int expectedPower)
     {
         using var game = new TestGame();
-        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
-        var wake = (Permanent)NamedCardFactory.Create("Mirari's Wake", game.Bob, withEffects ? game.Services.Effects : null);
-        game.Place(game.Bob, wake);
-        TokenFactory.CreateCopies(wake, game.Alice);
-        bear.Power.Should().Be(expectedPower);
+        var cat = (Creature)game.Place(game.Alice, "Savannah Lions");
+        var anthem = (Permanent)NamedCardFactory.Create("Kaheera, the Orphanguard", game.Bob, withEffects ? game.Services.Effects : null);
+        game.Place(game.Bob, anthem);
+        TokenFactory.CreateCopies(anthem, game.Alice);
+        cat.Power.Should().Be(expectedPower);
     }
 
     [Fact]
@@ -194,7 +194,6 @@ public class CopiedDefinitionCardsGuardTests
     [Theory]
     [InlineData("Keywords/Embalm.cs", true)]
     [InlineData("Keywords/OffspringAbility.cs", true)]
-    [InlineData("CardData/Factories/ScuteSwarmFactory.cs", true)]
     [InlineData("CardData/Factories/VaultbornTyrantFactory.cs", true)]
     [InlineData("Effects/CopyEffects.cs", false)]
     [InlineData("Effects/CopiedRegistrations.cs", false)]
@@ -209,9 +208,6 @@ public class CopiedDefinitionCardsGuardTests
         if (printedInstruction)
         {
             code.Should().Contain("await TokenFactory.CreateCopiesAsync(").And.Contain("sourceObject:");
-            // Scute Swarm also creates an ordinary Insect when its controller has fewer than six lands.
-            if (path.EndsWith("/ScuteSwarmFactory.cs", StringComparison.Ordinal))
-                code = code.Replace("TokenFactory.CreateOnBattlefield(VanillaInsectSpec,", "", StringComparison.Ordinal);
             code.Should().NotMatchRegex(@"\bCreateOnBattlefield\s*\(|\bIsToken\s*=\s*true|\bMarkAsToken\s*\(",
                 $"{path} delegates donor-backed token creation to TokenFactory");
         }

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Giant's Boulder	hash	a9bb195c07c4a239	
+Giant's Boulder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Giant's Boulder	1	family:scry(you;2;this enters)	When this artifact enters, scry 2.
+Giant's Boulder	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.
+Giant's Boulder	3	family:targeted-removal-activation(destroy;{7}%2C {T}%2C Sacrifice this artifact: Destroy target permanent.)	{7}, {T}, Sacrifice this artifact: Destroy target permanent.

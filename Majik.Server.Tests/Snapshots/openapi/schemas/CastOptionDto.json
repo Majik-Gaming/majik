@@ -30,6 +30,10 @@
     "manaCost": {
       "type": "string"
     },
+    "spendsOtherPermanents": {
+      "default": false,
+      "type": "boolean"
+    },
     "zone": {
       "type": "string"
     }

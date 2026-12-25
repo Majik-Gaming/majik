@@ -22,8 +22,11 @@ public static class LegalBlocks
 {
     /// <summary>The same last step against the declaration the engine asked
     /// for, which also knows what blocking costs (CR 509.1d).</summary>
-    public static BlockPlan Ensure(GameContext ctx, BlockPlan plan) =>
-        ctx.BlockDeclaration is { } request && request.Check(plan) is not null ? request.Repair(plan) : plan;
+    public static BlockPlan Ensure(GameContext ctx, BlockPlan plan)
+    {
+        plan = TollJudge.Blocks(ctx, plan);
+        return ctx.BlockDeclaration is { } request && request.Check(plan) is not null ? request.Repair(plan) : plan;
+    }
 
     public static BlockPlan Ensure(
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers)

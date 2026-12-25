@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heartbeat of Spring	hash	94969f00d744be4f	
+Heartbeat of Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Heartbeat of Spring	1	family:tapped-for-mana(APlayerTaps;land;mana;produced;plain)	Whenever a player taps a land for mana, that player adds one mana of any type that land produced.

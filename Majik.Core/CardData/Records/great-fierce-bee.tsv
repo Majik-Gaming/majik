@@ -1,0 +1,5 @@
+card	line	proved by	text
+Great Fierce Bee	hash	62a8af89a54ed198	
+Great Fierce Bee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Insect 2/2
+Great Fierce Bee	1	family:combat-keyword(flying)	Flying
+Great Fierce Bee	2	family:triggered(watched-event;Whenever one or more other creatures die^ scry 1.)	Whenever one or more other creatures die, scry 1.

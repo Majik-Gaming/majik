@@ -132,7 +132,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     [GeneratedRegex(@"^([^:""]+):\s*(.*)$")]
     private static partial Regex CostColon();
 
-    [GeneratedRegex(@"\{|Sacrifice|Pay|Discard|Remove|Exile|Tap|^[+−-]?\d+$")]
+    [GeneratedRegex(@"\{|Sacrifice|Pay|Discard|Remove|Exile|Tap|^Return |^[+−-]?\d+$")]
     private static partial Regex CostWords();
 
     [GeneratedRegex(@"^(?:Choose a color\. )?Add\b")]

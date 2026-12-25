@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// works in every zone, and on the battlefield applies in layer 7a
 /// (CR 613.4a).
 ///
-/// Shape closely mirrors <see cref="TarmogoyfFactory"/> — the only
+/// Shape closely mirrors Tarmogoyf — the only
 /// behavioural delta is the graveyard source closure, which is bound to
 /// the live <see cref="Card.Controller"/> at evaluate time (CR 614.6 —
 /// controller is assessed on the current battlefield state on every
@@ -105,8 +105,8 @@ public static class NethergoyfFactory
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
         card.DefinePowerToughness(new CharacteristicPowerToughness(
-            Power: ctx => TarmogoyfFactory.CountDistinctCardTypes(ctx.YourGraveyard),
-            Toughness: ctx => TarmogoyfFactory.CountDistinctCardTypes(ctx.YourGraveyard) + 1));
+            Power: ctx => Majik.Core.Rules.CardTypeCount.Distinct(ctx.YourGraveyard),
+            Toughness: ctx => Majik.Core.Rules.CardTypeCount.Distinct(ctx.YourGraveyard) + 1));
 
         return card;
     }
@@ -115,13 +115,13 @@ public static class NethergoyfFactory
     /// Sample Nethergoyf's CDA against a specific controller's graveyard.
     /// Pure helper exposed for tests; mirrors the closure baked into the
     /// live <see cref="CharacteristicPowerToughness"/>. Reuses
-    /// <see cref="TarmogoyfFactory.CountDistinctCardTypes"/> for the
+    /// <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> for the
     /// distinct-type set arithmetic.
     /// </summary>
     public static int CountDistinctCardTypesInControllerGraveyard(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        return TarmogoyfFactory.CountDistinctCardTypes(
+        return Majik.Core.Rules.CardTypeCount.Distinct(
             controller.Zones.Graveyard.GetCards());
     }
 

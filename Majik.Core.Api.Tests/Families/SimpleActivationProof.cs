@@ -91,6 +91,20 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (effect.Contains(" becomes a copy of ", StringComparison.Ordinal))
+        {
+            // Another noun, and the exceptions dropped or one added.
+            var noun = effect.Contains("target creature you control", StringComparison.Ordinal)
+                    ? effect.Replace("target creature you control", "target creature", StringComparison.Ordinal)
+                : effect.Contains("another target ", StringComparison.Ordinal)
+                    ? effect.Replace("another target ", "target ", StringComparison.Ordinal)
+                    : effect.Replace("target artifact, creature, enchantment, or land", "target creature", StringComparison.Ordinal)
+                        .Replace("target artifact until", "target creature until", StringComparison.Ordinal);
+            yield return With(costs + noun);
+            var except = effect.IndexOf(", except ", StringComparison.Ordinal);
+            yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
+                : effect[..except] + "."));
+        }
         else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
         {
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);

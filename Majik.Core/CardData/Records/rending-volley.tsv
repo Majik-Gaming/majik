@@ -1,5 +1,5 @@
 card	line	proved by	text
 Rending Volley	hash	2d0006bb490f9fb1	
-Rending Volley	0	-	{R} Instant
-Rending Volley	1	-	This spell can't be countered.
-Rending Volley	2	-	Rending Volley deals 4 damage to target white or blue creature.
+Rending Volley	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Rending Volley	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Rending Volley	2	family:targeted-damage(spell;4;white-or-blue-creature)	Rending Volley deals 4 damage to target white or blue creature.

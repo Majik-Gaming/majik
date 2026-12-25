@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wakandan Drone Flock	hash	671ee2ec3c554eb0	
+Wakandan Drone Flock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact Creature — Robot 3/3
+Wakandan Drone Flock	1	family:combat-keyword(flying)	Flying
+Wakandan Drone Flock	2	family:scry(you;2;this enters)	When this creature enters, scry 2.
