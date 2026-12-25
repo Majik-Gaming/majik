@@ -18,6 +18,8 @@ internal sealed class ShrinkAndCopyEffectGame : TriggeredEffectGame
     private static readonly ConditionalWeakTable<TestGame, HashSet<Permanent>> Tokens = [];
     private static readonly ConditionalWeakTable<TestGame, Dictionary<Permanent, int>> Seen = [];
 
+    private static readonly ConditionalWeakTable<TestGame, HashSet<Permanent>> Aimed = [];
+
     internal override string Id => "shrink-and-copy";
 
     internal override (string Trigger, string Effect) Example => ("Whenever ~ attacks", Words);
@@ -27,7 +29,14 @@ internal sealed class ShrinkAndCopyEffectGame : TriggeredEffectGame
 
     // The first legal target: the engine offers only creatures of the defending player, which Check confirms.
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) =>
-        game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
+        game.Script(you).OtherTargets = aim =>
+        {
+            Aimed.GetValue(game, _ => []).Add((Permanent)aim.LegalCandidates[0]);
+            return [aim.LegalCandidates[0]];
+        };
+
+    internal override bool Judges(TestGame game, Permanent permanent) =>
+        Aimed.TryGetValue(game, out var aimed) && aimed.Contains(permanent);
 
     private static IEnumerable<Permanent> Board(TestGame game) =>
         game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>());

@@ -149,4 +149,74 @@ public sealed class InsteadIfInAGameTests
         Assert.Equal(127, Copies(game.Alice));
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"{clock.ElapsedMilliseconds} ms");
     }
+
+    // Plan section 6: a hundred Swarms and one land, a hundred resolutions on a growing board.
+    [Fact]
+    public async Task A_hundred_swarms_and_one_land_stay_fast()
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 100; i++) game.Place(game.Alice, "Scute Swarm");
+        Lands(game, game.Alice, 5);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var bytes = GC.GetTotalAllocatedBytes();
+
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+
+        Console.WriteLine($"100 swarms, one land: {clock.ElapsedMilliseconds} ms, {(GC.GetTotalAllocatedBytes() - bytes) / 1_000_000} MB");
+        Assert.Equal(100, Tokens(game.Alice).Count(token => token.Name == "Scute Swarm"));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"{clock.ElapsedMilliseconds} ms");
+    }
+
+    // The printed cards (CR 608.2c, 608.2h, 701.8a): under the count and at it, at two and four seats.
+    [Theory]
+    [InlineData(2, 4, 1)]
+    [InlineData(4, 4, 1)]
+    [InlineData(2, 5, 0)]
+    [InlineData(4, 5, 0)]
+    public async Task Scute_Swarm_itself_makes_an_Insect_or_a_copy(int seats, int before, int insects)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Alice, "Scute Swarm");
+        Lands(game, game.Alice, before);
+
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+
+        Assert.Equal(insects, Insects(game.Alice));
+        Assert.Equal(1 - insects, Tokens(game.Alice).Count(token => token.Name == "Scute Swarm"));
+    }
+
+    // CR 608.2c, 702.12b: with three creatures it gets +1/+1; with four +2/+2 and indestructible, never both.
+    [Theory]
+    [InlineData(2, 2, 3, 2, false)]
+    [InlineData(4, 2, 3, 2, false)]
+    [InlineData(2, 3, 4, 3, true)]
+    [InlineData(4, 3, 4, 3, true)]
+    public async Task Slimy_Piper_pumps_by_one_of_the_two(int seats, int others, int power, int toughness, bool indestructible)
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 20)]);
+        using var game = seats == 2 ? new TestGame(deck, deck) : new TestGame(deck, deck, deck, dave: deck);
+        var piper = (Creature)game.Place(game.Alice, "Slimy Piper");
+        for (var i = 0; i < others; i++) game.Place(game.Alice, "Grizzly Bears");
+        piper.ClearSummoningSickness();
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueAttackers(new Majik.Core.Players.Agents.CombatPlan(
+            [new Majik.Core.Players.Agents.AttackerDeclaration(piper, game.Bob)]));
+        var looked = false;
+        game.Script(game.Alice).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareAttackers,
+            _ => Majik.Core.Players.Agents.PriorityAction.Pass);
+        game.Script(game.Alice).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareAttackers, _ =>
+        {
+            looked = true;
+            Assert.Equal((power, toughness), (piper.GetEffectivePower(), piper.GetEffectiveToughness()));
+            Assert.Equal(indestructible, Majik.Core.Combat.CombatAbilities.HasKeyword(piper, "Indestructible"));
+            return Majik.Core.Players.Agents.PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.True(looked);
+        Assert.Equal((2, 1), (piper.GetEffectivePower(), piper.GetEffectiveToughness()));
+    }
 }

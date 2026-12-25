@@ -631,8 +631,6 @@ Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-
 Screaming Nemesis	TriggerManager	Factory:owner/name/args	-	-
-Scute Swarm	TriggerManager	Factory:owner/name/args	-	-
-Scute Swarm	ZoneService	Factory:owner/name/args	-	-
 Sea Gate Oracle	TriggerManager	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	Stack	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	TriggerManager	Factory:owner/name/args	-	-
