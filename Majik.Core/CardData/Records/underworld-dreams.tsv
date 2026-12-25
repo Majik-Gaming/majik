@@ -1,0 +1,4 @@
+card	line	proved by	text
+Underworld Dreams	hash	85f563ba74e4e5fe	
+Underworld Dreams	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{B} Enchantment
+Underworld Dreams	1	family:triggered(watched-event;Whenever an opponent draws a card^ ~ deals 1 damage to that player.)	Whenever an opponent draws a card, this enchantment deals 1 damage to that player.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prince Imrahil the Fair	hash	744c88bbbea19127	
+Prince Imrahil the Fair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Legendary Creature — Human Noble 2/2
+Prince Imrahil the Fair	1	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 1/1 white Human Soldier creature token.)	Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.

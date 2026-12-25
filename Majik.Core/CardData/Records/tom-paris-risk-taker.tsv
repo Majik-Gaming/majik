@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tom Paris, Risk-Taker	hash	b85a71eff025b65f	
+Tom Paris, Risk-Taker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{R} Legendary Creature — Human Pilot 4/4
+Tom Paris, Risk-Taker	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ creatures you control gain flying^ double strike^ vigilance^ and haste until end of turn.)	Seek out — Whenever you draw your second card each turn, creatures you control gain flying, double strike, vigilance, and haste until end of turn.

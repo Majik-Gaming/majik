@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burlfist Oak	hash	2b5d55632eb84a74	
+Burlfist Oak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Treefolk 2/3
+Burlfist Oak	1	family:triggered(watched-event;Whenever you draw a card^ ~ gets +2/+2 until end of turn.)	Whenever you draw a card, this creature gets +2/+2 until end of turn.

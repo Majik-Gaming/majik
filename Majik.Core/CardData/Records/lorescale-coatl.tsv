@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lorescale Coatl	hash	ec3959e73f2766b0	
+Lorescale Coatl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Snake 2/2
+Lorescale Coatl	1	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on this creature.

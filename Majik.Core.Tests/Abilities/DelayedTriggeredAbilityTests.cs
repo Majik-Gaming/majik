@@ -29,7 +29,7 @@ public class DelayedTriggeredAbilityTests
         _manager.RegisterDelayed(ability);
 
         // First draw — fires
-        _bus.Publish(new CardDrawnEvent(card, _alice));
+        _bus.Publish(new CardDrawnEvent(card, _alice, 1));
         _manager.PendingCount.Should().Be(1);
         _manager.PutPendingTriggersOnStack(_alice);
         _stack.Pop()!.Resolve();
@@ -37,7 +37,7 @@ public class DelayedTriggeredAbilityTests
         _manager.IsRegistered(ability).Should().BeFalse();
 
         // Second draw — must NOT fire (ability auto-unregistered)
-        _bus.Publish(new CardDrawnEvent(card, _alice));
+        _bus.Publish(new CardDrawnEvent(card, _alice, 1));
         _manager.PendingCount.Should().Be(0);
         fires.Should().Be(1);
     }

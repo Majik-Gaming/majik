@@ -1,0 +1,6 @@
+card	line	proved by	text
+Faerie Vandal	hash	02a82934ac11e80b	
+Faerie Vandal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Rogue 1/2
+Faerie Vandal	1	family:flash(this)	Flash
+Faerie Vandal	2	family:combat-keyword(flying)	Flying
+Faerie Vandal	3	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ravenhill Flock	hash	a5d9fef8ab138327	
+Ravenhill Flock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird 1/2
+Ravenhill Flock	1	family:combat-keyword(flying)	Flying
+Ravenhill Flock	2	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on this creature.

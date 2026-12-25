@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -25,6 +26,8 @@ public sealed class NoMaximumHandSizeLinesInAGameTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + NoMaximumHandSizeFamily.FamilyName;
     private const string You = NoMaximumHandSizeFamily.You;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 

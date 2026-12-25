@@ -98,7 +98,7 @@ public class RazorkinNeedleheadTests
 
         var drawn = new Card("Drawn", "");
         drawn.SetOwner(_bob);
-        bus.Publish(new CardDrawnEvent(drawn, _bob));
+        bus.Publish(new CardDrawnEvent(drawn, _bob, 1));
 
         triggers.PendingCount.Should().Be(1);
         triggers.PutPendingTriggersOnStack(_alice);
@@ -124,7 +124,7 @@ public class RazorkinNeedleheadTests
 
         var drawn = new Card("Drawn", "");
         drawn.SetOwner(_alice);
-        bus.Publish(new CardDrawnEvent(drawn, _alice));
+        bus.Publish(new CardDrawnEvent(drawn, _alice, 1));
 
         // Alice is the controller — "an opponent" excludes her (CR 102.2).
         triggers.PendingCount.Should().Be(0);
