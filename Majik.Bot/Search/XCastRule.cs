@@ -153,7 +153,8 @@ internal static class XCastRule
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(ctx, self, card)) return 0;
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
-        int Largest() => WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative));
+        int Largest() => LifeLossRule.CapX(ctx, self, card, definition,
+            WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative)));
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
         // least, when none does (EmptySpellRule keeps such a cast from being proposed).
         if (definition is { HasVariableX: true } && definition.Effect?.DescribeXGroup() is { } group)

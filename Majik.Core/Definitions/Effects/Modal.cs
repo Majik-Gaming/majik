@@ -128,6 +128,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Modes.Max(mode => mode.Effect.CardsTakenFromLibrary(probe, player));
 
+        public override bool TakesLife => Modes.Any(mode => mode.Effect.TakesLife);
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Modes.Min(mode => mode.Effect.LifeChange(probe, player));
+
         internal override IEnumerable<LinkDef> Links => Modes.SelectMany(mode => mode.Effect.Links);
 
         internal override async ValueTask Resolve(EffectContext context)

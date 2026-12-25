@@ -26,6 +26,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             First.CardsTakenFromLibrary(probe, player);
 
+        public override bool TakesLife => First.TakesLife;
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            First.LifeChange(probe, player);
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             First.SourceIn(writer) is { } first && Rider.SourceIn(writer) is { } rider
                 ? $"new EffectDef.ThenForTargetController({DefinitionLiterals.Number(Slot)}, {first}, {rider})"

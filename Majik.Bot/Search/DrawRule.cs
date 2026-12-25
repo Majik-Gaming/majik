@@ -131,8 +131,14 @@ internal static partial class DrawRule
     // The player targets it could name: each on its own, or nobody when it names none.
     private static IEnumerable<IReadOnlyList<Player>> Choices(GameContext ctx, Player self, Action action)
     {
-        var chooser = new TargetChooser(self, action.Source, SourceIsSpell: true);
-        var players = action.Requests
+        return PlayerChoices(ctx, self, action.Source, action.Requests);
+    }
+
+    internal static IEnumerable<IReadOnlyList<Player>> PlayerChoices(GameContext ctx, Player self, ICard source,
+        IReadOnlyList<TargetRequest> requests)
+    {
+        var chooser = new TargetChooser(self, source, SourceIsSpell: true);
+        var players = requests
             .SelectMany(request => TargetEvaluator.Pool(request.Spec, ctx, chooser)
                 .Where(o => TargetEvaluator.Admits(request.Spec, o, chooser)))
             .OfType<Player>().Distinct().ToList();

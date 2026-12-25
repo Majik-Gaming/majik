@@ -7,6 +7,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
+using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
@@ -130,6 +131,24 @@ public abstract partial record EffectDef
             if (PrintedSource is { } self) members.Add($"PrintedSource = {writer.Self(self)}");
             var init = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
+        }
+
+        public override bool TakesLife => Players != DamagedPlayers.None || Recipient is Affected.Target;
+
+        // CR 120.3a: damage to a player is that much life lost. A player only the firing names is not known here.
+        public override int LifeChange(LibraryTakeProbe probe, Player player)
+        {
+            var own = ReferenceEquals(player, probe.Controller);
+            var named = Recipient is Affected.Target && probe.Targeted.Contains(player);
+            var grouped = Players switch
+            {
+                DamagedPlayers.Each => true,
+                DamagedPlayers.You => own,
+                DamagedPlayers.Opponents => !own,
+                _ => false,
+            };
+            var times = (named ? 1 : 0) + (grouped ? 1 : 0);
+            return times == 0 ? 0 : -times * LifeAmount(probe, Amount);
         }
 
         internal override async ValueTask Resolve(EffectContext context)

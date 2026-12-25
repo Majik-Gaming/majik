@@ -25,6 +25,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
+        public override bool TakesLife => Then.TakesLife;
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Then.LifeChange(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is { } amount && Then.SourceIn(writer) is { } effect
                 ? $"new EffectDef.WhereX({amount},\n                {effect})"
