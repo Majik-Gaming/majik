@@ -17,6 +17,7 @@ import collections
 import json
 import pathlib
 import re
+import runpy
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -367,9 +368,23 @@ def timeout_errors(name, text):
         return [f"{name}: no jobs found under jobs:"]
     # A reusable workflow call has no runner of its own. A step's timeout or
     # action is nested deeper and cannot supply either job-level key.
-    return [f"{name} job {header.split(':', 1)[0]}: missing timeout-minutes"
-            for header, lines in zip(parts[1::2], parts[2::2])
-            if not re.search(r"^    (?:timeout-minutes|uses):[ \t]+[^\s#]", lines, re.M)]
+    errors = []
+    for header, lines in zip(parts[1::2], parts[2::2]):
+        job = header.split(":", 1)[0]
+        if not re.search(r"^    (?:timeout-minutes|uses):[ \t]+[^\s#]", lines, re.M):
+            errors.append(f"{name} job {job}: missing timeout-minutes")
+        elif re.search(r"^    timeout-minutes:.*matrix\.limit\b", lines, re.M):
+            # An expression on the job is no limit for a leg missing its value.
+            # Check every declared leg against the reader the watcher uses.
+            reader = runpy.run_path(str(ROOT / "scripts" / "ci-slow-legs.py"))
+            limits = reader["leg_limits"](text)
+            legs = re.findall(r"^          - leg: ([\w-]+)$", lines, re.M)
+            if not legs:
+                errors.append(f"{name} job {job}: no legs found for matrix.limit")
+            for leg in legs:
+                if not reader["limit_of"](limits, f"{job} ({leg})"):
+                    errors.append(f"{name} job {job} ({leg}): missing matrix.limit")
+    return errors
 
 
 def timeout_self_test():
@@ -379,6 +394,12 @@ def timeout_self_test():
     found = timeout_errors("x.yml", sample)
     if len(found) != 1 or "job two" not in found[0]:
         return [f"the timeout check must name job two alone, not {found}"]
+    matrix = ("on: workflow_call\njobs:\n  test:\n    timeout-minutes: ${{ matrix.limit }}\n"
+              "    strategy:\n      matrix:\n        include:\n"
+              "          - leg: fast\n            limit: 5\n          - leg: slow\n            limit: 20\n")
+    found = timeout_errors("called.yml", matrix.replace("            limit: 5\n", ""))
+    if timeout_errors("called.yml", matrix) or len(found) != 1 or "fast" not in found[0]:
+        return [f"the timeout check must catch a missing matrix limit on fast alone, got {found}"]
     return []
 
 

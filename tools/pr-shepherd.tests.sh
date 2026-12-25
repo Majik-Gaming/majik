@@ -5920,10 +5920,11 @@ loop 2
 check "a small check far past its usual time, the rest finished: said once" \
     events_are "HUNG 130 dco running 6 min (0000000)"
 check "one query per pass, nothing else read or written" \
-    test "$(cat "$FAKE_GH/graphql-count")$(cat "$FAKE_GH/calls" 2>/dev/null)" == 2
+    test "$(cat "$FAKE_GH/graphql-count") $(lookups)$(cat "$FAKE_GH/calls" 2>/dev/null)" == "2 0"
 loop 1
 check "not again after a restart" test "$(event_count HUNG)" == 1
-hung_world "$(running dco 600 901),$(running dco 30 902)"
+# The older attempt must be unseen or its saved HUNG key would mask a stale alert.
+hung_world "$(running dco 600 900),$(running dco 30 902)"
 loop 1
 check "a fresh rerun supersedes the old delayed check" test "$(event_count HUNG)" == 1
 hung_world "$(running dco 360 902)"
