@@ -151,11 +151,7 @@ internal sealed class Table
     /// <summary>Gives each of <paramref name="players"/> some of what <paramref name="name"/> counts, if it counts.</summary>
     internal static void Sustain(TestGame game, string name, params Player[] players)
     {
-        if (!Counted.TryGetValue(name, out var fodder))
-        {
-            if (WholeCards.CountedSizeGame.Fodder(name) is not { } made) return;
-            fodder = made;
-        }
+        if (!Counted.TryGetValue(name, out var fodder)) return;
 
         foreach (var player in players.Distinct())
             for (var i = 0; i < 4; i++)

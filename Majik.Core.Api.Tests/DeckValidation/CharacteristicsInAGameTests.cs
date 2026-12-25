@@ -223,7 +223,7 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     /// <summary>The smallest attack that obeys what the printed card requires of the attacker's seat (CR 508.1d).</summary>
-    private static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
+    internal static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
     {
         if (p.RequirementsToObey is not > 0) return null;
         var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);

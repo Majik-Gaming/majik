@@ -144,7 +144,7 @@ internal static class CountedSizeGame
     /// toughness (CR 704.5f): the first fixture it counts; none for any other card.</summary>
     internal static (string Card, ZoneType Zone)? Fodder(string name)
     {
-        // The engine's reader, not the tests' registry: every scenario game asks this.
+        // The engine's reader: the tests' registry reads an assembly, which would make every caller a guard.
         var row = EmbeddedCardRepository.Shared.GetByName(name);
         if (row is null) return null;
         var family = new Majik.Core.CardText.Families.CountedSizeFamily();
