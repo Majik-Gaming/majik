@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shelob's Ambush	hash	a5cebe065516cc8b	
+Shelob's Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Shelob's Ambush	1	family:ordered-steps-spell(target creature gets +1/+2 and gains deathtouch until end of turn. Create a Food token)	Target creature gets +1/+2 and gains deathtouch until end of turn. Create a Food token.

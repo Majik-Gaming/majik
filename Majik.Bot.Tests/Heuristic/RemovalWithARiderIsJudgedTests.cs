@@ -23,7 +23,7 @@ public sealed class RemovalWithARiderIsJudgedTests
             .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
             .OfType<CardDefinition>()
             .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: EffectDef.Instructions steps }
-                && steps.Steps.Any(TakesAPermanent))
+                && (steps.Steps.Any(TakesAPermanent) || Targeted(steps).Any(change => !change.Helps)))
             .Select(d => d.Name)
             .ToList();
 
@@ -78,6 +78,58 @@ public sealed class RemovalWithARiderIsJudgedTests
 
         Assert.True(EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false));
     }
+
+    // A pump or a counter helps what it names: with only the other side's creatures to name, the card or token beside it
+    // does not pay for the help (CR 608.2c).
+    [Fact]
+    public void EveryDefinedHelpWithARider_WithOnlyTheOtherSidesToHelp_IsHeld()
+    {
+        var spells = DefinedSteps().Where(d => Targeted(d.Spell).Any(change => change.Helps)).Select(d => d.Name).ToList();
+
+        using var game = new TestGame();
+        foreach (var theirs in new[] { "Wind Drake", "Craw Wurm" }) game.Place(game.Bob, theirs);
+        var context = game.Context(game.Alice);
+        var offered = spells.Where(name => !EmptySpellRule.DoesNothing(context, game.Alice,
+            game.Place(game.Alice, name, ZoneType.Hand), free: false)).Order(StringComparer.Ordinal).ToList();
+
+        Assert.True(spells.Count >= 25, $"only {spells.Count} such definitions found");
+        // "Up to one": the spell is cast with no target for what is beside it (CR 115.6).
+        offered.RemoveAll(name => context.SpellDefinitions!(
+            game.Alice.Zones.Hand.GetCards().First(held => held.Name == name), game.Alice)!.TargetRequests is [{ MinTargets: 0 }]);
+        Assert.True(offered.Count == 0, "Offered with only the other side's to help: " + string.Join(", ", offered));
+    }
+
+    [Theory]
+    [InlineData("Titan's Strength")]
+    [InlineData("Moment of Triumph")]
+    [InlineData("Kindled Heroism")]
+    [InlineData("Killian's Confidence")]
+    public void APumpIsOfferedOnceTheBotHasACreature(string name)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Craw Wurm");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "WWWUUUBBBRRRGG");
+        game.SetTurn(game.Alice);
+        bool Offered() => LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.CastSpell>().Any(cast => ReferenceEquals(cast.Card, spell));
+
+        Assert.False(Offered());
+        game.Place(game.Alice, "Hill Giant");
+        Assert.True(Offered());
+    }
+
+    private static IEnumerable<(string Name, EffectDef.Instructions Spell)> DefinedSteps() =>
+        typeof(CardDefinition).Assembly.GetTypes()
+            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
+            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
+            .OfType<CardDefinition>()
+            .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: EffectDef.Instructions })
+            .Select(d => (d.Name, (EffectDef.Instructions)d.Faces[0].Spell!.Effect));
+
+    private static IEnumerable<EffectDef.RecipientChange> Targeted(EffectDef effect) => effect is EffectDef.Sequence sequence
+        ? sequence.Steps.SelectMany(Targeted)
+        : effect.DescribeRecipientChange() is { Who: Affected.Target } change ? [change] : [];
 
     private static bool TakesAPermanent(EffectDef step) => step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage;
 }

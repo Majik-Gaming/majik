@@ -153,9 +153,10 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.Sequence sequence)
             {
-                // A removal that could only take the bot's own is not paid for by the life, card or token beside it.
+                // A step on a target that would only hurt the bot's own or help the other side (a removal, a pump, a
+                // counter, a tap) is not paid for by the life, card or token beside it.
                 foreach (var step in sequence.Steps)
-                    if (step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage && Effect(step) == Impact.WrongSide)
+                    if (ActsOnATarget(step) && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
                 if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
@@ -259,6 +260,11 @@ internal static class EmptySpellRule
         }
 
         private bool IsMine(object candidate) => IsOwnedOrControlledBy(candidate, Self);
+
+        // A bounce is not here: it also saves one of the bot's (below).
+        private static bool ActsOnATarget(EffectDef step) => step is EffectDef.Sequence sequence
+            ? sequence.Steps.Any(ActsOnATarget)
+            : step is not EffectDef.ReturnToOwnersHand && step.DescribeRecipientChange() is { Who: Affected.Target };
 
         private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;
