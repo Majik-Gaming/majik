@@ -1,0 +1,4 @@
+card	line	proved by	text
+Copy Enchantment	hash	b506ef15ad0fae2b	
+Copy Enchantment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Copy Enchantment	1	family:enters-as-copy(;this enchantment;;any;Battlefield/Anyone;:Enchantment:;it;)	You may have this enchantment enter as a copy of any enchantment on the battlefield.

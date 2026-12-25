@@ -13,6 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a copy of a permanent of another kind with the copied abilities")]
 public sealed class CrossKindCopyInAGameTests
 {
     [Fact]

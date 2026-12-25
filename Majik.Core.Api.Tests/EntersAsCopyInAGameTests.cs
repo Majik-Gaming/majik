@@ -21,6 +21,7 @@ namespace Majik.Core.Api.Tests;
 /// </summary>
 [Trait("Category", "LayerMatrix")]
 [LayerShadowed]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the exact facade offer, hexproof permanents included, and the copy's whole type line")]
 public sealed class EntersAsCopyInAGameTests
 {
     private static readonly string[] Mana =

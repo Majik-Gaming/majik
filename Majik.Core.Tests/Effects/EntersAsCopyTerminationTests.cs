@@ -259,8 +259,11 @@ public sealed class EntersAsCopyTerminationTests
         CopyEntryGame.BoundEntrySteps(copy.Services.Replacements);
         CopyEntryGame.BoundEntrySteps(game);
 
-        copy.Services.Replacements.Registered<ZoneMoveIntent>().OfType<ICopyEntryReplacement>()
-            .Select(r => r.Ability.Entrant).Where(card => ((Card)card).InstanceId == held.InstanceId)
+        // A definition card's replacement is wrapped by its face.
+        copy.Services.Replacements.Registered<ZoneMoveIntent>()
+            .Select(r => r is ICopyEntryReplacement own ? own.Ability : (r as Majik.Core.Definitions.IFaceReplacement)?.CopyEntry)
+            .OfType<CopyEntryAbility>()
+            .Select(ability => ability.Entrant).Where(card => ((Card)card).InstanceId == held.InstanceId)
             .Should().ContainSingle().Which.Should().BeSameAs(copied);
 
         var copyAsks = CopyEntryGame.Asks(copy.Script(game.Bob));
