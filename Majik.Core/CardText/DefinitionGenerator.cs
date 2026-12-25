@@ -231,7 +231,8 @@ public static class DefinitionGenerator
         var number = line.Face is null ? $"line {line.Number}" : $"line {line.Number} ({line.Face})";
         if (found.Count == 0)
         {
-            reasons.Add($"{number} is not read whole by any family");
+            var why = families.Select(f => f.Refusal(row, line)).FirstOrDefault(r => r is not null);
+            reasons.Add($"{number} is not read whole by any family{(why is null ? "" : ": " + why)}");
             return null;
         }
         var reading = found[0].Reading!;

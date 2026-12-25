@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadly Plot	hash	91fae93a45d271b5	
+Deadly Plot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Deadly Plot	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target creature or planeswalker|graveyard-return-spell~Return target Zombie creature card from your graveyard to the battlefield tapped)	Choose one — • Destroy target creature or planeswalker. • Return target Zombie creature card from your graveyard to the battlefield tapped.

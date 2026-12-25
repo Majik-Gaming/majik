@@ -66,6 +66,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;
 
+    /// <summary>What doing this is worth to a bot choosing a mode (<see cref="Players.Agents.ModeJudge"/>).</summary>
+    internal virtual double ModeWorth(Players.Agents.ModeJudge.View view) => view.Recipients(this) ?? view.Unread;
+
     /// <summary>The group this takes off the battlefield, sized by X; null when X sizes none.</summary>
     public virtual XGroup? DescribeXGroup() => null;
 

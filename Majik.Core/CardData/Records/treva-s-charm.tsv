@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treva's Charm	hash	7105254f8f9780ca	
+Treva's Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Instant
+Treva's Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target enchantment|targeted-removal-spell~Exile target attacking creature|spell-instruction~Draw a card%2C then discard a card)	Choose one — • Destroy target enchantment. • Exile target attacking creature. • Draw a card, then discard a card.

@@ -211,6 +211,9 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     /// joined line (<see cref="SpellStepReader"/>).</summary>
     internal string? StepWords(SpellDef spell, string self) => Accepts(spell) ? Render(spell, self) : null;
 
+    internal override string? PrintSpell(SpellDef spell, string self) =>
+        StepWords(spell, self) is { } words ? SliceInfo.Sentence(words) + "." : null;
+
     /// <summary>The namespaces a target's C# needs, beyond those its records asked the writer for.</summary>
     private protected virtual IEnumerable<string> Imports(string target)
     {

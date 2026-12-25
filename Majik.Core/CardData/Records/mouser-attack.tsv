@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mouser Attack!	hash	9be1be29668ebf1c	
+Mouser Attack!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Mouser Attack!	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create a 1/1 colorless Robot artifact creature token|pump-until-end-of-turn~Target creature gets +3/+0 and gains first strike until end of turn)	Choose one — • Create a 1/1 colorless Robot artifact creature token. • Target creature gets +3/+0 and gains first strike until end of turn.

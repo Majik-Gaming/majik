@@ -43,6 +43,10 @@ public sealed class DamageToAnyTargetFamily() : SpellLineFamily("damage-to-any-t
         FixedDamagePhrase.IsDigits(reading.Parameters)
             ? FixedDamagePhrase.Print(OwnName, reading.Parameters, Target)[..^1] : null;
 
+    // Its own citation words keep the mark; printed words name the card.
+    internal override string? PrintSpell(SpellDef spell, string self) =>
+        Accepts(spell) ? FixedDamagePhrase.Print(self, AmountIn(spell), Target) : null;
+
     private protected override string? Render(SpellDef spell, string self) =>
         FixedDamagePhrase.Print(OwnName, AmountIn(spell), Target)[..^1];
 }
