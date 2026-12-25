@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jaya's Firenado	hash	7101d79ad575bc91	
+Jaya's Firenado	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Jaya's Firenado	1	family:ordered-steps-spell(Jaya's Firenado deals 5 damage to target creature or planeswalker. Scry 1)	Jaya's Firenado deals 5 damage to target creature or planeswalker. Scry 1.

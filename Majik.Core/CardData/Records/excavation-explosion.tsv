@@ -1,0 +1,4 @@
+card	line	proved by	text
+Excavation Explosion	hash	482cd12c38e93f07	
+Excavation Explosion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Excavation Explosion	1	family:ordered-steps-spell(Excavation Explosion deals 3 damage to any target. Create a tapped Powerstone token)	Excavation Explosion deals 3 damage to any target. Create a tapped Powerstone token.

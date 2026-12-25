@@ -1,0 +1,4 @@
+card	line	proved by	text
+Violet Pall	hash	c444377f7457293f	
+Violet Pall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Kindred Instant — Faerie
+Violet Pall	1	family:ordered-steps-spell(destroy target nonblack creature. Create a 1/1 black Faerie Rogue creature token with flying)	Destroy target nonblack creature. Create a 1/1 black Faerie Rogue creature token with flying.

@@ -1,24 +1,37 @@
 // Tests of refresh-commander.mjs, with stubs for git, gh, dotnet and pwsh:
 //   tools/test-slot.sh --light -- node --test tools/status-page/refresh-commander.test.mjs
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
 import { priorityNames } from './commander-progress.mjs';
+import { isBuild, isCall, pwshCall, unfinished } from './test-stubs.mjs';
 
 const published = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
 const head = 'b'.repeat(40);
 const now = Date.parse('2030-01-02T12:00:00Z');
 const hour = 60 * 60 * 1000;
+const remote = 'https://github.com/Majik-Gaming/majik.git';
+
+/** pwsh calls the stub did not know. */
+const unknown = [];
+afterEach(() => assert.deepEqual(unknown.splice(0), []));
+
+/** The commands a test can make fail. */
+const failures = {
+  build: isBuild,
+  dispatch: call => isCall(call, 'gh', 'workflow', 'run'),
+  push: call => isCall(call, 'git', 'push'),
+};
 
 /**
  * The published deck names and sizes with the old date, so a run "today" is a new day, and with priority decks
  * still refused: what main records changes with every refresh and must not change these tests.
  */
 const current = () => {
-  const progress = JSON.parse(published);
+  const progress = unfinished(JSON.parse(published));
   progress.priority.measured = progress.other.measured = '2030-01-01';
   for (const deck of progress.priority.decks) {
     const refusedCards = { 'Animated Army': 5, 'Reign of Dragons': 3, 'Temur Roar': 8 }[deck.name] ?? 0;
@@ -41,7 +54,8 @@ const acceptanceFor = (rows, revision = head) => ({
 
 /** A world: what main publishes, what the engine now measures, and what the commands were asked. */
 function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n', fail = {}, audit = 1, state,
-  main = current, data = [], during = () => {}, raced = 0 } = {}) {
+  main = current, data = [], during = () => {}, raced = 0, notAncestor } = {}) {
+  for (const name of Object.keys(fail)) assert.ok(name in failures, name);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'refresh-commander-'));
   const stateDir = path.join(root, 'state');
   const fixtures = path.join(root, 'fixtures');
@@ -63,12 +77,13 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
   let pending;
   let tip = head;
   const run = (command, args, options = {}) => {
-    const line = `${command} ${args.join(' ')}`;
-    calls.push(line);
+    const call = { command, args };
+    calls.push(call);
     const ok = (stdout = '', status = 0) => ({ status, stdout, stderr: '' });
-    const failed = Object.entries(fail).find(([part]) => line.includes(part));
+    const failed = Object.entries(fail).find(([name]) => failures[name](call));
     if (failed) return { status: failed[1], stdout: '', stderr: 'stub failure' };
-    if (raced && line.includes('fetch --quiet') && line.endsWith(':refs/remotes/origin/main') && raced--)
+    if (notAncestor && isCall(call, 'git', 'merge-base', '--is-ancestor', notAncestor)) return ok('', 1);
+    if (raced && isCall(call, 'git', 'fetch') && args.at(-1).endsWith(':refs/remotes/origin/main') && raced--)
       return { status: 1, stdout: '', stderr: "error: cannot lock ref 'refs/remotes/origin/main': is at 1a but expected 2b\n" };
     const value = flag => args[args.indexOf(flag) + 1];
     if (command === 'git') {
@@ -104,8 +119,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
       return ok();
     }
     assert.equal(command, 'pwsh');
-    // The Release build, through the slot wrapper.
-    if (args.includes('dotnet')) return ok();
+    if (pwshCall(args, unknown) === 'build') return ok();
     fs.writeFileSync(value('-Out'), JSON.stringify(rows));
     return ok();
   };
@@ -113,9 +127,13 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     root, stateDir, fixtures, calls, said, branch,
     merge: sha => { tip = sha; },
     published: () => branch.length ? JSON.parse(branch.at(-1)) : undefined,
-    run: (args = [], at = now, env = { MAJIK_COMMANDER_STATE: stateDir, MAJIK_COMMANDER_FIXTURES: fixtures }) =>
-      refresh({ args, env, run, now: at, repoRoot: path.join(root, 'repo'), say: m => said.push(m), pause: () => {} }),
-    ran: part => calls.filter(c => c.includes(part)).length,
+    // As on the Windows PC that runs the refresh, wherever the tests run: the build goes through pwsh.
+    run: (args = [], at = now, env = { MAJIK_COMMANDER_STATE: stateDir, MAJIK_COMMANDER_FIXTURES: fixtures },
+      platform = 'win32') =>
+      refresh({ args, env, run, now: at, repoRoot: path.join(root, 'repo'), say: m => said.push(m), pause: () => {},
+        platform }),
+    ran: (command, ...words) => calls.filter(call => isCall(call, command, ...words)).length,
+    built: () => calls.filter(isBuild).length,
     committed: () => committed,
     body: () => body,
     state: () => JSON.parse(fs.readFileSync(path.join(stateDir, 'state.json'), 'utf8')),
@@ -129,8 +147,7 @@ const oneFewer = name => rows => {
   for (const seats of ['twoSeats', 'fourSeats']) { row[seats].refusedCards--; row[seats].problems--; }
 };
 
-const pushed = w => w.ran('refs/heads/status-data') - w.ran('ls-remote') - w.ran(' fetch --quiet https://github.com/Majik-Gaming/majik.git +refs/heads/status-data');
-const dispatch = 'gh workflow run status-page.yml --repo Majik-Gaming/majik --ref main';
+const dispatch = ['gh', 'workflow', 'run', 'status-page.yml', '--repo', 'Majik-Gaming/majik', '--ref', 'main'];
 /** The data branch as a first publication leaves it: the figures main has. */
 const onBranch = (progress = current()) => [format(progress)];
 
@@ -138,30 +155,53 @@ test('an unchanged result publishes nothing, removes the worktree and is not mea
   const w = world({ data: onBranch() });
   assert.equal(w.run(), 0, w.text());
   assert.match(w.text(), /No count changed; nothing to publish/);
-  assert.equal(w.ran('dotnet build'), 1);
+  assert.equal(w.built(), 1);
   assert.equal(w.branch.length, 1);
-  assert.equal(w.ran('gh '), 0);
-  assert.equal(w.ran('worktree remove'), 2);
+  assert.equal(w.ran('gh'), 0);
+  assert.equal(w.ran('git', 'worktree', 'remove'), 2);
   assert.ok(!fs.existsSync(path.join(w.stateDir, 'lock')));
   assert.deepEqual(fs.readdirSync(w.stateDir).sort(), ['refresh.log', 'state.json'], 'no worktree or scratch is left');
 
   assert.equal(w.run([], now + 30 * 60 * 1000), 0);
   assert.match(w.said.at(-1), /Nothing that can change a count/);
-  assert.equal(w.ran('dotnet build'), 1);
+  assert.equal(w.built(), 1);
+});
+
+test('a scratch folder whose random name ends in gh is not a call of gh', t => {
+  const made = fs.mkdtempSync;
+  t.mock.method(fs, 'mkdtempSync', (prefix, ...more) => {
+    if (path.basename(prefix) !== 'run-') return made(prefix, ...more);
+    fs.mkdirSync(`${prefix}abcdgh`);
+    return `${prefix}abcdgh`;
+  });
+  const w = world({ data: onBranch() });
+  assert.equal(w.run(), 0, w.text());
+  assert.ok(w.calls.some(call => call.args.some(arg => arg.endsWith('run-abcdgh'))), 'the folder was used');
+  assert.equal(w.ran('gh'), 0);
+});
+
+test('off Windows and in a CI job the build is dotnet itself, with no slot', () => {
+  for (const [platform, env] of [['linux', {}], ['win32', { GITHUB_ACTIONS: 'true' }]]) {
+    const w = world();
+    assert.equal(w.run([], now, { MAJIK_COMMANDER_STATE: w.stateDir, MAJIK_COMMANDER_FIXTURES: w.fixtures, ...env },
+      platform), 0, w.text());
+    assert.equal(w.ran('dotnet', 'build'), 1, platform);
+    assert.equal(w.ran('pwsh', '--'), 0, platform);
+  }
 });
 
 test('a fetch of main that another fetch crossed is made again', () => {
   const w = world({ data: onBranch(), raced: 1 });
   assert.equal(w.run(), 0, w.text());
-  assert.equal(w.ran(':refs/remotes/origin/main'), 2);
+  assert.equal(w.ran('git', '+refs/heads/main:refs/remotes/origin/main'), 2);
 });
 
 test('a merge that cannot change a count is not measured', () => {
   const w = world({ diff: 'docs/reference/proofs.md\ntools/pr-shepherd.sh\nMajik.Core.Tests/A.cs\n' });
   assert.equal(w.run(), 0);
   assert.match(w.text(), /Nothing that can change a count merged/);
-  assert.equal(w.ran('dotnet'), 0);
-  assert.equal(w.ran('gh '), 0);
+  assert.equal(w.ran('dotnet') + w.ran('pwsh'), 0);
+  assert.equal(w.ran('gh'), 0);
 });
 
 test('a changed count is pushed to the data branch and the page rebuilt, with no pull request', () => {
@@ -173,12 +213,13 @@ test('a changed count is pushed to the data branch and the page rebuilt, with no
   assert.equal(written.priority.measured, '2030-01-02T12:00Z');
   assert.equal(format(written), w.branch.at(-1));
   assert.ok(!w.branch.at(-1).includes(w.root), 'no local path is published');
-  assert.equal(w.ran(dispatch), 1);
-  assert.equal(w.ran('gh pr'), 0);
-  assert.equal(w.ran(' commit --'), 0);
-  assert.equal(w.ran('--force https'), 0);
-  assert.equal(w.ran(`push --quiet https://github.com/Majik-Gaming/majik.git ${'3'.repeat(40)}:refs/heads/status-data`), 1);
-  assert.equal(w.ran(`commit-tree ${'2'.repeat(40)} -p ${'1'.padStart(40, 'c')} -m Commander deck counts at bbbbbbbbb`), 1);
+  assert.equal(w.ran(...dispatch), 1);
+  assert.equal(w.ran('gh', 'pr'), 0);
+  assert.equal(w.ran('git', 'commit'), 0);
+  assert.equal(w.ran('git', '--force', remote), 0);
+  assert.equal(w.ran('git', 'push', '--quiet', remote, `${'3'.repeat(40)}:refs/heads/status-data`), 1);
+  assert.equal(w.ran('git', 'commit-tree', '2'.repeat(40), '-p', '1'.padStart(40, 'c'), '-m',
+    'Commander deck counts at bbbbbbbbb'), 1);
   assert.equal(w.state().revision, head);
 });
 
@@ -186,8 +227,8 @@ test('the first publication creates the branch, counts changed or not', () => {
   const w = world();
   assert.equal(w.run(), 0, w.text());
   assert.equal(w.branch.length, 1);
-  assert.equal(w.ran(`commit-tree ${'2'.repeat(40)} -m `), 1);
-  assert.equal(w.ran(dispatch), 1);
+  assert.equal(w.ran('git', 'commit-tree', '2'.repeat(40), '-m'), 1);
+  assert.equal(w.ran(...dispatch), 1);
 });
 
 test('a bad tip is published over, and reported in the log', () => {
@@ -203,7 +244,7 @@ test('a change in the other decks alone is published at once, and an open pull r
     open: [{ number: 7, headRefName: 'chore/commander-progress-aaaaaaaaa' }] });
   assert.equal(w.run(['--timed']), 0, w.text());
   assert.equal(w.branch.length, 2);
-  assert.equal(w.ran('gh pr'), 0);
+  assert.equal(w.ran('gh', 'pr'), 0);
 });
 
 test('a merge arriving during a measurement is measured next, and only one runs at a time', () => {
@@ -220,7 +261,7 @@ test('a merge arriving during a measurement is measured next, and only one runs 
   } });
   assert.equal(w.run(['--after-merge'], Date.now()), 0, w.text());
   assert.match(w.text(), /will measure the newest revision next/);
-  assert.equal(w.ran('dotnet build'), 2);
+  assert.equal(w.built(), 2);
   // The same counts at the newer revision: measured, and nothing more to publish.
   assert.equal(w.state().revision, newer);
   assert.equal(w.branch.length, 2);
@@ -246,28 +287,28 @@ test('each measurement of one run is published with its own time', t => {
 test('figures that fail the strict check are not pushed', () => {
   const w = world({ edit: rows => { rows.find(r => r.name === 'Temur Roar').distinctCards = 'Secret Card'; } });
   assert.equal(w.run(['--timed']), 2);
-  assert.equal(w.ran('refs/heads/status-data:') + w.ran(':refs/heads/status-data'), 0);
-  assert.equal(w.ran('gh '), 0);
+  assert.equal(w.ran('git', 'push'), 0);
+  assert.equal(w.ran('gh'), 0);
   assert.ok(!w.text().includes('Secret'), w.text());
 });
 
 test('a failed push is tried again, and reported until a run succeeds', () => {
-  const fail = { ':refs/heads/status-data': 1 };
+  const fail = { push: 1 };
   const w = world({ edit: oneFewer('Temur Roar'), data: onBranch(), fail });
   assert.equal(w.run(['--timed']), 2);
   assert.match(w.text(), /Pushing the figures failed/);
   assert.equal(w.state().revision, undefined);
   assert.equal(w.state().dispatch, false);
-  assert.equal(w.ran(dispatch), 0);
+  assert.equal(w.ran(...dispatch), 0);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\nfailed 1\n`);
-  delete fail[':refs/heads/status-data'];
+  delete fail.push;
   assert.equal(w.run(['--timed'], now + hour), 0, w.text());
   assert.equal(w.branch.length, 2);
   assert.equal(health(w), `succeeded ${(now + hour) / 1000}\nperson 0\n`);
 });
 
 test('a failed run after a merge is reported without a timed task', () => {
-  const w = world({ fail: { 'dotnet build': 1 } });
+  const w = world({ fail: { build: 1 } });
   assert.equal(w.run(['--after-merge']), 2);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\nfailed 1\n`);
 });
@@ -280,17 +321,17 @@ test('a run after a merge that cannot start is reported too', () => {
 });
 
 test('a failed dispatch is tried again, with nothing left to measure', () => {
-  const fail = { 'workflow run': 1 };
+  const fail = { dispatch: 1 };
   const w = world({ edit: oneFewer('Temur Roar'), data: onBranch(), fail });
   assert.equal(w.run(), 2);
   assert.match(w.text(), /Starting the page build failed/);
   assert.equal(w.branch.length, 2);
-  delete fail['workflow run'];
+  delete fail.dispatch;
   assert.equal(w.run([], now + hour), 0, w.text());
-  assert.equal(w.ran(dispatch), 2);
-  assert.equal(w.ran('dotnet build'), 1);
+  assert.equal(w.ran(...dispatch), 2);
+  assert.equal(w.built(), 1);
   assert.equal(w.run([], now + 2 * hour), 0);
-  assert.equal(w.ran(dispatch), 2);
+  assert.equal(w.ran(...dispatch), 2);
 });
 
 for (const [name, setup, reason] of [
@@ -320,7 +361,7 @@ test("a killed run's locked worktree and scratch folder do not stop the next one
   const w = world();
   fs.mkdirSync(path.join(w.stateDir, 'run-killed'));
   assert.equal(w.run(), 0, w.text());
-  assert.equal(w.ran('worktree remove --force --force '), 2);
+  assert.equal(w.ran('git', 'worktree', 'remove', '--force', '--force'), 2);
   assert.ok(!fs.existsSync(path.join(w.stateDir, 'run-killed')));
 });
 
@@ -341,8 +382,8 @@ for (const [name, open, created] of [
     oneFewer('Temur Roar')(rows);
     const w = world({ edit: oneFewer('Temur Roar'), open });
     assert.equal(w.run(reportFor(w, rows, head)), 0, w.text());
-    assert.equal(w.ran('gh pr create'), created);
-    assert.equal(w.ran('dotnet build'), created);
+    assert.equal(w.ran('gh', 'pr', 'create'), created);
+    assert.equal(w.built(), created);
   });
 }
 
@@ -354,13 +395,14 @@ test('a report of games played earlier is published on main as it is now, on no 
   const report = path.join(w.root, 'report.json');
   fs.writeFileSync(report, JSON.stringify(acceptanceFor(rows, played)));
   assert.equal(w.run(['--acceptance', report]), 0, w.text());
-  assert.equal(w.ran(`switch --quiet --detach ${head}`), 1);
-  assert.equal(w.ran('--force-create'), 0);
+  assert.equal(w.ran('git', 'switch', '--quiet', '--detach', head), 1);
+  assert.equal(w.ran('git', '--force-create'), 0);
   assert.equal(JSON.parse(w.committed()).priority.revision, played);
   // A recorded result is reviewed: it never goes to the data branch.
   assert.equal(w.branch.length, 0);
-  assert.equal(w.ran(dispatch), 0);
-  assert.equal(w.ran('gh pr create --repo Majik-Gaming/majik --draft --base main --head chore/commander-progress-aaaaaaaaa'), 1);
+  assert.equal(w.ran(...dispatch), 0);
+  assert.equal(w.ran('gh', 'pr', 'create', '--repo', 'Majik-Gaming/majik', '--draft', '--base', 'main', '--head',
+    'chore/commander-progress-aaaaaaaaa'), 1);
   assert.match(w.body(), /^Project item: /m);
   assert.match(w.body(), /^Built by: Claude$/m);
   assert.match(w.body(), /^Client impact: none$/m);
@@ -382,9 +424,9 @@ for (const [name, edit, reason] of [
     const w = world({ edit });
     assert.equal(w.run(), 2);
     assert.match(w.text(), reason);
-    assert.equal(w.ran(' push '), 0);
-    assert.equal(w.ran('gh pr create'), 0);
-    assert.equal(w.ran('worktree remove'), 2);
+    assert.equal(w.ran('git', 'push'), 0);
+    assert.equal(w.ran('gh', 'pr', 'create'), 0);
+    assert.equal(w.ran('git', 'worktree', 'remove'), 2);
   });
 }
 
@@ -428,12 +470,12 @@ test('admitted decks without recorded games still publish the other 36 and ask f
   assert.ok(written.priority.decks.every(d => d.twoSeats.refusedCards === 0 && d.fourSeats.refusedCards === 0));
   assert.equal(written.other.revision, head);
   assert.equal(written.other.measured, '2030-01-02T12:00Z');
-  assert.equal(w.ran('commander-acceptance-evidence'), 0);
+  assert.equal(w.ran('dotnet', 'commander-acceptance-evidence'), 0);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 1\n`);
   // The next merge is measured again: no day's wait.
   w.merge('d'.repeat(40));
   assert.equal(w.run(['--timed'], now + 2 * hour), 0, w.text());
-  assert.equal(w.ran('dotnet build'), 2);
+  assert.equal(w.built(), 2);
 });
 
 test('after a published Verified result a timed run publishes the other 36 and asks for nothing', () => {
@@ -459,7 +501,7 @@ test('a published wait for the games is kept, with its own revision and date, an
 });
 
 test('an emptied health file is armed again by a timed run that then fails', () => {
-  const w = world({ fail: { 'dotnet build': 1 } });
+  const w = world({ fail: { build: 1 } });
   fs.writeFileSync(path.join(w.stateDir, 'health'), '');
   assert.equal(w.run(['--timed']), 2);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\nfailed 1\n`);
@@ -475,11 +517,11 @@ test('refuses a measurement that disagrees with a passing audit', () => {
   const w = world({ audit: 0 });
   assert.equal(w.run(), 2);
   assert.match(w.text(), /disagrees with the stock admission audit/);
-  assert.equal(w.ran('gh pr create'), 0);
+  assert.equal(w.ran('gh', 'pr', 'create'), 0);
 });
 
 test('a timed run that fails leaves its last success to grow old, and a later one renews it', () => {
-  const failing = world({ fail: { 'dotnet build': 1 } });
+  const failing = world({ fail: { build: 1 } });
   assert.equal(failing.run(['--timed']), 2);
   assert.equal(health(failing), `succeeded ${now / 1000}\nperson 0\nfailed 1\n`, 'armed by the first run');
   assert.equal(failing.run(['--timed'], now + 30 * 60 * 1000), 2);
@@ -513,8 +555,7 @@ test('only a timed run arms the report, also when it cannot start', () => {
 test('the report of games played before a published refresh keeps the newer figures of the other 36', () => {
   const played = 'a'.repeat(40);
   const rows = measuredRows(current());
-  const w = world({ audit: 0, edit: otherMoved,
-    fail: { [`merge-base --is-ancestor ${current().other.revision}`]: 1 } });
+  const w = world({ audit: 0, edit: otherMoved, notAncestor: current().other.revision });
   otherMoved(rows);
   const report = path.join(w.root, 'report.json');
   fs.writeFileSync(report, JSON.stringify({ ...acceptanceFor(rows, played), outcome: 'Verified', observedGames: 18 }));
@@ -539,10 +580,10 @@ test('the report of the recorded games publishes the full-game outcome', () => {
 });
 
 test('a failed build refuses and still removes the worktree', () => {
-  const w = world({ fail: { 'dotnet build': 1 } });
+  const w = world({ fail: { build: 1 } });
   assert.equal(w.run(), 2);
   assert.match(w.text(), /The Release build failed \(exit 1\)/);
-  assert.equal(w.ran('worktree remove'), 2);
+  assert.equal(w.ran('git', 'worktree', 'remove'), 2);
 });
 
 test('--no-pr writes the figures to a file and leaves no state', () => {
@@ -550,7 +591,7 @@ test('--no-pr writes the figures to a file and leaves no state', () => {
   const out = path.join(w.root, 'out.json');
   assert.equal(w.run(['--no-pr', '--out', out]), 0, w.text());
   assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).priority.revision, head);
-  assert.equal(w.ran('gh '), 0);
+  assert.equal(w.ran('gh'), 0);
   assert.ok(!fs.existsSync(path.join(w.stateDir, 'state.json')));
 });
 

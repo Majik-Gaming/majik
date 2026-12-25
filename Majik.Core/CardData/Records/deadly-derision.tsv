@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadly Derision	hash	def525536be621d5	
+Deadly Derision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Deadly Derision	1	family:ordered-steps-spell(destroy target creature or planeswalker. Create a Treasure token)	Destroy target creature or planeswalker. Create a Treasure token.

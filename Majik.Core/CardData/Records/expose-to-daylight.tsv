@@ -1,0 +1,4 @@
+card	line	proved by	text
+Expose to Daylight	hash	a2a62e6ee8839c62	
+Expose to Daylight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Expose to Daylight	1	family:ordered-steps-spell(destroy target artifact or enchantment. Scry 1)	Destroy target artifact or enchantment. Scry 1.

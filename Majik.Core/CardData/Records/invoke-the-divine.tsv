@@ -1,0 +1,4 @@
+card	line	proved by	text
+Invoke the Divine	hash	c0aa41c2fba27440	
+Invoke the Divine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Invoke the Divine	1	family:ordered-steps-spell(destroy target artifact or enchantment. You gain 4 life)	Destroy target artifact or enchantment. You gain 4 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sorin's Thirst	hash	bef9d9e0eb3f8f48	
+Sorin's Thirst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Instant
+Sorin's Thirst	1	family:ordered-steps-spell(Sorin's Thirst deals 2 damage to target creature and you gain 2 life)	Sorin's Thirst deals 2 damage to target creature and you gain 2 life.

@@ -207,6 +207,10 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         catch (InvalidOperationException) { return null; }
     }
 
+    /// <summary>The words this family writes <paramref name="spell"/> as, when it is one of its own, for a step of a
+    /// joined line (<see cref="SpellStepReader"/>).</summary>
+    internal string? StepWords(SpellDef spell, string self) => Accepts(spell) ? Render(spell, self) : null;
+
     /// <summary>The namespaces a target's C# needs, beyond those its records asked the writer for.</summary>
     private protected virtual IEnumerable<string> Imports(string target)
     {

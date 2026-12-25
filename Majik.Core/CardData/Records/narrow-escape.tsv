@@ -1,0 +1,4 @@
+card	line	proved by	text
+Narrow Escape	hash	2fbef09411e33d01	
+Narrow Escape	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Narrow Escape	1	family:ordered-steps-spell(return target permanent you control to its owner's hand. You gain 4 life)	Return target permanent you control to its owner's hand. You gain 4 life.

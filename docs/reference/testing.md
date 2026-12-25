@@ -194,6 +194,8 @@ No test depends on the wall clock (#5136). Wait for the task or signal itself, m
 
 A static field that can change is shared by every game in the process, parallel tests' included: keep state on the game or its objects, and declare a lookup table with a read-only type. `ProcessWideStateInventoryTests` (`Majik.Core.Api.Tests`) lists what exists and only shrinks (#5136). A test bounds a bot search by iterations, never by milliseconds or the shared search gate (`BotDecidesByWorkNotTimeGuardTests`).
 
+A script suite (`tools/status-page/*.test.mjs` and the others) leaves the checkout clean: CI's `script-suites` legs fail on any file a suite leaves. A stand-in for a command accepts only the calls it knows and fails on any other, and a recorded call is recognised by its command and whole arguments, never by text anywhere in the line (a random folder name ending in `gh` is not a call of `gh`).
+
 <a id="seat-wrappers"></a>
 A test that wraps a seat (to watch, record or spoil its answers) makes the proxy with `SeatProxies.Over<TProxy>(inner)` (`Majik.TestSupport`), never `DispatchProxy.Create<IPlayerAgent, ...>`, and a class that holds an agent declares `IEntryDecisionAgent` and forwards it: a wrapper that drops a role of its seat makes the wrapped bot answer by another route than the client's (`SeatWrapperGuardTests`, `SeatRoleInventoryTests`). The full-game gate records a `[bot-no-policy]` warning as a `BotNoPolicy|...` signature.
 
