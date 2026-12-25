@@ -1,0 +1,30 @@
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>"X. If [condition], Y instead." in a spell or ability that is resolving: one of the two instructions is
+    /// followed. The condition is asked once, as the instruction is reached (CR 608.2c, 608.2h); it is no intervening "if"
+    /// (CR 603.4), no replacement effect (CR 614) and no choice made as the ability is announced.</summary>
+    internal sealed record InsteadIf(ConditionDef If, EffectDef Usually, EffectDef Instead) : EffectDef
+    {
+        internal override BotIntent Intent => Usually.Intent | Instead.Intent;
+
+        internal override string? SelfWords => Usually.SelfWords ?? Instead.SelfWords;
+
+        internal override bool ReadsAnnouncedX => Usually.ReadsAnnouncedX || Instead.ReadsAnnouncedX;
+
+        internal override IEnumerable<LinkDef> Links => Usually.Links.Concat(Instead.Links);
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            writer.Condition(If) is { } condition && Usually.SourceIn(writer) is { } usually
+                && Instead.SourceIn(writer) is { } instead
+                ? $"new EffectDef.InsteadIf({condition},\n                {usually},\n                {instead})"
+                : null;
+
+        internal override ValueTask Resolve(EffectContext context) =>
+            (If.Holds(context) ? Instead : Usually).Resolve(context);
+    }
+}

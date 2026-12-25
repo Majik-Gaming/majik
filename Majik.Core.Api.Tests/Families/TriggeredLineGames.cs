@@ -411,11 +411,14 @@ internal static partial class TriggeredLineGames
         return looks;
     });
 
-    private static Snap Capture(TestGame game, TriggeredWords words) =>
-        new(game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+    private static Snap Capture(TestGame game, TriggeredWords words)
+    {
+        words.Own?.Observe(game);
+        return new(game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .ToDictionary(p => p, p => Read(game, p, words)), Snapshot.Of(game),
             // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
             [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count);
+    }
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
     /// do not know fails them and is never passed over.</summary>

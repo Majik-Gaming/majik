@@ -49,6 +49,14 @@ internal enum TriggerOffer
     /// <summary>A new creature token that is no copy is no new event of the kind (CR 111.2, 603.2). An entry that a token
     /// could be does not hand this, for the reason <see cref="Once"/> gives.</summary>
     NewToken = 512,
+
+    /// <summary>A new creature token, which is no land, is no new event of the kind (CR 111.2, 603.2). An event that hands
+    /// <see cref="NewToken"/> hands this; a watched land hands it too. Only the "instead" row asks it, so far.</summary>
+    NoLandToken = 1024,
+
+    /// <summary>A copy of "this creature" is no new event of the kind: it is no land (CR 707.2). An event that hands
+    /// <see cref="Once"/> hands this; a watched land hands it too. Only the "instead" row asks it, so far.</summary>
+    NoLandCopy = 2048,
 }
 
 /// <summary>
@@ -176,6 +184,8 @@ internal static class TriggerProduct
         if (!then.Takes(effect, targets)) return false;
         var offers = on.Offers(trigger)
             | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
+        if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
+        if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         return ((then.Needs(effect) | NeedsOf(targets)) & ~offers) == 0;
     }
 

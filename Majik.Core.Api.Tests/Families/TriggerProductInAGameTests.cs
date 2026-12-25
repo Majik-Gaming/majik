@@ -57,7 +57,10 @@ public sealed class TriggerProductInAGameTests
             || pair.Then == "turn-change-that" && pair.On != "entry"
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
-            || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal),
+            || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
+            // A copy of the source would be its own next entry (CR 104.4b).
+            || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)
+               && pair.On.StartsWith("self-entry", StringComparison.Ordinal),
             $"{pair.On}: {pair.Words}"));
         Assert.Equal(
             TriggerEventGame.All.Where(on => noPermanent.Contains(on.Id)).Sum(on => on.Heads.Count)

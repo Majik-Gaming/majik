@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -14,7 +15,17 @@ internal sealed class WatchedEntryRow : TriggerEventRow
         | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry
             ? TriggerOffer.Object | (NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None) : TriggerOffer.None)
         // "One or more nontoken" sees no token either.
-        | (trigger is TriggerDef.ObjectEnters seen && NoToken(seen.What) ? TriggerOffer.NewToken : TriggerOffer.None);
+        | (trigger is TriggerDef.ObjectEnters seen && NoToken(seen.What) ? TriggerOffer.NewToken : TriggerOffer.None)
+        // A creature token is no land either.
+        | (trigger is TriggerDef.ObjectEnters land && LandOnly(land.What)
+            ? TriggerOffer.NoLandToken | TriggerOffer.NoLandCopy : TriggerOffer.None);
+
+    private static bool LandOnly(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Land } => true,
+        ObjectFilter.And both => LandOnly(both.A) || LandOnly(both.B),
+        _ => false,
+    };
 
     private static bool NoToken(ObjectFilter filter) => filter switch
     {
