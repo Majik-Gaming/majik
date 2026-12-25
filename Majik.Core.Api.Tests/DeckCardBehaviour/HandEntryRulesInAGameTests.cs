@@ -115,6 +115,29 @@ public sealed class HandEntryRulesInAGameTests
         drawn.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    // CR 608.2b, 608.2c: the target is destroyed, then the land enters; a spell whose only target has left does neither.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task BrokenBond_PutsALandOnlyWhenItResolves(int seats, bool targetStays)
+    {
+        using var game = NewGame(seats);
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        var bond = game.Place(game.Alice, "Broken Bond", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        game.Script(game.Alice).QueueFromHand(land);
+        (await game.CastAsync(game.Alice, bond, ring)).Should().BeTrue();
+        if (!targetStays) game.Leave(ring, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        ring.Zone.Should().Be(targetStays ? ZoneType.Graveyard : ZoneType.Hand);
+        land.Zone.Should().Be(targetStays ? ZoneType.Battlefield : ZoneType.Hand);
+        bond.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
     // 3. CR 400.2: an opponent sees the same game whether the hand had no such card or its player declined.
     [Theory]
     [InlineData(2)]

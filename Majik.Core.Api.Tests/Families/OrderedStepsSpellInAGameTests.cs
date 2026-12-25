@@ -42,7 +42,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         ["Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Bake into a Pie",
-            "Banishing Betrayal", "Big Score", "Bolt of Keranos", "Break Down", "Broadside Barrage",
+            "Banishing Betrayal", "Big Score", "Bolt of Keranos", "Break Down", "Broadside Barrage", "Broken Bond",
             "Calamitous Tide", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Truths",
             "Cursebreak", "Dark Nourishment", "Dark Offering", "Deadly Derision", "Deadly Dispute", "Deduce",
             "Deliberate", "Demon's Due", "Depths of Desire", "Diresight", "Douse in Gloom", "Drain the Well",

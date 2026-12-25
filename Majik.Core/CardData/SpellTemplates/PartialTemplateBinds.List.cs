@@ -212,7 +212,6 @@ public static partial class PartialTemplateBinds
         @"Bring Low",
         @"Bring the Ending",
         @"Broken Ambitions",
-        @"Broken Bond",
         @"Brokers Charm",
         @"Brood Birthing",
         @"Brush Off",
