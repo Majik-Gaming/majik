@@ -7,8 +7,10 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -25,7 +27,6 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 602.2b, 601.2h. A marker placed as a cost is already there when a player can respond.</summary>
 [Trait("NotAGuard", "plays the printed costs on a fixture while a separate state trigger remains unproved")]
-[WholeCards.OwnCardRows("counter placement at payment, including replacements and copies")]
 public sealed class PutCountersCostInAGameTests
 {
     private static TestGame Seats(int seats)
@@ -228,6 +229,130 @@ public sealed class PutCountersCostInAGameTests
         there.Counters.Count(CounterType.Page).Should().Be(0);
         book.Counters.Count(CounterType.Page).Should().Be(0);
         (await game.ActivateAsync(game.Alice, Draw(book))).Should().BeFalse();
+    }
+
+    // CR 614.5, 616.1. Either order is legal and each effect is spent just once.
+    internal static void RegisterOneShots(ReplacementBus bus, Permanent book)
+    {
+        foreach (var change in new Func<int, int>[] { n => n + 1, n => n * 2 })
+            bus.Register(new LambdaReplacement<CounterAddIntent>(
+                (i, _) => i.Target == book && i.Type == CounterType.Page,
+                (i, _) => i with { Amount = change(i.Amount) }, oneShot: true));
+    }
+
+    [Theory]
+    [InlineData("prohibited")]
+    [InlineData("left")]
+    [InlineData("returned")]
+    [InlineData("ordering")]
+    [InlineData("prohibited during ordering")]
+    public async Task LosingThePlacementDuringPaymentReversesTheEarlierParts(string when)
+    {
+        using var game = Seats(3);
+        var book = Book(game);
+        var original = book.Ref;
+        game.AddMana(game.Alice, "2");
+        var bus = game.Services.Replacements;
+        var placements = game.Record<CounterAddedEvent>();
+        var interrupted = false;
+
+        void Interrupt()
+        {
+            interrupted = true;
+            if (when is "prohibited" or "prohibited during ordering")
+            {
+                bus.Register(new LambdaReplacement<CounterAddIntent>(
+                    (i, _) => i.Target == book, (i, _) => null, prohibition: true));
+                return;
+            }
+            game.Services.Zones.MoveCard(book, ZoneType.Battlefield, ZoneType.Exile);
+            if (when != "left")
+                game.Services.Zones.MoveCard(book, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+        }
+
+        if (when is "ordering" or "prohibited during ordering")
+        {
+            RegisterOneShots(bus, book);
+            bus.OrderChooser = (_, _) => { Interrupt(); return 0; };
+        }
+        else game.Services.EventBus.Subscribe<PermanentTappedEvent>(e =>
+        {
+            if (e.Permanent == book) Interrupt();
+        });
+
+        // CR 400.7, 601.2h, 602.2b, 734.1. The locked price needs the original permanent.
+        var paid = await game.ActivateAsync(game.Alice, Draw(book));
+        interrupted.Should().BeTrue();
+        paid.Should().BeFalse();
+        placements.Should().BeEmpty();
+        book.Zone.Should().Be(ZoneType.Battlefield);
+        book.Ref.Should().Be(original);
+        book.IsTapped.Should().BeFalse();
+        book.Counters.Count(CounterType.Page).Should().Be(0);
+        game.Alice.ManaPool.Total.Should().Be(2);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        if (when is "ordering" or "prohibited during ordering")
+            bus.Registered<CounterAddIntent>().Count(effect => effect.OneShot).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ControlChangingAfterTheTapChangesWhoOrdersButNotWhoPaysOrDraws()
+    {
+        using var game = Seats(3);
+        var book = Book(game);
+        game.AddMana(game.Alice, "2");
+        game.Services.EventBus.Subscribe<PermanentTappedEvent>(e =>
+        {
+            if (e.Permanent == book) game.Services.Effects.Register(ControlEffects.Gain(book, game.Bob));
+        });
+        // CR 614.16, 616.1. Only after the first replacement can Doubling Season apply.
+        game.Place(game.Bob, "Doubling Season");
+        var bus = game.Services.Replacements;
+        foreach (var change in new[] { CounterAmountChange.PlusOne, CounterAmountChange.Twice })
+            bus.Register(new ConditionalCounterAmountReplacement<CounterAddIntent>(
+                book, change, i => i.Target == book && i.PutBy == game.Alice));
+        var asked = new List<Guid>();
+        bus.OrderChooser = (player, _) => { asked.Add(player.Id); return 0; };
+        var placements = game.Record<CounterAddedEvent>();
+
+        (await game.ActivateAsync(game.Alice, Draw(book))).Should().BeTrue();
+        book.Controller.Should().BeSameAs(game.Bob);
+        asked.Should().NotBeEmpty().And.OnlyContain(id => id == game.Bob.Id);
+        placements.Should().ContainSingle().Which.Amount.Should().Be(8);
+        await game.ResolveAsync();
+        game.Alice.Zones.Hand.Count.Should().Be(1);
+        game.Bob.Zones.Hand.Count.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheNewControllerChoosesTheOrderWhenControlChangesAtThePrompt(bool departure)
+    {
+        using var game = Seats(4);
+        var book = game.Place(game.Bob, (Permanent)DefinitionBuild.Build(BookDefinition(), game.Bob));
+        var keeper = game.Place(game.Carol, "Ornithopter");
+        game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(book, game.Alice, keeper));
+        var bus = game.Services.Replacements;
+        RegisterOneShots(bus, book);
+        var asked = new List<Guid>();
+        bus.OrderChooser = (player, _) =>
+        {
+            asked.Add(player.Id);
+            if (player == game.Alice && asked.Count == 1)
+            {
+                if (departure) game.Game.Leave(game.Carol, LeaveReason.Conceded);
+                else game.Services.Effects.Register(ControlEffects.Gain(book, game.Bob));
+                return 0;
+            }
+            return 1;
+        };
+        game.AddMana(game.Alice, "2");
+        (await game.ActivateAsync(game.Alice, Draw(book))).Should().BeTrue();
+        asked.Should().Equal(game.Alice.Id, game.Bob.Id);
+        book.Counters.Count(CounterType.Page).Should().Be(3);
+        await game.ResolveAsync();
+        game.Alice.Zones.Hand.Count.Should().Be(1);
     }
 
     private static SandboxGame Fork(Majik.Core.Game.Game game) =>

@@ -4,6 +4,8 @@ Majik.Core/CardText/Families/ActivationCostSource.cs	Majik.Core.Tests	class	Card
 Majik.Core/CardText/Families/ActivationCostRows.cs	Majik.Core.Tests	class	CardText.Families.PutSourceCountersCostFamilyTests	-	Project 352461831: marker placement as an activation cost
 Majik.Core/CardText/Families/SimpleActivationFamily.cs	Majik.Core.Tests	class	CardText.Families.PutSourceCountersCostFamilyTests	-	Project 352461831: marker placement as an activation cost
 Majik.Core/Costs/AddCounterCost.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostInAGameTests	-	Project 352461831: marker placement as an activation cost
+Majik.Core/Payments/TotalCost.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostInAGameTests	-	Project 352461831: lock the recipient of a counter cost for one payment
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostInAGameTests	-	Project 352461831: recheck the permanent and its controller after ordering replacements
 Majik.Core/Services/CountersService.cs	Majik.Core.Api.Tests	class	Families.PutCountersCostInAGameTests	-	Project 352461831: marker placement as an activation cost
 Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedActivationTests	-	Project 352461831: marker placement as an activation cost
 Majik.Core.Api.Tests/Families/ActivationCostGame.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 352461831: marker placement as an activation cost

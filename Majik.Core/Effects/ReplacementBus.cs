@@ -482,13 +482,27 @@ public sealed class ReplacementBus
                         $"Ordering replacements for {entry.Card.Name} requires an awaited battlefield entry.");
                 }
                 var asked = step.Player!;
-                var recipient = Cards.TrackedObject.Of((step.Event as DamageIntent)?.TargetPermanent);
+                var cost = intent as CounterAddIntent;
+                var recipient = TrackedObject.Of(cost is { IsCost: true }
+                    ? cost.Target : (step.Event as DamageIntent)?.TargetPermanent);
+                var departures = asked.Game?.DepartureCount;
                 step.Choose(!skipChoices ? OrderChooser?.Invoke(asked, step.Labels) ?? 0 : 0);
-                // CR 601.2h, 602.2b, 800.4a. A departed payer cannot finish paying, even if the
-                // permanent survives under its owner. Abort the proposal before using a one-shot.
-                if (intent is CounterAddIntent { IsCost: true } cost
-                    && (cost.PutBy?.HasLost == true || cost.Target.HasLeftTheGame))
-                    throw new InvalidOperationException("The counter cost cannot be paid after a player leaves (CR 800.4a).");
+                if (cost is { IsCost: true })
+                {
+                    // CR 400.7, 601.2h, 800.4a. Stop before using a one-shot on a lost payment.
+                    if (cost.PutBy?.HasLost == true || recipient is not { IsGone: false })
+                        throw new InvalidOperationException("The counter cost has lost its payer or permanent.");
+                    // CR 614.17b, 118.11. A ban on the original action prevents payment.
+                    // Once a replacement has applied, its result still pays the cost.
+                    if (step.History.Count == 0 && Prohibits(cost))
+                        throw new InvalidOperationException("Counters can no longer be put on this permanent.");
+                    // CR 616.1. A departure can change the controller or the available replacements.
+                    if (asked != step.Player || departures != asked.Game?.DepartureCount)
+                    {
+                        step.AskAgain();
+                        continue;
+                    }
+                }
                 // CR 104.3a, 800.4a: they can concede at that question. As in ApplyAsync, stop before
                 // spending a shield on what has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;

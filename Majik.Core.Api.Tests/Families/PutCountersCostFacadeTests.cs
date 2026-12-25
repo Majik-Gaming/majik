@@ -19,7 +19,6 @@ using static Majik.Core.Api.Tests.Families.PutCountersCostInAGameTests;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 601.2g-h, 602.2b, 614.5, 616.1. Stop before committing, or suspend payment for an order.</summary>
-[WholeCards.OwnCardRows("the timing of payment for a fixture's activated ability")]
 public sealed class PutCountersCostFacadeTests
 {
     private const int Seed = 352461831;
@@ -67,10 +66,7 @@ public sealed class PutCountersCostFacadeTests
         var table = Position(3, borrowed);
         using var game = table.Facade;
         var book = Source(game);
-        foreach (var change in new Func<int, int>[] { n => n + 1, n => n * 2 })
-            game.Replacements.Register(new LambdaReplacement<CounterAddIntent>(
-                (i, _) => i.Target == book && i.Type == CounterType.Page,
-                (i, _) => i with { Amount = change(i.Amount) }, oneShot: true));
+        RegisterOneShots(game.Replacements, book);
         var placements = new List<CounterAddedEvent>();
         game.EventBus.Subscribe<CounterAddedEvent>(placements.Add);
         var questions = new List<PromptDto>();
