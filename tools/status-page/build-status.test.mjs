@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
+import { unfinished } from './test-stubs.mjs';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-status.mjs');
 const progress = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
@@ -429,7 +430,8 @@ for (const file of Object.keys(tables())) {
 }
 
 test('decks that pass with no recorded games wait for the games and show no refusals', () => {
-  const data = progress();
+  // The other decks that have finished are listed there too, so none may be.
+  const data = unfinished(progress());
   for (const deck of data.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
   data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
   const priority = renderCommanderProgress(data).split('<section id="other-precons"')[0];

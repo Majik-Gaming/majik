@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sage of the Inward Eye	hash	2d8ee642b96f7044	
+Sage of the Inward Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R}{W} Creature — Djinn Wizard 3/4
+Sage of the Inward Eye	1	family:combat-keyword(flying)	Flying
+Sage of the Inward Eye	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ creatures you control gain lifelink until end of turn.)	Whenever you cast a noncreature spell, creatures you control gain lifelink until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Joraga Bard	hash	7a0b49a733da054f	
+Joraga Bard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Rogue Bard Ally 1/4
+Joraga Bard	1	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may have Ally creatures you control gain vigilance until end of turn.)	Whenever this creature or another Ally you control enters, you may have Ally creatures you control gain vigilance until end of turn.

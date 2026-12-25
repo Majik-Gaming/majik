@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
@@ -82,10 +83,12 @@ public sealed record PermanentsControlled(CountedControl Whose, int Count, Objec
     private int CountUpTo(int enough, Player player, LiveScope scope, ICard entering)
     {
         var found = 0;
-        foreach (var permanent in BattlefieldGroupGatherer.ControlledBy(player))
+        // The zone's own list, by place: a land entering is a hot path, and this copies and allocates nothing.
+        var cards = player.Zones.Battlefield.CardsView;
+        for (var at = 0; at < cards.Count && found < enough; at++)
         {
-            if (found >= enough) break;
-            if (!ReferenceEquals(permanent, entering) && permanent is Card counted && LiveDefinition.Matches(Filter, scope, counted))
+            if (cards[at] is Permanent { Zone: ZoneType.Battlefield } permanent && !ReferenceEquals(permanent, entering)
+                && ReferenceEquals(permanent.Controller ?? player, player) && LiveDefinition.Matches(Filter, scope, permanent))
                 found++;
         }
 

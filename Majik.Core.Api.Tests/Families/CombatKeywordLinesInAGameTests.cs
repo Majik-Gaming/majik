@@ -167,6 +167,7 @@ public sealed class CombatKeywordLinesInAGameTests
         internal static void AnswerOtherLines(TestGame game, Permanent subject)
         {
             OtherLines.SilenceOwnEvents(game);
+            foreach (var seat in game.Players) game.Script(seat).OtherOptionalAnswer = () => false;
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>
                     request.MinTargets == 0 ? []

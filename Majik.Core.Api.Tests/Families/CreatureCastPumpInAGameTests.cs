@@ -270,9 +270,6 @@ public sealed partial class CreatureCastPumpInAGameTests
     }
 
     [Theory]
-    [InlineData("Whenever you cast a green creature spell, target creature you control gets +2/+2 and gains trample until end of turn.")]
-    [InlineData("Whenever you cast a creature spell, target creature gets +2/+2 and gains trample until end of turn.")]
-    [InlineData("Whenever you cast a creature spell, target creature you control gets +2/+2 and gains flying until end of turn.")]
     [InlineData("Whenever you cast a creature spell, target creature you control gets +2/+2 and gains trample until end of combat.")]
     [InlineData("Station\n3+ | Whenever you cast a creature spell, target creature you control gets +2/+2 and gains trample until end of turn.")]
     public void ThePartitionLeavesOtherEventsTargetsKeywordsDurationsAndScopesUnclaimed(string text)

@@ -19,6 +19,9 @@ public abstract partial record Affected : IDefinitionData
     /// <summary>The exact damage source named by this instruction, when it names one (CR 120.7, 608.2h).</summary>
     internal virtual (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) => default;
 
+    /// <summary>What a "you may" question calls these objects (CR 603.5); null when they have no name there.</summary>
+    internal virtual string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "those creatures";
+
     /// <summary>The links this reads (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
 

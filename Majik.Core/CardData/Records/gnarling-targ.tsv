@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarling Targ	hash	1d5d1f4fb6730029	
+Gnarling Targ	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Boar 4/5
+Gnarling Targ	1	family:combat-keyword(trample)	Trample
+Gnarling Targ	2	family:triggered(watched-event;Whenever you attack^ Klingons and Warriors you control get +2/+0 and gain trample until end of turn.)	Whenever you attack, Klingons and Warriors you control get +2/+0 and gain trample until end of turn.

@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// the predicate <c>CountOtherLands(controller, self) &lt;= 2</c>). This
 /// factory mirrors that predicate on the optional
 /// <see cref="ReplacementBus"/> overload so the behaviour is exercisable in
-/// isolation (same shape as <see cref="CheckLandCycleFactory"/>):
+/// isolation (same shape as the check lands):
 /// the land enters untapped iff the controller controls at most two OTHER
 /// lands ("other" excludes this fast land via reference equality; "you
 /// control" reads the controller's battlefield only).

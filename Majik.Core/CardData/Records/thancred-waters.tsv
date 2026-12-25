@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thancred Waters	hash	028a4a6d20dfc43e	
+Thancred Waters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Warrior 3/5
+Thancred Waters	1	family:flash(this)	Flash
+Thancred Waters	2	family:triggered(enters;Royal Guard — When ~ enters^ another target legendary permanent you control gains indestructible for as long as you control ~.)	Royal Guard — When Thancred Waters enters, another target legendary permanent you control gains indestructible for as long as you control Thancred Waters.
+Thancred Waters	3	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gains indestructible until end of turn.)	Whenever you cast a noncreature spell, Thancred Waters gains indestructible until end of turn.

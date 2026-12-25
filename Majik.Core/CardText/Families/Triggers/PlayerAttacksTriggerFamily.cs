@@ -12,6 +12,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
     private const string OneOrMore = "Whenever one or more ";
     private const string OrMore = " or more ";
     private const string YouControlAttack = " you control attack";
+    private const string Attack = " attack";
     private const string All = "all ";
 
     public string Id => "trigger.player-attacks";
@@ -30,6 +31,10 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
             if (cut <= 0 || LineText.NumberOf(rest[..cut]) is not (> 0 and var atLeast)) return null;
             return Attackers(rest[(cut + OrMore.Length)..]) is { } counted ? new(counted, atLeast) : null;
         }
+        if (text.StartsWith(OneOrMore, StringComparison.Ordinal) && text.EndsWith(Attack, StringComparison.Ordinal)
+            && !text.EndsWith(YouControlAttack, StringComparison.Ordinal) && text.Length > OneOrMore.Length + Attack.Length)
+            return Attackers(text[OneOrMore.Length..^Attack.Length]) is { } anyones
+                ? new(anyones, ByCreatures: true) { ByAnyPlayer = true } : null;
         return text.StartsWith(OneOrMore, StringComparison.Ordinal) && text.EndsWith(YouControlAttack, StringComparison.Ordinal)
             && text.Length > OneOrMore.Length + YouControlAttack.Length
             && Attackers(text[OneOrMore.Length..^YouControlAttack.Length]) is { } subject
@@ -41,7 +46,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
         if (node is { With: null, AtLeast: 1, ByCreatures: false }) return YouAttack;
         if (node.With is { } filter && Noun(filter) is { } noun)
         {
-            if (node is { ByCreatures: true, AtLeast: 1 }) return OneOrMore + noun + YouControlAttack;
+            if (node is { ByCreatures: true, AtLeast: 1 }) return OneOrMore + noun + (node.ByAnyPlayer ? Attack : YouControlAttack);
             if (!node.ByCreatures && node.AtLeast > 0 && LineText.NumberWord(node.AtLeast) is { } number)
                 return With + number + OrMore + noun;
         }

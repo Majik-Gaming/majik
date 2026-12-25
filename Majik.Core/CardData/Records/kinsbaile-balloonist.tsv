@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kinsbaile Balloonist	hash	7a2387f4f4674866	
+Kinsbaile Balloonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kithkin Soldier 2/2
+Kinsbaile Balloonist	1	family:combat-keyword(flying)	Flying
+Kinsbaile Balloonist	2	family:triggered(watched-event;Whenever ~ attacks^ you may have target creature gain flying until end of turn.)	Whenever this creature attacks, you may have target creature gain flying until end of turn.
