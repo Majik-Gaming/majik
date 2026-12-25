@@ -4,3 +4,4 @@ Majik.Core.Api.Tests/Families/ConditionArrangement.cs	Majik.Core.Api.Tests	class
 Majik.Core.Api.Tests/Families/StaticBonusGroupWorld.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	Project item 348769741: the group excludes its source
 Majik.Core.Api.Tests/Families/BoardSpellGame.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Project item 348769741: paragraphs of one spell on a copy
 Majik.Core.Api.Tests/Families/BoardSpellGame.cs	Majik.Core.Api.Tests	class	Families.CastFromHandSpellInAGameTests	-	Project item 348769741: the cast runs only when the spell resolves
+Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Effects.GrantedLeavesTheBattlefieldTriggerGuardTests	0.383	#7093: newly playable cards that grant departure triggers need a game killing the bearer (CR 603.10a)

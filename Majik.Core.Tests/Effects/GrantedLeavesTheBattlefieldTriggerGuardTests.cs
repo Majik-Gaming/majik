@@ -153,6 +153,7 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
     private static readonly Dictionary<string, string> Granting = new(StringComparer.Ordinal)
     {
         ["Eternal Thirst"] = "AttachedGrantedDeathTriggerTests",
+        ["Expedition Diviner"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Fake Your Own Death"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Infernal Scarring"] = "AttachedGrantedTriggerInAGameTests",
         ["Malakir Rebirth"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
