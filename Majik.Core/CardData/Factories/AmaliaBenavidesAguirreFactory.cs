@@ -111,22 +111,13 @@ public static class AmaliaBenavidesAguirreFactory
             {
                 var controller = ctx.You(abilitySource);
 
-                // CR 701.40 — Amalia explores herself; a non-land top puts the
-                // +1/+1 counter on Amalia (raising her power before the check).
-                await ExploreAction.ExploreAsync(
-                    creature: abilitySource,
-                    controller: controller,
-                    decisions: ctx.Decisions,
-                    game: ctx.Game,
-                    replacements: null,
-                    eventBus: null,
-                    zones: ZoneServiceRegistry.Get(controller),
-                    ct: ctx.Ct,
-                    permanentHasLeft: ctx.SourceHasLeft(abilitySource)).ConfigureAwait(false);
+                var self = ctx.Source ?? abilitySource;
+                var subject = self.ObjectMeant(ctx.SourceObject);
+                await ExploreAction.ExploreAsync(self, subject, ctx).ConfigureAwait(false);
 
                 // "Then destroy all OTHER creatures if its power is exactly 20."
-                // CR 711 — read Amalia's CURRENT power (post-explore counter).
-                if (ctx.SourceView(abilitySource).Power != WipePowerThreshold) return;
+                // CR 608.2h. Read the original object's power after the exploration.
+                if (ctx.SourceView(self).Power != WipePowerThreshold) return;
 
                 // CR 701.7 — destroy every other creature. Enumerate players
                 // from the live game snapshot; fall back to the controller's
@@ -137,7 +128,7 @@ public static class AmaliaBenavidesAguirreFactory
                 var others = ApnapOrdering.PlayersThisTurn(players)
                     .SelectMany(pl => pl.Zones.Battlefield.GetCards())
                     .Creatures()
-                    .Where(c => !ReferenceEquals(c, abilitySource))
+                    .Where(c => c.Ref != subject)
                     .ToList<ICard>();
                 await Fx.MoveToGraveyardAsync(others, ZoneMoveReason.Destroy, ctx).ConfigureAwait(false);
             });

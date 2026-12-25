@@ -1172,8 +1172,11 @@ public static class OracleTriggeredAbilityBinder
         if (m.Success && source is Permanent perm)
         {
             var n = WordToInt(m.Groups["n"].Value);
-            yield return new Effect($"+{n}/+{n} counter on ~", () =>
-                CountersService.Add(perm, Majik.Core.Counters.CounterType.PlusOnePlusOne, n));
+            yield return new Effect($"+{n}/+{n} counter on ~", rc =>
+            {
+                CountersService.AddToSource(rc, perm, Majik.Core.Counters.CounterType.PlusOnePlusOne, n);
+                return ValueTask.CompletedTask;
+            });
         }
 
         // "destroy target land" (CR 701.8): the land is the chosen target

@@ -374,6 +374,11 @@ public sealed record ResolutionContext(
     /// </summary>
     public bool SourceIsStillThatPermanent(ICard source) => IsStillThatPermanent(source, SourceObject);
 
+    /// <summary>CR 400.7, 707.2. The bearer this ability can still change. Use the original
+    /// binding only for an effect executed without a resolving ability.</summary>
+    internal Permanent? CurrentSource(ICard binding) =>
+        (Source ?? binding as Permanent) is { } self && SourceIsStillThatPermanent(self) ? self : null;
+
     /// <summary><see cref="SourceIsStillThatPermanent"/> for an ability's
     /// <paramref name="sourceObject"/>, where no resolution context is at hand.</summary>
     internal static bool IsStillThatPermanent(ICard source, ObjectRef? sourceObject)

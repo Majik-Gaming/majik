@@ -99,4 +99,24 @@ public class ExploreSelfEffectDefTests
             "CR 701.40 — Count: 2 runs two sequential explores; two non-lands = two counters");
         _explored.Should().HaveCount(2, "one explore event per explore (CR 701.40e)");
     }
+
+    [Fact]
+    public async Task RepeatedExplorationsKeepTheSameDepartedSubject()
+    {
+        var explorer = Source();
+        var original = explorer.Ref;
+        var effect = CardDefRuntime.BuildJsonEffect(new ExploreSelfEffectDef { Count = 2 },
+            card: explorer, controller: _alice, replacements: null);
+        var resolution = ResolutionContext.For(_alice, agent: null, game: _game.Context(_alice), chosenTargets: null)
+            with { Source = explorer, SourceObject = original };
+        _game.Leave(explorer, ZoneType.Exile);
+        _game.Services.Zones.MoveCard(explorer, ZoneType.Exile, ZoneType.Battlefield, _alice);
+        Assert.NotEqual(original, explorer.Ref);
+
+        await effect.ExecuteAsync(resolution);
+
+        Assert.Equal(2, _explored.Count);
+        Assert.All(_explored, e => Assert.Equal(original, e.ExploredObject));
+        Assert.Equal(0, explorer.Counters.Count(CounterType.PlusOnePlusOne));
+    }
 }

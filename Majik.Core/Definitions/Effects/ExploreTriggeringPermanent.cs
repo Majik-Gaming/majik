@@ -12,7 +12,7 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context) =>
             context.Resolution.TriggeringObject is { } subject
-                ? ExploreAction.ExploreAsync(subject, context.Resolution)
+                ? ExploreAction.ExploreAsync(subject.Card, subject.Object, context.Resolution)
                 : ValueTask.CompletedTask;
     }
 }
