@@ -1351,6 +1351,32 @@ check "the refresh that has the generator regenerates it" line "REGENERATED coun
 check "and the merged branch gets the generator's number" grep -q $'\t60/70\t' <<<"$(file count-second "$FACTS/family-gamma.tsv")"
 no_drift
 
+# The cutover to one fact file for each partition of a family: main splits a family's file, and a branch from before
+# still raises the counts in the one file. It is never merged by row; the refresh takes main's file and regenerates.
+no_drift
+git switch -q main
+split_fact() { printf 'family\tstanding\tcells\texclusions\tblocks\nsplit\tfamily proved\t%s\t%s\t-\n' "$1" "$2" >"$FACTS/family-split.tsv"; }
+part_fact() { printf 'family\tpartition\tscenario\tresult\tgames\texclusions\nsplit\t%s\tBaseline\tpassed\t%s\t-\n' "$1" "$2"; }
+part_file() { printf '%s/partition-split--%s.tsv' "$FACTS" "$1"; }
+split_fact 6/6 0
+git add -A && git commit -qm 'a family in one file' && git push -q origin main
+branch before-split 'split_fact 12/12 0'
+split_fact 'per partition' 'per partition'
+part_fact a One.Game >"$(part_file 61)"
+git add -A && git commit -qm 'a file for each partition' && git push -q origin main
+run --rows-only before-split
+check "a branch from before the split is not merged by row" line "SKIPPED before-split (*family-split.tsv*"
+check "and nothing is pushed" untouched before-split
+drift MAJIK_UPDATE_CATALOG "$FACTS/family-split.tsv" 'family\tstanding\tcells\texclusions\tblocks\nsplit\tfamily proved\tper partition\tper partition\t-\n'
+drift MAJIK_UPDATE_CATALOG "$(part_file 62)" 'family\tpartition\tscenario\tresult\tgames\texclusions\nsplit\tb\tBaseline\tpassed\tTwo.Game\t-\n'
+run --branch before-split
+check "the refresh regenerates a branch from before the split" line "REGENERATED before-split*"
+check "the old counts are gone" grep -q $'\tper partition\tper partition\t' <<<"$(file before-split "$FACTS/family-split.tsv")"
+check "main's partition file stays" grep -q One.Game <<<"$(file before-split "$(part_file 61)")"
+check "the branch's partition gets its own file" grep -q Two.Game <<<"$(file before-split "$(part_file 62)")"
+check "the refresh across the split leaves no worktree or ref" no_leftovers
+no_drift
+
 # The cutover of #6560: main keeps one fact file per family and drops the per-row ones. A branch that edited one old row
 # fact and added another is refreshed across it: the conflict is regenerated and neither file stays.
 no_drift
