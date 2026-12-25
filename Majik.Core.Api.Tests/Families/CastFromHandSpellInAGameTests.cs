@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
@@ -33,7 +34,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed class CastFromHandSpellInAGameTests(ITestOutputHelper output)
+public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper output)
 {
     private const string F = "line." + InstructionSpellFamily.FamilyName;
     private const string CastFromHand = "cast-from-hand";
@@ -351,8 +352,10 @@ public sealed class CastFromHandSpellInAGameTests(ITestOutputHelper output)
         using var game = table.Facade;
         GameSnapshot? saved = null;
         PromptDto? open = null;
+        string? after = null;
         table.Observe = prompt =>
         {
+            if (saved is not null) after ??= Board(game);
             if (saved is null && prompt.Label?.Contains("hand", StringComparison.OrdinalIgnoreCase) == true
                 && prompt.ExpectedKinds.Contains(nameof(ChoiceCommand)))
             {
@@ -360,6 +363,7 @@ public sealed class CastFromHandSpellInAGameTests(ITestOutputHelper output)
                 saved = game.SaveSnapshot();
             }
         };
+        table.ChoiceAnswer = prompt => ReferenceEquals(prompt, open) ? Take(prompt) : null;
         var cast = false;
         await table.RunAsync(prompt =>
         {
@@ -380,5 +384,78 @@ public sealed class CastFromHandSpellInAGameTests(ITestOutputHelper output)
         while (prompts.Reader.TryRead(out var later)) again = later;
         again.Label.Should().Be(open!.Label);
         again.ChoiceOptions!.Select(o => o.Label).Should().Equal(open.ChoiceOptions!.Select(o => o.Label));
+
+        await replay.SubmitAsync(Take(again) with { PlayerId = again.PlayerId });
+        await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        after.Should().Contain("Grizzly Bears:Stack", "the free spell waits on the stack");
+        Board(replay).Should().Be(after);
+
+        static ChoiceCommand Take(PromptDto prompt) =>
+            new(prompt.ChoiceView!.Kind, [prompt.ChoiceOptions!.Single(option => option.Label == "Grizzly Bears").Id]);
+        static string Board(GameFacade facade) => string.Join(" ", facade.LiveStack.GetAll().OfType<Majik.Core.Spells.Spell>().Select(s => s.Card)
+            .Concat(facade.Seats.SelectMany(seat => seat.Zones.Battlefield.GetCards().Concat(seat.Zones.Hand.GetCards())
+                .Concat(seat.Zones.Graveyard.GetCards()))).Select(card => $"{card.Name}:{card.Zone}"));
     }
+
+    // CR 400.2: the hand is hidden. What the other seats and a spectator are sent is the same whether a card could have been cast
+    // and was declined, or none could.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheOthersAreNotToldWhetherACardCouldBeCast(int seats)
+    {
+        async Task<List<string>> SentWhileHolding(string held, bool offered)
+        {
+            var you = new Seat(Hand: [Sram, held], Battlefield: ["Plains", "Plains", "Plains", "Plains"]);
+            var table = seats == 2 ? LiveTable.Create(you, new Seat()) : LiveTable.Create(you, new Seat(), new Seat(), new Seat());
+            table.KeepOpeningHands = true;
+            using var game = table.Facade;
+            var others = game.Seats.Where(seat => seat.Id != game.Alice.Id).ToList();
+            var sent = new List<string>();
+            var (cast, listening, asked) = (false, false, false);
+            void Send(object message)
+            {
+                if (!listening) return;
+                var json = JsonSerializer.Serialize(message);
+                json.Should().NotContain(held);
+                lock (sent) sent.Add(Varying().Replace(json, "#"));
+            }
+
+            using var events = game.SubscribeEnvelopes(envelope =>
+            {
+                foreach (var other in others) Send(envelope.PerPlayer is { } own ? own[other.Id] : envelope.Public);
+                Send(envelope.Spectator ?? envelope.Public);
+            });
+            using var prompts = game.SubscribePrompts(prompt =>
+            {
+                if (prompt.PlayerId != game.Alice.Id) Send(prompt);
+            });
+            table.ChoiceAnswer = prompt =>
+            {
+                if (!listening || prompt.PlayerId != game.Alice.Id) return null;
+                asked = true;
+                return new ChoiceCommand(prompt.ChoiceView!.Kind, []);
+            };
+            await table.RunAsync(prompt =>
+            {
+                if (cast && table.StackCount == 0) listening = false;
+                if (cast || !prompt.ExpectedKinds.Contains(nameof(CastSpellCommand))) return null;
+                var spell = table.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == Sram);
+                if (spell is null) return null;
+                cast = listening = true;
+                return LiveTable.Cast(spell);
+            });
+            table.Problems.Should().BeEmpty();
+            asked.Should().Be(offered);
+            return sent;
+        }
+
+        var declined = await SentWhileHolding("Grizzly Bears", offered: true);
+        declined.Should().NotBeEmpty();
+        (await SentWhileHolding("Hill Giant", offered: false)).Should().Equal(declined);
+    }
+
+    // Ids and times differ from game to game.
+    [GeneratedRegex("[0-9a-f]{8}-[0-9a-f-]{27}|\"(At|Seq|Sequence|Timestamp|Version)\":[^,}]*", RegexOptions.IgnoreCase)]
+    private static partial Regex Varying();
 }
