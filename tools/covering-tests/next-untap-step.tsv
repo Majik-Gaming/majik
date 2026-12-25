@@ -1,0 +1,3 @@
+Majik.Core/Effects/UntapStepRestrictions.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.NextUntapControlChangeInAGameTests	-	CR 502.3 control changes during the untap action in games, forks and replay
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.NextUntapControlChangeInAGameTests	-	CR 502.3 step start and determination precede simultaneous untaps
+Majik.Core/Effects/UntapStepRestrictions.cs	Majik.Core.Tests	class	Effects.NextUntapStepStoreTests	-	CR 502.3 duration boundaries, identity and allocation
