@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sculpting Steel	hash	c58ecb09dc1b17de	
+Sculpting Steel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Sculpting Steel	1	family:enters-as-copy(;this artifact;;any;Battlefield/Anyone;:Artifact:;it;)	You may have this artifact enter as a copy of any artifact on the battlefield.

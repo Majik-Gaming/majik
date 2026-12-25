@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clever Impersonator	hash	5bc5eed43207f4cd	
+Clever Impersonator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Shapeshifter 0/0
+Clever Impersonator	1	family:enters-as-copy(;this creature;;any;Battlefield/Anyone;n::;it;)	You may have this creature enter as a copy of any nonland permanent on the battlefield.

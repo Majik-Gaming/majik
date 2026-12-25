@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirror Image	hash	560dc2b424aa6900	
+Mirror Image	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Shapeshifter 0/0
+Mirror Image	1	family:enters-as-copy(;this creature;;a;Battlefield/You;:Creature:;it;)	You may have this creature enter as a copy of a creature you control.
