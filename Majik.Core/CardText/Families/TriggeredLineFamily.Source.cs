@@ -78,6 +78,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         {
             if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
             targets.Add(source);
+            if (source.Contains("ZoneType.", StringComparison.Ordinal)) writer.Namespaces.Add("Majik.Core.Zones");
         }
         if (targets.Count > 0)
             writer.Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);

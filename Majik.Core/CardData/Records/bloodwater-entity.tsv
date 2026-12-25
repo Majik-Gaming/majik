@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bloodwater Entity	hash	0a792793150151bb	
+Bloodwater Entity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Elemental 2/2
+Bloodwater Entity	1	family:combat-keyword(flying)	Flying
+Bloodwater Entity	2	family:prowess(prowess)	Prowess
+Bloodwater Entity	3	family:triggered(watched-event;When ~ enters^ you may put target instant or sorcery card from your graveyard on top of your library.)	When this creature enters, you may put target instant or sorcery card from your graveyard on top of your library.

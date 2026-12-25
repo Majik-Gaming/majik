@@ -81,8 +81,8 @@ Burning Fields	1	target opponent	ThreeSeatDamageSpellTests.BurningFields_Damages
 Burning Inquiry	1	each player	-	Each player draws three cards, then discards three cards at random.
 Burrog Befuddler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-0 until end of turn.
 Cabal Paladin	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastAPermanentSpell_EachOpponentLosesLife	Whenever you cast a historic spell, this creature deals 2 damage to each opponent.
-Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Captivating Unicorn	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Constellation — Whenever an enchantment you control enters, tap target creature an opponent controls.
+Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Cauldron Familiar	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses 1 life and you gain 1 life.
 Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisonedThirdSeat_IsTheOnlyOneAttacked	This creature can't attack unless defending player is poisoned.
@@ -202,6 +202,7 @@ Glaring Fleshraker	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouCo
 Glass Casket	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this artifact enters, exile target creature an opponent controls with mana value 3 or less until this artifact leaves the battlefield.
 Glidedive Duo	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Glint-Horn Buccaneer	2	each opponent	ThreeSeatEachOpponentTests.GlintHornBuccaneer_WhenYouDiscard_DealsOneToEachOpponent	Whenever you discard a card, this creature deals 1 damage to each opponent.
+Glissa, the Traitor	2	an opponent	ThreeSeatOpponentTests.Glissa_ReturnsAnArtifactWhenEitherOpponentsCreatureDies	Whenever a creature an opponent controls dies, you may return target artifact card from your graveyard to your hand.
 Glory to the Empire!	1	an opponent	ThreeSeatAnOpponentTests.GloryToTheEmpire_CountsBothOpponents	When this enchantment enters, create a number of 2/1 red Klingon Warrior creature tokens with haste equal to the number of opponents you have.
 Glorybringer	2	an opponent	ThreeSeatAnOpponentControlsTests.Glorybringer_Exerted_HitsACreatureOfEitherOpponent	You may exert this creature as it attacks. When you do, it deals 4 damage to target non-Dragon creature an opponent controls.
 Goblin Guide	2	defending player	ThreeSeatDefendingPlayerTests.GoblinGuide_RevealsTheTopCardOfTheAttackedPlayer	Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.

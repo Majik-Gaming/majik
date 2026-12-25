@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pharika's Mender	hash	e1c4f37e4a07882a	
+Pharika's Mender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Creature — Gorgon 4/3
+Pharika's Mender	1	family:triggered(watched-event;When ~ enters^ you may return target creature or enchantment card from your graveyard to your hand.)	When this creature enters, you may return target creature or enchantment card from your graveyard to your hand.

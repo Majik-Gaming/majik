@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loran, Disciple of History	hash	2f2fb009b6288a11	
+Loran, Disciple of History	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Artificer 3/3
+Loran, Disciple of History	1	family:triggered(watched-event;Whenever ~ or another legendary creature you control enters^ return target artifact card from your graveyard to your hand.)	Whenever Loran or another legendary creature you control enters, return target artifact card from your graveyard to your hand.

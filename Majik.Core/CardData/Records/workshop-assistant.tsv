@@ -1,0 +1,4 @@
+card	line	proved by	text
+Workshop Assistant	hash	9583cf2dbc32af62	
+Workshop Assistant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 1/2
+Workshop Assistant	1	family:triggered(watched-event;When ~ dies^ return another target artifact card from your graveyard to your hand.)	When this creature dies, return another target artifact card from your graveyard to your hand.

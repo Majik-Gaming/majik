@@ -131,6 +131,11 @@ public enum BotIntent : ulong
 
     /// <summary>The optional action benefits an opponent. Bots decline it.</summary>
     BenefitsOpponent = 1UL << 32,
+
+    /// <summary>CR 614.12, 707.2 — a permanent enters as a copy of the chosen object, with its name and
+    /// supertypes. Bots leave out what the legend rule would take from them at once
+    /// (<see cref="Majik.Core.Players.Agents.LegendRulePolicy"/>).</summary>
+    EntersAsCopy = 1UL << 33,
 }
 
 public static class BotIntentExtensions

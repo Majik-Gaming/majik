@@ -17,7 +17,7 @@ public sealed class RememberKeyPoolGuardTests
     {
         var wrong = new List<string>();
         var keyed = 0;
-        foreach (var entity in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var entity in EmbeddedCardRepository.Shared.SearchWithRules())
         {
             if (entity.OracleText?.Contains("you may", StringComparison.OrdinalIgnoreCase) != true) continue;
             using var game = new TestGame();

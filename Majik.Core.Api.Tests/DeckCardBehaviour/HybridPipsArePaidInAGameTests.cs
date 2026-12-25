@@ -248,8 +248,8 @@ public sealed class HybridPipsArePaidInAGameTests
     /// (a split card's halves are separate costs).</summary>
     public static TheoryData<string, string> HybridCards()
     {
-        var faces = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
-            .Where(c => c.IsImplemented && c.ManaCost != null).OrderBy(c => c.Name, StringComparer.Ordinal)
+        var faces = Repo.SearchWithRules()
+            .Where(c => c.HasRules && c.ManaCost != null).OrderBy(c => c.Name, StringComparer.Ordinal)
             .SelectMany(c => c.ManaCost!.Split(" // ").Distinct()
                 .Where(f => Hybrid.IsMatch(f) && !f.Contains("/P")).Select(face => (c.Name, Face: face)));
         var data = new TheoryData<string, string>();

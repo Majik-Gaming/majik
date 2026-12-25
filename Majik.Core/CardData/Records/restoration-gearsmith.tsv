@@ -1,0 +1,4 @@
+card	line	proved by	text
+Restoration Gearsmith	hash	0df6083d3722d04b	
+Restoration Gearsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Creature — Human Artificer 3/3
+Restoration Gearsmith	1	family:triggered(watched-event;When ~ enters^ return target artifact or creature card from your graveyard to your hand.)	When this creature enters, return target artifact or creature card from your graveyard to your hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trusty Packbeast	hash	7153da8fc0ae8292	
+Trusty Packbeast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Beast 2/3
+Trusty Packbeast	1	family:triggered(watched-event;When ~ enters^ return target artifact card from your graveyard to your hand.)	When this creature enters, return target artifact card from your graveyard to your hand.

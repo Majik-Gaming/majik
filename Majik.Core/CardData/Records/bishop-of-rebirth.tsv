@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bishop of Rebirth	hash	0564b43e1e95c828	
+Bishop of Rebirth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Vampire Cleric 3/4
+Bishop of Rebirth	1	family:combat-keyword(vigilance)	Vigilance
+Bishop of Rebirth	2	family:triggered(watched-event;Whenever ~ attacks^ you may return target creature card with mana value 3 or less from your graveyard to the battlefield.)	Whenever this creature attacks, you may return target creature card with mana value 3 or less from your graveyard to the battlefield.

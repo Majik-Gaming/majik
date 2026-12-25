@@ -182,7 +182,7 @@ public class MissingCastWaysAreRefusedTests
             .ToList();
 
         unpayable.Should().Contain("Conflagrate", "the pool has such cards (flashback—{R}{R}, discard X cards)");
-        unpayable.Where(Repo.IsImplemented).Should().BeEmpty(
+        unpayable.Where(Repo.HasRules).Should().BeEmpty(
             "a card whose flashback is never offered is refused in a game, so the card pool must not report it as implemented");
     }
 
@@ -205,7 +205,7 @@ public class MissingCastWaysAreRefusedTests
         {
             CardImplementation.IsPlayable(name, out var reason).Should().BeFalse(name);
             reason.Should().Contain(name).And.Contain($"#{way.Issue}", name);
-            Repo.IsImplemented(name).Should().BeFalse(name);
+            Repo.HasRules(name).Should().BeFalse(name);
             byDeckValidation.Should().Contain(name);
         }
     }
@@ -273,7 +273,7 @@ public class MissingCastWaysAreRefusedTests
             item.Should().Be(way.Issue, name);
             card.ScryfallKeywords.Should().Contain(way.Text, $"the card data lists {way.Text} for {name}");
             CardImplementation.IsImplementedInFull(name, out _).Should().BeFalse(name);
-            Repo.IsImplemented(name).Should().BeFalse(name);
+            Repo.HasRules(name).Should().BeFalse(name);
             byDeckValidation.Should().Contain(n => n == name || n == BuiltName(card), $"deck validation refuses {name}");
         }
         // Not a keyword line: the card gives plot to other cards, or plots one.

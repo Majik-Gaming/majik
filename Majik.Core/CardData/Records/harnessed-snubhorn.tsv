@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harnessed Snubhorn	hash	10dacc2a60eb85ca	
+Harnessed Snubhorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dinosaur 2/5
+Harnessed Snubhorn	1	family:combat-keyword(vigilance)	Vigilance
+Harnessed Snubhorn	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ return target artifact or enchantment card from your graveyard to the battlefield.)	Whenever this creature deals combat damage to a player, return target artifact or enchantment card from your graveyard to the battlefield.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aphetto Vulture	hash	ee6070396280ec2a	
+Aphetto Vulture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Zombie Bird 3/2
+Aphetto Vulture	1	family:combat-keyword(flying)	Flying
+Aphetto Vulture	2	family:triggered(watched-event;When ~ dies^ you may put target Zombie card from your graveyard on top of your library.)	When this creature dies, you may put target Zombie card from your graveyard on top of your library.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Baloth Null	hash	796040ad519eeb6c	
+Baloth Null	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{G} Creature — Zombie Beast 4/5
+Baloth Null	1	family:triggered(watched-event;When ~ enters^ return up to two target creature cards from your graveyard to your hand.)	When this creature enters, return up to two target creature cards from your graveyard to your hand.

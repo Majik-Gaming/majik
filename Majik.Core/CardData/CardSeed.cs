@@ -107,7 +107,7 @@ internal static class CardSeed
 }
 
 /// <summary>One card name of the seed. Property order is the order in the
-/// file. There is no "implemented" column: that is computed at load.</summary>
+/// file. There is no "implemented" column: that is computed.</summary>
 internal sealed record CardSeedRow
 {
     public string Name { get; init; } = "";

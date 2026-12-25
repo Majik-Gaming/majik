@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Squire	hash	1ca6f175c6ca3f39	
+Leonin Squire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Soldier 2/2
+Leonin Squire	1	family:triggered(watched-event;When ~ enters^ return target artifact card with mana value 1 or less from your graveyard to your hand.)	When this creature enters, return target artifact card with mana value 1 or less from your graveyard to your hand.

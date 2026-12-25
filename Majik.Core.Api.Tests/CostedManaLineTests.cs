@@ -166,7 +166,7 @@ public sealed class CostedManaLineTests
             Assert.Contains("mana ability", verdict.Summary);
             Assert.Equal(verdict.Reason, refused[source.Name].Reason);
             Assert.Equal(verdict.Summary, refused[source.Name].Summary);
-            var expectedKind = repo.IsImplemented(source.Name) ? DeckProblemKind.NotPlayable : DeckProblemKind.NotImplemented;
+            var expectedKind = repo.HasRules(source.Name) ? DeckProblemKind.NotPlayable : DeckProblemKind.NotImplemented;
             var problem = Assert.Single(deck, p => p.CardName == source.Name && p.Kind == expectedKind);
             Assert.Contains(verdict.Reason!, problem.Message);
         }

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Ravos, Soultender	hash	fceb2cc87563e2f4	
+Ravos, Soultender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Legendary Creature — Human Cleric 2/2
+Ravos, Soultender	1	family:combat-keyword(flying)	Flying
+Ravos, Soultender	2	family:static-bonus(of other_creatures_you_control +1/+1)	Other creatures you control get +1/+1.
+Ravos, Soultender	3	family:triggered(watched-event;At the beginning of your upkeep^ you may return target creature card from your graveyard to your hand.)	At the beginning of your upkeep, you may return target creature card from your graveyard to your hand.
+Ravos, Soultender	4	family:partner(this)	Partner

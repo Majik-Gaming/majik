@@ -93,7 +93,9 @@ public sealed class DeckTextParser
                 continue;
             }
 
-            if (!entity.IsImplemented)
+            // A card the engine has rules for is reported below, with the
+            // reason a game gives.
+            if (!(entity.IsImplemented || entity.HasRules))
             {
                 warnings.Add($"Card not implemented: {entity.Name}");
             }
@@ -105,7 +107,7 @@ public sealed class DeckTextParser
         // #4156 — a card a game would refuse as built (an Aura, a vanilla
         // shell, a spell with no definition) though its name is implemented.
         var implemented = main.Keys.Concat(side.Keys).Distinct(StringComparer.Ordinal)
-            .Where(n => _cards.GetByName(n) is { IsImplemented: true }).ToList();
+            .Where(n => _cards.GetByName(n) is { } row && (row.IsImplemented || row.HasRules)).ToList();
         foreach (var (_, reason) in Majik.Core.Api.CardPlayability.NotPlayableIn(implemented, _cards))
             warnings.Add($"Card not playable: {reason}");
 

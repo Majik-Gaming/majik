@@ -1,0 +1,14 @@
+namespace Majik.Core.CardData
+{
+    public sealed class CardEntity { public bool IsImplemented { get; set; } public bool HasRules { get; set; } public string Name { get; set; } = ""; }
+    public interface ICardRepository
+    {
+        System.Collections.Generic.IReadOnlyList<CardEntity> Search(string? q, bool implementedOnly, int limit);
+        bool IsImplemented(string name);
+    }
+    public static class CardsWithRules
+    {
+        public static System.Collections.Generic.IReadOnlyList<CardEntity> SearchWithRules(this ICardRepository cards, string? q = null, int limit = int.MaxValue) => null!;
+        public static bool HasRules(this ICardRepository cards, string name) => false;
+    }
+}

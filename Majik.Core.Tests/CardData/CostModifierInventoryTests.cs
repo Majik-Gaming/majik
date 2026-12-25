@@ -105,7 +105,7 @@ public sealed class CostModifierInventoryTests
         var inInventory = Inventory().Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         var missing = new List<string>();
         var built = 0;
-        foreach (var entity in Repo.Search(null, false, 100000).Where(e => Repo.IsImplemented(e.Name)))
+        foreach (var entity in Repo.Search(null, false, 100000).Where(e => Repo.HasRules(e.Name)))
         {
             if (inInventory.Contains(entity.Name)) continue;
             built++;
@@ -133,7 +133,7 @@ public sealed class CostModifierInventoryTests
                 if (Minimum.IsMatch(line)) kinds.Add("minimum");
             }
             if (kinds.Count == 0) continue;
-            var implemented = Repo.IsImplemented(entity.Name);
+            var implemented = Repo.HasRules(entity.Name);
             rows.Add(new Row(entity.Name, string.Join(",", kinds), implemented, implemented ? Registered(entity.Name) : "-"));
         }
         return rows;

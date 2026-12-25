@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elderfang Ritualist	hash	6374e4044f2e01c0	
+Elderfang Ritualist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Elf Cleric 3/1
+Elderfang Ritualist	1	family:triggered(watched-event;When ~ dies^ return another target Elf card from your graveyard to your hand.)	When this creature dies, return another target Elf card from your graveyard to your hand.
