@@ -41,6 +41,7 @@ internal static class BuiltFingerprint
         // What the row read from its old text is read again.
         foreach (var field in typeof(CardEntity).GetFields(BindingFlags.NonPublic | BindingFlags.Instance))
             if (field.Name is "_printedDefinition" or "_wouldDieClause") field.SetValue(copy, null);
+            else if (field.Name is "_playable") field.SetValue(copy, 0);
         copy.OracleText = oracle;
         if (name is not null) copy.Name = name;
         return copy;
