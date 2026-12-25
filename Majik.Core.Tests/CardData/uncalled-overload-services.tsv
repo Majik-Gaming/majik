@@ -25,8 +25,6 @@ Animation Module	ReplacementBus	Factory:owner/name/args	-	-
 Animation Module	TriggerManager	Factory:owner/name/args	-	-
 Animation Module	ZoneService	Factory:owner/name/args	-	-
 Anointer Priest	TriggerManager	Factory:owner/name/args	-	-
-Arboreal Grazer	TriggerManager	Factory:owner/name/args	-	-
-Arboreal Grazer	ZoneService	Factory:owner/name/args	-	-
 Arcbound Ravager	ReplacementBus	Factory:owner/name/args	Affinity	-
 Arcbound Ravager	TriggerManager	Factory:owner/name/args	Affinity	-
 Arcbound Stinger	ReplacementBus	Factory:owner/name/args	-	-
@@ -615,7 +613,6 @@ Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ZoneService	Factory:owner/name/args	-	-
 Sai of the Shinobi	TriggerManager	Factory:owner/name/args	-	-
-Sakura-Tribe Scout	ZoneService	Factory:owner/name/args	-	-
 Samwise Gamgee	TriggerManager	Factory:owner/name/args	-	-
 Samwise Gamgee	ZoneService	Factory:owner/name/args	-	-
 Sanctifier en-Vec	ReplacementBus	Factory:owner/name/args	BorosEnergy	-

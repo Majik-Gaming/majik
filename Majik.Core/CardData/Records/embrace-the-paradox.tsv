@@ -1,0 +1,4 @@
+card	line	proved by	text
+Embrace the Paradox	hash	dc89509cbe0576ff	
+Embrace the Paradox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Instant
+Embrace the Paradox	1	family:ordered-steps-spell(draw three cards. You may put a land card from your hand onto the battlefield tapped)	Draw three cards. You may put a land card from your hand onto the battlefield tapped.

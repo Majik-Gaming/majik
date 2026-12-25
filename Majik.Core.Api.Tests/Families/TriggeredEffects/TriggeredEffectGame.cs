@@ -35,9 +35,9 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// ability left it, which may be gone by then ("until end of turn").</summary>
     internal virtual void Observe(TestGame game) { }
 
-    /// <summary>A permanent the words change without naming it up front, such as a target chosen among several:
-    /// <see cref="Check"/> judges it, so the games do not ask that it is as it was.</summary>
-    internal virtual bool Judges(TestGame game, Permanent permanent) => false;
+    /// <summary>Whether a permanent the words do not name changes by what they do all the same; <see cref="Check"/> or this
+    /// method asserts what it is then.</summary>
+    internal virtual bool ChangesUnnamed(Permanent permanent) => false;
 
     /// <summary>No seat's life or hand changed.</summary>
     private protected static void SameSeats(Snapshot was, Snapshot now)

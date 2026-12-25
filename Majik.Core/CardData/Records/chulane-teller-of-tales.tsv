@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chulane, Teller of Tales	hash	a87d7e04aa45f80a	
+Chulane, Teller of Tales	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W}{U} Legendary Creature — Human Druid 2/4
+Chulane, Teller of Tales	1	family:combat-keyword(vigilance)	Vigilance
+Chulane, Teller of Tales	2	family:triggered(watched-event;Whenever you cast a creature spell^ draw a card^ then you may put a land card from your hand onto the battlefield.)	Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.
+Chulane, Teller of Tales	3	family:simple-activation(return-target;{3}%2C {T}: Return target creature you control to its owner's hand.)	{3}, {T}: Return target creature you control to its owner's hand.

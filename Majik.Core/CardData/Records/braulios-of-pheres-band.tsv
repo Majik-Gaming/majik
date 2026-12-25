@@ -1,0 +1,5 @@
+card	line	proved by	text
+Braulios of Pheres Band	hash	77cdd1823171bf5f	
+Braulios of Pheres Band	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Centaur Scout */*
+Braulios of Pheres Band	1	family:counted-size(each the number of lands you control)	Braulios's power and toughness are each equal to the number of lands you control.
+Braulios of Pheres Band	2	family:triggered(watched-event;Whenever ~ attacks^ draw a card^ then you may put a land card from your hand onto the battlefield.)	Whenever Braulios attacks, draw a card, then you may put a land card from your hand onto the battlefield.

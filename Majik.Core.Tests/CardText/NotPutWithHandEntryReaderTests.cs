@@ -64,7 +64,7 @@ public sealed class NotPutWithHandEntryReaderTests
         ];
         foreach (var frame in frames)
         {
-            Assert.IsType<NotPutWithHandEntryPartition>(TriggeredLinePartition.OwnerOf(frame));
+            Assert.IsType<NotPutWithHandEntryRow>(TriggerProduct.OwnEventRowOf(frame));
             Assert.Null(TriggeredLineFamily.ProofOf(frame));
         }
     }

@@ -115,6 +115,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
 
+    /// <summary>Whether <see cref="Read"/> takes its own "you may", the choice being part of the record.</summary>
+    internal virtual bool SaysItsOwnMay => false;
+
     /// <summary>The words that follow "you may", for an instruction that changes its verb there ("have it deal").</summary>
     internal virtual string OptionalWords(string words) => words;
 
@@ -148,12 +151,30 @@ internal abstract class TriggerOwnEventRow : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
+    /// <summary>The line is read on a creature only.</summary>
+    internal virtual bool RequiresCreature => false;
+
     /// <summary>The shape is this row's, proved or not: it cannot fall through to a broader proof.</summary>
     internal abstract bool Reserves(TriggeredAbilityDef frame);
 
     /// <summary>The frame is one the row's games play.</summary>
     internal abstract bool Accepts(TriggeredAbilityDef frame);
+
+    /// <summary>The row's frame for the words after the trigger, its comma and any "if" the frame reads as a condition, or
+    /// null. A row whose shape the frame's other readers already take reads nothing.</summary>
+    internal virtual TriggeredAbilityDef? Read(TriggeredWordsAfter words) => null;
+
+    /// <summary>The words <see cref="Read"/> takes for <paramref name="frame"/>, or null.</summary>
+    internal virtual string? Render(TriggeredAbilityDef frame) => null;
+
+    /// <summary>Whether <paramref name="effect"/>, though it starts with "if ", is read whole by the row: a qualification of
+    /// the event and no condition of the board (CR 603.4).</summary>
+    internal virtual bool ReadsItsOwnIf(string effect) => false;
 }
+
+/// <summary>What a row of its own events reads its frame from.</summary>
+internal readonly record struct TriggeredWordsAfter(TriggerDef Trigger, string Effect, string? Word, ConditionDef? Condition,
+    Phrase Phrase);
 
 /// <summary>
 /// The one product of events and instructions (#352971238): a pair is allowed when the event offers all the instruction
@@ -241,12 +262,17 @@ internal static class TriggerProduct
         InstructionOf(effect) is { } row && row.Render(effect, renderer) is { } words
             ? optional ? row.OptionalWords(words) : words : null;
 
+    /// <summary>The words of an effect after "you may" or with it, as a row that says its own may reads them.</summary>
+    internal static EffectDef? ReadOwnMay(Phrase phrase, Grammar.Session session) =>
+        ReadOwnWords(phrase, session, OwnMayRows);
+
     /// <summary>The words a row reads for itself, or null for any other words.</summary>
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session) =>
         ReadOwnWords(phrase, session, AllInstructions);
 
     // Boxed once: the list is the key the rows' reading is held under.
     private static readonly IReadOnlyList<TriggerInstructionRow> AllInstructions = Instructions;
+    private static readonly IReadOnlyList<TriggerInstructionRow> OwnMayRows = [.. Instructions.Where(row => row.SaysItsOwnMay)];
 
     // Each event row's trigger asks for the same words: the rows are asked once a card.
     internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session,

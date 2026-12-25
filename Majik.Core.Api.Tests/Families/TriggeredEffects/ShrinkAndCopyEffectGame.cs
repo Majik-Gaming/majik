@@ -35,8 +35,8 @@ internal sealed class ShrinkAndCopyEffectGame : TriggeredEffectGame
             return [aim.LegalCandidates[0]];
         };
 
-    internal override bool Judges(TestGame game, Permanent permanent) =>
-        Aimed.TryGetValue(game, out var aimed) && aimed.Contains(permanent);
+    internal override bool ChangesUnnamed(Permanent permanent) =>
+        Aimed.Any(game => game.Value.Contains(permanent));
 
     private static IEnumerable<Permanent> Board(TestGame game) =>
         game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>());

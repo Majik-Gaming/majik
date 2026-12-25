@@ -12,9 +12,9 @@ internal static partial class TriggeredLineGames
     {
         var own = words.Own!;
         own.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
-        foreach (var (permanent, was) in moment.States
-            .Where(state => !moment.Named.Contains(state.Key) && !own.Judges(game, state.Key)))
+        foreach (var (permanent, was) in moment.States.Where(state => !moment.Named.Contains(state.Key)))
         {
+            if (own.ChangesUnnamed(permanent)) continue;
             snap.States.Should().ContainKey(permanent, $"{permanent.Name} is not named");
             snap.States[permanent].Should().Be(was, $"{permanent.Name} is not named");
         }
