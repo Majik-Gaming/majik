@@ -138,6 +138,16 @@ no_search_no_pass() (
     ! unlisted "$repo"
 )
 check "a failed switch search is no pass" no_search_no_pass
+# A shrink-only allowance is never written by a refresh: a writer deletes the rows
+# of cards other pull requests completed. The not-played list is checked all the same.
+allowance_checked_never_written() (
+    source "$here/pr-refresh.sh"
+    load_tables "$repo/scripts" || exit 1
+    all_generators | grep -qx wholecardlist || exit 1
+    ! all_generators | grep -qx missing-faces || exit 1
+    [[ -z $(writers_at 1 ' wholecardlist ')$(writers_at 2 ' wholecardlist ') ]]
+)
+check "the not-played list is checked and never written" allowance_checked_never_written
 # Nor is a merged record that cannot be listed or read "no card completed".
 completions_need_git() (
     source "$here/pr-refresh.sh"

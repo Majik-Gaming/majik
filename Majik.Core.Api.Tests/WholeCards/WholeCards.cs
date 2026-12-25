@@ -70,10 +70,14 @@ public static class WholeCards
             else if (line.Family is not { } family) continue;
             else if (!games.ContainsKey(family.Name))
                 yield return $"{card}, line {line.Number} ({family.Name}): the family's test class gives no LineGame.";
-            else if (!games[family.Name].CanPlay(card) || family.LinesOf(card).All(found => found.Line != line.Number))
+            else if (Declines(card, line, games[family.Name]))
                 yield return $"{card}, line {line.Number} ({family.Name}): the family's games do not play this card's line.";
         }
     }
+
+    // The family has a line game, and it does not play this card's line.
+    private static bool Declines(string card, Line line, IPlaysLine game) =>
+        !game.CanPlay(card) || line.Family!.LinesOf(card).All(found => found.Line != line.Number);
 
     // Every playable card with a printed line, with its lines.
     private static readonly Lazy<IReadOnlyList<(string Card, IReadOnlyList<Line> Lines, IReadOnlyList<string> Blockers)>> Playable = new(() =>
@@ -94,7 +98,22 @@ public static class WholeCards
     /// played. A card whose lines are all proved by its own tests has nothing for the kit to add.</summary>
     public static IReadOnlyList<string> Cards => Selected.Value;
 
-    /// <summary>The playable cards the kit cannot play whole, with what stops it. They are tracked by
+    /// <summary>The playable cards with a printed line: those the kit plays, those it cannot, and those whose lines their
+    /// own tests prove.</summary>
+    internal static IReadOnlySet<string> PlayableCards => Playable.Value.Select(c => c.Card).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The playable cards with a line that a family's game does not play, though the family has a game: the rows
+    /// of <c>whole-card-declined.tsv</c>.</summary>
+    internal static IReadOnlyList<(string Family, string Card)> Declined =>
+    [
+        .. (from card in Playable.Value
+            from line in card.Lines
+            where line.Proved && line.Family is { } family && LineGames.TryGetValue(family.Name, out var game)
+                && Declines(card.Card, line, game)
+            select (line.Family!.Name, card.Card)).Distinct(),
+    ];
+
+    /// <summary>The playable cards the kit cannot play whole, with what stops it. They are allowed by
     /// <c>whole-card-not-played.tsv</c>, which only falls.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> NotPlayed =>
         Playable.Value.Where(c => c.Blockers.Count > 0).ToDictionary(c => c.Card, c => c.Blockers, StringComparer.Ordinal);
