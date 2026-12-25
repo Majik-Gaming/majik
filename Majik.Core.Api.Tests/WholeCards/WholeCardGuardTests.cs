@@ -27,6 +27,8 @@ public sealed class WholeCardGuardTests
 
     private const string PerCardTables = "Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv";
 
+    private const string DeclinedList = "Majik.Core.Api.Tests/WholeCards/whole-card-declined.tsv";
+
     // Theory rows naming this many wholly family-read cards are a table; one or two are a named game.
     private const int Table = 3;
 
@@ -47,6 +49,18 @@ public sealed class WholeCardGuardTests
         Listed(Ratchet.Working, NoLineGame).Should().Equal(without,
             "a new family gives a LineGame; a family that gained one leaves " + NoLineGame);
     }
+
+    /// <summary>Exact on main, so that <see cref="WholeCardListGuardTests"/> can tell which cards main played.</summary>
+    [Fact]
+    public void EveryLineAGameDeclinesIsListed() =>
+        Ratchet.Rows(Ratchet.Working.Read(DeclinedList)).Select(row => string.Join('\t', row)).Should().Equal(
+            WholeCards.Declined.Select(line => $"{line.Family}\t{line.Card}").Order(StringComparer.Ordinal),
+            "a family's game that now plays a card takes its row out of " + DeclinedList + "; a game never gains a row");
+
+    [Fact]
+    public void TheListOfDeclinedLinesOnlyFalls() => Ratchet.Rises(DeclinedList,
+        tree => Ratchet.Rows((tree.Read(DeclinedList) is null ? Ratchet.Working : tree).Read(DeclinedList))
+            .ToDictionary(row => string.Join('|', row), _ => 1, StringComparer.Ordinal)).Should().BeEmpty();
 
     [Fact]
     public void NoNewPerCardTableOfLinesAFamilyReads()
