@@ -35,9 +35,10 @@ public sealed class GameGraphCardRowTests
         var row = UnreadRow();
         var before = GameGraph.Of(row).Describe();
 
-        _ = row.IsImplemented;
-        _ = row.Print;
-        _ = row.PrintedWouldDieClause;
+        // Every property, so that a lazy value added later is read here without being listed.
+        foreach (var property in typeof(CardEntity).GetProperties(
+                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public))
+            _ = property.GetValue(row);
 
         GameGraph.Of(row).Describe().Should().Be(before);
     }
