@@ -12,7 +12,7 @@ namespace Majik.Core.Tests.CardData;
 /// either not playable, or listed here with its back face's printed loyalty
 /// and loyalty costs. Each listed card prints "exile it, then return it
 /// transformed", so it returns as a new object that enters with that loyalty
-/// (CR 400.7, 712.14a, 306.5b); it is never turned over in place, which would
+/// (CR 400.7, 712.11a, 306.5b); it is never turned over in place, which would
 /// give it no loyalty counters. The card data carries no text for double-faced
 /// cards, so the printed values are written here.
 /// </summary>

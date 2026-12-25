@@ -9,10 +9,10 @@ namespace Majik.Core.Cards;
 /// <summary>
 /// #4417 — the one place that says which face of a transforming double-faced
 /// card is up. With its back face up a permanent has only the back face's
-/// characteristics (CR 712.8e): <see cref="Name"/>, the type line, the colours
+/// characteristics (CR 712.6d): <see cref="Name"/>, the type line, the colours
 /// (<see cref="CardColors.GetColors"/>), power and toughness and
 /// <see cref="Abilities"/> all read it here. Its mana value is still the front
-/// face's. Anywhere but the battlefield it is its front face (CR 712.8a).
+/// face's. Anywhere but the battlefield it is its front face (CR 712.6a).
 /// </summary>
 public partial class Card
 {
@@ -46,12 +46,12 @@ public partial class Card
     public BackFaceCharacteristics? UpBackFace =>
         _mdfcState is { IsBackFace: true } state ? state.BackFaceCharacteristics : null;
 
-    // CR 712.8a, 712.8d-e — one face's name, never the two joined (a card may
+    // CR 712.6a, 712.6c-d — one face's name, never the two joined (a card may
     // be built under the card data's "Front // Back" name).
     private string? TransformingFaceName =>
         _mdfcState is { BackFaceCharacteristics: not null } state ? state.ActiveFaceName : null;
 
-    // CR 712.8e, 202.3b — a back face has no mana cost, but a transforming
+    // CR 712.6d, 202.3b — a back face has no mana cost, but a transforming
     // permanent's mana value is its front face's: all generic, so it adds
     // nothing to devotion or colour.
     private (string Text, ValueObjects.ManaCost Value)? BackFaceUpCost
@@ -116,7 +116,7 @@ public partial class Card
     private Dictionary<IAbility, FaceParagraph?>.KeyCollection? HiddenFaceAbilities =>
         UpFaceOrdinal == 1 ? _frontFaceAbilities?.Keys : _backFaceAbilities?.Keys;
 
-    // CR 716.2a, 719.3c: the abilities printed in a section, each with what the permanent must be to have it.
+    // CR 717.2a, 720.3c: the abilities printed in a section, each with what the permanent must be to have it.
     private Dictionary<IAbility, SectionGate>? _sectionAbilities;
     private List<Effects.ConditionalSelfGrant>? _selfGrants;
 
@@ -147,7 +147,7 @@ public partial class Card
         _sectionAbilities?.TryGetValue(ability, out var gate) != true
         || this is Permanent p && gate.Holds(p.ClassState?.CurrentLevel ?? 1, p.IsSolved);
 
-    /// <summary>The abilities printed in a section the permanent does not have now (CR 716.2a, 719.3c).</summary>
+    /// <summary>The abilities printed in a section the permanent does not have now (CR 717.2a, 720.3c).</summary>
     internal IEnumerable<IAbility> AbilitiesInClosedSections =>
         _sectionAbilities is null ? [] : AbilitiesOfEveryFace.Where(ability => !IsInAnOpenSection(ability) && ability is not KeywordAbility);
 
@@ -303,7 +303,7 @@ public partial class Card
         or CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield }
         or SpellCostReductionAbility or SpellCostIncreaseAbility or SpellCostMinimumAbility;
 
-    /// <summary>CR 712.8a, 400.7 — a transforming permanent that leaves the
+    /// <summary>CR 712.6a, 400.7 — a transforming permanent that leaves the
     /// battlefield is its front face again.</summary>
     internal void TurnFrontFaceUpAsItLeaves()
     {

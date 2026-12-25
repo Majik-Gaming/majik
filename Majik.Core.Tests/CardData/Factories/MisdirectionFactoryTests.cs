@@ -88,7 +88,7 @@ public class MisdirectionFactoryTests
         _resolver.ResolveTop(_stack);
 
         blueFuel.Zone.Should().Be(ZoneType.Exile,
-            because: "pitched blue card is exiled (CR 117.11 + CR 701.21)");
+            because: "pitched blue card is exiled (CR 118.9 + CR 701.21)");
         bobSpell.ChosenTargets.Should().HaveCount(1);
         bobSpell.ChosenTargets[0].Should().BeSameAs(_bob,
             because: "Misdirection rewrites the top single-target spell's pick (v1 stub)");

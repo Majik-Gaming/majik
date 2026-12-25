@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///     (Land: "{T}: Add {B}."). It builds the card WITH the full
 ///     <see cref="Majik.Core.CardData.MDFCs.MdfcState"/> face tracker
 ///     (front = Darkbore Pathway, back = Slitherbore Pathway), so the
-///     play-either-face choice (CR 712.10 — choose which face to play) is
+///     play-either-face choice (CR 712.9 — choose which face to play) is
 ///     preserved.</item>
 ///   <item><see cref="SlitherborePathwayFactory"/> — the BACK face
 ///     (Land: "{T}: Add {G}.").</item>
@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="SpikefieldHazardCombinedNameFactory"/> for
 /// "Spikefield Hazard // Spikefield Cave"). The front-face card already
 /// carries the complete MDFC face tracker, so the play-either-face flow
-/// (CR 712.10) is fully preserved. No transform happens (CR 712.4 — MDFC faces
+/// (CR 712.9) is fully preserved. No transform happens (CR 712.6e — MDFC faces
 /// don't transform); the chosen face is simply the one that exists.
 ///
 /// Delegating to the front-face factory keeps the combined arm a thin alias

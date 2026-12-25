@@ -154,13 +154,13 @@ public class MindslaverTests
     }
 
     // -----------------------------------------------------------------------
-    // CR 720 — live control grant via the ControlPlayerRegistry
+    // CR 724 — live control grant via the ControlPlayerRegistry
     // -----------------------------------------------------------------------
 
     [Fact]
     public void Activate_WithLiveRegistry_GrantsControlOfTargetsNextTurn()
     {
-        // CR 720.1 — "You control target player during that player's next
+        // CR 724.1 — "You control target player during that player's next
         // turn." Register a live ControlPlayerRegistry for the controller so
         // the effect's provider lookup resolves it, then resolve Mindslaver
         // and assert the grant landed.
@@ -182,7 +182,7 @@ public class MindslaverTests
 
             foreach (var e in ability.Effects) e.Execute();
 
-            // CR 720.1 — Bob's next turn is now under Alice's control.
+            // CR 724.1 — Bob's next turn is now under Alice's control.
             registry.HasPendingControl(_bob).Should().BeTrue();
             registry.ConsumeControlFor(_bob, out var controller).Should().BeTrue();
             controller.Should().BeSameAs(_alice);

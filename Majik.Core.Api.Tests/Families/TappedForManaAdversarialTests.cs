@@ -272,7 +272,7 @@ public sealed class TappedForManaAdversarialTests
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
-    // Payable as the payment is declared, and no longer once mana is in the pool: it is reversed (CR 732.1).
+    // Payable as the payment is declared, and no longer once mana is in the pool: it is reversed (CR 734.1).
     private sealed class FailsAfterMana : ICost
     {
         public string Description => "a cost that cannot be paid once mana is made";

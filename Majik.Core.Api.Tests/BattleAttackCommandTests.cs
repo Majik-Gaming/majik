@@ -30,7 +30,7 @@ public sealed class BattleAttackCommandTests
     [InlineData(true)]
     public async Task AnOfferedBattleCanBeAttackedWithoutPayingItsProtectorsPropaganda(bool castBack)
     {
-        // CR 310.8, 508.1b, 508.1d. The controller can attack her Siege for free.
+        // CR 310.9, 508.1b, 508.1d. The controller can attack her Siege for free.
         var table = LiveTable.Create(new Seat(Battlefield: ["Juggernaut", "Wastes", "Wastes", Invasion]),
             new Seat(Battlefield: ["Propaganda"]));
         await using var game = new CombatPrompts(table.Facade);
@@ -49,7 +49,7 @@ public sealed class BattleAttackCommandTests
         attack.DefendingPlayer.Should().BeSameAs(table.Bob);
         game.Seen.Should().NotContain(p => p.ExpectedKinds.Contains(nameof(ChooseYesNoCommand)));
 
-        // CR 310.11b, 400.7, 506.4c. Even if cast, the back face isn't attacked.
+        // CR 310.12b, 400.7, 506.4c. Even if cast, the back face isn't attacked.
         var incarnation = battle.Ref;
         await game.Submit(afterAttack, new PassPriorityCommand());
         var defeat = await game.Next(p => p.ExpectedKinds.Contains(nameof(ChooseYesNoCommand)));
@@ -95,7 +95,7 @@ public sealed class BattleAttackCommandTests
     [InlineData(true)]
     public async Task EachProtectorDefendsOnlyTheirOwnBattle(bool carolProtectsOriginal)
     {
-        // CR 310.8b–d, 707, 802.4. Bob protects Carol's copy. Attack the original
+        // CR 310.9b–d, 707, 802.4. Bob protects Carol's copy. Attack the original
         // if Carol protects it, or attack Carol directly if Alice protects it.
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Savannah Lions"]),
             new Seat(Hand: [Invasion], Battlefield: ["Hill Giant"]), new Seat(Battlefield: ["Hill Giant"]));
@@ -143,7 +143,7 @@ public sealed class BattleAttackCommandTests
     [InlineData(true, false)]
     public async Task AnOfferedBattleIsRecheckedWhenItOrItsProtectorLeaves(bool concession, bool processDeparture)
     {
-        // CR 310.8b, 508.1b, 800.4a. Change the board at the suspended prompt
+        // CR 310.9b, 508.1b, 800.4a. Change the board at the suspended prompt
         // to exercise the judge against a stale offer. No spell gets priority here.
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears"]),
             new Seat(Hand: [Invasion]), new Seat());

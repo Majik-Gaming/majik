@@ -54,7 +54,7 @@ public class EmblemsInAGameTests
         Ways(game, game.Alice, bears).Should().BeEmpty("not an instant or sorcery card");
         Ways(game, game.Alice, forestInGraveyard).Should().BeEmpty();
         var adventurer = game.Place(game.Alice, "Bonecrusher Giant", ZoneType.Graveyard);
-        Ways(game, game.Alice, adventurer).Should().BeEmpty("a creature card: its Adventure has no retrace (CR 715.4)");
+        Ways(game, game.Alice, adventurer).Should().BeEmpty("a creature card: its Adventure has no retrace (CR 716.4)");
         Ways(game, game.Alice, theirs).Should().BeEmpty("another player's graveyard");
         game.AddMana(game.Bob, "R");
         Ways(game, game.Bob, theirs).Should().BeEmpty("Bob has no emblem");

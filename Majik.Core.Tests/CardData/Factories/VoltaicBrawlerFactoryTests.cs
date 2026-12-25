@@ -126,7 +126,7 @@ public class VoltaicBrawlerFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // ETB trigger — CR 603.6a + CR 106.13b
+    // ETB trigger — CR 603.6a + CR 107.14
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -142,7 +142,7 @@ public class VoltaicBrawlerFactoryTests
         _alice.EnergyCounters.Should().Be(0);
         foreach (var effect in etb.Effects) effect.Execute();
         _alice.EnergyCounters.Should().Be(2,
-            "ETB grants the controller {E}{E} — two energy (CR 106.13b)");
+            "ETB grants the controller {E}{E} — two energy (CR 107.14)");
     }
 
     [Fact]

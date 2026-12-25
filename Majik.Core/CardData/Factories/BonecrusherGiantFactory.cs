@@ -36,18 +36,18 @@ namespace Majik.Core.CardData.Factories;
 ///   take the damage).
 /// - On resolution: publishes a <see cref="DamageDealtEvent"/>
 ///   (DamageType.Ability — the damage is dealt by the triggered ability,
-///   not by the spell on the stack, per CR 119.2c) and calls
+///   not by the spell on the stack, per CR 120.1) and calls
 ///   <see cref="Player.LoseLife"/> on the spell's controller. We use
 ///   <c>LoseLife</c> because the engine has no central
 ///   "deal damage to a player" routine outside combat; spell/ability
 ///   damage to a player is life loss for SBA + frontend purposes (CR
 ///   120.3 — damage dealt to a player causes that player to lose that
 ///   much life).
-/// - <b>Adventure cast pipeline (CR 715)</b>: the Stomp half is attached
+/// - <b>Adventure cast pipeline (CR 716)</b>: the Stomp half is attached
 ///   as an <see cref="AdventureSpec"/> on the card. The cast flow
 ///   (<see cref="Costs.AdventureAlternativeCost"/> + <see cref="SpellCastFlow"/>)
 ///   routes Stomp through the standard Rule 601 sequence with the
-///   Adventure mana cost, exiles the card on resolve (CR 715.3d), and
+///   Adventure mana cost, exiles the card on resolve (CR 716.3d), and
 ///   grants the owner a runtime "may cast from exile" permission for the
 ///   printed Bonecrusher Giant cost via <see cref="Card.GrantRuntimeExileCast"/>
 ///   — same probe surface Ragavan / Cascade use, so casting the creature
@@ -149,7 +149,7 @@ public static class BonecrusherGiantFactory
 
         triggers?.RegisterTriggeredAbility(trigger);
 
-        // CR 715 — attach the Stomp Adventure half. Detached from the cast
+        // CR 716 — attach the Stomp Adventure half. Detached from the cast
         // pipeline plumbing — the AdventureSpec only carries the
         // alternative characteristics + an effects-factory closure; cast
         // path is driven by AdventureAlternativeCost + SpellCastFlow.

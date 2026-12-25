@@ -254,11 +254,11 @@ public class CommanderDeckRulesTests
     [Theory]
     [InlineData(Evie, Jacob, "Island", "Swamp")]                              // 702.124j: partner with, each names the other
     [InlineData("Test Partner Red", "Test Partner Green", "Mountain", "Forest")]   // 702.124h: partner
-    [InlineData("Test Friend Blue", "Test Friend White", "Island", "Plains")]      // 702.124k: friends forever
+    [InlineData("Test Friend Blue", "Test Friend White", "Island", "Plains")]      // 702.124i: friends forever
     [InlineData("Test Survivor Red", "Test Survivor Green", "Mountain", "Forest")] // 702.124i: partner—[text]
-    [InlineData("Test Adventurer Green", "Test Background Red", "Forest", "Mountain")] // 702.124m
+    [InlineData("Test Adventurer Green", "Test Background Red", "Forest", "Mountain")] // 702.124k
     [InlineData("Test Background Red", "Test Adventurer Green", "Mountain", "Forest")]
-    [InlineData("Test Companion Red", "Test Doctor Blue", "Mountain", "Island")]   // 702.124n
+    [InlineData("Test Companion Red", "Test Doctor Blue", "Mountain", "Island")]   // 702.124m
     [InlineData("Test Doctor Blue", "Test Companion Red", "Island", "Mountain")]
     // One real pair of each variant, from the cards #4700 brought into the pool.
     [InlineData("Akroma, Vision of Ixidor", "Alena, Kessig Trapper", "Plains", "Mountain")]  // partner
@@ -308,7 +308,7 @@ public class CommanderDeckRulesTests
     public void ABackgroundAloneIsNotACommander()
     {
         Check(Deck("Test Background Red", [], "Mountain")).Should().ContainSingle()
-            .Which.Message.Should().Contain("CR 702.124m");
+            .Which.Message.Should().Contain("CR 702.124k");
     }
 
     [Fact]
@@ -317,7 +317,7 @@ public class CommanderDeckRulesTests
         Check([Cmd("Test Partner Red"), Cmd("Test Background Red"), new("Mountain", 98)])
             .Should().ContainSingle(p => p.Kind == DeckProblemKind.Commander)
             .Which.Message.Should().StartWith("Test Background Red: a Background is a commander only as the second")
-            .And.EndWith("(CR 702.124m)");
+            .And.EndWith("(CR 702.124k)");
     }
 
     [Fact]
@@ -422,7 +422,7 @@ public class CommanderDeckRulesTests
         }
     }
 
-    /// <summary>CR 717.2 — an Attraction card belongs to an Attraction deck:
+    /// <summary>CR 718.2 — an Attraction card belongs to an Attraction deck:
     /// it is none of the 100, in the engine's check and in the client's.</summary>
     [Fact]
     public void AnAttractionCardIsNoCardOfTheDeck()
@@ -441,7 +441,7 @@ public class CommanderDeckRulesTests
         }
 
         Check([Cmd(Kenrith), new("Balloon Stand", 1), new("Forest", 98)]).Single().Message.Should().Be(
-            "Balloon Stand: an Attraction card is not part of a deck; it belongs to an Attraction deck (CR 717.2)");
+            "Balloon Stand: an Attraction card is not part of a deck; it belongs to an Attraction deck (CR 718.2)");
     }
 
     /// <summary>CR 123.2 — "Sticker sheets are not cards and have no
@@ -467,7 +467,7 @@ public class CommanderDeckRulesTests
         CardNameChoice.IsNameable("Balloon Stand", nonlandOnly: false).Should().BeTrue();
     }
 
-    // ----- CR 903.5e, 702.139b, 903.11a: no sideboard, one companion -----
+    // ----- CR 903.5f, 702.139b, 903.11a: no sideboard, one companion -----
 
     [Fact]
     public void ASideboardIsRefused()
@@ -477,7 +477,7 @@ public class CommanderDeckRulesTests
             {
                 Kind = DeckProblemKind.Sideboard,
                 Message = "2 cards are outside the deck; Commander has no sideboard, and at most one companion "
-                    + "may be outside the deck (CR 903.5e, 103.2b)",
+                    + "may be outside the deck (CR 903.5f, 103.2b)",
             });
     }
 

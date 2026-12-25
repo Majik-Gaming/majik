@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Resolve body makes the target opponent LOSE 3 life via
 ///   <see cref="Primitives.Fx.LoseLife"/> (CR 119 — life loss, NOT damage).
 /// - Flashback cost matches the printed {5}{R} (CR 702.34) and exiles the
-///   card after a graveyard cast (CR 702.34b), exercised end-to-end through
+///   card after a graveyard cast (CR 702.34a), exercised end-to-end through
 ///   <see cref="SpellCastFlow"/>.
 /// </summary>
 [Trait("Color", "B")]
@@ -127,7 +127,7 @@ public class BumpInTheNightFactoryTests
     /// <summary>
     /// End-to-end: cast Bump in the Night from Alice's graveyard via its
     /// {5}{R} flashback cost; on resolution Bob loses 3 life, and the card
-    /// is exiled post-resolution (CR 702.34b).
+    /// is exiled post-resolution (CR 702.34a).
     /// </summary>
     [Fact]
     public async Task BumpInTheNight_FlashbackCast_FullPath_OpponentLosesThree_ThenExiled()
@@ -162,7 +162,7 @@ public class BumpInTheNightFactoryTests
         // Target opponent lost 3 life.
         _bob.LifeTotal.Should().Be(17);
 
-        // CR 702.34b — flashback exiles the card after resolution, NOT graveyard.
+        // CR 702.34a — flashback exiles the card after resolution, NOT graveyard.
         bump.Zone.Should().Be(ZoneType.Exile);
         _alice.Zones.Exile.GetCards().Should().Contain(bump);
         _alice.Zones.Graveyard.GetCards().Should().NotContain(bump);

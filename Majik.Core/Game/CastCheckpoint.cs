@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 601.2 / 732.1 — where a card was before an attempt to cast (or play) it
+/// CR 601.2 / 734.1 — where a card was before an attempt to cast (or play) it
 /// began, so a cancelled or illegal attempt is reversed: the same card object,
 /// at the same position of the same zone. The one reversal every cast uses,
 /// whatever face it is cast as: <see cref="SpellCastFlow"/> for its own steps,
@@ -42,7 +42,7 @@ internal sealed class CastCheckpoint
 
     private Card? CurrentCard => _face ?? _card;
 
-    // CR 400.7, 712.8a. A back-face stand-in is the card in exile during
+    // CR 400.7, 712.6a. A back-face stand-in is the card in exile during
     // its cast. Check its identity as well as the front it stands for.
     private bool HoldsOfferedExile => _offeredExile is not { } expected
         || CurrentCard is { Zone: ZoneType.Exile, HasLeftTheGame: false } card
@@ -67,7 +67,7 @@ internal sealed class CastCheckpoint
         if (_offeredExile is not null) _offeredFace = face.Ref;
     }
 
-    /// <summary>CR 712.8a, 732.1. Give back the physical front if the proposal
+    /// <summary>CR 712.6a, 734.1. Give back the physical front if the proposal
     /// never reached the journal or returned the stand-in without moving it.
     /// Once the front is back, later cleanup leaves its current position and
     /// identity alone (CR 701.20d).</summary>
@@ -92,7 +92,7 @@ internal sealed class CastCheckpoint
         if (!HoldsOfferedExile)
         {
             // An awaited cost can leave cast data on a replacement incarnation.
-            // Preserve the current object and its permissions (CR 400.7, 732.1).
+            // Preserve the current object and its permissions (CR 400.7, 734.1).
             if (CurrentCard is { Zone: not (ZoneType.Stack or ZoneType.Battlefield) } current)
                 current.ForgetCastAttempt();
             return;
@@ -105,7 +105,7 @@ internal sealed class CastCheckpoint
         }
         if (ReverseStandIn()) return;
         // A cast from a back-face object itself: the move back made it the
-        // card it stood for (CR 712.8a).
+        // card it stood for (CR 712.6a).
         var card = ReferenceEquals(_card.HeldBy, _zone) ? _card : ZoneService.StandsFor(_card);
         if (card is null || !ReferenceEquals(card.HeldBy, _zone)) return;
         _zone.RemoveCard(card);

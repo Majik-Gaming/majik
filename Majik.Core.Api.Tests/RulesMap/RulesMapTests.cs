@@ -12,6 +12,13 @@ public sealed class RulesMapTests
     private static string[] Cited(string line) => [.. RulesMap.CitedIn(line).Order(StringComparer.Ordinal)];
 
     [Theory]
+    [InlineData("// CR 704.5aa", "704.5aa")]
+    [InlineData("void Rule715_Chapter()", "715")]
+    [InlineData("void Rule704_5aa_Speed()", "704.5aa")]
+    [InlineData("// CR 111.10k-p", "111.10k,111.10m,111.10n,111.10p")]
+    [InlineData("// CR 712.8–11, 712.12–13.", "712.11,712.12,712.13,712.8")]
+    [InlineData("// CR 701.25a, b", "701.25a,701.25b")]
+    [InlineData("// rule 712, 713 and 715.2–715.3", "712,713,715.2,715.3")]
     [InlineData("// CR 704.5j: the legend rule", "704.5j")]
     [InlineData("/// Rule 704.5j.", "704.5j")]
     [InlineData("// see rule 614.12a", "614.12a")]
@@ -31,6 +38,14 @@ public sealed class RulesMapTests
     [InlineData("// 704.5j without a marker")]
     [InlineData("var x = \"MICR 704.5j\";")]
     public void WhatIsNoCitation_IsNotRead(string line) => Cited(line).Should().BeEmpty();
+
+    [Fact]
+    public void OnlyExistingSectionsRulesAndLettersPass()
+    {
+        var inventory = RulesMap.Scan([("Majik.Core/Example.cs", "// CR 704, 704.5aa, 704.5ab, 999")]);
+        RulesMap.CitationProblems(["704.5aa"], inventory).Should().BeEquivalentTo(
+            "Majik.Core/Example.cs:1: 704.5ab", "Majik.Core/Example.cs:1: 999");
+    }
 
     [Fact]
     public void ACommentAboveAType_BelongsToThatType_AndNestedTypesToTheirOuterOne()

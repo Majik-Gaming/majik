@@ -64,7 +64,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Solitude", () => true) { OptionKind = "Evoke", Targets = ["Grizzly Bears"], Expected = false });
 
         watch.Totals.Should().Equal(["{3}"], "the mana prompt asked the total under Trinisphere");
-        t.Find(t.Alice, "Solitude", ZoneType.Hand).Should().NotBeNull("the cancelled cast is reversed (CR 732.1)");
+        t.Find(t.Alice, "Solitude", ZoneType.Hand).Should().NotBeNull("the cancelled cast is reversed (CR 734.1)");
         t.Find(t.Alice, "Path to Exile", ZoneType.Hand).Should().NotBeNull("the white card is not exiled");
         LandsTapped(t.Alice).Should().Be(0, "nothing was paid");
         t.Cast.Should().NotContain("Solitude");
@@ -189,7 +189,7 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Think Twice", () => true) { From = ZoneType.Graveyard, OptionKind = "Flashback" }, "{2}{U}", 3);
     }
 
-    // Cost modifiers read the spell as cast (CR 601.2f with CR 712.8, 715.3b,
+    // Cost modifiers read the spell as cast (CR 601.2f with CR 712.6, 716.3b,
     // 709.3a): the back face, the adventure or the split half, not the card's
     // front face, creature or left half. The option, the prompt and the lands agree.
 

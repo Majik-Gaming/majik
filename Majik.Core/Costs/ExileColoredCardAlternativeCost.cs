@@ -10,7 +10,7 @@ namespace Majik.Core.Costs;
 /// cost." Used by pitch spells (Force of Vigor, Force of Will, Force of
 /// Negation, Force of Despair, etc.).
 ///
-/// CR 117.11 (alternative costs) + CR 701.21 (exile a card).
+/// CR 118.9 (alternative costs) + CR 701.21 (exile a card).
 ///
 /// Casting flow:
 ///   1. Player selects a card of the required color from their hand
@@ -37,7 +37,7 @@ public sealed class ExileColoredCardAlternativeCost : IAlternativeCost
 
     public string Description => $"Exile a {RequiredColor} card from your hand";
 
-    /// <summary>No mana is paid — the exile is the entire cost (CR 117.11).</summary>
+    /// <summary>No mana is paid — the exile is the entire cost (CR 118.9).</summary>
     public ManaCost AlternativeManaCost => ManaCost.Zero;
 
     public ExileColoredCardAlternativeCost(ManaColor requiredColor, ICard exiledCard)

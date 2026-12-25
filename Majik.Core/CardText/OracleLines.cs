@@ -15,7 +15,7 @@ public enum LineKind
     Loyalty,
     /// <summary>"When / Whenever / At" (CR 603.1).</summary>
     Triggered,
-    /// <summary>A Saga chapter ability (CR 714.2).</summary>
+    /// <summary>A Saga chapter ability (CR 715.2).</summary>
     Chapter,
     /// <summary>A static ability of a permanent (CR 604.1).</summary>
     Static,

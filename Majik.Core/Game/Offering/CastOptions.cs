@@ -120,7 +120,7 @@ internal static class CastOptions
     public const string SplitHalfKind = "SplitHalf";
     /// <summary>Both halves of a split card with fuse (CR 702.102).</summary>
     public const string FuseKind = "Fuse";
-    /// <summary>An adventurer card's adventure (CR 715.3).</summary>
+    /// <summary>An adventurer card's adventure (CR 716.3).</summary>
     public const string AdventureKind = "Adventure";
 
     /// <summary>CR 702.138 — cast from the graveyard for the escape cost.</summary>
@@ -285,7 +285,7 @@ internal static class CastOptions
         new("cast-for-price", card, card.Zone, AlternativeKind, price.AlternativeManaCost,
             $"Cast {card.Name} for {price.Description}", price, Additional: null);
 
-    /// <summary>CR 712.11a — the one way to cast <paramref name="card"/> transformed: its back
+    /// <summary>CR 712.8a — the one way to cast <paramref name="card"/> transformed: its back
     /// face, if it is a transforming double-faced card.</summary>
     internal static IEnumerable<CastOption> Transformed(ICard card)
     {
@@ -315,8 +315,8 @@ internal static class CastOptions
         {
             if (OnlyPlaysAsLand(card)) yield break;
             // The card's own costs, as from the hand (CR 118.9a), faces included:
-            // an adventure (CR 715.3), a split card's half (CR 709.3) and a
-            // modal double-faced card's back spell face (CR 712.8) are cast
+            // an adventure (CR 716.3), a split card's half (CR 709.3) and a
+            // modal double-faced card's back spell face (CR 712.6) are cast
             // from any zone the card may be. Whether a permission's filter
             // lets the spell be cast as that face is CastFrom's question
             // (CR 601.3e), asked by the dry run. Suspend is not a cast, and
@@ -339,7 +339,7 @@ internal static class CastOptions
 
         if (OnlyPlaysAsLand(card)) yield break;
         // A permission with a price of its own offers each spell of the card at
-        // that price for it (CR 709.3, 712.8, 715.3, 715.3a): which a filter
+        // that price for it (CR 709.3, 712.6, 716.3, 716.3a): which a filter
         // lets be cast is CastFrom's question (CR 601.3e), asked by the dry run.
         foreach (var way in FromHand(card, self, ctx))
         {
@@ -449,7 +449,7 @@ internal static class CastOptions
 
     private static bool OnlyPlaysAsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land)
         && card is not Card { MdfcState.CanCastEitherFace: true }
-        // CR 715.3 — a land with an inset is also cast, as that inset.
+        // CR 716.3 — a land with an inset is also cast, as that inset.
         && card is not Card { AdventureSpec: not null };
 
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)
@@ -472,7 +472,7 @@ internal static class CastOptions
             yield break;
         }
 
-        // CR 305.9, 715.3 — a land is played, never cast: only its inset is.
+        // CR 305.9, 716.3 — a land is played, never cast: only its inset is.
         if (card is Card { AdventureSpec: { } landInset } && CurrentTypes.HasType(card, CardType.Land))
         {
             yield return InsetWay(card, landInset);
@@ -552,8 +552,8 @@ internal static class CastOptions
                 converted, Additional: null);
         }
 
-        // CR 715.3 — an adventurer card may be cast as its adventure. When the
-        // adventure resolves the card is exiled, and the adventure's caster (CR 715.3d) may cast the
+        // CR 716.3 — an adventurer card may be cast as its adventure. When the
+        // adventure resolves the card is exiled, and the adventure's caster (CR 716.3d) may cast the
         // creature from exile (offered there as a cast from exile).
         if (card is Card { AdventureSpec: { } adventure })
         {
@@ -645,7 +645,7 @@ internal static class CastOptions
     /// <summary>
     /// The casts a flashback or escape an effect gave <paramref name="card"/>
     /// allows from the graveyard: each spell the card can be, priced for that
-    /// spell (CR 702.34a, 702.138a, 709.3, 712.8, 715.3a). The one pricing of a
+    /// spell (CR 702.34a, 702.138a, 709.3, 712.6, 716.3a). The one pricing of a
     /// granted cast: the offer and the bot's probes both read it. Fuse is the
     /// hand's alone (CR 702.102a).
     /// </summary>
@@ -715,7 +715,7 @@ internal static class CastOptions
         }
     }
 
-    // CR 709.3, 712.8, 715.3 — the spells a card can be; suspend, a land face,
+    // CR 709.3, 712.6, 716.3 — the spells a card can be; suspend, a land face,
     // fuse and the costs of a hand cast are not.
     private static bool IsSpellOfTheCard(CastOption way, ICard card) =>
         way.Kind is NormalKind or SplitHalfKind or AdventureKind or BackFaceKind

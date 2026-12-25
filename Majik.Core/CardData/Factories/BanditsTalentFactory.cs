@@ -29,11 +29,11 @@ namespace Majik.Core.CardData.Factories;
 ///    At the beginning of your draw step, draw an additional card for each
 ///      opponent who has one or fewer cards in hand."
 ///
-/// ## Implementation (full Class leveling — CR 716)
+/// ## Implementation (full Class leveling — CR 717)
 /// Mirrors <see cref="StormchasersTalentFactory"/> / <see cref="ArtistsTalentFactory"/>:
 /// an Enchantment — Class shell with a <see cref="ClassState"/> side-table
 /// (MaxLevel=3, per-level costs {B} / {3}{B}) and two sorcery-speed level-up
-/// activated abilities (CR 716.3). Bandit's Talent's three printed abilities:
+/// activated abilities (CR 717.3). Bandit's Talent's three printed abilities:
 ///
 /// - <b>Level 1 — ETB discard</b> (CR 603.6a): "When this Class enters, each
 ///   opponent discards two cards unless they discard a nonland card." A
@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   than the controller (an opponent — CR 102.1). The triggering opponent is
 ///   captured off the condition predicate (mirrors
 ///   <see cref="SheoldredWhisperingOneFactory"/>). Gated on
-///   <see cref="ClassState.CurrentLevel"/> &gt;= 2 (CR 716.2 — the level-N
+///   <see cref="ClassState.CurrentLevel"/> &gt;= 2 (CR 717.2 — the level-N
 ///   ability is inactive below level N). The "one or fewer cards in hand"
 ///   clause is an intervening-if RE-CHECKED at resolution (CR 603.4) inside
 ///   the effect body, reading that opponent's current hand size.
@@ -114,7 +114,7 @@ public static class BanditsTalentFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Class state binder (CR 716). MaxLevel=3, per-level costs {B} / {3}{B}.
+        // Class state binder (CR 717). MaxLevel=3, per-level costs {B} / {3}{B}.
         // ----------------------------------------------------------------
         var classState = new ClassState(
             maxLevel: 3,
@@ -169,8 +169,8 @@ public static class BanditsTalentFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 716.4 (sequential), sorcery speed
-        // (CR 716.3). Mirrors StormchasersTalentFactory.
+        // Level-up activated abilities — CR 717.4 (sequential), sorcery speed
+        // (CR 717.3). Mirrors StormchasersTalentFactory.
         // ----------------------------------------------------------------
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName));
@@ -182,7 +182,7 @@ public static class BanditsTalentFactory
         // Fires on the Upkeep step of ANY player other than the controller
         // (CR 102.1). The triggering opponent is captured off the condition
         // predicate (mirrors SheoldredWhisperingOneFactory). Gated on level
-        // >= 2 (CR 716.2). The "one or fewer cards" clause is an
+        // >= 2 (CR 717.2). The "one or fewer cards" clause is an
         // intervening-if RE-CHECKED at resolution (CR 603.4) in the body.
         // ----------------------------------------------------------------
         Player? upkeepOpponent = null;
@@ -192,7 +192,7 @@ public static class BanditsTalentFactory
             if (e.StepType != StepStateType.Upkeep) return false;
             // CR 102.1 — an opponent is any player other than the controller.
             if (ReferenceEquals(e.Player, Triggers.You(ability, owner))) return false;
-            // CR 716.2 — the Level-2 ability is inactive below level 2.
+            // CR 717.2 — the Level-2 ability is inactive below level 2.
             if (classState.CurrentLevel < 2) return false;
             upkeepOpponent = e.Player;
             return true;
@@ -202,7 +202,7 @@ public static class BanditsTalentFactory
             $"{CardName}: that opponent loses {LifeLossPerUpkeep} life if they have ≤1 card in hand",
             ctx =>
             {
-                // CR 716.2 — the Level-2 ability is inactive below level 2.
+                // CR 717.2 — the Level-2 ability is inactive below level 2.
                 // Re-checked in the body (in addition to the condition gate) so
                 // a directly-resolved effect still respects the level gate.
                 if (classState.CurrentLevel < 2) return ValueTask.CompletedTask;
@@ -236,14 +236,14 @@ public static class BanditsTalentFactory
         //   "At the beginning of your draw step, draw an additional card for
         //    each opponent who has one or fewer cards in hand."
         // Fires on the controller's OWN Draw step. Gated on level >= 3
-        // (CR 716.2). Counts opponents (read from the live context) with ≤1
+        // (CR 717.2). Counts opponents (read from the live context) with ≤1
         // card in hand and draws that many additional cards.
         // ----------------------------------------------------------------
         var drawStepEffect = new Effect(
             $"{CardName}: draw an additional card per opponent with ≤1 card in hand",
             ctx =>
             {
-                // CR 716.2 — the Level-3 ability is inactive below level 3.
+                // CR 717.2 — the Level-3 ability is inactive below level 3.
                 // Re-checked in the body (in addition to the trigger's
                 // interveningIf) so a directly-resolved effect still respects
                 // the level gate.

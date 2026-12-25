@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests.LayerMatrix;
 /// #4466 matrix rows 9, 11, 12, 13, 15 and 16 — control (layer 2) before the
 /// layers that ask "you control" (CR 613.1b); "every creature type" against a
 /// chosen type (702.73); characteristics outside the battlefield (604.3);
-/// a modal double-faced card's back face (712.8); a Vehicle before and after
+/// a modal double-faced card's back face (712.6); a Vehicle before and after
 /// crewing (301.7).
 /// </summary>
 [Trait("Category", "LayerMatrix")]
@@ -111,10 +111,10 @@ public sealed class Cr613ControlAndZonesInAGameTests
         }
     }
 
-    // ---- Row 15: a modal double-faced card's back face (CR 712.8) ----
+    // ---- Row 15: a modal double-faced card's back face (CR 712.6) ----
 
     [Fact]
-    public async Task Rule712_8_AnMdfcPlayedAsItsBackFace_HasOnlyTheBackFacesCharacteristics()
+    public async Task Rule712_6_AnMdfcPlayedAsItsBackFace_HasOnlyTheBackFacesCharacteristics()
     {
         var t = LiveTable.Create(new Seat(Hand: ["Sink into Stupor"], Battlefield: ["Island", "Island", "Island"]), new Seat());
         var mdfc = t.In(t.Alice, ZoneType.Hand, "Sink into Stupor");
@@ -139,7 +139,7 @@ public sealed class Cr613ControlAndZonesInAGameTests
         land.Should().NotBeNull("the back face was played as a land");
         land!.Name.Should().Be("Soporific Springs");
         land.Types.Should().BeEquivalentTo(["Land"]);
-        land.ManaValue.Should().Be(0, "a modal DFC with its back face up has only the back face's characteristics, and the back face has no mana cost (CR 712.8d; the front-face mana value of 712.8e is for transforming DFCs)");
+        land.ManaValue.Should().Be(0, "a modal DFC with its back face up has only the back face's characteristics, and the back face has no mana cost (CR 712.6c; the front-face mana value of 712.6d is for transforming DFCs)");
         (land.Colors ?? []).Should().BeEmpty();
     }
 

@@ -200,7 +200,7 @@ public class ConsignToMemoryTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         // CR 601.2c — a coloured spell is not a legal target for "target triggered ability or colorless spell":
-        // the cast is illegal and is reversed (CR 732.1).
+        // the cast is illegal and is reversed (CR 734.1).
         var cast = () => _flow.CastAsync(
             _alice, consign,
             ConsignToMemoryFactory.BuildSpellDefinition(o => o, _stack),
@@ -244,7 +244,7 @@ public class ConsignToMemoryTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         // CR 601.2c — an activated ability is not a legal target for "target triggered ability or colorless spell":
-        // the cast is illegal and is reversed (CR 732.1).
+        // the cast is illegal and is reversed (CR 734.1).
         var cast = () => _flow.CastAsync(
             _alice, consign,
             ConsignToMemoryFactory.BuildSpellDefinition(o => o, _stack),

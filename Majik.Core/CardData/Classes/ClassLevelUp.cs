@@ -9,10 +9,10 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardData.Classes;
 
 /// <summary>
-/// The one way a Class's "{cost}: Level N" ability is built (CR 716.3, 716.4).
+/// The one way a Class's "{cost}: Level N" ability is built (CR 717.3, 717.4).
 /// Every Class factory routes its level-ups through <see cref="Ability"/>, so the
 /// sequential gate is not repeated per card (#5254): the ability can be activated
-/// only as a sorcery (CR 716.3) and only while the Class is level N-1 (CR 716.4),
+/// only as a sorcery (CR 717.3) and only while the Class is level N-1 (CR 717.4),
 /// and the gate is checked again as it resolves.
 /// </summary>
 public static class ClassLevelUp
@@ -39,13 +39,13 @@ public static class ClassLevelUp
             costs: new ICost[] { new ManaCostCost(classState.CostFor(targetLevel)) },
             effects: new IEffect[] { step },
             sorcerySpeed: true,
-            // The level is the permanent's (CR 716.2b): what it was built with may be covered by a copy.
+            // The level is the permanent's (CR 717.2b): what it was built with may be covered by a copy.
             canActivateCheck: _ => card.ClassState?.CanLevelUpTo(targetLevel) == true)
         { Label = label };
     }
 
     /// <summary>The resolution of "Level N": moves the Class up one level, if it is
-    /// still the Class that was activated and is still at level N-1 (CR 716.4, 608.2b).</summary>
+    /// still the Class that was activated and is still at level N-1 (CR 717.4, 608.2b).</summary>
     private sealed class Step(int targetLevel, string description, bool publish) : IEffect
     {
         public string Description => description;
@@ -55,9 +55,9 @@ public static class ClassLevelUp
             if (rc.Source is not { } self || !rc.SourceIsStillThatPermanent(self)) return ValueTask.CompletedTask;
             if (self.ClassState is not { } state) return ValueTask.CompletedTask;
             var from = state.CurrentLevel;
-            // CR 716.4 — LevelUpTo refuses anything but the next level.
+            // CR 717.4 — LevelUpTo refuses anything but the next level.
             if (!state.LevelUpTo(targetLevel)) return ValueTask.CompletedTask;
-            // The abilities of the new level are there now (CR 716.2a).
+            // The abilities of the new level are there now (CR 717.2a).
             self.ActiveEffects?.BumpGeneration();
             if (publish && state.OnLevelUp is null)
                 ResolvingGame.EventBus(rc, null)?.Publish(new ClassLevelUpEvent(self, rc.You(self), from, targetLevel));

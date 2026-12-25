@@ -7,7 +7,7 @@ namespace Majik.Core.Keywords;
 /// <summary>
 /// CR 702.184a — station: "Tap another untapped creature you control: Put a number of charge counters on this
 /// permanent equal to the tapped creature's power. Activate only as a sorcery." An ordinary activated ability: the text
-/// reader and a definition share the one frame. What a station card has at N or more counters (CR 721) is not part of
+/// reader and a definition share the one frame. What a station card has at N or more counters (CR 722) is not part of
 /// this ability.
 /// </summary>
 internal static class Station

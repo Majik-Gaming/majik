@@ -235,7 +235,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// </summary>
     /// <exception cref="InvalidOperationException">A chosen object is no
     /// longer there to take (it left while the mana was paid, CR 601.2g): the
-    /// cast is illegal and is reversed (CR 732.1). Nothing of this cost is
+    /// cast is illegal and is reversed (CR 734.1). Nothing of this cost is
     /// paid, and the spell is never cast without it.</exception>
     public void PayAtCast(ICard card, Player caster)
     {

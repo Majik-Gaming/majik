@@ -202,7 +202,7 @@ public class SemanticImplementationAuditTests
             if (entity == null) continue;                 // not in seed — reported by pool-wide audit
             if (!LiveCards.TryGetValue(name, out var card)) continue;
 
-            // CR 712 / 711 / 715 — composite rows build as their front face.
+            // CR 712 / 711 / 716 — composite rows build as their front face.
             if (IsCompositeRow(name, entity) || ParityAllowlist.Contains(name)) continue;
 
             mismatches.AddRange(CompareCardToEntity(card, entity));
@@ -324,7 +324,7 @@ public class SemanticImplementationAuditTests
             // host creature, not Splinter Twin itself. ---
             "Splinter Twin",
 
-            // --- Saga chapter effects (CR 714) live in an off-card SagaState
+            // --- Saga chapter effects (CR 715) live in an off-card SagaState
             // (lore-counter triggers), NOT standing card.Abilities. Verified:
             // the live Urza's Saga carries a SagaState whose chapter II creates
             // the 0/0 Construct TOKEN and chapter III SEARCHES for an artifact

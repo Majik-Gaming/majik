@@ -51,12 +51,12 @@ namespace Majik.Core.CardData.Factories;
 ///   optional <see cref="ZoneService"/> so each Food's own ETB
 ///   <see cref="Majik.Core.Events.CardMovedEvent"/> fires for downstream
 ///   subscribers.
-/// - <b>Attack mill-and-recur trigger (CR 508.1f / CR 701.13b)</b>: a single
+/// - <b>Attack mill-and-recur trigger (CR 508.1f / CR 701.17a)</b>: a single
 ///   <see cref="TriggeredAbility"/> firing when Bristlebud Farmer attacks
 ///   (<see cref="Triggers.OnAttackSelf"/>). On resolution it <em>may</em>
 ///   sacrifice a Food the controller controls; if it does, it mills three
 ///   cards (the top three of the controller's library into the graveyard,
-///   CR 701.13b) and <em>may</em> put a permanent card (CR 110.1 —
+///   CR 701.17a) and <em>may</em> put a permanent card (CR 110.1 —
 ///   artifact / creature / enchantment / land / planeswalker / battle) from
 ///   among the three milled into the controller's hand. The mill-then-pick is
 ///   routed through the shared
@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (top three → permanent to hand / rest to graveyard), the identical
 ///   closure <see cref="SatyrWayfinderFactory"/> uses — handling library
 ///   underflow (CR 121.2 — fewer than three cards mills what's there), the
-///   "you may put" opt-out (CR 116.1b), and routing the zone moves through the
+///   "you may put" opt-out (CR 608.2d), and routing the zone moves through the
 ///   registered <c>ZoneService</c>.
 ///
 /// ## Wiring overloads
@@ -167,7 +167,7 @@ public static class BristlebudFarmerFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
-        // Attack mill-and-recur trigger — CR 508.1f + CR 701.13b.
+        // Attack mill-and-recur trigger — CR 508.1f + CR 701.17a.
         //   "Whenever this creature attacks, you may sacrifice a Food. If you
         //    do, mill three cards. You may put a permanent card from among
         //    them into your hand."
@@ -176,7 +176,7 @@ public static class BristlebudFarmerFactory
         // controls (the upside line — see class xmldoc deferred note). With no
         // Food it is a clean no-op ("if you do"). The mill-then-pick is the
         // reveal-and-choose primitive: mill three (top three → graveyard,
-        // CR 701.13b) and may put a PERMANENT card (CR 110.1) into hand.
+        // CR 701.17a) and may put a PERMANENT card (CR 110.1) into hand.
         // ----------------------------------------------------------------
         var attackEffect = new Effect(
             $"{CardName}: may sacrifice a Food — if you do, mill {MillCount} " +
@@ -192,7 +192,7 @@ public static class BristlebudFarmerFactory
                 if (!await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false)) return;
 
                 // "If you do, mill three cards. You may put a permanent card
-                // from among them into your hand." (CR 701.13b mill = top N
+                // from among them into your hand." (CR 701.17a mill = top N
                 // into graveyard; here all three go to graveyard then one
                 // permanent moves to hand — mechanically the reveal-and-choose
                 // shape, restDestination = Graveyard.)

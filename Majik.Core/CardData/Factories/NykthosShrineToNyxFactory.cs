@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><c>additionalCostPayer</c> — drains {2} from the pool, part of
 ///     the same atomic activation cost (CR 602.2a).</item>
 /// </list>
-/// Activating with devotion 0 is legal (CR 605.1c) — it produces no mana,
+/// Activating with devotion 0 is legal (CR 605.2) — it produces no mana,
 /// still pays {2} and taps the land.
 ///
 /// ## Choose a color (CR 105.1 / 105.2a)
@@ -137,7 +137,7 @@ public static class NykthosShrineToNyxFactory
     /// <summary>
     /// Build a <see cref="ManaCost"/> of <paramref name="n"/> pips of
     /// <paramref name="color"/>. Returns <see cref="ManaCost.Zero"/> when
-    /// <paramref name="n"/> is ≤ 0 (CR 605.1c — zero-mana activation is legal).
+    /// <paramref name="n"/> is ≤ 0 (CR 605.2 — zero-mana activation is legal).
     /// </summary>
     internal static ManaCost BuildColorMana(ManaColor color, int n)
     {

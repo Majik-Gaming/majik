@@ -2,7 +2,7 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Abilities;
 
-/// <summary>CR 109.5, 608.2b, 724.3 — a player becomes the monarch as this instruction resolves.</summary>
+/// <summary>CR 109.5, 608.2b, 726.3 — a player becomes the monarch as this instruction resolves.</summary>
 internal sealed class BecomeMonarchEffect : IEffect
 {
     private enum Operand { Controller, LegalTarget, EventPlayer }

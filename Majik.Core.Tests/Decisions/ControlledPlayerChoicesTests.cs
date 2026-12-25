@@ -20,7 +20,7 @@ using Xunit;
 namespace Majik.Core.Tests.Decisions;
 
 /// <summary>
-/// CR 720.1 — while a player controls another, the controller makes the
+/// CR 724.1 — while a player controls another, the controller makes the
 /// choices. Engine code that looked the controlled player's agent up itself
 /// skipped that; asking the game's channel does not (#4611).
 /// </summary>
@@ -95,7 +95,7 @@ public sealed class ControlledPlayerChoicesTests
     }
 
     /// <summary>Fact or Fiction: the controller of the target opponent
-    /// separates the piles (CR 720.1, 700.3; #5172).</summary>
+    /// separates the piles (CR 724.1, 700.3; #5172).</summary>
     [Fact]
     public void TheFactOrFictionSplitOfAControlledOpponent_IsMadeByTheController()
     {
@@ -126,7 +126,7 @@ public sealed class ControlledPlayerChoicesTests
     }
 
     /// <summary>Phyrexian Obliterator: the controller of the source's
-    /// controller chooses what is sacrificed (CR 720.1; #5172).</summary>
+    /// controller chooses what is sacrificed (CR 724.1; #5172).</summary>
     [Fact]
     public async Task WhatAControlledPlayerSacrificesToPhyrexianObliterator_IsChosenByTheController()
     {

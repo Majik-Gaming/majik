@@ -7,9 +7,9 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// A line under a station symbol (CR 721.2): the symbol's own "N+ | ..." line and each paragraph up to the next symbol.
+/// A line under a station symbol (CR 722.2): the symbol's own "N+ | ..." line and each paragraph up to the next symbol.
 /// The words are read by the ordinary whole-line families, on the card as it is when it has them: with that line alone,
-/// and a creature from the creature symbol's number on (CR 721.2b). So a line any family learns to read makes its
+/// and a creature from the creature symbol's number on (CR 722.2b). So a line any family learns to read makes its
 /// station card available with no change here. A card whose sections do not fit (<see cref="StationSections"/>), and a
 /// line no family reads and defines, is not read. A triggered or activated ability under a symbol, a triggered keyword
 /// included, is not read either: the constructed-line and unbuilt-line comparisons do not yet see one that is gated on
@@ -21,7 +21,7 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private const string Head = " | ";
 
-    public StationSymbolFamily() : base("station-symbol", "CR 721.2")
+    public StationSymbolFamily() : base("station-symbol", "CR 722.2")
     {
         Info = Info with { Item = "Majik-Gaming/majik#5658" };
     }

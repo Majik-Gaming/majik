@@ -6,7 +6,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 118.9 / CR 116.3a — "pay life equal to its mana value rather than pay
+/// CR 118.9 / CR 117.1a — "pay life equal to its mana value rather than pay
 /// its mana cost." Bolas's Citadel's cast-from-top rider:
 ///
 ///   "You may play lands and cast spells from the top of your library. If you
@@ -51,7 +51,7 @@ public sealed class PayLifeEqualToManaValueAlternativeCost : IAlternativeCost
     public ManaCost AlternativeManaCost => ManaCost.Zero;
 
     /// <summary>
-    /// CR 116.3a / CR 202.3 — the life that will be paid for
+    /// CR 117.1a / CR 202.3 — the life that will be paid for
     /// <paramref name="card"/>: its mana value (the converted total of its
     /// printed mana cost). A card with no mana cost (or {0}) yields 0.
     /// </summary>

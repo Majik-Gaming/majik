@@ -158,7 +158,7 @@ public class SpellCastFlowPermissionTests
     [Fact]
     public async Task BolasTopCast_WithPayLifeAltCost_CastsForZeroMana_AndPaysLifeOnResolve()
     {
-        // CR 118.9 / 116.3a — Bolas's Citadel: a spell cast from the top of the
+        // CR 118.9 / 117.1a — Bolas's Citadel: a spell cast from the top of the
         // library under the Any grant whose mandatory alt cost is "pay life
         // equal to its mana value rather than pay its mana cost" goes onto the
         // stack paying ZERO mana; the life (== mana value) is paid on resolve.

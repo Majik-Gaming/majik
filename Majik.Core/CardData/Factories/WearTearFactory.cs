@@ -18,10 +18,10 @@ namespace Majik.Core.CardData.Factories;
 ///   Tear {W}    — Instant: "Destroy target enchantment.
 ///     Fuse (You may cast one or both halves of this card from your hand.)"
 ///
-/// ## Split-card posture (CR 712.2 / 712.4)
+/// ## Split-card posture (CR 712.2 / 709.3)
 ///
 /// A split card has two faces printed on one card. The caster chooses one
-/// face to cast and only that face's mana cost / effect applies (CR 712.4a).
+/// face to cast and only that face's mana cost / effect applies (CR 709.3).
 /// Neither face is a permanent — both halves are Instants here, so each
 /// resolves as a one-shot effect that then heads to the graveyard.
 ///
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   targets for both halves are collected through one cast pass (CR 702.102c),
 ///   the combined cost {1}{R}{W} is paid (CR 702.102b, <see cref="FuseCost"/>),
 ///   and on resolution the spell destroys target artifact (Wear) AND target
-///   enchantment (Tear) in printed order (CR 702.102e). Each half is still
+///   enchantment (Tear) in printed order (CR 702.102d). Each half is still
 ///   independently castable via its own <c>[CardName]</c> factory
 ///   (<see cref="WearFactory"/> / <see cref="TearFactory"/>); the single-half
 ///   combined object continues to carry the front (Wear) cost.
@@ -119,7 +119,7 @@ public static class WearTearFactory
     /// <summary>
     /// CR 702.102 — Fuse. Build the FUSED <see cref="SpellDefinition"/> casting
     /// BOTH halves as one split spell: destroy target artifact (Wear) AND
-    /// destroy target enchantment (Tear), in printed order (CR 702.102e), with
+    /// destroy target enchantment (Tear), in printed order (CR 702.102d), with
     /// targets for both halves collected through one cast pass (CR 702.102c).
     /// Pair with <see cref="FuseCost"/> for the combined mana cost
     /// (CR 702.102b).

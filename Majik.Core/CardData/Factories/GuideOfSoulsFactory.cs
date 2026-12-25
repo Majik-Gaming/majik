@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   doesn't carry, and printed P/T is the safer reading for v1 (matches
 ///   Champion of the Parish's printed-type predicate posture). On
 ///   resolution: <see cref="Player.GainEnergy"/> increments the
-///   controller's player-scoped energy ledger by 1 (CR 106.13b — energy
+///   controller's player-scoped energy ledger by 1 (CR 107.14 — energy
 ///   is a player resource the {E} pip pays out of).
 /// - <b>{E}{E} activated pump</b> (CR 602): a single
 ///   <see cref="ActivatedAbility"/> with one cost (the new

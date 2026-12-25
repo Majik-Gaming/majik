@@ -539,12 +539,12 @@ public class AgathasSoulCauldronTests
         bearer.Abilities.OfType<IManaAbility>().Where(ProducesGreen)
             .Should().NotBeEmpty();
 
-        // Cauldron leaves play — the grant is revoked (CR 613.6e).
+        // Cauldron leaves play — the grant is revoked (CR 613.1f).
         zones.MoveCard(cauldron, ZoneType.Battlefield, ZoneType.Graveyard, alice);
         effects.Prune();
 
         bearer.Abilities.OfType<IManaAbility>().Where(ProducesGreen)
-            .Should().BeEmpty("with the Cauldron gone the granted ability is lost (CR 613.6e)");
+            .Should().BeEmpty("with the Cauldron gone the granted ability is lost (CR 613.1f)");
     }
 
     [Fact]
@@ -624,7 +624,7 @@ public class AgathasSoulCauldronTests
     [Fact]
     public void Grant_ImprintedWakerOfWaves_DoesNotGrantHandZoneDiscardSelfAbility()
     {
-        // CR 702.49 / CR 112.6 soundness boundary. Waker of Waves's only
+        // CR 702.49 / CR 113.6 soundness boundary. Waker of Waves's only
         // activated ability is "{1}{U}, Discard this card: Look at the top two
         // cards of your library …" — a HAND-ZONE-ONLY ability (cost = discard
         // the card from hand, CR 702.74a). It can NEVER function from a
@@ -672,7 +672,7 @@ public class AgathasSoulCauldronTests
             .SelectMany(a => a.Costs.OfType<DiscardSelfCost>())
             .Should().BeEmpty(
                 "a hand-zone-only 'Discard this card' ability is never granted to a "
-                + "battlefield bearer (CR 702.49 / CR 112.6)");
+                + "battlefield bearer (CR 702.49 / CR 113.6)");
 
         // And specifically nothing re-homed pointing at either the bearer or the
         // exiled Waker.
@@ -2762,7 +2762,7 @@ public class AgathasSoulCauldronTests
         cauldron.ImprintedCards.Should().BeEmpty("the Cauldron's imprint state is reset on leave");
         // …and the grant is gone.
         bearer.Abilities.OfType<IManaAbility>().Where(ProducesGreen).Should().BeEmpty(
-            "with the Cauldron gone the granted ability is lost (CR 613.6e)");
+            "with the Cauldron gone the granted ability is lost (CR 613.1f)");
     }
 
     [Fact]

@@ -15,14 +15,14 @@ using Majik.Core.Tests.Helpers;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for the generalized enters-as-a-copy mechanism (CR 706.2 / 706.9 /
+/// Tests for the generalized enters-as-a-copy mechanism (CR 706.2 / 707.9 /
 /// 707.2) closing Spark Double.
 ///
 /// The shared <see cref="EntersAsCopyReplacement"/> generalized path registers
 /// a copy effect (so the copy source may be a
 /// non-creature artifact, a land, or a planeswalker) plus optional riders:
 /// "is an Artifact in addition" (Layer 4), "not legendary" (CR 706.2 strip),
-/// and a conditional entry counter (CR 706.9b).
+/// and a conditional entry counter (CR 707.9b).
 /// </summary>
 public class EntersAsCopyGeneralizedTests
 {
@@ -73,9 +73,9 @@ public class EntersAsCopyGeneralizedTests
         var zones = new ZoneService(eventBus: null, replacements: bus);
         zones.MoveCard(sd, ZoneType.Hand, ZoneType.Battlefield, _alice);
 
-        // CR 706.9b — copied a creature → enters with an extra +1/+1 counter.
+        // CR 707.9b — copied a creature → enters with an extra +1/+1 counter.
         sd.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne)
-            .Should().Be(1, "CR 706.9b — extra +1/+1 counter when copying a creature");
+            .Should().Be(1, "CR 707.9b — extra +1/+1 counter when copying a creature");
         // Base 2/2 from the copy + 1/1 from the counter (Layer 7c).
         sd.Power.Should().Be(3, "2/2 copy + 1/1 counter");
         sd.Toughness.Should().Be(3);
@@ -179,9 +179,9 @@ public class EntersAsCopyGeneralizedTests
     // -----------------------------------------------------------------------
     // Deferral pay-down: copy-of-effective-planeswalker-reclass.
     // Spark Double copying a creature-front DFC currently FLIPPED to its
-    // planeswalker back face (an EFFECTIVE planeswalker — CR 712.4). The clone
+    // planeswalker back face (an EFFECTIVE planeswalker — CR 712.6). The clone
     // becomes a copy of the PW back: Planeswalker type + back-face loyalty body
-    // + back-face loyalty abilities + the CR 706.9b loyalty-counter rider — all
+    // + back-face loyalty abilities + the CR 707.9b loyalty-counter rider — all
     // on the Option-B transient surface, no re-instancing.
     // -----------------------------------------------------------------------
 
@@ -208,17 +208,17 @@ public class EntersAsCopyGeneralizedTests
         var zones = new ZoneService(eventBus: null, replacements: bus);
         zones.MoveCard(sd, ZoneType.Hand, ZoneType.Battlefield, _alice);
 
-        // CR 712.4 / 707.2 — the clone copies the PW back face.
+        // CR 712.6 / 707.2 — the clone copies the PW back face.
         var chars = effects.Compute(sd);
         chars.Types.Should().Contain(CardType.Planeswalker,
             "the clone of a flipped DFC takes the back face's PW type");
         chars.Subtypes.Should().Contain(CardSubtype.Ral);
 
-        // CR 706.9b — copying a planeswalker → enters with an additional loyalty
+        // CR 707.9b — copying a planeswalker → enters with an additional loyalty
         // counter (2 starting + 1 rider = 3), on the transient surface.
         sd.IsEffectivePlaneswalker().Should().BeTrue();
         sd.GetEffectiveLoyalty().Should().Be(3,
-            "Ral, Leyline Prodigy's loyalty 2 + CR 706.9b's extra loyalty counter");
+            "Ral, Leyline Prodigy's loyalty 2 + CR 707.9b's extra loyalty counter");
 
         // CR 706.2 — and it isn't legendary.
         sd.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeFalse();

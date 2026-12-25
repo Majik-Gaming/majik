@@ -33,7 +33,7 @@ public static class CountersService
     /// and "if an opponent would put". Left out it is the controller of the
     /// spell or ability that is resolving, else the controller of the
     /// permanent: a cost it pays, a lore counter its controller adds as a
-    /// turn-based action (CR 714.2b). The one that is neither passes it:
+    /// turn-based action (CR 715.2b). The one that is neither passes it:
     /// infect and wither damage (CR 120.3d, 702.90c).</para>
     /// <para><paramref name="replacements"/> and <paramref name="eventBus"/>
     /// default to those of the game the permanent's controller is in, so a

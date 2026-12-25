@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="GlintNestCraneFactory"/>'s Bird cousin.
 /// - <b>Mode 1 — Return another target nonland permanent to its owner's
 ///   hand</b> (CR 701.20): bounce via <see cref="Fx.BounceToHand(ICard, ZoneService?)"/>.
-///   "Another" = distinct object from Aether Channeler itself (CR 115.5b);
+///   "Another" = distinct object from Aether Channeler itself (CR 601.2c);
 ///   "nonland" re-checked at resolution (CR 608.2b). Mirrors
 ///   <see cref="AetherAdeptFactory"/>'s bounce, with the "another nonland"
 ///   filter of Oblivion Ring's target gather.
@@ -170,7 +170,7 @@ public static class AetherChannelerFactory
                 // Mode 1 target slot. MinTargets=0 so modes 0 and 2 don't
                 // require a target to be chosen (CR 700.2d — only the chosen
                 // mode's targeting is relevant). "Another nonland permanent"
-                // (CR 115.5b — exclude self; CR 305.1 — nonland).
+                // (CR 601.2c — exclude self; CR 305.1 — nonland).
                 TargetRequest.For(
                     TargetSpec.Matching(
                         "another target nonland permanent",

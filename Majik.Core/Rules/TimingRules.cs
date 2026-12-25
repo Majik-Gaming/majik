@@ -30,7 +30,7 @@ public static class TimingRules
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (CurrentTypes.HasType(card, CardType.Instant)) return true;
-        // CR 709.3a, 715.3b — a card read as another face (a split half, an inset) has that face's
+        // CR 709.3a, 716.3b — a card read as another face (a split half, an inset) has that face's
         // abilities only, so the front's flash is not lent to it.
         if (card is Card { CastFace: { Selection: not FaceSelection.Front } face }
                 ? face.HasFlash

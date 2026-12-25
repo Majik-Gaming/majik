@@ -396,7 +396,7 @@ public class ManaPaymentResolverTests
     [Fact]
     public void TryAutoSelectSources_MultiColoredSource_CoversTwoColoredPips_WithOneTap()
     {
-        // CR 605 / 106.1c — a source whose mana ability adds {G}{G} (two of the
+        // CR 605 / 107.4b — a source whose mana ability adds {G}{G} (two of the
         // SAME color) covers BOTH colored pips of {G}{G} with a single tap.
         // The colored-selection loop previously picked one source per colored
         // UNIT (symmetric to the generic over-select residual (c)): the first
@@ -438,7 +438,7 @@ public class ManaPaymentResolverTests
     public void TryAutoSelectSources_MultiColoredSource_CoversColoredThenGeneric()
     {
         // A {G}{G} source has surplus after one {G} pip; the leftover green
-        // pays a generic unit too (CR 106.1c — generic accepts any mana). {1}{G}
+        // pays a generic unit too (CR 107.4b — generic accepts any mana). {1}{G}
         // is therefore covered by the single {G}{G} source — no second tap.
         var dualGreen = MakeMultiColorSource("GG");
         var spare = NamedCardFactory.Create("Forest", _alice);

@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity ({5}{B} Creature — Troll 6/5).
 /// - "Can't be blocked except by three or more creatures" (CR 509.1b)
 ///   via <see cref="BlockLegality.MinBlockersSatisfied"/>.
-/// - Swampcycling {1} keyword markers (CR 702.32d — typed + generic).
+/// - Swampcycling {1} keyword markers (CR 702.29d — typed + generic).
 /// - Cycling activated ability shape ({1} mana + DiscardSelfCost).
 /// - Swampcycling end-to-end: pays {1}, discards self, tutors a Swamp
 ///   to hand, leaves non-Swamp cards in the library, publishes
@@ -126,7 +126,7 @@ public class TrollOfKhazadDumFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Swampcycling ability shape — CR 702.32d
+    // Swampcycling ability shape — CR 702.29d
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -193,14 +193,14 @@ public class TrollOfKhazadDumFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(swamp,
-            "Swampcycling tutors a Swamp card (CR 702.32d)");
+            "Swampcycling tutors a Swamp card (CR 702.29d)");
         _alice.Zones.Hand.GetCards().Should().NotContain(forest,
             "Swampcycling filters to Swamp subtype only");
         _alice.Zones.Hand.GetCards().Should().NotContain(noise,
             "Swampcycling filters to Swamp subtype only");
         swamp.Zone.Should().Be(ZoneType.Hand);
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(troll);
         captured.Player.Should().BeSameAs(_alice);
     }

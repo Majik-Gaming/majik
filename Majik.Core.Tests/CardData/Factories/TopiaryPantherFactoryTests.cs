@@ -28,11 +28,11 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// dispatch + well-formedness):
 ///   - Identity ({4}{G}{G} 6/5 Creature — Plant Cat) + Trample marker.
 ///   - Basic landcycling {1}{G} ability shape (ManaCostCost {1}{G} +
-///     DiscardSelfCost, CR 702.32d) with both "Basic landcycling" + "Cycling"
+///     DiscardSelfCost, CR 702.29f) with both "Basic landcycling" + "Cycling"
 ///     keyword markers.
 ///   - End-to-end Basic landcycling: pays {1}{G}, discards self, tutors a
 ///     basic land to hand, skips non-basic land + non-land, publishes
-///     CardCycledEvent (CR 702.32d).
+///     CardCycledEvent (CR 702.29d).
 /// </summary>
 [Trait("Color", "G")]
 public class TopiaryPantherFactoryTests
@@ -63,7 +63,7 @@ public class TopiaryPantherFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Basic landcycling {1}{G} — CR 702.32d
+    // Basic landcycling {1}{G} — CR 702.29f
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -73,7 +73,7 @@ public class TopiaryPantherFactoryTests
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Basic landcycling",
-                "typed keyword marker (CR 702.32d)");
+                "typed keyword marker (CR 702.29d)");
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling",
                 "typecycling IS Cycling — generic marker also surfaces");
@@ -143,13 +143,13 @@ public class TopiaryPantherFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(forest,
-            "Basic landcycling tutored the basic Forest (CR 702.32d)");
+            "Basic landcycling tutored the basic Forest (CR 702.29f)");
         forest.Zone.Should().Be(ZoneType.Hand);
         _alice.Zones.Library.GetCards().Should().Contain(stomping,
             "non-basic dual land stays in library — predicate filter");
         _alice.Zones.Library.GetCards().Should().Contain(noise,
             "non-land card stays in library — predicate filter");
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(card);
         captured.Player.Should().BeSameAs(_alice);
     }

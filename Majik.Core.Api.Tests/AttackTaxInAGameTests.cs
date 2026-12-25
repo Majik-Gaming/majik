@@ -145,7 +145,7 @@ public sealed class AttackTaxInAGameTests
             .Should().OnlyContain(p => !p.IsTapped);
     }
 
-    // CR 508.1h, 732.1 — #4607: two attackers under {2} each with 3 mana. The
+    // CR 508.1h, 734.1 — #4607: two attackers under {2} each with 3 mana. The
     // declaration of both is refused, nothing is tapped for it, and the player
     // declares again.
     [Fact]

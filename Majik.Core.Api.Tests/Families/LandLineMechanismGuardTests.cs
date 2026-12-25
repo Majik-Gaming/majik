@@ -174,7 +174,7 @@ public sealed class LandLineMechanismGuardTests(ITestOutputHelper output)
 
             (await game.ActivateAsync(game.Alice, Search(land))).Should().BeFalse($"{name} costs {mana}");
 
-            land.Zone.Should().Be(ZoneType.Battlefield, "an activation that is not paid for is reversed (CR 732.1)");
+            land.Zone.Should().Be(ZoneType.Battlefield, "an activation that is not paid for is reversed (CR 734.1)");
             land.IsTapped.Should().BeFalse();
             game.Alice.ManaPool.Should().Be(pool);
             game.Services.Stack.GetAll().Should().BeEmpty();

@@ -31,7 +31,7 @@ public sealed class CastFromExileAlternativeCost : IAlternativeCost
     /// paying its mana cost" payoff. Used by
     /// <see cref="Majik.Core.Game.SpellCastFlow"/> to stamp the spell +
     /// resolving card as cast-from-suspend so the creature-suspend haste
-    /// rider (CR 702.62g) and any future "if cast via suspend" gates can
+    /// rider (CR 702.62a) and any future "if cast via suspend" gates can
     /// observe it without re-deriving the path.
     /// </summary>
     public bool IsSuspendCast { get; }

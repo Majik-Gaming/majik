@@ -1,0 +1,12 @@
+class Fixture
+{
+    // CR 714.2–714.3, rule 713 / 714, 701.25a, b and 701.27e, f
+    // CR 723 ending a turn, Rule 723.3c preparation, CR 712.8d–f
+    // CR 704.5z
+    // CR 720.1, 720.2. CR 723.2a preparation. CR 305.2 / CR 720
+    // CR 723.1 ending a turn; CR 723.1 preparation
+    // CR 712.9–10, 712.3–4
+    // CR 614.13b
+    // #714, version 714.2.1, $714.2, cost 714.2, 714 lines
+    void Rule714_2a_Chapter() { var price = 714.2; }
+}

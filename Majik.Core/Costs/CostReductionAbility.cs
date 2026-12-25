@@ -11,7 +11,7 @@ namespace Majik.Core.Costs;
 /// CR 117.7 — "This spell costs {N} less to cast for each X you control."
 /// Printed on the card itself; consulted at cast time by
 /// <see cref="CostReduction.GetEffectiveCost"/> to lower the spell's
-/// generic-mana requirement. Cannot reduce coloured pips (CR 117.7c).
+/// generic-mana requirement. Cannot reduce coloured pips (CR 118.7a).
 ///
 /// Instances are static metadata — no resolution / trigger semantics —
 /// so they live on the card's <see cref="ICard.Abilities"/> list and are
@@ -254,7 +254,7 @@ public sealed class SpellCostMinimumAbility : IAbility
 /// The reducer owns the spell-eligibility check via <see cref="Predicate"/>
 /// — "instant and sorcery spells you cast" maps to a predicate that returns
 /// true only when the spell being cast has CardType.Instant or
-/// CardType.Sorcery. Coloured pips are untouched (CR 117.7c); the reduction
+/// CardType.Sorcery. Coloured pips are untouched (CR 118.7a); the reduction
 /// is layered into the same floor-at-zero clamp as
 /// <see cref="CostReductionAbility"/>, before <see cref="SpellCostIncreaseAbility"/>
 /// riders are layered back on. Scoped to the CONTROLLER's battlefield —
@@ -380,8 +380,8 @@ public static class CostReduction
     /// prompt, the refusal of a named answer and the payment):
     ///   0. the spell is read as cast (CR 601.2f applies cost changes to the
     ///      spell being cast): a modal double-faced card's back face
-    ///      (<paramref name="face"/>, CR 712.3 / 712.8), a split card's half or
-    ///      both halves fused (CR 709.3a / 709.4d) or an adventure (CR 715.3b)
+    ///      (<paramref name="face"/>, CR 712.3 / 712.6), a split card's half or
+    ///      both halves fused (CR 709.3a / 709.4d) or an adventure (CR 716.3b)
     ///      (<see cref="CastFaces.For"/>). Its name, mana cost, colours and
     ///      types are that face's, so a modifier that asks "noncreature" or
     ///      "red" or "instant" reads the spell that goes on the stack;
@@ -415,7 +415,7 @@ public static class CostReduction
         AnnouncedSymbols? announced = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
-        // CR 601.2f / 712.8 / 715.3b / 709.3 — one mechanism for every face:
+        // CR 601.2f / 712.6 / 716.3b / 709.3 — one mechanism for every face:
         // read the card as the spell cast while the cost is computed.
         face ??= CastFaces.For(card, alternative);
         if (face != null && card is Card concrete && !ReferenceEquals(concrete.CastFace, face))

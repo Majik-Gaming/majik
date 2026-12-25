@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="ValakutStoneforgeFactory"/> (Land —
 /// "This land enters tapped." / "{T}: Add {R}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Two-factory cast-either-face dispatch — same architecture as
 /// <see cref="BalaGedRecoveryFactory"/> / <see cref="BalaGedSanctuaryFactory"/>.
@@ -105,7 +105,7 @@ public static class ValakutAwakeningFactory
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name (Valakut Stoneforge) is observable from the
         // front-face card object. Starts on the front face.
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (deferral #3, real cast-either-face). The
         // back face is the LAND back face played with no stack; MdfcCastFlow
         // offers the controller a face choice at cast time and materializes
@@ -150,7 +150,7 @@ public static class ValakutAwakeningFactory
                 {
                     // 1) "Put any number of cards from your hand on the
                     //    bottom of your library." Consult the agent for the
-                    //    chosen subset (CR 601.3h-style player choice).
+                    //    chosen subset (CR 608.2d-style player choice).
                     var bottomed = await ChooseCardsToBottomAsync(caster, ctx).ConfigureAwait(false);
                     // CR 603.10a — the chosen cards go to the bottom together.
                     var moving = bottomed.Where(caster.Zones.Hand.ContainsCard).ToList();

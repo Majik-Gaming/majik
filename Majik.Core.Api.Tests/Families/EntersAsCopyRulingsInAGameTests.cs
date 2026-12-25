@@ -105,7 +105,7 @@ public sealed class EntersAsCopyRulingsInAGameTests
         clone.GetEffectiveManaValue().Should().Be(4);
     }
 
-    /// <summary>CR 712.8e: the face that is up is copied.</summary>
+    /// <summary>CR 712.6d: the face that is up is copied.</summary>
     [Fact]
     public async Task ACopyOfATransformedCreatureIsItsBackFace()
     {
@@ -241,7 +241,7 @@ public sealed class EntersAsCopyRulingsInAGameTests
         Size(copy).Should().Be((3, 3));
     }
 
-    /// <summary>CR 707.2, 716: a copy of a levelled Class is level 1; of an unlocked Room, a Room with no door open (CR 709.5).</summary>
+    /// <summary>CR 707.2, 717: a copy of a levelled Class is level 1; of an unlocked Room, a Room with no door open (CR 709.5).</summary>
     [Theory]
     [InlineData("Copy Enchantment", "2U")]
     [InlineData("Mirrormade", "1UU")]
@@ -411,7 +411,7 @@ public sealed class EntersAsCopyRulingsInAGameTests
         clone.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    /// <summary>CR 714.3a: a copy of a land Saga enters with its lore counter.</summary>
+    /// <summary>CR 715.3a: a copy of a land Saga enters with its lore counter.</summary>
     [Theory]
     [InlineData("Vesuva")]
     [InlineData("Copy Land")]

@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   registered with <see cref="ZonePlayPermissions.WhileOnBattlefield"/>, held
 ///   while Mystic Forge is on the battlefield — one
 ///   <see cref="TopPlayFilter.Artifacts"/> grant (also reveals the top, the
-///   "look at the top card any time" clause, CR 715.4) and one
+///   "look at the top card any time" clause, CR 716.4) and one
 ///   <see cref="TopPlayFilter.Colorless"/> grant. When the controller's top
 ///   library card is an artifact OR a colorless card they may cast it from the
 ///   library: the card goes onto the stack via

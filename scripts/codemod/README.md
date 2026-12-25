@@ -215,3 +215,59 @@ working code to rewrite nothing. It remains as the tool to re-run, after a merge
 pick up a new factory that reads a captured service; a next sweep of that kind
 should be a rewrite here. `scripts/migrate-payment-tests.py` is an older
 text-based sweep, also finished.
+
+## Rules 2026
+
+[Rules reference](../../RULES_REFERENCE.md) names the edition. The migration works on tracked
+files in one checkout. It plans all edits against the original bytes, so a move from 713
+to 714 cannot trigger another move to 715.
+
+### A branch started under the previous edition
+
+Bring in the migrated main first. Before adding citations under the new numbering,
+run this once at the engine root, inspect the diff and commit the result.
+
+```sh
+dotnet run --project scripts/codemod -- --rewrite rules-2026 --path . --branch
+```
+
+Only added and changed lines since `git merge-base origin/main HEAD` are candidates,
+including tracked local edits. Branch mode records completion under the checkout's Git
+directory for this branch. A new checkout cannot see that local record. Never apply the
+command to a branch that already uses the new numbering. Use `--dry-run --diff` to
+preview or `--audit <file>` for a tab-separated list of original sites and decisions.
+A removed rule blocks writes until a person corrects the citation.
+
+### Reproducing the migration
+
+Use local downloads of the two editions, kept outside Git. The comparison checks
+the number of rules in both inputs, including 704.5aa. Omit `--check` to regenerate
+the table. The last commands show the initial sweep and its completion check.
+
+```sh
+python scripts/codemod/rules-2026/compare.py "$old" "$new" --check
+dotnet run --project scripts/codemod -- --rewrite rules-2026 --path . --audit "$log"
+dotnet run --project scripts/codemod -- --rewrite rules-2026 --path . --check
+```
+
+The tracked `applied` file records the completed engine sweep. To inspect the original
+decisions, run the built tool against a checkout of the pre-migration revision with
+`--dry-run --audit <file>`. Other checkouts without this tool's source get a local stamp.
+
+* Match identical text at the same number first, then unique matches at other numbers.
+  Of 3,109 old rules, 2,726 stayed identical and 247 moved verbatim.
+  [reviewed.tsv](rules-2026/reviewed.tsv) resolves nine ties and records the other
+  136 decisions, including 90 that retained their numbers and one removal.
+  [moves.tsv](rules-2026/moves.tsv) gives the resulting moves and removal, including sections.
+* [corrections.tsv](rules-2026/corrections.tsv) covers obsolete citations predating the
+  old edition. `Rules2026.Resolve` checks context first where one number has several uses.
+  For example, old 720 means Omen cards, some earlier sources use it for control of a
+  player, and land limits belong under 305.2. Existing references to playing a land face
+  under 712.9 already use the new number.
+* Old 723 moves to 725 for ending turns or phases. No such citations were found in
+  the engine or client. All five occurrences in the umbrella were about preparation
+  (one in the canon policy and four in the multi-faced card design, including 723.3c).
+  The policy now links to the single canon. The design retains 723 for preparation.
+* Keep dated records and archives unchanged. Regenerate derived data at its source,
+  including the [number list](../../Majik.Core.Api.Tests/RulesMap/README.md). The
+  map guard checks current citations independently of the migration stamp.

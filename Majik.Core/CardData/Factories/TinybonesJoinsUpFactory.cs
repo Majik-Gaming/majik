@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   populates <see cref="TriggeredAbility.ChosenTargets"/> before resolution.
 ///   On resolution each chosen player still in the game discards one card of
 ///   their own choice (CR 701.8 — routed through <see cref="EachPlayer.DiscardAsync"/>; empty hand is a clean no-op,
-///   CR 701.8d "can't discard what you don't have").
+///   CR 701.9 "can't discard what you don't have").
 /// - <b>Legendary-creature-enters trigger</b> (CR 603.1, fires off a
 ///   <see cref="CardMovedEvent"/> to the battlefield filtered to a creature
 ///   that is Legendary AND controlled by this card's controller): "any number

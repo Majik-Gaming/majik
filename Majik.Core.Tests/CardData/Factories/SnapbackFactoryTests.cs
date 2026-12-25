@@ -86,7 +86,7 @@ public class SnapbackFactoryTests
         _resolver.ResolveTop(_stack);
 
         pitchFuel.Zone.Should().Be(ZoneType.Exile,
-            because: "pitched blue card is exiled (CR 117.11 + CR 701.21)");
+            because: "pitched blue card is exiled (CR 118.9 + CR 701.21)");
         bobBear.Zone.Should().Be(ZoneType.Hand,
             because: "Snapback returns target creature to its owner's hand");
         _bob.Zones.Hand.GetCards().Should().Contain(bobBear);

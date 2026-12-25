@@ -7,7 +7,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// CR 719.3a. A Case's "To solve — [condition]" line, as printed, and the condition read from it. It means
+/// CR 720.3a. A Case's "To solve — [condition]" line, as printed, and the condition read from it. It means
 /// "At the beginning of your end step, if [condition] and this Case is not solved, this Case becomes solved."
 /// This is the one way a Case solves. A line whose condition is not read has none: the card is refused and
 /// never solves.
@@ -51,7 +51,7 @@ public sealed record CaseToSolveDef : FrameDef
     }
 }
 
-/// <summary>CR 719.3c, 702.169. A Case's "Solved — [ability]" section: abilities it has while it is solved.</summary>
+/// <summary>CR 720.3c, 702.169. A Case's "Solved — [ability]" section: abilities it has while it is solved.</summary>
 public sealed record CaseSolvedDef(Seq<FrameDef> Abilities) : FrameDef
 {
     internal override IEnumerable<LinkDef> Reads => Abilities.SelectMany(ability => ability.Reads);

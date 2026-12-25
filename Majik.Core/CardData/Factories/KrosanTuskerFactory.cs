@@ -26,13 +26,13 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + a <see cref="KeywordAbility"/>
 ///   "Cycling" marker, layers <see cref="DiscardSelfCost"/> (CR 702.32a
 ///   hand-zone gate) on the cost stack, and on resolve draws a card
-///   then publishes <see cref="CardCycledEvent"/> for CR 702.32d
+///   then publishes <see cref="CardCycledEvent"/> for CR 702.29d
 ///   subscribers (Lightning Rift, Astral Slide, etc.). NB: Krosan
 ///   Tusker's printed cycle is generic Cycling — the basic-land tutor
-///   is a SEPARATE on-cycle triggered ability per CR 702.32d's "When
+///   is a SEPARATE on-cycle triggered ability per CR 702.29d's "When
 ///   you cycle this card" rider, not a typed-cycling variant.
 /// - <b>"When you cycle Krosan Tusker, you may search your library for
-///   a basic land card …" trigger</b> (CR 702.32d / CR 603.6): wired
+///   a basic land card …" trigger</b> (CR 702.29d / CR 603.6): wired
 ///   as a <see cref="TriggeredAbility"/> over
 ///   <see cref="EventTriggerCondition{CardCycledEvent}"/> gated to
 ///   <c>ReferenceEquals(e.Card, card)</c> (printed self-cycle gate,
@@ -118,15 +118,15 @@ public static class KrosanTuskerFactory
         // CyclingFactory primitive; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a), draws a card
         // (CR 702.32a "Draw a card"), and publishes CardCycledEvent
-        // (CR 702.32d) for the on-cycle rider below + any
-        // CR 702.32d subscribers (Lightning Rift, Astral Slide, etc.).
+        // (CR 702.29d) for the on-cycle rider below + any
+        // CR 702.29d subscribers (Lightning Rift, Astral Slide, etc.).
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         // ----------------------------------------------------------------
         // "When you cycle Krosan Tusker, you may search your library for
         // a basic land card, reveal it, put it into your hand, then
-        // shuffle." (CR 702.32d / CR 603.6)
+        // shuffle." (CR 702.29d / CR 603.6)
         //
         // EventTriggerCondition<CardCycledEvent> gated to:
         //   1. ReferenceEquals(e.Card, card) — printed self-cycle gate.

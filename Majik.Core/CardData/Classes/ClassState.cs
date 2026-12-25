@@ -6,8 +6,8 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardData.Classes;
 
 /// <summary>
-/// CR 716 — Class enchantments. Start at level 1; activated level-up
-/// abilities advance to the next level (CR 716.4 — sequential, "level up to
+/// CR 717 — Class enchantments. Start at level 1; activated level-up
+/// abilities advance to the next level (CR 717.4 — sequential, "level up to
 /// N" must be activated only when current level is N-1). Each level grants
 /// its own static / triggered abilities; higher-level abilities stack on
 /// top of lower-level ones.
@@ -31,17 +31,17 @@ public sealed class ClassState
 {
     private ManaCost[] _levelUpCosts;
 
-    /// <summary>Maximum level this Class can reach (CR 716.1 — printed on
+    /// <summary>Maximum level this Class can reach (CR 717.1 — printed on
     /// the card; Stormchaser's Talent goes to 3).</summary>
     public int MaxLevel { get; private set; }
 
-    /// <summary>Current level of this Class. Starts at 1 (CR 716.2 —
+    /// <summary>Current level of this Class. Starts at 1 (CR 717.2 —
     /// "a Class enchantment enters with no level counters; it is treated
     /// as a level-1 Class").</summary>
     public int CurrentLevel { get; private set; } = 1;
 
     /// <summary>
-    /// CR 716.4 — per-level activation costs. Indexed by destination level
+    /// CR 717.4 — per-level activation costs. Indexed by destination level
     /// minus two: <c>LevelUpCosts[N-2]</c> pays for "level up to N".
     /// </summary>
     public IReadOnlyList<ManaCost> LevelUpCosts => _levelUpCosts;
@@ -85,13 +85,13 @@ public sealed class ClassState
         return costs;
     }
 
-    /// <summary>CR 716.4 — the cost to advance from <see cref="CurrentLevel"/>
+    /// <summary>CR 717.4 — the cost to advance from <see cref="CurrentLevel"/>
     /// to <see cref="CurrentLevel"/> + 1, or <c>null</c> if already at
     /// <see cref="MaxLevel"/>.</summary>
     public ManaCost? NextLevelCost()
         => CurrentLevel >= MaxLevel ? null : _levelUpCosts[CurrentLevel - 1];
 
-    /// <summary>CR 716.4 — the cost to advance to <paramref name="targetLevel"/>.
+    /// <summary>CR 717.4 — the cost to advance to <paramref name="targetLevel"/>.
     /// Sequential gate enforced in <see cref="LevelUpTo"/>; this getter is
     /// used by the activated-ability factory to wire fixed-cost
     /// <see cref="ManaCostCost"/>s per level.</summary>
@@ -107,7 +107,7 @@ public sealed class ClassState
 
     public bool CanLevelUp() => CurrentLevel < MaxLevel;
 
-    /// <summary>CR 716.4 — sequential level-up gate. Returns true iff
+    /// <summary>CR 717.4 — sequential level-up gate. Returns true iff
     /// <paramref name="targetLevel"/> == <see cref="CurrentLevel"/> + 1.</summary>
     public bool CanLevelUpTo(int targetLevel) =>
         targetLevel == CurrentLevel + 1 && targetLevel <= MaxLevel;
@@ -122,17 +122,17 @@ public sealed class ClassState
         return true;
     }
 
-    /// <summary>CR 716.2a / 400.7 — a Class that enters the battlefield from
+    /// <summary>CR 717.2a / 400.7 — a Class that enters the battlefield from
     /// another zone is a new object and a level-1 Class. No level-up event:
     /// nothing levelled.</summary>
     internal void ResetToLevelOne() => CurrentLevel = 1;
 
     private ClassState? _covered;
 
-    /// <summary>CR 716.2b — a permanent becomes a copy of this Class and keeps the level it has.</summary>
+    /// <summary>CR 717.2b — a permanent becomes a copy of this Class and keeps the level it has.</summary>
     internal void Cover(ClassState? own) => (_covered, CurrentLevel) = (own, own?.CurrentLevel ?? 1);
 
-    /// <summary>CR 716.2b — the copy ends: what it covered, which its own abilities read, at the level reached meanwhile.
+    /// <summary>CR 717.2b — the copy ends: what it covered, which its own abilities read, at the level reached meanwhile.
     /// A permanent that had no level state keeps this one, which holds its level.</summary>
     internal ClassState Uncover()
     {
@@ -142,7 +142,7 @@ public sealed class ClassState
         return own;
     }
 
-    /// <summary>CR 716.2a — a class level bar the permanent has: the level it makes and its cost.</summary>
+    /// <summary>CR 717.2a — a class level bar the permanent has: the level it makes and its cost.</summary>
     internal void AddLevelBar(int level, ManaCost cost)
     {
         if (level < 2) throw new ArgumentOutOfRangeException(nameof(level));
@@ -155,7 +155,7 @@ public sealed class ClassState
         _levelUpCosts[level - 2] = cost;
     }
 
-    /// <summary>CR 716.4 — advance to <paramref name="targetLevel"/>.
+    /// <summary>CR 717.4 — advance to <paramref name="targetLevel"/>.
     /// Returns false if the sequential gate fails (e.g. attempt to skip
     /// from 1 to 3) without mutating state.</summary>
     public bool LevelUpTo(int targetLevel)

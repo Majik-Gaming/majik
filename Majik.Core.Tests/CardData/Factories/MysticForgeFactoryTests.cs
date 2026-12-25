@@ -122,7 +122,7 @@ public class MysticForgeFactoryTests : IDisposable
             "Mystic Forge grants 'cast artifact spells from the top of your library'");
         LibraryTopPlayPermissions.CastableSpellFromTop(_alice).Should().BeSameAs(artifact);
         LibraryTopPlayPermissions.IsTopRevealed(_alice).Should().BeTrue(
-            "Mystic Forge lets you look at the top card any time (CR 715.4)");
+            "Mystic Forge lets you look at the top card any time (CR 716.4)");
     }
 
     [Fact]

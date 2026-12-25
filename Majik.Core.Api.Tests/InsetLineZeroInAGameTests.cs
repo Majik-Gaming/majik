@@ -16,7 +16,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// Line 0 of an adventurer card (CR 715.2b, 715.4, 720.2b, 720.4): the front's characteristics in every zone, the inset's
+/// Line 0 of an adventurer card (CR 716.2b, 716.4, 721.2b, 721.4): the front's characteristics in every zone, the inset's
 /// own while it is the spell on the stack. The rows are printed cards; their insets draw a card here, since the
 /// faces are what is under test.
 /// </summary>
@@ -80,7 +80,7 @@ public sealed class InsetLineZeroInAGameTests
     {
         var because = $"{face.Name} {where}";
         card.Name.Should().Be(face.Name, because);
-        // CR 715.3b, 720.3b: the inset on the stack has no power or toughness; the client's snapshot reads this.
+        // CR 716.3b, 721.3b: the inset on the stack has no power or toughness; the client's snapshot reads this.
         ((Creature)card).CardPowerAndToughness().HasValue.Should().Be(face.Types.Contains("Creature"), because);
         card.ManaCost.Replace(" ", "").Should().Be(face.ManaCost, because);
         CardColors.GetColors(card).Count().Should().Be(face.Colors.Count, because);

@@ -115,7 +115,7 @@ public class LiveBoundSpellShapeTests
         await _resolver.ResolveTopAsync(_stack);
 
         saga.SagaState!.LoreCounters.Should().Be(1);
-        chapters.Should().BeEmpty("removing lore counters doesn't trigger chapters (CR 714.2b)");
+        chapters.Should().BeEmpty("removing lore counters doesn't trigger chapters (CR 715.2b)");
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class LiveBoundSpellShapeTests
 
         saga.SagaState!.LoreCounters.Should().Be(2);
         await _game.ResolveAsync();
-        chapters.Should().ContainSingle().Which.Should().Be(2, "CR 714.2b — chapter II triggers");
+        chapters.Should().ContainSingle().Which.Should().Be(2, "CR 715.2b — chapter II triggers");
     }
 
     private T OnField<T>(T card, Player owner) where T : Card => _game.Place(owner, card);

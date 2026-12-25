@@ -115,7 +115,7 @@ public sealed record BoardPlayer(PlayerRef Ref, int Life = 20, int SpellsCastThi
 /// <param name="Zone">Where it is.</param>
 /// <param name="Printed">Its copiable values before any effect (CR 707.2):
 /// what is printed on the card, or what the token or copy was created with,
-/// as its face-up or face-down status has it (CR 708.2, 712.8). Its
+/// as its face-up or face-down status has it (CR 708.2, 712.6). Its
 /// <see cref="ObjectCharacteristics.Controller"/> is the player the object is
 /// controlled by before layer 2: who it entered under or who cast it; the
 /// owner off the battlefield and the stack (CR 108.4a).</param>

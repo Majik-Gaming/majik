@@ -4,7 +4,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// Engine SAFETY NET against a runaway loop. This is not the CR 732 loop
+/// Engine SAFETY NET against a runaway loop. This is not the CR 734 loop
 /// shortcut: it does not detect or shorten loops. It is a hard cap that stops a
 /// game that has stopped advancing (an engine bug, or an agent that repeats
 /// an optional action forever), so a live match or a test run never hangs.
@@ -44,7 +44,7 @@ public static class LoopSafetyNet
     {
         var message = $"Loop safety net tripped on {position}: {reason}. " +
             "The game is ended as a draw (CR 104.4b). This is an engine safety net against a " +
-            "runaway loop, not the CR 732 loop shortcut.";
+            "runaway loop, not the CR 734 loop shortcut.";
         var remaining = players.Where(p => !p.HasLost).ToList();
         bus?.Publish(new LoopSafetyNetTrippedEvent(message, actions, stackDepth));
         Game.LeaveTheirGame(remaining, LeaveReason.Draw, bus);

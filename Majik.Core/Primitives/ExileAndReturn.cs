@@ -20,7 +20,7 @@ internal static class ExileAndReturn
         var zones = ResolvingGame.Zones(ctx, null)
             ?? throw new InvalidOperationException("Exiling and returning requires a resolving game.");
 
-        // What each permanent is as it leaves, and the card it stands for afterwards (CR 708.9, 712.8a).
+        // What each permanent is as it leaves, and the card it stands for afterwards (CR 708.9, 712.6a).
         var leaving = new (ObjectRef Ref, Card Card, bool Token)[permanents.Count];
         var moves = new ZoneMove[permanents.Count];
         for (var i = 0; i < permanents.Count; i++)

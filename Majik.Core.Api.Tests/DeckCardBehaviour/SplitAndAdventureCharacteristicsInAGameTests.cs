@@ -9,7 +9,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
 /// #3731. A split card's half, a fused split card and an adventure on the
-/// stack have only that spell's characteristics (CR 709.3a, 709.4d, 715.3b):
+/// stack have only that spell's characteristics (CR 709.3a, 709.4d, 716.3b):
 /// its name, mana cost and mana value, colours and types. Off the stack a
 /// split card's mana value is both halves' combined (CR 709.4b). Cost
 /// increases apply to every one of these casts (CR 601.2f). Real games:
@@ -85,7 +85,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
 
         t.Problems.Should().BeEmpty();
         alice.Sent.Should().BeTrue();
-        bob.Offered.Should().BeFalse("Petty Theft is an instant spell, not a creature spell (CR 715.3b)");
+        bob.Offered.Should().BeFalse("Petty Theft is an instant spell, not a creature spell (CR 716.3b)");
         bears.Zone.Should().Be(ZoneType.Hand, "Petty Theft resolved");
         borrower.Zone.Should().Be(ZoneType.Exile);
         scatter.Zone.Should().Be(ZoneType.Hand);
@@ -114,7 +114,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
         alice.Sent.Should().BeTrue();
         bob.Sent.Should().BeTrue($"{counterName} can target Petty Theft, a noncreature spell with mana value 2");
         bears.Zone.Should().Be(ZoneType.Battlefield, $"{counterName} countered Petty Theft");
-        // CR 715.3d — only an adventure that resolves is exiled; a countered
+        // CR 716.3d — only an adventure that resolves is exiled; a countered
         // one goes where the counterspell says (Force of Negation exiles it).
         borrower.Zone.Should().Be(countered);
         counter.Zone.Should().Be(ZoneType.Graveyard);
@@ -172,7 +172,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
         seen.Should().Contain($"Alice:{expected}").And.Contain($"Bob:{expected}");
         seen.Should().OnlyContain(s => s.EndsWith(":" + expected), "the stack shows the spell cast, not the card's printed name");
         c.Name.Should().Be(Majik.Core.Game.SplitCards.For(c)?.Name ?? card,
-            "off the stack the card is its whole self again: a split card has both names (CR 709.4a), an adventurer its own (CR 715.4)");
+            "off the stack the card is its whole self again: a split card has both names (CR 709.4a), an adventurer its own (CR 716.4)");
         departedSpell.Should().NotBeNull();
         departedSpell!.Names.ToList().Should().Equal(expected.Split(" // "), "last known information uses the names the spell had (CR 608.2h)");
 
@@ -190,7 +190,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
         }
     }
 
-    /// <summary>CR 709.3a, 709.4d, 715.3b, 202.3 — a counterspell that reads
+    /// <summary>CR 709.3a, 709.4d, 716.3b, 202.3 — a counterspell that reads
     /// mana value reads the spell cast: Ice and Petty Theft have mana value
     /// 2 (Spell Snare counters them), Tear has 1 (Spell Snare has no legal
     /// target, Minor Misstep counters it), and fused Wear // Tear has both
@@ -236,7 +236,7 @@ public sealed class SplitAndAdventureCharacteristicsInAGameTests
 
     /// <summary>CR 709.3a / 105.2 — on the stack each half has its own colour
     /// only: Fire is red, Ice is blue, the fused Wear // Tear red and white,
-    /// Petty Theft blue (CR 715.3b).</summary>
+    /// Petty Theft blue (CR 716.3b).</summary>
     [Theory]
     [InlineData("Fire", new[] { "Mountain", "Mountain" }, "Cast Fire", "Red")]
     [InlineData("Fire", new[] { "Island", "Island" }, "Cast Ice", "Blue")]

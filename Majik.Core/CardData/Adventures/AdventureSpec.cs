@@ -8,29 +8,29 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardData.Adventures;
 
 /// <summary>What the inset of an adventurer-layout card is: it decides what the spell does with its
-/// card as it resolves (CR 715.3d, 720.3).</summary>
+/// card as it resolves (CR 716.3d, 721.3).</summary>
 public enum InsetKind
 {
-    /// <summary>CR 715 — the card is exiled, and its caster may play it from there.</summary>
+    /// <summary>CR 716 — the card is exiled, and its caster may play it from there.</summary>
     Adventure,
 
-    /// <summary>CR 720 — the card is shuffled into its owner's library.</summary>
+    /// <summary>CR 721 — the card is shuffled into its owner's library.</summary>
     Omen,
 }
 
 /// <summary>
-/// CR 715, 720 — alternative-characteristics descriptor for the inset (an Adventure or an Omen)
+/// CR 716, 721 — alternative-characteristics descriptor for the inset (an Adventure or an Omen)
 /// of an adventurer-layout card. Attached to the underlying <see cref="Cards.Card"/>
 /// via <see cref="Cards.Card.AdventureSpec"/>; consumed by
 /// <see cref="Costs.AdventureAlternativeCost"/> and
 /// <see cref="Game.SpellCastFlow"/> to drive the cast-as-Adventure path.
 ///
 /// MVP characteristics tracked:
-///   - <see cref="Name"/> — Adventure's printed name (CR 715.2 / 715.5).
+///   - <see cref="Name"/> — Adventure's printed name (CR 716.2 / 716.5).
 ///   - <see cref="ManaCost"/> — Adventure's printed mana cost
-///     (CR 715.3a — only the alternative characteristics are evaluated to
+///     (CR 716.3a — only the alternative characteristics are evaluated to
 ///     see if it can be cast).
-///   - <see cref="AdventureType"/> — Instant or Sorcery (CR 715.3b — while
+///   - <see cref="AdventureType"/> — Instant or Sorcery (CR 716.3b — while
 ///     on the stack as an Adventure, the spell has only its alternative
 ///     characteristics, which gates sorcery-speed timing via CR 117.1).
 ///   - <see cref="BuildDefinition"/> — factory producing a
@@ -56,7 +56,7 @@ public sealed record AdventureSpec(
     /// <summary>The definition's inset face, when the card was built from a definition.</summary>
     public FaceDef? Face { get; init; }
 
-    /// <summary>CR 715.3b, 720.3 — the characteristics the card has as this spell.</summary>
+    /// <summary>CR 716.3b, 721.3 — the characteristics the card has as this spell.</summary>
     internal SpellFace SpellFace => (Face is { } face
         ? new SpellFace(Name, ManaCost, [AdventureType], face.Printed.Subtypes) { HasFlash = face.HasFlash }
         : SpellFace.Spell(Name, ManaCost, AdventureType)) with { Selection = FaceSelection.Back };

@@ -360,7 +360,7 @@ public class UnsupportedSpellsTests
                 catch (Exception) { continue; }
                 if (built is not Card { AdventureSpec: { } adventure }) continue;
                 adventures++;
-                // CR 715.2 — the adventure's characteristics are the data's
+                // CR 716.2 — the adventure's characteristics are the data's
                 // second face: its name, mana cost and card type.
                 var faceNames = entity.Name.Split(" // ");
                 var faceCosts = (entity.ManaCost ?? "").Split(" // ");

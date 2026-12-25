@@ -46,7 +46,7 @@ public sealed record GameStateDto(
     // one. The same in every viewer's snapshot. Null only from a construction
     // that predates it.
     StandingDto? Standing = null,
-    // CR 724.1 — the public designation, null until a player holds it.
+    // CR 726.1 — the public designation, null until a player holds it.
     Guid? MonarchPlayerId = null);
 
 /// <summary>
@@ -415,7 +415,7 @@ public sealed record StackObjectDto(
     // stack as the first step of casting and its caster is choosing modes,
     // X, targets or paying costs (CR 601.2b–h). Always the top entry. Its Id
     // is the id it keeps once the cast completes; Targets lists those chosen
-    // so far. If the cast is cancelled or rewound (CR 732), it disappears
+    // so far. If the cast is cancelled or rewound (CR 734), it disappears
     // from the stack and the card is back in its owner's hand in the next
     // snapshot.
     bool IsBeingCast = false,
@@ -734,7 +734,7 @@ public sealed record PromptDto(
     /// </summary>
     ManaPaymentViewDto? ManaPayment = null,
     /// <summary>
-    /// CR 732.1 / 601.2 — why the engine reversed this player's last cast
+    /// CR 734.1 / 601.2 — why the engine reversed this player's last cast
     /// (an illegal cast it rewound itself, e.g. no mode of a modal spell had a
     /// legal target), shown once on the next prompt to that player. Null
     /// otherwise. A cast the player cancelled carries no notice.
@@ -829,7 +829,7 @@ public sealed record PromptDto(
     /// <summary>
     /// Library-pick prompts only. Set when the pick is a search (CR 701.23a):
     /// the player whose library <see cref="LibraryView"/> shows, which under
-    /// player control (CR 720.1) is not <see cref="PlayerId"/>. Null when the
+    /// player control (CR 724.1) is not <see cref="PlayerId"/>. Null when the
     /// player only looks at the cards in <see cref="LibraryView"/> (CR
     /// 701.20e): a client must not word that as a search.
     /// </summary>
@@ -866,7 +866,7 @@ public sealed record CardNameViewDto(
 /// <param name="MinTargets">Fewest targets a legal answer names: 0 for "up to
 /// N" and "any number of" (CR 115.1b), else the printed number. An answer with
 /// fewer makes a cast or activation illegal, and the engine reverses it (CR
-/// 601.2c, 602.2b, 732.1).</param>
+/// 601.2c, 602.2b, 734.1).</param>
 /// <param name="MaxTargets">Most targets a legal answer names; an answer with
 /// more is refused and the prompt stays open. It may exceed the candidates
 /// offered ("any number of" carries a large number): a client caps it at the
@@ -1293,7 +1293,7 @@ public sealed record UnavailableAbilityDto(
 /// stack. The card is cast when its last time counter is removed at its
 /// owner's upkeep), <c>"SplitHalf"</c> (one half of a split card, CR 709.3),
 /// <c>"Fuse"</c> (both halves of a split card with fuse, CR 702.102) or
-/// <c>"Adventure"</c> (an adventurer-layout card's Adventure or Omen, CR 715.3, 720.3; the label says which), or
+/// <c>"Adventure"</c> (an adventurer-layout card's Adventure or Omen, CR 716.3, 721.3; the label says which), or
 /// <c>"Morph"</c> (a face-down creature spell, CR 702.37). More kinds may be added.
 /// Show <paramref name="Label"/> for any kind.</param>
 /// <param name="ManaCost">The mana to pay, e.g. <c>"{2}{R}"</c>; <c>"{0}"</c>

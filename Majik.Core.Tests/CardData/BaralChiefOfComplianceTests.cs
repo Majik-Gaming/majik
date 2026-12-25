@@ -99,7 +99,7 @@ public class BaralChiefOfComplianceTests
         var effective = CostReduction.GetEffectiveCost(cancel, _alice);
 
         effective.Generic.Should().Be(0, "{1} generic reduced by 1 → {0}");
-        effective.Blue.Should().Be(2, "coloured pips untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(2);
     }
 
@@ -187,7 +187,7 @@ public class BaralChiefOfComplianceTests
 
         var effective = CostReduction.GetEffectiveCost(bolt, _alice);
 
-        effective.Generic.Should().Be(0, "no generic to reduce — floor-at-zero (CR 117.7c)");
+        effective.Generic.Should().Be(0, "no generic to reduce — floor-at-zero (CR 118.7a)");
         effective.Red.Should().Be(1, "coloured pip untouched");
         effective.TotalValue.Should().Be(1);
     }

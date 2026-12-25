@@ -79,7 +79,7 @@ public static class SacrificeChoice
     /// the cost needs, they are used without asking. The prompt is
     /// cancellable (<see cref="ChoiceRequest.Cancellable"/>): a person may
     /// Cancel (CancelCastCommand), which backs out of the cast or activation
-    /// before anything is paid (CR 732.1). A bot answers through the same prompt
+    /// before anything is paid (CR 734.1). A bot answers through the same prompt
     /// (<see cref="BotIntent.Sacrifice"/>), giving up the first candidates:
     /// least valuable first, the source last.
     /// </summary>

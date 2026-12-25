@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - <c>e.Card.Controller == Marvel's controller</c> (CR 603.10b —
 ///       LKI on the controller field at the time of the zone change).
 ///   On resolution: <see cref="Player.GainEnergy"/>(1) on Marvel's
-///   controller (CR 106.13b — energy is a player-scoped resource).
+///   controller (CR 107.14 — energy is a player-scoped resource).
 /// - Marvel's own death also feeds its trigger: the printed "a permanent
 ///   you control" wording does not exclude Marvel itself (no "another"
 ///   rider). When Marvel hits the graveyard via destruction or sacrifice,

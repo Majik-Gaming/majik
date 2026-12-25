@@ -115,7 +115,7 @@ public class MightOfOldKrosaFactoryTests
         agent.QueueMana(PaymentAnswer.Proposed);
 
         // Cast at instant speed during Alice's upkeep — NOT a main phase, so the
-        // base +2/+2 applies (CR 116.3a — instants may be cast any time priority
+        // base +2/+2 applies (CR 117.1a — instants may be cast any time priority
         // is held; the conditional only triggers in a main phase).
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.Upkeep, _stack);
 

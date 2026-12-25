@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// grant is exactly "cast without paying its mana cost" (CR 118.5) +
 /// "exile it instead [of going to the graveyard]" — the
 /// <see cref="Majik.Core.Costs.FlashbackAlternativeCost.OnResolved"/> exile
-/// (CR 702.34b) implements the printed replacement for the resolution trip.
+/// (CR 702.34a) implements the printed replacement for the resolution trip.
 ///
 /// ## Base shape
 /// Name / Creature type / Otter+Wizard subtypes / 4/4 / {4}{U}{U} are
@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 /// and pass it to <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>. The
 /// existing flashback alt-cost path handles the graveyard zone-restriction, the
 /// alternative-cost-replaces-printed-cost semantics, and the exile-on-resolution
-/// side effect (CR 702.34b) that satisfies "exile it instead". No new spell-cast
+/// side effect (CR 702.34a) that satisfies "exile it instead". No new spell-cast
 /// plumbing is introduced.
 ///
 /// ## Deferred (v1 gaps)
@@ -134,7 +134,7 @@ public static class DaringWaveriderFactory
 
                 // CR 118.5 — "without paying its mana cost": stamp a ZERO-cost
                 // flashback-style grant. FlashbackAlternativeCost.OnResolved
-                // exiles the card on resolution (CR 702.34b), implementing "If
+                // exiles the card on resolution (CR 702.34a), implementing "If
                 // that spell would be put into your graveyard, exile it instead."
                 // for the resolution trip.
                 target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.WithoutPayingItsManaCost);

@@ -190,7 +190,7 @@ public class PhyrexianObliteratorFactoryTests
         stack.Pop()!.Resolve();
 
         _bob.Zones.Battlefield.GetCards().Should().BeEmpty(
-            "with only one permanent, Bob sacrifices all he controls — the count clamps to what's available (CR 701.16e)");
+            "with only one permanent, Bob sacrifices all he controls — the count clamps to what's available (CR 609.3)");
     }
 
     [Fact]

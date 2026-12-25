@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity ({4}{R}{G} Creature — Beast 6/3).
 /// - Mountaincycling + Forestcycling + Cycling keyword markers.
 /// - Two cycling activated abilities, each {2} + DiscardSelfCost.
-/// - Both cycle bodies tutor a Mountain OR Forest card (CR 702.32d
+/// - Both cycle bodies tutor a Mountain OR Forest card (CR 702.29d
 ///   reminder: "a Mountain or Forest card").
 /// - Cycling end-to-end publishes <see cref="CardCycledEvent"/>.
 /// - <see cref="NamedCardFactory"/> dispatch.
@@ -56,7 +56,7 @@ public class ValleyRannetFactoryTests
         card.Controller.Should().BeSameAs(_alice);
     }
     // -----------------------------------------------------------------------
-    // Cycling activated ability shape — CR 702.32 / 702.32d
+    // Cycling activated ability shape — CR 702.32 / 702.29d
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -88,11 +88,11 @@ public class ValleyRannetFactoryTests
 
         owner.Zones.Hand.GetCards().Should().Contain(
             c => ReferenceEquals(c, mountain) || ReferenceEquals(c, forest),
-            "a Mountain or Forest card is tutored (CR 702.32d)");
+            "a Mountain or Forest card is tutored (CR 702.29d)");
         owner.Zones.Hand.GetCards().Should().NotContain(noise,
             "the tutor filters to Mountain/Forest only");
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Player.Should().BeSameAs(owner);
     }
 
@@ -104,11 +104,11 @@ public class ValleyRannetFactoryTests
 
         owner.Zones.Hand.GetCards().Should().Contain(
             c => ReferenceEquals(c, mountain) || ReferenceEquals(c, forest),
-            "a Mountain or Forest card is tutored (CR 702.32d)");
+            "a Mountain or Forest card is tutored (CR 702.29d)");
         owner.Zones.Hand.GetCards().Should().NotContain(noise,
             "the tutor filters to Mountain/Forest only");
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Player.Should().BeSameAs(owner);
     }
 

@@ -68,7 +68,7 @@ public class RaffineSchemingSeerFactoryTests
         var card = (Creature)NamedCardFactory.Create("Raffine, Scheming Seer", _alice);
         card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
             .Should().Contain(new[] { "Flying", "Ward" });
-        // The connive attack trigger + the Ward {1} trigger (CR 702.21e).
+        // The connive attack trigger + the Ward {1} trigger (CR 702.21a).
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2);
     }
 

@@ -25,7 +25,7 @@ namespace Majik.Core.Effects;
 /// those replacements here.
 ///
 /// <see cref="WasCast"/> is true when the card arrived via a normal
-/// <see cref="Majik.Core.Game.SpellCastFlow"/> cast (CR 114.1a). It is
+/// <see cref="Majik.Core.Game.SpellCastFlow"/> cast (CR 115.1a). It is
 /// false for reanimation, blinks, Sneak Attack / Through the Breach
 /// cheats, Aether Vial puts, and every other "put onto the battlefield"
 /// path. Containment Priest and similar effects consult this flag.
@@ -96,7 +96,7 @@ public sealed record ZoneMoveIntent(
         { PrintedDefinition: { } print } and not Permanent { IsFaceDown: true }
             && EnteringFaceOrdinal < print.Faces.Count ? print.Faces[EnteringFaceOrdinal].Printed : null;
 
-    // CR 614.12, 712.14a and 702.145b. Read the face the permanent will enter with.
+    // CR 614.12, 712.11a and 702.145b. Read the face the permanent will enter with.
     internal int EnteringFaceOrdinal
     {
         get

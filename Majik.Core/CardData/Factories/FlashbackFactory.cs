@@ -70,7 +70,7 @@ namespace Majik.Core.CardData.Factories;
 /// and feed it to <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>.
 /// The existing alt-cost path handles graveyard-zone gating, alt-cost-
 /// replaces-printed semantics, and the exile-on-resolution side effect
-/// (CR 702.34b). No new spell-cast plumbing is introduced here.
+/// (CR 702.34a). No new spell-cast plumbing is introduced here.
 ///
 /// ## Bot-side discovery
 /// <see cref="Majik.Core.Players.Agents.RuntimeFlashbackAltCostProbe"/>

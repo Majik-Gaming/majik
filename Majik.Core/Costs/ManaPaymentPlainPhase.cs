@@ -46,7 +46,7 @@ public sealed partial class ManaPaymentResolver
     private readonly record struct PlainClass(ManaCounts Unpaid, ManaCounts Named, int Other, int Idle)
     {
         /// <summary>This with <paramref name="made"/> added: a unit pays the
-        /// unpaid symbol of its type first (CR 106.1c, 107.4c). Spare mana past
+        /// unpaid symbol of its type first (CR 107.4b, 107.4c). Spare mana past
         /// <paramref name="most"/> can never be spent and is not counted.</summary>
         public PlainClass After(ManaCounts made, bool[] named, int most, bool idle)
         {

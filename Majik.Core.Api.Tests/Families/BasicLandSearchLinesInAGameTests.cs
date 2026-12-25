@@ -76,7 +76,7 @@ public sealed class BasicLandSearchLinesInAGameTests
             if (mana != "0")
             {
                 (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse($"{name} costs {{{mana}}}");
-                land.Zone.Should().Be(ZoneType.Battlefield, "an activation that is not paid for is reversed (CR 732.1)");
+                land.Zone.Should().Be(ZoneType.Battlefield, "an activation that is not paid for is reversed (CR 734.1)");
                 land.IsTapped.Should().BeFalse();
             }
             using (game.Game.EnterScope()) Majik.Core.Primitives.Fx.Tap(land, game.Alice);

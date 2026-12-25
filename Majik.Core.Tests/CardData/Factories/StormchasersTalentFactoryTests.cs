@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <summary>
 /// Unit tests for <see cref="StormchasersTalentFactory"/>.
 ///
-/// Covers (full Class leveling — CR 716 — see <c>ClassLevelingTests</c> for
+/// Covers (full Class leveling — CR 717 — see <c>ClassLevelingTests</c> for
 /// the per-level activation + cast-trigger behavioural sweep):
 /// - Card identity (name, Enchantment type, Class subtype, mana cost, owner/
 ///   controller).
@@ -56,7 +56,7 @@ public class StormchasersTalentFactoryTests
         c.HasType(CardType.Enchantment).Should().BeTrue(
             "printed oracle is Enchantment — Class");
         c.HasSubtype(CardSubtype.Class).Should().BeTrue(
-            "CR 205.3h — Class is an enchantment subtype (CR 716)");
+            "CR 205.3h — Class is an enchantment subtype (CR 717)");
     }
 
     [Fact]
@@ -103,10 +103,10 @@ public class StormchasersTalentFactoryTests
 
         var levelUps = c.Abilities.OfType<ActivatedAbility>().ToList();
         levelUps.Should().HaveCount(2,
-            "CR 716 — one level-up activated ability per printed level above 1 " +
+            "CR 717 — one level-up activated ability per printed level above 1 " +
             "({1}{U}{R}: Level 2 and {3}{U}{R}: Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 716.3 / CR 307.5 — Class level-up activations are sorcery-speed only");
+            "CR 717.3 / CR 307.5 — Class level-up activations are sorcery-speed only");
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class StormchasersTalentFactoryTests
     {
         var c = StormchasersTalentFactory.Create(_alice);
         ((Majik.Core.Cards.Permanent)c).ClassState.Should().NotBeNull(
-            "CR 716 — Class enchantments carry a leveling tracker (mirrors SagaState)");
+            "CR 717 — Class enchantments carry a leveling tracker (mirrors SagaState)");
         ((Majik.Core.Cards.Permanent)c).ClassState!.CurrentLevel.Should().Be(1);
         ((Majik.Core.Cards.Permanent)c).ClassState!.MaxLevel.Should().Be(3);
     }

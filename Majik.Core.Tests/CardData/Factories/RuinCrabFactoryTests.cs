@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Landfall trigger attached (CR 603.1 / 603.6a / 702.142) with NO
 ///   target request (CR 115.1a — "each opponent" is not a target).
 /// - A land entering under the controller's control queues the trigger;
-///   resolving mills 3 from EACH opponent's library (CR 701.13b).
+///   resolving mills 3 from EACH opponent's library (CR 701.17a).
 /// - The controller is never milled (CR 102.1 — "each opponent").
 /// - Trigger does NOT fire when a land enters under an opponent's control.
 /// </summary>

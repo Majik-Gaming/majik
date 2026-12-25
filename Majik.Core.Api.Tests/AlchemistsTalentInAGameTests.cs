@@ -30,7 +30,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// Alchemist's Talent as a player's game builds it: by name, from its definition. CR 716: an enter ability, two
+/// Alchemist's Talent as a player's game builds it: by name, from its definition. CR 717: an enter ability, two
 /// level bars, the Treasure mana grant of level 2 and the cast trigger of level 3.
 /// </summary>
 public sealed class AlchemistsTalentInAGameTests
@@ -65,7 +65,7 @@ public sealed class AlchemistsTalentInAGameTests
         Treasures(game.Bob).Should().BeEmpty();
     }
 
-    // CR 707.2, 716.2b: a token copy of the Class enters at level 1 and its own enter trigger makes two more.
+    // CR 707.2, 717.2b: a token copy of the Class enters at level 1 and its own enter trigger makes two more.
     [Fact]
     [Validates(Talent, 1)]
     public async Task ATokenCopyOfItEntersAtLevelOneAndMakesTwoMore()
@@ -82,7 +82,7 @@ public sealed class AlchemistsTalentInAGameTests
         Treasures(game.Alice).Should().HaveCount(4);
     }
 
-    // CR 716.2a, 716.4: {1}{R} once, at sorcery timing, from level 1.
+    // CR 717.2a, 717.4: {1}{R} once, at sorcery timing, from level 1.
     [Fact]
     [Validates(Talent, 2)]
     public async Task LevelTwoIsPaidOnceAtSorcerySpeed()
@@ -105,7 +105,7 @@ public sealed class AlchemistsTalentInAGameTests
         (await game.ActivateAsync(game.Alice, bar)).Should().BeFalse("a level is not gained twice");
     }
 
-    // CR 605.1a, 613.1f, 716.2a: from level 2 its controller's Treasures make two mana of one color.
+    // CR 605.1a, 613.1f, 717.2a: from level 2 its controller's Treasures make two mana of one color.
     [Fact]
     [Validates(Talent, 3)]
     public async Task FromLevelTwoYourTreasuresMakeTwoOfOneColor()
@@ -142,7 +142,7 @@ public sealed class AlchemistsTalentInAGameTests
         Doubles(treasure).Should().BeEmpty();
     }
 
-    // CR 716.2a, 716.4: {4}{R} only from level 2.
+    // CR 717.2a, 717.4: {4}{R} only from level 2.
     [Fact]
     [Validates(Talent, 4)]
     public async Task LevelThreeIsPaidOnlyFromLevelTwo()
@@ -239,7 +239,7 @@ public sealed class AlchemistsTalentInAGameTests
         game.Carol.LifeTotal.Should().Be(16);
     }
 
-    // CR 613.1f, 716.2b, 716.4: a level is no ability, so a Class that loses its abilities and gets them back is still
+    // CR 613.1f, 717.2b, 717.4: a level is no ability, so a Class that loses its abilities and gets them back is still
     // the level it was. Meanwhile it has no grant, no trigger and no level-up ability.
     [Fact]
     public async Task ItKeepsItsLevelWhileItHasNoAbilities()
@@ -379,7 +379,7 @@ public sealed class AlchemistsTalentInAGameTests
         }
     }
 
-    // CR 716.2a, 605.3a, 603.4: a player's game from level 1 to the damage. The game replayed from a save
+    // CR 717.2a, 605.3a, 603.4: a player's game from level 1 to the damage. The game replayed from a save
     // is the same with each level ability on the stack, at each level, with the granted mana floating and with the cast
     // trigger on the stack. A copy of the game, and a copy of that copy, hold each level and resolve the trigger; a copy
     // cannot run a stacked activated ability yet (#5533).

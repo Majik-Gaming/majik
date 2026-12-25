@@ -92,7 +92,7 @@ public sealed class PayableSourceListInAGameTests(ITestOutputHelper output)
 
         opened.States.Should().BeLessThan(1_000);
         opened.Options.Sources.Select(s => s.Source).Should().Contain([board.Forests[0], board.Treasures[0]]);
-        divination.Zone.Should().Be(ZoneType.Hand, "CR 732.1");
+        divination.Zone.Should().Be(ZoneType.Hand, "CR 734.1");
         board.Alice.ManaPool.Counts.Total.Should().Be(1, "the floating mana is still floating");
         board.Untapped.Should().Be(14);
 

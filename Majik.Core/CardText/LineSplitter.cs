@@ -21,14 +21,14 @@ public static class LineSplitter
     private static readonly Regex EntryAnchorHeader = new(
         @"^As .+ enters, choose (?<first>[A-Z][a-z]+) or (?<second>[A-Z][a-z]+)\.$", RegexOptions.CultureInvariant);
 
-    /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 714.2).</summary>
+    /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 715.2).</summary>
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
 
-    // CR 721.2a: later paragraphs within the station section are conditional as well.
+    // CR 722.2a: later paragraphs within the station section are conditional as well.
     internal static bool IsStationBoundary(string paragraph) =>
         paragraph.Length > 0 && (paragraph[0] == 'S' || char.IsDigit(paragraph[0])) && StationMark.IsMatch(paragraph);
 
-    /// <summary>The cost a class level bar prints, "{1}{R}" of "{1}{R}: Level 2" (CR 716.2); null for any other line.</summary>
+    /// <summary>The cost a class level bar prints, "{1}{R}" of "{1}{R}: Level 2" (CR 717.2); null for any other line.</summary>
     internal static string? LevelBarCost(string paragraph) =>
         ClassLevelUp.Match(paragraph) is { Success: true } bar ? bar.Groups["cost"].Value : null;
 
@@ -86,7 +86,7 @@ public static class LineSplitter
     internal static string TextOf(IReadOnlyList<string> group) => string.Join(' ', group);
 
     /// <summary>The lines of one text, numbered from <paramref name="firstNumber"/>. <paramref name="isClass"/> is
-    /// whether the card is a Class, whose level lines set the section of what follows (CR 716.2).</summary>
+    /// whether the card is a Class, whose level lines set the section of what follows (CR 717.2).</summary>
     public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1) =>
         Classify(oracle, isClass, face, firstNumber, source: null);
 
@@ -101,7 +101,7 @@ public static class LineSplitter
         foreach (var group in groups)
         {
             var header = group[0];
-            // CR 113.1a, 711.2 and 716.2: a quoted section cannot set the source's band or level.
+            // CR 113.1a, 711.2 and 717.2: a quoted section cannot set the source's band or level.
             if (!scope.InQuotation)
             {
                 if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
@@ -150,7 +150,7 @@ public static class LineSplitter
             if (!quoted && _threshold != PrintedParagraphContext.Station)
             {
                 _stationAbility |= text == "Station";
-                // CR 721.2: standalone Station or an explicit STATION header identifies a station threshold.
+                // CR 722.2: standalone Station or an explicit STATION header identifies a station threshold.
                 // The same number-plus-pipe notation can also mark a result of a die roll.
                 if (IsStationBoundary(text)) _threshold = _stationAbility || text[0] == 'S'
                     ? PrintedParagraphContext.Station : PrintedParagraphContext.NumericThreshold;

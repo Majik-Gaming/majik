@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   fewer than 3 creatures assigned to this attacker is illegal (CR
 ///   509.1b — every block restriction must be satisfied). Unblocked
 ///   declarations (zero blockers) remain legal.
-/// - <b>Swampcycling {1}</b> (CR 702.32d) — routed through the shared
+/// - <b>Swampcycling {1}</b> (CR 702.29d) — routed through the shared
 ///   <see cref="TypedCyclingFactory.Build"/> primitive with cycle cost
 ///   <see cref="ManaCostCost"/>("{1}") and predicate
 ///   <c>c =&gt; c.HasSubtype(CardSubtype.Swamp)</c>. Exact analogue of
@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication).
 /// - <see cref="Create(Player)"/> — fully wired. Cycling
-///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d
+///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.29d
 ///   "Whenever a player cycles" triggers fire.
 ///
 /// CR rule references: 205.3m (Troll subtype), 205.4a (Swamp
@@ -66,7 +66,7 @@ public static class TrollOfKhazadDumFactory
     /// <summary>
     /// Construct Troll of Khazad-dûm. In a game
     /// the cycling resolve body publishes
-    /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
+    /// <see cref="CardCycledEvent"/> so CR 702.29d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
     public static Creature Create(Player owner)
@@ -97,16 +97,16 @@ public static class TrollOfKhazadDumFactory
             arg: MinBlockers));
 
         // ----------------------------------------------------------------
-        // Swampcycling {1} — CR 702.32d. Routed through the shared
+        // Swampcycling {1} — CR 702.29d. Routed through the shared
         // TypedCyclingFactory primitive with predicate
         //   c => c.HasSubtype(CardSubtype.Swamp)
         // for the Swamp-card tutor target. The primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a), attaches both
         // the "Swampcycling" typed keyword + the generic "Cycling"
-        // marker (CR 702.32d — typecycling IS Cycling), and on resolve
+        // marker (CR 702.29f — typecycling IS Cycling), and on resolve
         // tutors a Swamp card via agent prompt with deterministic
         // first-match fallback (CR 701.19a) + shuffles (CR 701.20a) +
-        // publishes CardCycledEvent (CR 702.32d).
+        // publishes CardCycledEvent (CR 702.29d).
         // ----------------------------------------------------------------
         TypedCyclingFactory.Build(
             source: card,

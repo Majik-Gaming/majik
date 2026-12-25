@@ -42,6 +42,10 @@ public static class SelfTest
                 failures.AddRange(bad);
             }
 
+            var rules = Rewrites.Rules2026.Test(Path.Combine(fixtures, "rules-2026"), temp);
+            if (rules == null) passed++;
+            else failures.Add("rules-2026: " + rules);
+
             var (okRunner, badRunner) = RunnerTests(temp, output);
             passed += okRunner;
             failures.AddRange(badRunner);

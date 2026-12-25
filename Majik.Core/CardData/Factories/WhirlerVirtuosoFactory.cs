@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (same player-scoped ledger Guide of Souls / Aether Hub feed). The
 ///   <c>{E}{E}{E}</c> oracle wording is summed into a single
 ///   <c>GainEnergy(3)</c> call — energy is an integer resource (CR
-///   106.13b), not a per-symbol stamp, so the printed three-pip phrasing
+///   107.14), not a per-symbol stamp, so the printed three-pip phrasing
 ///   collapses cleanly.
 /// - <b>{E}{E} activated ability</b> (CR 602.1): "Pay {E}{E}: Create a
 ///   1/1 colorless Thopter artifact creature token with flying."
@@ -110,7 +110,7 @@ public static class WhirlerVirtuosoFactory
         // ETB triggered ability — CR 603.6a + CR 106.13.
         //   "When Whirler Virtuoso enters, you get {E}{E}{E}."
         //
-        // Three energy pips → single GainEnergy(3) call (CR 106.13b —
+        // Three energy pips → single GainEnergy(3) call (CR 107.14 —
         // energy is an integer resource; printed pip-phrasing collapses).
         // ----------------------------------------------------------------
         var etbEffect = Effect.WithContext(

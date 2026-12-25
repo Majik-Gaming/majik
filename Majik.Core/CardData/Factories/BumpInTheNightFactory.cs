@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="FlashbackAlternativeCost"/> through
 ///   <see cref="BuildFlashbackCost"/>. Callers thread the returned alt-cost
 ///   into <see cref="Majik.Core.Game.SpellCastFlow"/> when casting from the
-///   graveyard; the post-resolution exile (CR 702.34b) is performed by the
+///   graveyard; the post-resolution exile (CR 702.34a) is performed by the
 ///   cost's <c>OnResolved</c> hook (no extra wiring here). End-to-end path
 ///   is covered by <c>BumpInTheNightFactoryTests.BumpInTheNight_FlashbackCast_*</c>.
 ///

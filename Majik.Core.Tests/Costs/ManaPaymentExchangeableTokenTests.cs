@@ -334,7 +334,7 @@ public sealed class ManaPaymentExchangeableTokenTests
         (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().BeTrue();
     }
 
-    // CR 732.1, 400.7. The plan names the objects, so a copy of the game makes
+    // CR 734.1, 400.7. The plan names the objects, so a copy of the game makes
     // the same one and pays with its own tokens.
     [Fact]
     public async Task ACopyOfTheGameMakesAndPaysTheSamePlan()

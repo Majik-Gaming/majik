@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Rules.Sba.Checks;
 
 /// <summary>
-/// CR 303.7a, 704.5y — if a permanent has more than one Role controlled by
+/// CR 303.7a, 704.5z — if a permanent has more than one Role controlled by
 /// the same player attached to it, each of those Roles except the one with
 /// the most recent timestamp is put into its owner's graveyard. Roles of
 /// different controllers on one permanent stay.

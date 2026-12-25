@@ -11,7 +11,7 @@ using Xunit;
 namespace Majik.Bot.Tests;
 
 /// <summary>
-/// CR 716.2a: the bot levels Alchemist's Talent up when it has nothing better to do, paying with its lands and
+/// CR 717.2a: the bot levels Alchemist's Talent up when it has nothing better to do, paying with its lands and
 /// keeping its Treasures.
 /// </summary>
 public class BotAlchemistsTalentTests

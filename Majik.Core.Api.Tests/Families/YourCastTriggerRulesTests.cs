@@ -170,7 +170,7 @@ public sealed class YourCastTriggerRulesTests
         await Gains(game, game.Alice, 1, 40);
     }
 
-    // CR 709.4, 715.3b: the spell is the half that was cast. Fire is red and not blue; Ice is blue and not red.
+    // CR 709.4, 716.3b: the spell is the half that was cast. Fire is red and not blue; Ice is blue and not red.
     [Theory]
     [InlineData("a red", "split-left", 1)]
     [InlineData("a blue", "split-left", 0)]
@@ -210,7 +210,7 @@ public sealed class YourCastTriggerRulesTests
         await Gains(game, game.Alice, times);
     }
 
-    // CR 712.11b: a modal double-faced spell has the characteristics of the face cast: Birgi is a legendary red creature,
+    // CR 712.8b: a modal double-faced spell has the characteristics of the face cast: Birgi is a legendary red creature,
     // Harnfel a legendary red artifact.
     [Theory]
     [InlineData("a legendary", 1)]
@@ -229,7 +229,7 @@ public sealed class YourCastTriggerRulesTests
         await Gains(game, game.Alice, times);
     }
 
-    // CR 715.3b: an Adventure spell has only the Adventure's characteristics.
+    // CR 716.3b: an Adventure spell has only the Adventure's characteristics.
     [Theory]
     [InlineData("an instant", 1)]
     [InlineData("a creature", 0)]

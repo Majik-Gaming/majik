@@ -1280,7 +1280,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (permanent.IsFaceDown) return SeedFaceDown(permanent, granted);
 
-        // CR 712.8e — a transforming permanent with its back face up has the
+        // CR 712.6d — a transforming permanent with its back face up has the
         // back face's characteristics: every read below goes through
         // Card.UpBackFace. A back face that is not a creature (a planeswalker)
         // has no power or toughness.
@@ -1309,7 +1309,7 @@ public sealed partial class ContinuousEffectsService
         }
         else if (permanent.UpBackFace is { IsCreature: true } back)
         {
-            // CR 712.8e, 111.10i — a front face that is no creature with a
+            // CR 712.6d, 111.10i — a front face that is no creature with a
             // creature back face up (an Incubator token as a Phyrexian).
             chars = new CreatureCharacteristics { Power = back.Power, Toughness = back.Toughness };
         }
@@ -1709,11 +1709,11 @@ public sealed partial class ContinuousEffectsService
         foreach (var idx in remaining) yield return group[idx];
     }
 
-    /// <summary>CR 732.1 — while a cost is being paid, the effects whose duration ended with
+    /// <summary>CR 734.1 — while a cost is being paid, the effects whose duration ended with
     /// what was paid (<see cref="Resume"/>); null otherwise.</summary>
     internal List<ContinuousEffect>? EndedSince { get; set; }
 
-    /// <summary>CR 732.1 — what ended <paramref name="effect"/> is undone: it goes on, about the
+    /// <summary>CR 734.1 — what ended <paramref name="effect"/> is undone: it goes on, about the
     /// same objects and with the timestamp it had.</summary>
     internal void Resume(ContinuousEffect effect)
     {

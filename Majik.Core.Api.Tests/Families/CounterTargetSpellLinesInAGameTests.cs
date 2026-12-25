@@ -93,7 +93,7 @@ public sealed class CounterTargetSpellLinesInAGameTests
             {
                 SpellLines.WasRefused(game, card, cast, $"{theirs} is not a spell {name} can target (CR 115.1)");
                 game.Services.Decisions.IllegalAnswers(Majik.Core.Decisions.SeatKind.Bot)
-                    .Should().Be(1, $"naming {theirs} is refused (CR 732.1)");
+                    .Should().Be(1, $"naming {theirs} is refused (CR 734.1)");
                 await game.ResolveAsync();
                 countered.Should().BeEmpty();
                 spellCard.Zone.Should().Be(types.Contains("instant") || types.Contains("sorcery") ? ZoneType.Graveyard : ZoneType.Battlefield,

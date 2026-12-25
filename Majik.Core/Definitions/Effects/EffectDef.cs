@@ -116,7 +116,7 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
 
-    /// <summary>Whether a real game of this effect as a Saga chapter proves <c>line.chapter</c> (CR 714.2).</summary>
+    /// <summary>Whether a real game of this effect as a Saga chapter proves <c>line.chapter</c> (CR 715.2).</summary>
     internal virtual bool HasChapterGame => false;
 
     /// <summary>Whether resolving the instruction on its source now would change something, for bot activation choices.</summary>

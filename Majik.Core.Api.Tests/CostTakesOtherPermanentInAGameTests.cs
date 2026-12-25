@@ -115,7 +115,7 @@ public sealed class CostTakesOtherPermanentInAGameTests
     private static ActivatedAbilityDef Draw(CostDef cost) =>
         new(Seq.Of(cost), default, new EffectDef.Draw(new QuantityDef.Fixed(1)), TimingDef.AnyTime);
 
-    // CR 721.2a: an ability under a station symbol is there only with the counters.
+    // CR 722.2a: an ability under a station symbol is there only with the counters.
     // CR 613.1f, 113.7: an ability a static ability gives has its bearer as its source.
     [Theory]
     [InlineData(true)]

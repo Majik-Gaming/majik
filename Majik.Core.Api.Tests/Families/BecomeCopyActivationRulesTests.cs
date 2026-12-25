@@ -363,7 +363,7 @@ public sealed class BecomeCopyActivationRulesTests
         room.UnlockedDoors.Should().Be(FaceSelection.Both);
     }
 
-    /// <summary>CR 716.2d, 707.2: a class's level is not a copiable value: the copy of a level 2 Class is level 1, and its
+    /// <summary>CR 717.2d, 707.2: a class's level is not a copiable value: the copy of a level 2 Class is level 1, and its
     /// controller can pay for level 2.</summary>
     [Theory]
     [InlineData(2)]
@@ -393,7 +393,7 @@ public sealed class BecomeCopyActivationRulesTests
         NameOf(game, mirror).Should().Be("Innkeeper's Talent");
     }
 
-    /// <summary>CR 714.3b, 714.4: a copy made in the upkeep gets a lore counter as the main phase begins, and its first chapter
+    /// <summary>CR 715.3c, 715.4: a copy made in the upkeep gets a lore counter as the main phase begins, and its first chapter
     /// triggers for its controller.</summary>
     [Theory]
     [InlineData(2)]

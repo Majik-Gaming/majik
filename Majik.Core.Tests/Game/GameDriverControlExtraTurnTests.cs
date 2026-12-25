@@ -5,7 +5,7 @@ using Majik.TestSupport;
 using Xunit;
 
 /// <summary>
-/// CR 500.7 / CR 720.1 — GameDriver wires the ControlPlayerRegistry's
+/// CR 500.7 / CR 724.1 — GameDriver wires the ControlPlayerRegistry's
 /// extra-turn-after rider (Emrakul, the Promised End: "After that turn, that
 /// player takes an extra turn.") to its ExtraTurnQueue. When a control grant
 /// carrying the rider is torn down at the end of the controlled turn
@@ -24,7 +24,7 @@ public class GameDriverControlExtraTurnTests
 
         driver.ExtraTurns.Pending.Should().Be(0);
 
-        // CR 720.1 + CR 500.7 — Alice (Emrakul's controller) takes control of
+        // CR 724.1 + CR 500.7 — Alice (Emrakul's controller) takes control of
         // Bob's next turn WITH the extra-turn rider.
         driver.ControlPlayers.GrantControl(
             controller: alice, controlled: bob, extraTurnAfter: true);
@@ -63,7 +63,7 @@ public class GameDriverControlExtraTurnTests
 }
 
 /// <summary>
-/// CR 720.1 with #4609 — the driver applies control first and the decisions
+/// CR 724.1 with #4609 — the driver applies control first and the decisions
 /// channel second, so a question asked of a controlled player through the
 /// driver is a decision for that player, answered by the controller's agent.
 /// </summary>
@@ -85,7 +85,7 @@ public class GameDriverControlledDecisionTests
 
         var asked = driver.AgentFor(bob);
         var through = asked.Should().BeOfType<Majik.Core.Decisions.ChannelAgent>().Subject;
-        through.Agent.Should().BeSameAs(agents[alice], "the controller answers (CR 720.1)");
+        through.Agent.Should().BeSameAs(agents[alice], "the controller answers (CR 724.1)");
         through.Seat.Should().BeSameAs(bob);
 
         await asked.ChooseOptionalAsync("Draw a card?", Majik.Core.Cards.BotIntent.None, "Test");

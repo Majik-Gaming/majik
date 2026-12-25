@@ -4,14 +4,14 @@ using Xunit;
 
 /// <summary>
 /// Unit tests for <see cref="DayNightState"/> — the game-level day/night
-/// designation state machine (CR 730, "Day and Night"). Tested in isolation
-/// from the turn engine; the untap-step transition check (CR 502.2 / 730.2)
+/// designation state machine (CR 732, "Day and Night"). Tested in isolation
+/// from the turn engine; the untap-step transition check (CR 502.2 / 732.2)
 /// is driven directly with the previous turn's active-player spell count.
 /// </summary>
 public class DayNightStateTests
 {
     // ---------------------------------------------------------------
-    // CR 730.1 — the game starts with neither day nor night.
+    // CR 732.1 — the game starts with neither day nor night.
     // ---------------------------------------------------------------
 
     [Fact]
@@ -26,7 +26,7 @@ public class DayNightStateTests
     }
 
     // ---------------------------------------------------------------
-    // CR 730.1 — "It becomes day"/"It becomes night" make the game gain
+    // CR 732.1 — "It becomes day"/"It becomes night" make the game gain
     // the designation. Once it has become day or night, it always has
     // exactly one designation from that point forward.
     // ---------------------------------------------------------------
@@ -67,7 +67,7 @@ public class DayNightStateTests
     }
 
     // ---------------------------------------------------------------
-    // CR 730.1a — "day becomes night" / "night becomes day".
+    // CR 732.1a — "day becomes night" / "night becomes day".
     // ---------------------------------------------------------------
 
     [Fact]
@@ -83,12 +83,12 @@ public class DayNightStateTests
     }
 
     // ---------------------------------------------------------------
-    // CR 502.2 / 730.2 — untap-step day/night check.
-    //   730.2a: if it's DAY and the previous turn's active player cast
+    // CR 502.2 / 732.2 — untap-step day/night check.
+    //   732.2a: if it's DAY and the previous turn's active player cast
     //           NO spells that turn, it becomes night.
-    //   730.2b: if it's NIGHT and the previous turn's active player cast
+    //   732.2b: if it's NIGHT and the previous turn's active player cast
     //           TWO OR MORE spells that turn, it becomes day.
-    //   730.2c: if it's NEITHER, the check doesn't happen.
+    //   732.2c: if it's NEITHER, the check doesn't happen.
     // The check returns true iff it changed the designation.
     // ---------------------------------------------------------------
 
@@ -131,7 +131,7 @@ public class DayNightStateTests
     [Fact]
     public void Untap_Day_TwoSpellsCast_StaysDay()
     {
-        // 730.2a only flips DAY→night on ZERO spells; two-or-more is the
+        // 732.2a only flips DAY→night on ZERO spells; two-or-more is the
         // NIGHT→day trigger, not a day-stays/day-flips trigger.
         var state = new DayNightState();
         state.BecomeDay();

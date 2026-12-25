@@ -49,22 +49,24 @@ public static partial class RulesMap
 
     // ---- citations -------------------------------------------------------------
 
-    private const string Number = @"[1-9]\d\d\.\d+[a-z]{0,2}(?![a-z])";
+    private const string Number = @"[1-9]\d\d(?:\.\d+[a-z]{0,2})?(?![a-z0-9_]|\.\d)";
+    private const string Suffix = @"(?:[–/-][a-z]{1,2}(?![a-z0-9])|,\s*[b-z]\b|[–-]\d{1,2}(?!\d|\.\d))*";
+    private const string Marker = @"(?:CR|rules?|SBA|§)\s*:?\s*";
 
-    // One citation: a marker (CR, rule, rules, SBA, §) and the numbers after it, joined by
-    // commas, slashes, "and", "or" or dashes; "704.5a-c" and "603.6a/b" name letters.
+    // Keep the marker requirement. In particular, bare sections and unmarked
+    // decimals are common in comments on versions, measurements and issues.
     private static readonly Regex Citation = new(
-        $@"(?<![A-Za-z0-9])(?:CR|rules?|SBA|§)\s*:?\s*(?<list>{Number}(?:[–/-][a-z](?![A-Za-z0-9]))?" +
-        $@"(?:\s*(?:,|;|/|&|–|—|-|\band\b|\bor\b)\s*(?:(?:CR|rules?)\s*)?{Number}(?:[–/-][a-z](?![A-Za-z0-9]))?)*)",
+        $@"(?<![A-Za-z0-9]){Marker}(?<item>{Number}{Suffix})" +
+        $@"(?:\s*(?:,|;|/|&|–|—|-|\band\b|\bor\b|\bto\b)\s*(?:{Marker})?(?<item>{Number}{Suffix}))*",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex Item = new(
-        @"(?<number>[1-9]\d\d\.\d+)(?<letters>[a-z]{0,2})(?:(?<sep>[–/-])(?<last>[a-z])(?![A-Za-z0-9]))?",
+        @"^(?<number>[1-9]\d\d(?:\.\d+)?)(?<letters>[a-z]{0,2})(?<tail>[–/,-]\s*(?:[a-z]{1,2}|\d{1,2}))*",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     // A test name: Rule613_8a_..., CR704_5j, SBA_704_5.
     private static readonly Regex NameCitation = new(
-        @"(?<![A-Za-z0-9])(?:CR|Rule|SBA)_?(?<a>[1-9]\d\d)_(?<b>\d+)(?<letters>[a-z]{0,2})(?![a-z])",
+        @"(?<![A-Za-z0-9])(?:CR|Rule|SBA)_?(?<a>[1-9]\d\d)_(?:(?<b>\d+)(?<letters>[a-z]{0,2})(?![a-z0-9])|(?=[A-Za-z]))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly SearchValues<string> CitationMarkers =
@@ -73,34 +75,89 @@ public static partial class RulesMap
     /// <summary>The rule numbers a line cites, whether or not they are rules.</summary>
     public static IEnumerable<string> CitedIn(string line)
     {
-        // The cheap test first: nearly every line cites nothing.
-        if (line.IndexOfAny(['.', '_']) < 0 || !line.AsSpan().ContainsAny(CitationMarkers)) yield break;
+        if (!line.AsSpan().ContainsAny(CitationMarkers) || !line.AsSpan().ContainsAnyInRange('1', '9')) yield break;
         foreach (Match citation in Citation.Matches(line))
         {
-            foreach (Match item in Item.Matches(citation.Groups["list"].Value))
+            foreach (Capture capture in citation.Groups["item"].Captures)
             {
+                var item = Item.Match(capture.Value);
                 var number = item.Groups["number"].Value;
                 var letters = item.Groups["letters"].Value;
-                var last = item.Groups["last"].Value;
-                if (last.Length == 0 || letters.Length != 1)
+                yield return number + letters;
+                if (!number.Contains('.')) continue;
+                foreach (Capture tail in item.Groups["tail"].Captures)
                 {
-                    yield return number + letters;
-                    continue;
-                }
-
-                if (item.Groups["sep"].Value == "/")
-                {
-                    yield return number + letters;
+                    var last = tail.Value[1..].TrimStart();
+                    if (char.IsDigit(last[0]))
+                    {
+                        yield return number[..4] + last;
+                        continue;
+                    }
+                    if (letters.Length == 0) continue;
+                    // The CR skips l and o. Check explicit endpoints even if
+                    // invalid, but never invent those letters inside a range.
+                    if (tail.Value[0] is '–' or '-' && letters.Length == 1 && last.Length == 1)
+                        for (var c = (char)(letters[0] + 1); c < last[0]; c++)
+                            if (c is not ('l' or 'o')) yield return number + c;
                     yield return number + last;
-                    continue;
+                    letters = last;
                 }
-
-                for (var c = letters[0]; c <= last[0]; c++) yield return number + c;
             }
         }
 
         foreach (Match name in NameCitation.Matches(line))
-            yield return $"{name.Groups["a"].Value}.{name.Groups["b"].Value}{name.Groups["letters"].Value}";
+            yield return name.Groups["b"].Success
+                ? $"{name.Groups["a"].Value}.{name.Groups["b"].Value}{name.Groups["letters"].Value}"
+                : name.Groups["a"].Value;
+    }
+
+    // Section references are checked but give no credit to any child rule.
+    private static HashSet<string> Known(IEnumerable<string> list) =>
+        list.SelectMany(n => new[] { n, n[..3] }).ToHashSet(StringComparer.Ordinal);
+
+    public static IEnumerable<string> CitationProblems(IEnumerable<string> list, Inventory inventory)
+    {
+        var known = Known(list);
+        foreach (var (number, site) in inventory.FirstCitation)
+            if (!known.Contains(number)) yield return $"{site}: {number}";
+    }
+
+    // Documentation and data can cite rules without providing evidence for
+    // implementation. Keep historical quotations scoped to the exact source.
+    public static IEnumerable<string> OtherCitationProblems(IEnumerable<string> list, Ratchet.ITree tree)
+    {
+        var known = Known(list);
+        string[] folders = [.. ScannedFolders, "Majik.Bot.Probes", "Majik.Bot.Tests.Integration", "Majik.Console",
+            "Majik.Core.Analyzers", "Majik.Core.SourceGen", "Majik.Server", "Majik.Server.Tests", "Majik.TestSupport",
+            "data", "docs", "scripts", "tools"];
+        string[] documents = ["RULES_REFERENCE.md", "CONTRIBUTING.md", "README.md", "CLAUDE.md"];
+        foreach (var path in folders.SelectMany(tree.Files).Concat(documents))
+        {
+            if (path.StartsWith("docs/archive/", StringComparison.Ordinal) ||
+                path.StartsWith("scripts/codemod/fixtures/", StringComparison.Ordinal) ||
+                path.StartsWith("scripts/codemod/rules-2026/", StringComparison.Ordinal)) continue;
+            if (Path.GetExtension(path) == ".cs")
+            {
+                // The inventory already checked these projects. The parser's
+                // own fixtures deliberately include nonexistent rule numbers.
+                if (KindOf(path) != Kind.None || path.StartsWith(InputFolder + "/", StringComparison.Ordinal)) continue;
+            }
+            else if (Path.GetExtension(path) is not (".md" or ".tsv" or ".json" or ".txt")) continue;
+            var text = tree.Read(path);
+            if (text == null || !text.AsSpan().ContainsAny(CitationMarkers)) continue;
+            var lineNumber = 0;
+            foreach (var line in text.Split('\n'))
+            {
+                lineNumber++;
+                foreach (var number in CitedIn(line))
+                {
+                    if (known.Contains(number)) continue;
+                    if (path == InputFolder + "/rule-owners.tsv" && number == "112.7a" &&
+                        line.StartsWith('#') && line.Contains("#5308: CR 112.7a", StringComparison.Ordinal)) continue;
+                    yield return $"{path}:{lineNumber}: {number}";
+                }
+            }
+        }
     }
 
     // ---- types -----------------------------------------------------------------
@@ -202,6 +259,7 @@ public static partial class RulesMap
         public HashSet<string> Cards { get; } = new(StringComparer.Ordinal);
         public HashSet<string> Bot { get; } = new(StringComparer.Ordinal);
         public int Files { get; set; }
+        public Dictionary<string, string> FirstCitation { get; } = new(StringComparer.Ordinal);
 
         public IEnumerable<string> Everything =>
             EngineTypes.Keys.Concat(GameTests).Concat(OtherTests).Concat(Cards).Concat(Bot).Distinct(StringComparer.Ordinal);
@@ -219,7 +277,7 @@ public static partial class RulesMap
             var kind = KindOf(path);
             if (kind == Kind.None) continue;
             inventory.Files++;
-            var f = Read(path, text.ReplaceLineEndings("\n"), kind);
+            var f = Read(path, text.ReplaceLineEndings("\n"), kind, inventory);
             foreach (var number in f.Numbers)
             {
                 switch (f.Kind)
@@ -241,7 +299,7 @@ public static partial class RulesMap
 
     private sealed record FileFinding(Kind Kind, bool PlaysAGame, Dictionary<string, Dictionary<string, int>> Numbers);
 
-    private static FileFinding Read(string relative, string text, Kind kind)
+    private static FileFinding Read(string relative, string text, Kind kind, Inventory inventory)
     {
         var lines = text.Split('\n');
         var numbers = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
@@ -252,6 +310,8 @@ public static partial class RulesMap
             string? type = null;
             foreach (var number in CitedIn(lines[i]))
             {
+                if (!inventory.FirstCitation.ContainsKey(number)) inventory.FirstCitation.Add(number, $"{relative}:{i + 1}");
+                if (!number.Contains('.')) continue;
                 if (!numbers.TryGetValue(number, out var set)) numbers[number] = set = new Dictionary<string, int>(StringComparer.Ordinal);
                 if (kind == Kind.Engine)
                 {
@@ -279,7 +339,7 @@ public static partial class RulesMap
 
     /// <summary>
     /// The rules an owners row names: one rule and its lettered subrules ("704.5": 704.5 and
-    /// 704.5a to 704.5z), a section ("612": every rule 612.x), or a range of the list ("A-B"). Empty
+    /// 704.5a to 704.5aa), a section ("612": every rule 612.x), or a range of the list ("A-B"). Empty
     /// and a problem when a number named is not in the list.
     /// </summary>
     public static (IReadOnlyList<string> Rules, string? Problem) Named(string key, IReadOnlyList<string> list)

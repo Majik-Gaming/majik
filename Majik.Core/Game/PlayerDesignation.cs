@@ -7,11 +7,11 @@ namespace Majik.Core.Game;
 
 /// <summary>What sets one player designation apart from another.</summary>
 /// <param name="InherentTriggers">The source-free abilities the holder controls
-/// (CR 724.2, 725.2).</param>
+/// (CR 726.2, 727.2).</param>
 /// <param name="CanHold">Whether this player can take the designation now.</param>
 /// <param name="AnnounceChange">Publishes the change of holder; the new holder is
 /// null when nobody can take it over.</param>
-/// <param name="AnnounceRetake">Publishes the holder taking it again (CR 725.5);
+/// <param name="AnnounceRetake">Publishes the holder taking it again (CR 727.5);
 /// null where that is not an event (CR 603.2e).</param>
 internal sealed record DesignationRules(
     Func<Player, IReadOnlyList<TriggeredAbility>> InherentTriggers,
@@ -20,15 +20,15 @@ internal sealed record DesignationRules(
     Action<Player>? AnnounceRetake);
 
 /// <summary>A designation at most one player holds at a time: the monarch
-/// (CR 724) and the initiative (CR 725).</summary>
+/// (CR 726) and the initiative (CR 727).</summary>
 internal sealed class PlayerDesignation(Game game, DesignationRules rules)
 {
     private IReadOnlyList<TriggeredAbility> _inherent = [];
 
-    /// <summary>CR 724.3, 725.3. <see cref="Set"/> is the only writer.</summary>
+    /// <summary>CR 726.3, 727.3. <see cref="Set"/> is the only writer.</summary>
     internal Player? Holder { get; private set; }
 
-    /// <summary>CR 724.3, 725.5. True if this player takes the designation.
+    /// <summary>CR 726.3, 727.5. True if this player takes the designation.
     /// Called on the game flow.</summary>
     internal bool Give(Player player)
     {
@@ -58,7 +58,7 @@ internal sealed class PlayerDesignation(Game game, DesignationRules rules)
         return true;
     }
 
-    // CR 724.4, 725.4. Record has marked the entire batch. Install the successor
+    // CR 726.4, 727.4. Record has marked the entire batch. Install the successor
     // and match the change while the departing objects are still in their zones.
     internal void PassOnDeparture(Player? turnSeat)
     {
@@ -96,7 +96,7 @@ internal sealed class PlayerDesignation(Game game, DesignationRules rules)
         Holder = next;
 
         using var scope = game.EnterScope();
-        // CR 724.2, 725.2, 113.7a. A change retires the old holder's listeners.
+        // CR 726.2, 727.2, 113.7a. A change retires the old holder's listeners.
         // Firings already waiting or on the stack keep their controller.
         var triggers = game.Services.Triggers;
         foreach (var ability in _inherent)
@@ -112,7 +112,7 @@ internal sealed class PlayerDesignation(Game game, DesignationRules rules)
             triggers.RegisterTriggeredAbility(ability);
         }
 
-        // CR 724.5. Invalidate cached characteristics and settle ability grants
+        // CR 726.5. Invalidate cached characteristics and settle ability grants
         // before observers and triggers read the new designation.
         game.Services.Effects.BumpGeneration();
         if (announce) rules.AnnounceChange(previous, next);

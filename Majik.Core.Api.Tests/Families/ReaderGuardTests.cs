@@ -360,7 +360,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             .SingleOrDefault(line => LineText.IsUnconditional(line) && line.RecordText == text);
     }
 
-    // A station section holding the line (CR 721). The "Station" line itself is the plain header of one (and then an
+    // A station section holding the line (CR 722). The "Station" line itself is the plain header of one (and then an
     // ability of its own), so it is put under the header spelled "STATION 7+".
     private static string StationSection(string line, string? own = null) =>
         (own ?? line).StartsWith("Station", StringComparison.Ordinal) ? $"STATION 7+ | {line}" : $"Station\n7+ | {line}";

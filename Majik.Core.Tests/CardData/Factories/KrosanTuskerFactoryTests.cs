@@ -71,7 +71,7 @@ public class KrosanTuskerFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // On-cycle trigger — CR 702.32d / CR 603.6
+    // On-cycle trigger — CR 702.29d / CR 603.6
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -209,7 +209,7 @@ public class KrosanTuskerFactoryTests
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard,
             "Cycling {2}{G} draws a card (CR 702.29a) — separate from the on-cycle tutor rider");
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(tusker);
         captured.Player.Should().BeSameAs(_alice);
     }

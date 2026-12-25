@@ -18,11 +18,11 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.Game;
 
 /// <summary>
-/// CR 712.3 / 712.4 — real "cast either face" for Modal Double-Faced Cards
+/// CR 712.3 / 712.6e — real "cast either face" for Modal Double-Faced Cards
 /// (deferral #3). Sink into Stupor // Soporific Springs is the canonical
 /// spell-front + land-back MDFC. The controller CHOOSES which face to play
 /// at cast time; the chosen face's cost / type / effect applies; the
-/// permanent enters as the chosen face; NO transform happens (CR 712.4).
+/// permanent enters as the chosen face; NO transform happens (CR 712.6e).
 /// </summary>
 public class MdfcCastEitherFaceTests
 {
@@ -192,7 +192,7 @@ public class MdfcCastEitherFaceTests
         landsOnField[0].HasType(CardType.Instant).Should().BeFalse(
             "the battlefield permanent is the LAND face, not the instant front");
 
-        // CR 712.4 — no transform; the land is its own object, not a flipped
+        // CR 712.6e — no transform; the land is its own object, not a flipped
         // Sink. Its MdfcState reads as the back face (Soporific Springs).
         var land = (Card)landsOnField[0];
         land.MdfcState!.ActiveFaceName.Should().Be("Soporific Springs");

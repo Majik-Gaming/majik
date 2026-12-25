@@ -78,7 +78,7 @@ public class SpellCopierTargetsTests
         var spell = BuildTargetedSpell(_alice, target: _bob, hits);
 
         SpellCopier.PushCopyOfTopSpell(stack, spell);
-        // The copy is now a distinct stack object (CR 706.10a); drain the
+        // The copy is now a distinct stack object (CR 707.10); drain the
         // stack so it resolves (then ceases to exist, CR 707.10c).
         _game.Services.Resolver.ResolveAll(stack);
 

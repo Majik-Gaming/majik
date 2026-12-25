@@ -76,7 +76,7 @@ public sealed class CardBuildContextGuardTests
         var (deck, deckServices) = Built(name, deckPath: true);
 
         // A permanent deck build binds both faces. Include the independently built
-        // land back's entry effects in the factory comparison (CR 712.8f).
+        // land back's entry effects in the factory comparison (CR 712.6e).
         if (direct is Permanent { MdfcState.CastableBackFace: { IsLand: true } back })
             back.BuildCard(direct.Owner!, directServices.Replacements);
 
@@ -180,7 +180,7 @@ public sealed class CardBuildContextGuardTests
         }
     }
 
-    // CR 304.4, 307.4, 712.14b. A card with an instant or sorcery front face never enters the battlefield.
+    // CR 304.4, 307.4, 712.11b. A card with an instant or sorcery front face never enters the battlefield.
     private static IEnumerable<string> EnteringNames => NamedCardFactory.ContextEntryPointNames.Where(name =>
     {
         var front = Repo.GetByName(name)!.TypeLine.Split(" // ")[0];

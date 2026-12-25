@@ -321,7 +321,7 @@ public sealed class OneShotUsedUpBeforeItActsGuardTests : IDisposable
         Bus.Registered<DamageIntent>().Should().Equal(first, later);
     }
 
-    // CR 732.1. A cost being paid holds what it used up, and takes it back.
+    // CR 734.1. A cost being paid holds what it used up, and takes it back.
     [Fact]
     public void AOneShotUsedWhileACostIsPaid_IsHeldByIt_AndTakenBackWhole()
     {

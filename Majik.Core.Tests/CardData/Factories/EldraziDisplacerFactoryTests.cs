@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     {2}{C} mana cost).
 ///   - Activation resolution: exiles a chosen creature, then returns it
 ///     to its owner's battlefield TAPPED under the owner's control.
-///   - "another" rider: cannot target Eldrazi Displacer itself (CR 115.5b).
+///   - "another" rider: cannot target Eldrazi Displacer itself (CR 601.2c).
 ///   - Owner-routed return: a control-swapped creature goes back to its
 ///     true owner (CR 108.3).
 ///   - NamedCardFactory dispatch.
@@ -142,7 +142,7 @@ public class EldraziDisplacerFactoryTests
 
         foreach (var eff in activated.Effects) eff.Execute();
 
-        // "another" — Eldrazi Displacer is not a legal self-target (CR 115.5b).
+        // "another" — Eldrazi Displacer is not a legal self-target (CR 601.2c).
         _alice.Zones.Battlefield.GetCards().Should().Contain(ed);
         ed.Zone.Should().Be(ZoneType.Battlefield);
         ed.IsTapped.Should().BeFalse();

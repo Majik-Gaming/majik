@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     "{T}: Add {U}."
 ///
 /// The front face is a clone (enters as a copy of a creature you control,
-/// CR 706.10) with a Layer-4 Shapeshifter-Rogue type-adding rider
+/// CR 707.9) with a Layer-4 Shapeshifter-Rogue type-adding rider
 /// (CR 613.1d); the back face is an unconditional enters-tapped mana land.
 /// MDFC cast-either-face wiring mirrors <see cref="AkoumWarriorFactory"/>
 /// (front carries a castable
@@ -55,7 +55,7 @@ public class GlasspoolMimicFactoryTests
         mimic.ManaCost.Should().Be("{2}{U}");
         mimic.ManaCostValue.TotalValue.Should().Be(3);
         CardColors.GetColors(mimic).Should().Contain(ManaColor.Blue);
-        mimic.BasePower.Should().Be(0, "printed 0/0 per CR 706.10 — copy overwrites P/T at ETB");
+        mimic.BasePower.Should().Be(0, "printed 0/0 per CR 707.9 — copy overwrites P/T at ETB");
         mimic.BaseToughness.Should().Be(0);
         mimic.Subtypes.Should().Contain(CardSubtype.Shapeshifter);
         mimic.Subtypes.Should().Contain(CardSubtype.Rogue);
@@ -91,7 +91,7 @@ public class GlasspoolMimicFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Front face — enters-as-copy of a creature you control (CR 706.10)
+    // Front face — enters-as-copy of a creature you control (CR 707.9)
     // -----------------------------------------------------------------------
 
     [Fact]

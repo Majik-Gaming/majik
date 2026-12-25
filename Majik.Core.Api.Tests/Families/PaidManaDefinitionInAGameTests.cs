@@ -23,7 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// #6420 — the generated "{1}, {T}: Add [mana]." cards in real games: the {1} is paid from the pool and the whole output is
 /// made (CR 605.1a, 602.2b, 106.1), and without it nothing is tapped (CR 118.3); in a spell's payment (CR 601.2g), a
-/// cancelled cast (CR 732.1), taken (CR 602.2), copied (CR 707.2), a new object (CR 400.7), stripped of its text
+/// cancelled cast (CR 734.1), taken (CR 602.2), copied (CR 707.2), a new object (CR 400.7), stripped of its text
 /// (CR 305.7), in a copy of the game and at three seats as a player leaves (CR 800.4a). Per card, the family's line games
 /// play each printed choice and each colour that pays.
 /// </summary>
@@ -175,7 +175,7 @@ public sealed class PaidManaDefinitionInAGameTests
         table.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
-    // CR 605.3a, 602.2b, 732.1: the Sailor needs {3}{U}. Only the filter supplies blue.
+    // CR 605.3a, 602.2b, 734.1: the Sailor needs {3}{U}. Only the filter supplies blue.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -236,7 +236,7 @@ public sealed class PaidManaDefinitionInAGameTests
         ManaPaymentResolver.OrderedSearchStatesTotal.Should().BeLessThanOrEqualTo(2 * count);
     }
 
-    // CR 732.1: the cast is backed out at the payment, and neither the filter nor the land that would pay it is tapped.
+    // CR 734.1: the cast is backed out at the payment, and neither the filter nor the land that would pay it is tapped.
     [Fact]
     public async Task ACancelledCast_LeavesTheFilterAndItsFundingUntapped()
     {

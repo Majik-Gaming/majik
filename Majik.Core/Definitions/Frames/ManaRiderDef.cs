@@ -71,7 +71,7 @@ public abstract record ManaRiderDef : IDefinitionData
             if (spell.Controller.Game is not { } game) return false;
             foreach (var commander in game.CommanderCardsOf(spell.Controller))
                 if (CreatureTypes.Share(commander, spell.Card)) return true;
-            // The commander itself, before it is cast: a payment asks of the face it would be (CR 712.8a), which is
+            // The commander itself, before it is cast: a payment asks of the face it would be (CR 712.6a), which is
             // in no zone yet.
             return game.Commanders.Of(spell.Card) is { } own && own.Owner == spell.Controller.Id
                 && CurrentTypes.Subtypes(spell.Card).Any(CreatureTypes.IsCreatureType);

@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     of paying {1}{R}{R} (red sibling of Flare of Denial).
 ///   * Filters: token / non-red / opponent-controlled creatures are illegal.
 ///   * Resolve: "copy target instant or sorcery spell" puts a distinct copy on
-///     the stack (CR 707.10 / 706.10a); the sacrificed creature moves
+///     the stack (CR 707.10); the sacrificed creature moves
 ///     battlefield → graveyard.
 ///   * Bot probe surfaces eligible nontoken red creature candidates only.
 /// </summary>
@@ -144,7 +144,7 @@ public class FlareOfDuplicationFactoryTests
             alternativeCost: altCost);
 
         // Resolve Flare of Duplication — it pushes a distinct copy of Bob's
-        // Bolt onto the stack above the original (CR 707.10 / 706.10a).
+        // Bolt onto the stack above the original (CR 707.10).
         _resolver.ResolveTop(_stack);
 
         var copy = _stack.Top.Should().BeOfType<Majik.Core.Spells.Spell>().Subject;

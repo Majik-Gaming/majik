@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData;
 ///     still costs the caster 2 life (printed wording is two consecutive
 ///     sentences with no conditional gate).
 ///
-/// Adventure cast-from-hand-to-exile (CR 715) + the printed
+/// Adventure cast-from-hand-to-exile (CR 716) + the printed
 /// "when this dies, exile it" self-exile LTB clause are deferred — see
 /// <see cref="MurderousRiderFactory"/> XML doc.
 /// </summary>

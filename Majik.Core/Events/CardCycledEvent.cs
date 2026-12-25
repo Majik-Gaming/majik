@@ -19,13 +19,13 @@ namespace Majik.Core.Events;
 /// </para>
 ///
 /// <para>
-/// CR 702.32d — "Some cards with cycling have abilities that trigger when
+/// CR 702.29d — "Some cards with cycling have abilities that trigger when
 /// they're cycled. 'When you cycle [this card]' and 'Cycled' are
 /// functionally equivalent. The triggered ability is put on the stack on
 /// top of the cycling activated ability and so resolves first." Modelled
 /// here by publishing AFTER the cycling resolve body runs (the trigger
 /// then queues onto an empty / nearly-empty stack); full
-/// CR 702.32d resolution-order semantics tracked separately when the
+/// CR 702.29d resolution-order semantics tracked separately when the
 /// per-card "Cycled" trigger ships (e.g. Decree of Justice).
 /// </para>
 /// </summary>

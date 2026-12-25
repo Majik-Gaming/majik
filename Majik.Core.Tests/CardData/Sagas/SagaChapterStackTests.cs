@@ -17,7 +17,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Sagas;
 
 /// <summary>
-/// Deferral #5 — CR 714.2b. A Saga chapter ability is a triggered ability that
+/// Deferral #5 — CR 715.2b. A Saga chapter ability is a triggered ability that
 /// uses the stack. When the lore counter reaches a chapter number the chapter
 /// ability is placed on the stack (via the TriggerManager pending queue), so an
 /// opponent receives a priority window to respond — cast an instant, activate
@@ -40,7 +40,7 @@ public class SagaChapterStackTests
         (Enchantment)_game.Place(_alice, "Fable of the Mirror-Breaker");
 
     // -----------------------------------------------------------------------
-    // Chapter ability goes on the stack (CR 714.2b) — not resolved synchronously
+    // Chapter ability goes on the stack (CR 715.2b) — not resolved synchronously
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -74,7 +74,7 @@ public class SagaChapterStackTests
 
         _stack.Count.Should().Be(1, "the chapter ability is now on the stack");
         _stack.Top.Should().BeAssignableTo<ITriggeredAbility>(
-            "a Saga chapter ability is a triggered ability (CR 714.2b)");
+            "a Saga chapter ability is a triggered ability (CR 715.2b)");
 
         // Still no token — the ability has not resolved; a priority window is open.
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
@@ -90,7 +90,7 @@ public class SagaChapterStackTests
 
     // -----------------------------------------------------------------------
     // An opponent can RESPOND to a Saga chapter trigger via the real priority
-    // loop (CR 714.2b / 117). Chapter III transform is responded-to-able.
+    // loop (CR 715.2b / 117). Chapter III transform is responded-to-able.
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -129,7 +129,7 @@ public class SagaChapterStackTests
         // Bob got priority while the chapter III ability sat on the stack (a
         // real response window), and Fable had NOT yet transformed at that point.
         stackWhenBobGetsPriority.Should().Contain(1,
-            "Bob received priority with the chapter III ability on the stack — a response window (CR 714.2b)");
+            "Bob received priority with the chapter III ability on the stack — a response window (CR 715.2b)");
         // On the priority pass where the chapter III ability was still on the
         // stack, Fable had not yet transformed (it was responded-to-able).
         var idx = stackWhenBobGetsPriority.IndexOf(1);

@@ -7,7 +7,7 @@ using Xunit;
 using Majik.TestSupport;
 
 /// <summary>
-/// CR 118.9 / CR 116.3a — Bolas's Citadel's "pay life equal to its mana value
+/// CR 118.9 / CR 117.1a — Bolas's Citadel's "pay life equal to its mana value
 /// rather than pay its mana cost" alternative cost.
 /// </summary>
 public class PayLifeEqualToManaValueAlternativeCostTests

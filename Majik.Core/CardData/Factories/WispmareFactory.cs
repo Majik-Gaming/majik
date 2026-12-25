@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Pure-mana evoke alt-cost wired via
 ///   <see cref="Majik.Core.Costs.EvokeAlternativeCost"/> at the call site
 ///   (mirrors classic non-pitch evokers like Mulldrifter). The evoke
-///   sacrifice trigger (CR 702.74b) is attached here via
+///   sacrifice trigger (CR 702.74a) is attached here via
 ///   <see cref="EvokeFactory.Build"/>.
 /// - <b>ETB triggered ability</b>: a mandatory "target enchantment"
 ///   <see cref="TargetRequest"/> (MinTargets = MaxTargets = 1). On
@@ -88,7 +88,7 @@ public static class WispmareFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // Pure-mana evoke ({W}) — the alt-cost is announced at cast time via

@@ -9,7 +9,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 
-/// <summary>Put or remove one lore counter on a Saga you control (CR 714.2b).</summary>
+/// <summary>Put or remove one lore counter on a Saga you control (CR 715.2b).</summary>
 public sealed class LoreCounterOnSagaTemplate : ISpellTemplate
 {
     private static readonly Regex Pattern = new(

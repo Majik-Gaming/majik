@@ -3,7 +3,7 @@ using Majik.Core.Simulation;
 
 namespace Majik.Core.Game;
 
-// CR 724, 725 — what the player designations share.
+// CR 726, 727 — what the player designations share.
 public sealed partial class Game
 {
     private Player? _designationTurnSeat;
@@ -12,7 +12,7 @@ public sealed partial class Game
     // the turn continues with no active player.
     internal void SetDesignationTurnSeat(Player player) => _designationTurnSeat = player;
 
-    // CR 724.4, 725.4, 800.4a. A fixed order: the monarch, then the initiative.
+    // CR 726.4, 727.4, 800.4a. A fixed order: the monarch, then the initiative.
     private void PassDesignationsOnDeparture()
     {
         _monarch?.PassOnDeparture(_designationTurnSeat);

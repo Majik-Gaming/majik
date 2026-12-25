@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.Game;
 /// <summary>
 /// CR 712.3 — modal PERMANENT back face. An MDFC whose BACK is a permanent
 /// (artifact / creature / enchantment) can be cast AS that permanent: the
-/// chosen back enters the battlefield as that face, no transform (CR 712.4).
+/// chosen back enters the battlefield as that face, no transform (CR 712.6e).
 /// Flagship: Birgi, God of Storytelling // Harnfel, Horn of Bounty
 /// (Legendary Creature 3/3 // Legendary Artifact).
 /// </summary>

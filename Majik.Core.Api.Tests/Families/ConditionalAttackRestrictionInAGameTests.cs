@@ -204,7 +204,7 @@ public sealed class ConditionalAttackRestrictionInAGameTests
         }
     }
 
-    // CR 724: the monarch is one player, and the answer follows the crown.
+    // CR 726: the monarch is one player, and the answer follows the crown.
     [Fact]
     public void CrownHunterHirelingAttacksOnlyTheMonarch()
     {

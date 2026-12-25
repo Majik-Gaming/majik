@@ -165,7 +165,7 @@ public sealed class SeatCanonicalFormTests
         game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ => flag.Set());
         var source = state.CopyOf(master);
         var trigger = source.Abilities.OfType<TriggeredAbility>().Single();
-        // CR 732.1 — queue on the copy itself. An undo belongs to the action in progress.
+        // CR 734.1 — queue on the copy itself. An undo belongs to the action in progress.
         game.Services.Zones.MoveCard(state.CopyOf(elf), ZoneType.Hand, ZoneType.Battlefield, game.Players[0]);
         var triggers = game.Services.Triggers;
         triggers.QueuedSince(0).Should().ContainSingle();

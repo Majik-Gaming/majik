@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Card identity (Sorcery, {R}, MV 1, owner/controller).
 ///   - NamedCardFactory dispatch.
 ///   - Resolve: every player draws three, then discards three of the
-///     resulting hand at random (CR 121.1 draw, CR 701.16e random discard).
+///     resulting hand at random (CR 121.1 draw, CR 701.9b random discard).
 ///   - "Then" sequencing: ALL draws resolve before ANY discards.
 ///   - Net hand-size change per player is +0 (draw 3, discard 3) when
 ///     enough library + hand exist.

@@ -5,10 +5,10 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardData.Adventures;
 
 /// <summary>
-/// CR 715 — Adventure cards. The card has two halves: a creature face
+/// CR 716 — Adventure cards. The card has two halves: a creature face
 /// and an Adventure (instant/sorcery) face. Casting as Adventure exiles
 /// the card; the controller may then cast the creature face from exile
-/// later (CR 715.4). After casting from exile, the card returns to its
+/// later (CR 716.4). After casting from exile, the card returns to its
 /// "main" zone (graveyard or battlefield) normally.
 ///
 /// MVP state: tracks whether the card is in adventure-exile and whether
@@ -35,7 +35,7 @@ public sealed class AdventureState
         InAdventureExile = true;
     }
 
-    /// <summary>Cast creature face from exile (CR 715.4) — only legal while
+    /// <summary>Cast creature face from exile (CR 716.4) — only legal while
     /// the card is in adventure-exile.</summary>
     public bool CastCreatureFromExile(Player controller)
     {

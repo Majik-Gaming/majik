@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 2/3 red Human Soldier at {2}{R}, owner / controller wired
 ///   (CR 105 — red from the {R} pip).
 /// - <b>"Whenever this creature attacks, create two 1/1 red Human creature
-///   tokens that are tapped and attacking" (CR 508.3g)</b> — an
+///   tokens that are tapped and attacking" (CR 508.4)</b> — an
 ///   <see cref="Triggers.OnAttackSelf"/> <see cref="TriggeredAbility"/> that,
 ///   on resolution, creates two tapped and attacking 1/1 red Human tokens
 ///   (<see cref="EntersAttacking"/>, CR 508.4). They were never declared, so
@@ -82,7 +82,7 @@ public static class HanweirGarrisonFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 508.3g — "Whenever this creature attacks, create two 1/1 red
+        // CR 508.4 — "Whenever this creature attacks, create two 1/1 red
         // Human creature tokens that are tapped and attacking."
         var tokenEffect = new Effect(
             $"{CardName}: create {TokenCount} tapped & attacking 1/1 red Humans",

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>2/3 Creature — Minotaur Warrior at {2}{R}.</b>
 ///
-/// - <b>"During your turn, this creature gets +2/+0" (CR 613.3c / CR 611.2c).</b>
+/// - <b>"During your turn, this creature gets +2/+0" (CR 613.4c / CR 611.2c).</b>
 ///   A Layer 7c characteristic-modifying static gated on "is it the
 ///   controller's turn?". Implemented via the reusable
 ///   <see cref="Majik.Core.Effects.PtEffects.DuringYourTurn"/> — the direct sibling of
@@ -64,10 +64,10 @@ public static class SkophosReaverFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("skophos-reaver");
 
-    /// <summary>Power bonus during the controller's turn (CR 613.3c).</summary>
+    /// <summary>Power bonus during the controller's turn (CR 613.4c).</summary>
     public const int OwnTurnPowerBonus = 2;
 
-    /// <summary>Toughness bonus during the controller's turn (CR 613.3c).</summary>
+    /// <summary>Toughness bonus during the controller's turn (CR 613.4c).</summary>
     public const int OwnTurnToughnessBonus = 0;
 
     /// <summary>
@@ -93,7 +93,7 @@ public static class SkophosReaverFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // "During your turn, this creature gets +2/+0." — CR 613.3c.
+        // "During your turn, this creature gets +2/+0." — CR 613.4c.
         // Registered as a conditional Layer 7c static whose gate re-reads the
         // live active player on every Compute (mirrors Adanto Vanguard's
         // while-attacking pump). The predicate asks the service "is it the

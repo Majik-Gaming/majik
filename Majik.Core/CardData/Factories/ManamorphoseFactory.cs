@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   colour pair via the 2-arg <see cref="BuildResolveEffect"/> overload;
 ///   the single-arg dispatcher path uses the default {R}{G}.
 /// - Net mana-effect bookkeeping for cost-reduction restrictions
-///   (CR 106.11b — Manamorphose generates two mana while costing two, so
+///   (CR 106.3 — Manamorphose generates two mana while costing two, so
 ///   it is net-zero) isn't tracked because the engine has no mana-provenance
 ///   ledger yet (same gap as Cavern of Souls' spend-restriction).
 /// </summary>

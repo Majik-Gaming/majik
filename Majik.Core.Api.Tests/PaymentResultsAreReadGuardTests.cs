@@ -11,7 +11,7 @@ namespace Majik.Core.Api.Tests;
 /// <summary>
 /// #4492: a payment that says it was refused is never ignored (CR 601.2h,
 /// 602.2b: a cost is paid in full, or the spell or ability it pays for is
-/// illegal and reversed, CR 732.1). The compiled engine, API and bot are read:
+/// illegal and reversed, CR 734.1). The compiled engine, API and bot are read:
 /// no call to a method that pays something and returns whether it did
 /// (<c>PayMana</c>, <c>PayEnergy</c>, an additional or alternative cost's
 /// <c>Pay</c>, ...) throws the answer away; nor does a caller of
@@ -47,7 +47,7 @@ public sealed class PaymentResultsAreReadGuardTests(ITestOutputHelper output)
         output.WriteLine($"payment calls whose answer is read: {read}; thrown away: {discarded.Count}");
         foreach (var d in discarded) output.WriteLine("IGNORED " + d);
         read.Should().BeGreaterThan(20, "the scan finds the engine's payment calls");
-        discarded.Should().BeEmpty("a refused payment must stop what it was paying for (CR 601.2h, 732.1)");
+        discarded.Should().BeEmpty("a refused payment must stop what it was paying for (CR 601.2h, 734.1)");
     }
 
     private static string Describe(MethodBase m)

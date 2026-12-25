@@ -105,7 +105,7 @@ public sealed partial class PrintedClassTreasureCastGameTests
         Lives(game).Should().Equal(20, life, life);
     }
 
-    // CR 601.2h, 732.1: the only Treasure cannot both make mana and be sacrificed to the additional cost.
+    // CR 601.2h, 734.1: the only Treasure cannot both make mana and be sacrificed to the additional cost.
     [Fact]
     public async Task ATreasureLostBeforeThePaymentCompletesGivesNoCastAndNoTrigger()
     {
@@ -196,7 +196,7 @@ public sealed partial class PrintedClassTreasureCastGameTests
         Lives(game).Should().Equal(19, 20, 19);
     }
 
-    // CR 400.7, 716.2: a Class that left and came back is a new object at level 1. The firing is the old one's.
+    // CR 400.7, 717.2: a Class that left and came back is a new object at level 1. The firing is the old one's.
     [Fact]
     public async Task AClassThatReturnsKeepsTheWaitingTriggerAndLosesTheLine()
     {

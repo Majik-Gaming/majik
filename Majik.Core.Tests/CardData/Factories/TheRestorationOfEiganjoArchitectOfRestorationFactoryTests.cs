@@ -37,7 +37,7 @@ public class TheRestorationOfEiganjoArchitectOfRestorationFactoryTests
     {
         var card = TheRestorationOfEiganjoArchitectOfRestorationFactory.Create(_alice);
 
-        // CR 712.4 — a transforming DFC enters on its front face (the Saga).
+        // CR 712.11 — a transforming DFC enters on its front face (the Saga).
         card.Name.Should().Be("The Restoration of Eiganjo");
         card.ManaCost.Should().Be("{2}{W}");
         card.HasType(CardType.Enchantment).Should().BeTrue();
@@ -86,7 +86,7 @@ public class TheRestorationOfEiganjoArchitectOfRestorationFactoryTests
         CardColors.GetColors(architect).Should().Contain(ManaColor.White);
         architect.Abilities.OfType<KeywordAbility>()
             .Any(k => k.Keyword == "Vigilance").Should().BeTrue();
-        // CR 712.4 — the back face is pre-flipped.
+        // CR 712.6 — the back face is pre-flipped.
         architect.MdfcState!.IsBackFace.Should().BeTrue();
     }
 }

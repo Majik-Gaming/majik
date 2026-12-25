@@ -31,13 +31,13 @@ namespace Majik.Core.CardData.Factories;
 ///      player instead."
 ///
 /// <list type="bullet">
-/// <item><b>Level 1</b> (CR 716.2, 508.1, 603.2): the enters-with-level-1 Class has the
+/// <item><b>Level 1</b> (CR 717.2, 508.1, 603.2): the enters-with-level-1 Class has the
 /// begin-combat trigger from the start; "target creature you control" is
 /// checked again as it resolves (CR 608.2b), and the counter goes through
 /// <see cref="CountersService.Add"/> so a counter replacement applies (CR 614).</item>
-/// <item><b>Level up</b> (CR 716.3, 716.4): each level is a sorcery-speed activated
+/// <item><b>Level up</b> (CR 717.3, 717.4): each level is a sorcery-speed activated
 /// ability that can be activated only when the Class is one level below it.</item>
-/// <item><b>Level 2</b> (CR 716.2, 613.1f, 702.21a): the permanents its controller
+/// <item><b>Level 2</b> (CR 717.2, 613.1f, 702.21a): the permanents its controller
 /// controls with a counter of any kind have ward {1} while it is level 2 or
 /// more: the keyword and its triggered ability
 /// (<see cref="GrantedAbility.Ward(int)"/>), made for each as it has a counter
@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// <para>A game builds it through <see cref="Create(CardBuildContext)"/>: the
 /// ward grant is made while it is on the battlefield and the doublers are held
 /// on the game's replacement bus only then (CR 611.3a, 400.7); it re-enters at
-/// level 1 (CR 716.2a).</para>
+/// level 1 (CR 717.2a).</para>
 /// </summary>
 [CardName("Innkeeper's Talent")]
 public static class InnkeepersTalentFactory
@@ -99,7 +99,7 @@ public static class InnkeepersTalentFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 716 — MaxLevel 3, level up costs {G} and {3}{G}.
+        // CR 717 — MaxLevel 3, level up costs {G} and {3}{G}.
         var classState = new ClassState(
             maxLevel: 3,
             levelUpCosts: new[]
@@ -141,7 +141,7 @@ public static class InnkeepersTalentFactory
                 TargetRequest.For(TargetSpec.Target("target creature you control"), BotIntent.Buff, bringsItsPool: true),
             }));
 
-        // CR 716.3, 716.4 — {G}: Level 2 and {3}{G}: Level 3.
+        // CR 717.3, 717.4 — {G}: Level 2 and {3}{G}: Level 3.
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 2, CardName, publishOnResolve: true));
         card.AddAbility(ClassLevelUp.Ability(card, owner, classState, 3, CardName, publishOnResolve: true));
 

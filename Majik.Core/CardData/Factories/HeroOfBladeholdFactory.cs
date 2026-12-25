@@ -145,7 +145,7 @@ public static class HeroOfBladeholdFactory
         card.AddAbility(battleCryTrigger);
         triggers?.RegisterTriggeredAbility(battleCryTrigger);
 
-        // CR 508.3g — "Whenever this creature attacks, create two 1/1 white
+        // CR 508.4 — "Whenever this creature attacks, create two 1/1 white
         // Soldier creature tokens that are tapped and attacking."
         var tokenEffect = new Effect(
             $"{CardName}: create {TokenCount} tapped & attacking 1/1 white Soldiers",

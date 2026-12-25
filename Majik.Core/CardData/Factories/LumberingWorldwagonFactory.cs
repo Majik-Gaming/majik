@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - <b>Artifact — Vehicle */4 at {2}{G}.</b> An artifact that is not a
-///   creature until crewed (CR 301.7). The printed power is <c>*</c> (CR 208.2c,
+///   creature until crewed (CR 301.7). The printed power is <c>*</c> (CR 208.2a,
 ///   defined by the Layer-7a CDA); toughness is the fixed printed 4. Crew 4
 ///   (<see cref="CrewCost"/>) is the
 ///   activated ability <see cref="Majik.Core.Keywords.CrewAndSaddle"/> adds

@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   if able (Mentor of the Meek / Animation Module posture).
 ///   <see cref="Player.PayMana"/> returns false when the pool can't satisfy
 ///   {R}, in which case the rider fizzles harmlessly and no restriction is
-///   applied ("If you do" — CR 117.12).
+///   applied ("If you do" — CR 118.12).
 /// - <b>"Target creature can't block this turn" (CR 509.1c)</b>: when the pay
 ///   succeeds AND the chosen target is still a <see cref="Creature"/> on the
 ///   battlefield (CR 608.2b illegal-target recheck), a

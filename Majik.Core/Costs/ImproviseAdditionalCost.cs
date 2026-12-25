@@ -150,7 +150,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
 
     /// <summary>
     /// Compute the post-improvise mana cost: reduce generic by
-    /// <see cref="ReductionAmount"/>, floored at 0 (CR 117.7c). Other mana
+    /// <see cref="ReductionAmount"/>, floored at 0 (CR 118.7a). Other mana
     /// components (coloured, hybrid, phyrexian, X) are preserved verbatim —
     /// only generic pips can be paid by improvise per CR 702.126.
     /// </summary>

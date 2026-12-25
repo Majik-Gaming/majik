@@ -101,7 +101,7 @@ public class AuraEquipmentMustBlockGrantTests
         svc.Compute(bear);
 
         CombatAbilities.MustBeBlockedByAllAble(bear).Should().BeFalse(
-            "the granted marker is revoked once the aura is no longer attached (CR 613.6e)");
+            "the granted marker is revoked once the aura is no longer attached (CR 613.1f)");
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public class AuraEquipmentMustBlockGrantTests
         svc.Compute(bear);
 
         CombatAbilities.MustBeBlockedByAllAble(bear).Should().BeFalse(
-            "the granted marker is revoked once the equipment is no longer attached (CR 613.6e)");
+            "the granted marker is revoked once the equipment is no longer attached (CR 613.1f)");
     }
 
     [Fact]

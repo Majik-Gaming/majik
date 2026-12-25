@@ -15,10 +15,10 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Back face — <see cref="TidechannelPathwayFactory"/> (Land — "{T}: Add {U}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// A Pathway is a modal double-faced land: at play time the controller
-/// chooses which face to put onto the battlefield (CR 712.6 / 305.1).
+/// chooses which face to put onto the battlefield (CR 712.9 / 305.1).
 /// Cast-either-face is modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — the same architecture as
 /// <see cref="BranchloftPathwayFactory"/> / <see cref="BoulderloftPathwayFactory"/>.

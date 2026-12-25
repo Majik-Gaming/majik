@@ -119,7 +119,7 @@ public static class SpellDefinitionResolverFactory
             triggers: services.Triggers, eventBus: services.EventBus, zones: services.Zones, players: services.Players);
         if (origin.Route == ScryfallCardFactory.SpellDefinitionSource.SplitHalf)
         {
-            // CR 702.102e: reuse the live composition without creating candidate face cards.
+            // CR 702.102d: reuse the live composition without creating candidate face cards.
             if (SplitCards.For(card) is not { } split) return null;
             SpellDefinition? BindHalf(SplitCardCast.Half half) => factory.BindSplitHalf(row, split[half].Name,
                 card, caster, static raw => raw, services.Stack);

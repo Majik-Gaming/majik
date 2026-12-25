@@ -7,7 +7,7 @@ using Majik.Core.StateMachine;
 namespace Majik.Bot.Tests.Invariants;
 
 /// <summary>
-/// CR 305.2 / 505.5b — a player plays no more lands in a turn than they are
+/// CR 305.2 — a player plays no more lands in a turn than they are
 /// allowed, only in their own main phase with the stack empty, and every land
 /// play counts. The plays are counted here, from what the seats did, not read
 /// from the engine's counter.
@@ -41,7 +41,7 @@ public sealed class LandPlayInvariant : IInvariant
 
 /// <summary>
 /// CR 601.2 / 602.2 — an action taken from what the engine offered is carried
-/// out: it is never reversed (CR 732.1) and never silently dropped.
+/// out: it is never reversed (CR 734.1) and never silently dropped.
 /// </summary>
 public sealed class OfferedIsExecutableInvariant : IInvariant
 {
@@ -85,12 +85,12 @@ public sealed class OfferedIsExecutableInvariant : IInvariant
 }
 
 /// <summary>
-/// CR 732.1 — a cast or activation that cannot be completed is reversed: the game returns to
+/// CR 734.1 — a cast or activation that cannot be completed is reversed: the game returns to
 /// the state before it, apart from what the engine says it could not take back.
 /// </summary>
 public sealed class ReversedProposalInvariant : IInvariant
 {
-    public string Rule => "732.1";
+    public string Rule => "734.1";
     public string Description => "after a refused cast or activation the state is the state before it";
     public CheckPoint When => CheckPoint.Priority;
 
@@ -110,7 +110,7 @@ public sealed class ReversedProposalInvariant : IInvariant
 /// <summary>
 /// CR 602.2, 605.3a — an ability that went on the stack, or a mana ability that was activated, was activated
 /// by the player who might activate it as the activation began. Control may change while the costs are paid
-/// (CR 601.5).
+/// (CR 601.6).
 /// </summary>
 public sealed class ActivationPermissionInvariant : IInvariant
 {

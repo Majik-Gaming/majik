@@ -333,7 +333,7 @@ public class CommanderReturnToCommandZoneTests
         game.Script(game.Alice).YesNoAsked.Should().BeEmpty();
     }
 
-    /// <summary>CR 732.1 — a cast that can't be completed is reversed: the
+    /// <summary>CR 734.1 — a cast that can't be completed is reversed: the
     /// card is back in the hand as if the cast had not begun. That is no event,
     /// so no replacement effect applies to it (CR 614.1) and its owner is not
     /// asked (CR 903.9b).</summary>

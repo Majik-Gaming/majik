@@ -17,7 +17,7 @@ namespace Majik.Core.Api.Tests;
 /// <summary>
 /// #5652 (#3986 step 5) — CR 601.2f: the two cost reductions that read their source's state. Cloud Key
 /// discounts the card type chosen as it entered (CR 614.12, 607.2d); Artist's Talent discounts noncreature
-/// spells only while it is level 2 or more (CR 716.2a). Every price is a literal read off the cast option,
+/// spells only while it is level 2 or more (CR 717.2a). Every price is a literal read off the cast option,
 /// the mana prompt and the mana spent.
 /// </summary>
 public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output)
@@ -301,7 +301,7 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
         t.In(t.Alice, ZoneType.Graveyard, "Divination").Should().NotBeNull();
     }
 
-    /// <summary>CR 716.2a, 109.5, 400.7 — no discount at level 1, none for creatures or other players, it follows
+    /// <summary>CR 717.2a, 109.5, 400.7 — no discount at level 1, none for creatures or other players, it follows
     /// control, two stack, and a Talent that left and returned is level 1 again.</summary>
     [Fact]
     public async Task ArtistsTalent_DiscountsByItsOwnLevelAndItsControllersSpells()
@@ -345,7 +345,7 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
 
         game.Leave(second, ZoneType.Hand);
         await game.EnterAsync(game.Alice, second);
-        second.ClassState!.CurrentLevel.Should().Be(1, "a new object is level 1 (CR 400.7, 716.2d)");
+        second.ClassState!.CurrentLevel.Should().Be(1, "a new object is level 1 (CR 400.7, 717.2d)");
         await Refused(game.Alice, Spell(game.Alice, "Divination"), "U", "only the first Talent is level 2");
 
         game.Services.Effects.Register(ControlEffects.Gain(talent, game.Bob));
@@ -356,7 +356,7 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
         await Refused(game.Bob, Spell(game.Bob, "Divination"), "1U", "the Talent left the battlefield");
     }
 
-    /// <summary>CR 707.2, 716.2d — the level is not copiable: a copy of a level 2 Talent is level 1.
+    /// <summary>CR 707.2, 717.2d — the level is not copiable: a copy of a level 2 Talent is level 1.
     /// It gains levels of its own (<see cref="CopyOfAClassInAGameTests"/>).</summary>
     [Fact]
     public async Task ArtistsTalent_ACopyOfALevelTwoTalent_IsLevelOne()

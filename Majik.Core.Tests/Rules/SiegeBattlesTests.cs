@@ -96,7 +96,7 @@ public sealed class SiegeBattlesTests
         await game.EnterAsync(game.Alice, siege);
         CountersService.RemoveAll(siege, CounterType.Defense);
         game.CheckStateBasedActions();
-        // Its enters trigger and its defeat trigger (CR 310.11b).
+        // Its enters trigger and its defeat trigger (CR 310.12b).
         game.Services.Triggers.PendingCount.Should().Be(2);
         siege.Zone.Should().Be(ZoneType.Battlefield);
         game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);

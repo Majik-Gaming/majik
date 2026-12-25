@@ -5,7 +5,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Give the crown to the resolving ability's controller (CR 109.5, 724.3).</summary>
+    /// <summary>Give the crown to the resolving ability's controller (CR 109.5, 726.3).</summary>
     public sealed record BecomeMonarch : EffectDef
     {
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.BecomeMonarch()";

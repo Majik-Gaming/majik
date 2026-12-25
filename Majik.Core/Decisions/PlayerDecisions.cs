@@ -18,7 +18,7 @@ internal static class PlayerDecisions
     /// <summary>
     /// How to ask <paramref name="player"/> a question. In a game it is the
     /// game's channel, which also says who answers while another player
-    /// controls them (CR 720.1).
+    /// controls them (CR 724.1).
     /// </summary>
     public static IDecisions Of(Player player)
     {
@@ -33,7 +33,7 @@ internal static class PlayerDecisions
 
     /// <summary>
     /// The agent that makes <paramref name="player"/>'s choices (the
-    /// controller's while they are controlled, CR 720.1), asking through their
+    /// controller's while they are controlled, CR 724.1), asking through their
     /// game's channel. Null when none is registered. Only
     /// <see cref="Majik.Core.Abilities.ResolutionContext"/> still takes the agent
     /// itself, until step 8.6; everything else asks <see cref="Of(Player)"/>.

@@ -175,7 +175,7 @@ public static class DeckCardBuilder
             if (withServices && !(land && landsFromText.Contains(name)) && ContextFactories.Contains(name))
                 return new PoolBuild(Route.ContextFactory, name, entity);
 
-            // CR 712.3–4: a composite row can route through its nonland front face's factory.
+            // CR 712.3, 712.6: a composite row can route through its nonland front face's factory.
             if (TrySplitMdfcFrontFace(name, out var front) && ImplementedCardNames.HasRealFactory(front))
             {
                 var frontEntity = cards?.GetByName(front);

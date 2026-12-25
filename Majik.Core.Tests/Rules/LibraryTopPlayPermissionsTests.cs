@@ -12,7 +12,7 @@ namespace Majik.Core.Tests.Rules;
 /// <summary>
 /// Unit tests for <see cref="LibraryTopPlayPermissions"/> — the per-game
 /// "you may play [filter] from the top of your library" registry
-/// (CR 601.3e / CR 305.6 / CR 715.4).
+/// (CR 601.3e / CR 305.6 / CR 716.4).
 /// </summary>
 public class LibraryTopPlayPermissionsTests
 {

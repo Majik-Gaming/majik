@@ -22,14 +22,14 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="InundatedArchiveFactory"/> (Land — "This land
 /// enters tapped."; "{T}: Add {U} or {B}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6) — real cast-either-face
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9) — real cast-either-face
 ///
 /// This card is a Modal Double-Faced Card: the two faces share a physical
 /// card but each face has its own complete characteristics (cost, type,
 /// effect). At cast / play time the controller CHOOSES which face to use
 /// (CR 712.3), the cost / effect of that face is what applies, and the
 /// resulting stack object / permanent is the chosen face. No transform
-/// happens (CR 712.4 — MDFC faces don't transform); the OTHER face simply
+/// happens (CR 712.6e — MDFC faces don't transform); the OTHER face simply
 /// isn't there.
 ///
 /// The front-face card built here carries an <see cref="MdfcState"/> with a
@@ -90,7 +90,7 @@ public static class WaterloggedTeachingsFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource("waterlogged-teachings");
         var card = (Instant)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (real cast-either-face). The back face is the
         // LAND back face played with no stack; MdfcCastFlow offers the
         // controller a face choice at cast time and materializes a fresh

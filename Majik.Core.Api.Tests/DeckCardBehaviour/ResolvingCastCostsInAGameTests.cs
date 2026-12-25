@@ -176,7 +176,7 @@ public sealed class ResolvingCastCostsInAGameTests
 
         t.Problems.Should().BeEmpty();
         t.Bob.LifeTotal.Should().Be(18, "Stomp deals 2");
-        giant.Zone.Should().Be(ZoneType.Exile, "the adventure's card is exiled (CR 715.3d)");
+        giant.Zone.Should().Be(ZoneType.Exile, "the adventure's card is exiled (CR 716.3d)");
     }
 
     [Fact]

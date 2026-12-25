@@ -29,7 +29,7 @@ public static class DefinitionSource
         string expression;
         if (card.Definition.Layout == Layout.Adventure)
         {
-            // Each face is a definition of its own (CR 715.2b, 720.2b); a face's self-reference is its own name.
+            // Each face is a definition of its own (CR 716.2b, 721.2b); a face's self-reference is its own name.
             var faces = card.Definition.Faces.Select(face =>
             {
                 var (entry, calls) = Face(face, face.Printed.Name, DefinitionLiterals.Literal(face.Printed.Name), writers, imports);

@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ContinuousEffectsService"/> is supplied.
 /// - <b>"Whenever one or more cards are put into exile from graveyards
 ///   and/or the battlefield during your turn, you draw a card and lose 1
-///   life" (CR 603.1 / CR 603.2 / CR 603.3e)</b>: a
+///   life" (CR 603.1 / CR 603.2)</b>: a
 ///   <see cref="TriggeredAbility"/> listening to <see cref="CardMovedEvent"/>
 ///   filtered to <c>ToZone == Exile</c> with
 ///   <c>FromZone ∈ {Graveyard, Battlefield}</c>, gated on it being the

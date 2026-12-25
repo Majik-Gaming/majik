@@ -75,7 +75,7 @@ public class ArtistsTalentFactoryTests
         var c = (Enchantment)_game.Game.CreateCard(_alice, "Artist's Talent");
         c.HasType(CardType.Enchantment).Should().BeTrue("printed oracle is Enchantment — Class");
         c.HasSubtype(CardSubtype.Class).Should().BeTrue(
-            "CR 205.3h — Class is an enchantment subtype (CR 716)");
+            "CR 205.3h — Class is an enchantment subtype (CR 717)");
     }
 
     [Fact]
@@ -116,9 +116,9 @@ public class ArtistsTalentFactoryTests
         var c = (Enchantment)_game.Game.CreateCard(_alice, "Artist's Talent");
         var levelUps = c.Abilities.OfType<ActivatedAbility>().ToList();
         levelUps.Should().HaveCount(2,
-            "CR 716 — one level-up activated ability per level above 1 ({2}{R}: Level 2 / Level 3)");
+            "CR 717 — one level-up activated ability per level above 1 ({2}{R}: Level 2 / Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 716.3 — Class level-up activations are sorcery-speed only");
+            "CR 717.3 — Class level-up activations are sorcery-speed only");
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class ArtistsTalentFactoryTests
     {
         var c = (Enchantment)_game.Game.CreateCard(_alice, "Artist's Talent");
         var state = ((Permanent)c).ClassState;
-        state.Should().NotBeNull("CR 716 — Class enchantments carry a leveling tracker");
+        state.Should().NotBeNull("CR 717 — Class enchantments carry a leveling tracker");
         state!.CurrentLevel.Should().Be(1);
         state.MaxLevel.Should().Be(3);
         state.CostFor(2).Should().Be(ManaCost.Parse("{2}{R}"));

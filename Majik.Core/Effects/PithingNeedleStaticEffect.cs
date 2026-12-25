@@ -51,7 +51,7 @@ public sealed class PithingNeedleStaticEffect
     /// <param name="source">The permanent gating the effect. May be null
     /// for test scaffolding — pair with <paramref name="eventBus"/>
     /// = null and Attach() will sync once.</param>
-    /// <param name="controller">The player choosing the name (CR 605.1c
+    /// <param name="controller">The player choosing the name (CR 614.12
     /// — the activating player of the ETB trigger). Passed into the
     /// selector closure.</param>
     /// <param name="nameSelector">Resolves the chosen card name at the

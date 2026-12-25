@@ -11,7 +11,7 @@ namespace Majik.Core.CardText;
 /// </summary>
 public sealed class UndyingFamily : WholeLineFamily
 {
-    public UndyingFamily() : base("undying", "CR 702.93a", "CR 702.93b", "CR 207.2") =>
+    public UndyingFamily() : base("undying", "CR 702.93a", "CR 702.93a", "CR 207.2") =>
         Info = Info with { Item = "Majik-Gaming/majik#6455" };
 
     protected override LineReading? ReadLine(string text, CardEntity? card)

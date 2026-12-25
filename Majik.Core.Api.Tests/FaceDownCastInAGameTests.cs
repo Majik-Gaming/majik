@@ -455,7 +455,7 @@ public sealed class FaceDownCastInAGameTests
         }
     }
 
-    /// <summary>CR 708.4, 708.5, 732.1 — nothing any other seat or a spectator is sent names the print:
+    /// <summary>CR 708.4, 708.5, 734.1 — nothing any other seat or a spectator is sent names the print:
     /// every event, prompt and state from the offer to the end of the turn.</summary>
     [Theory]
     [InlineData(ZoneType.Hand, false)]

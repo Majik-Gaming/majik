@@ -131,7 +131,7 @@ public sealed class AjaniNacatlPariahInAGameTests
         shown.Types.Should().Equal("Planeswalker");
         shown.Subtypes.Should().BeEquivalentTo("Ajani");
         shown.Colors.Should().BeEquivalentTo("Red", "White");
-        shown.ManaValue.Should().Be(2, "CR 712.8e: the front face's mana value");
+        shown.ManaValue.Should().Be(2, "CR 712.6d: the front face's mana value");
         shown.Loyalty.Should().Be(3);
         shown.Power.Should().BeNull();
         shown.Abilities.Should().NotContain(a => a.Kind == "Triggered", "the triggers are the front face's");
@@ -496,7 +496,7 @@ public sealed class AjaniNacatlPariahInAGameTests
         t.Problems.Should().BeEmpty();
         MayPrompts(t).Should().Be(1, "the second Cat died with the Avenger's face up");
         ajani.Zone.Should().Be(ZoneType.Graveyard, "3 damage removed its 3 loyalty counters");
-        Back(ajani).Should().BeFalse("CR 712.8a");
+        Back(ajani).Should().BeFalse("CR 712.6a");
         ajani.Name.Should().Be(Ajani);
     }
 

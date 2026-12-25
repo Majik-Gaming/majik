@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - ETB triggered ability draws 2 cards from controller's library.
 /// - ETB draws stamp the empty-library SBA flag (CR 704.5b) on shortage.
 /// - Evoke sacrifice trigger has the intervening-if reading EvokeWasPaid
-///   (CR 702.74b) — the trigger body sacrifices the creature when paid.
+///   (CR 702.74a) — the trigger body sacrifices the creature when paid.
 /// - Hard-cast posture: EvokeWasPaid stays false → sacrifice trigger
 ///   never queues (intervening-if drops it at CR 603.4 queue time).
 /// </summary>
@@ -137,7 +137,7 @@ public class MulldrifterFactoryTests
         // Flip the flag (alt-cost OnResolved simulation) and re-check.
         c.EvokeWasPaid = true;
         sacTrigger.InterveningIf!().Should().BeTrue(
-            "CR 702.74b — Evoke sacrifice trigger queues when the alt-cost was paid");
+            "CR 702.74a — Evoke sacrifice trigger queues when the alt-cost was paid");
     }
 
     [Fact]

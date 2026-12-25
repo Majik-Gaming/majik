@@ -13,7 +13,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Services;
 
 /// <summary>
-/// CR 310.11b — the intrinsic ability of a Siege: "When the last defense counter is removed from
+/// CR 310.12b — the intrinsic ability of a Siege: "When the last defense counter is removed from
 /// this permanent, exile it, then you may cast it transformed without paying its mana cost." It
 /// comes with the subtype, so no card registers it: <see cref="TriggerManager"/> asks here when
 /// counters are removed.
@@ -47,7 +47,7 @@ internal static class SiegeDefeat
 
         // CR 400.7j — the object it became in exile, if that is where it went. A token is not a
         // card (CR 111.8), and only a transforming double-faced card has a face to cast it
-        // transformed with (CR 712.11a).
+        // transformed with (CR 712.8a).
         if (siege.Zone != ZoneType.Exile || siege.IsToken
             || siege.PrintedDefinition is not { Layout: Layout.Transform, Faces.Count: 2 } print) return;
         var exiled = siege.Ref;
@@ -71,7 +71,7 @@ internal static class SiegeDefeat
     }
 }
 
-/// <summary>CR 310.11b. The condition of <see cref="SiegeDefeat"/>: the ability is built for the
+/// <summary>CR 310.12b. The condition of <see cref="SiegeDefeat"/>: the ability is built for the
 /// removal that meets it.</summary>
 internal sealed record SiegeDefeated : ITriggerCondition
 {

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Exile target creature + lifegain by power</b> —
 ///   <see cref="BuildDefinition"/> builds a <see cref="SpellDefinition"/> whose
 ///   effect exiles the chosen creature and gives that creature's controller
-///   life equal to its power, sampled BEFORE the zone move (CR 112.7a — last
+///   life equal to its power, sampled BEFORE the zone move (CR 608.2h — last
 ///   known information once it leaves the battlefield). Power is read via
 ///   <see cref="Creature.Power"/>, which routes through
 ///   <see cref="Majik.Core.Effects.ContinuousEffectsService.Compute(Permanent)"/>
@@ -79,7 +79,7 @@ public static class SwordsToPlowsharesFactory
                             // CR 608.2b — illegal target at resolution → no-op.
                             if (target.Zone != ZoneType.Battlefield) return;
 
-                            // CR 112.7a — sample power BEFORE the zone move,
+                            // CR 608.2h — sample power BEFORE the zone move,
                             // since lifegain references the creature as last
                             // seen on the battlefield. Floor negative power
                             // to zero (CR 119.3).

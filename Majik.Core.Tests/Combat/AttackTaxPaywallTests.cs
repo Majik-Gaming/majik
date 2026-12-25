@@ -145,7 +145,7 @@ public class AttackTaxPaywallTests
         var aliceAgent = new ScriptedAgent();
         aliceAgent.QueueAttackers(new CombatPlan(new[] { new AttackerDeclaration(bear, _bob) }));
         aliceAgent.QueueYesNo(false); // decline.
-        aliceAgent.QueueAttackers(CombatPlan.None); // CR 732.1: declare again.
+        aliceAgent.QueueAttackers(CombatPlan.None); // CR 734.1: declare again.
         var bobAgent = new ScriptedAgent();
         bobAgent.QueueBlockers(BlockPlan.None);
 
@@ -155,7 +155,7 @@ public class AttackTaxPaywallTests
             attackers: new[] { bear },
             ctx: NewContext());
 
-        _bob.LifeTotal.Should().Be(20, "declining the tax reverses the declaration (CR 508.1j, 732.1)");
+        _bob.LifeTotal.Should().Be(20, "declining the tax reverses the declaration (CR 508.1j, 734.1)");
         _alice.ManaPool.Total.Should().Be(2, "declined tax leaves the mana unspent");
     }
 

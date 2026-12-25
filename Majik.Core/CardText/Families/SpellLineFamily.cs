@@ -94,7 +94,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         return false;
     }
 
-    // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.8), or null.
+    // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.6), or null.
     private CardEntity? FaceOf(PrintedLine printed, CardEntity card)
     {
         if (printed.Face is not { } label)

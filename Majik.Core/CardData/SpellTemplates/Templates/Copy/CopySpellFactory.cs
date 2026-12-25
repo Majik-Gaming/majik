@@ -12,7 +12,7 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Copy;
 /// (Twincast / Reverberate; the Fork / Increasing Vengeance class once their
 /// riders are modeled).
 ///
-/// CR 707.10 / 706.10a — at resolution the target spell is copied: a distinct,
+/// CR 707.10 / 707.10c — at resolution the target spell is copied: a distinct,
 /// independent copy spell is put on the stack above it (via
 /// <see cref="SpellCopier.PushCopyOfTopSpell"/>), controlled by the copying
 /// spell's controller. The copy resolves first and then ceases to exist
@@ -60,7 +60,7 @@ internal static class CopySpellFactory
                         if (resolved is not ISpell spell) return;
                         if (!TargetFilters.InstantOrSorcerySpellMatches(spell)) return;
 
-                        // CR 707.10 / 706.10a — put a distinct copy on the stack
+                        // CR 707.10 — put a distinct copy on the stack
                         // above the original, controlled by the copier (CR 707.10
                         // — the copy's controller is the controller of the
                         // copying effect, not the original spell's controller).

@@ -9,13 +9,13 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.BotReplay;
 
-/// <summary>CR 310.11a. A bot's protector is an answer to an entry question: it is
+/// <summary>CR 310.12a. A bot's protector is an answer to an entry question: it is
 /// recorded with the stream's version and a replay makes the same game.</summary>
 public sealed class SiegeProtectorReplayTests
 {
     private const string Gobakhan = "Invasion of Gobakhan // Lightshield Array";
 
-    // CR 104.3a, 310.11a, 800.4a. The bot stream must agree with the
+    // CR 104.3a, 310.12a, 800.4a. The bot stream must agree with the
     // departure log on which set of opponents the bot chose from.
     [Theory]
     [InlineData(false)]
@@ -100,7 +100,7 @@ public sealed class SiegeProtectorReplayTests
         again.BattleProtectorId.Should().Be(chosen);
     }
 
-    // CR 310.11b. The defeat, the answer to the offer and the cast are replayed: the same
+    // CR 310.12b. The defeat, the answer to the offer and the cast are replayed: the same
     // protector, the same object, and the same decision. The opponent sees only what is public.
     [Theory]
     [InlineData(true)]

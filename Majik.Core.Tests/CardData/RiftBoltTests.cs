@@ -181,7 +181,7 @@ public class RiftBoltTests
     [Fact]
     public async Task Suspend_FreeCast_WithSuspendFlag_StampsWasCastFromSuspendOnSpellAndCard()
     {
-        // CR 702.62d / 702.62g — when SpellCastFlow sees a
+        // CR 702.62d / 702.62a — when SpellCastFlow sees a
         // CastFromExileAlternativeCost with IsSuspendCast=true, both the
         // resolving Spell and the underlying Card get the
         // WasCastFromSuspend sentinel stamped so creature-haste riders and

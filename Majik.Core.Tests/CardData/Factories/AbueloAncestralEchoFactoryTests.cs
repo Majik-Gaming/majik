@@ -131,7 +131,7 @@ public class AbueloAncestralEchoFactoryTests
         candidates.Should().NotContain(myLand, "lands are not creatures or artifacts");
         candidates.Should().NotContain(myEnchant, "enchantments are not creatures or artifacts");
         candidates.Should().NotContain(oppCreature, "'you control' excludes opponent permanents");
-        candidates.Should().NotContain(abuelo, "CR 115.5b — 'another' excludes Abuelo itself");
+        candidates.Should().NotContain(abuelo, "CR 601.2c — 'another' excludes Abuelo itself");
     }
 
     // -----------------------------------------------------------------------

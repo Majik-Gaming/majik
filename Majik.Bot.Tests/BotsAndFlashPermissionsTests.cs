@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Majik.Bot.Tests;
 
-/// <summary>CR 601.3b, 702.8a, 720.3d — a bot is given the spells a flash permission covers on another player's turn,
+/// <summary>CR 601.3b, 702.8a, 721.3d — a bot is given the spells a flash permission covers on another player's turn,
 /// an Omen among them, and its games with such cards go on.</summary>
 [Trait("NotAGuard", "plays its own games")]
 public sealed class BotsAndFlashPermissionsTests

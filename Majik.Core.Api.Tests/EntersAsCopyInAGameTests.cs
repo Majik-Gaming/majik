@@ -281,7 +281,7 @@ public sealed class EntersAsCopyInAGameTests
         {
             var options = p.ChoiceOptions?.Select(o => (o.Id, o.Label)).ToList()
                 ?? p.Candidates!.Select(c => (Id: c.InstanceId, Label: c.Name)).ToList();
-            // A double-faced card first asks which face (CR 712.12): the table's plain answer.
+            // A double-faced card first asks which face (CR 712.8b): the table's plain answer.
             if (options.Any(o => o.Label.StartsWith("Glasspool", StringComparison.Ordinal))) return null;
             asked.Add(options.Select(o => o.Label).ToList());
             return new ChoiceCommand(

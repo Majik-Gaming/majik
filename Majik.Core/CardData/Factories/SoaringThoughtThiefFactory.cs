@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   declare-attackers step when the controller is the attacking player
 ///   AND at least one declared attacker is a Rogue (CR 700.2 — "one or
 ///   more" satisfies on a count of one or more). On resolution it picks
-///   a target opponent (1..1 TargetRequest) and mills 2 (CR 701.13b)
+///   a target opponent (1..1 TargetRequest) and mills 2 (CR 701.17a)
 ///   via <see cref="MillAction.Apply"/>.
 /// - <b>Lord rider</b> "Other Rogues you control have flying" wired
 ///   via <see cref="Majik.Core.Effects.PtEffects.Lord"/> with
@@ -153,7 +153,7 @@ public static class SoaringThoughtThiefFactory
             {
                 foreach (var opponent in ContextOpponents.Of(ctx, ctx.You(abilitySource)))
                 {
-                    // CR 701.13b — a short library mills what it has.
+                    // CR 701.17a — a short library mills what it has.
                     MillAction.Apply(opponent, MillCount);
                 }
                 return ValueTask.CompletedTask;
@@ -173,7 +173,7 @@ public static class SoaringThoughtThiefFactory
         return card;
     }
 
-    // --- Trigger condition / body helpers (CR 508.1f / 701.13b) -----------
+    // --- Trigger condition / body helpers (CR 508.1f / 701.17a) -----------
 
     private static bool IsAttackWithRoguesMatch(AttackersDeclaredEvent e, Permanent card, Player owner)
     {

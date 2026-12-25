@@ -282,7 +282,7 @@ public sealed record CopySpec(ObjectCharacteristics Values)
     public string? Enchant { get; init; }
     /// <summary>The immutable supplying face selection at copy time (CR 707.2, 707.8).</summary>
     internal Definitions.SelectedFaces? Faces { get; init; }
-    /// <summary>Rule 712.4: the starting loyalty of a visible planeswalker back face.</summary>
+    /// <summary>Rule 712.6: the starting loyalty of a visible planeswalker back face.</summary>
     internal int? BackFaceLoyalty { get; init; }
 
     /// <summary>CR 310.4b, 707.2. A copy carries the printed number, independently of counters.</summary>

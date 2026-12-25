@@ -127,11 +127,11 @@ public sealed partial class FactorySpellsInAGameTests
         t.Bob.LifeTotal.Should().Be(20);
     }
 
-    // CR 400.7 / 715.3d — Brazen Borrower's permission to be cast from exile
+    // CR 400.7 / 716.3d — Brazen Borrower's permission to be cast from exile
     // after Petty Theft belongs to that exiled object. Cast from exile and
     // countered, it goes to the graveyard; exiled from there by Bojuka Bog, it
     // is a new object with no permission (issue 3753). The adventure is cast as
-    // Petty Theft (CR 715.3b), so the creature is named once on the stack.
+    // Petty Theft (CR 716.3b), so the creature is named once on the stack.
     [Fact]
     public async Task BrazenBorrower_CastFromExileAndCountered_ThenExiledAgain_IsNotOffered()
     {

@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>-14 ultimate (restart-the-game)</b>: shipped as a no-op body.
-///   Restart-the-game (CR 720) is an engine-foundational mechanic —
+///   Restart-the-game (CR 728) is an engine-foundational mechanic —
 ///   teardown + rebuild of the game-state aggregate, special "exiled with
 ///   Karn" tracking, ETB-under-Karn's-controller re-entry of the
 ///   preserved non-Aura cards. The loyalty ability is present at -14 with an
@@ -122,7 +122,7 @@ public static class KarnLiberatedFactory
                 targets.OfType<Permanent>().FirstOrDefault() is { } p ? Fx.MoveToExileAsync(p, rc) : default,
             legacyTargets: () => targetResolver?.Invoke()));
 
-        // -- -14 ultimate: Restart the game (CR 720), preserving non-Aura
+        // -- -14 ultimate: Restart the game (CR 728), preserving non-Aura
         //    permanent cards exiled with Karn, then put them onto the
         //    battlefield under your control. v1 DEFERRED — shipped as a
         //    no-op so the loyalty change (and "this card is a legal -14

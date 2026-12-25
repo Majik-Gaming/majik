@@ -28,9 +28,9 @@ namespace Majik.Core.CardData.Factories;
 ///    — Whenever you cast a noncreature spell, draw a card, then discard a
 ///      card."
 ///
-/// ## Implementation (full Class leveling — CR 716)
+/// ## Implementation (full Class leveling — CR 717)
 /// - Shell: <see cref="Enchantment"/> with <see cref="CardSubtype.Class"/>
-///   subtype (CR 205.3h / CR 716). Mana cost {U}{R}.
+///   subtype (CR 205.3h / CR 717). Mana cost {U}{R}.
 /// - <b>Class state binder</b>: a <see cref="ClassState"/> with MaxLevel=3
 ///   and per-level activation costs <c>{1}{U}{R}</c> / <c>{3}{U}{R}</c> is
 ///   attached to the <see cref="Permanent"/> via
@@ -46,13 +46,13 @@ namespace Majik.Core.CardData.Factories;
 ///   fires for downstream ETB listeners (Soul Warden, Champion of the
 ///   Parish, etc.). Token color identity (blue + red) stamped via
 ///   <see cref="TokenFactory.TokenSpec.Colors"/>.
-/// - <b>Level-up activated abilities</b> (CR 716.4 — sequential): two
+/// - <b>Level-up activated abilities</b> (CR 717.4 — sequential): two
 ///   <see cref="ActivatedAbility"/>s wired with <c>sorcerySpeed: true</c>
 ///   (PR #460 — <see cref="Majik.Core.Rules.ActionValidator"/> gates the
 ///   timing). Each one's mana cost is the printed per-level cost; an
 ///   <see cref="ActivatedAbility.InterveningIf"/>-style gate is enforced by
 ///   the resolution body — it checks
-///   <see cref="ClassState.CanLevelUpTo"/> (the strict CR 716.4 sequential
+///   <see cref="ClassState.CanLevelUpTo"/> (the strict CR 717.4 sequential
 ///   reading) and no-ops otherwise. The Level-2 activation gates on
 ///   <c>CurrentLevel == 1</c>; Level-3 on <c>CurrentLevel == 2</c>.
 ///   <see cref="Majik.Core.Costs.ActivatedAbility"/> already enforces the
@@ -141,7 +141,7 @@ public static class StormchasersTalentFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Class state binder (CR 716). MaxLevel=3 with per-level costs
+        // Class state binder (CR 717). MaxLevel=3 with per-level costs
         // {1}{U}{R} and {3}{U}{R}.
         // ----------------------------------------------------------------
         var classState = new ClassState(
@@ -190,7 +190,7 @@ public static class StormchasersTalentFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
-        // Level-up activated abilities — CR 716.4 (sequential).
+        // Level-up activated abilities — CR 717.4 (sequential).
         // sorcerySpeed: true (PR #460) — ActionValidator rejects activations
         // outside the controller's main phase / on a non-empty stack.
         // The resolution body re-checks ClassState.CanLevelUpTo(N) so an

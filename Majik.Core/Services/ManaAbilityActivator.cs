@@ -89,7 +89,7 @@ public class ManaAbilityActivator
     /// of its cost, its damage or its mana; a triggered mana ability's choice), and a player may concede
     /// at any of them. Once <paramref name="player"/> has left the game nothing more is added for them.
     /// When they left before their mana was added, the result is null, so the payment or the action it
-    /// was part of is interrupted as any other of a departed player is (CR 732.1). A triggered mana
+    /// was part of is interrupted as any other of a departed player is (CR 734.1). A triggered mana
     /// ability's choice comes after that; <see cref="TriggeredMana"/> skips a departed recipient and the
     /// payment sees the departure.</para>
     /// </summary>
@@ -160,7 +160,7 @@ public class ManaAbilityActivator
 
     /// <summary>The units <paramref name="ability"/> added when it produced
     /// <paramref name="produced"/> (<see cref="ProduceAsync"/>): what a reversed
-    /// activation takes back (CR 732.1).</summary>
+    /// activation takes back (CR 734.1).</summary>
     internal static IReadOnlyList<Majik.Core.Mana.ManaUnit> UnitsOf(IManaAbility ability, ManaCost produced)
     {
         return ManaUnit.Of(produced, ManaUnit.SourceOf(ability), ManaDuration.Step, ability.SpendRestriction, ability.Rider,
