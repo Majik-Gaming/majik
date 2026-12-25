@@ -10,8 +10,9 @@ using Majik.Core.StateMachine;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' rule for what an activated ability's cost takes when its effect is a card, a life, a look or a mill: nothing
-/// the bot would rather keep (CR 602.2b). Not a rule of the game: activating stays legal, only the bot does not propose it.
+/// The bots' rule for what an activated ability's cost takes: nothing the bot would rather keep than have the effect
+/// (CR 602.2b). Each cost record says what that is, for a card, a life, a look, a mill, counters or a permanent tapped or
+/// untapped, and for a land returned whatever it buys. Not a rule of the game: activating stays legal, only the bot does not propose it.
 /// What a sacrifice takes is <see cref="CreatureSacrificeActivationPolicy"/>'s.
 /// </summary>
 public static class ObjectCostActivationPolicy
@@ -54,8 +55,14 @@ public static class ObjectCostActivationPolicy
         return true;
     }
 
+    // The lands a bot still wants in play after returning several: one returned land is played again, the others wait a turn each.
+    private const int LandsWanted = 4;
+
+    // Enough lands to return that made their mana already.
     internal static bool OnlySpentLands(IActivatedAbility ability, int count, Player self)
     {
+        if (count > 1 && self.Zones.Battlefield.GetCards()
+                .Count(card => Cards.CurrentTypes.HasType(card, Cards.Types.CardType.Land)) < LandsWanted + count) return false;
         foreach (var cost in ability.Costs)
         {
             if (cost is not ReturnPermanentYouControlCost paid) continue;
@@ -74,4 +81,10 @@ internal readonly record struct BotCostQuestion(IActivatedAbility Ability, Effec
 {
     /// <summary>Whether the effect is only a card, a life, a look or a mill.</summary>
     internal bool BuysAValue => Effect is EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill;
+
+    /// <summary>Whether the effect only taps or untaps: a use of a permanent for one turn.</summary>
+    internal bool TapsOrUntaps => Effect is EffectDef.Tap or EffectDef.Untap;
+
+    /// <summary>Whether the effect is counters that may be put at the end of another player's turn as well.</summary>
+    internal bool CountersCanWait => Effect is EffectDef.PutCounters && !Ability.IsSorcerySpeed;
 }

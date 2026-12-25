@@ -86,4 +86,75 @@ public sealed class CostRowActivationBotTests
         game.Alice.LoseLife(game.Alice.LifeTotal - 3);
         Proposes(game, peace).Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData("Floodbringer", 2)]
+    [InlineData("Floodbringer", 4)]
+    [InlineData("Oboro Breezecaller", 2)]
+    [InlineData("Oboro Breezecaller", 4)]
+    public void ALandIsNeverReturnedToTapOrUntapAnother(string name, int seats)
+    {
+        using var game = Seats(seats);
+        var source = Put(game, name);
+        for (var i = 0; i < 8; i++) Put(game, "Island");
+        Put(game, "Forest").Tap();
+        game.Place(game.Bob, "Forest");
+
+        Proposes(game, source).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ThreeLandsAreReturned_OnlyWhenUsed_AndEnoughStay(int seats)
+    {
+        using var game = Seats(seats);
+        var mage = Put(game, "Soratami Mirror-Mage");
+        game.Place(game.Bob, "Grizzly Bears");
+        var lands = Enumerable.Range(0, 7).Select(_ => Put(game, "Island")).ToArray();
+
+        Proposes(game, mage).Should().BeFalse("no land is used yet");
+        foreach (var land in lands.Take(3)) land.Tap();
+        Proposes(game, mage).Should().BeTrue("four lands stay");
+        game.Leave(lands[^1], ZoneType.Exile);
+        Proposes(game, mage).Should().BeFalse("three lands would stay");
+    }
+
+    [Theory]
+    [InlineData("Opposition", 2)]
+    [InlineData("Opposition", 4)]
+    [InlineData("Diversionary Tactics", 2)]
+    [InlineData("Diversionary Tactics", 4)]
+    public void CreaturesThatCanFight_AreTappedToTapAnother_OnlyBeforeTheyUntap(string name, int seats)
+    {
+        using var game = Seats(seats);
+        var source = Put(game, name);
+        game.Place(game.Bob, "Hill Giant");
+        for (var i = 0; i < 2; i++) Put(game, "Grizzly Bears").ClearSummoningSickness();
+
+        Proposes(game, source).Should().BeFalse("they would neither attack nor block");
+        game.SetTurn(game.Players[^1], StepStateType.End);
+        Proposes(game, source).Should().BeTrue("they untap first (CR 502.3)");
+        game.SetTurn(game.Alice);
+        for (var i = 0; i < 2; i++) game.Enter(game.Alice, "Grizzly Bears");
+        Proposes(game, source).Should().BeTrue("two that just arrived cannot attack");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void FiveMerfolkAreTappedForCounters_BeforeTheyUntap(int seats)
+    {
+        using var game = Seats(seats);
+        var kumena = Put(game, "Kumena, Tyrant of Orazca");
+        for (var i = 0; i < 4; i++) Put(game, "Merfolk of the Pearl Trident").ClearSummoningSickness();
+        kumena.ClearSummoningSickness();
+        bool Counters() => ObjectCostActivationPolicy.WorthActivating(kumena.Abilities.OfType<ActivatedAbility>()
+            .Single(a => a.Definition is Majik.Core.Definitions.ActivatedAbilityDef { Effect: Majik.Core.Definitions.EffectDef.PutCounters }),
+            game.Alice, game.Context(game.Alice));
+
+        Counters().Should().BeFalse("nobody would be left to block");
+        game.SetTurn(game.Players[^1], StepStateType.End);
+        Counters().Should().BeTrue();
+    }
 }

@@ -38,9 +38,9 @@ public abstract partial record CostDef
             return counted && PermanentNoun.Parse(rest) is { } read && read.AgreesWith(count) ? read : null;
         }
 
-        // Returned for nothing but the effect: only lands already used.
-        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.BuysAValue
-            && !Players.Agents.ObjectCostActivationPolicy.OnlySpentLands(question.Ability, Count, question.Self);
+        // Only lands already used, and never one for a single use of another permanent.
+        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.TapsOrUntaps
+            || !Players.Agents.ObjectCostActivationPolicy.OnlySpentLands(question.Ability, Count, question.Self);
 
         internal override ICost Bind(CostContext context) =>
             new ReturnPermanentYouControlCost(Noun, Named(Count, Noun)!.Matches, Count);
