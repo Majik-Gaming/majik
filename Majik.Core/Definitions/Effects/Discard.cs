@@ -54,7 +54,7 @@ public abstract partial record EffectDef
         {
             InsteadKind = card => card is Card held
                 && LiveDefinition.Matches(unless, new LiveScope(null, held.Owner, null), held),
-            InsteadPrompt = $"Choose {words} to discard instead of {CardCount.Words(count) ?? "those cards"}, or decline",
+            InsteadPrompt = $"Choose {words} to discard, or choose none to discard {CardCount.Words(count) ?? $"{count} cards"}",
         };
     }
 }

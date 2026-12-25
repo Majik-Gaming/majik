@@ -244,6 +244,23 @@ public sealed class DiscardUnlessInAGameTests
         game.Alice.Zones.Hand.GetCards().Select(c => c.Name).Should().NotContain(card);
     }
 
+    // CR 712.8a, 715.4: in hand a card is only what its front face, or its own part and not its Adventure, says.
+    [Theory]
+    [InlineData(Practical, "Bonecrusher Giant // Stomp")]
+    [InlineData(Research, "Bala Ged Recovery // Bala Ged Sanctuary")]
+    public async Task TheOtherFaceOfACard_DoesNotStandInForTwo(string spell, string card)
+    {
+        using var game = Table(4, "Grizzly Bears", "Hill Giant", "Shock Troops", "Craw Wurm", "Gray Ogre");
+        Hold(game, game.Alice, card);
+        var asked = Answer(game, game.Alice, "Grizzly Bears", "Hill Giant");
+        var events = game.Record<DiscardedEvent>();
+
+        await Play(game, spell, spell == Research ? [game.Alice] : []);
+
+        asked[0].Length.Should().BeGreaterThan(1, "the first question is already for one of two cards");
+        events.Select(e => e.Card.Name).Should().Equal("Grizzly Bears", "Hill Giant");
+    }
+
     // Brief: a bot takes the way out rather than losing two cards, and aims the spells well.
     [Fact]
     public async Task ABot_DiscardsTheOneCardOfTheKind()

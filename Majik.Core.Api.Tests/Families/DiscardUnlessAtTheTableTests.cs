@@ -70,6 +70,26 @@ public sealed class DiscardUnlessAtTheTableTests
         }
     }
 
+    // CR 608.2d: the player is told at the question what choosing none means, and at the next ones that it is a discard.
+    [Fact]
+    public async Task TheQuestionsSayWhatIsDiscarded_AndWhatChoosingNoneMeans()
+    {
+        var table = Table();
+        using var live = table.Facade;
+        var spell = (Card)table.In(table.Alice, ZoneType.Hand, Wrench);
+        table.PreferTargets.Add(table.Bob.Id);
+        table.ChoiceAnswer = prompt => prompt is { ChoiceView: { Min: 0 } choice }
+            ? new Majik.Core.Api.Commands.ChoiceCommand(choice.Kind, []) : null;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
+
+        table.Problems.Should().BeEmpty();
+        table.Prompts.Where(p => p.PlayerId == table.Bob.Id && p.ChoiceView is not null).Select(p => (p.Label, p.ChoiceView!.Min))
+            .Should().Equal(("Choose an artifact card to discard, or choose none to discard two cards", 0),
+                ("Choose a card to discard (2 to go)", 1), ("Choose a card to discard", 1));
+        table.Bob.Zones.Graveyard.Count.Should().Be(2);
+    }
+
     private static string[] Names(Majik.Core.Players.Player player, ZoneType zone) =>
         [.. player.Zones.GetZone(zone).GetCards().Select(c => c.Name)];
 

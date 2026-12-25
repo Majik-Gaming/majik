@@ -1,4 +1,4 @@
-﻿using Majik.Core.CardData;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
