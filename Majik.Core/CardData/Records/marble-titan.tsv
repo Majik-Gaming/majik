@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marble Titan	hash	695539b4a8aa9bf8	
+Marble Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Giant 3/3
+Marble Titan	1	family:static-does-not-untap(Creatures with power 3 or greater)	Creatures with power 3 or greater don't untap during their controllers' untap steps.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dehydration	hash	485c3b37f7be121f	
+Dehydration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Dehydration	1	family:enchant-creature(creature)	Enchant creature
+Dehydration	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

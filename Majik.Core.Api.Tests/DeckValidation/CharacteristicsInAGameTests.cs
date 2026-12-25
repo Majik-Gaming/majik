@@ -709,7 +709,8 @@ public sealed partial class CharacteristicsInAGameTests
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
-            || text.Contains("Return target tapped creature", StringComparison.Ordinal))
+            || text.Contains("Return target tapped creature", StringComparison.Ordinal)
+            || AuraEnchant.Clause(text) == "tapped creature")
             foreach (var creature in t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsEffectivelyCreature()))
                 creature.Tap();
         // "Enchanted permanent" (#348809445): one of Bob's creatures wears an Aura.

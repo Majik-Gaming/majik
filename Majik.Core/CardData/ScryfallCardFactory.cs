@@ -161,6 +161,7 @@ public sealed class ScryfallCardFactory
         CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
         CardText.Families.ConditionalCombatRestrictionFamily.Bind(card, entity, effects);
         CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
+        CardText.Families.StaticDoesNotUntapFamily.Bind(card, entity, effects);
         CardText.Families.CombatDamageByToughnessFamily.Bind(card, entity, effects);
         if (replacements != null)
         {

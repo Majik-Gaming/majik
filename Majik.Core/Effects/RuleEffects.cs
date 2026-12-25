@@ -311,6 +311,15 @@ public static class RuleEffects
         return SelectedCombatRules(affects, restrictions.Select(ChangeFor).ToArray());
     }
 
+    /// <summary>CR 502.3, 604.1, 611.3a. A live prohibition on the controller's normal untap.
+    /// The exception refers to the player taking the step, even on an opponent's Aura.</summary>
+    internal static StaticCombatRule StaticDoesNotUntap(Selector affects, ObjectFilter? unless = null)
+    {
+        if (unless is not null && !LiveDefinition.Supports(unless))
+            throw new ArgumentException("The untap exception needs a supported condition.", nameof(unless));
+        return SelectedCombatRules(affects, new RuleChange.CantUntapDuringStep(unless is null ? null : !unless));
+    }
+
     /// <summary>CR 510.1a, 611.3 — the selected creatures assign combat damage equal to their toughness.</summary>
     internal static StaticCombatRule StaticAssignsByToughness(Selector affects) =>
         SelectedCombatRules(affects, ByToughness);

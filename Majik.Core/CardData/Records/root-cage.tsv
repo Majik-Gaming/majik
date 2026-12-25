@@ -1,0 +1,4 @@
+card	line	proved by	text
+Root Cage	hash	313ef6c5f0889d34	
+Root Cage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Root Cage	1	family:static-does-not-untap(Mercenaries)	Mercenaries don't untap during their controllers' untap steps.

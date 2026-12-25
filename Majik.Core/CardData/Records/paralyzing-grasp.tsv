@@ -1,0 +1,5 @@
+card	line	proved by	text
+Paralyzing Grasp	hash	fd6c7d134e33922e	
+Paralyzing Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Paralyzing Grasp	1	family:enchant-creature(creature)	Enchant creature
+Paralyzing Grasp	2	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

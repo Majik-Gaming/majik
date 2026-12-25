@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embargo	hash	0fe5785233513706	
+Embargo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Embargo	1	family:static-does-not-untap(Nonland permanents)	Nonland permanents don't untap during their controllers' untap steps.
+Embargo	2	family:triggered(watched-event;At the beginning of your upkeep^ you lose 2 life.)	At the beginning of your upkeep, you lose 2 life.

@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
+using Majik.TestSupport;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -8,21 +8,6 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests for Choke (Stronghold, {2}{G}, Enchantment).
-///
-/// Oracle: "Islands don't untap during their controllers' untap steps."
-///
-/// Coverage:
-///   - Identity (name, type, cost) + NamedCardFactory dispatch.
-///
-/// The printed "Islands don't untap" static is NOT covered here — see
-/// <see cref="ChokeFactory"/>'s class xmldoc for the deferred-rider
-/// rationale (no untap-step filter / "doesn't untap" primitive in the
-/// engine yet; same gap <see cref="ManaVaultFactory"/> documents).
-/// Tests for the static body land alongside the engine surface that
-/// implements it.
-/// </summary>
 public class ChokeTests
 {
     private readonly Player _alice = new("Alice", 20);
@@ -30,13 +15,14 @@ public class ChokeTests
     [Fact]
     public void Choke_IsEnchantment_At2G()
     {
-        var c = ChokeFactory.Create(_alice);
+        using var game = new TestGame();
+        var c = game.Place(game.Alice, "Choke");
 
         c.Name.Should().Be("Choke");
         c.ManaCost.Should().Be("{2}{G}");
         c.HasType(CardType.Enchantment).Should().BeTrue();
-        c.Owner.Should().BeSameAs(_alice);
-        c.Controller.Should().BeSameAs(_alice);
+        c.Owner.Should().BeSameAs(game.Alice);
+        c.Controller.Should().BeSameAs(game.Alice);
     }
 
     [Fact]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Back to Basics	hash	13d31b6d7a2ec832	
+Back to Basics	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Back to Basics	1	family:static-does-not-untap(Nonbasic lands)	Nonbasic lands don't untap during their controllers' untap steps.

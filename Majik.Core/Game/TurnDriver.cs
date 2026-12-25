@@ -907,10 +907,8 @@ public sealed class TurnDriver
         // with it, after its untap (CR 502.3, 611.2b).
         var nextUntap = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
 
-        // CR 502.1 — first pass: collect tapped permanents not already
-        // gated by ShouldSkipUntap (Mana Vault self-skip, Choke symmetric
-        // subtype filter, Stasis-style global skip). These are the
-        // "candidates" the count caps then thin further.
+        // CR 502.3. Determine which of the active player's permanents would untap
+        // before applying the count caps. Extra untaps in other players' steps are separate.
         var candidates = new List<Permanent>();
         foreach (var card in permanents)
         {

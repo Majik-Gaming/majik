@@ -18,11 +18,8 @@ using Xunit;
 namespace Majik.Core.Tests.Effects;
 
 /// <summary>
-/// CR 502.1 — untap-skip primitive coverage. Exercises the
-/// <see cref="UntapStepRestrictions"/> registry through the
-/// <see cref="DoesNotUntapStaticEffect"/> / <see cref="SubtypeDoesNotUntapStaticEffect"/>
-/// lifecycle binders, and end-to-end via <see cref="TurnDriver"/>'s
-/// UntapStep so the registry actually gates the per-permanent untap loop.
+/// CR 502.3. The turn driver consults the live layer rules and the remaining
+/// step restrictions before applying count caps.
 /// The registry is the game's own, so nothing leaks between cases.
 /// </summary>
 public class UntapSkipTests
@@ -119,16 +116,14 @@ public class UntapSkipTests
     [Fact]
     public void DoesNotUntapLifecycle_AttachesOnEnter_LiftsOnLeave()
     {
-        var vault = ManaVaultFactory.Create(_alice, triggers: null, eventBus: _bus);
-        // ETB: a real move to the battlefield, which publishes CardMovedEvent.
-        _game.Enter(_alice, vault);
+        var vault = (Permanent)_game.Enter(_alice, "Mana Vault");
 
-        UntapStepRestrictions.ShouldSkipUntap(vault, _alice).Should().BeTrue();
+        _game.Services.Effects.PreventsUntapDuringStep(vault).Should().BeTrue();
 
         // LTB: move to graveyard; lifecycle should unregister.
         _zones.MoveCard(vault, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        UntapStepRestrictions.ShouldSkipUntap(vault, _alice).Should().BeFalse();
+        _game.Services.Effects.PreventsUntapDuringStep(vault).Should().BeFalse();
     }
 
     [Fact]
@@ -136,15 +131,13 @@ public class UntapSkipTests
     {
         var island = _game.Place(_bob, new Land("Island", subtypes: new[] { CardSubtype.Island }));
 
-        // The overload that attaches the static: a deck-built Choke does nothing
-        // (#4786), so with it the lifting could not be seen.
-        var choke = _game.Enter(_alice, ChokeFactory.Create(_alice, eventBus: _bus));
+        var choke = _game.Enter(_alice, "Choke");
 
-        UntapStepRestrictions.ShouldSkipUntap(island, _bob).Should().BeTrue();
+        _game.Services.Effects.PreventsUntapDuringStep(island).Should().BeTrue();
 
         _zones.MoveCard(choke, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        UntapStepRestrictions.ShouldSkipUntap(island, _bob).Should().BeFalse();
+        _game.Services.Effects.PreventsUntapDuringStep(island).Should().BeFalse();
     }
 
     // ------------------------------------------------------------------
@@ -154,7 +147,7 @@ public class UntapSkipTests
     [Fact]
     public async Task ManaVault_OnBattlefield_Tapped_IsNotUntappedByUntapStep()
     {
-        var vault = _game.Enter(_alice, ManaVaultFactory.Create(_alice, triggers: null, eventBus: _bus));
+        var vault = (Permanent)_game.Enter(_alice, "Mana Vault");
         vault.Tap();
         vault.IsTapped.Should().BeTrue();
 
@@ -168,7 +161,7 @@ public class UntapSkipTests
     public async Task ManaVault_AfterLeavingBattlefield_NoLongerSkips()
     {
         // Build + put on battlefield + take off battlefield.
-        var vault = _game.Enter(_alice, ManaVaultFactory.Create(_alice, triggers: null, eventBus: _bus));
+        var vault = (Permanent)_game.Enter(_alice, "Mana Vault");
         _zones.MoveCard(vault, ZoneType.Battlefield, ZoneType.Graveyard);
 
         // After LTB the restriction must lift — a fresh tapped permanent
@@ -199,21 +192,15 @@ public class UntapSkipTests
         // Run Alice's untap step.
         await RunAlicesTurnAsync();
 
-        ExpectedFailure.Because(4786, () =>
-            aliceIsland.IsTapped.Should().BeTrue("Choke gates Alice's own Islands too (symmetric)"));
-        // Bob's Island isn't on Alice's battlefield, so it's not even
-        // visited by Alice's untap loop — but the registry would have
-        // gated it regardless. Assert the predicate directly.
-        ExpectedFailure.Because(4786, () =>
-            UntapStepRestrictions.ShouldSkipUntap(bobIsland, _bob).Should().BeTrue());
+        aliceIsland.IsTapped.Should().BeTrue();
+        await _game.RunTurnAsync(_bob, turn: 3);
+        bobIsland.IsTapped.Should().BeTrue();
     }
 
     [Fact]
     public async Task Choke_NonIsland_UntapsNormally()
     {
-        // The overload that attaches the static: a deck-built Choke does nothing
-        // (#4786), so with it this test could not fail.
-        _game.Enter(_alice, ChokeFactory.Create(_alice, eventBus: _bus));
+        _game.Enter(_alice, "Choke");
 
         var mountain = _game.Place(_alice, new Land("Mountain", subtypes: new[] { CardSubtype.Mountain }));
         mountain.Tap();
@@ -225,34 +212,33 @@ public class UntapSkipTests
     }
 
     [Fact]
-    public async Task MultipleChokes_StackIdempotent_OneLeaves_OthersStillFilter()
+    public void MultipleChokes_StackIdempotent_OneLeaves_OthersStillFilter()
     {
-        // The overload that attaches the static (#4786), as above.
-        var chokeA = _game.Enter(_alice, ChokeFactory.Create(_alice, eventBus: _bus));
-        var chokeB = _game.Enter(_bob, ChokeFactory.Create(_bob, eventBus: _bus));
+        var chokeA = _game.Enter(_alice, "Choke");
+        var chokeB = _game.Enter(_bob, "Choke");
 
         var island = _game.Place(_alice, new Land("Island", subtypes: new[] { CardSubtype.Island }));
         island.Tap();
 
         // Both Chokes registered — Island gated.
-        UntapStepRestrictions.ShouldSkipUntap(island, _alice).Should().BeTrue();
+        _game.Services.Effects.PreventsUntapDuringStep(island).Should().BeTrue();
 
         // One Choke leaves — the other still gates.
         _zones.MoveCard(chokeA, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        UntapStepRestrictions.ShouldSkipUntap(island, _alice).Should().BeTrue();
+        _game.Services.Effects.PreventsUntapDuringStep(island).Should().BeTrue();
 
         // Second Choke leaves — gate finally lifts.
         _zones.MoveCard(chokeB, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        UntapStepRestrictions.ShouldSkipUntap(island, _alice).Should().BeFalse();
+        _game.Services.Effects.PreventsUntapDuringStep(island).Should().BeFalse();
     }
 
     [Fact]
     public async Task MultipleManaVaults_Independent_PerPermanentSkip()
     {
-        var v1 = _game.Enter(_alice, ManaVaultFactory.Create(_alice, triggers: null, eventBus: _bus));
-        var v2 = _game.Enter(_alice, ManaVaultFactory.Create(_alice, triggers: null, eventBus: _bus));
+        var v1 = (Permanent)_game.Enter(_alice, "Mana Vault");
+        var v2 = (Permanent)_game.Enter(_alice, "Mana Vault");
 
         v1.Tap();
         v2.Tap();
@@ -266,8 +252,8 @@ public class UntapSkipTests
         // One leaves — the other's restriction is independent (per-permanent token).
         _zones.MoveCard(v1, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        UntapStepRestrictions.ShouldSkipUntap(v1, _alice).Should().BeFalse();
-        UntapStepRestrictions.ShouldSkipUntap(v2, _alice).Should().BeTrue();
+        _game.Services.Effects.PreventsUntapDuringStep(v1).Should().BeFalse();
+        _game.Services.Effects.PreventsUntapDuringStep(v2).Should().BeTrue();
     }
 
     // ------------------------------------------------------------------
@@ -296,7 +282,6 @@ public class UntapSkipTests
     [Fact]
     public void Registry_ExtraUntap_OnlyWhenTappedAndOnBattlefield()
     {
-        // The overload that attaches the static (#4787), as above.
         var endbringer = _game.Enter(_bob, EndbringerFactory.Create(_bob, eventBus: _bus));
 
         // Untapped — nothing to untap, so not a candidate.

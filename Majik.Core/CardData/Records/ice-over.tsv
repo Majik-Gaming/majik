@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ice Over	hash	19c0f1ade76829f1	
+Ice Over	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Ice Over	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Ice Over	2	family:static-does-not-untap(Enchanted permanent)	Enchanted permanent doesn't untap during its controller's untap step.

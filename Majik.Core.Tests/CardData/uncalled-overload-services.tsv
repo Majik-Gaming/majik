@@ -418,7 +418,7 @@ Magmatic Hellkite	TriggerManager	Factory:owner/name/args	-	-
 Maha, Its Feathers Night	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Maha, Its Feathers Night	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Crypt	TriggerManager	Factory:owner/name/args	-	-
-Mana Vault	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
+Mana Vault	TriggerManager	Factory:effects	-	-
 Manabarbs	TriggerManager	Factory:owner/name/args	-	-
 Manifold Mouse	TriggerManager	Factory:owner/name/args	-	-
 Marauding Blight-Priest	TriggerManager	Factory:owner/name/args	-	-
@@ -491,7 +491,6 @@ Nekrataal	TriggerManager	Factory:owner/name/args	-	-
 Nest Invader	TriggerManager	Factory:owner/name/args	-	-
 Nest Invader	ZoneService	Factory:owner/name/args	-	-
 Nettle Drone	TriggerManager	Factory:owner/name/args	-	-
-Nettle Sentinel	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Nightshade Assassin	TriggerManager	Factory:owner/name/args	-	-
 Nihil Spellbomb	TriggerManager	Factory:effects	-	-
 Niko, Light of Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
