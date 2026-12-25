@@ -70,23 +70,17 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
     internal static string? Words(EffectDef.MayPutFromHand node)
     {
         if (node.MaximumCount is not null || (node.EntersTapped && node.EntersTappedAndAttacking)) return null;
+        var most = node.MaximumManaValue;
         string bound;
-        switch (node.MaximumManaValue)
-        {
-            case null when !node.StampsEntry:
-                bound = "";
-                break;
-            case QuantityDef.Fixed { Value: > 0 } most when !node.StampsEntry:
-                bound = $" with mana value {most.Value.ToString(CultureInfo.InvariantCulture)} or less";
-                break;
-            case QuantityDef.TriggeringPermanentManaValue
-                when node is { StampsEntry: true, EntersTapped: false, EntersTappedAndAttacking: false,
-                    What: CostSpellFilter.PermanentCard }:
-                bound = EqualOrLesser;
-                break;
-            default:
-                return null;
-        }
+        if (most is null && !node.StampsEntry)
+            bound = "";
+        else if (most is QuantityDef.Fixed { Value: > 0 } printed && !node.StampsEntry)
+            bound = $" with mana value {printed.Value.ToString(CultureInfo.InvariantCulture)} or less";
+        else if (most is QuantityDef.TriggeringPermanentManaValue
+            && node is { StampsEntry: true, EntersTapped: false, EntersTappedAndAttacking: false, What: CostSpellFilter.PermanentCard })
+            bound = EqualOrLesser;
+        else
+            return null;
 
         string noun;
         try { noun = CostModifierFamily.Print(node.What); }
