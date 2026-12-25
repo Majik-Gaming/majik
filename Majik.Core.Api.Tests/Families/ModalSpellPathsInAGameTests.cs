@@ -3,7 +3,6 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -24,7 +23,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// restored (CR 601.2b, 601.2c, 608.2b, 700.2, 707.10).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[OwnCardRows("the casts, copies and targets that one chosen mode meets")]
 public sealed class ModalSpellPathsInAGameTests
 {
     private const string Abrade = "Abrade";
