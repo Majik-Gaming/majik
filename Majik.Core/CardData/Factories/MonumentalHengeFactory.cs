@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ReplacementBus"/>. Predicate: the land enters untapped iff
 ///   the controller controls another land (excluding this one) with the
 ///   Plains subtype. Mirrors the single-subtype branch
-///   <see cref="CheckLandCycleFactory"/> uses (the engine canonicalises on
+///   the check lands use (the engine canonicalises on
 ///   subtype matching, so any Plains — basic or typed dual — qualifies,
 ///   matching the printed oracle). The single-arg dispatcher path omits the
 ///   replacement (shape-only posture shared by every ETB-replacement
@@ -99,7 +99,7 @@ public static class MonumentalHengeFactory
         // Enters tapped unless you control a Plains (CR 614.1c). Predicate
         // returns true => enters untapped, false => enters tapped. The card
         // itself is excluded via reference equality. Same single-subtype
-        // shape as CheckLandCycleFactory; HasSubtype(Plains) so any Plains
+        // shape as the check lands; HasSubtype(Plains) so any Plains
         // (basic or typed dual) qualifies, matching the printed oracle.
         // ----------------------------------------------------------------
         if (replacements != null)

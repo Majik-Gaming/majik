@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tel-Jilad Justice	hash	683a103b1ad0c485	
+Tel-Jilad Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tel-Jilad Justice	1	family:ordered-steps-spell(destroy target artifact. Scry 2)	Destroy target artifact. Scry 2.

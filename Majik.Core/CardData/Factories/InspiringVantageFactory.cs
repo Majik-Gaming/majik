@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ConditionalEntersTappedBinder"/> recognizes; it is wired here
 /// in the factory to keep the per-card behaviour self-contained, matching the
 /// posture of the sibling conditional-ETB land factories
-/// (Cinder Glade, <see cref="CheckLandCycleFactory"/>).
+/// (Cinder Glade, the check lands).
 /// </para>
 ///
 /// <para>

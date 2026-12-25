@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jaya's Greeting	hash	27994a7f1e61dde9	
+Jaya's Greeting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Jaya's Greeting	1	family:ordered-steps-spell(Jaya's Greeting deals 3 damage to target creature. Scry 1)	Jaya's Greeting deals 3 damage to target creature. Scry 1.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampiric Touch	hash	b50dd2ab47c7386c	
+Vampiric Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Vampiric Touch	1	family:ordered-steps-spell(Vampiric Touch deals 2 damage to target opponent or planeswalker and you gain 2 life)	Vampiric Touch deals 2 damage to target opponent or planeswalker and you gain 2 life.

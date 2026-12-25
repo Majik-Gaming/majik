@@ -1,0 +1,4 @@
+card	line	proved by	text
+Time Wipe	hash	168493da27791272	
+Time Wipe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W}{U} Sorcery
+Time Wipe	1	family:ordered-steps-spell(return a creature you control to its owner's hand; then destroy all creatures)	Return a creature you control to its owner's hand, then destroy all creatures.

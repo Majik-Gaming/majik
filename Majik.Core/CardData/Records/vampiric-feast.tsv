@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampiric Feast	hash	915986aab1c81538	
+Vampiric Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Sorcery
+Vampiric Feast	1	family:ordered-steps-spell(Vampiric Feast deals 4 damage to any target and you gain 4 life)	Vampiric Feast deals 4 damage to any target and you gain 4 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fateful End	hash	b220f7f044136c01	
+Fateful End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Fateful End	1	family:ordered-steps-spell(Fateful End deals 3 damage to any target. Scry 1)	Fateful End deals 3 damage to any target. Scry 1.

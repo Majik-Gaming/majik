@@ -1,0 +1,4 @@
+card	line	proved by	text
+Essence Extraction	hash	10c9864c0fbd1351	
+Essence Extraction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Instant
+Essence Extraction	1	family:ordered-steps-spell(Essence Extraction deals 3 damage to target creature and you gain 3 life)	Essence Extraction deals 3 damage to target creature and you gain 3 life.
