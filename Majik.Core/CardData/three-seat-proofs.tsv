@@ -379,6 +379,7 @@ Rhox Veteran	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsC
 Riddlemaster Sphinx	2	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, you may return target creature an opponent controls to its owner's hand.
 Rimefur Reindeer	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever an enchantment you control enters, tap target creature an opponent controls.
 Risk Factor	1	target opponent	-	Target opponent may have Risk Factor deal 4 damage to them. If that player doesn't, you draw three cards.
+Ro Laren, Double Agent	1	each opponent	ThreeSeatEachOpponentTests.RoLaren_DealsTwoToEachOpponentForTheSecondDraw	Seek out — Whenever you draw your second card each turn, Ro Laren deals 2 damage to each opponent.
 Robber of the Rich	2	defending player	ThreeSeatDefendingPlayerTests.RobberOfTheRich_ComparesHandsWithTheAttackedPlayer	Whenever this creature attacks, if defending player has more cards in hand than you, exile the top card of their library. During any turn you attacked with a Rogue, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.
 Roiling Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPlayerIsDealtDamage	At the beginning of each player's upkeep, this enchantment deals 1 damage to them.
 Roiling Vortex	3	an opponent	ThreeSeatAnOpponentControlsTests.RoilingVortex_NeitherOpponentGainsLife	{R}: Your opponents can't gain life this turn.

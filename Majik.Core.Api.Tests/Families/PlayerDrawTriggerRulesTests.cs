@@ -536,6 +536,33 @@ public sealed class PlayerDrawTriggerRulesTests
         }
     }
 
+    // The scale case: 40 watchers and a draw of 20 end, and a watcher that refuses a draw allocates nothing.
+    [Fact]
+    public async Task FortyWatchers_AndADrawOfTwenty()
+    {
+        using var game = New(2);
+        var watchers = Enumerable.Range(0, 40).Select(_ => Listener(game, game.Alice, Draws)).ToList();
+        var refusing = Listener(game, game.Alice, TheirSecond);
+        game.SetTurn(game.Alice);
+        Draw(game, game.Alice, 20);
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        watchers.Should().AllSatisfy(watcher => Counters(watcher).Should().Be(20));
+
+        var ability = refusing.Abilities.OfType<TriggeredAbility>().Single();
+        var card = (ICard)game.Alice.Zones.Hand.GetCards().First();
+        var drawn = new Majik.Core.Events.CardDrawnEvent(card, game.Alice, 1);
+        using var scope = game.Game.EnterScope();
+        for (var i = 0; i < 512; i++) ability.Condition.Matches(drawn, ability);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var matched = false;
+        for (var i = 0; i < 512; i++) matched |= ability.Condition.Matches(drawn, ability);
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        matched.Should().BeFalse();
+        bytes.Should().Be(0);
+    }
+
     public static TheoryData<string, int> WholeCardsAtBothTables()
     {
         var data = new TheoryData<string, int>();
@@ -584,7 +611,10 @@ public sealed class PlayerDrawTriggerRulesTests
         "Worf, Son of Mogh",
         "Knowledge Seeker",
         "Loxodon Eavesdropper",
-        "Mischievous Mystic"
+        "Mischievous Mystic",
+        "Ro Laren, Double Agent",
+        "Temmet, Naktamun's Will",
+        "Tom Paris, Risk-Taker"
     ];
 
     // CR 113.1: every printed line of each card that became playable, at two and at four seats.

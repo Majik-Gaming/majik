@@ -493,6 +493,18 @@ public class ThreeSeatEachOpponentTests
         Alice.LifeTotal.Should().Be(22);
     }
 
+    [Fact]
+    [ThreeSeatProof("Ro Laren, Double Agent", 1, Each)]
+    public async Task RoLaren_DealsTwoToEachOpponentForTheSecondDraw()
+    {
+        _game.Place(Alice, "Ro Laren, Double Agent");
+
+        await DrawAsync(Alice, 2);
+
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
     private async Task DrawAsync(Player player, int count)
     {
         GiveLibrary(player, count);
