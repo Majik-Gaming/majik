@@ -8,7 +8,7 @@
 #   tools/pr-refresh.sh [--dry-run] --branch <branch>...   (a branch with no PR)
 #   tools/pr-refresh.sh [--dry-run] --rows-only <branch>... (what CI does, #4897)
 #   tools/pr-refresh.sh --check-only <PR>...    (reads only, for watcher loops)
-#   tools/pr-refresh.sh [--dry-run] --merge-only <PR>...   (the holder's merge, no queue action)
+#   tools/pr-refresh.sh [--dry-run] --merge-only [--even-if-clean] <PR>...   (the holder's merge, no queue action)
 #   tools/pr-refresh.sh [--no-regenerate] [--jobs-dir D] --prepare <job> <PR> <branch> <head> <main>
 #   tools/pr-refresh.sh [--jobs-dir D] --publish <job> <PR> <branch> <head> [<current main>]
 #   tools/pr-refresh.sh [--jobs-dir D] --discard <job>
@@ -21,7 +21,15 @@
 #                     queue nor set to auto-merge. No queue action: it never takes the
 #                     pull request out of the queue, never sets auto-merge, never
 #                     re-runs a check. The push is refused when the branch is not at
-#                     the head that was read.
+#                     the head that was read. A branch with no conflict is not merged
+#                     (356290883): the merge queue tests the combination. It has one
+#                     when GitHub reports CONFLICTING or a text trial merge with main
+#                     conflicts, also where only the row driver resolves it. A
+#                     mergeability GitHub has not computed is settled by the trial
+#                     merge, and one that cannot be made is not clean: nothing is pushed.
+#   --even-if-clean   --merge-only also merges a branch with no conflict: when a check
+#                     is red for something main fixed, or the change must use something
+#                     that just landed.
 #   --prepare, --publish, --discard (the watcher's, #6178): the merge in two steps with
 #                     no GitHub API call. --prepare merges the pinned main (full SHA) into the
 #                     pinned head (full SHA) of the branch in a throwaway worktree, regenerates
@@ -69,6 +77,8 @@
 #   REFRESHED <PR>               main merged and pushed
 #   REGENERATED <PR>             generated files conflicted or drifted: rebuilt and pushed
 #                                --merge-only adds (merge only...) to either line.
+#                                With no conflict and no --even-if-clean, --merge-only
+#                                prints SKIPPED (no conflict: the queue tests the merge).
 #                                --publish adds (published <sha>) to either line.
 #   RERAN <PR>                   a known flaky failure, or a job that ran into its time
 #                                limit (timeout-minutes, no test failed), run again
@@ -1481,6 +1491,18 @@ refresh_merge_only() {
     [[ $auto == false ]] || { report SKIPPED "(auto-merge is on: turn it off first)"; return; }
     full_sha "$oid" || { report SKIPPED "(could not read its head)"; return; }
 
+    # Main is merged in only for a reason. A branch that holds main goes on: it
+    # has its own answer.
+    if [[ $EVEN_IF_CLEAN == 0 && $mergeable != CONFLICTING ]]; then
+        local main head trial=0
+        fetch_tips "$branch" "$oid" || { report SKIPPED "($MERGE_WHAT)"; return; }
+        if ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head"; then
+            text_conflicts "$head" "$main" >/dev/null || trial=$?
+            ((trial != 0)) || { report SKIPPED "(no conflict: the queue tests the merge)"; return; }
+            ((trial == 1)) || { report SKIPPED "(could not trial-merge main, see the local log)"; return; }
+        fi
+    fi
+
     PUSH_EXPECT=$oid
     merge_main "$branch" "$REGEN" "$oid"
     PUSH_EXPECT=''
@@ -1811,7 +1833,7 @@ usage() {
 
 main() {
     RERUN_FLAKY=0 DRY_RUN=0 REGEN=on BEFORE_PUSH='' PUSH_EXPECT='' GUARD_DIR='' JOB_PENDING=''
-    FETCH_REF=refs/pr-refresh/$$ TRANSPORT_FAILED=0
+    FETCH_REF=refs/pr-refresh/$$ TRANSPORT_FAILED=0 EVEN_IF_CLEAN=0
     JOBS_DIR=${PR_REFRESH_JOBS:-${TMPDIR:-/tmp}/pr-refresh-jobs}
     local by_branch=0 check_only=0 rows_only=0 merge_only=0 prepare=0 publish=0 discard=0 jobs_dir_set=0 targets=() argument i
     while (($#)); do
@@ -1826,6 +1848,7 @@ main() {
             --no-regenerate) REGEN=off ;;
             --rows-only) rows_only=1 ;;
             --merge-only) merge_only=1 ;;
+            --even-if-clean) EVEN_IF_CLEAN=1 ;;
             --prepare) prepare=1 ;;
             --publish) publish=1 ;;
             --discard) discard=1 ;;
@@ -1840,6 +1863,7 @@ main() {
     ((jobs || !jobs_dir_set)) || usage
     (( !jobs && !merge_only || !RERUN_FLAKY )) || usage
     (( !merge_only )) || [[ $REGEN != force ]] || usage
+    ((merge_only || !EVEN_IF_CLEAN)) || usage
     if ((jobs)); then
         JOB_PUSH_URL=''
         # A job's arguments are used as given. Only prepare chooses regeneration scope.
