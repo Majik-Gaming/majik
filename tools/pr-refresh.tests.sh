@@ -119,6 +119,21 @@ no_search_no_pass() (
     ! unlisted "$repo"
 )
 check "a failed switch search is no pass" no_search_no_pass
+# Nor is a merged record that cannot be listed or read "no card completed".
+completions_need_git() (
+    source "$here/pr-refresh.sh"
+    records=$T/records
+    git init -q "$records" && git -C "$records" commit -q --allow-empty -m empty || exit 1
+    mkdir -p "$records/$RECORDS"
+    printf 'card\tline\tproof\nRead Card\tline\tfamily:a\n' >"$records/$RECORDS/read-card.tsv"
+    git -C "$records" add -A && git -C "$records" commit -q -m card || exit 1
+    [[ $(completed_cards "$records" HEAD HEAD~1 HEAD~1) == 'Read Card' ]] || exit 1
+    for failing in diff cat-file; do
+        git() { [[ " $* " != *" $failing "* ]] || return 128; command git "$@"; }
+        ! completed_cards "$records" HEAD HEAD~1 HEAD~1 || exit 1
+    done
+)
+check "a completed card is named, and a failed git is no pass" completions_need_git
 check "the list, .gitattributes and the row merge agree" python3_or_python "$repo/scripts/merge-rows.py" --self-test
 check "every generator names tests, a switch and files that exist" generators_exist
 
