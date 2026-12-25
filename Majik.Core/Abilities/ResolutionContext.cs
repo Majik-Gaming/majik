@@ -77,6 +77,9 @@ public sealed record ResolutionContext(
     /// <summary>The object that granted the resolving triggered ability, when its text names it (CR 201.5a).</summary>
     internal ObjectRef? Granter { get; init; }
 
+    /// <summary>What is read is not resolving yet: its source has still to enter (<see cref="Definitions.LibraryTakeProbe"/>).</summary>
+    internal bool SourceIsEntering { get; init; }
+
     /// <summary>The former holder named by a monarch-change firing, if there was one.</summary>
     internal Player? PreviousMonarch { get; init; }
 

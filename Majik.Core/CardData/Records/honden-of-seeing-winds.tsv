@@ -1,0 +1,4 @@
+card	line	proved by	text
+Honden of Seeing Winds	hash	0fb633e87d090575	
+Honden of Seeing Winds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Enchantment — Shrine
+Honden of Seeing Winds	1	family:triggered(your-step;At the beginning of your upkeep^ draw a card for each Shrine you control.)	At the beginning of your upkeep, draw a card for each Shrine you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blossoming Wreath	hash	5a27662d638f4765	
+Blossoming Wreath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Blossoming Wreath	1	family:spell-instruction(counted;you gain life equal to the number of creature cards in your graveyard)	You gain life equal to the number of creature cards in your graveyard.

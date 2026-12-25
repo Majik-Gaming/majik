@@ -1,0 +1,4 @@
+card	line	proved by	text
+Festival of Trokin	hash	62fdec608ddc41b0	
+Festival of Trokin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Festival of Trokin	1	family:spell-instruction(counted;you gain 2 life for each creature you control)	You gain 2 life for each creature you control.

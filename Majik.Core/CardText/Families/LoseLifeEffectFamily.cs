@@ -29,6 +29,7 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
     public EffectDef.LoseLife? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        if (phrase.AsStep && CountedSentence.Life(phrase, grammar) is var (head, counted)) return Counted(phrase, grammar, head, counted);
         if (!phrase.AsStep || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var body = text[..^Suffix.Length];
         if (body.StartsWith(You, StringComparison.Ordinal))
@@ -42,6 +43,17 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         return new(LifeLosers.Target, lost, grammar.DeclareTarget(target));
     }
 
+    private static EffectDef.LoseLife? Counted(Phrase phrase, IGrammar grammar, string head, QuantityDef amount)
+    {
+        if (head + " " == You) return new(LifeLosers.You, amount);
+        if (head + " " == EachOpponent) return new(LifeLosers.EachOpponent, amount);
+        const string verb = " loses";
+        if (!head.StartsWith("target ", StringComparison.Ordinal) || !head.EndsWith(verb, StringComparison.Ordinal)
+            || grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = head[..^verb.Length] }) is not { } target
+            || !IsPlayer(target)) return null;
+        return new(LifeLosers.Target, amount, grammar.DeclareTarget(target));
+    }
+
     private static bool IsPlayer(TargetSpec target) => target == TargetSpec.Player() || target == TargetSpec.Opponent();
 
     private static QuantityDef? Amount(Phrase phrase, IGrammar grammar, string words) =>
@@ -49,6 +61,19 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
 
     public string Render(EffectDef.LoseLife node, IRenderer renderer)
     {
+        if (CountQuantityFamily.IsCounted(node.Amount))
+        {
+            var head = node.Who switch
+            {
+                LifeLosers.You => You,
+                LifeLosers.EachOpponent => EachOpponent,
+                _ => IsPlayer(renderer.Target(node.Slot))
+                    ? $"{(renderer.Target(node.Slot) == TargetSpec.Opponent() ? "target opponent" : "target player")}{Loses}"
+                    : throw new InvalidOperationException($"{Id} does not write {node}."),
+            };
+            return CountedSentence.PrintLife(head.TrimEnd(), node.Amount, renderer);
+        }
+
         var amount = renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
         return node.Who switch
         {

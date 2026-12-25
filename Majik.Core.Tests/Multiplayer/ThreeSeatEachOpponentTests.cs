@@ -193,6 +193,22 @@ public class ThreeSeatEachOpponentTests
         Carol.Zones.Hand.Count.Should().Be(1);
     }
 
+    [Fact]
+    [ThreeSeatProof("Throne of the God-Pharaoh", 1, Each)]
+    public async Task ThroneOfTheGodPharaoh_AtYourEndStep_EachOpponentLosesTheTappedCreatureCount()
+    {
+        _game.Place(Alice, "Throne of the God-Pharaoh");
+        for (var i = 0; i < 2; i++) ((Permanent)_game.Place(Alice, "Grizzly Bears")).Tap();
+        _game.Place(Alice, "Grizzly Bears");
+        ((Permanent)_game.Place(Bob, "Grizzly Bears")).Tap();
+        _game.SetTurn(Alice);
+
+        await _game.BeginStepAsync(StepStateType.End);
+
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
     // ── When this enters ────────────────────────────────────────────────
 
     [Theory]

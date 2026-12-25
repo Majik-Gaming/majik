@@ -1,0 +1,4 @@
+card	line	proved by	text
+Regal Force	hash	8b21712a82f125e4	
+Regal Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Elemental 5/5
+Regal Force	1	family:triggered(enters;When ~ enters^ draw a card for each green creature you control.)	When this creature enters, draw a card for each green creature you control.
