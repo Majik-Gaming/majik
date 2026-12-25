@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moment's Peace	hash	915e2978813149f9	
+Moment's Peace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Moment's Peace	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt this turn)	Prevent all combat damage that would be dealt this turn.
+Moment's Peace	2	family:flashback-keyword({2}{G})	Flashback {2}{G}

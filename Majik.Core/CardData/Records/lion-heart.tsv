@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lion Heart	hash	ac8ec7a268ca9c74	
+Lion Heart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Lion Heart	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to any target.)	When this Equipment enters, it deals 2 damage to any target.
+Lion Heart	2	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Lion Heart	3	family:equip({2})	Equip {2}

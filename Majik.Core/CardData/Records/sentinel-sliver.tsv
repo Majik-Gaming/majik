@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sentinel Sliver	hash	6946a11fcff590e0	
+Sentinel Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Sliver 2/2
+Sentinel Sliver	1	family:static-bonus(of Sliver_creatures_you_control vigilance)	Sliver creatures you control have vigilance.

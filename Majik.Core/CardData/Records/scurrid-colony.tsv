@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scurrid Colony	hash	b4d17d7cc8434eb5	
+Scurrid Colony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Squirrel 2/2
+Scurrid Colony	1	family:combat-keyword(reach)	Reach
+Scurrid Colony	2	family:conditional-self-static(last;+2/+2;;you control eight or more lands;)	This creature gets +2/+2 as long as you control eight or more lands.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thopter Engineer	hash	4ae45e10e8de9fe7	
+Thopter Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Artificer 1/3
+Thopter Engineer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.
+Thopter Engineer	2	family:static-bonus(of artifact_creatures_you_control haste)	Artifact creatures you control have haste.

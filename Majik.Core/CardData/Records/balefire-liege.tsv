@@ -1,0 +1,7 @@
+card	line	proved by	text
+Balefire Liege	hash	dc53dafb19409bd3	
+Balefire Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/W}{R/W}{R/W} Creature — Spirit Horror 2/4
+Balefire Liege	1	family:static-bonus(of other_red_creatures_you_control +1/+1)	Other red creatures you control get +1/+1.
+Balefire Liege	2	family:static-bonus(of other_white_creatures_you_control +1/+1)	Other white creatures you control get +1/+1.
+Balefire Liege	3	family:triggered(watched-event;Whenever you cast a red spell^ ~ deals 3 damage to target player or planeswalker.)	Whenever you cast a red spell, this creature deals 3 damage to target player or planeswalker.
+Balefire Liege	4	family:triggered(watched-event;Whenever you cast a white spell^ you gain 3 life.)	Whenever you cast a white spell, you gain 3 life.

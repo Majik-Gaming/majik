@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dire Fleet Neckbreaker	hash	c721eeda6c30b4e5	
+Dire Fleet Neckbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Orc Pirate 3/2
+Dire Fleet Neckbreaker	1	family:static-bonus(of attacking_Pirates_you_control +2/+0)	Attacking Pirates you control get +2/+0.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodmark Mentor	hash	1b9ce070183a25a3	
+Bloodmark Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/1
+Bloodmark Mentor	1	family:static-bonus(of red_creatures_you_control first strike)	Red creatures you control have first strike.

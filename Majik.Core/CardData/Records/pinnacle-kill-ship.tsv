@@ -1,6 +1,6 @@
 card	line	proved by	text
 Pinnacle Kill-Ship	hash	3f3313094f4f7b12	
-Pinnacle Kill-Ship	0	-	{7} Artifact — Spacecraft 7/7
+Pinnacle Kill-Ship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact — Spacecraft 7/7
 Pinnacle Kill-Ship	1	family:triggered(watched-event;When ~ enters^ it deals 10 damage to up to one target creature.)	When this Spacecraft enters, it deals 10 damage to up to one target creature.
 Pinnacle Kill-Ship	2	family:station()	Station
-Pinnacle Kill-Ship	3	-	7+ | Flying
+Pinnacle Kill-Ship	3	family:station-symbol(7|7/7|1|family:combat-keyword(flying))	7+ | Flying

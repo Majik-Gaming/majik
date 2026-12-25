@@ -1,0 +1,4 @@
+card	line	proved by	text
+Galerider Sliver	hash	5443888612a3c500	
+Galerider Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Sliver 1/1
+Galerider Sliver	1	family:static-bonus(of Sliver_creatures_you_control flying)	Sliver creatures you control have flying.
