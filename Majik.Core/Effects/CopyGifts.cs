@@ -21,9 +21,18 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
 
     internal IReadOnlyList<IAbility> Abilities => _abilities;
     private IAbility? _kept;
+    private bool _suppliesKept;
 
-    /// <summary>CR 707.9a — "except it has this ability": the copier's own ability, which the copy does not take away.</summary>
-    internal void Keep(IAbility ability) => _kept = ability;
+    /// <summary>CR 707.9a — "except it has this ability": the copier's own ability, which the copy does not take away.
+    /// One that an earlier copy gave goes as this copy covers that one, so this copy supplies the same object.</summary>
+    internal void Keep(IAbility ability, ContinuousEffectsService service)
+    {
+        _kept = ability;
+        _suppliesKept = On(service, target).Any(earlier => earlier.Copy is { } copy
+            && (copy._abilities.Contains(ability) || copy._suppliesKept && copy.Keeps(ability)));
+        if (_suppliesKept)
+            Add(AbilityEffects.Copied(target, GrantedAbility.Of(ability, "the ability the copy keeps"), false, tracking));
+    }
 
     internal bool Keeps(IAbility ability) => ReferenceEquals(_kept, ability);
     internal IReadOnlyList<ContinuousEffect> Effects => _effects;
