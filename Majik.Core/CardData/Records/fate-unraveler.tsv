@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fate Unraveler	hash	08e868418ac8f18d	
+Fate Unraveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment Creature — Hag 3/4
+Fate Unraveler	1	family:triggered(watched-event;Whenever an opponent draws a card^ ~ deals 1 damage to that player.)	Whenever an opponent draws a card, this creature deals 1 damage to that player.

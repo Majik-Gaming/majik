@@ -40,7 +40,7 @@ public class MiracleDrawHookTests
         var terminus = TerminusFactory.Create(_alice);
         InHand(_alice, terminus);
 
-        _bus.Publish(new CardDrawnEvent(terminus, _alice));
+        _bus.Publish(new CardDrawnEvent(terminus, _alice, 1));
 
         terminus.RuntimeMiracleCost.Should().Be(ManaCost.Parse("{W}"),
             "the first card drawn this turn that has a miracle cost opens its window (CR 702.94b)");
@@ -55,8 +55,8 @@ public class MiracleDrawHookTests
         InHand(_alice, firstDraw);
         InHand(_alice, secondDraw);
 
-        _bus.Publish(new CardDrawnEvent(firstDraw, _alice));   // 1st card this turn
-        _bus.Publish(new CardDrawnEvent(secondDraw, _alice));  // 2nd card this turn
+        _bus.Publish(new CardDrawnEvent(firstDraw, _alice, 1));   // 1st card this turn
+        _bus.Publish(new CardDrawnEvent(secondDraw, _alice, 2));  // 2nd card this turn
 
         firstDraw.RuntimeMiracleCost.Should().Be(ManaCost.Parse("{W}"));
         secondDraw.RuntimeMiracleCost.Should().BeNull(
@@ -70,7 +70,7 @@ public class MiracleDrawHookTests
         var plain = new Majik.Core.Cards.Instant("Lightning Bolt", "{R}");
         InHand(_alice, plain);
 
-        _bus.Publish(new CardDrawnEvent(plain, _alice));
+        _bus.Publish(new CardDrawnEvent(plain, _alice, 1));
 
         plain.RuntimeMiracleCost.Should().BeNull();
     }

@@ -427,7 +427,7 @@ public class TurnStateTests
 
         // Simulate a card-draw event.
         var card = new Majik.Core.Cards.Creature("Bear", "1G", 2, 2) { Owner = alice };
-        _game.Services.EventBus.Publish(new CardDrawnEvent(card, alice));
+        _game.Services.EventBus.Publish(new CardDrawnEvent(card, alice, 1));
 
         driver.TurnState.CardsDrawnByPlayer(alice).Should().Be(1);
     }

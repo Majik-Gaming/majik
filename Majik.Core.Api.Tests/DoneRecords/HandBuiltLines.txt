@@ -179,7 +179,6 @@ Megatog: line 1
 Metallic Rebuke: line 1
 Mind Drill Assailant: line 1
 Mind Drill Assailant: line 2
-Mischievous Mystic: line 2
 Misstep: line 1
 Mother of Runes: line 1
 Mounted Archers: line 2
@@ -230,7 +229,6 @@ Searing Blaze: line 2
 Serra Ascendant: line 2
 Sheltered by Ghosts: line 2
 Sheltered by Ghosts: line 3
-Sheoldred, the Apocalypse: line 2
 Sheoldred, the Apocalypse: line 3
 Sign in Blood: line 1
 Skirk Prospector: line 1

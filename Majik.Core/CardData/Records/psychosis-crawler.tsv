@@ -1,0 +1,5 @@
+card	line	proved by	text
+Psychosis Crawler	hash	6547949a53fca448	
+Psychosis Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Phyrexian Horror */*
+Psychosis Crawler	1	family:counted-size(each the number of cards in your hand)	Psychosis Crawler's power and toughness are each equal to the number of cards in your hand.
+Psychosis Crawler	2	family:triggered(watched-event;Whenever you draw a card^ each opponent loses 1 life.)	Whenever you draw a card, each opponent loses 1 life.

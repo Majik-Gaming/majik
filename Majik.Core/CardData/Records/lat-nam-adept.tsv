@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lat-Nam Adept	hash	234d7e9f6b148645	
+Lat-Nam Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 3/3
+Lat-Nam Adept	1	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clinquant Skymage	hash	3979d51f60df19c1	
+Clinquant Skymage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Wizard 1/1
+Clinquant Skymage	1	family:combat-keyword(flying)	Flying
+Clinquant Skymage	2	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on this creature.

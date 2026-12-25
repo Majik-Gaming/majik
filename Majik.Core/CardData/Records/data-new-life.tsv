@@ -1,0 +1,4 @@
+card	line	proved by	text
+Data, New Life	hash	24d9c6faf7336021	
+Data, New Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Legendary Artifact Creature — Android Scientist 0/1
+Data, New Life	1	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on Data.

@@ -183,6 +183,10 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
+        // CR 121.2, 603.2: the drawer is carried with the waiting ability.
+        [nameof(TriggerDef.PlayerDraws)] = new(new TriggerDef.PlayerDraws(TriggerPlayer.APlayer),
+            new EffectDef.GainLife(new QuantityDef.Fixed(1)),
+            (game, _) => Evaluate(game, new CardDrawnEvent(game.Place(game.Carol, "Grizzly Bears", ZoneType.Hand), game.Carol, 1))),
         // CR 707.10, 603.3a: the firing of a copied spell is carried as that of a cast one.
         [nameof(TriggerDef.SpellCastOrCopied)] = new(new TriggerDef.SpellCastOrCopied(new CostSpellFilter.Type(CardType.Instant)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>

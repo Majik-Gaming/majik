@@ -356,6 +356,9 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         {
             var (game, table, source) = Open(name, variant);
             using var opened = game;
+            // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is
+            // not about (Niv-Mizzet, the Firemind): it is answered with the source.
+            game.Script(table.You).OtherTargets = _ => [source];
             var run = new SimpleActivationGame(game, table.You, source, line);
             run.Arrange();
             var ability = run.Ability();
@@ -444,6 +447,9 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         {
             var (game, table, source) = Open(name, Variant.Plain);
             using var opened = game;
+            // As in PlayCard; after a return it is the new permanent that asks and is chosen.
+            game.Script(table.You).OtherTargets = _ =>
+                [table.You.Zones.Battlefield.CardsView.OfType<Permanent>().LastOrDefault(p => p.Name == name) is { } held ? held : table.Foe];
             var run = new SimpleActivationGame(game, table.You, source, line);
             run.Arrange();
             (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);

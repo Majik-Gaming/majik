@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ro Laren, Double Agent	hash	34e537ee8987915d	
+Ro Laren, Double Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Bajoran Rogue Officer 3/2
+Ro Laren, Double Agent	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ ~ deals 2 damage to each opponent.)	Seek out — Whenever you draw your second card each turn, Ro Laren deals 2 damage to each opponent.
+Ro Laren, Double Agent	2	family:simple-activation(draw;{1}%2C {T}%2C Discard a card: Draw a card.)	{1}, {T}, Discard a card: Draw a card.

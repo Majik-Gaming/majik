@@ -1,0 +1,4 @@
+card	line	proved by	text
+Data, Professor of Humanities	hash	b6edfed1c6b70233	
+Data, Professor of Humanities	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Artifact Creature — Android Scientist 3/4
+Data, Professor of Humanities	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ create two 1/1 blue Faerie creature tokens with flying.)	Seek out — Whenever you draw your second card each turn, create two 1/1 blue Faerie creature tokens with flying.

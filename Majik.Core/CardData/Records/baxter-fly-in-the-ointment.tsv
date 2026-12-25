@@ -1,0 +1,5 @@
+card	line	proved by	text
+Baxter, Fly in the Ointment	hash	1cec30b77f6504b5	
+Baxter, Fly in the Ointment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Insect Mutant Scientist 2/2
+Baxter, Fly in the Ointment	1	family:triggered(enters-or-attacks;Whenever ~ enters or attacks^ each creature you control with a counter on it gains flying until end of turn.)	Whenever Baxter enters or attacks, each creature you control with a counter on it gains flying until end of turn.
+Baxter, Fly in the Ointment	2	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on Baxter.
