@@ -69,19 +69,25 @@ public sealed class StaticDoesNotUntapInAGameTests
         var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         var aura = (Permanent)game.Place(game.Alice, "Fall from Favor");
         aura.AttachTo(host);
-        if (seats == 4) game.Game.BecomeMonarch(game.Carol);
+        // CR 726.5. Until someone becomes monarch the static effect does nothing.
+        host.Tap();
+        await CheckFork(game, host, held: false);
         await game.RunTurnAsync(game.Bob);
+        Assert.False(host.IsTapped);
+
+        game.Game.BecomeMonarch(seats == 4 ? game.Carol : game.Alice);
+        await game.RunTurnAsync(game.Bob, 2 + seats);
         Assert.False(host.IsTapped); // CR 502.3. A prohibition never taps its subject.
         host.Tap();
         await CheckFork(game, host, held: true);
-        await game.RunTurnAsync(game.Bob, 2 + seats);
+        await game.RunTurnAsync(game.Bob, 2 + seats * 2);
         Assert.True(host.IsTapped);
         game.Game.BecomeMonarch(game.Bob);
         using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(host, game.Alice));
-        await game.RunTurnAsync(game.Alice, 1 + seats * 2);
+        await game.RunTurnAsync(game.Alice, 1 + seats * 3);
         Assert.True(host.IsTapped);
         game.Game.BecomeMonarch(game.Alice);
-        await game.RunTurnAsync(game.Alice, 1 + seats * 3);
+        await game.RunTurnAsync(game.Alice, 1 + seats * 4);
         Assert.False(host.IsTapped);
     }
 

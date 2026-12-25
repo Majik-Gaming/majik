@@ -7,6 +7,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -682,9 +683,12 @@ public sealed partial class ContinuousEffectsService
         foreach (var effect in _untapRules)
         {
             if (!IsInForce(effect) || !DefinedEffects.PicksAtDeclaration(effect, this, target)) continue;
-            if (DefinedEffects.RuleOf(effect) is not RuleChange.CantUntapDuringStep { When: { } when }
-                || LiveDefinition.Matches(when, new LiveScope(((IDefinedEffect)effect).Anchor, target.Controller, this)
-                    { AtDeclaration = true }, target)) return true;
+            if (DefinedEffects.RuleOf(effect) is not RuleChange.CantUntapDuringStep { When: { } when }) return true;
+            // CR 726.5. Even a negated monarch condition is inactive without a monarch.
+            if (when is ObjectFilter.Not { A: ObjectFilter.YouHoldTheCrown } && target.Controller?.Game?.Monarch is null)
+                continue;
+            if (LiveDefinition.Matches(when, new LiveScope(((IDefinedEffect)effect).Anchor, target.Controller, this)
+                { AtDeclaration = true }, target)) return true;
         }
         return false;
     }

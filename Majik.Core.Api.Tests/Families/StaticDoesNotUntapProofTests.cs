@@ -78,6 +78,8 @@ public sealed class StaticDoesNotUntapProof : WholeLineProof<StaticDoesNotUntapF
         };
         if (subject.StartsWith("Enchanted", StringComparison.Ordinal) || subject.StartsWith("Equipped", StringComparison.Ordinal))
             source.AttachTo(target);
+        if (subject == "Enchanted creature unless that player is the monarch")
+            game.Game.BecomeMonarch(game.Alice); // CR 726.5. A player other than the host's controller holds the crown.
         var control = free is null ? null : (Permanent)game.Place(active, free);
         target.Tap();
         control?.Tap();
