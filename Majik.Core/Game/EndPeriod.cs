@@ -7,7 +7,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Game;
 
 /// <summary>What an effect ends early (CR 725).</summary>
-internal enum EndedPeriod
+public enum EndedPeriod
 {
     /// <summary>CR 725.1 — the turn.</summary>
     Turn,
