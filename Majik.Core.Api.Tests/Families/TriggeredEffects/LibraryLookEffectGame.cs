@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -18,8 +19,13 @@ internal sealed class LibraryLookEffectGame : TriggeredEffectGame
     internal override (string Trigger, string Effect) Example => ("Whenever ~ attacks", "surveil 1");
 
     internal override TriggeredWords? Read(string trigger, string effect) => Words.IsMatch(effect)
-        ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect }
+        // Looks: a scry that keeps the library's size is seen only by the action itself.
+        ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect, Looks = [effect] }
         : null;
+
+    // CR 604.3: a size counted from a graveyard moves as surveil fills it.
+    internal override bool ChangesUnnamed(Permanent permanent) =>
+        EmbeddedCardRepository.Shared.GetByName(permanent.Name)?.OracleText?.Contains("in your graveyard", StringComparison.Ordinal) == true;
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings)

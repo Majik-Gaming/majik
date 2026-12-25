@@ -205,7 +205,7 @@ public sealed class StaticGrantLinesInAGameTests
         creature.Counters.Count(CounterType.PlusOnePlusOne) - creature.Counters.Count(CounterType.MinusOneMinusOne);
 
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
-    internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible, int Pumped);
+    internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible, int Pumped, string Looks);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
@@ -214,14 +214,19 @@ public sealed class StaticGrantLinesInAGameTests
         var quote = parts.Quote;
         var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
         bool Says(string words) => quote.Contains(words, StringComparison.Ordinal);
+        // CR 701.22, 701.25: surveil takes the cards from the library; scry is seen only by the action.
+        var look = System.Text.RegularExpressions.Regex.Match(quote, @"\b(scry|surveil) (\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var surveilled = look.Success && look.Groups[1].Value.Equals("surveil", StringComparison.OrdinalIgnoreCase)
+            ? int.Parse(look.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
             : Says("Saproling creature token") ? "Saproling" : "";
         // "Draw a card, then discard a card": the hand ends as it was, and one card left the library for good.
         var loots = Says("draw a card, then discard a card");
         return new(Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
-            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") || loots ? 1 : 0, token,
-            Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0);
+            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") || loots ? 1 : surveilled, token,
+            Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
+            look.Success ? look.Value.ToLowerInvariant() : "");
     }
 
     // Makes the printed quote trigger on its bearer and resolves it.
@@ -229,6 +234,11 @@ public sealed class StaticGrantLinesInAGameTests
     {
         var (you, foe) = (table.You, table.Foe);
         var library = you.Zones.Library.Count;
+        var looks = new List<string>();
+        game.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
+        {
+            if (e.Action.ToLowerInvariant() is "scry" or "surveil") looks.Add($"{e.Action.ToLowerInvariant()} {e.Amount}");
+        });
         var (hand, life, counters) = (you.Zones.Hand.Count, you.LifeTotal, Net(bearer));
         var power = bearer.GetEffectivePower();
         var tokens = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
@@ -277,7 +287,8 @@ public sealed class StaticGrantLinesInAGameTests
         var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
         return new(drawn, grown, you.LifeTotal - life,
             library - you.Zones.Library.Count - drawn, string.Join(',', made),
-            other?.HasEffectiveKeyword("indestructible") ?? false, pumped);
+            other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
+            string.Join(',', looks));
     }
 
     internal static bool IsAttackFight(string quote) =>

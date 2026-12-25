@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -13,7 +15,11 @@ public static class GrimFlayerFactory
     public const int SurveilCount = 3;
     public const int DeliriumThreshold = 4;
 
-    private static readonly CardDefinition Definition = CardDefinitionLoader.FromEmbeddedResource("grim-flayer");
+    private static readonly CardData.Definitions.CardDefinition Definition = CardDefinitionLoader.FromEmbeddedResource("grim-flayer");
+
+    private static readonly TriggeredAbilityDef Surveils = new(
+        new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, "this creature"),
+        new EffectDef.LibraryLook(LibraryOperation.Surveil, new QuantityDef.Fixed(SurveilCount)));
 
     public static Creature Create(Player owner)
     {
@@ -26,6 +32,7 @@ public static class GrimFlayerFactory
         });
 
         card.AddAbility(new KeywordAbility("Trample", card, owner));
+        card.AddAbility(Surveils.Build(card, owner));
         return card;
     }
 

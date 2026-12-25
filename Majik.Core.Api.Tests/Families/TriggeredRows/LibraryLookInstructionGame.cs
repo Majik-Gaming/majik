@@ -18,6 +18,8 @@ internal sealed class LibraryLookInstructionGame : TriggerInstructionGame
     {
         var scry = words.Contains("scry", StringComparison.Ordinal);
         var each = words.EndsWith('2') ? 2 : 1;
+        // With too few cards a look that never happened would read the same as one that did.
+        while (you.Zones.Library.GetCards().Count() < 4) game.Place(you, "Wastes", ZoneType.Library);
         var before = game.Players.Select(seat => (seat, Library: Cards(seat))).ToArray();
         return times =>
         {
