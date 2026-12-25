@@ -17,10 +17,18 @@ public class CardDrawnEvent : GameEvent
     /// </summary>
     public Players.Player Player { get; }
 
-    public CardDrawnEvent(ICard card, Players.Player player) 
+    /// <summary>
+    /// Which card of the player's turn this draw is (1 for the first), counted
+    /// as the card is drawn (CR 603.2): a trigger matched later reads it here,
+    /// not the player's count of then.
+    /// </summary>
+    public int Ordinal { get; }
+
+    public CardDrawnEvent(ICard card, Players.Player player, int ordinal)
         : base()
     {
         Card = card;
         Player = player;
+        Ordinal = ordinal;
     }
 }

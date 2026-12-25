@@ -1,0 +1,6 @@
+card	line	proved by	text
+Niv-Mizzet, the Firemind	hash	8867d94d453245d8	
+Niv-Mizzet, the Firemind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U}{R}{R} Legendary Creature — Dragon Wizard 4/4
+Niv-Mizzet, the Firemind	1	family:combat-keyword(flying)	Flying
+Niv-Mizzet, the Firemind	2	family:triggered(watched-event;Whenever you draw a card^ ~ deals 1 damage to any target.)	Whenever you draw a card, Niv-Mizzet deals 1 damage to any target.
+Niv-Mizzet, the Firemind	3	family:simple-activation(draw;{T}: Draw a card.)	{T}: Draw a card.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thopter Fabricator	hash	bea295505b0522dc	
+Thopter Fabricator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact — Vehicle 4/4
+Thopter Fabricator	1	family:combat-keyword(flying)	Flying
+Thopter Fabricator	2	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 1/1 colorless Thopter artifact creature token with flying.)	Whenever you draw your second card each turn, create a 1/1 colorless Thopter artifact creature token with flying.
+Thopter Fabricator	3	family:crew(2)	Crew 2

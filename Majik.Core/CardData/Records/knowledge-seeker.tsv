@@ -1,0 +1,6 @@
+card	line	proved by	text
+Knowledge Seeker	hash	164f8446eefeb0c9	
+Knowledge Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Fox Spirit 2/1
+Knowledge Seeker	1	family:combat-keyword(vigilance)	Vigilance
+Knowledge Seeker	2	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+Knowledge Seeker	3	family:clue(you;1;this dies)	When this creature dies, create a Clue token.
