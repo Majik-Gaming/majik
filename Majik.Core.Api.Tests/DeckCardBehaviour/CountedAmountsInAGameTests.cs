@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Majik.Core.Api.Tests.WholeCards;
 using System.Threading.Channels;
 using Majik.Core.Api.Commands;

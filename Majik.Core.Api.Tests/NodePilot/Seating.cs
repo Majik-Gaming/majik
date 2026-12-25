@@ -152,7 +152,6 @@ internal sealed class Table
     internal static void Sustain(TestGame game, string name, params Player[] players)
     {
         if (!Counted.TryGetValue(name, out var fodder)) return;
-
         foreach (var player in players.Distinct())
             for (var i = 0; i < 4; i++)
                 game.Place(player, fodder.Card, fodder.Zone);

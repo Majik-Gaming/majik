@@ -22,7 +22,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Majik.Core.Api.Tests.WholeCards.OwnCardRows("each card's size by zone, layer, combat, copy, face down and library search, which its line game does not reach")]
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed class OwnSizeInAGameTests
+public sealed partial class OwnSizeInAGameTests
 {
     public static TheoryData<int> Seats => new() { 2, 4 };
 

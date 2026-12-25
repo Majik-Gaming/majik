@@ -14,7 +14,8 @@ internal static class QuantitySource
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => Of("CardTypesAmong", zone, writer),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => Of("BasicLandTypesAmong", zone, writer),
         Quantity.Constant number => $"Quantity.Of({DefinitionLiterals.Number(number.Value)})",
-        Quantity.Sum(var a, var b) when Write(a, writer) is { } first && Write(b, writer) is { } second => $"{first} + {second}",
+        // Added from the left: a sum on the right would be read back as another tree.
+        Quantity.Sum(var a, var b) when b is not Quantity.Sum && Write(a, writer) is { } first && Write(b, writer) is { } second => $"{first} + {second}",
         Quantity.Product(var a, var times) when Write(a, writer) is { } factor && a is not Quantity.Sum =>
             $"{factor} * {DefinitionLiterals.Number(times)}",
         _ => null,

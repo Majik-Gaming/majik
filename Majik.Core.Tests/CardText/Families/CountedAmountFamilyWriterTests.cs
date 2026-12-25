@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
@@ -82,5 +84,16 @@ public sealed class CountedAmountFamilyWriterTests
         var line = "This creature gets +1/+1 for each Goblin you control.";
 
         Written(Card(line, "1", "1"));
+    }
+
+    [Fact]
+    public void ASumIsWrittenOnlyAsTheTreeItsSourceBuilds()
+    {
+        var writer = new DefinitionSourceWriter("Fixture Beast");
+        var (a, b) = (Quantity.YourLife, Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)));
+
+        Assert.NotNull(QuantitySource.Write((a + b) + Quantity.Of(1), writer));
+        Assert.Null(QuantitySource.Write(a + (b + Quantity.Of(1)), writer));
+        Assert.Null(QuantitySource.Write((a + b) * 2, writer));
     }
 }

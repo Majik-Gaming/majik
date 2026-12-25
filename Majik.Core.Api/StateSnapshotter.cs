@@ -1052,7 +1052,7 @@ public static class StateSnapshotter
 
     private static CardSnapshotDto WithLiveCopiedSize(Majik.Core.Spells.Spell copy, CardSnapshotDto snapshot) =>
         !snapshot.IsFaceDown && copy.CopiedLiveSize is { } size
-            ? snapshot with { Power = size, Toughness = size }
+            ? snapshot with { Power = size.Power ?? snapshot.Power, Toughness = size.Toughness ?? snapshot.Toughness }
             : snapshot;
 
     internal static StackObjectDto SnapshotStackObjectCore(IStackObject obj, Player? viewer) => obj switch

@@ -504,10 +504,17 @@ public class Spell : ISpell, IHoldsObjects
         CopyObservation is SpellCopyValues retained ? retained.Appearance : CopyObservation;
 
     // CR 109.5, 604.3, 707.10: a source-independent characteristic uses the spell copy's own controller.
-    internal int? CopiedLiveSize => PermanentCopy?.Spec.DefinedPowerToughness?.SourceIndependentCount is { } count
-        ? Majik.Core.Effects.LiveDefinition.Evaluate(count,
-            new Majik.Core.Effects.LiveScope(null, Controller, Controller.Game?.Services.Effects))
-        : null;
+    // A number the copied card prints stays null.
+    internal (int? Power, int? Toughness)? CopiedLiveSize
+    {
+        get
+        {
+            if (PermanentCopy?.Spec.DefinedPowerToughness?.ReadWithoutASource is not { } size) return null;
+            var scope = new Majik.Core.Effects.LiveScope(null, Controller, Controller.Game?.Services.Effects);
+            return (size.Power is { } power ? Majik.Core.Effects.LiveDefinition.Evaluate(power, scope) : null,
+                size.Toughness is { } toughness ? Majik.Core.Effects.LiveDefinition.Evaluate(toughness, scope) : null);
+        }
+    }
 
     /// <summary>
     /// CR 702.34a / 702.133a — cast with flashback or jump-start: "exile this

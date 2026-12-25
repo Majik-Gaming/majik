@@ -58,6 +58,29 @@ public class ScryfallCardFactoryTests
         c.ManaCost.Should().Be("1G");
     }
 
+    [Theory]
+    [InlineData("1+*", "1+*", 1, 1)]
+    [InlineData("*", "7-*", 0, 7)]
+    [InlineData("*", "*+1", 0, 1)]
+    [InlineData("*", "*", 0, 0)]
+    public void Create_AStarNothingDefines_IsZeroBesideThePrintedNumber(string power, string toughness, int p, int t)
+    {
+        var factory = NewFactory(new()
+        {
+            ["Fixture Star"] = new CardEntity
+            {
+                Name = "Fixture Star",
+                ManaCost = "{1}{G}",
+                TypeLine = "Creature — Beast",
+                Power = power, Toughness = toughness,
+            },
+        });
+
+        // CR 107.2, 208.2a.
+        var card = (Creature)factory.Create("Fixture Star", _alice);
+        (card.BasePower, card.BaseToughness).Should().Be((p, t));
+    }
+
     [Fact]
     public void Create_BasicMountain_AttachesManaAbility()
     {
@@ -113,7 +136,7 @@ public class ScryfallCardFactoryTests
     }
 
     [Fact]
-    public void Create_NonNumericPower_DefaultsToZero()
+    public void Create_AStarIsZero_AndTheNumberBesideItStays()
     {
         var factory = NewFactory(new()
         {
@@ -128,8 +151,9 @@ public class ScryfallCardFactoryTests
 
         var card = (Creature)factory.Create("Tarmogoyf", _alice);
 
+        // CR 107.2, 208.2a.
         card.Power.Should().Be(0);
-        card.Toughness.Should().Be(0);
+        card.Toughness.Should().Be(1);
     }
 
     [Fact]
