@@ -38,6 +38,28 @@ public sealed class BotHandPickTests
         await game.ResolveAsync();
     }
 
+    /// <summary>Sram's Expertise makes its tokens first, so the bot always has creatures a removal could hit.</summary>
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task SramsExpertise_DeclinesMurderOnItsOwnTokens_AndAimsItAtAnOpponents(bool clientBot, int seats)
+    {
+        foreach (var opposed in new[] { false, true })
+        {
+            using var game = Seated(clientBot, seats);
+            var theirs = opposed ? game.Place(game.Players[seats - 1], "Hill Giant", ZoneType.Battlefield) : null;
+            var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+            var spell = game.Place(game.Alice, "Sram's Expertise", ZoneType.Hand);
+            game.AddMana(game.Alice, "2WW");
+
+            (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+            await game.ResolveAsync();
+
+            game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(3);
+            if (theirs is null) murder.Zone.Should().Be(ZoneType.Hand);
+            else theirs.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
     private static async Task SneakInAsync(TestGame game)
     {
         var sneak = game.Place(game.Alice, "Sneak Attack", ZoneType.Battlefield);
