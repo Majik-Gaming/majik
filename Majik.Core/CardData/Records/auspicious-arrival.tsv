@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auspicious Arrival	hash	be832926cd839191	
+Auspicious Arrival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Auspicious Arrival	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. Investigate)	Target creature gets +2/+2 until end of turn. Investigate.

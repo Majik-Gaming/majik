@@ -1,0 +1,6 @@
+card	line	proved by	text
+Darksteel Plate	hash	840260e2ce256637	
+Darksteel Plate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Darksteel Plate	1	family:indestructible(this)	Indestructible
+Darksteel Plate	2	family:static-bonus(equipped indestructible)	Equipped creature has indestructible.
+Darksteel Plate	3	family:equip({2})	Equip {2}

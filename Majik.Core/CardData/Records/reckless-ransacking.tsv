@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Ransacking	hash	64814192208796a5	
+Reckless Ransacking	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Reckless Ransacking	1	family:ordered-steps-spell(target creature gets +3/+2 until end of turn. Create a Treasure token)	Target creature gets +3/+2 until end of turn. Create a Treasure token.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cloudshredder Sliver	hash	1f654697ac6878ee	
+Cloudshredder Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Sliver 1/1
+Cloudshredder Sliver	1	family:static-bonus(of Sliver_creatures_you_control flying|haste)	Sliver creatures you control have flying and haste.

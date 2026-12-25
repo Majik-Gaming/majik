@@ -1,0 +1,5 @@
+card	line	proved by	text
+Judith, the Scourge Diva	hash	32b07d367d85dbfa	
+Judith, the Scourge Diva	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Human Shaman 2/2
+Judith, the Scourge Diva	1	family:static-bonus(of other_creatures_you_control +1/+0)	Other creatures you control get +1/+0.
+Judith, the Scourge Diva	2	family:triggered(watched-event;Whenever a nontoken creature you control dies^ ~ deals 1 damage to any target.)	Whenever a nontoken creature you control dies, Judith deals 1 damage to any target.

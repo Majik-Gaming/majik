@@ -159,6 +159,10 @@ internal sealed class AbilityGrant
     /// value, which every "loses all abilities" removes, whenever it began.</summary>
     public bool IsCopiedValue { get; init; }
 
+    /// <summary>The ability is printed on its bearer under a symbol (a station symbol, CR 721.2a; max speed, CR
+    /// 702.178a; a level symbol, CR 711.2a): the bearer's own, not one an effect added (CR 613.1f).</summary>
+    internal bool IsUnderOwnSymbol { get; init; }
+
     public IReadOnlyCollection<Permanent> Bearers => _bearers.Keys;
 
     public IReadOnlyList<IAbility> On(Permanent bearer) =>

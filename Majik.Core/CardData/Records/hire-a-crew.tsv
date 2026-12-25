@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hire a Crew	hash	9dcc0b82169e921f	
+Hire a Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Hire a Crew	1	family:ordered-steps-spell(create a 2/1 black Villain creature token with menace; then creatures you control get +1/+0 until end of turn)	Create a 2/1 black Villain creature token with menace, then creatures you control get +1/+0 until end of turn.

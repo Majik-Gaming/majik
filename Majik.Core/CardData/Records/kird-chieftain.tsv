@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kird Chieftain	hash	94a759d23fb35f07	
+Kird Chieftain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ape 3/3
+Kird Chieftain	1	family:conditional-self-static(last;+1/+1;;you control a Forest;)	This creature gets +1/+1 as long as you control a Forest.
+Kird Chieftain	2	family:pump-activation(target;{4}{G}: Target creature gets +2/+2 and gains trample until end of turn.)	{4}{G}: Target creature gets +2/+2 and gains trample until end of turn.

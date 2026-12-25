@@ -18,7 +18,8 @@ so if it is too low).
 --check-lowering   reject scheduled changes outside the ratchets, new keys and higher counts.
 --worse BASE OURS THEIRS   for the rewritten tables named on stdin: print each
              row that is worse than the merge of OURS and THEIRS would be, by the
-             table's "judge" column; exit 1 when there is one (#5085).
+             table's "judge" column; exit 1 when there is one (#5085), 3 when a
+             table could not be judged.
 
 As the driver git calls it with: BASE OURS THEIRS PATH (result in OURS).
 
@@ -30,9 +31,11 @@ merges main into such a pull request after each push to main (#4897).
 import collections
 import fnmatch
 import glob
+import importlib.util
 import os
 import subprocess
 import sys
+import traceback
 
 LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generated-tables.tsv")
 
@@ -47,6 +50,8 @@ def list_rows():
 # The judges of what is no row table: a folder of one file per record, a file gone. ("manual" is
 # never run by pr-refresh, but its rows merge like any other.)
 NOT_ROWS = ("files", "old")
+# The done records (#4884): one file a card, read by card_records.py.
+RECORDS = "Majik.Core/CardData/Records"
 
 # (path pattern, key columns, True when the last column is a count that only falls).
 # Key columns 0: the whole line is the key (a list of names).
@@ -193,7 +198,34 @@ def merge(base, ours, theirs, columns, counted, in_order=False):
     return lines
 
 
-def worse(base, ours, theirs, new, columns, judge):
+def proved_at(revision, card):
+    """Whether the card's record at that commit proves every line, which is what
+    made it playable there. A failed git raises: it is no answer."""
+    def output(*args, none=()):
+        run = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True)
+        if run.returncode != 0 and run.returncode not in none:
+            raise RuntimeError(f"git {args[0]}: {run.stderr.decode('utf-8', 'replace').strip()}")
+        return split(run.stdout.decode("utf-8"))
+
+    # git grep: exit 1 is "no record of that card".
+    reading = card_records()
+    for found in output("grep", "-l", "-F", "-e", f"{card}\thash\t", revision, "--", RECORDS, none=(1,)):
+        if reading.proved_card("\n".join(output("cat-file", "blob", found))) == card:
+            return True
+    return False
+
+
+def card_records():
+    """card_records.py beside this script. Loaded by path and only for a judge:
+    the merge driver runs with -I, which leaves this folder off the import path."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "card_records.py")
+    spec = importlib.util.spec_from_file_location("card_records", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def worse(base, ours, theirs, new, columns, judge, playable=lambda card: False):
     """The rows of new that are worse than what merging ours and theirs gives.
     For "total": each name (the first column) whose sum is above both sides'."""
     if judge == "total":
@@ -211,8 +243,8 @@ def worse(base, ours, theirs, new, columns, judge):
         def bad(line, expected):
             allowed = min(int(e.split("\t")[-1]) if e else 0 for e in expected)
             return int(line.split("\t")[-1]) > allowed
-    elif "=" in judge or "!" in judge:
-        sign = "=" if "=" in judge else "!"
+    elif any(sign in judge for sign in "=!~"):
+        sign = next(sign for sign in "=!~" if sign in judge)
         column, values = judge.split(sign, 1)
         column, values = int(column) - 1, values.split(",")
 
@@ -222,11 +254,15 @@ def worse(base, ours, theirs, new, columns, judge):
 
         def bad(line, expected):
             value = field(line)
-            if (value in values) != (sign == "="):
+            if (value in values) != (sign != "!"):
                 return False
             had = [field(e) for e in expected if e is not None]
             # "N=v" is a row turning into v; a new row has nothing to turn from.
-            return value not in had and (sign == "!" or bool(had))
+            # "N~v" is an inventory of the unusual cards: no row means the usual
+            # verdict, if the card was playable and so had one.
+            if value in had:
+                return False
+            return sign == "!" or bool(had) or (sign == "~" and playable(line.split("\t")[0]))
     else:
         return []
 
@@ -248,13 +284,26 @@ def report_worse(base, ours, theirs):
         run = subprocess.run(["git", "show", f"{revision}:{path}"], capture_output=True)
         return split(run.stdout.decode("utf-8")) if run.returncode == 0 else []
 
+    def playable(card):
+        # On main or at the merge base: a card only the branch plays is new.
+        return proved_at(theirs, card) or proved_at(base, card)
+
     status = 0
     for path in sys.stdin.read().splitlines():
-        row = next((r for r in list_rows() if r[3] not in NOT_ROWS and fnmatch.fnmatchcase(path, r[1])), None)
+        # A table with no row columns (a list in a source file) has nothing to judge.
+        row = next((r for r in list_rows()
+                    if r[3] not in NOT_ROWS and r[2] != "-" and fnmatch.fnmatchcase(path, r[1])), None)
         if row is None or not os.path.exists(path):
             continue
-        for line in worse(at(base, path), at(ours, path), at(theirs, path), split(read(path)),
-                          int(row[2]), row[3]):
+        try:
+            found = worse(at(base, path), at(ours, path), at(theirs, path), split(read(path)), int(row[2]), row[3],
+                          playable)
+        except Exception as error:
+            # Not a regression: the caller says which of the two it was (exit 3).
+            traceback.print_exc()
+            print(f"merge-rows --worse failed on {path}: {type(error).__name__}: {error}", file=sys.stderr)
+            return 3
+        for line in found:
             sys.stdout.buffer.write(f"{path}: {line}\n".encode("utf-8"))
             status = 1
     return status
@@ -424,9 +473,52 @@ def self_test():
     kept = ["# card\tverdict", "A\tkept", "B\tkept"]
     assert judged("2=differs,unmeasured", kept,
                   ["# card\tverdict", "A\tunmeasured", "B\tduration", "C\tdiffers"], columns=1) == ["A\tunmeasured"]
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # 356284192 — an inventory that lists only the unusual cards (#6988): a new row
+    # of a card that was not playable is measured for the first time; a card that
+    # was playable had the usual verdict, and a listed row may still turn worse.
+    def listed_judge(path):
+        row = next(r for r in list_rows() if r[1].endswith("/" + path))
+        return int(row[2]), row[3]
+
+    for name, good, bad_verdicts in (
+            ("enters-trigger-inventory.tsv", "duration",
+             ("differs", "no-effect", "unmeasured", "lost", "duration-exiled")),
+            ("hand-choice-inventory.tsv", "-", ("unmeasured", "not-asked", "pick-ignored", "partial-reveal")),
+            ("triggered-may-inventory.tsv", "permission", ("not-asked", "unmeasured"))):
+        columns, judge = listed_judge(name)
+        had = ["# card\tverdict", f"A\t{good}"]
+        for verdict in bad_verdicts:
+            added = judged(judge, had, had + [f"B\t{verdict}"], columns)
+            assert added == [], f"{name}: a new row is not worse: {added}"
+            known = worse(had, had, had, had + [f"B\t{verdict}"], columns, judge, lambda card: card == "B")
+            assert known == [f"B\t{verdict}"], f"{name}: a playable card gaining {verdict} is worse: {known}"
+            turned = judged(judge, had, ["# card\tverdict", f"A\t{verdict}"], columns)
+            assert turned == [f"A\t{verdict}"], f"{name}: a row turning into {verdict} is worse: {turned}"
+        usual = worse(had, had, had, had + [f"B\t{good}"], columns, judge, lambda card: True)
+        assert usual == [], f"{name}: a new row with a good verdict is not worse: {usual}"
+    columns, judge = listed_judge("deck-coverage.tsv")
+    deck = ["deck\tlist\tcard\tcopies\tstatus", "Burn\tmain\tBolt\t4\tworks"]
+    new_card = "Burn\tmain\tSpike\t4\tcannot be cast"
+    assert judged(judge, deck, deck + [new_card], columns) == [new_card]
+    # --worse reads every listed table without an exception: with no earlier
+    # revision every row of the file is new. The tables with no row columns first,
+    # and last a row that is worse, which must still be reported.
+    # One file for each row of the list: a folder of records is thousands.
+    firsts = (sorted(glob.glob(os.path.join(root, row[1])))[:1] for row in list_rows())
+    files = sorted({os.path.relpath(found, root).replace("\\", "/") for some in firsts for found in some},
+                   key=lambda path: (table_of(path) is not None, path))
+    assert any(table_of(path) is None for path in files)
+    coverage = "Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv"
+    files.remove(coverage)
+    # The empty tree: a revision that holds no table and no record.
+    none = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+    run = subprocess.run([sys.executable, os.path.abspath(__file__), "--worse", none, none, none],
+                         input="\n".join(files + [coverage]), capture_output=True, text=True, encoding="utf-8", cwd=root)
+    assert run.returncode == 1 and coverage + ": " in run.stdout and "Traceback" not in run.stderr, \
+        f"--worse did not read every table (exit {run.returncode}):\n{run.stderr}"
     # .gitattributes and TABLES name the same files, and each names a file that exists
     # (a table renamed in one place only would silently fall back to git's text merge).
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     with open(os.path.join(root, ".gitattributes"), encoding="utf-8") as f:
         attributed = {line.split()[0] for line in f if "merge=majik-rows" in line.split()[1:]}
     listed = {pattern for pattern, _, _ in TABLES}
