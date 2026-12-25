@@ -1,11 +1,9 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -18,7 +16,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
     private const string Verb = " can't ";
     private const string ExceptBy = "be blocked except by ";
     private static readonly string[] AttachedExceptions = ["Walls", "artifact creatures and/or white creatures"];
-    private static readonly Selector CreatureHost = Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature));
+    private static readonly Selector CreatureHost = StaticRuleSubject.Host("Enchanted creature")!;
 
     private static readonly (string Text, CombatRestriction[] Restrictions)[] Clauses =
     [
@@ -47,21 +45,13 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         var split = bare.IndexOf(Verb, StringComparison.Ordinal);
         if (split <= 0 || !bare.EndsWith('.')) return null;
         var subject = bare[..split];
-        if (IsHost(subject) && !HasAttachmentType(card, subject)) return null;
+        if (IsHost(subject) && !StaticRuleSubject.HasAttachmentType(card, subject)) return null;
         var reading = new LineReading(Name, $"{subject};{bare[(split + Verb.Length)..^1]}");
         return PrintLine(reading) == bare && PrintedLines.Of(card).Where(line => line.Text == bare)
             .All(line => line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None }) ? reading : null;
     }
 
     private static bool IsHost(string subject) => subject is "Enchanted creature" or "Equipped creature";
-
-    private static bool HasAttachmentType(CardEntity card, string subject)
-    {
-        var types = TypeLineParser.Parse(card.TypeLine).Subtypes;
-        return subject == "Equipped creature" ? types.Contains(CardSubtype.Equipment)
-            // The restriction on a Licid is dormant until it has a host. It does not grant enchant.
-            : types.Contains(CardSubtype.Aura) || types.Contains(CardSubtype.Licid);
-    }
 
     protected override string? PrintLine(LineReading reading) =>
         Parse(reading) is { } parsed ? $"{parsed.Subject}{Verb}{parsed.Clause}." : null;
@@ -85,10 +75,8 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         }
 
         var groupRules = Clauses.FirstOrDefault(c => c.Text == clause).Restrictions;
-        if (groupRules is null || AffectedGroupFamily.ReadDeclarationGroup(subject) is not { } selector
-            || AffectedGroupFamily.PrintDeclarationGroup(selector.Filter) is not { Length: > 0 } printed
-            || TargetSpecSource.WriteFilter(selector.Filter) is null) return null;
-        return ($"{char.ToUpperInvariant(printed[0])}{printed[1..]}", clause, RuleEffects.StaticCombatRestrictions(selector, groupRules));
+        return groupRules is not null && StaticRuleSubject.Group(subject) is { } selector
+            ? (subject, clause, RuleEffects.StaticCombatRestrictions(selector, groupRules)) : null;
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) => Parse(reading) is { } parsed
@@ -96,9 +84,9 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        const string host = "Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature))";
         if (ability is RuleEffects.BlockPairRule pair && pair.Definition.Affects == CreatureHost)
         {
+            var host = StaticRuleSubject.Write(CreatureHost);
             foreach (var phrase in AttachedExceptions)
             {
                 if (BlockingPairFamily.Group(phrase, null) is not { } allowed
@@ -110,8 +98,9 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
             return null;
         }
 
-        if (ability is not RuleEffects.StaticCombatRule frame) return null;
-        var selectorSource = frame.Affects == CreatureHost ? host : WriteGroupSelector(frame.Affects);
+        if (ability is not RuleEffects.StaticCombatRule frame
+            || frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
+        var selectorSource = StaticRuleSubject.Write(frame.Affects);
         if (selectorSource is null) return null;
 
         foreach (var (_, restrictions) in Clauses)
@@ -123,12 +112,6 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         }
         return null;
     }
-
-    private static string? WriteGroupSelector(Selector selector) =>
-        selector is ZoneSelector { Zone: ZoneType.Battlefield } zone
-        && AffectedGroupFamily.PrintDeclarationGroup(zone.Filter) is { } subject
-        && AffectedGroupFamily.ReadDeclarationGroup(subject) == zone
-        && TargetSpecSource.WriteFilter(zone.Filter) is { } filter ? $"Selector.Permanents({filter})" : null;
 
     internal static void Bind(ICard card, CardEntity entity, ContinuousEffectsService? effects)
     {

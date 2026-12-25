@@ -94,7 +94,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         return false;
     }
 
-    // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.8), or null.
+    // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.6), or null.
     private CardEntity? FaceOf(PrintedLine printed, CardEntity card)
     {
         if (printed.Face is not { } label)
@@ -210,6 +210,9 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     /// <summary>The words this family writes <paramref name="spell"/> as, when it is one of its own, for a step of a
     /// joined line (<see cref="SpellStepReader"/>).</summary>
     internal string? StepWords(SpellDef spell, string self) => Accepts(spell) ? Render(spell, self) : null;
+
+    internal override string? PrintSpell(SpellDef spell, string self) =>
+        StepWords(spell, self) is { } words ? SliceInfo.Sentence(words) + "." : null;
 
     /// <summary>The namespaces a target's C# needs, beyond those its records asked the writer for.</summary>
     private protected virtual IEnumerable<string> Imports(string target)

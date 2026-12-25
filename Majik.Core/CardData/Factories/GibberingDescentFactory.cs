@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   through the central discard funnel so a discarded Madness card is offered
 ///   for its madness cost automatically).
 /// - <b>Hellbent — "Skip your upkeep step if you have no cards in hand"
-///   (CR 702.46 ability word; the rules effect is a CR 614 / CR 725 step
+///   (CR 702.46 ability word; the rules effect is a CR 614 / CR 727 step
 ///   skip)</b>: modeled functionally as an intervening-if (CR 603.4) on the
 ///   trigger. A skipped step performs no turn-based / triggered actions, so
 ///   suppressing this card's own upkeep trigger when the CONTROLLER's upkeep
@@ -66,10 +66,10 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Discard</b>: the upkeep player chooses the card through
 ///   <see cref="DiscardChoice"/>.
 /// - <b>True step-skip plumbing</b>: the engine has no first-class "skip this
-///   step" surface (CR 725), so Hellbent is modeled as the trigger-suppression
+///   step" surface (CR 727), so Hellbent is modeled as the trigger-suppression
 ///   above. The only observable difference would be OTHER abilities keyed off
 ///   the controller's upkeep step — none exist alongside this card today. A
-///   future CR 725 step-skip pass would let this card request the skip directly
+///   future CR 727 step-skip pass would let this card request the skip directly
 ///   instead of self-suppressing.
 /// </summary>
 [CardName("Gibbering Descent")]

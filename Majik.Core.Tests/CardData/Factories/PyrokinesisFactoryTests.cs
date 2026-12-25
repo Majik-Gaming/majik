@@ -87,7 +87,7 @@ public class PyrokinesisFactoryTests
         _resolver.ResolveTop(_stack);
 
         pitchFuel.Zone.Should().Be(ZoneType.Exile,
-            because: "pitched red card is exiled (CR 117.11 + CR 701.21)");
+            because: "pitched red card is exiled (CR 118.9 + CR 701.21)");
         bobBear.Damage.Should().Be(4,
             because: "all 4 damage goes to the single chosen target (even-split degenerates)");
     }

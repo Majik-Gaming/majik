@@ -82,7 +82,7 @@ public class KappaCannoneerTests
         ((Creature)card).BaseToughness.Should().Be(4);
 
         // Two triggered abilities — the artifact-ETB trigger and the Ward {4}
-        // trigger (CR 702.21e) — plus two keyword markers (Improvise + Ward).
+        // trigger (CR 702.21a) — plus two keyword markers (Improvise + Ward).
         // No Improvise cost-reduction primitive yet.
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
             "artifact-ETB trigger + Ward {4} trigger");

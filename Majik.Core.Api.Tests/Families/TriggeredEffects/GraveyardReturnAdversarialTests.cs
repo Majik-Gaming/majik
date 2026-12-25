@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families.TriggeredEffects;
 
 /// <summary>What the rules make of a graveyard return at the edges: owners, zones that changed, replaced moves, Auras, the
-/// mana value of {X}, cards with a second face (CR 108.3, 202.3e, 303.4f, 400.7, 608.2b, 614.6, 712.8a).</summary>
+/// mana value of {X}, cards with a second face (CR 108.3, 202.3e, 303.4f, 400.7, 608.2b, 614.6, 712.6a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [WholeCards.OwnCardRows("which cards the return offers and what the rules make of the one that moves, not the card's lines")]
 public sealed class GraveyardReturnAdversarialTests
@@ -65,7 +65,7 @@ public sealed class GraveyardReturnAdversarialTests
         Assert.Same(owner, myr.Owner);
     }
 
-    // CR 202.3e: {X} is 0 anywhere but on the stack. CR 712.8a: in a graveyard a card has only its front face.
+    // CR 202.3e: {X} is 0 anywhere but on the stack. CR 712.6a: in a graveyard a card has only its front face.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

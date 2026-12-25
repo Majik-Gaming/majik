@@ -82,7 +82,7 @@ public sealed class CommanderReturnThroughTheFacadeTests
         t.ChoiceSkips.Should().BeEmpty("the choice is asked, never skipped");
     }
 
-    /// <summary>CR 732.1 — a cast that is backed out of is reversed: the card
+    /// <summary>CR 734.1 — a cast that is backed out of is reversed: the card
     /// is back in the hand as if the cast had not begun. That is no event, so
     /// nothing replaces it and the owner is not asked (CR 614.1, 903.9b).</summary>
     [Fact]

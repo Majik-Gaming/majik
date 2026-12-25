@@ -10,11 +10,11 @@ public enum SectionKind
     Mode,
     /// <summary>A line inside a level band of a leveler (CR 711). The label is the band: "2-3", "4+".</summary>
     LevelBand,
-    /// <summary>The level of a Class a line belongs to (CR 716), or the line that gets that level. The label is the level.</summary>
+    /// <summary>The level of a Class a line belongs to (CR 717), or the line that gets that level. The label is the level.</summary>
     ClassLevel,
-    /// <summary>A Saga chapter ability (CR 714). The label is its chapter numbers: "I", "II, III".</summary>
+    /// <summary>A Saga chapter ability (CR 715). The label is its chapter numbers: "I", "II, III".</summary>
     Chapter,
-    /// <summary>"To solve" or "Solved" of a Case (CR 719).</summary>
+    /// <summary>"To solve" or "Solved" of a Case (CR 720).</summary>
     Case,
     /// <summary>A per-mode cost line, "+ {cost} — effect". The label is its cost.</summary>
     ModeCost,

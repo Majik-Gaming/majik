@@ -310,9 +310,9 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
     }
 
     /// <summary>The rules triggers a copy makes for itself (the monarch's, speed's) are not carried
-    /// a second time (CR 724.2, 702.179d).</summary>
+    /// a second time (CR 726.2, 702.179d).</summary>
     [Fact]
-    public async Task Rule724_2_ACopyHasTheDesignationAndSpeedTriggersOnce()
+    public async Task Rule726_2_ACopyHasTheDesignationAndSpeedTriggersOnce()
     {
         _game.SetTurn(Alice);
         using (_game.Game.EnterScope())
@@ -330,9 +330,9 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
     }
 
     /// <summary>The initiative's triggers are the copy's own and the dungeon's room abilities are
-    /// carried, so the holder ventures one room at their upkeep (CR 725.2, 309.5).</summary>
+    /// carried, so the holder ventures one room at their upkeep (CR 727.2, 309.5).</summary>
     [Fact]
-    public async Task Rule725_2_ACopyVenturesOnceAtTheHoldersUpkeep()
+    public async Task Rule727_2_ACopyVenturesOnceAtTheHoldersUpkeep()
     {
         _game.SetTurn(Alice);
         using (_game.Game.EnterScope())

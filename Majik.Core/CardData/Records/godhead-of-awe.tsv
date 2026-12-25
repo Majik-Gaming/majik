@@ -1,0 +1,5 @@
+card	line	proved by	text
+Godhead of Awe	hash	68847009d3ce1672	
+Godhead of Awe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/U}{W/U}{W/U}{W/U}{W/U} Creature — Spirit Avatar 4/4
+Godhead of Awe	1	family:combat-keyword(flying)	Flying
+Godhead of Awe	2	family:static-base-and-type(Other_creatures 1/1)	Other creatures have base power and toughness 1/1.

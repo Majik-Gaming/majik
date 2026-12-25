@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardText;
 
-/// <summary>CR 721.2 — the station sections of a card: which symbol a paragraph is under, and which symbol makes the
+/// <summary>CR 722.2 — the station sections of a card: which symbol a paragraph is under, and which symbol makes the
 /// permanent a creature.</summary>
 public sealed class StationSectionsTests
 {
@@ -23,7 +23,7 @@ public sealed class StationSectionsTests
         OracleText = text,
     };
 
-    // CR 721.2b: the creature symbol is not always the highest.
+    // CR 722.2b: the creature symbol is not always the highest.
     [Fact]
     public void TheCreatureNumberIsTheRemindersEvenWhenAHigherSymbolFollows()
     {

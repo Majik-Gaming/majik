@@ -132,7 +132,7 @@ public class StaleAbilityProposalDispatchTests
     /// <summary>
     /// CR 602.2b / 601.2c — an activation needs its required targets. An
     /// agent that supplies fewer than the minimum doesn't get the ability
-    /// activated anyway: the activation is abandoned (CR 732.1), nothing is
+    /// activated anyway: the activation is abandoned (CR 734.1), nothing is
     /// paid, and the player is told why.
     /// </summary>
     [Fact]

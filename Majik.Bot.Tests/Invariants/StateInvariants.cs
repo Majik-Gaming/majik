@@ -17,7 +17,7 @@ namespace Majik.Bot.Tests.Invariants;
 /// cards, a player's battlefield list holds exactly what that player controls
 /// (CR 110.2, #4955), and each player's cards are neither lost nor created. Tokens are not
 /// cards (CR 111.6); a back-face or face-down object is the card it stands for
-/// (CR 712.8a, 708.9). The cards of a player who left a game that went on have
+/// (CR 712.6a, 708.9). The cards of a player who left a game that went on have
 /// left it with them (CR 800.4a): they are in no zone, which
 /// <see cref="DepartedPlayerInvariant"/> checks.
 /// </summary>

@@ -14,7 +14,7 @@ namespace Majik.Core.Keywords;
 /// discards a card. If a nonland card was discarded this way, that player puts
 /// a +1/+1 counter on the connived creature.
 ///
-/// "Connive X" (CR 701.50b) draws X cards, then discards X cards as a single
+/// "Connive X" (CR 701.50d) draws X cards, then discards X cards as a single
 /// batch — the discarding player sees ALL drawn cards before choosing which to
 /// discard — then puts a number of +1/+1 counters on the connived creature
 /// equal to the number of NONLAND cards discarded this way.
@@ -34,7 +34,7 @@ public static class ConniveAction
     public static ValueTask ApplyAsync(Permanent target) => ApplyNAsync(target, 1);
 
     /// <summary>
-    /// Connive X (CR 701.50b) — draw X, then discard X (batched), then put a
+    /// Connive X (CR 701.50d) — draw X, then discard X (batched), then put a
     /// +1/+1 counter on <paramref name="target"/> for each NONLAND card
     /// discarded this way. <paramref name="n"/> &lt;= 0 is a clean no-op.
     /// </summary>
@@ -46,11 +46,11 @@ public static class ConniveAction
         var controller = target.Controller;
         if (controller == null) return;
 
-        // A permanent that is not on the battlefield still connives (CR 701.50c),
+        // A permanent that is not on the battlefield still connives (CR 701.50b),
         // with nothing to put counters on; read before anything moves.
         var onBattlefield = target.Zone == ZoneType.Battlefield;
 
-        // ---- Draw X cards (CR 701.50b — all draws happen first). ----
+        // ---- Draw X cards (CR 701.50d — all draws happen first). ----
         // The draw funnel: a draw from an empty library is remembered (CR 704.5b).
         Fx.DrawCards(controller, n);
 
@@ -82,7 +82,7 @@ public static class ConniveAction
         var nonlandDiscarded = chosen.Count(pick => !CurrentTypes.HasType(pick, CardType.Land));
         DiscardChoice.Together(chosen);
 
-        // ---- +1/+1 counter per nonland card discarded (CR 701.50a/b). ----
+        // ---- +1/+1 counter per nonland card discarded (CR 701.50a/d). ----
         if (nonlandDiscarded > 0 && onBattlefield && target.Zone == ZoneType.Battlefield)
         {
             // #4006 — placed through the game's replacement bus (the
@@ -91,7 +91,7 @@ public static class ConniveAction
             Majik.Core.Services.CountersService.Add(target, CounterType.PlusOnePlusOne, nonlandDiscarded, replacements: null);
         }
 
-        // CR 701.50b — the permanent connived once the process is complete.
+        // CR 701.50f — the permanent connived once the process is complete.
         Majik.Core.Events.EventBusRegistry.Get(controller)?.Publish(
             new Majik.Core.Events.KeywordActionEvent(KeywordActionFamilies.Connive, controller, n, [target]));
     }

@@ -267,7 +267,7 @@ public class DeflectingPalmReentryTests : IDisposable
     }
 
     // A fork taken from inside the rider's own damage: the shield is already used up, so the fork carries none.
-    // It holds the record of it that a payment may take back (CR 732.1), and runs none of the live replacements.
+    // It holds the record of it that a payment may take back (CR 734.1), and runs none of the live replacements.
     [Fact]
     public async Task AForkTakenWhileTheRiderIsBeingDealt_CarriesNoShield_AndTheLiveGameFinishes()
     {

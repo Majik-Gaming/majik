@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// Back face — <see cref="JwariRuinsFactory"/> (Land — "This land enters
 /// tapped." / "{T}: Add {U}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6) — real cast-either-face
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9) — real cast-either-face
 ///
 /// Cast-either-face is modelled exactly like the structurally identical
 /// Zendikar Rising blue instant // tapland MDFC
@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// back-face descriptor; at cast time <see cref="MdfcCastFlow"/> offers the
 /// controller a face choice and, when the back (land) face is chosen,
 /// materializes a fresh <see cref="JwariRuinsFactory"/> land instance with no
-/// stack (CR 305). No transform happens (CR 712.4).
+/// stack (CR 305). No transform happens (CR 712.6e).
 ///
 /// ## Card identity comes from JSON
 ///
@@ -102,7 +102,7 @@ public static class JwariDisruptionFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource("jwari-disruption");
         var card = (Instant)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (real cast-either-face). The back face is the
         // LAND back face played with no stack; MdfcCastFlow offers the
         // controller a face choice at cast time and materializes a fresh

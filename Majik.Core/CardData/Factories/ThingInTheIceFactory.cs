@@ -108,7 +108,7 @@ public static class ThingInTheIceFactory
         card.AddFrontFaceAbility(trigger);
         triggers?.RegisterTriggeredAbility(trigger);
 
-        // CR 701.27e, 701.28a — the incoming face triggers from the
+        // CR 701.27f, 701.28a — the incoming face triggers from the
         // committed event only when its resulting characteristics match.
         var bounce = new TriggeredAbility(card, owner,
             Triggers.OnThisTransformsInto(static permanent => CardNames.Has(permanent, BackName)),

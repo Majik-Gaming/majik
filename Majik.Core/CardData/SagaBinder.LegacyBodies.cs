@@ -26,7 +26,7 @@ public static partial class SagaBinder
             ["The Huntsman's Redemption"] = static c => MakeHuntsmansRedemptionChapterHandler(c.Zones, c.Effects),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    /// <summary>CR 603.3d, 714.2b: the targets chosen as a chapter ability goes on the stack.</summary>
+    /// <summary>CR 603.3d, 715.2b: the targets chosen as a chapter ability goes on the stack.</summary>
     private static TargetRequest[]? LegacyTargets(string name, int chapter) => (name, chapter) switch
     {
         ("The Huntsman's Redemption", 3) =>

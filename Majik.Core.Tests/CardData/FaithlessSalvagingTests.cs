@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData;
 ///   - Flashback cast: same resolve effect; flashback's
 ///     <see cref="DiscardFilteredCost"/> rider only pays when
 ///     a creature card is in hand; post-resolve exiles the spell card
-///     (CR 702.34b).
+///     (CR 702.34a).
 ///   - Empty library: discard still happens, draw flags the SBA loss.
 /// </summary>
 public class FaithlessSalvagingTests
@@ -213,7 +213,7 @@ public class FaithlessSalvagingTests
         foreach (var e in FaithlessSalvagingFactory.BuildResolveEffect(_alice)) e.Execute();
 
         // Then flashback's post-resolve hook fires — card exiles from
-        // graveyard (CR 702.34b).
+        // graveyard (CR 702.34a).
         fb.OnResolved(fs, _alice);
 
         // Faithless Salvaging is in exile.

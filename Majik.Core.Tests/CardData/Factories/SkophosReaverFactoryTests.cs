@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity (name, type, mana cost, P/T, Minotaur + Warrior subtypes).
 /// - "During your turn, +2/+0" — the conditional Layer 7c static surfaces a
 ///   4/3 on the controller's turn and a base 2/3 on an opponent's turn
-///   (CR 613.3c / CR 611.2c).
+///   (CR 613.4c / CR 611.2c).
 /// - NamedCardFactory dispatch.
 ///
 /// Madness {1}{R} is intrinsic (CR 702.35 — MadnessCatalog + the discard

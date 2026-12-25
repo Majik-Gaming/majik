@@ -157,7 +157,7 @@ public readonly struct SeatCardView
     // ── The physical card ───────────────────────────────────────────────
 
     /// <summary>The physical card, when the seat may know it: the one a
-    /// face-down or back-face object stands for (CR 708.9, 712.8a). False, and
+    /// face-down or back-face object stands for (CR 708.9, 712.6a). False, and
     /// nothing of it, otherwise.</summary>
     public bool TryGetFace(out SeatCardFace face)
     {

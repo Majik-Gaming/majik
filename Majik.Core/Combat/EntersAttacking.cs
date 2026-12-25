@@ -211,7 +211,7 @@ public static class EntersAttacking
         ArgumentNullException.ThrowIfNull(blocker);
         ArgumentNullException.ThrowIfNull(attacker);
 
-        // CR 506.3a, 506.3d — only a creature, blocking a creature that is
+        // CR 506.3a, 506.3e — only a creature, blocking a creature that is
         // still attacking its controller, a planeswalker they control or a
         // battle they protect.
         if (CombatStatus.Of(blocker) is not { } combat

@@ -70,7 +70,7 @@ public static class MightOfOldKrosaFactory
     /// Convenience overload that derives the cast-time condition from the
     /// caller's <see cref="GameContext"/>: the "instead" clause applies when
     /// <paramref name="caster"/> is the active player and the current step is a
-    /// main phase (CR 505 / CR 116.3a). Use this from cast paths that hold the
+    /// main phase (CR 505 / CR 117.1a). Use this from cast paths that hold the
     /// live context.
     /// </summary>
     public static SpellDefinition BuildDefinition(GameContext ctx, Player caster)

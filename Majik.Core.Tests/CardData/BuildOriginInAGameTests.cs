@@ -66,7 +66,7 @@ public sealed class BuildOriginInAGameTests
         Standing(game).Should().OnlyContain(r => game.Services.Replacements.MadeFor(r) != null);
     }
 
-    // CR 712.8: a card of two faces registers on the one physical card, whichever face a registration is for.
+    // CR 712.6: a card of two faces registers on the one physical card, whichever face a registration is for.
     [Fact]
     public void BothFacesOfAModalLandAndOfATransformingCard_NameThePhysicalCard()
     {
@@ -303,7 +303,7 @@ public sealed class BuildOriginInAGameTests
         bus.OriginCount.Should().Be(before);
     }
 
-    // CR 732.1: a one-shot replacement a cost used and that is taken back is the same card's again.
+    // CR 734.1: a one-shot replacement a cost used and that is taken back is the same card's again.
     [Fact]
     public void AOneShotReplacementThatACostUsedAndTookBack_IsTheSameCardsAgain()
     {

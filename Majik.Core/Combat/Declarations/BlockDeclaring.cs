@@ -54,7 +54,7 @@ internal static class BlockDeclaring
         defender.RefundMana(payment.Spent);
         payment.Mana?.Reverse();
         events.Publish(new DeclarationReversedEvent(defender, "509.1f",
-            "The proposed block could not be completed after a departure (CR 732.1)."));
+            "The proposed block could not be completed after a departure (CR 734.1)."));
     }
 
     public static Task<BlockProposal> RunAsync(BlockRequest request, DeclarationContext context, CancellationToken ct) =>

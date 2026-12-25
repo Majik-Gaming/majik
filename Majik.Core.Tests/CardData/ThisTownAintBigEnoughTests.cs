@@ -120,7 +120,7 @@ public class ThisTownAintBigEnoughTests
         effective.Generic.Should().Be(1,
             because: "targeting a permanent you control drops {3} from the generic cost ({4}{U} → {1}{U})");
         effective.Blue.Should().Be(1,
-            because: "the coloured pip is untouched (CR 117.7c)");
+            because: "the coloured pip is untouched (CR 118.7a)");
     }
 
     [Fact]

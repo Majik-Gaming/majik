@@ -13,7 +13,7 @@ namespace Majik.Core.Tests.Mana;
 /// <summary>
 /// Step 7.1 (#4598) — a player's pool is its units (CR 106.1, 106.4): every
 /// mana added is one <see cref="ManaUnit"/> carrying its source, and the pool
-/// is changed only by adding, spending, taking back (CR 732.1) and emptying
+/// is changed only by adding, spending, taking back (CR 734.1) and emptying
 /// (CR 500.4). Replaces the tests of the provenance ledger, which recorded a
 /// unit only for some mana.
 /// </summary>
@@ -89,7 +89,7 @@ public class PlayerManaUnitsTests
     [Fact]
     public void TakeBackMana_RemovesTheUnitsNamed_AndFiresNoRider()
     {
-        // CR 732.1 — a reversed mana ability takes its mana back; it was not spent.
+        // CR 734.1 — a reversed mana ability takes its mana back; it was not spent.
         var alice = _game.Alice;
         var (land, _) = Source(alice, "RRR");
         var fired = 0;

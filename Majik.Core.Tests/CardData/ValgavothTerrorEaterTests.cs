@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData;
 /// Covers the card's UNIQUE behaviour:
 ///  - Identity (exact mana cost / P-T / supertype / subtypes) — single assert.
 ///  - Flying + Lifelink keyword markers (CR 702.9 / CR 702.15).
-///  - Ward—Sacrifice three nonland permanents (CR 702.21c) via the bound
+///  - Ward—Sacrifice three nonland permanents (CR 702.21a) via the bound
 ///    <see cref="WardEffect"/> charging a <see cref="SacrificeFilteredCost"/>(3).
 ///  - Replacement: an opponent's grave-bound card is exiled instead (CR 614),
 ///    funnelled through <see cref="ReplacementBus"/> on every
@@ -76,7 +76,7 @@ public class ValgavothTerrorEaterTests
         keywords.Should().Contain("Ward");
     }
 
-    // ── Ward—Sacrifice three nonland permanents (CR 702.21c) ──────────────
+    // ── Ward—Sacrifice three nonland permanents (CR 702.21a) ──────────────
 
     [Fact]
     public void Ward_ChargesSacrificeThreeNonlandPermanents()
@@ -89,7 +89,7 @@ public class ValgavothTerrorEaterTests
         ((SacrificeFilteredCost)ward.PaymentCost).SacrificeCount.Should().Be(3);
 
         // Bob has only two nonland permanents — he cannot pay the ward, so his
-        // targeting spell is countered (CR 702.21f).
+        // targeting spell is countered (CR 702.21a).
         var bear1 = new Creature("Bear A", "{1}{G}", 2, 2) { Owner = _bob, Controller = _bob };
         var bear2 = new Creature("Bear B", "{1}{G}", 2, 2) { Owner = _bob, Controller = _bob };
         _bob.Zones.Battlefield.AddCard(bear1); bear1.SetZone(ZoneType.Battlefield);

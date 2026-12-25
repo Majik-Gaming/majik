@@ -9,8 +9,8 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
-using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 
@@ -48,6 +48,22 @@ internal static class EmptySpellRule
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        // A modal spell is judged mode by mode, by the judge its modes are then chosen by (CR 601.2b, 700.2).
+        return announced is { Effect: EffectDef.Modal } modal
+            ? !ModeJudge.Worthwhile(ctx, self, card, modal, mode => DoesNothing(ctx, self, card, mode, free, freeX, pools),
+                forTheCast: HasProwess(self))
+            : DoesNothing(ctx, self, card, announced, free, freeX, pools);
+    }
+
+    /// <summary>The same of a mode of the spell being cast, read as a spell of its own: what the choice of the mode asks, so
+    /// that it agrees with the check before the cast.</summary>
+    public static bool HoldsMode(GameContext ctx, Player self, CastInProgress cast, SpellDefinition mode) =>
+        DoesNothing(ctx, self, cast.Card, mode, free: cast.Alternative is not null, freeX: null, pools: null);
+
+    // A spell with no modes, or one mode of a modal spell.
+    internal static bool DoesNothing(GameContext ctx, Player self, ICard card, SpellDefinition? announced, bool free, int? freeX,
+        TargetPools? pools)
+    {
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.
@@ -61,7 +77,7 @@ internal static class EmptySpellRule
                 pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser),
                 harmOnly: !CurrentTypes.HasSubtype(card, CardSubtype.Aura))) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
-        if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
+        if (TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
         // permanents against it; a free cast has its X already.
         if (definition.HasVariableX && definition.Effect?.DescribeXGroup() is { } group)
@@ -104,7 +120,7 @@ internal static class EmptySpellRule
         IsOwnedOrControlledBy(candidate, self)
         && candidate is Permanent permanent && returns.ComesBackUnder(permanent, self)
         && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate)
-            || (HasAnEntersAbility(candidate) && Majik.Core.Players.Agents.EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
+            || (HasAnEntersAbility(candidate) && EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
                 && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
 
     private static bool IsOwnedOrControlledBy(object candidate, Player self) =>

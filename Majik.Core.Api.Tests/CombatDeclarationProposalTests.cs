@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests;
 /// #4607 — attack and block declarations are proposals (CR 508.1, 509.1):
 /// the choice is checked, every cost is totalled and paid once, and only then
 /// does anything attack or block. A declaration that is not paid for is
-/// reversed (CR 732.1). Whole turns of real games.
+/// reversed (CR 734.1). Whole turns of real games.
 /// </summary>
 public sealed class CombatDeclarationProposalTests
 {
@@ -58,7 +58,7 @@ public sealed class CombatDeclarationProposalTests
         lands.Should().OnlyContain(l => l.IsTapped);
     }
 
-    // CR 732.1 — a total that is not paid reverses the whole declaration: the
+    // CR 734.1 — a total that is not paid reverses the whole declaration: the
     // game is as it was, and the player declares again.
     [Fact]
     public async Task ADeclinedCost_ReversesTheDeclaration_AndThePlayerDeclaresAgain()
@@ -92,7 +92,7 @@ public sealed class CombatDeclarationProposalTests
         lands.Count(l => l.IsTapped).Should().Be(2);
     }
 
-    // CR 732.1 — a seat that never pays cannot hold the game: after
+    // CR 734.1 — a seat that never pays cannot hold the game: after
     // DeclarationPipeline.MaxReversals reversals the declaration that makes
     // no choice is taken, which costs nothing.
     [Fact]
@@ -118,7 +118,7 @@ public sealed class CombatDeclarationProposalTests
         lands.Should().OnlyContain(l => !l.IsTapped);
     }
 
-    // CR 508.1g, 732.1 — an exert chosen for an attack that is then reversed
+    // CR 508.1g, 734.1 — an exert chosen for an attack that is then reversed
     // is not paid: the creature is not exerted and its "when you do" ability
     // does not trigger.
     [Fact]
@@ -149,7 +149,7 @@ public sealed class CombatDeclarationProposalTests
     private static void TaxBlocks(TestGame game) =>
         game.Services.AttackRestrictions.Register(new BlockCost((_, _) => 2));
 
-    // CR 509.1d-f, 732.1 — block costs are one total, paid once; declined, the
+    // CR 509.1d-f, 734.1 — block costs are one total, paid once; declined, the
     // whole block is reversed and the defending player declares again.
     [Fact]
     public async Task ADeclinedBlockCost_ReversesTheBlock_AndTheDefenderDeclaresAgain()

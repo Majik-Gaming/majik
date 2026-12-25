@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests;
 /// #3708 — an activated ability's mana (CR 601.2g-h, 602.2b) in real games
 /// through <see cref="GameFacade"/>: restricted mana (CR 106.4), answers that
 /// cannot pay, and reversing an activation that fails after its mana was made
-/// (CR 732.1). Also {X} abilities and life, sacrifice or discard costs paid
+/// (CR 734.1). Also {X} abilities and life, sacrifice or discard costs paid
 /// with mana from untapped sources.
 /// </summary>
 public sealed class ActivationManaSpendInAGameTests
@@ -57,7 +57,7 @@ public sealed class ActivationManaSpendInAGameTests
         });
 
         offered.Should().BeFalse("the Ziggurat's mana may be spent only on creature spells");
-        zigguratTappedAfter.Should().BeFalse("an activation that cannot be paid taps nothing (CR 732.1)");
+        zigguratTappedAfter.Should().BeFalse("an activation that cannot be paid taps nothing (CR 734.1)");
         t.Bob.LifeTotal.Should().Be(20);
         t.Alice.ManaPool.Total.Should().Be(0);
     }
@@ -146,7 +146,7 @@ public sealed class ActivationManaSpendInAGameTests
     [Fact]
     public async Task AnActivationThatFailsAfterItsManaIsMade_IsReversed_NothingStaysTapped()
     {
-        // CR 732.1 — the activation is illegal once its mana is made (its other
+        // CR 734.1 — the activation is illegal once its mana is made (its other
         // cost can no longer be paid). It is reversed with the mana ability
         // activated for it: the Mountain untaps and its {R} leaves the pool.
         var t = LiveTable.Create(new Seat(Hand: None, Battlefield: new[] { "Grizzly Bears", "Mountain" }), new Seat());
@@ -179,7 +179,7 @@ public sealed class ActivationManaSpendInAGameTests
 
         offered.Should().BeTrue("the Mountain can pay {R} and the other cost is payable");
         resolved.Should().BeFalse("the activation failed");
-        tappedAfter.Should().BeFalse("the Mountain tapped for it is untapped again (CR 732.1)");
+        tappedAfter.Should().BeFalse("the Mountain tapped for it is untapped again (CR 734.1)");
         poolAfter.Should().Be(0, "its {R} left the pool");
     }
 
@@ -433,7 +433,7 @@ public sealed class ActivationManaSpendInAGameTests
     {
         // Springleaf Drum: "{T}, Tap an untapped creature you control: Add one
         // mana of any color." Its own cost taps Grizzly Bears; when the
-        // activation is reversed (CR 732.1) the Drum and the Bears both untap.
+        // activation is reversed (CR 734.1) the Drum and the Bears both untap.
         var (t, offered, resolved, poolAfter) = await ActivateWhileReady(new[] { "Grizzly Bears", "Springleaf Drum" }, "Springleaf Drum", "{G}");
 
         offered.Should().BeTrue();
@@ -462,7 +462,7 @@ public sealed class ActivationManaSpendInAGameTests
     public async Task Reversal_AManaAbilityThatCostLife_StaysWhole()
     {
         // Fiery Islet: "{T}, Pay 1 life: Add {U} or {R}." An ability whose cost
-        // did more than tap is not taken back in part (CR 732.1): the land stays
+        // did more than tap is not taken back in part (CR 734.1): the land stays
         // tapped and its mana floats, as the life stays paid (#3759).
         var (t, offered, resolved, poolAfter) = await ActivateWhileReady(new[] { "Grizzly Bears", "Fiery Islet" }, "Fiery Islet", "{R}");
 

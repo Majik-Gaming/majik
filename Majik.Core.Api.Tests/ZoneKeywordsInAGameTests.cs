@@ -104,7 +104,7 @@ public sealed class ZoneKeywordsInAGameTests
         (await game.ActivateAsync(alice, Ability(theirs, keyword))).Should().BeFalse("it is another player's card");
 
         game.Services.Stack.Count.Should().Be(0, "no refused activation went on the stack");
-        alice.ManaPool.Total.Should().Be(ManaCost.Parse(mana).TotalValue, "a refused activation pays nothing (CR 732.1)");
+        alice.ManaPool.Total.Should().Be(ManaCost.Parse(mana).TotalValue, "a refused activation pays nothing (CR 734.1)");
         there.Zone.Should().Be(zone);
     }
 

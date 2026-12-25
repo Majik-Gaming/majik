@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Rules;
 
-/// <summary>CR 310.11a. Every way a Siege gets onto the battlefield (#4801's producers
+/// <summary>CR 310.12a. Every way a Siege gets onto the battlefield (#4801's producers
 /// that can move a Battle card or permanent) asks its entering controller for a protector.</summary>
 public sealed class SiegeEntryProducersTests
 {
@@ -262,7 +262,7 @@ public sealed class SiegeEntryProducersTests
         game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).Should().NotContain(card);
     }
 
-    // CR 704.5w, 704.3: the replacement is chosen by the state-based action, once the
+    // CR 704.5x, 704.3: the replacement is chosen by the state-based action, once the
     // Siege that came back during the same departure has its defense.
     [Fact]
     public async Task AProtectorWhoConcedesAfterEntryIsReplaced_AndTheSiegeKeepsItsDefense()

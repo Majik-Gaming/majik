@@ -8,7 +8,7 @@ namespace Majik.Core.Costs;
 /// <summary>
 /// "Exile a [color] card from your hand and discard a card rather than pay
 /// this spell's mana cost." — the Foil / Commandeer / Misdirection (with
-/// rider) family alternative cost (CR 117.11 + CR 701.21 + CR 701.16a).
+/// rider) family alternative cost (CR 118.9 + CR 701.21 + CR 701.16a).
 ///
 /// Foil (Prophecy, {1}{U}{U}) prints:
 ///   "You may exile a blue card from your hand and discard a card rather
@@ -48,7 +48,7 @@ public sealed class PitchAndDiscardAlternativeCost : IAlternativeCost
         $"Exile a {RequiredColor} card from your hand and discard a card";
 
     /// <summary>No mana is paid — the exile + discard is the entire cost
-    /// (CR 117.11).</summary>
+    /// (CR 118.9).</summary>
     public ManaCost AlternativeManaCost => ManaCost.Zero;
 
     public PitchAndDiscardAlternativeCost(

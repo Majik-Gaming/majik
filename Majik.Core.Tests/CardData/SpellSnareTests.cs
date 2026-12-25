@@ -114,7 +114,7 @@ public class SpellSnareTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         // CR 601.2c — a mana value 3 spell is not a legal target for "target spell with mana value 2":
-        // the cast is illegal and is reversed (CR 732.1).
+        // the cast is illegal and is reversed (CR 734.1).
         var cast = () => _flow.CastAsync(
             _alice, snare,
             SpellSnareFactory.BuildDefinition(o => o, _stack),
@@ -145,7 +145,7 @@ public class SpellSnareTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         // CR 601.2c — a mana value 1 spell is not a legal target for "target spell with mana value 2":
-        // the cast is illegal and is reversed (CR 732.1).
+        // the cast is illegal and is reversed (CR 734.1).
         var cast = () => _flow.CastAsync(
             _alice, snare,
             SpellSnareFactory.BuildDefinition(o => o, _stack),

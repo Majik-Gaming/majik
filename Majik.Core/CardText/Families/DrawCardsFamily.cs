@@ -20,7 +20,7 @@ namespace Majik.Core.CardText;
 /// </summary>
 /// <remarks>
 /// The two partitions are a card that draws one card and a card that draws more than one (the second attempt and what limits it).
-/// Split cards, adventures and prepared cards are not read: their paragraph belongs to one face of several (CR 712, 715).
+/// Split cards, adventures and prepared cards are not read: their paragraph belongs to one face of several (CR 712, 716).
 /// When #5969 added the reader, no card in the pool with a draw paragraph and other paragraphs had a definition form for
 /// every paragraph that composed with the draw spell.
 /// </remarks>
@@ -52,7 +52,7 @@ public sealed class DrawCardsFamily : WholeLineFamily, IAbilitySourceWriter
 
     // The paragraph is read on a card of one face that is an instant or a sorcery, whatever its other paragraphs say: they
     // are other instructions of the same spell (CR 608.2c) with proofs of their own. A face of a card with several is another
-    // card's face (CR 712, 715): its paragraph is no instruction of this one-face reading.
+    // card's face (CR 712, 716): its paragraph is no instruction of this one-face reading.
     private static bool IsOneFaceInstantOrSorcery(CardEntity card) =>
         LineText.HasOneFace(card) && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"));
 

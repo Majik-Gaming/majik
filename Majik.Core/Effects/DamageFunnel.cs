@@ -543,7 +543,7 @@ public static class DamageFunnel
         info ??= DamageSourceInfo.Of(source);
         DamageIntent? intent = target switch
         {
-            // CR 120.3 — a permanent is a recipient of each kind it is now (CR 613.1d, 712.8e), whatever class the
+            // CR 120.3 — a permanent is a recipient of each kind it is now (CR 613.1d, 712.6d), whatever class the
             // engine built it as: a creature that is also a planeswalker (such as a transformed card made a
             // creature) is one recipient of both, in this one intent. A permanent that is none of them
             // (a plain artifact) is no recipient the bus keys on.
@@ -577,7 +577,7 @@ public static class DamageFunnel
     }
 
     /// <summary>
-    /// Read the current type line (CR 613.1d, 712.8e). Printed loyalty alone does
+    /// Read the current type line (CR 613.1d, 712.6d). Printed loyalty alone does
     /// not make a permanent a planeswalker (CR 205.1a).
     /// </summary>
     private static RecipientKinds RecipientKindsOf(Permanent p)

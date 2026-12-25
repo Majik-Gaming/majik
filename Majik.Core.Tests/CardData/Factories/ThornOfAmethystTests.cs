@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     !HasType(CardType.Creature).
 ///   * Thorn leaves the battlefield → cost increase is inert.
 ///   * Symmetric — controller's own noncreature spells also cost {1} more.
-///   * Coloured pips untouched (CR 117.7c).
+///   * Coloured pips untouched (CR 118.7a).
 /// </summary>
 public class ThornOfAmethystTests
 {
@@ -103,7 +103,7 @@ public class ThornOfAmethystTests
         var effective = CostReduction.GetEffectiveCost(
             counterspell, bob, new[] { alice, bob });
         effective.Generic.Should().Be(1, "Thorn adds {1} generic to noncreature spells");
-        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 117.7c)");
+        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 118.7a)");
         effective.TotalValue.Should().Be(3);
     }
 

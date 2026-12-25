@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   and a 1..1 "target instant or sorcery spell you control" request. On
 ///   resolution it pushes a distinct copy of the targeted spell onto the live
 ///   stack via <see cref="SpellCopier.PushCopyOfTopSpellAsync"/> (CR 707.10 /
-///   706.10a), controlled by Mirrorpool's controller, honouring "you may choose
+///   707.10), controlled by Mirrorpool's controller, honouring "you may choose
 ///   new targets for the copy" (CR 707.10a) when a live agent + game context
 ///   are wired — the same copy primitive Twincast / Reverberate use.
 /// - <b>{4}{C}, {T}, Sacrifice this land: Create a token that's a copy of
@@ -149,7 +149,7 @@ public static class MirrorpoolFactory
         // {2}{C}, {T}, Sacrifice this land: Copy target instant or sorcery
         //   spell you control. You may choose new targets for the copy.
         //
-        // CR 605 — NOT a mana ability; uses the stack. CR 707.10 / 706.10a —
+        // CR 605 — NOT a mana ability; uses the stack. CR 707.10 —
         // push a distinct copy of the targeted spell above the original; the
         // copy resolves first then ceases to exist (CR 707.10c). CR 707.10a —
         // the copier may choose new targets for the copy.
@@ -211,7 +211,7 @@ public static class MirrorpoolFactory
     /// resolution path it reads the live <see cref="GameContext.Stack"/> off the
     /// <see cref="ResolutionContext"/> and pushes a distinct copy of the chosen
     /// spell above the original via <see cref="SpellCopier.PushCopyOfTopSpellAsync"/>
-    /// (CR 707.10 / 706.10a), controlled by Mirrorpool's controller and honouring
+    /// (CR 707.10), controlled by Mirrorpool's controller and honouring
     /// "you may choose new targets for the copy" (CR 707.10a). When no live stack
     /// is wired (shape path) it is a clean no-op.
     /// </summary>

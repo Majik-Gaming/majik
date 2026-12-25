@@ -197,7 +197,7 @@ public sealed class ExpendInAGameTests
         game.Alice.ManaSpentOnSpellsThisTurn.Should().Be(2);
     }
 
-    // CR 732.1: a cast whose payment is taken back adds nothing and expends nothing; the next cast starts from the same tally.
+    // CR 734.1: a cast whose payment is taken back adds nothing and expends nothing; the next cast starts from the same tally.
     [Fact]
     public async Task ACastWhosePaymentIsCancelled_AddsNothing()
     {
@@ -215,7 +215,7 @@ public sealed class ExpendInAGameTests
         }
         catch (CastCancelledException)
         {
-            // CR 732.1: the cast is taken back.
+            // CR 734.1: the cast is taken back.
         }
 
         game.Alice.ManaSpentOnSpellsThisTurn.Should().Be(0);

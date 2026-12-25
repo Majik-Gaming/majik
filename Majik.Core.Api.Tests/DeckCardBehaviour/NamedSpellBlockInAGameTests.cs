@@ -14,10 +14,10 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// #4390 — "spells with the chosen name" compares the name of the spell as it
 /// is cast, not the card's: a split card's half has only that half's name
 /// (CR 709.3a), a fused split spell has both (CR 709.4d, 702.102), an
-/// Adventure has the Adventure's name (CR 715.3b) and a modal double-faced
+/// Adventure has the Adventure's name (CR 716.3b) and a modal double-faced
 /// card's back face its own (CR 712). A split card has two names and never
 /// the combined one (CR 201.3, 709.4a). The same holds for every restriction
-/// on casting: it reads the spell being cast (CR 601.3e, 709.3a, 715.3a).
+/// on casting: it reads the spell being cast (CR 601.3e, 709.3a, 716.3a).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -184,7 +184,7 @@ public sealed class NamedSpellBlockInAGameTests
         CardNameChoice.IsNameable("Fire // Ice", nonlandOnly: true).Should().BeFalse("CR 201.3, 709.4a");
         CardNameChoice.IsNameable("Fire", nonlandOnly: true).Should().BeTrue();
         CardNameChoice.IsNameable("Ice", nonlandOnly: true).Should().BeTrue();
-        CardNameChoice.IsNameable("Stomp", nonlandOnly: true).Should().BeTrue("CR 715.4");
+        CardNameChoice.IsNameable("Stomp", nonlandOnly: true).Should().BeTrue("CR 716.5");
         GameFacade.SearchCardNames("Fire // Ice").Should().BeEmpty();
 
         var t = LiveTable.Create(
@@ -238,7 +238,7 @@ public sealed class NamedSpellBlockInAGameTests
 
         await t.RunAsync(_ => null);
 
-        card.Zone.Should().Be(expected, "CR 712.8a: outside the battlefield and stack it has its front face only");
+        card.Zone.Should().Be(expected, "CR 712.6a: outside the battlefield and stack it has its front face only");
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class NamedSpellBlockInAGameTests
         t.Problems.Should().BeEmpty();
         giant.Zone.Should().Be(ZoneType.Hand);
         options!.Select(o => o.Id).Should().Equal(["adventure"],
-            "CR 715.3b: the Adventure spell is named Stomp, not Bonecrusher Giant");
+            "CR 716.3b: the Adventure spell is named Stomp, not Bonecrusher Giant");
     }
 
     [Fact]
@@ -304,7 +304,7 @@ public sealed class NamedSpellBlockInAGameTests
 
         t.Problems.Should().BeEmpty();
         options!.Select(o => o.Id).Should().Equal(["normal"],
-            "CR 715.3a: only the Adventure's characteristics are judged, and it is not a creature spell");
+            "CR 716.3a: only the Adventure's characteristics are judged, and it is not a creature spell");
     }
 
     [Theory]
@@ -328,7 +328,7 @@ public sealed class NamedSpellBlockInAGameTests
         t.Problems.Should().BeEmpty();
         options.Should().NotBeNull("Bob got priority on Alice's turn");
         options!.Any(o => o.Id == "adventure").Should().Be(offered,
-            "Stomp is an instant spell: only a sorcery-speed restriction stops it now (CR 601.3e, 715.3a)");
+            "Stomp is an instant spell: only a sorcery-speed restriction stops it now (CR 601.3e, 716.3a)");
     }
 
     /// <summary>Guard: every implemented card with more than one face in the

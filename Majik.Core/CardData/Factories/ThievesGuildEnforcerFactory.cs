@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ITriggerCondition"/> matching either
 ///   <see cref="CardMovedEvent"/> (self → battlefield) OR
 ///   <see cref="CreatureAttacksEvent"/> (self attacks). On resolution
-///   every opponent mills two cards (CR 701.13b) via
+///   every opponent mills two cards (CR 701.17a) via
 ///   <see cref="MillAction.Apply"/>.
 /// - <b>Conditional self-buff</b> "As long as an opponent has ≥8 cards
 ///   in their graveyard, this gets +2/+1 and has deathtouch" wired as
@@ -215,7 +215,7 @@ public static class ThievesGuildEnforcerFactory
                 var controller = ctx.You(abilitySource);
                 foreach (var p in ContextOpponents.Of(ctx, controller))
                 {
-                    // CR 701.13b — mill 2 per opponent. Empty-library
+                    // CR 701.17a — mill 2 per opponent. Empty-library
                     // handled inside MillAction.Apply.
                     MillAction.Apply(p, MillCount);
                 }

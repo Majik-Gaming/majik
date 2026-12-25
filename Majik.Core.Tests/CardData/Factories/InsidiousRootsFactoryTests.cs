@@ -166,7 +166,7 @@ public class InsidiousRootsFactoryTests
         _zones.MoveCard(roots, ZoneType.Battlefield, ZoneType.Graveyard, _alice);
 
         token.Abilities.OfType<IManaAbility>().Should().BeEmpty(
-            "once the source leaves play the granted ability is lost (CR 613.6e)");
+            "once the source leaves play the granted ability is lost (CR 613.1f)");
     }
 
     // -----------------------------------------------------------------------

@@ -19,7 +19,7 @@ public static class TapChoice
     /// <summary>
     /// Ask <paramref name="actor"/> and record the answer on
     /// <paramref name="cost"/>. Nothing is asked when only one selection pays.
-    /// A cancel throws <see cref="CastCancelledException"/> (CR 732.1).
+    /// A cancel throws <see cref="CastCancelledException"/> (CR 734.1).
     /// </summary>
     public static async Task ChooseForCostAsync(
         ITapChoiceCost cost,

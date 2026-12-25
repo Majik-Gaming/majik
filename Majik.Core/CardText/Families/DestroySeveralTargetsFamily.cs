@@ -39,6 +39,13 @@ public sealed class DestroySeveralTargetsFamily()
             : string.Join(", ", phrases[..^1]) + ", and " + phrases[^1]) + ".";
     }
 
+    internal override string? PrintSpell(SpellDef spell, string self)
+    {
+        if (spell.Targets.Count < 2 || !spell.Targets.All(SimpleType) || spell != SpellFor(spell.Targets)) return null;
+        var kinds = spell.Targets.Select(target => TargetPhraseFamily.Print(target)[Target.Length..]);
+        return PrintLine(new LineReading(Name, string.Join(';', kinds)));
+    }
+
     public override SpellDef? DefineSpell(LineReading reading)
     {
         if (reading is not { Family: FamilyName, Self: null, Rest: null }) return null;

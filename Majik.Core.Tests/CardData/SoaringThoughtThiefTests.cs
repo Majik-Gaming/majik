@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData;
 ///     * Does NOT fire when none of the attackers are Rogues.
 ///     * Does NOT fire when an opponent (not the controller) declares
 ///       attackers.
-/// - Trigger body: target opponent mills 2 (CR 701.13b).
+/// - Trigger body: target opponent mills 2 (CR 701.17a).
 /// - Stocking the library short — empty-library tolerated by MillAction.
 /// </summary>
 public class SoaringThoughtThiefTests
@@ -240,7 +240,7 @@ public class SoaringThoughtThiefTests
         ContextResolve.Resolve(trigger, _alice, _alice, _bob);
 
         _bob.Zones.Graveyard.GetCards().Count().Should().Be(2,
-            "CR 701.13b — target opponent mills two cards.");
+            "CR 701.17a — target opponent mills two cards.");
         _bob.Zones.Library.GetCards().Count().Should().Be(3);
         _alice.Zones.Graveyard.GetCards().Count().Should().Be(0,
             "controller is never the mill target.");

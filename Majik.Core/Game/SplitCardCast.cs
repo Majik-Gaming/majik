@@ -11,13 +11,13 @@ namespace Majik.Core.Game;
 ///
 /// <list type="bullet">
 ///   <item><b>Left half only</b> — cast that half at its printed cost
-///     (CR 712.4a). The combined object behaves as the left half.</item>
+///     (CR 709.3). The combined object behaves as the left half.</item>
 ///   <item><b>Right half only</b> — cast that half at its printed cost.</item>
 ///   <item><b>Fuse — BOTH halves</b> (CR 702.102) — cast both halves from
 ///     hand as ONE split spell, paying the COMBINED mana cost of both halves
 ///     (CR 702.102b) and choosing targets for both halves (CR 702.102c). On
 ///     resolution the spell does everything BOTH halves would do, in the
-///     printed order — left half first, then right half (CR 702.102e).</item>
+///     printed order — left half first, then right half (CR 702.102d).</item>
 /// </list>
 ///
 /// <para>
@@ -37,7 +37,7 @@ namespace Majik.Core.Game;
 /// (CR 702.102c). Its <see cref="SpellDefinition.EffectFactory"/> re-slots each
 /// half's targets back to that half's own slot 0 — so the per-half effect
 /// closures (which read <c>Targets[0]</c>) need no change — and concatenates
-/// the two halves' effects left-to-right (CR 702.102e).
+/// the two halves' effects left-to-right (CR 702.102d).
 /// </para>
 ///
 /// <para>
@@ -57,10 +57,10 @@ public static class SplitCardCast
     /// </summary>
     public enum Half
     {
-        /// <summary>CR 712.4a — cast the left (front) half only.</summary>
+        /// <summary>CR 709.3 — cast the left (front) half only.</summary>
         Left = 0,
 
-        /// <summary>CR 712.4a — cast the right (back) half only.</summary>
+        /// <summary>CR 709.3 — cast the right (back) half only.</summary>
         Right = 1,
     }
 
@@ -83,7 +83,7 @@ public static class SplitCardCast
     /// composed: each half's target requests are re-keyed to its mode index
     /// (left → 0, right → 1) so the cast flow collects targets for both halves
     /// in one pass (CR 702.102c), and the effect factory runs the left half's
-    /// effects then the right half's effects (CR 702.102e), each fed its OWN
+    /// effects then the right half's effects (CR 702.102d), each fed its OWN
     /// targets.
     /// </summary>
     /// <param name="left">The left (front) half's single-cast definition
@@ -103,7 +103,7 @@ public static class SplitCardCast
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
 
-        // CR 712.4 — a split half is single-target or untargeted; the fused
+        // CR 709.3 — a split half is single-target or untargeted; the fused
         // target-collection path keys ONE slot per half by mode index, so a
         // half with more than one request can't be re-slotted unambiguously.
         if (left.TargetRequests.Count > 1 || right.TargetRequests.Count > 1)
@@ -135,7 +135,7 @@ public static class SplitCardCast
             Modes: new[] { leftModeLabel, rightModeLabel },
             HasVariableX: left.HasVariableX || right.HasVariableX,
             TargetRequests: requests,
-            // CR 702.102e — do everything BOTH halves would do, left then right.
+            // CR 702.102d — do everything BOTH halves would do, left then right.
             EffectFactory: chosen =>
             {
                 var effects = new List<IEffect>();

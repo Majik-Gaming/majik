@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="SpellCostIncreaseAbility"/> riders, so an opposing Thorn of
 /// Amethyst also taxes the caster.
 ///
-/// CR 117.7c — only the generic portion of the cost is increased; coloured
+/// CR 118.7a — only the generic portion of the cost is increased; coloured
 /// pips are untouched.
 ///
 /// ## Deferred

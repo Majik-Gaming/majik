@@ -22,7 +22,7 @@ using Xunit;
 namespace Majik.Core.Tests.Definitions;
 
 /// <summary>
-/// CR 605.1a, 611.3a, 613.1f, 716.2a: Alchemist's Talent's level 2 line, and Goldspan Dragon's line of the same
+/// CR 605.1a, 611.3a, 613.1f, 717.2a: Alchemist's Talent's level 2 line, and Goldspan Dragon's line of the same
 /// words. Each Treasure its controller controls has a second mana ability that makes two mana of one color.
 /// </summary>
 public sealed class PrintedClassTreasureGrantGameTests

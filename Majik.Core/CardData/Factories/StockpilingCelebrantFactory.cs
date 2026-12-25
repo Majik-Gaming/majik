@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - "you control" — only the controller's own battlefield permanents
 ///       (CR 109.5). Same self-bounce posture as
 ///       <see cref="KorSkyfisherFactory"/>, but here it is a true TARGET.
-///     - "another" — excludes the Celebrant itself (CR 115.5b).
+///     - "another" — excludes the Celebrant itself (CR 601.2c).
 ///     - "nonland" — lands are not legal targets (CR 305).
 ///   - On resolution: if a (still-legal) permanent was chosen, it is returned
 ///     to its owner's hand (CR 701.10), then — and only then — the controller
@@ -176,7 +176,7 @@ public static class StockpilingCelebrantFactory
 
         if (chosen[0][0] is not Permanent target) return false;
 
-        // CR 115.5b / CR 305 — "another" + "nonland" re-checked at resolution.
+        // CR 601.2c / CR 305 — "another" + "nonland" re-checked at resolution.
         if (ReferenceEquals(target, source)) return false;
         if (target.HasType(CardType.Land)) return false;
 

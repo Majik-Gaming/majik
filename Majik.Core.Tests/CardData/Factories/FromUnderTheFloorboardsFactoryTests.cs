@@ -149,7 +149,7 @@ public class FromUnderTheFloorboardsFactoryTests
             CardColors.GetColors(token).Should().Contain(ManaColor.Black,
                 "CR 111.4 — the token is explicitly black");
             token.IsTapped.Should().BeTrue(
-                "CR 110.5h — the tokens are created tapped");
+                "CR 110.5 — the tokens are created tapped");
         }
     }
 }

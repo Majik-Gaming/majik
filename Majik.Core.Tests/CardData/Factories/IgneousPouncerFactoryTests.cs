@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 /// - Identity ({4}{B}{R} Creature — Elemental 5/1).
 /// - Haste keyword marker (CR 702.10).
-/// - Swampcycling + Mountaincycling + Cycling keyword markers (CR 702.32d
+/// - Swampcycling + Mountaincycling + Cycling keyword markers (CR 702.29e
 ///   typecycling surfaces BOTH typed names + generic).
 /// - Two cycling activated abilities, each {2} mana + DiscardSelfCost.
 /// - Swampcycling end-to-end: pays {2}, discards self, tutors a Swamp,
@@ -64,7 +64,7 @@ public class IgneousPouncerFactoryTests
         card.Controller.Should().BeSameAs(_alice);
     }
     // -----------------------------------------------------------------------
-    // Cycling ability shape — CR 702.32d
+    // Cycling ability shape — CR 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -128,12 +128,12 @@ public class IgneousPouncerFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(swamp,
-            "Swampcycling tutors a Swamp-or-Mountain card (CR 702.32d)");
+            "Swampcycling tutors a Swamp-or-Mountain card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(noise,
             "the tutor filters to Swamp/Mountain subtype only");
         swamp.Zone.Should().Be(ZoneType.Hand);
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(pouncer);
         captured.Player.Should().BeSameAs(_alice);
     }
@@ -170,7 +170,7 @@ public class IgneousPouncerFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(mountain,
-            "Mountaincycling tutors a Swamp-or-Mountain card (CR 702.32d)");
+            "Mountaincycling tutors a Swamp-or-Mountain card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(forest,
             "Forest is neither a Swamp nor a Mountain");
         mountain.Zone.Should().Be(ZoneType.Hand);

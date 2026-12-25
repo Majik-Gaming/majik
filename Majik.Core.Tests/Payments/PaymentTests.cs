@@ -265,7 +265,7 @@ public sealed class PaymentTests
     {
         // #4457's class — the spell's additional cost (sacrifice a creature)
         // is not paid when the mana of the plan does not pay: the plan is
-        // judged before anything is paid, and the cast is reversed (CR 732.1).
+        // judged before anything is paid, and the cast is reversed (CR 734.1).
         var bear = _game.Place(Alice, new Creature("Bear", "{1}{G}", 2, 2));
         var mountain = Land("Mountain");
         var spell = _game.Place(Alice, new Sorcery("Test Offering", "{G}"), ZoneType.Hand);

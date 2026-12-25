@@ -90,12 +90,12 @@ public class GraveyardTrespasserTests
         // CR 711.3 — both faces' enters/attacks pairs attach (front + back = 4);
         // only the active (front) face's pair is live via ActiveWhen.
         var front = gt.Abilities.OfType<TriggeredAbility>().ToList();
-        front.Should().HaveCount(2, "the front face's enters + attacks triggers (CR 712.8d)");
+        front.Should().HaveCount(2, "the front face's enters + attacks triggers (CR 712.6c)");
         front.Should().OnlyContain(t => t.IsActiveFace());
 
         gt.MdfcState!.Transform();
 
-        gt.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2, "the back face's own pair (CR 712.8e)")
+        gt.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2, "the back face's own pair (CR 712.6d)")
             .And.NotIntersectWith(front);
     }
 
@@ -112,7 +112,7 @@ public class GraveyardTrespasserTests
     [Fact]
     public void GraveyardTrespasser_Ward_OpponentTargets_DiscardsOrSpellCountered()
     {
-        // CR 702.21c — Ward—Discard a card. The bound WardEffect charges a
+        // CR 702.21a — Ward—Discard a card. The bound WardEffect charges a
         // real DiscardACardCost on Resolve against an opponent.
         var gt = GraveyardTrespasserFactory.Create(_alice);
         gt.SetController(_alice);

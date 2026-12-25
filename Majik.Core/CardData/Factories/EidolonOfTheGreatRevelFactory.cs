@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Mana value of split / adventure cards</b>: v1 reads
 ///   <see cref="Majik.Core.Cards.Card.ManaCostValue"/> directly. Cast-side
 ///   modal / split mana value calculations are not yet pushed onto the
-///   stack object itself (CR 712 / CR 722 — split / fuse spells), so a
+///   stack object itself (CR 712 / CR 702.102 — split / fuse spells), so a
 ///   spell cast for an adventure cost reports the printed mana cost rather
 ///   than the resolved face's cost. Eidolon is intentionally generous —
 ///   "mana value of the spell" per CR 202.3a reads the printed cost when

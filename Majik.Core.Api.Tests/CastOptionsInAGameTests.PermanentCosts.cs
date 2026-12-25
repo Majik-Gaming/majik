@@ -80,7 +80,7 @@ public partial class CastOptionsInAGameTests
         price.Label.Should().Contain("return a basic land");
     }
 
-    // CR 118.8, 601.2b, 709.3, 712.3, 715.3. A permission adds a cost to each spell it
+    // CR 118.8, 601.2b, 709.3, 712.3, 716.3. A permission adds a cost to each spell it
     // permits. The very same face / kicker in hand has no such cost.
     [Theory]
     [InlineData("Lovestruck Beast", "adventure")]

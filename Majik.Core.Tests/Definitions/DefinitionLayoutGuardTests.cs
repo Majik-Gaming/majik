@@ -26,7 +26,7 @@ public sealed partial class DefinitionLayoutGuardTests
     ];
 
     /// <summary>The builder makes the card with both faces' abilities, and the card it makes is castable as its front only
-    /// (CR 712.8a, 715.3): its printed lines can be played in a game, the whole card cannot.</summary>
+    /// (CR 712.6a, 716.3): its printed lines can be played in a game, the whole card cannot.</summary>
     private static readonly Layout[] OtherFaceOutOfReach =
     [
         Layout.ModalDfc, // #5485
@@ -38,7 +38,7 @@ public sealed partial class DefinitionLayoutGuardTests
     private static IReadOnlyList<string> Incomplete(IEnumerable<CardDefinition> definitions) =>
     [
         .. definitions.Where(d => DefinitionBuild.PrintedFaceCount(d.Layout) is null || OtherFaceOutOfReach.Contains(d.Layout)
-                // CR 715.3: an inset with no spell is not offered.
+                // CR 716.3: an inset with no spell is not offered.
                 || d.Layout == Layout.Adventure && d.Faces[1].Spell is null)
             .Select(d => $"{d.Name} ({d.Layout})"),
     ];

@@ -1,0 +1,10 @@
+Majik.Core.Api.Tests/Definitions/released-cards/untap-static.txt	Majik.Core.Api.Tests	class	Families.StaticDoesNotUntapProofTests	-	CR 502.3: every printed line of the released cards at two and four seats
+Majik.Core/CardText/Families/StaticDoesNotUntapFamily.cs	Majik.Core.Api.Tests	class	Families.StaticDoesNotUntapProofTests	-	CR 502.3: every pool reading and subject
+Majik.Core/CardText/Families/StaticRuleSubject.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	CR 611.3a: the shared host and group reader
+Majik.Core/CardText/Families/StaticRuleSubject.cs	Majik.Core.Api.Tests	class	Families.StaticDoesNotUntapProofTests	-	CR 611.3a: the shared host and group reader
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	CR 707.2: the copied enchant ability and static rule
+Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	CR 702.5: the exact enchant clause on the built Aura
+Majik.Core/Effects/RuleEffects.cs	Majik.Core.Api.Tests	class	Families.StaticDoesNotUntapInAGameTests	-	CR 502.3: extra untaps and count caps alongside the live rule
+Majik.Core.Tests/CardData/uncalled-overload-bus.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	-	Deck factory service coverage for the migrated static rules
+Majik.Core.Tests/CardData/uncalled-overload-services.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	-	Deck factory service coverage for the migrated static rules
+Majik.Core/CardText/Families/StaticDoesNotUntapFamily.cs	Majik.Core.Tests	class	CardText.Families.StaticDoesNotUntapFamilyWriterTests	-	CR 502.3: the generator preserves the selector and exception

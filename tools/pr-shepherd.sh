@@ -800,13 +800,28 @@ run_recorded() {
     exec "$@"
 }
 
+# TERM can arrive before wait starts, in which case it won't interrupt
+# wait. Cancel only the poll timer. Work already in progress must drain.
+request_stop() {
+    STOP=1
+    # Git Bash can lose even a successful kill while bash hands off to
+    # sleep. Retry only while this shell still lists our timer as running.
+    # The timer has no cleanup of its own. Never signal a whole job group.
+    while [[ -n $NAP_PID ]] && jobs -pr | grep -Fxq "$NAP_PID"; do
+        kill -KILL "$NAP_PID"
+        sleep 0.1
+    done 2>/dev/null
+}
+
 # nap <seconds> — between two passes; a signal to stop ends it.
 nap() {
     ((STOP == 0)) || return 0
     $SLEEP "$1" &
-    local sleeper=$!
-    wait "$sleeper" 2>/dev/null
-    ((STOP == 0)) || kill "$sleeper" 2>/dev/null
+    NAP_PID=$!
+    # A stop between the initial check and the assignment saw no timer.
+    ((STOP == 0)) || request_stop
+    await "$NAP_PID"
+    NAP_PID=''
 }
 
 wait_for_prune() {
@@ -3531,7 +3546,7 @@ cleanup() {
 main() {
     MODE=once DRY_RUN=0 REPO=$DEFAULT_REPO
     local interval=$MIN_INTERVAL argument stop_first=0 stop_only=0
-    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0
+    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0 NAP_PID=''
     TARGETS=() NAMED=()
     while (($#)); do
         argument=$1
@@ -3625,7 +3640,7 @@ main() {
     INTERVAL=$interval
     declare -gA LAST=() SENT=() DRAFTS=()
     trap cleanup EXIT
-    trap 'STOP=1' INT TERM
+    trap request_stop INT TERM
     if [[ $DRY_RUN == 0 ]]; then
         ((!stop_first)) || stop_loop
         take_dir

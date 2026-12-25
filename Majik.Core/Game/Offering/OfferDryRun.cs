@@ -106,7 +106,7 @@ internal sealed class OfferDryRun
             if (back.IsLand) return LandPlay.WhyNot(card, _ctx, backFace: true);
         }
 
-        // CR 601.3e / 709.3a / 715.3b — judged on the characteristics of the
+        // CR 601.3e / 709.3a / 716.3b — judged on the characteristics of the
         // spell as it would be cast.
         var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
         using var asCast = card is Card concrete && (face is not null || concrete.IsExiledFaceDown)

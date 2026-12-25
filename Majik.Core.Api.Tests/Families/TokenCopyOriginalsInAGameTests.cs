@@ -329,7 +329,7 @@ public sealed class TokenCopyOriginalsInAGameTests
         table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken);
     }
 
-    // CR 702.155a, 707.2, 714.3a: Bello makes the Saga a creature, so the spell may name it. The token is the Saga: its
+    // CR 702.155a, 707.2, 715.3b: Bello makes the Saga a creature, so the spell may name it. The token is the Saga: its
     // chapter is asked for, it has those lore counters, and it has flying.
     [Theory]
     [InlineData(2)]

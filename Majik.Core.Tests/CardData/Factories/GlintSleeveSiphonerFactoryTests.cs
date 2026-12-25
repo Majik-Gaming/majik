@@ -144,7 +144,7 @@ public class GlintSleeveSiphonerFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // Enters / attacks energy triggers — CR 603.6a / CR 508.1f / CR 106.13b
+    // Enters / attacks energy triggers — CR 603.6a / CR 508.1f / CR 107.14
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -159,7 +159,7 @@ public class GlintSleeveSiphonerFactoryTests
 
         _alice.EnergyCounters.Should().Be(0);
         foreach (var effect in etb.Effects) effect.Execute();
-        _alice.EnergyCounters.Should().Be(1, "enters grants the controller {E} (CR 106.13b)");
+        _alice.EnergyCounters.Should().Be(1, "enters grants the controller {E} (CR 107.14)");
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public class GlintSleeveSiphonerFactoryTests
 
         _alice.EnergyCounters.Should().Be(0);
         foreach (var effect in atk.Effects) effect.Execute();
-        _alice.EnergyCounters.Should().Be(1, "attacking grants the controller {E} (CR 106.13b)");
+        _alice.EnergyCounters.Should().Be(1, "attacking grants the controller {E} (CR 107.14)");
     }
 
     // -----------------------------------------------------------------------

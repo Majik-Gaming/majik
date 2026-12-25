@@ -8,7 +8,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Mana;
 
 // Each alternative deposits mana and creates a group of mandatory children.
-// A group has a finite resolution only if every child has one (CR 731.4).
+// A group has a finite resolution only if every child has one (CR 733.4).
 internal sealed class ManaEventGraph
 {
     internal sealed record Edge(ManaCost Printed, ManaCost Final, ReplacementOrder<ManaAddition>? Order,

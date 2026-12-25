@@ -52,7 +52,7 @@ public class ActionValidator
     /// </summary>
     private ValidationResult ValidateCastSpell(CastSpellAction action)
     {
-        // CR 601.3e / 709.3a / 715.3a — whether a spell may be cast is judged
+        // CR 601.3e / 709.3a / 716.3a — whether a spell may be cast is judged
         // on the characteristics of the spell as it would be cast (a split
         // card's half, an adventure, a back face), not the card's.
         using var asCast = ReadAsSpell(action.Card, action.Face);
@@ -624,7 +624,7 @@ public class CastSpellAction : PlayerAction
     public ZoneType? FromZone { get; }
 
     /// <summary>
-    /// CR 709.3a / 712 / 715.3b — the spell this cast would put on the stack,
+    /// CR 709.3a / 712 / 716.3b — the spell this cast would put on the stack,
     /// when it is not the card's printed one (a split card's right half or both
     /// halves, an adventure, a back face). Null: as
     /// <see cref="CastFaces.For"/> reads a cast with no face chosen.

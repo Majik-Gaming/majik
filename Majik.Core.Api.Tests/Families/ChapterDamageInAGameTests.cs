@@ -235,7 +235,7 @@ public sealed class ChapterDamageInAGameTests
         damage.Select(d => d.TargetCard).OfType<ICard>().Should().Equal(late);
     }
 
-    // CR 702.155, 714.3: the generated definition of the real card: a chapter before the one chosen never triggers, the later ones do.
+    // CR 702.155, 715.3: the generated definition of the real card: a chapter before the one chosen never triggers, the later ones do.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

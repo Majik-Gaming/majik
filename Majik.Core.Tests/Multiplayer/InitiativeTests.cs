@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Multiplayer;
 
-/// <summary>CR 725.1-5. The initiative in a running game.</summary>
+/// <summary>CR 727.1-5. The initiative in a running game.</summary>
 public sealed class InitiativeTests
 {
     private const string Source = "The initiative";
@@ -32,7 +32,7 @@ public sealed class InitiativeTests
         var responses = 0;
         table.Script(table.Alice).QueuePriorityAt(StepStateType.CombatDamage, ctx =>
         {
-            // CR 725.2 — nothing changes until the one firing resolves.
+            // CR 727.2 — nothing changes until the one firing resolves.
             var firing = Assert.IsType<TriggeredAbility>(Assert.Single(ctx.Stack.GetAll()));
             Assert.Same(table.Bob, table.Game.Initiative);
             Assert.Same(table.Bob, firing.Controller);
@@ -72,7 +72,7 @@ public sealed class InitiativeTests
 
         await AttackAsync(table, new(first, table.Bob), new(regular, table.Bob));
 
-        // CR 510.4, 725.2 — the second damage step hits a player who no longer holds it.
+        // CR 510.4, 727.2 — the second damage step hits a player who no longer holds it.
         Assert.Same(table.Alice, holderDuringOrdinaryDamage);
         Takeover(firings);
         Assert.Single(takes);
@@ -161,7 +161,7 @@ public sealed class InitiativeTests
         var unblocked = Attacker(table);
         var blocked = Attacker(table);
         var blocker = table.Place(table.Bob, new Creature("Blocker", "1", 1, 5));
-        // CR 615.8, 725.2 — Bob's blocker deals its combat damage to Carol instead.
+        // CR 615.8, 727.2 — Bob's blocker deals its combat damage to Carol instead.
         Redirect(table, blocker, intent => intent with { TargetCreature = null, TargetPlayer = table.Carol });
         table.Script(table.Bob).QueueBlockers(new BlockPlan([new(blocker, blocked)]));
         var firings = table.Record<TriggeredAbilityTriggeredEvent>();
@@ -300,7 +300,7 @@ public sealed class InitiativeTests
         Assert.True(table.Game.TakeInitiative(table.Alice));
         Assert.True(table.Game.TakeInitiative(table.Alice));
 
-        // CR 725.5 — a second "takes", not a second designation.
+        // CR 727.5 — a second "takes", not a second designation.
         Assert.Equal(new (Player?, Player)[] { (null, table.Alice), (table.Alice, table.Alice) },
             takes.Select(e => (e.Previous, e.Taker)));
         Assert.Same(table.Alice, table.Game.Initiative);
@@ -335,7 +335,7 @@ public sealed class InitiativeTests
 
         game.Leave(leaving, LeaveReason.Conceded);
 
-        // CR 725.4 — the active player; else the next in turn order.
+        // CR 727.4 — the active player; else the next in turn order.
         var successor = new[] { table.Alice, table.Bob, table.Carol }[expected];
         Assert.Same(successor, game.Initiative);
         Assert.Equal(new[] { $"{leaving.Name}>{successor.Name}", $"lost {leaving.Name}" }, announced);
@@ -371,7 +371,7 @@ public sealed class InitiativeTests
         var game = table.Game;
         Assert.True(game.TakeInitiative(table.Bob));
         var takes = table.Record<InitiativeTakenEvent>();
-        // Bob's venture for taking it (CR 725.2) still waits.
+        // Bob's venture for taking it (CR 727.2) still waits.
         var waiting = table.Services.Triggers.PendingCount;
 
         if (draw) game.Leave(table.Players, LeaveReason.Draw);
@@ -491,7 +491,7 @@ public sealed class InitiativeTests
         var fork = SandboxGame.From(table.Players, new GameRandom(1), _ => new ScriptedAgent());
         using (fork.Game.EnterScope()) fork.Game.Leave(fork.State.PlayerFor(table.Carol), LeaveReason.Conceded);
 
-        // CR 725.4, 800.4j — from Alice's seat, not from Carol's.
+        // CR 727.4, 800.4j — from Alice's seat, not from Carol's.
         Assert.Same(fork.State.PlayerFor(table.Bob), fork.Game.Initiative);
         Assert.Same(table.Carol, game.Initiative);
     }
@@ -501,7 +501,7 @@ public sealed class InitiativeTests
         string[] library = ["Mountain", "Island", "Plains", "Swamp", "Forest"];
         var table = new TestGame(alice: new(Deck: library), bob: new(Deck: library), carol: new(Deck: library));
         // These tests are of the designation and the takeover: with no dungeon to enter, the
-        // ventures of CR 725.2 do nothing. UndercityTests prove them.
+        // ventures of CR 727.2 do nothing. UndercityTests prove them.
         foreach (var player in table.Players) player.Venture.SetOutsideTheGame([]);
         if (bobHolds) Assert.True(table.Game.TakeInitiative(table.Bob));
         return table;

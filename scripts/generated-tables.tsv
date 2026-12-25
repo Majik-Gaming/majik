@@ -36,6 +36,9 @@
 #            undecided            no item owns it yet: listed for the architect, not guessed
 #
 # name	path	key	judge	switch	project	write	check	also	stage	end
+rules-2026	scripts/codemod/rules-2026/moves.tsv	1	manual	scripts/codemod/rules-2026/compare.py	-	-	-	-	2	permanent
+rules-2026	scripts/codemod/rules-2026/reviewed.tsv	1	manual	-	-	-	-	-	2	permanent
+rules-2026	scripts/codemod/rules-2026/corrections.tsv	1	manual	-	-	-	-	-	2	permanent
 private-randomness-vectors	Majik.Core.Tests/Game/private-randomness-v2.tsv	1	manual	scripts/private-randomness-vectors.py	Majik.Core.Tests	-	PrivateGameRandomnessTests	-	2	permanent
 banned	*/BannedApiBaseline.tsv	2	total	scripts/banned-api-baseline.py	-	-	-	-	1	undecided
 records	Majik.Core/CardData/Records/*.tsv	2	3=-	MAJIK_UPDATE_CARD_RECORDS	Majik.Core.Api.Tests	CardRecordGuardTests.EveryCardWithADefinition_HasItsRecord_AndTheRecordIsCurrent	CardRecordGuardTests	-	1	permanent

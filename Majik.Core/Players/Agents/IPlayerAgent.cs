@@ -68,7 +68,7 @@ public interface IPlayerAgent
     Majik.Core.Decisions.SeatKind Kind { get; }
 
     /// <summary>
-    /// CR 732.1 — the engine reversed this agent's cast itself (it turned out
+    /// CR 734.1 — the engine reversed this agent's cast itself (it turned out
     /// illegal after the card moved to the stack: no choosable mode, too few
     /// legal targets, an unpayable cost). <paramref name="reason"/> says why.
     /// An agent with a human behind it shows it; others ignore it.
@@ -76,7 +76,7 @@ public interface IPlayerAgent
     void NotifyActionReversed(string reason);
 
     /// <summary>
-    /// CR 732.1 — when the engine reverses this agent's cast, ask the same
+    /// CR 734.1 — when the engine reverses this agent's cast, ask the same
     /// player again (priority unchanged) instead of forcing a pass. True for a
     /// seat with a person behind it, who reads the reason and chooses again;
     /// false for bots, so one that re-proposes the same illegal

@@ -415,7 +415,7 @@ public class ObjectStateClassificationTests
         // has announced. CR 400.7d — a resolving permanent: how it was cast.
         next.Cast.Should().BeSameAs(to == ZoneType.Stack || (from == ZoneType.Stack && to == ZoneType.Battlefield) ? old.Cast : null);
         next.Spell.Should().BeSameAs(to == ZoneType.Stack ? old.Spell : null);
-        // CR 715.3d — into exile from the stack: only what the spell grants.
+        // CR 716.3d — into exile from the stack: only what the spell grants.
         next.Permissions.Should().BeSameAs(
             to == ZoneType.Stack ? old.Permissions
             : from == ZoneType.Stack && to == ZoneType.Exile ? old.Spell!.PermissionOnceExiled
@@ -531,7 +531,7 @@ public class ObjectStateClassificationTests
                     break;
             }
         }
-        card.MdfcState?.IsBackFace.Should().BeFalse("CR 712.8a");
+        card.MdfcState?.IsBackFace.Should().BeFalse("CR 712.6a");
         if (stolen) card.Controller.Should().BeSameAs(game.Alice, "the engine restores the owner as its out-of-battlefield default (CR 108.4a)");
     }
 
@@ -555,7 +555,7 @@ public class ObjectStateClassificationTests
         bear.WasCast.Should().BeFalse();
     }
 
-    // CR 732.1 — a reversed cast leaves nothing of the attempt, and gives back
+    // CR 734.1 — a reversed cast leaves nothing of the attempt, and gives back
     // what the card had where it was.
     [Fact]
     public void AReversedCast_GivesBackTheExiledObject()

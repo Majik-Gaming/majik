@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cleansing Ray	hash	025d0ebc6fa64f08	
+Cleansing Ray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Cleansing Ray	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target Vampire|destroy-target~Destroy target enchantment)	Choose one — • Destroy target Vampire. • Destroy target enchantment.

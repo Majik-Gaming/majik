@@ -12,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// CR 601.2 / 732.1 — a human casting a spell is never left at a casting
+/// CR 601.2 / 734.1 — a human casting a spell is never left at a casting
 /// prompt with no legal answer, and can back out of a cast at each casting
 /// prompt. Repro from the client's scripted games: DimirMidrange vs Belcher,
 /// seed 1, turn 15 — Drown in the Loch offered, the mode prompt arrived with
@@ -174,7 +174,7 @@ public class CastPromptDeadEndTests
         targets.Should().NotBeNull();
         targets!.ExpectedKinds.Should().Contain(nameof(CancelCastCommand));
         _zoneAfterCast.Should().Be(ZoneType.Hand);
-        // CR 732.1 — the game is back where it was: Alice, who cast the
+        // CR 734.1 — the game is back where it was: Alice, who cast the
         // spell, has priority again (as after a cancel at the payment prompt).
         var after = _order.SkipWhile(o => !o.Kinds.Contains(nameof(ChooseTargetsCommand))).Skip(1).First();
         after.Alice.Should().BeTrue("a cancelled cast does not pass priority");
@@ -184,7 +184,7 @@ public class CastPromptDeadEndTests
     [Fact]
     public async Task ACancelledCast_ByTheNonActivePlayer_LeavesPriorityWithThatPlayer()
     {
-        // CR 117.3c / 732.1 — Bob, not the active player, starts Lightning
+        // CR 117.3c / 734.1 — Bob, not the active player, starts Lightning
         // Bolt in Alice's turn and backs out at the targets prompt. Nothing
         // happened: Bob is asked again, not Alice.
         var (facade, _) = Game(Array.Empty<string>(), ["Lightning Bolt"]);

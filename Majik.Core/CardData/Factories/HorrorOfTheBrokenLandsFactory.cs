@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + a <see cref="KeywordAbility"/> "Cycling"
 ///   marker, layers <see cref="DiscardSelfCost"/> (CR 702.32a hand-zone gate)
 ///   on the cost stack, and on resolve draws a card then publishes
-///   <see cref="CardCycledEvent"/> for CR 702.32d subscribers.
+///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
 ///
 /// - <b>"Whenever you ... discard another card, +2/+1 EOT" trigger</b>
 ///   (CR 603.1): the discard leg, wired as a second
@@ -200,7 +200,7 @@ public static class HorrorOfTheBrokenLandsFactory
         // ----------------------------------------------------------------
         // Cycling {B} — CR 702.32. Routed through the shared CyclingFactory
         // primitive; the primitive appends the DiscardSelfCost hand-zone gate
-        // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
+        // (CR 702.32a) and the CardCycledEvent publish (CR 702.29d).
         // ----------------------------------------------------------------
         CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 

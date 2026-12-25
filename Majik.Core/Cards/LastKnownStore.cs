@@ -45,7 +45,7 @@ internal sealed class LastKnownStore
 
     public ObjectSnapshot? LatestCast(Guid cardId) => _latestCast.GetValueOrDefault(cardId);
 
-    /// <summary>CR 732.1 — drop what was recorded of the card from
+    /// <summary>CR 734.1 — drop what was recorded of the card from
     /// <paramref name="present"/> on: the objects a reversed attempt to cast
     /// made, which never were.</summary>
     public void ForgetFrom(ObjectRef present)
@@ -69,7 +69,7 @@ internal sealed class LastKnownStore
         foreach (var (reference, snapshot) in kept) _snapshots.Add(reference, snapshot);
     }
 
-    /// <summary>CR 732.1 — a reversed attempt to cast left no object behind.</summary>
+    /// <summary>CR 734.1 — a reversed attempt to cast left no object behind.</summary>
     public void RestoreLatestCast(Guid cardId, ObjectSnapshot? latest)
     {
         if (latest is null) _latestCast.Remove(cardId);

@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Cast trigger — "When you cast this spell, you gain control of target
 ///   opponent during that player's next turn. After that turn, that player
-///   takes an extra turn." (CR 603.1 / CR 720.1 / CR 500.7)</b>: attached as
+///   takes an extra turn." (CR 603.1 / CR 724.1 / CR 500.7)</b>: attached as
 ///   a <see cref="TriggeredAbility"/> on Emrakul's own
 ///   <see cref="SpellCastEvent"/> while it is on the stack
 ///   (<c>activeZones = {Stack}</c>, same shape as Bloodbraid Elf's cascade —
@@ -67,9 +67,9 @@ namespace Majik.Core.CardData.Factories;
 ///   the controlled opponent takes an extra turn once the controlled turn
 ///   ends.
 ///
-/// ## Deferred sub-caveats (CR 720.5 / 720.6 — documented, not modelled)
+/// ## Deferred sub-caveats (CR 724.5 / 724.6 — documented, not modelled)
 /// - The controller still can't make the controlled opponent concede
-///   (CR 720.6); engine-resolved random choices (discard at random) are
+///   (CR 724.6); engine-resolved random choices (discard at random) are
 ///   unaffected. Neither regresses existing behaviour — see
 ///   <see cref="ControlPlayerRegistry"/>'s class doc.
 /// </summary>
@@ -88,7 +88,7 @@ public static class EmrakulThePromisedEndFactory
     /// Construct Emrakul, the Promised End owned and controlled by
     /// <paramref name="owner"/>. The graveyard-card-type cost reducer, the
     /// Flying + Trample keyword markers are attached. The on-cast take-control trigger is deferred
-    /// (see class xmldoc — no CR 720 ControlPlayer primitive exists yet).
+    /// (see class xmldoc — no CR 724 ControlPlayer primitive exists yet).
     /// </summary>
     public static Creature Create(Player owner)
     {
@@ -119,7 +119,7 @@ public static class EmrakulThePromisedEndFactory
         // SpellPredicate surface as Emrakul, the Aeons Torn.
 
         // ----------------------------------------------------------------
-        // Cast trigger (CR 603.1 / CR 720.1 / CR 500.7):
+        // Cast trigger (CR 603.1 / CR 724.1 / CR 500.7):
         //   "When you cast this spell, you gain control of target opponent
         //    during that player's next turn. After that turn, that player
         //    takes an extra turn."
@@ -140,7 +140,7 @@ public static class EmrakulThePromisedEndFactory
     }
 
     /// <summary>
-    /// CR 603.1 / CR 720.1 / CR 500.7 — Emrakul's on-cast take-control
+    /// CR 603.1 / CR 724.1 / CR 500.7 — Emrakul's on-cast take-control
     /// trigger. Fires on Emrakul's own <see cref="SpellCastEvent"/> while it
     /// is on the stack. The 1..1 target request gathers the controller's
     /// opponents live; on resolution the chosen opponent's next turn is taken
@@ -158,7 +158,7 @@ public static class EmrakulThePromisedEndFactory
 
         TriggeredAbility? trigger = null;
         var effect = new Effect(
-            $"{CardName}: control target opponent's next turn + extra turn after (CR 720.1, 500.7)",
+            $"{CardName}: control target opponent's next turn + extra turn after (CR 724.1, 500.7)",
             () =>
             {
                 if (trigger == null) return;
@@ -167,7 +167,7 @@ public static class EmrakulThePromisedEndFactory
                 // CR 608.2b — illegal / no target → no-op.
                 if (trigger.ChosenTargets[0][0] is not Player targetOpponent) return;
 
-                // CR 720.1 + CR 500.7 — gain control of the target opponent's
+                // CR 724.1 + CR 500.7 — gain control of the target opponent's
                 // next turn, with Emrakul's "after that turn, that player
                 // takes an extra turn" rider. Registry resolved at resolution
                 // time via the provider (keyed by the controlling player).

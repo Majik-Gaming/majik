@@ -27,13 +27,13 @@ namespace Majik.Core.CardData.Factories;
 ///   "Discard a card: Exile the top two cards of your library. You may play
 ///    those cards this turn."
 ///
-/// ## MDFC infra (CR 712.3 / 712.4) — modal PERMANENT back (deferral #19/#3)
+/// ## MDFC infra (CR 712.3 / 712.6e) — modal PERMANENT back (deferral #19/#3)
 ///
 /// A Kaldheim God MDFC: the controller CHOOSES which face to cast (CR 712.3).
 /// The back is a NONLAND PERMANENT (an artifact), so it is cast as a spell and
 /// resolves onto the battlefield AS Harnfel (the
 /// <see cref="Majik.Core.Services.StackResolver"/> routes a permanent card to
-/// the battlefield by type — CR 608.3). No transform happens (CR 712.4); only
+/// the battlefield by type — CR 608.3). No transform happens (CR 712.6e); only
 /// the chosen face exists. The front-face card carries an
 /// <see cref="MdfcState"/> with a castable <see cref="MdfcFace.Permanent"/>
 /// back-face descriptor that <see cref="MdfcCastFlow"/> reads to offer the
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   so the authorization does not linger past "this turn". This closes the
 ///   "temporary-play-this-card-permission-expiry" v1 deferral.
 ///
-/// ## Boast-twice static (CR 702.135c)
+/// ## Boast-twice static (CR 702.142)
 /// - Birgi's "Creatures you control can boast twice during each of your turns
 ///   rather than once" is modelled by stamping the
 ///   <see cref="Majik.Core.Keywords.BoastAbility.BoastTwiceMarker"/> keyword on
@@ -172,7 +172,7 @@ public static class BirgiGodOfStorytellingFactory
         abilitySource.AddFrontFaceAbility(castTrigger);
         triggers?.RegisterTriggeredAbility(castTrigger);
 
-        // CR 702.135c — "Creatures you control can boast twice during each of
+        // CR 702.142 — "Creatures you control can boast twice during each of
         // your turns rather than once." Stamp the Boast-twice marker keyword;
         // BoastAbility scans the controller's battlefield
         // for this marker and raises the per-turn Boast cap from 1 to 2 while a

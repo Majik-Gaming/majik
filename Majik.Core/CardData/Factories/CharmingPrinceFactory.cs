@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   next end step</b> (CR 603.7 / CR 701.21):
 ///   - "creature you own" = <c>target.Owner == caster</c> checked at
 ///     resolve time (CR 608.2b). "Another" = distinct object from the
-///     Prince itself (CR 115.5b).
+///     Prince itself (CR 601.2c).
 ///   - Exile: owner-routed zone moves (Battlefield → Exile).
 ///   - Delayed return: <see cref="DelayedTriggeredAbility"/> registered on
 ///     the supplied <see cref="TriggerManager"/> fires on the first

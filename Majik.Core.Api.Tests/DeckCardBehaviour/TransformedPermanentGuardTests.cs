@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// <summary>
 /// #4417 — guards for the class: every transforming card says what it is with
 /// its back face up, and every characteristic then comes from that face
-/// (CR 712.8e).
+/// (CR 712.6d).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -70,7 +70,7 @@ public sealed class TransformedPermanentGuardTests
             card.Subtypes.Should().BeEquivalentTo(back.Subtypes, front.Name);
             card.Supertypes.Should().BeEquivalentTo(back.Supertypes, front.Name);
             CardColors.GetColors(card).Should().BeEquivalentTo(back.Colors, front.Name);
-            card.GetEffectiveManaValue().Should().Be(front.Mv, $"{front.Name}: CR 712.8e");
+            card.GetEffectiveManaValue().Should().Be(front.Mv, $"{front.Name}: CR 712.6d");
             card.ManaCostValue.TotalValue.Should().Be(front.Mv, front.Name);
             card.DisplayManaCost.Should().BeEmpty(front.Name);
             if (card is Creature creature && back.IsCreature)
@@ -83,7 +83,7 @@ public sealed class TransformedPermanentGuardTests
             back.Keywords.Except(card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword))
                 .Should().BeEmpty($"{back.Name} has its keywords");
 
-            // CR 701.28, 712.8d — transforming again turns the front face up.
+            // CR 701.28, 712.6c — transforming again turns the front face up.
             var backAbilities = card.Abilities.Select(a => a.GetType().Name).ToList();
             card.MdfcState.Transform();
             card.Name.Should().Be(front.Name);
@@ -99,7 +99,7 @@ public sealed class TransformedPermanentGuardTests
             copy.Abilities.Select(a => a.GetType().Name)
                 .Should().BeEquivalentTo(front.Abilities.Select(a => a.GetType().Name), front.Name);
 
-            // CR 712.8a — and its front face again once it leaves.
+            // CR 712.6a — and its front face again once it leaves.
             t.Facade.Zones.MoveCardTo(card, ZoneType.Graveyard, t.Alice);
 
             card.MdfcState.IsBackFace.Should().BeFalse(front.Name);

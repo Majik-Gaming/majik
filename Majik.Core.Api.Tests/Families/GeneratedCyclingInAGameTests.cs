@@ -344,7 +344,7 @@ public sealed partial class GeneratedCyclingInAGameTests
         cycles.Should().Be(0);
     }
 
-    /// <summary>CR 732.1, 400.2: backing out while paying returns everything, and the opponent has seen neither the
+    /// <summary>CR 734.1, 400.2: backing out while paying returns everything, and the opponent has seen neither the
     /// activation nor the card. Paying then discards it in public.</summary>
     [Fact]
     public async Task ACancelledPaymentKeepsTheCardHidden_AndItCanBeCycledAfterwards()

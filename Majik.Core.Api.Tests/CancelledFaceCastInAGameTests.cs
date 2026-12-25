@@ -14,9 +14,9 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// Issue 4416 — CR 601.2 / 732.1: a cast that is cancelled or found illegal is
+/// Issue 4416 — CR 601.2 / 734.1: a cast that is cancelled or found illegal is
 /// reversed. The same card is back where it was, at the same position, front
-/// face up. CR 712.8a — a modal double-faced card played or cast as its back
+/// face up. CR 712.6a — a modal double-faced card played or cast as its back
 /// face is the double-faced card again in any zone but the stack and the
 /// battlefield.
 /// </summary>
@@ -43,7 +43,7 @@ public partial class FactorySpellsInAGameTests
         {
             After.Should().NotBeNull("the caster got priority again");
             Before.Should().Contain(card);
-            After.Should().Equal(Before, "CR 732.1 — the same cards, in the same order");
+            After.Should().Equal(Before, "CR 734.1 — the same cards, in the same order");
             card.Zone.Should().Be(ZoneType.Hand);
             card.Name.Should().Be(name);
             ((Card)card).CastFace.Should().BeNull();
@@ -118,7 +118,7 @@ public partial class FactorySpellsInAGameTests
         t.Cast.Should().BeEmpty();
     }
 
-    // CR 601.2h / 732.1 — Birgi's back face costs {4}{R}: with three Mountains
+    // CR 601.2h / 734.1 — Birgi's back face costs {4}{R}: with three Mountains
     // the payment fails and the cast is reversed. The cast names no option, so
     // the face is chosen at the face prompt (CR 712.3).
     [Fact]
@@ -138,7 +138,7 @@ public partial class FactorySpellsInAGameTests
         NothingWasPaid(t);
     }
 
-    // CR 715.3 — an adventure is the same card read as the other face.
+    // CR 716.3 — an adventure is the same card read as the other face.
     [Fact]
     public async Task ACancelledAdventureCast_LeavesTheSameCardInItsPlaceInHand()
     {
@@ -177,7 +177,7 @@ public partial class FactorySpellsInAGameTests
         NothingWasPaid(t);
     }
 
-    // ── CR 712.8a: the back face leaving the stack or the battlefield ──
+    // ── CR 712.6a: the back face leaving the stack or the battlefield ──
 
     [Fact]
     public async Task ACounteredBackFaceSpell_IsTheFrontCardInTheGraveyard()
@@ -265,7 +265,7 @@ public partial class FactorySpellsInAGameTests
         t.Cast.Should().BeEmpty();
     }
 
-    // CR 732.1, 310.11b: backing out while a tax on the free cast is paid leaves the card in
+    // CR 734.1, 310.12b: backing out while a tax on the free cast is paid leaves the card in
     // exile as its front face, with nothing spent and no later chance to cast it.
     [Fact]
     public async Task CancellingADefeatedSiegesCastLeavesTheCardInExile()
@@ -310,9 +310,9 @@ public partial class FactorySpellsInAGameTests
             [typeof(SplitCardCastCost)] = nameof(ACancelledSplitHalfCast_LeavesTheSameCardInItsPlaceInHand),
             [typeof(RoomDoorCastCost)] = nameof(FaceActionGameTests.CancellingARoomCastRestoresItsTwoDoorOffer),
             [typeof(CastConvertedCost)] = nameof(CancellingAConvertedCastRestoresTheFrontFaceAndHandPosition),
-            // CR 702.37c, 732.1.
+            // CR 702.37c, 734.1.
             [typeof(FaceDownCastCost)] = nameof(FaceDownCastInAGameTests.CancellationReturnsThePrintWithoutPublishingAReveal),
-            // Internal: a defeated Siege's back (CR 310.11b).
+            // Internal: a defeated Siege's back (CR 310.12b).
             [typeof(AdventureAlternativeCost).Assembly.GetType("Majik.Core.Costs.CastTransformedCost", throwOnError: true)!]
                 = nameof(CancellingADefeatedSiegesCastLeavesTheCardInExile),
         };
@@ -345,7 +345,7 @@ public partial class FactorySpellsInAGameTests
             facade.Replacements, facade.ContinuousEffects, routeThroughNamedFactories: true);
 
     // The back face stands in for the card only on the stack and the
-    // battlefield (CR 712.8a), and a reversed attempt gives the card back.
+    // battlefield (CR 712.6a), and a reversed attempt gives the card back.
     [Theory]
     [MemberData(nameof(CardsWithACastableBackFace))]
     public async Task EveryBackFace_CancelledOrRemoved_IsTheSameFrontCard(string front)

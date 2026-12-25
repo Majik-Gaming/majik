@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.Cards;
 /// A face-down permanent turned face up is the same permanent (CR 708.8): it
 /// keeps all of its status and the reference that names it. A face-down
 /// permanent or a back-face object that has left is, where it arrives, the card
-/// it stood for (CR 708.9, 712.8a; #4458).
+/// it stood for (CR 708.9, 712.6a; #4458).
 /// </summary>
 public class FaceDownStandInTests
 {
@@ -141,7 +141,7 @@ public class FaceDownStandInTests
         slogurk.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
 
-    // CR 712.8a — in the graveyard a modal double-faced card has only its front
+    // CR 712.6a — in the graveyard a modal double-faced card has only its front
     // face's characteristics (#4458).
     [Fact]
     public async Task ABackFaceLandThatIsDestroyed_PutsNoLandCardIntoTheGraveyard()
@@ -166,7 +166,7 @@ public class FaceDownStandInTests
         await CastAndResolveAsync(game, "Faith's Reward", "3W");
 
         game.Alice.Zones.Graveyard.GetCards().Should().Contain(c => c.Name == "Agadeem's Awakening",
-            "it is not a permanent card there (CR 110.4a, 712.8a)");
+            "it is not a permanent card there (CR 110.4a, 712.6a)");
         game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Agadeem's Awakening");
     }
 

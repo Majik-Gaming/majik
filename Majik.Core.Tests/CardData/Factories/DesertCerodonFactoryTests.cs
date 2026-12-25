@@ -104,7 +104,7 @@ public class DesertCerodonFactoryTests
         foreach (var effect in cycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(topCard, "cycling drew a card");
-        captured.Should().NotBeNull("CR 702.32d publication — the cycling-trigger surface");
+        captured.Should().NotBeNull("CR 702.29d publication — the cycling-trigger surface");
         captured!.Card.Should().BeSameAs(cerodon);
         captured.Player.Should().BeSameAs(_alice);
     }

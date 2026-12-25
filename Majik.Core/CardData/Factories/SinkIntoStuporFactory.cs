@@ -24,14 +24,14 @@ namespace Majik.Core.CardData.Factories;
 /// "As this land enters, you may pay 3 life. If you don't, it enters
 /// tapped.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6) — real cast-either-face (deferral #3)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9) — real cast-either-face (deferral #3)
 ///
 /// This card is a Modal Double-Faced Card: the two faces share a physical
 /// card but each face has its own complete characteristics (cost, type,
 /// effect). At cast / play time the controller CHOOSES which face to use
 /// (CR 712.3), the cost / effect of that face is what applies, and the
 /// resulting stack object / permanent is the chosen face. No transform
-/// happens (CR 712.4 — MDFC faces don't transform); the OTHER face simply
+/// happens (CR 712.6e — MDFC faces don't transform); the OTHER face simply
 /// isn't there.
 ///
 /// The front-face card built here carries an <see cref="MdfcState"/> with a
@@ -107,7 +107,7 @@ public static class SinkIntoStuporFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (deferral #3, real cast-either-face). The
         // front face is this Instant; the back face (Soporific Springs) is a
         // LAND played with no stack. MdfcCastFlow consults the descriptor to

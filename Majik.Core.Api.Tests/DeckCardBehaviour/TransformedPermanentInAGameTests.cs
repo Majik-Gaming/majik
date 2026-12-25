@@ -9,10 +9,10 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
 /// #4417 — a transforming double-faced permanent with its back face up has
-/// only the back face's characteristics (CR 712.8e): name, types, colours,
+/// only the back face's characteristics (CR 712.6d): name, types, colours,
 /// abilities, power and toughness. Its mana value is still the front face's.
-/// Anywhere else, and front face up, it has the front face's (CR 712.8a,
-/// 712.8d). Real games through the facade.
+/// Anywhere else, and front face up, it has the front face's (CR 712.6a,
+/// 712.6c). Real games through the facade.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class TransformedPermanentInAGameTests
@@ -71,7 +71,7 @@ public sealed class TransformedPermanentInAGameTests
         (back.Power, back.Toughness).Should().Be((3, 2));
         back.Keywords.Should().Equal("Flying");
         back.ManaCost.Should().BeEmpty("the back face has no mana cost");
-        back.ManaValue.Should().Be(1, "CR 712.8e: the front face's mana value");
+        back.ManaValue.Should().Be(1, "CR 712.6d: the front face's mana value");
         back.Abilities.Should().NotContain(a => a.Kind == "Triggered", "the upkeep trigger is the front face's");
 
         delver.Name.Should().Be(Aberration);

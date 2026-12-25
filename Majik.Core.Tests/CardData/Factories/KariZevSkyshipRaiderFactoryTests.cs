@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Token rider is the Hanweir Garrison / Hero of Bladehold shape — a
 /// tapped-and-attacking token put into the combat via
-/// <see cref="EntersAttacking"/> (CR 508.3g) — plus a
+/// <see cref="EntersAttacking"/> (CR 508.4) — plus a
 /// delayed triggered ability that exiles the token at end of combat
 /// (CR 511.2, 603.7).
 /// </summary>

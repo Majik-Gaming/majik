@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="EvokeAlternativeCost"/> over {1}{B}; this replaces the
 ///   printed {5}{B} mana cost at cast time. Paired with the printed evoke
 ///   sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature
-///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74b). The
+///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74a). The
 ///   intervening-if reads <see cref="Creature.EvokeWasPaid"/>, flipped by
 ///   <see cref="EvokeAlternativeCost.OnResolved"/>.
 /// - <b>ETB destroy trigger (CR 603.6a)</b>: "When this creature enters,
@@ -88,7 +88,7 @@ public static class ShriekmawFactory
     /// pipeline replaces the printed {5}{B} mana cost with this when the
     /// caster chooses to evoke; <see cref="EvokeAlternativeCost.OnResolved"/>
     /// flips <see cref="Creature.EvokeWasPaid"/> so the sacrifice trigger
-    /// fires (CR 702.74b).
+    /// fires (CR 702.74a).
     /// </summary>
     public static EvokeAlternativeCost BuildEvokeCost() =>
         new(ManaCost.Parse(EvokeManaCost));
@@ -129,7 +129,7 @@ public static class ShriekmawFactory
 
         // ----------------------------------------------------------------
         // Evoke — CR 702.74. Keyword marker + the printed evoke sacrifice
-        // trigger (CR 702.74b): "When this creature enters, if its evoke
+        // trigger (CR 702.74a): "When this creature enters, if its evoke
         // cost was paid, sacrifice it."
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Evoke", card, owner));

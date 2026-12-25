@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// zone boundary when granted, so the manager's auto-bind on
 /// <see cref="CardMovedEvent"/> never sees it). The lifecycle registers /
 /// unregisters each granted upkeep tax as artifacts enter / leave (CR 611.2c)
-/// and as Kataki itself enters / leaves play (CR 613.6e).
+/// and as Kataki itself enters / leaves play (CR 613.1f).
 ///
 /// <para><b>Scope is symmetric — "ALL artifacts".</b> Every artifact on the
 /// battlefield, regardless of controller, is taxed. Each granted trigger is

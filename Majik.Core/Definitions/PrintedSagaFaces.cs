@@ -7,7 +7,7 @@ using Majik.Core.Layers;
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// CR 714. Reads every Saga face of a printed card, whatever its layout, into the ordinary face
+/// CR 715. Reads every Saga face of a printed card, whatever its layout, into the ordinary face
 /// materializer: a <see cref="ChapterDef"/> for each chapter line, read ahead, and a Saga creature's
 /// keywords. A chapter whose effect the grammar cannot read is still a chapter, with no effect. A line
 /// that is none of these, and that no other reader took, refuses the build.

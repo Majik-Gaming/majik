@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Resolve effect (<see cref="BuildDefinition"/>): "change the target
 ///   of target spell with a single target" — delegates to the shared
 ///   <see cref="SpellRedirector.RedirectTopSpellSingleTarget"/> primitive
-///   (CR 114.6 — changing targets). Mirrors
+///   (CR 115.7 — changing targets). Mirrors
 ///   <see cref="Majik.Core.CardData.SpellTemplates.Templates.Bespoke.RedirectTemplate"/>
 ///   and the Deflection / Imp's Mischief / Shunt family.
 ///

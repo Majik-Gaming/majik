@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverquill Charm	hash	29d9abdabb99b633	
+Silverquill Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Instant
+Silverquill Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;put-counters-spell~Put two +1/+1 counters on target creature|targeted-removal-spell~Exile target creature with power 2 or less|ordered-steps-spell~Each opponent loses 3 life and you gain 3 life)	Choose one — • Put two +1/+1 counters on target creature. • Exile target creature with power 2 or less. • Each opponent loses 3 life and you gain 3 life.

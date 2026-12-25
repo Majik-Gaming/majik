@@ -76,7 +76,7 @@ public sealed class CardBuildContextGuardTests
         var (deck, deckServices) = Built(name, deckPath: true);
 
         // A permanent deck build binds both faces. Include the independently built
-        // land back's entry effects in the factory comparison (CR 712.8f).
+        // land back's entry effects in the factory comparison (CR 712.6e).
         if (direct is Permanent { MdfcState.CastableBackFace: { IsLand: true } back })
             back.BuildCard(direct.Owner!, directServices.Replacements);
 
@@ -180,7 +180,7 @@ public sealed class CardBuildContextGuardTests
         }
     }
 
-    // CR 304.4, 307.4, 712.14b. A card with an instant or sorcery front face never enters the battlefield.
+    // CR 304.4, 307.4, 712.11b. A card with an instant or sorcery front face never enters the battlefield.
     private static IEnumerable<string> EnteringNames => NamedCardFactory.ContextEntryPointNames.Where(name =>
     {
         var front = Repo.GetByName(name)!.TypeLine.Split(" // ")[0];
@@ -224,6 +224,7 @@ public sealed class CardBuildContextGuardTests
         var before = Counts(s, card);
 
         game.MoveOntoBattlefield(owner, card);
+        card.Zone.Should().Be(ZoneType.Battlefield, $"{name} must enter before its registrations can be checked");
         card.ActiveBattlefieldRegistrations.Should().Be(card.BattlefieldRegistrationCount,
             $"{name} makes its battlefield registrations as it enters");
         var onBattlefield = Counts(s, card);
@@ -304,7 +305,10 @@ public sealed class CardBuildContextGuardTests
     private static void PlaceAuraBearers(TestGame game, ICard card)
     {
         if (card is not Enchantment { IsAura: true }) return;
-        game.Place(game.Alice, "Grizzly Bears");
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        // CR 303.4f-g. With no legal host the Aura would stay in its previous zone.
+        if (AuraEnchant.Clause(Repo.GetByName(card.Name)?.OracleText) == "tapped creature")
+            creature.Tap();
         game.Place(game.Alice, "Forest");
         game.Place(game.Alice, "Mind Stone");
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard); // "enchant creature card in a graveyard"

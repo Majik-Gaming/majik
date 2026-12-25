@@ -187,7 +187,7 @@ public sealed class DealDamageRecipientsInAGameTests
 
         table.Problems.Should().BeEmpty();
         hits.Should().ContainSingle().Which.Amount.Should().Be(2);
-        after.Should().Be(((int?)1, 2), "CR 712.8e, 120.3c, 120.3e");
+        after.Should().Be(((int?)1, 2), "CR 712.6d, 120.3c, 120.3e");
     }
 
     [Fact]

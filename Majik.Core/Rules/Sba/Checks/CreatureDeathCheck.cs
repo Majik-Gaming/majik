@@ -24,7 +24,7 @@ public sealed class CreatureDeathCheck : IStateBasedActionCheck
         // CR 205.1b / 613.1d — every permanent that is a creature now, by its
         // layer-computed types and not by the class it was built as: a land
         // animated into a creature or a Karn-animated artifact is one, a
-        // creature card with its planeswalker back face up (CR 712.8e) is not.
+        // creature card with its planeswalker back face up (CR 712.6d) is not.
         // The projection is shared by the pass; iterating it while the loop
         // moves cards to the graveyard is safe (membership is fixed per pass).
         var permanents = ctx.Permanents;

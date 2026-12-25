@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   flashback-style grant is exactly "cast without paying its mana cost"
 ///   (CR 118.5) + "exile it instead [of going to the graveyard]" — the
 ///   <see cref="Majik.Core.Costs.FlashbackAlternativeCost.OnResolved"/> exile
-///   (CR 702.34b) implements the printed replacement for the resolution trip.
+///   (CR 702.34a) implements the printed replacement for the resolution trip.
 ///
 /// ## Base shape
 /// Name / Creature type / Goblin subtype / 4/4 / {3}{R}{R} are materialised
@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 /// and pass it to <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>. The
 /// existing flashback alt-cost path handles the graveyard zone-restriction,
 /// the alternative-cost-replaces-printed-cost semantics, and the
-/// exile-on-resolution side effect (CR 702.34b) that satisfies "exile it
+/// exile-on-resolution side effect (CR 702.34a) that satisfies "exile it
 /// instead". No new spell-cast plumbing is introduced.
 ///
 /// ## Deferred (v1 gaps)
@@ -143,7 +143,7 @@ public static class GoblinDarkDwellersFactory
 
                 // CR 118.5 — "without paying its mana cost": stamp a ZERO-cost
                 // flashback-style grant. FlashbackAlternativeCost.OnResolved
-                // exiles the card on resolution (CR 702.34b), implementing
+                // exiles the card on resolution (CR 702.34a), implementing
                 // "If that spell would be put into your graveyard, exile it
                 // instead." for the resolution trip.
                 target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.WithoutPayingItsManaCost);

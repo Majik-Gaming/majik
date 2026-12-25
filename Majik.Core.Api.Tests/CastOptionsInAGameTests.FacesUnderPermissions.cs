@@ -10,8 +10,8 @@ namespace Majik.Core.Api.Tests;
 /// <summary>
 /// #5284 — CR 601.3e / 118.9a: a permission that names no price casts the card
 /// as from the hand, so each way the card has of being cast is offered under it:
-/// an adventure (CR 715.3), a half of a split card (CR 709.3) and a modal
-/// double-faced card's back spell face (CR 712.8). The permission's own filter
+/// an adventure (CR 716.3), a half of a split card (CR 709.3) and a modal
+/// double-faced card's back spell face (CR 712.6). The permission's own filter
 /// is judged against the spell as it will be cast, so a face that does not meet
 /// it is refused, and so is a card that meets it only as another face.
 /// </summary>
@@ -101,7 +101,7 @@ public partial class CastOptionsInAGameTests
 
         OptionsFor(prompts, beast).Select(o => o.Id).Should().BeEquivalentTo("normal", "adventure");
         OptionsFor(prompts, beast).Should().OnlyContain(o => o.Zone == "Library");
-        beast.Zone.Should().Be(ZoneType.Exile, "an adventure that resolves exiles the card (CR 715.3d)");
+        beast.Zone.Should().Be(ZoneType.Exile, "an adventure that resolves exiles the card (CR 716.3d)");
     }
 
     [Fact]

@@ -244,7 +244,7 @@ public sealed class DiscardUnlessInAGameTests
         game.Alice.Zones.Hand.GetCards().Select(c => c.Name).Should().NotContain(card);
     }
 
-    // CR 712.8a, 715.4: in hand a card is only what its front face, or its own part and not its Adventure, says.
+    // CR 712.6a, 716.4: in hand a card is only what its front face, or its own part and not its Adventure, says.
     [Theory]
     [InlineData(Practical, "Bonecrusher Giant // Stomp")]
     [InlineData(Research, "Bala Ged Recovery // Bala Ged Sanctuary")]

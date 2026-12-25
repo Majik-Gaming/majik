@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 ///   - Identity (Legendary Planeswalker, Ashiok subtype, loyalty 5, mana cost).
 ///   - Single loyalty ability shape (-1 only).
-///   - -1 decrements loyalty by 1 + opponent mills 4 (CR 701.13b).
+///   - -1 decrements loyalty by 1 + opponent mills 4 (CR 701.17a).
 ///   - After -1 resolves: ZoneMoveIntent targeting Graveyard gets rewritten
 ///     to Exile regardless of source / controller (CR 614).
 ///   - EOT cleanup drops the graveyard→exile replacement (CR 514.2).

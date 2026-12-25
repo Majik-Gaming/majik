@@ -123,7 +123,7 @@ public sealed partial class PrintedClassTreasureCastGameTests
         talent.ClassState!.CurrentLevel.Should().Be(3);
     }
 
-    // CR 716.2a: the line is the Class's at level 3 only; paying to level up casts nothing.
+    // CR 717.2a: the line is the Class's at level 3 only; paying to level up casts nothing.
     [Fact]
     public async Task TheAbilityIsNotThereBelowLevelThreeAndPayingToLevelIsNoCast()
     {

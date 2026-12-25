@@ -36,8 +36,8 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="SpikefieldHazardCombinedNameFactory"/> for
 /// "Spikefield Hazard // Spikefield Cave"). The front-face card already carries
 /// the complete MDFC face tracker, so the play-either-face flow
-/// (CR 712.6 / 305.1 — choose which face to put onto the battlefield) is fully
-/// preserved. No transform happens (CR 712.4 — MDFC faces don't transform); the
+/// (CR 712.9 / 305.1 — choose which face to put onto the battlefield) is fully
+/// preserved. No transform happens (CR 712.6e — MDFC faces don't transform); the
 /// chosen face is simply the one that exists.
 ///
 /// Delegating to <see cref="CragcrownPathwayFactory.Create"/> keeps the

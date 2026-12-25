@@ -39,7 +39,9 @@ public static class TargetPolicy
         // within the pool, or the bot would choose nobody. So is an optional
         // pick that gets the bot's own card back ("up to three target land
         // cards from your graveyard", BotIntent.Tutor).
+        // A request carrying the amount of damage to this slot can rank a lethal hit against damage to a player.
         var labelDefaults = request.CandidatesSynthesized && effect.Polarity != TargetPolarity.Beneficial
+            && !(request.Effect is not null && effect.Damage > 0)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
         {

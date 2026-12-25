@@ -70,7 +70,7 @@ namespace Majik.Core.CardData.Factories;
 ///   so spurious activations are no-op-shaped (same caveat as
 ///   <see cref="HellsparkElementalFactory"/> / Priest of Fell Rites).
 /// - <b>"…or if it would leave the battlefield" exile rider</b>: the
-///   "exile at the next end step" half of unearth (CR 702.84c) is wired via
+///   "exile at the next end step" half of unearth (CR 702.84a) is wired via
 ///   the delayed end-step trigger. The "or if it would leave the
 ///   battlefield" half is a replacement-style effect (CR 614) the engine
 ///   does not yet expose for graveyard-origin permanents — recorded as a
@@ -105,7 +105,7 @@ public static class ScrapworkMuttFactory
     /// Construct a fully-wired Scrapwork Mutt. When <paramref name="triggers"/>
     /// is supplied the ETB loot trigger is registered, and each unearth
     /// activation registers its own one-shot delayed end-step <b>exile</b>
-    /// trigger (CR 603.7 / 702.84c). When <paramref name="zoneService"/> is
+    /// trigger (CR 603.7 / 702.84a). When <paramref name="zoneService"/> is
     /// supplied the unearth return routes through
     /// <see cref="ZoneService.MoveCard"/> so ETB triggers fire (CR 603.6a).
     /// When <paramref name="agent"/> is supplied it drives the "you may"

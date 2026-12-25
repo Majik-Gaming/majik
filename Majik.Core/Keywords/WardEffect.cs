@@ -10,9 +10,9 @@ namespace Majik.Core.Keywords;
 /// spell or ability an opponent controls, counter that spell or ability unless
 /// its controller pays {cost}."
 ///
-/// Ward technically TRIGGERS (CR 702.21e — a triggered ability), then on
+/// Ward technically TRIGGERS (CR 702.21a — a triggered ability), then on
 /// resolution offers the targeting player the choice to pay {cost}; if they
-/// don't, the spell or ability is countered (CR 702.21f). This primitive
+/// don't, the spell or ability is countered (CR 702.21a). This primitive
 /// exposes that resolution as a check helper that the spell-resolution path
 /// invokes when an opponent's spell/ability targets the warded permanent.
 ///
@@ -20,7 +20,7 @@ namespace Majik.Core.Keywords;
 /// (<see cref="PaymentCost"/>) so the same primitive covers <b>mana ward</b>
 /// (Ward {4} — Kappa Cannoneer), <b>discard ward</b> (Ward—Discard a card —
 /// Reality Smasher, Graveyard Trespasser), <b>pay-life ward</b> (Ward—Pay N
-/// life — Sire of Seven Deaths), and <b>sacrifice ward</b> (CR 702.21c)
+/// life — Sire of Seven Deaths), and <b>sacrifice ward</b> (CR 702.21a)
 /// without a separate primitive per cost shape (CR 702.21 generality).
 ///
 /// For backward compatibility the mana portion is still surfaced as a
@@ -88,7 +88,7 @@ public sealed class WardEffect
     /// <summary>
     /// CR 702.21 — does <paramref name="caster"/> have to pay the ward cost?
     /// Ward only triggers off a spell/ability an OPPONENT of the warded
-    /// permanent's controller controls (CR 702.21e). When the targeting
+    /// permanent's controller controls (CR 702.21a). When the targeting
     /// player controls the permanent, Ward does not apply (returns false).
     /// </summary>
     public bool Applies(Player caster)
@@ -110,7 +110,7 @@ public sealed class WardEffect
     }
 
     /// <summary>
-    /// CR 702.21f — resolve the ward against <paramref name="caster"/> (the
+    /// CR 702.21a — resolve the ward against <paramref name="caster"/> (the
     /// opponent who targeted the warded permanent). If the caster controls the
     /// warded permanent, Ward does not apply and nothing is countered (returns
     /// false). Otherwise the caster pays the ward <see cref="PaymentCost"/> if
@@ -127,7 +127,7 @@ public sealed class WardEffect
     {
         if (!Applies(caster)) return false;
 
-        // CR 702.21f — "unless its controller pays {cost}". The cost is paid
+        // CR 702.21a — "unless its controller pays {cost}". The cost is paid
         // only when the player both CAN pay and CHOOSES to.
         if (payIfAble && Payment.PayFromPool(
                 TotalCost.Of([PaymentCost], caster, Mana.ManaSpendContext.None, Source.Name),

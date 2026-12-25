@@ -29,9 +29,9 @@ namespace Majik.Core.CardData.Factories;
 ///   path attaches identical markers via <see cref="KeywordBinder"/>).
 /// - Evoke alt-cost (<see cref="Majik.Core.Costs.EvokeAlternativeCost"/>):
 ///   exile a blue card from hand replaces the {3}{U} mana cost (CR 702.74
-///   + CR 117.11).
+///   + CR 118.9).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature
-///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74b).
+///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74a).
 /// - ETB bounce trigger: when Subtlety enters the battlefield, fires a
 ///   triggered ability that returns one target permanent
 ///   (Creature or Planeswalker) controlled by an opponent to its owner's
@@ -88,7 +88,7 @@ public static class SubtletyFactory
         card.AddAbility(new KeywordAbility("Evoke", card, owner));
 
         // ----------------------------------------------------------------
-        // Printed evoke sacrifice trigger (CR 702.74b).
+        // Printed evoke sacrifice trigger (CR 702.74a).
         //   "When this creature enters, if its evoke cost was paid,
         //    sacrifice it."
         // ----------------------------------------------------------------

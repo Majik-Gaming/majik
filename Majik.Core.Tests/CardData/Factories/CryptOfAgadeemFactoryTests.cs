@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - {2},{T}: Add {B} for each black creature card in your graveyard —
 ///   counts only black creature cards in the controller's graveyard, scales
 ///   the produced {B}, pays {2}, taps the land. Zero-creature activation is
-///   legal (CR 605.1c). {2} gating (CR 119.4).
+///   legal (CR 605.2). {2} gating (CR 119.4).
 /// - The black-creature-graveyard count helper (colour + type predicate).
 ///
 /// (Dispatch + well-formedness are asserted for every implemented card by
@@ -187,7 +187,7 @@ public class CryptOfAgadeemFactoryTests
     [Fact]
     public void DynamicAbility_ZeroBlackCreatures_LegalActivation_AddsNoMana_StillPaysTwo()
     {
-        // 0 black creature cards — legal per CR 605.1c, produces 0 mana.
+        // 0 black creature cards — legal per CR 605.2, produces 0 mana.
         var crypt = PlaceOnBattlefield();
         _alice.AddManaToPool(ManaCost.Parse("2"));
 

@@ -9,7 +9,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Services;
 
-/// <summary>CR 310.8, 310.11a. The entry designation and its legal seat choices.</summary>
+/// <summary>CR 310.9, 310.12a. The entry designation and its legal seat choices.</summary>
 internal static class BattleProtection
 {
     internal static Player? Protector(Permanent battle) =>

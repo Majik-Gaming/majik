@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// instant//land "Spikefield Hazard // Spikefield Cave"). The front-face land
 /// already carries the complete MDFC face tracker, so the play-either-face
 /// flow (CR 712.3 — choose which face to cast/play) is fully preserved. No
-/// transform happens (CR 712.4 — MDFC faces don't transform); the chosen face
+/// transform happens (CR 712.6e — MDFC faces don't transform); the chosen face
 /// is simply the one that exists.
 ///
 /// Delegating to the front-face factory keeps the combined arm a thin alias

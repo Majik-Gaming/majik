@@ -22,6 +22,20 @@ public sealed class KickedSpellProofTests(ITestOutputHelper output)
     public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, $"{Kicked};{KickedSpellGame.ProofWords}"));
 
+    // Numbers outside the pool use the same board, even in a fixture with no card to look up.
+    [Theory]
+    [InlineData("Sample deals 2 damage to each creature without flying and each player. If this spell was kicked, it deals 3 damage to each creature without flying and each player instead", "Sample")]
+    [InlineData("target creature gets +2/+1 until end of turn. If this spell was kicked, that creature gets +6/+3 until end of turn instead", null)]
+    [InlineData("create a token that's a copy of target creature. If this spell was kicked, create three of those tokens instead", null)]
+    [InlineData("create two 2/2 white Knight creature tokens with vigilance. If this spell was kicked, create three of those tokens instead", null)]
+    public async Task AShortenedInstructionNeedsItsLine(string words, string? self)
+    {
+        var reading = new LineReading(InstructionSpellFamily.FamilyName, $"{Kicked};{words}", Self: self);
+        var runner = ProofRunner.For(new InstructionSpellProof());
+        await runner.Baseline(reading);
+        Assert.True(await runner.KillsLineRemoval(reading));
+    }
+
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Kicked)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feast or Famine	hash	c96320fc6e1a89df	
+Feast or Famine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Feast or Famine	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create a 2/2 black Zombie creature token|targeted-removal-spell~Destroy target nonartifact%2C nonblack creature. It can't be regenerated)	Choose one — • Create a 2/2 black Zombie creature token. • Destroy target nonartifact, nonblack creature. It can't be regenerated.

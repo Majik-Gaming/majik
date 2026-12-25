@@ -10,7 +10,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.Definitions;
 
 /// <summary>A condition printed on a card, as data: what an "if", a Case's "To solve" or a restriction's "unless" asks
-/// (CR 603.4, 719.3a, 604.1). It reads the game as it is when asked.
+/// (CR 603.4, 720.3a, 604.1). It reads the game as it is when asked.
 /// <para>A condition takes no side: it is judged for one object, the creature or permanent the line speaks about, with
 /// that object's controller as "you" (CR 109.5). No attacker or blocker is part of it. <see cref="AsFilter"/> is the
 /// condition itself, so a rule asks it wherever it asks a filter; one about another player asks it with that player as
@@ -143,7 +143,7 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouArePoisoned;
     }
 
-    /// <summary>"You're the monarch" (CR 724). Also asked of the defending player.</summary>
+    /// <summary>"You're the monarch" (CR 726). Also asked of the defending player.</summary>
     public sealed record YouAreTheMonarch : ConditionDef
     {
         internal override bool AsksOnlyPlayers => true;

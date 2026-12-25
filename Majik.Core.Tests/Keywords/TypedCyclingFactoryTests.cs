@@ -17,11 +17,11 @@ namespace Majik.Core.Tests.Keywords;
 /// <summary>
 /// Tests for <see cref="TypedCyclingFactory"/> — the shared
 /// activated-from-hand builder for the typecycling family
-/// (CR 702.32d — Forestcycling, Slivercycling, Landcycling, etc.).
+/// (CR 702.29e — Forestcycling, Slivercycling, Landcycling, etc.).
 ///
 /// Covers:
 /// - Build attaches the typed <see cref="KeywordAbility"/> marker AND
-///   the generic "Cycling" marker (CR 702.32d — typecycling IS Cycling).
+///   the generic "Cycling" marker (CR 702.29f — typecycling IS Cycling).
 /// - Single <see cref="ActivatedAbility"/> with cost stack
 ///   <c>[cycleCost, DiscardSelfCost]</c>.
 /// - Resolve tutors the first predicate-matching card from the
@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.Keywords;
 /// - Predicate filters cleanly — non-matching cards stay in library.
 /// - Empty candidate pool resolves cleanly (shuffle still fires).
 /// - <see cref="CardCycledEvent"/> publication on resolve when a bus is
-///   supplied (CR 702.32d).
+///   supplied (CR 702.29d).
 /// - <see cref="TutorTypedCard"/> helper exposed for non-cycling cards
 ///   that share the typed-tutor body (e.g. Krosan Tusker on-cycle
 ///   trigger).
@@ -57,7 +57,7 @@ public class TypedCyclingFactoryTests
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Forestcycling",
-                "typed keyword marker (CR 702.32d)");
+                "typed keyword marker (CR 702.29e)");
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling",
                 "typecycling IS Cycling — generic marker also surfaces");
@@ -122,7 +122,7 @@ public class TypedCyclingFactoryTests
         foreach (var effect in ability.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(forest,
-            "Forestcycling tutored the Forest (CR 702.32d)");
+            "Forestcycling tutored the Forest (CR 702.29e)");
         forest.Zone.Should().Be(ZoneType.Hand);
         _alice.Zones.Library.GetCards().Should().Contain(noise,
             "non-Forest card stays in the library — predicate filter");
@@ -185,7 +185,7 @@ public class TypedCyclingFactoryTests
         foreach (var cost in ability.Costs) cost.Pay(_alice);
         foreach (var effect in ability.Effects) effect.Execute();
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(card);
         captured.Player.Should().BeSameAs(_alice);
     }

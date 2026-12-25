@@ -49,7 +49,7 @@ namespace Majik.Core.Tests.CardData;
 ///   * "up to that many" — at most N targets granted free flashback.
 ///   * Legality filter (instant/sorcery, mv ≤ 3, your graveyard).
 ///   * The granted free flashback actually casts the spell from the graveyard
-///     through SpellCastFlow and exiles it (CR 702.34b).
+///     through SpellCastFlow and exiles it (CR 702.34a).
 ///   * The grant expires at end of turn (CR 514.2).
 /// </summary>
 public class BloodthirstyAdversaryTests
@@ -372,7 +372,7 @@ public class BloodthirstyAdversaryTests
         boltSpell.Resolve();
 
         _bob.LifeTotal.Should().Be(17, "the free flashback cast deals 3 to Bob");
-        bolt.Zone.Should().Be(ZoneType.Exile, "CR 702.34b — flashback exiles after resolution");
+        bolt.Zone.Should().Be(ZoneType.Exile, "CR 702.34a — flashback exiles after resolution");
     }
 
     // ------------------------------------------------------------------

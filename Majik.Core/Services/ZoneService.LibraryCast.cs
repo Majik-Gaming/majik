@@ -24,7 +24,7 @@ public partial class ZoneService
             RemovedFrom.Zone: { Type: ZoneType.Library, Player.Game.Services.Stack: { } stack },
         } pending && stack.FindCast(pending) is not null;
 
-    /// <summary>CR 732.1. Restore the spell at its recorded position while keeping any library
+    /// <summary>CR 734.1. Restore the spell at its recorded position while keeping any library
     /// changes that the payment procedure did not reverse.</summary>
     internal static void RestoreLibraryCast(ICard card)
     {

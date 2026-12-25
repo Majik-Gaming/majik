@@ -114,7 +114,7 @@ public class EverflowingChaliceTests
         _zones.MoveCard(chalice, ZoneType.Stack, ZoneType.Battlefield, controller: _alice);
 
         chalice.Counters.Count(CounterType.Charge).Should().Be(2,
-            "the chalice enters WITH a charge counter for each time it was kicked (CR 614.1d / CR 702.32c)");
+            "the chalice enters WITH a charge counter for each time it was kicked (CR 614.1d / CR 702.33d)");
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class EverflowingChaliceTests
             additionalCosts: additional,
             payment: CastPayment.InFlow(PaymentContext.For(_alice)));
 
-        // CR 702.32c — the kick count is stamped on the card + spell.
+        // CR 702.33d — the kick count is stamped on the card + spell.
         chalice.TimesKicked.Should().Be(2);
         spell.TimesKicked.Should().Be(2);
         spell.WasKicked.Should().BeTrue();

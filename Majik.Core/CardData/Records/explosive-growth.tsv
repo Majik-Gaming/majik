@@ -1,0 +1,5 @@
+card	line	proved by	text
+Explosive Growth	hash	d197bc0a9e16cee5	
+Explosive Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Explosive Growth	1	family:kicker-keyword({5})	Kicker {5}
+Explosive Growth	2	family:spell-instruction(kicked;target creature gets +2/+2 until end of turn. If this spell was kicked%2C that creature gets +5/+5 until end of turn instead)	Target creature gets +2/+2 until end of turn. If this spell was kicked, that creature gets +5/+5 until end of turn instead.

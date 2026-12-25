@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   * No gift → reanimate the target creature; NO token created.
 ///   * Gift promised + non-legendary creature → recipient draws a card at cast
 ///     time (CR 701.59), the creature is reanimated, AND a 1/1 copy token of it
-///     is created under the caster (CR 706.10 "except it's 1/1").
+///     is created under the caster (CR 707.9 "except it's 1/1").
 ///   * Gift promised + LEGENDARY creature → reanimated, but NO token ("that
 ///     creature isn't legendary", CR 205.4a).
 ///   * Identity assert (non-vanilla mana cost): Sorcery, {3}{B}{B}, black, mv 5.
@@ -144,7 +144,7 @@ public class CoilingRebirthTests
         beast.Zone.Should().Be(ZoneType.Battlefield);
         beast.Controller.Should().Be(_alice);
 
-        // CR 706.10 — gift rider creates a 1/1 copy token under Alice. The
+        // CR 707.9 — gift rider creates a 1/1 copy token under Alice. The
         // battlefield now holds the original 3/3 plus the 1/1 token copy.
         var creatures = _alice.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
         creatures.Should().HaveCount(2);

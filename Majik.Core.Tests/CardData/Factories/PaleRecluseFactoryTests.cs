@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity ({4}{G}{W} Creature — Spider 4/5).
 /// - Reach keyword marker (CR 702.17).
 /// - Forestcycling {2} + Plainscycling {2} typed-cycling markers
-///   (CR 702.32d) — two distinct activated abilities, both sharing the
+///   (CR 702.29e) — two distinct activated abilities, both sharing the
 ///   generic "Cycling" marker.
 /// - Forestcycling end-to-end: pays {2}, discards self, tutors a Forest
 ///   card to hand, publishes <see cref="CardCycledEvent"/>.
@@ -67,7 +67,7 @@ public class PaleRecluseFactoryTests
             .Should().Contain(k => k.Keyword == "Reach");
     }
     // -----------------------------------------------------------------------
-    // Typed-cycling ability shapes — CR 702.32d
+    // Typed-cycling ability shapes — CR 702.29e
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -136,12 +136,12 @@ public class PaleRecluseFactoryTests
         foreach (var effect in forestcycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(forest,
-            "Forestcycling tutors a Forest card (CR 702.32d)");
+            "Forestcycling tutors a Forest card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(plains,
             "Forestcycling filters to Forest subtype only");
         forest.Zone.Should().Be(ZoneType.Hand);
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(card);
         captured.Player.Should().BeSameAs(_alice);
     }
@@ -192,12 +192,12 @@ public class PaleRecluseFactoryTests
         foreach (var effect in plainscycling.Effects) effect.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(plains,
-            "Plainscycling tutors a Plains card (CR 702.32d)");
+            "Plainscycling tutors a Plains card (CR 702.29e)");
         _alice.Zones.Hand.GetCards().Should().NotContain(forest,
             "Plainscycling filters to Plains subtype only");
         plains.Zone.Should().Be(ZoneType.Hand);
 
-        captured.Should().NotBeNull("CR 702.32d publication");
+        captured.Should().NotBeNull("CR 702.29d publication");
         captured!.Card.Should().BeSameAs(card);
     }
 }

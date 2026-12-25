@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Legendary Planeswalker with loyalty 5, Ashiok subtype, mana cost
 ///   {1}{U/B}{U/B}.
-/// - <b>-1</b>: target-opponent-mills-4 (CR 701.13b — via
+/// - <b>-1</b>: target-opponent-mills-4 (CR 701.17a — via
 ///   <see cref="MillAction.Apply"/>) + registers an EOT-expirable
 ///   <see cref="GraveyardToExileReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/> (CR 614). The replacement rewrites
@@ -115,7 +115,7 @@ public static class AshiokDreamRenderFactory
         // CR 109.1 / 601.2c — the activating player CHOOSES the target
         // opponent. The pick routes through the agent's ChoosePlayerAsync over
         // the live ContextOpponents enumeration (read off the resolution
-        // context), then that opponent mills 4 (CR 701.13b). The EOT exile-
+        // context), then that opponent mills 4 (CR 701.17a). The EOT exile-
         // rider is registered on the supplied ReplacementBus regardless of
         // whether a mill target was found (matches the printed "Exile each card
         // put into a graveyard from anywhere this turn" — the rider is
@@ -127,7 +127,7 @@ public static class AshiokDreamRenderFactory
                 (rc, targets) =>
                 {
                     var replacementsInPlay = ResolvingGame.Replacements(rc, replacements);
-                    // ------------- Mill half (CR 701.13b) ---------------------
+                    // ------------- Mill half (CR 701.17a) ---------------------
                     if (targets[0] is Player target)
                     {
                         MillAction.Apply(target, MillCount);

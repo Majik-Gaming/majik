@@ -205,7 +205,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         return missing;
     }
 
-    // A chapter symbol is a triggered ability for each number on it (CR 714.2b).
+    // A chapter symbol is a triggered ability for each number on it (CR 715.2b).
     [GeneratedRegex(@"^([IVX]+(?:, [IVX]+)*) —")]
     private static partial Regex SagaChapter();
 

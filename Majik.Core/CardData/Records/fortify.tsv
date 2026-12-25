@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fortify	hash	bbc2f043c88f3883	
+Fortify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Fortify	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +2/+0 until end of turn|pump-until-end-of-turn~Creatures you control get +0/+2 until end of turn)	Choose one — • Creatures you control get +2/+0 until end of turn. • Creatures you control get +0/+2 until end of turn.

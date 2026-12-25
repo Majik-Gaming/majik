@@ -134,7 +134,7 @@ public static class EntryCounters
     private static int IntrinsicLoyalty(ZoneMoveIntent intent, Permanent permanent) =>
         intent.FromZone == ZoneType.Battlefield || permanent.IsFaceDown ? 0 : permanent.PrintedLoyalty ?? 0;
 
-    // CR 714.3a. Consult the face that is entering, after zone replacements.
+    // CR 715.3a. Consult the face that is entering, after zone replacements.
     private static int IntrinsicLore(ZoneMoveIntent intent, Permanent permanent)
     {
         if (intent.FromZone == ZoneType.Battlefield || permanent.IsFaceDown) return 0;

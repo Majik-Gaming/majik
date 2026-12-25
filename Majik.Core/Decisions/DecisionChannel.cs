@@ -143,7 +143,7 @@ public sealed partial class DecisionChannel : IDecisions
 
     /// <summary>The agent that makes <paramref name="player"/>'s choices now,
     /// asking through this channel: the controller's while another player
-    /// controls them (CR 720.1), else their own. Null when none is registered
+    /// controls them (CR 724.1), else their own. Null when none is registered
     /// (<see cref="PlayerDecisions.AgentOf"/>).</summary>
     internal IPlayerAgent? AgentOf(Player player) =>
         RegisteredAgent(_control.EffectiveDecisionMaker(player)) is { } agent ? Through(player, agent) : null;
@@ -244,7 +244,7 @@ public sealed partial class DecisionChannel : IDecisions
         decider.Decide(decision, ct);
 
     /// <summary>Review a declaration after its payment was reversed, using
-    /// the agent already routed to the effective chooser (CR 722.1).</summary>
+    /// the agent already routed to the effective chooser (CR 724.1).</summary>
     internal Task<TAnswer> ReviewOf<TAnswer>(
         IPlayerAgent agent, Decision<TAnswer> decision, string reason, CancellationToken ct)
     {

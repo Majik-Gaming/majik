@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// First-class no-mana-cost shell (CR 117.7c / 202.1a / 601.2a).
+/// First-class no-mana-cost shell (CR 118.6 / 202.1a / 601.2a).
 ///
 /// Crashing Footfalls, Living End and Glimpse of Tomorrow are printed with
 /// a genuinely EMPTY mana cost (Scryfall <c>mana_cost == ""</c>, cmc 0) —
@@ -64,7 +64,7 @@ public class NoManaCostShellTests
         var card = NamedCardFactory.Create(name, _alice);
         var concrete = card.Should().BeAssignableTo<Card>().Subject;
 
-        // CR 601.2a / 117.7c — no printed mana cost means there is no mana
+        // CR 601.2a / 118.6 — no printed mana cost means there is no mana
         // cost to pay, so the card can't be cast from hand for its mana cost.
         // The only legal cast paths (Suspend / cascade free cast) resolve from
         // Exile, which this restriction does not touch.

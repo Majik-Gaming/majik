@@ -390,7 +390,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
-    /// <summary>CR 118.3, 732.1: each cost one short in turn. The ability is refused and nothing is paid.</summary>
+    /// <summary>CR 118.3, 734.1: each cost one short in turn. The ability is refused and nothing is paid.</summary>
     [Fact]
     public Task EveryCardShortOfEachCost() =>
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);

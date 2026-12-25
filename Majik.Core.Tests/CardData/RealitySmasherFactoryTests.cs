@@ -101,7 +101,7 @@ public class RealitySmasherFactoryTests
     [Fact]
     public void RealitySmasher_Ward_OpponentTargets_DiscardsOrSpellCountered()
     {
-        // CR 702.21c — Ward—Discard a card. The bound WardEffect charges a
+        // CR 702.21a — Ward—Discard a card. The bound WardEffect charges a
         // real DiscardACardCost on Resolve against an opponent.
         var bob = new Player("Bob", 20);
         var smasher = RealitySmasherFactory.Create(_alice);
@@ -122,7 +122,7 @@ public class RealitySmasherFactoryTests
     }
 
     // ──────────────────────────────────────────────────────────────────────
-    // Ward—Discard a card as a real ITriggeredAbility (CR 702.21e).
+    // Ward—Discard a card as a real ITriggeredAbility (CR 702.21a).
     // ──────────────────────────────────────────────────────────────────────
 
     private static Creature NewCreature(Player controller, string name = "Grizzly Bears")
@@ -145,7 +145,7 @@ public class RealitySmasherFactoryTests
         var card = NamedCardFactory.Create("Reality Smasher", _alice);
 
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "Ward—Discard a card is a triggered ability (CR 702.21e)");
+            "Ward—Discard a card is a triggered ability (CR 702.21a)");
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class RealitySmasherFactoryTests
         bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
 
         triggers.PendingCount.Should().Be(0,
-            "the ward only fires for a spell an OPPONENT controls (CR 702.21e)");
+            "the ward only fires for a spell an OPPONENT controls (CR 702.21a)");
     }
 
     [Fact]

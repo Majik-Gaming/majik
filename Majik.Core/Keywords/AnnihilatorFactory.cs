@@ -27,7 +27,7 @@ namespace Majik.Core.Keywords;
 /// <see cref="ZoneMoveReason.Sacrifice"/> — CR 701.16 / 702.12b /
 /// 701.15c: sacrifice bypasses Indestructible and regeneration.
 /// Tokens cease to exist as a state-based action after hitting the
-/// graveyard (CR 110.7 / 704.5d).
+/// graveyard (CR 111.7 / 704.5d).
 ///
 /// ## Wiring
 /// <see cref="Build(Creature, int, Func{Player, IPlayerAgent?}?)"/> is

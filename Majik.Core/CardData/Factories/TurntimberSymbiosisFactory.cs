@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// "As this land enters, you may pay 3 life. If you don't, it enters
 /// tapped." / "{T}: Add {G}.").
 ///
-/// ## MDFC infra (CR 712.3 / 712.4 / 712.6)
+/// ## MDFC infra (CR 712.3 / 712.6e / 712.9)
 ///
 /// Cast-either-face is modelled by two independent <c>[CardName]</c>-dispatched
 /// factories — the same architecture as
@@ -81,7 +81,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>"Enters with" replacement timing</b>: the three +1/+1 counters are
 ///   placed immediately after the Library → Battlefield move rather than via
-///   a CR 614.1g enters-with replacement effect. The observable end state
+///   a CR 614.1c enters-with replacement effect. The observable end state
 ///   (creature on the battlefield with the counters) is identical for the
 ///   one-shot resolution; same posture as the rest of the put-onto-battlefield
 ///   family that lacks a true enters-with replacement hook.
@@ -122,7 +122,7 @@ public static class TurntimberSymbiosisFactory
 
         // CR 711 / 712 — attach the MDFC face tracker so the printed
         // back-face name is observable from the front-face card object.
-        // CR 712.3 / 712.4 — attach the MDFC face tracker WITH a castable
+        // CR 712.3 / 712.6e — attach the MDFC face tracker WITH a castable
         // back-face descriptor (deferral #3, real cast-either-face). The
         // back face is the LAND back face played with no stack; MdfcCastFlow
         // offers the controller a face choice at cast time and materializes
@@ -233,7 +233,7 @@ public static class TurntimberSymbiosisFactory
             }
 
             // "If that card has mana value 3 or less, it enters with three
-            //  additional +1/+1 counters on it." (CR 202.3 / CR 122 / CR 614.1g)
+            //  additional +1/+1 counters on it." (CR 202.3 / CR 122 / CR 614.1c)
             var mv = ManaCost.Parse(pick.ManaCost ?? string.Empty).TotalValue;
             if (mv <= CounterThresholdManaValue && pick is Permanent permanent)
             {

@@ -31,7 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Cycling {2}{U} activated ability shape (mana + DiscardSelfCost).
 /// - On-cycle trigger shape — subscribes to <see cref="CardCycledEvent"/>,
 ///   gated to <c>ReferenceEquals(e.Card, card)</c> (self-cycle) and
-///   functions from the Graveyard (CR 702.32d).
+///   functions from the Graveyard (CR 702.29c).
 /// - Trigger declares one "target activated or triggered ability you
 ///   don't control" <see cref="Majik.Core.Players.Agents.TargetRequest"/>.
 /// - Resolve: counter a triggered ability an opponent controls
@@ -106,7 +106,7 @@ public class NimbleObstructionistFactoryTests
     }
 
     // -----------------------------------------------------------------------
-    // On-cycle trigger shape — CR 702.32d over CardCycledEvent
+    // On-cycle trigger shape — CR 702.29c over CardCycledEvent
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -117,7 +117,7 @@ public class NimbleObstructionistFactoryTests
 
         trigger.Condition.Should().BeOfType<EventTriggerCondition<CardCycledEvent>>();
         trigger.ActiveZones.Should().Contain(ZoneType.Graveyard,
-            "the on-cycle trigger functions while the cycled card is in the graveyard (CR 702.32d)");
+            "the on-cycle trigger functions while the cycled card is in the graveyard (CR 702.29c)");
     }
 
     [Fact]

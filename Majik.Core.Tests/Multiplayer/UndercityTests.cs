@@ -24,7 +24,7 @@ using RulesGame = Majik.Core.Game.Game;
 namespace Majik.Core.Tests.Multiplayer;
 
 /// <summary>
-/// Undercity (CR 309) and the initiative's two venture abilities (CR 725.2) in real games of three
+/// Undercity (CR 309) and the initiative's two venture abilities (CR 727.2) in real games of three
 /// seats. Every seat owns Undercity from the game's setup.
 /// </summary>
 public sealed class UndercityTests
@@ -32,7 +32,7 @@ public sealed class UndercityTests
     private static readonly string[] Deck =
         ["Forest", "Mountain", "Island", "Plains", "Swamp", "Forest", "Mountain", "Island", "Plains", "Swamp"];
 
-    // ── The initiative ventures (CR 725.2, 725.4, 725.5) ────────────────
+    // ── The initiative ventures (CR 727.2, 727.4, 727.5) ────────────────
 
     [Fact]
     public async Task TheInitiativeVenturesOnEveryTakeAndInTheHoldersUpkeep()
@@ -60,7 +60,7 @@ public sealed class UndercityTests
             firings.Select(f => InitiativeTriggers.KindOf(f.Ability)).Where(k => k is not null));
         Assert.Equal([(bob, "Secret Entrance")], Moves(moved));
 
-        // CR 725.5 — Bob takes it again: he ventures again, and picks the way down.
+        // CR 727.5 — Bob takes it again: he ventures again, and picks the way down.
         moved.Clear();
         var asked = VentureQuestions(table);
         table.Script(bob).QueueMode(0);
@@ -84,7 +84,7 @@ public sealed class UndercityTests
         await table.RunTurnAsync(alice, turn: 4);
         Assert.Empty(moved);
 
-        // Bob concedes during Carol's turn: Carol takes it and ventures (CR 725.4).
+        // Bob concedes during Carol's turn: Carol takes it and ventures (CR 727.4).
         table.SetTurn(carol, turn: 5);
         takes.Clear();
         table.Game.Leave(bob, LeaveReason.Conceded);
@@ -412,7 +412,7 @@ public sealed class UndercityTests
         Assert.Single(stack, o => o.Item2 == InitiativeTriggers.UpkeepKind);
     }
 
-    // ── The holder leaves (CR 800.4a, 725.4) ────────────────────────────
+    // ── The holder leaves (CR 800.4a, 727.4) ────────────────────────────
 
     [Fact]
     public async Task AHolderLeavingWithTheirUpkeepVentureWaitingPassesItAndTheirDungeonLeaves()

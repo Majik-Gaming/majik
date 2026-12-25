@@ -158,7 +158,7 @@ public static class SolitarySanctuaryFactory
         // controller, on a creature an opponent controls. The "untapped"
         // qualifier is structurally satisfied (Tap only fires on a real
         // state change). Scoped to the LIVE controller so a control change
-        // (CR 720) reads correctly.
+        // (CR 109.5) reads correctly.
         var payoffCondition = new EventTriggerCondition<PermanentTappedEvent>(
             (e, _) =>
             {

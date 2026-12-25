@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   The cost-reducer scans the caster's battlefield at cast time
 ///   (<see cref="CostReduction.GetEffectiveCost"/>) and lowers Emry's
 ///   generic-mana requirement by 1 per controller-controlled artifact.
-///   Coloured pip ({U}) untouched (CR 117.7c); floor-at-zero applies.
+///   Coloured pip ({U}) untouched (CR 118.7a); floor-at-zero applies.
 ///   Mirrors the canonical Affinity binder; same shape as Frogmite /
 ///   Cranial Plating / Myr Enforcer.
 /// - <b>ETB triggered ability — "When Emry enters, mill four cards."
@@ -117,7 +117,7 @@ public static class EmryLurkerOfTheLochFactory
         // CostReduction.GetEffectiveCost scans the caster's battlefield
         // at cast time and reduces the generic-mana requirement by 1 per
         // matching artifact the caster controls. Coloured pip ({U})
-        // untouched; floor-at-zero applies (CR 117.7c).
+        // untouched; floor-at-zero applies (CR 118.7a).
         // ----------------------------------------------------------------
         Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 

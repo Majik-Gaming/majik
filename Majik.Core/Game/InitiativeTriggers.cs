@@ -6,7 +6,7 @@ using Majik.Core.Simulation;
 
 namespace Majik.Core.Game;
 
-// CR 725.2 — the initiative's inherent abilities: no source, controlled by the
+// CR 727.2 — the initiative's inherent abilities: no source, controlled by the
 // player who had the initiative when they triggered.
 internal static class InitiativeTriggers
 {
@@ -63,8 +63,7 @@ internal static class InitiativeTriggers
         }
     }
 
-    // CR 725.2 — "at the beginning of the upkeep of the player who has the
-    // initiative, that player ventures into Undercity".
+    // CR 727.2. The holder's own upkeep triggers a venture into Undercity.
     private sealed class HolderUpkeep : ITriggerCondition
     {
         public Type EventType => typeof(StepStartedEvent);
@@ -81,9 +80,8 @@ internal static class InitiativeTriggers
         }
     }
 
-    // CR 725.2, 725.4-5 — "whenever a player takes the initiative, that player
-    // ventures into Undercity": a change, a retake and a succession alike. The
-    // taker holds it, and its listeners are installed, when the event is raised.
+    // CR 727.2, 727.4, 727.5. A change of holder, succession or a retake triggers
+    // a venture. The taker's listeners are installed before the event is raised.
     private sealed class HolderTookIt : ITriggerCondition
     {
         public Type EventType => typeof(InitiativeTakenEvent);

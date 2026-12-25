@@ -91,9 +91,9 @@ public class EventPayloadCoverageTests
         // Internal inputs to card triggers. Public moves and snapshots convey the resulting state.
         nameof(RoomDoorUnlocked),
         nameof(CreaturesHitPlayer),
-        // CR 724.3, 724.4. The engine uses this event before the monarch has a client projection.
+        // CR 726.3, 726.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),
-        // CR 725. As above, for the initiative.
+        // CR 727. As above, for the initiative.
         nameof(InitiativeTakenEvent),
         // CR 309, 701.49. The client has no view of dungeons yet.
         nameof(VentureMarkerMovedEvent),
@@ -105,13 +105,13 @@ public class EventPayloadCoverageTests
         // Internal inputs to the trigger manager; the combat payloads carry the block relationships.
         nameof(AttackerBlockedByCreature),
         nameof(AttackerBecameBlockedEvent),
-        // CR 310.11b — counters taken off a permanent; the snapshot has the counts left.
+        // CR 310.12b — counters taken off a permanent; the snapshot has the counts left.
         "CountersRemovedEvent",
-        // #4603 — a refused cast (CR 732.1): the player is told through
+        // #4603 — a refused cast (CR 734.1): the player is told through
         // NotifyActionReversed; read by the invariant soak.
         "ActivationReversedEvent",
         "CastReversedEvent",
-        // #4607 — a reversed combat declaration (CR 732.1): nothing happened;
+        // #4607 — a reversed combat declaration (CR 734.1): nothing happened;
         // the seat is told why through NotifyActionReversed.
         "DeclarationReversedEvent",
         // #3991 — engine-defect diagnostics (damage with no source / damage

@@ -71,7 +71,7 @@ public sealed class ReadAheadEntryInAGameTests
     private const string Founding = "Founding the Third Path";
     private static readonly string[] Mountains = ["Mountain", "Mountain", "Mountain", "Mountain", "Mountain"];
 
-    /// <summary>CR 702.155a, 714.3a. Each playable route that can bring a printed Saga in asks, and it
+    /// <summary>CR 702.155a, 715.3b. Each playable route that can bring a printed Saga in asks, and it
     /// enters with that many lore counters.</summary>
     [Theory]
     [InlineData("Kodama of the East Tree")]
@@ -249,7 +249,7 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
-    /// <summary>CR 702.155a, 714.3a. Cast, with chapters the engine reads: only the chosen chapter
+    /// <summary>CR 702.155a, 715.3b. Cast, with chapters the engine reads: only the chosen chapter
     /// triggers. This Saga prints no read ahead: it has it from Barbara
     /// Wright (a printed one is played by <c>ElderDragonWarInAGameTests</c>).</summary>
     [Fact]
@@ -335,7 +335,7 @@ public sealed class ReadAheadEntryInAGameTests
     }
 
     /// <summary>CR 614.12, 702.155a, 707.2. Extravagant Replication copies a Saga at upkeep and its controller chooses
-    /// the chapter; the precombat main phase then adds one lore counter (CR 714.3b).</summary>
+    /// the chapter; the precombat main phase then adds one lore counter (CR 715.3c).</summary>
     [Fact]
     public async Task ASagaCopiedAtUpkeep_AsksForItsChapter()
     {
@@ -397,7 +397,7 @@ public sealed class ReadAheadEntryInAGameTests
     }
 
     /// <summary>CR 702.155a. In a fork, and a fork of it, the seat's own agent is asked: a scripted one starts at
-    /// II, a bot at the final chapter, after which the Saga is sacrificed (CR 714.4). The live game is untouched.</summary>
+    /// II, a bot at the final chapter, after which the Saga is sacrificed (CR 715.4). The live game is untouched.</summary>
     [Fact]
     public async Task AForkAsksTheForksAgent()
     {

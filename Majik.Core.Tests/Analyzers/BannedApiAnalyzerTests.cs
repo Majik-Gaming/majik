@@ -203,7 +203,7 @@ public sealed partial class BannedApiAnalyzerTests
         diagnostics.Should().BeEmpty();
     }
 
-    // #4458 / CR 708.9, 712.8a — code that asks where a card went must say
+    // #4458 / CR 708.9, 712.6a — code that asks where a card went must say
     // which card it means: the one that arrived or the object that left.
     [Theory]
     [InlineData("bool M(CardMovedEvent e) => e.ToZone == ZoneType.Graveyard && e.Card != null;", 1)]

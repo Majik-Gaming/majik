@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// (Outlaws of Thunder Junction, {1}{B}, Enchantment — Class).
 ///
 /// Covers only Bandit's Talent's UNIQUE per-level behaviour (Class leveling
-/// itself — CR 716 — is exercised by the analogue Talent suites). The
+/// itself — CR 717 — is exercised by the analogue Talent suites). The
 /// CardFactoryContractTests already asserts dispatch + well-formedness, so
 /// there is no dispatch test here.
 ///
@@ -90,7 +90,7 @@ public class BanditsTalentFactoryTests
 
         c.HasType(CardType.Enchantment).Should().BeTrue();
         c.HasSubtype(CardSubtype.Class).Should().BeTrue(
-            "CR 205.3h — Class is an enchantment subtype (CR 716)");
+            "CR 205.3h — Class is an enchantment subtype (CR 717)");
         c.ManaCost.Should().Be("{1}{B}");
 
         var parsed = ManaCost.Parse("{1}{B}");
@@ -109,10 +109,10 @@ public class BanditsTalentFactoryTests
 
         var levelUps = c.Abilities.OfType<ActivatedAbility>().ToList();
         levelUps.Should().HaveCount(2,
-            "CR 716 — one level-up activation per printed level above 1 " +
+            "CR 717 — one level-up activation per printed level above 1 " +
             "({B}: Level 2 and {3}{B}: Level 3)");
         levelUps.Should().OnlyContain(a => a.IsSorcerySpeed,
-            "CR 716.3 — Class level-up activations are sorcery-speed only");
+            "CR 717.2a — Class level-up activations are sorcery-speed only");
     }
 
     // -----------------------------------------------------------------------
@@ -223,7 +223,7 @@ public class BanditsTalentFactoryTests
         ContextResolve.Resolve(trigger, _alice, _alice, _bob);
 
         _bob.LifeTotal.Should().Be(20,
-            "CR 716.2 — the Level-2 ability is inactive while the Class is below level 2");
+            "CR 717.2 — the Level-2 ability is inactive while the Class is below level 2");
     }
 
     [Fact]
@@ -277,6 +277,6 @@ public class BanditsTalentFactoryTests
         ContextResolve.Resolve(DrawTrigger(talent), _alice, _alice, _bob);
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty(
-            "CR 716.2 — the Level-3 ability is inactive while the Class is below level 3");
+            "CR 717.2 — the Level-3 ability is inactive while the Class is below level 3");
     }
 }
