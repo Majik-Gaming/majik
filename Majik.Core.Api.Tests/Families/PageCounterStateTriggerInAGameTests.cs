@@ -32,6 +32,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>CR 603.8: "When there are four or more page counters on this artifact, exile it. If you do, you gain 4 life."
 /// The state trigger of Mazemind Tome, whole, at two and four seats.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class PageCounterStateTriggerInAGameTests
 {
     private const string Tome = "Mazemind Tome";

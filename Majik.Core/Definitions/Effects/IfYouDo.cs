@@ -20,6 +20,9 @@ public abstract partial record EffectDef
 
         internal override Cards.BotIntent Intent => Then.Intent;
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
+            Then.CardsTakenFromLibrary(probe, player);
+
         public override int LifeChange(LibraryTakeProbe probe, Players.Player player) => Then.LifeChange(probe, player);
 
         internal override async ValueTask Resolve(EffectContext context)

@@ -98,3 +98,4 @@ awaited-entry	E42CDE47B6FFA9C03942CEC36019112711962E1B4EB98CAAAA637B22773CBC76.1
 awaited-entry	FD713CC0A94BBF2FED126D40F115B68604016BDFFE089DB0DFFC4ADF09CE8CE5.1	0	1	#7031: not a new site; AjaniNacatlPariahFactory.cs re-keyed from CB226ADA48A97E58 when the token name argument went
 process-wide-state	Majik.Core.Players.Agents.TargetEffect.AuraCache	0	1	moved from Majik.Bot.Heuristic.TargetEffect so both bots read one card text reader
 process-wide-state	Majik.Core.Players.Agents.TargetEffect.Cache	0	1	moved from Majik.Bot.Heuristic.TargetEffect so both bots read one card text reader
+trigger-partitions	SelfCounterStatePartition	0	1	#352461831: a state trigger (CR 603.8) is no event of the product, and its instruction depends on the source being exiled
