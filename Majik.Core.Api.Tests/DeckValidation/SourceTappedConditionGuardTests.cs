@@ -29,6 +29,8 @@ public sealed class SourceTappedConditionGuardTests
             using var game = new TestGame();
             var card = (Permanent)game.Place(game.Alice, name);
             var conditions = card.Abilities.OfType<TriggeredAbility>().Where(t => t.InterveningIf is not null).ToArray();
+            // A refused card may not have its line built yet; a playable one asks its printed "if" (CR 603.4).
+            Assert.False(conditions.Length == 0 && row.IsImplemented, $"{name}: playable without its intervening if");
             if (conditions.Length == 0) continue;
             if (tapped) card.Tap();
             var firings = conditions.Select(t => t.NewFiring()).ToArray();

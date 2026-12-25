@@ -64,6 +64,34 @@ public sealed class SourceTappedConditionForkAndReplayTests
         Assert.True(firing.CanBePutOnStack());
     }
 
+    // The bots search in a copy of the game: there the condition is about the copy's Loner, not the original's.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public void InAForkTheTriggerAsksAboutTheForksOwnLoner(int seats, bool tappedInTheFork)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var original = (Permanent)game.Place(game.Alice, Loner);
+        if (!tappedInTheFork) original.Tap();
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(7), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        Assert.True(fork.State.IsComplete);
+        var alice = fork.Game.Players.Single(p => p.Name == game.Alice.Name);
+        var loner = (Permanent)alice.Zones.Battlefield.GetCards().Single(c => c.Name == Loner);
+        Assert.NotSame(original, loner);
+        if (tappedInTheFork) loner.Tap(); else loner.Untap();
+
+        var trigger = Assert.Single(loner.Abilities.OfType<TriggeredAbility>()).NewFiring();
+        trigger.NameSourceObject(null);
+        Assert.Equal(tappedInTheFork, trigger.CanBePutOnStack());
+        fork.Game.Services.Zones.MoveCard(loner, ZoneType.Battlefield, ZoneType.Graveyard);
+        Assert.Equal(tappedInTheFork, trigger.CanBePutOnStack());
+    }
+
     // A copy of a game does not carry a trigger built by hand-written code, tapped source or not: true before this change.
     [Theory(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=342216131")]
     [InlineData(2)]

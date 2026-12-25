@@ -10,10 +10,10 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// CR 702.49 — <b>Echo {cost}</b>. A keyword that represents a triggered
+/// CR 702.30 — <b>Echo {cost}</b>. A keyword that represents a triggered
 /// ability:
 ///
-/// <para>CR 702.49a — "Echo [cost]" means "At the beginning of your upkeep, if
+/// <para>CR 702.30a — "Echo [cost]" means "At the beginning of your upkeep, if
 /// this permanent came under your control since the beginning of your most
 /// recent upkeep, sacrifice it unless you pay [cost]."</para>
 ///
@@ -27,7 +27,7 @@ namespace Majik.Core.Keywords;
 /// (CR 702.24) is the recurring, age-counter-scaling variant of the same seam;
 /// Echo is the single-shot variant.</para>
 ///
-/// <para>The "came under your control since your last upkeep" gate (CR 702.49a)
+/// <para>The "came under your control since your last upkeep" gate (CR 702.30a)
 /// is modelled by the object the ability last resolved for, instead of a new
 /// per-game upkeep ledger: the permanent that left and returned is a new object
 /// (CR 400.7) and owes echo again; one that paid and stayed does not. A change
@@ -57,7 +57,7 @@ public static class EchoFactory
             ?? throw new InvalidOperationException(
                 "Echo source must have a controller or owner.");
 
-        // CR 702.49a: "came under your control since the beginning of your most recent upkeep".
+        // CR 702.30a: "came under your control since the beginning of your most recent upkeep".
         // Kept by the object it was spent for (CR 400.7): the permanent that left and returned came under control anew.
         ObjectRef? spentFor = null;
 
@@ -67,7 +67,7 @@ public static class EchoFactory
         // controller (CR 603.3a, #4225), who sacrifices it only while they
         // control it, to its owner's graveyard. Afterwards the object is
         // noted — paid or sacrificed, echo never fires again for this
-        // object (CR 702.49a — it only fires on the FIRST qualifying upkeep).
+        // object (CR 702.30a — it only fires on the FIRST qualifying upkeep).
         var description = $"Echo {echoCost}: at upkeep, sacrifice unless you pay the echo cost";
         var effect = new Effect(description, async ctx =>
         {
