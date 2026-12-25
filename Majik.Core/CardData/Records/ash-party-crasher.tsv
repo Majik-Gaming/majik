@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ash, Party Crasher	hash	f83237cbc7982b94	
+Ash, Party Crasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Legendary Creature — Human Peasant 2/2
+Ash, Party Crasher	1	family:combat-keyword(haste)	Haste
+Ash, Party Crasher	2	family:triggered(watched-event;Celebration — Whenever ~ attacks^ if two or more nonland permanents entered the battlefield under your control this turn^ put a +1/+1 counter on ~.)	Celebration — Whenever Ash attacks, if two or more nonland permanents entered the battlefield under your control this turn, put a +1/+1 counter on Ash.

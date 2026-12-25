@@ -7,6 +7,8 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
 {
     internal override string Id => "departure";
 
+    internal override bool LooksBack => true;
+
     // CR 704.5m: the Aura whose enchanted permanent left is in the graveyard as the ability resolves, so it is no permanent to
     // change (CR 400.7). An Equipment stays on the battlefield.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Once | TriggerOffer.NewToken

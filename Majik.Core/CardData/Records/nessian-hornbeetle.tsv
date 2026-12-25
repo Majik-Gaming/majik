@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nessian Hornbeetle	hash	fd87c55dc9e08c5c	
+Nessian Hornbeetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 2/2
+Nessian Hornbeetle	1	family:triggered(watched-event;At the beginning of combat on your turn^ if you control another creature with power 4 or greater^ put a +1/+1 counter on ~.)	At the beginning of combat on your turn, if you control another creature with power 4 or greater, put a +1/+1 counter on this creature.

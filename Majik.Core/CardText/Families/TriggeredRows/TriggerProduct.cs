@@ -73,6 +73,10 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// what it uses (CR 104.4b). No game plays it, and no line of it is claimed.</summary>
     internal virtual bool Repeats(TriggerDef trigger, EffectDef effect) => false;
 
+    /// <summary>The event is a permanent leaving the battlefield, so it is matched as the game stood before the move
+    /// (CR 603.10a). An intervening "if" would then count what is leaving; no line with one is claimed.</summary>
+    internal virtual bool LooksBack => false;
+
     internal abstract bool Matches(TriggerDef trigger);
 }
 
@@ -131,6 +135,23 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 }
 
 /// <summary>
+/// The condition side of one row: an intervening "if" (CR 603.4) the product's games make true, false at the event and
+/// false as the ability resolves. The argument for combining it with any pair is that it is one check before the
+/// instruction, which reads nothing of it. The one list of the conditions a trigger may ask: a new condition is one file
+/// here with its game (<c>TriggerConditionGame</c>), and no event or instruction changes.
+/// </summary>
+internal abstract class TriggerConditionRow : ITriggeredPartition
+{
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+
+    internal abstract bool Matches(ConditionDef condition);
+
+    /// <summary>What the condition reads from the event.</summary>
+    internal virtual TriggerOffer Needs(ConditionDef condition) => TriggerOffer.None;
+}
+
+/// <summary>
 /// A row of the product whose instruction is played on events of its own, by its own games, and on no event row: the
 /// shapes that were partitions before the product. Its records keep its id. A slice that adds the event row for one of its
 /// events drops that event here.
@@ -160,6 +181,26 @@ internal static class TriggerProduct
 
     internal static ImmutableArray<TriggerOwnEventRow> OwnEventRows { get; } =
         TriggeredLinePartition.Discover<TriggerOwnEventRow>();
+
+    internal static ImmutableArray<TriggerConditionRow> Conditions { get; } =
+        TriggeredLinePartition.Discover<TriggerConditionRow>();
+
+    internal static TriggerConditionRow? ConditionOf(ConditionDef condition)
+    {
+        TriggerConditionRow? found = null;
+        foreach (var row in Conditions)
+        {
+            if (!row.Matches(condition)) continue;
+            if (found is not null)
+                throw new InvalidOperationException($"Condition rows '{found.Id}' and '{row.Id}' match one condition.");
+            found = row;
+        }
+        return found;
+    }
+
+    /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
+    internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
+        !on.LooksBack && ConditionOf(condition) is { } row && (row.Needs(condition) & ~on.Offers(trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {

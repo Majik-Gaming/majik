@@ -1,0 +1,5 @@
+card	line	proved by	text
+Noggle Hedge-Mage	hash	fe2c8d11a5f2c0a4	
+Noggle Hedge-Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/R} Creature — Noggle Wizard 2/2
+Noggle Hedge-Mage	1	family:triggered(watched-event;When ~ enters^ if you control two or more Islands^ you may tap two target permanents.)	When this creature enters, if you control two or more Islands, you may tap two target permanents.
+Noggle Hedge-Mage	2	family:triggered(watched-event;When ~ enters^ if you control two or more Mountains^ you may have ~ deal 2 damage to target player or planeswalker.)	When this creature enters, if you control two or more Mountains, you may have this creature deal 2 damage to target player or planeswalker.

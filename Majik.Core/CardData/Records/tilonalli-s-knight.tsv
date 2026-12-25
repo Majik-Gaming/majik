@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tilonalli's Knight	hash	a10ba733426d9fe8	
+Tilonalli's Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Knight 2/2
+Tilonalli's Knight	1	family:triggered(watched-event;Whenever ~ attacks^ if you control a Dinosaur^ ~ gets +1/+1 until end of turn.)	Whenever this creature attacks, if you control a Dinosaur, this creature gets +1/+1 until end of turn.
