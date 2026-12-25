@@ -96,7 +96,9 @@ scenario files record the real games and exclusions for each cell. The file name
 lowercase UTF-8 hex after `partition-<name>--`, so IDs containing characters such as `+` remain distinct.
 The catalog checks that those cells add up to the family totals. So two pull requests that add partitions to one
 family edit no file of each other's, and a count cannot merge cleanly to a wrong number. A family gets its partition
-files when it gets its second partition. A branch from before a family was split conflicts in the family's file;
+files when it gets its second partition. The files name every game, so a game added or renamed for an already proved
+cell changes its partition's file too: run the writer, and expect a conflict when two pull requests change the same
+partition's file in neighbouring lines. A branch from before a family was split conflicts in the family's file;
 `tools/pr-refresh.sh` takes `main`'s side and regenerates.
 Rows, nodes and owner keys are not tracked: the reports are built from the checkout, so they are calculated from the
 current pool, records and proofs when they are made. A folder still holding a `row-*`, `node-*` or `owner-*` file
