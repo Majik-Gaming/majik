@@ -2,5 +2,5 @@ card	line	proved by	text
 Sheoldred, the Apocalypse	hash	9943d6fe59b40e52	
 Sheoldred, the Apocalypse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Phyrexian Praetor 4/5
 Sheoldred, the Apocalypse	1	DrawTriggersInAGameTests.SheoldredGainsOnItsControllersDrawAndDrainsOnlyTheOpponentWhoDrew, family:combat-keyword(deathtouch)	Deathtouch
-Sheoldred, the Apocalypse	2	DrawTriggersInAGameTests.SheoldredGainsOnItsControllersDrawAndDrainsOnlyTheOpponentWhoDrew	Whenever you draw a card, you gain 2 life.
+Sheoldred, the Apocalypse	2	DrawTriggersInAGameTests.SheoldredGainsOnItsControllersDrawAndDrainsOnlyTheOpponentWhoDrew, family:triggered(watched-event;Whenever you draw a card^ you gain 2 life.)	Whenever you draw a card, you gain 2 life.
 Sheoldred, the Apocalypse	3	DrawTriggersInAGameTests.SheoldredDrainsAnOpponentWhoDraws	Whenever an opponent draws a card, they lose 2 life.

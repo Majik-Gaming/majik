@@ -173,6 +173,7 @@ Falkenrath Perforator	1	defending player	ThreeSeatDamageTriggerTests.FalkenrathP
 Falkenrath Pit Fighter	1	an opponent	-	{1}{R}, Discard a card, Sacrifice a Vampire: Draw two cards. Activate only if an opponent lost life this turn.
 Famine	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Famine deals 3 damage to each creature and each player.
 Fanatic of the Harrowing	1	each player	ThreeSeatEachPlayerTests.FanaticOfTheHarrowing_EachPlayerDiscards_AndYouDraw	When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
+Fate Unraveler	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this creature deals 1 damage to that player.
 Fault Line	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Fault Line deals X damage to each creature without flying and each player.
 Fear of Falling	2	defending player	ThreeSeatDefendingPlayerTests.FearOfFalling_TargetsACreatureOfTheAttackedPlayer	Whenever this creature attacks, target creature defending player controls gets -2/-0 and loses flying until your next turn.
 Fear of the Dark	1	defending player	ThreeSeatDefendingPlayerTests.FearOfTheDark_AsksOnlyAboutTheAttackedPlayersGlimmers	Whenever this creature attacks, if defending player controls no Glimmer creatures, it gains menace and deathtouch until end of turn.
@@ -198,6 +199,7 @@ Ghoulcaller's Bell	1	each player	LibraryActivationThreeSeatTests.GhoulcallersBel
 Gibbering Descent	1	each player	ThreeSeatEachPlayerTests.GibberingDescent_AtEachPlayersUpkeep_ThatPlayerLosesOneAndDiscards	At the beginning of each player's upkeep, that player loses 1 life and discards a card.
 Gifts Ungiven	1	target opponent	ThreeSeatTargetOpponentTests.GiftsUngiven_TheTargetedOpponentChoosesTheTwo	Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.
 Gisela, Blade of Goldnight	2	an opponent	ThreeSeatAnOpponentTests.DamageToEitherOpponent_OrToTheirPermanents_IsDoubled	If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
+Gixian Puppeteer	1	each opponent	ThreeSeatEachOpponentTests.GixianPuppeteer_EachOpponentLosesTwoForTheSecondDraw	Whenever you draw your second card each turn, each opponent loses 2 life and you gain 2 life.
 Glaring Fleshraker	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever another colorless creature you control enters, this creature deals 1 damage to each opponent.
 Glass Casket	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this artifact enters, exile target creature an opponent controls with mana value 3 or less until this artifact leaves the battlefield.
 Glidedive Duo	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
@@ -353,6 +355,7 @@ Plaguecrafter	1	each player	ThreeSeatEachPlayerTests.Plaguecrafter_EachPlayerSac
 Poison-Tip Archer	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature dies, each opponent loses 1 life.
 Portable Hole	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this artifact enters, exile target nonland permanent an opponent controls with mana value 2 or less until this artifact leaves the battlefield.
 Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Each player draws X cards.
+Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
 Quirion Explorer	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
@@ -378,6 +381,7 @@ Rhox Veteran	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsC
 Riddlemaster Sphinx	2	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, you may return target creature an opponent controls to its owner's hand.
 Rimefur Reindeer	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever an enchantment you control enters, tap target creature an opponent controls.
 Risk Factor	1	target opponent	-	Target opponent may have Risk Factor deal 4 damage to them. If that player doesn't, you draw three cards.
+Ro Laren, Double Agent	1	each opponent	ThreeSeatEachOpponentTests.RoLaren_DealsTwoToEachOpponentForTheSecondDraw	Seek out — Whenever you draw your second card each turn, Ro Laren deals 2 damage to each opponent.
 Robber of the Rich	2	defending player	ThreeSeatDefendingPlayerTests.RobberOfTheRich_ComparesHandsWithTheAttackedPlayer	Whenever this creature attacks, if defending player has more cards in hand than you, exile the top card of their library. During any turn you attacked with a Rogue, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.
 Roiling Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPlayerIsDealtDamage	At the beginning of each player's upkeep, this enchantment deals 1 damage to them.
 Roiling Vortex	3	an opponent	ThreeSeatAnOpponentControlsTests.RoilingVortex_NeitherOpponentGainsLife	{R}: Your opponents can't gain life this turn.
@@ -504,6 +508,7 @@ Tyrant's Familiar	2	defending player	ThreeSeatDefendingPlayerTests.TyrantsFamili
 U.S.S. Excelsior, Cutting Edge	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When U.S.S. Excelsior enters, destroy target tapped creature an opponent controls.
 Ulamog, the Ceaseless Hunger	3	defending player	ThreeSeatDefendingPlayerTests.Ulamog_ExilesTwentyOfTheAttackedPlayersCards	Whenever Ulamog attacks, defending player exiles the top twenty cards of their library.
 Undergrowth Stadium	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Underworld Dreams	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this enchantment deals 1 damage to that player.
 Unsettled Mariner	2	an opponent	ThreeSeatAnOpponentTests.UnsettledMariner_WhenOneOpponentRespondsToTheOther_CountersBothSpells	Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
 Valgavoth, Terror Eater	3	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.
 Vampire Spawn	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.

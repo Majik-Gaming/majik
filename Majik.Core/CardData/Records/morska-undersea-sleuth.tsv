@@ -1,0 +1,6 @@
+card	line	proved by	text
+Morska, Undersea Sleuth	hash	e34dd1f4e89b3272	
+Morska, Undersea Sleuth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Legendary Creature — Vedalken Fish Detective 2/3
+Morska, Undersea Sleuth	1	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Morska, Undersea Sleuth	2	family:triggered(watched-event;At the beginning of your upkeep^ investigate.)	At the beginning of your upkeep, investigate.
+Morska, Undersea Sleuth	3	family:triggered(watched-event;Whenever you draw your second card each turn^ put two +1/+1 counters on ~.)	Whenever you draw your second card each turn, put two +1/+1 counters on Morska.

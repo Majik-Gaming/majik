@@ -69,6 +69,10 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// product's, proved or not.</summary>
     internal virtual bool ReservesRecords => false;
 
+    /// <summary>The instruction makes this event again for the same ability, so the pair would repeat until it runs out of
+    /// what it uses (CR 104.4b). No game plays it, and no line of it is claimed.</summary>
+    internal virtual bool Repeats(TriggerDef trigger, EffectDef effect) => false;
+
     internal abstract bool Matches(TriggerDef trigger);
 }
 
@@ -173,7 +177,7 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null)
     {
         targets ??= [];
-        if (!then.Takes(effect, targets)) return false;
+        if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger)
             | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
         return ((then.Needs(effect) | NeedsOf(targets)) & ~offers) == 0;

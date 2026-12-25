@@ -91,6 +91,7 @@ public sealed partial class TriggerProductClosedTableTests
         "Landfall — Whenever a land you control enters, draw a card.",
         "Whenever you cast a creature spell, draw a card.",
         "Whenever you expend 4, draw a card.",
+        "Whenever an opponent draws a card, draw a card.",
     ];
 
     // The acceptance criterion: an effect in no row is refused with every event.

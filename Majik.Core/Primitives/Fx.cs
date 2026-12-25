@@ -374,7 +374,7 @@ public static class Fx
         if (card.Zone == ZoneType.Hand)
         {
             player.RecordCardDrawn();
-            EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player));
+            EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player, player.CardsDrawnThisTurn));
             (drawn ??= []).Add(card);
         }
         return true;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Knights of Dol Amroth	hash	b30de7886bb147f1	
+Knights of Dol Amroth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Knight 3/3
+Knights of Dol Amroth	1	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.

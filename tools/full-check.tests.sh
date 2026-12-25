@@ -101,6 +101,33 @@ echo '// changed' >>scripts/gen/Shared.cs
 check "a change to a shared file passes" 0 "$(run "$root/tools/full-check.sh")"
 check "both projects that compile it are analyzed" App,scripts/gen "$(analyzed)"
 
+git checkout -q -- scripts/gen/Shared.cs
+
+# A link written with backslashes, through a folder starting with E: in a pattern
+# the "\E" ends git's quoting of a fixed string.
+mkdir -p scripts/gen/Effects
+echo 'namespace Gen; public static class Linked { public static int Four => 4; }' >scripts/gen/Effects/Linked.cs
+sed -i 's#</ItemGroup>#<Compile Include="..\\scripts\\gen\\Effects\\Linked.cs" /></ItemGroup>#' App/App.csproj
+git add -A
+git -c user.name=test -c user.email=test@example.invalid commit -q -m linked
+git update-ref refs/remotes/origin/main HEAD
+echo '// changed' >>scripts/gen/Effects/Linked.cs
+check "a change to a file linked with backslashes passes" 0 "$(run "$root/tools/full-check.sh")"
+check "the project that links it is analyzed too" App,scripts/gen "$(analyzed)"
+
+# A git that fails is no "nothing found": the check stops.
+mkdir -p "$work/bin"
+cat >"$work/bin/git" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 != "${FAIL_GIT-}" ]] || { echo "fatal: planted failure of git $1" >&2; exit 128; }
+PATH=${PATH#*:} exec git "$@"
+STUB
+chmod +x "$work/bin/git"
+for command in grep diff ls-files; do
+    check "a failed git $command stops the check" 2 "$(run env PATH="$work/bin:$PATH" FAIL_GIT=$command "$root/tools/full-check.sh")"
+    check "and it does not say passed" no "$(grep -qE 'passed|nothing to check' "$work/out" && echo yes || echo no)"
+done
+
 if ((failures)); then
     echo "full-check tests: $failures failed"
     exit 1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oneirophage	hash	9503fe0757fba917	
+Oneirophage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Squid Illusion 1/2
+Oneirophage	1	family:combat-keyword(flying)	Flying
+Oneirophage	2	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on this creature.

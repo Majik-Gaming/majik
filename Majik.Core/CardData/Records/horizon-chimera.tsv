@@ -1,0 +1,6 @@
+card	line	proved by	text
+Horizon Chimera	hash	7a3fe47bd0817ee1	
+Horizon Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Creature — Chimera 3/2
+Horizon Chimera	1	family:flash(this)	Flash
+Horizon Chimera	2	family:combat-keyword(flying;trample)	Flying, trample
+Horizon Chimera	3	family:triggered(watched-event;Whenever you draw a card^ you gain 1 life.)	Whenever you draw a card, you gain 1 life.
