@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -23,11 +24,11 @@ public sealed class EndPeriodInAGameTests
     private static TestGame NewGame(int seats, string[]? commanders = null)
     {
         var alice = new TestSeat(Deck: Library, Commanders: commanders);
-        var other = new TestSeat(Deck: Library);
+        var other = new TestSeat(Deck: Library, Commanders: commanders);
         return seats == 2
-            ? new TestGame(alice, other, format: commanders is null ? default : Majik.Core.Format.GameFormat.Commander)
+            ? new TestGame(alice, other, format: commanders is null ? default : Majik.Core.Rules.GameFormat.Commander)
             : new TestGame(alice, other, other, dave: other,
-                format: commanders is null ? default : Majik.Core.Format.GameFormat.Commander);
+                format: commanders is null ? default : Majik.Core.Rules.GameFormat.Commander);
     }
 
     private static ActivatedAbility Clock(TestGame game, Player controller, EndedPeriod period, params IEffect[] first)
@@ -58,7 +59,7 @@ public sealed class EndPeriodInAGameTests
     {
         var watcher = (Card)game.Place(controller, new Artifact("Exile Watcher", "{0}"));
         var trigger = new TriggeredAbility(watcher, controller,
-            new EventTriggerCondition<CardMovedEvent>((e, _) => e.ToZone == ZoneType.Exile),
+            new EventTriggerCondition<CardMovedEvent>((e, _) => e.ToZone == ZoneType.Exile, ZoneTriggerTiming.Ordinary),
             effects: [new Effect("Note the exile", act)]);
         game.Services.Triggers.RegisterTriggeredAbility(trigger);
         return trigger;
@@ -86,7 +87,7 @@ public sealed class EndPeriodInAGameTests
         OnExile(game, bob, () => exileSeen++);
         var doomed = (Permanent)game.Place(alice, "Grizzly Bears");
         var deaths = new TriggeredAbility(source, bob,
-            new EventTriggerCondition<CardMovedEvent>((e, _) => e.ToZone == ZoneType.Graveyard),
+            new EventTriggerCondition<CardMovedEvent>((e, _) => e.ToZone == ZoneType.Graveyard, ZoneTriggerTiming.Ordinary),
             effects: [DeathWatchEffect(ran)]);
         game.Services.Triggers.RegisterTriggeredAbility(deaths);
         game.SetTurn(alice);
@@ -132,18 +133,17 @@ public sealed class EndPeriodInAGameTests
         ActivateAt(game, alice, StepStateType.Upkeep, Clock(game, alice, EndedPeriod.Turn),
             () =>
             {
-                game.Services.Effects.Register(Majik.Core.Effects.PowerToughnessEffects.Modify(bears, 3, 3,
-                    Majik.Core.Definitions.DurationDef.EndOfTurn));
-                Majik.Core.Services.DamageFunnel.Deal(bears, 1, source, events: game.Services.EventBus);
+                game.Services.Effects.Register(Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn(bears, 3, 3));
+                Majik.Core.Effects.DamageFunnel.Deal(bears, 1, source, events: game.Services.EventBus);
             });
-        game.Services.EventBus.Subscribe<Majik.Core.Events.PriorityReceivedEvent>(_ => priorities++);
+        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.PriorityReceivedEvent>(_ => priorities++);
 
         await game.RunTurnAsync(alice);
 
-        steps.Should().Equal(StepStateType.Upkeep, StepStateType.Cleanup);
+        steps.Should().Equal(StepStateType.Untap, StepStateType.Upkeep, StepStateType.Cleanup);
         alice.Zones.Hand.Count.Should().Be(7);
-        bears.Power.Should().Be(2);
-        bears.DamageMarked.Should().Be(0);
+        bears.GetEffectivePower().Should().Be(2);
+        bears.MarkedDamage.Should().Be(0);
         endSteps.Should().Be(0);
         game.Services.ExtraTurns.Pending.Should().Be(1);
         game.Game.PeriodEnding.Should().BeNull();
@@ -171,7 +171,7 @@ public sealed class EndPeriodInAGameTests
 
         response.Zone.Should().Be(ZoneType.Exile);
         resolvedIn.Should().Equal(StepStateType.Cleanup);
-        steps.Should().Equal(StepStateType.Upkeep, StepStateType.Draw, StepStateType.PreCombatMain,
+        steps.Should().Equal(StepStateType.Untap, StepStateType.Upkeep, StepStateType.Draw, StepStateType.PreCombatMain,
             StepStateType.Cleanup, StepStateType.Cleanup);
     }
 
@@ -204,7 +204,7 @@ public sealed class EndPeriodInAGameTests
         var attacker = (Permanent)game.Place(alice, "Grizzly Bears");
         var blocker = (Permanent)game.Place(bob, "Grizzly Bears");
         game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, bob)]));
-        game.Script(bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, [attacker])]));
+        game.Script(bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, attacker)]));
         var steps = Steps(game);
         var endOfCombat = new List<int>();
         var source = (Card)game.Place(alice, new Artifact("Hourglass", "{0}"));
@@ -213,10 +213,8 @@ public sealed class EndPeriodInAGameTests
             effects: [new Effect("End of combat", () => endOfCombat.Add(steps.Count))]));
         ActivateAt(game, alice, StepStateType.DeclareBlockers, Clock(game, alice, EndedPeriod.CombatPhase), () =>
         {
-            game.Services.Effects.Register(Majik.Core.Effects.PowerToughnessEffects.Modify(attacker, 3, 3,
-                Majik.Core.Definitions.DurationDef.EndOfTurn));
-            game.Services.Effects.Register(Majik.Core.Effects.PowerToughnessEffects.Modify(blocker, 1, 1,
-                Majik.Core.Definitions.DurationDef.UntilEndOfCombat));
+            game.Services.Effects.Register(Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn(attacker, 3, 3));
+            game.Services.Effects.Register(Majik.Core.Effects.PtEffects.Pump(blocker, 1, 1, Majik.Core.Layers.DurationDef.UntilEndOfCombat));
             if (extraCombat) game.Game.Services.Registries.AdditionalCombats.EnqueueAdditional();
         });
         var boostAfter = -1;
@@ -227,7 +225,7 @@ public sealed class EndPeriodInAGameTests
         {
             if (!steps.Contains(StepStateType.DeclareBlockers) || boostAfter >= 0) return;
             if (e.StepType == StepStateType.DeclareBlockers) return;
-            (boostAfter, blockerAfter) = (attacker.Power, blocker.Power);
+            (boostAfter, blockerAfter) = (attacker.GetEffectivePower(), blocker.GetEffectivePower());
         });
 
         await game.RunTurnAsync(alice);
@@ -250,6 +248,55 @@ public sealed class EndPeriodInAGameTests
             afterBlocks.Should().Equal(StepStateType.PostCombatMain, StepStateType.End, StepStateType.Cleanup);
             endOfCombat.Should().BeEmpty();
         }
+    }
+
+    [Theory]
+    [InlineData(2, StepStateType.BeginningOfCombat, false)]
+    [InlineData(4, StepStateType.DeclareAttackers, false)]
+    [InlineData(2, StepStateType.CombatDamage, false)]
+    [InlineData(4, StepStateType.EndOfCombat, false)]
+    [InlineData(4, StepStateType.CombatDamage, true)]
+    [InlineData(2, StepStateType.DeclareAttackers, true)]
+    public async Task EndingFromEachCombatStepStopsThereAndNoLaterDamageIsDealt(int seats, StepStateType at, bool endsTurn)
+    {
+        using var game = NewGame(seats);
+        var (alice, bob) = (game.Alice, game.Bob);
+        // Double strike: a first and a second damage step (CR 510.4).
+        var ace = (Permanent)game.Place(alice, "Fencing Ace");
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(ace, bob)]));
+        var steps = Steps(game);
+        ActivateAt(game, alice, at, Clock(game, alice, endsTurn ? EndedPeriod.Turn : EndedPeriod.CombatPhase));
+
+        await game.RunTurnAsync(alice);
+
+        bob.LifeTotal.Should().Be(at switch
+        {
+            StepStateType.CombatDamage => 19,
+            StepStateType.EndOfCombat => 18,
+            _ => 20,
+        });
+        game.Game.Combat.Should().BeNull();
+        var after = steps.Skip(steps.IndexOf(at) + 1).ToList();
+        after.Should().Equal(endsTurn
+            ? [StepStateType.Cleanup]
+            : [StepStateType.PostCombatMain, StepStateType.End, StepStateType.Cleanup]);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    public async Task TheActivePlayerWhoLosesAsTheStateIsCheckedGetsNoFurtherStep(int seats)
+    {
+        using var game = NewGame(seats);
+        var alice = game.Alice;
+        var steps = Steps(game);
+        ActivateAt(game, alice, StepStateType.PreCombatMain,
+            Clock(game, alice, EndedPeriod.Turn, new Effect("Drain", () => alice.LoseLife(20))));
+
+        await game.RunTurnAsync(alice);
+
+        alice.HasLost.Should().BeTrue();
+        steps.Should().NotContain(StepStateType.End).And.NotContain(StepStateType.BeginningOfCombat);
+        steps[^1].Should().Be(StepStateType.Cleanup);
     }
 
     [Theory]
@@ -284,9 +331,7 @@ public sealed class EndPeriodInAGameTests
         {
             using (game.Game.EnterScope())
             {
-                alice.Zones.Command.RemoveCard(commander);
-                alice.Zones.Stack.AddCard(commander);
-                commander.SetZone(ZoneType.Stack);
+                game.Services.Zones.MoveCard(commander, ZoneType.Command, ZoneType.Stack, alice);
                 game.Services.Stack.Push(new Majik.Core.Spells.Spell(commander, alice, effects: []));
             }
         });
@@ -357,7 +402,7 @@ public sealed class EndPeriodInAGameTests
         using var game = NewGame(seats);
         var alice = game.Alice;
         OnExile(game, game.Bob, () => { });
-        GameStateCloner.CloneResult? fork = null;
+        ClonedGame? fork = null;
         ActivateAt(game, alice, StepStateType.PreCombatMain, Clock(game, alice, EndedPeriod.Turn),
             () => game.PushSpell(game.Bob, new Instant("Shut Out", "{0}")));
         game.Script(alice).QueuePriorityAt(StepStateType.Cleanup, _ =>
@@ -388,7 +433,9 @@ public sealed class EndPeriodInAGameTests
                 () => game.PushSpell(game.Bob, new Instant("Shut Out", "{0}")));
             await game.RunTurnAsync(alice);
             await game.RunTurnAsync(alice, 3);
-            return StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+            // Instance ids differ from game to game.
+            return Regex.Replace(
+                StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount), "#[0-9a-f]+", "");
         }
 
         (await Play()).Should().Be(await Play());
