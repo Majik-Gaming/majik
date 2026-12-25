@@ -350,10 +350,12 @@ function explorer(progress, { rest }) {
   </section>`;
 }
 
-export function renderCommanderProgress(progress, focus = null) {
+/** `afterLead` is put between the lead section and the finished decks. */
+export function renderCommanderProgress(progress, focus = null, afterLead = '') {
   validate(progress);
   const decks = arrange(progress, focus);
-  return `${leadSection(progress, focus, decks)}
+  return `${leadSection(progress, focus, decks)}${afterLead && `
+  ${afterLead}`}
   ${finishedDecks(progress, decks)}
   ${explorer(progress, decks)}`;
 }
