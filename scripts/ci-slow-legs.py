@@ -83,12 +83,13 @@ def clock(seconds):
 def slow_on_branches(runs, limits):
     """{job name: (limit, slowest seconds, run id, branches)} of each leg over the threshold on
     PR_BRANCHES or more branches. `runs` is [(run id, branch, jobs)]. A failed or cancelled job
-    counts: a leg cut at its limit took at least that long."""
+    counts: a leg cut at its limit took at least that long. One that ran no step does not: its
+    times are its wait for a runner."""
     found = {}
     for run_id, branch, jobs in runs:
         for job in jobs:
             limit = limit_of(limits, job["name"])
-            if job.get("conclusion") == "skipped" or not limit or not job.get("started_at") or not job.get("completed_at"):
+            if job.get("conclusion") == "skipped" or job.get("steps") == [] or not limit or not job.get("started_at") or not job.get("completed_at"):
                 continue
             took = seconds_between(job["started_at"], job["completed_at"])
             if took > THRESHOLD * limit * 60:
@@ -138,7 +139,8 @@ def report(repo, runs_wanted, dry_run):
     pulls = []
     for run in listing["workflow_runs"][:PR_RUNS]:
         pulls.append((run["id"], run["head_branch"],
-                      read_actions(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]))
+                      # Every attempt: a rerun must not hide the leg that was cut before it.
+                      read_actions(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100&filter=all")["jobs"]))
     if not runs and not pulls:
         print("No CI run to read.")
         return 0
@@ -194,6 +196,8 @@ def self_test():
              (3, "x", [job("a (s)", 9, 0)]), (4, "w", [job("a (s)", 7, 0), job("b (x)", 9, 0, "skipped")])]
     if slow_on_branches(pulls, small):
         errors.append("a leg slow on two branches is reported")
+    if slow_on_branches(pulls + [(5, "z", [dict(job("a (s)", 9, 0, "cancelled"), steps=[])])], small):
+        errors.append("a job that ran no step is counted as slow")
     slow = slow_on_branches(pulls + [(5, "z", [job("a (s)", 7, 1, "failure")])], small)
     if slow != {"a (s)": (10, 600.0, 2, 3)}:
         errors.append(f"legs slow on branches read as {slow}")
@@ -217,7 +221,7 @@ def self_test():
         expected_paths.append(pulls_listing)
         for n in range(branches):
             responses.append({"jobs": [job("build-test", limit, 0, "failure")]})
-            expected_paths.append(f"repos/o/r/actions/runs/{8 + n}/jobs?per_page=100")
+            expected_paths.append(f"repos/o/r/actions/runs/{8 + n}/jobs?per_page=100&filter=all")
         results = [subprocess.CompletedProcess([], 0, json.dumps(response), "") for response in responses]
         with patch.object(subprocess, "run", side_effect=results) as mock_run, patch("builtins.print") as mock_print:
             actual_exit = report("o/r", 1, dry_run)
