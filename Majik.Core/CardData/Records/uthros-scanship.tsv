@@ -1,0 +1,6 @@
+card	line	proved by	text
+Uthros Scanship	hash	37d571adc8e68d06	
+Uthros Scanship	0	-	{3}{U} Artifact — Spacecraft 4/4
+Uthros Scanship	1	family:triggered(watched-event;When ~ enters^ draw two cards^ then discard a card.)	When this Spacecraft enters, draw two cards, then discard a card.
+Uthros Scanship	2	family:station()	Station
+Uthros Scanship	3	-	8+ | Flying

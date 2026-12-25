@@ -1,0 +1,7 @@
+card	line	proved by	text
+Class-4 Tactical Cube	hash	ce1c44a487362176	
+Class-4 Tactical Cube	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Spacecraft 4/4
+Class-4 Tactical Cube	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 colorless Borg artifact creature tokens.)	When this Spacecraft enters, create two 1/1 colorless Borg artifact creature tokens.
+Class-4 Tactical Cube	2	family:station()	Station
+Class-4 Tactical Cube	3	family:station-symbol(7|4/4|1|family:combat-keyword(flying))	7+ | Flying
+Class-4 Tactical Cube	4	family:station-symbol(7|-|0|family:static-bonus(of artifact_creatures_you_control +1/+1))	Artifact creatures you control get +1/+1.

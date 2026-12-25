@@ -38,7 +38,6 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         ["proliferate"] = NotBuiltFromADefinition,
         ["scry"] = NotBuiltFromADefinition,
         ["surveil"] = NotBuiltFromADefinition,
-        ["station"] = "no station card is playable yet: the station symbols are not read (CR 721)",
         ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
             + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };

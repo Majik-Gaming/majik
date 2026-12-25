@@ -1,0 +1,6 @@
+card	line	proved by	text
+Suurok-Class Science Vessel	hash	4ae9c483b0ba9892	
+Suurok-Class Science Vessel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact — Spacecraft 3/2
+Suurok-Class Science Vessel	1	family:enters-draw(1)	When this Spacecraft enters, draw a card.
+Suurok-Class Science Vessel	2	family:station()	Station
+Suurok-Class Science Vessel	3	family:station-symbol(5|3/2|1|family:combat-keyword(flying))	5+ | Flying
