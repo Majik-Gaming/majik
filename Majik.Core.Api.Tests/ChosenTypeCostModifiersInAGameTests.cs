@@ -357,8 +357,7 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
     }
 
     /// <summary>CR 707.2, 716.2d — the level is not copiable: a copy of a level 2 Talent is level 1.
-    /// A regression guard: it passes on main too. A copy of a factory-built Class cannot level up yet
-    /// (Majik-Gaming/majik#5777).</summary>
+    /// It gains levels of its own (<see cref="CopyOfAClassInAGameTests"/>).</summary>
     [Fact]
     public async Task ArtistsTalent_ACopyOfALevelTwoTalent_IsLevelOne()
     {

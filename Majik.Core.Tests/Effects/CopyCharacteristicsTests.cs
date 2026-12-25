@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 
@@ -526,21 +527,19 @@ public class CopyCharacteristicsTests
         first.Abilities.OfType<LoyaltyAbility>().Should().ContainSingle().Which.Should().BeSameAs(ability);
     }
 
+    /// <summary>CR 306.5b, 306.5c, 704.5i: a permanent that becomes a copy of a planeswalker on the battlefield is one,
+    /// with no loyalty counters, and goes to the graveyard.</summary>
     [Fact]
-    public void Copy_OfRealPlaneswalkerSource_DoesNotStampTransientBody()
+    public void ACopyOfAPlaneswalkerCardOnTheBattlefieldHasLoyaltyZeroAndDies()
     {
-        // A REAL Planeswalker instance already holds authoritative loyalty;
-        // the printed-type copy path covers it and the transient-body stamp
-        // must stay inert (Planeswalker overrides the transient accessors).
         var svc = _game.Services.Effects;
         var pw = _game.Place(_alice, new Planeswalker("Jace", "{2}{U}{U}", 5));
         var copier = _game.Place(_alice, new Creature("Spark Double", "{3}{U}", 0, 0));
 
-        CopyEffects.RegisterCopy(
-            svc, copier, pw);
+        CopyEffects.RegisterCopy(svc, copier, pw);
 
-        copier.GetEffectiveLoyalty().Should().BeNull(
-            "a real-PW source has no transient back-face body to stamp; the " +
-            "copy's loyalty body is the (separately-handled) printed-PW path");
+        copier.GetEffectiveLoyalty().Should().Be(0);
+        _game.CheckStateBasedActions();
+        copier.Zone.Should().Be(ZoneType.Graveyard);
     }
 }
