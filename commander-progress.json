@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "fcf23836265058316c775cfe5ada066ad8d20884",
-    "measured": "2026-12-25T17:36Z",
+    "revision": "0cfafdcfc6b5e30e324513ec66095ae675876f10",
+    "measured": "2026-12-25T17:43Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":19,"deckProblems":0},"fourSeats":{"refusedCards":19,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":31,"deckProblems":0},"fourSeats":{"refusedCards":31,"deckProblems":0}},
@@ -36,9 +36,9 @@
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
+      {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
+      {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
-      {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
-      {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
