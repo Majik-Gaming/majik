@@ -8,9 +8,12 @@
 # name     the generator; rows with one name are written by one run
 # path     the file, as a glob from the repository root
 # key      how many leading columns name a row (0: the whole line), for the row merge; "-" no rows
-# judge    what a regeneration may not do: "count" no count above the merge's; "total" a count
+# judge    what a regeneration may not do (a table of key "-" has no rows and is not judged): "count" no count above the merge's; "total" a count
 #          table whose own generator refuses a rise, and where the sum for a first column may not
-#          end above both sides'; "N=a,b" column N may not turn into a or b;
+#          end above both sides'; "N=a,b" column N of a row may not turn into a or b (a
+#          new row is not judged); "N~a,b" as "N=a,b", and a new row may not be a or b for a card
+#          whose record was complete on main or at the merge base (the judge of an inventory that
+#          lists only the unusual cards, first column the card);
 #          "N!a,b" column N may not turn into anything but a or b; "manual" never run by
 #          pr-refresh (its rows still merge by row unless key is "-"); "ratchet" a scheduled
 #          shrink-only allowance without a final count column. "count" and "total" writers also
@@ -53,10 +56,10 @@ refusals	Majik.Core.Tests/CardData/SpellTemplates/sweep-refusals.tsv	1	-	MAJIK_U
 coverage	Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv	3	5!works	MAJIK_UPDATE_DECK_COVERAGE	Majik.Core.Api.Tests	BuiltInDeckCoverageTests.EveryBuiltInDeckCard_InARealGame	BuiltInDeckCoverageTests	-	2	undecided
 coverage	Majik.Core.Api.Tests/DeckCoverage/card-lines.tsv	2	4!present,judged by the cast	MAJIK_UPDATE_DECK_COVERAGE	Majik.Core.Api.Tests	-	-	-	2	undecided
 validation	Majik.Core.Api.Tests/DeckValidation/*-validation.tsv	2	3=-	MAJIK_UPDATE_DECK_VALIDATION	Majik.Core.Api.Tests	DeckValidationTableTests.TheDecksValidationTable_IsCurrent_AndItsUnprovedLinesAreEachListedWithAnIssue	DeckValidationTableTests	-	2	undecided
-enters	Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv	1	2!duration	MAJIK_UPDATE_ENTERS_INVENTORY	Majik.Core.Api.Tests	EntersTriggerLookBackInventoryTests.EveryEntersAbility	EntersTriggerLookBackInventoryTests	-	2	undecided
-handchoice	Majik.Core.Api.Tests/DeckCardBehaviour/hand-choice-inventory.tsv	1	2!chooses	MAJIK_UPDATE_HAND_CHOICE_INVENTORY	Majik.Core.Api.Tests	HandChoiceInventoryTests.EveryYouChooseACard	HandChoiceInventoryTests	-	2	undecided
+enters	Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv	1	2~differs,no-effect,unmeasured,lost,duration-exiled	MAJIK_UPDATE_ENTERS_INVENTORY	Majik.Core.Api.Tests	EntersTriggerLookBackInventoryTests.EveryEntersAbility	EntersTriggerLookBackInventoryTests	-	2	undecided
+handchoice	Majik.Core.Api.Tests/DeckCardBehaviour/hand-choice-inventory.tsv	1	2~unmeasured,not-asked,pick-ignored,partial-reveal	MAJIK_UPDATE_HAND_CHOICE_INVENTORY	Majik.Core.Api.Tests	HandChoiceInventoryTests.EveryYouChooseACard	HandChoiceInventoryTests	-	2	undecided
 sweepers	Majik.Core.Api.Tests/DeckCardBehaviour/sweeper-inventory.tsv	1	2=none	MAJIK_UPDATE_SWEEPER_INVENTORY	Majik.Core.Api.Tests	SweeperInventoryInAGameTests.EveryUnqualifiedSweeper	SweeperInventoryInAGameTests	-	2	undecided
-maytriggers	Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	1	2!permission	MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY	Majik.Core.Api.Tests	TriggeredMayInventoryTests.EveryTriggeredYouMay	TriggeredMayInventoryTests	-	2	undecided
+maytriggers	Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	1	2~not-asked,unmeasured	MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY	Majik.Core.Api.Tests	TriggeredMayInventoryTests.EveryTriggeredYouMay	TriggeredMayInventoryTests	-	2	undecided
 parity	Majik.Core.Tests/CardData/Definitions/golden/*	-	files	MAJIK_REGEN_JSON_PARITY	Majik.Core.Tests	JsonCardDefToCardDefParityTests.AllEmbeddedJsonCards_Digest_MatchesGolden	JsonCardDefToCardDefParityTests	-	2	deleted with #4631
 openapi	Majik.Server.Tests/Snapshots/openapi/*	-	files	MAJIK_REGEN_OPENAPI	Majik.Server.Tests	OpenApiContractDriftTests.EmittedOpenApiDocument_MatchesCommittedSnapshot	OpenApiContractDriftTests	-	2	deleted with #3565
 openapi	Majik.Server.Tests/Snapshots/openapi.v1.json	-	old	MAJIK_REGEN_OPENAPI	Majik.Server.Tests	-	-	-	2	deleted with #3565
@@ -107,6 +110,7 @@ covering-tests	tools/covering-tests/*.tsv	4	manual	-	-	-	-	-	2	permanent
 mutants	Majik.Core.Api.Tests/Families/mutant-counts.tsv	1	-	MAJIK_UPDATE_MUTANT_COUNTS	Majik.Core.Api.Tests	FamilyMutantCountTests.TheTable_IsAFloor_AndNoFamilyPlaysFewerMutantsThanItDid	FamilyMutantCountTests	-	2	permanent
 replaced-factory-cards	Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt	0	-	-	Majik.Core.Api.Tests	-	ReplacedFactoryCardsAtEverySeatInAGameTests	-	2	permanent
 wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-no-line-game.tsv	1	-	-	-	-	-	-	2	permanent
+wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-declined.tsv	2	-	-	-	-	-	-	2	permanent
 wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv	1	-	-	-	-	-	-	2	permanent
 keywords	Majik.Core.Api.Tests/Families/keywords-unread.tsv	1	-	-	-	-	-	-	2	permanent
-wholecardlist	Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv	1	-	MAJIK_UPDATE_WHOLE_CARD_LIST	Majik.Core.Api.Tests	WholeCardListGuardTests.EveryPlayableCardIsPlayedWholeOrListed	WholeCardListGuardTests	-	2	permanent
+wholecardlist	Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv	1	ratchet	MAJIK_UPDATE_WHOLE_CARD_LIST	Majik.Core.Api.Tests	WholeCardListGuardTests.EveryPlayableCardIsPlayedWholeOrListed	WholeCardListGuardTests	-	2	permanent

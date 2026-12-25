@@ -115,6 +115,47 @@ public class Stack
     /// <inheritdoc cref="CurrentlyResolving"/>
     public Guid? CurrentlyResolvingEntryId { get; internal set; }
 
+    /// <summary>How many entries are below the resolving one.</summary>
+    internal int CurrentlyResolvingIndex { get; set; }
+
+    // CR 608.2n: the resolving object is popped before its instructions run, but stays on the
+    // stack until its last step. A spell that moved its own card has left already, and so has what a
+    // player who left the game controlled (CR 800.4a).
+    private IStackObject? ResolvingStillOnStack =>
+        CurrentlyResolving is { Controller.HasLost: true } or Spell { IsCopy: false, Card.Zone: not Zones.ZoneType.Stack }
+            ? null : CurrentlyResolving;
+
+    /// <summary>
+    /// CR 608.2n — every object on the stack, BOTTOM to TOP, the one resolving included: what a
+    /// target is chosen or judged from and what a player is shown. <see cref="GetAll"/> is
+    /// only what waits to resolve.
+    /// </summary>
+    public IReadOnlyList<IStackObject> OnStack() =>
+        ResolvingStillOnStack is { } resolving ? WithResolving(GetAll(), resolving) : GetAll();
+
+    /// <summary>The entry id of each of <see cref="OnStack"/>, in the same order.</summary>
+    public IReadOnlyList<Guid> OnStackEntryIds() =>
+        ResolvingStillOnStack is { } resolving
+            ? WithResolving(GetEntryIds(), CurrentlyResolvingEntryId ?? resolving.Id)
+            : GetEntryIds();
+
+    private IReadOnlyList<T> WithResolving<T>(IReadOnlyList<T> waiting, T resolving)
+    {
+        var all = waiting.ToList();
+        all.Insert(Math.Min(CurrentlyResolvingIndex, all.Count), resolving);
+        return all.AsReadOnly();
+    }
+
+    /// <summary>Whether <paramref name="target"/> is the object resolving now: it will have left
+    /// the stack before anything put on the stack meanwhile resolves (CR 608.2b, 608.2g).</summary>
+    public bool IsResolving(IStackObject target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return ResolvingStillOnStack is { } resolving && (target is StackEntry e
+            ? e.EntryId == CurrentlyResolvingEntryId && ReferenceEquals(e.Object, resolving)
+            : ReferenceEquals(target, resolving));
+    }
+
     /// <summary>
     /// CR 701.5 — announce that <paramref name="spell"/> was countered. Fires
     /// <see cref="Majik.Core.Domain.DomainEvents.SpellCounteredEvent"/> on the
@@ -248,22 +289,30 @@ public class Stack
     }
 
     /// <summary>
-    /// Each entry on the stack as a target, BOTTOM to TOP (CR 113.7, 603.3):
+    /// Each entry waiting on the stack as a target, BOTTOM to TOP (CR 113.7, 603.3):
     /// a spell as itself (it is on the stack once), an ability as a
     /// <see cref="StackEntry"/> naming that one firing or activation.
     /// </summary>
     public IReadOnlyList<IStackObject> TargetableEntries() =>
-        GetAll().Zip(GetEntryIds(), (o, id) => o is Majik.Core.Spells.ISpell ? o : new StackEntry(o, id))
+        AsTargets(GetAll(), GetEntryIds());
+
+    /// <summary><see cref="TargetableEntries"/> of <see cref="OnStack"/>: what "target ability" or
+    /// "target spell or ability" is chosen from (CR 608.2n).</summary>
+    public IReadOnlyList<IStackObject> TargetableOnStack() => AsTargets(OnStack(), OnStackEntryIds());
+
+    private static IReadOnlyList<IStackObject> AsTargets(IReadOnlyList<IStackObject> objects, IReadOnlyList<Guid> ids) =>
+        objects.Zip(ids, (o, id) => o is Majik.Core.Spells.ISpell ? o : new StackEntry(o, id))
             .ToList().AsReadOnly();
 
     /// <summary>
     /// Whether the target <paramref name="target"/> is on the stack: a
     /// <see cref="StackEntry"/> while that entry is, any other object while
-    /// it has an entry.
+    /// it has an entry. The resolving one is still on it (CR 608.2n).
     /// </summary>
     public bool Contains(IStackObject target)
     {
         ArgumentNullException.ThrowIfNull(target);
+        if (IsResolving(target)) return true;
         if (target is StackEntry e)
             return _objects.Zip(_entryIds).Any(p => p.Second == e.EntryId && ReferenceEquals(p.First, e.Object));
         return _objects.Any(o => ReferenceEquals(o, target));
@@ -293,6 +342,8 @@ public class Stack
             if (match) at = i;
         }
         if (at < 0) return false;
+        // Below the resolving object, which a counter effect may be: what is cast next still goes above it.
+        if (CurrentlyResolving is not null && objects.Length - 1 - at < CurrentlyResolvingIndex) CurrentlyResolvingIndex--;
 
         _objects.Clear();
         _entryIds.Clear();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Into the Core	hash	26c93a72f7e8ccc1	
+Into the Core	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Instant
+Into the Core	1	family:targeted-removal-spell(exile;two target artifacts)	Exile two target artifacts.

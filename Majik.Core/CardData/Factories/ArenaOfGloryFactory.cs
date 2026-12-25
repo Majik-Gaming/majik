@@ -159,7 +159,7 @@ public static class ArenaOfGloryFactory
             controller: owner,
             manaGenerated: ManaCost.Parse("RR"),
             canActivateCheck: null,
-            additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: ManaCost.Parse("R"), Other: "Costs {R} from your mana pool; exerts it"), controller =>
+            additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: ManaCost.Parse("R"), Other: "Costs {R} from your mana pool; exerts it") { SpendsOnlyItsSource = true }, controller =>
             {
                 // The printed {R} is the declared mana, paid by the ability.
                 // CR 701.43a — "Exert this land": it won't untap during its

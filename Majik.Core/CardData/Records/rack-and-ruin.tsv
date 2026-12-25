@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rack and Ruin	hash	0b9f6ae676e620fb	
+Rack and Ruin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Rack and Ruin	1	family:targeted-removal-spell(destroy;two target artifacts)	Destroy two target artifacts.

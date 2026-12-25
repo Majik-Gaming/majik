@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+conditional-self-static	pt	Baseline	passed	ConditionalSelfStaticProofTests.Baseline_EveryReadingHoldsOnlyWhileItsConditionDoes	-
+conditional-self-static	pt	ControlChange	passed	ConditionalSelfStaticProofTests.ControlChange_EveryCard	-
+conditional-self-static	pt	LastKnownInformation	passed	ConditionalSelfStaticProofTests.ADepartingCreatureKeepsWhatTheStaticGaveIt	-
+conditional-self-static	pt	ThreeSeats	passed	ConditionalSelfStaticProofTests.ThreeSeats_EveryCard	-
+conditional-self-static	pt	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+conditional-self-static	pt	Copy	passed	ConditionalSelfStaticProofTests.Copy_EveryCard	-

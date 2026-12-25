@@ -6,7 +6,8 @@ namespace Majik.Core.CardText.Families;
 /// "You gain 2 life" in a sentence of an ability (CR 119.3): the ability's controller gains that much, as the instruction
 /// resolves (CR 109.5, 603.3a). A replacement or a prevention of the gain applies to it once, through the one life path
 /// (CR 119.7, 614.1, 616.1); this reader only says how much. The amount is a <see cref="NodeKind.Quantity"/>. Another player's
-/// life ("target player gains", "each opponent gains"), "that much" and an amount counted from the game are other readings.
+/// life ("target player gains", "each opponent gains") and "that much" are other readings. A counted amount is
+/// <see cref="CountedSentence"/>'s.
 /// "You gain life equal to that creature's toughness" uses the creature named by the trigger (CR 208.3, 608.2h).
 /// </summary>
 public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
@@ -34,6 +35,8 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
         var text = phrase.Text;
         if (text == CreatureToughness && phrase.Referent == Referent.TriggeringPermanent)
             return new EffectDef.GainLife(new QuantityDef.TriggeringCreatureToughness());
+        if (CountedSentence.Life(phrase, grammar) is var (head, counted))
+            return head + " " == Prefix ? new EffectDef.GainLife(counted) : null;
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
             || text.Length <= Prefix.Length + Suffix.Length) return null;
         var amount = text[Prefix.Length..^Suffix.Length];
@@ -45,5 +48,7 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
     public string Render(EffectDef.GainLife node, IRenderer renderer) =>
         node.Amount is QuantityDef.TriggeringCreatureToughness
             ? CreatureToughness
+            : CountQuantityFamily.IsCounted(node.Amount)
+                ? CountedSentence.PrintLife(Prefix.TrimEnd(), node.Amount, renderer)
             : Prefix + renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
 }

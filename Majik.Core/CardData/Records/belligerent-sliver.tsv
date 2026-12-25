@@ -1,0 +1,4 @@
+card	line	proved by	text
+Belligerent Sliver	hash	163d0ec9280b46a4	
+Belligerent Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Sliver 2/2
+Belligerent Sliver	1	family:static-bonus(of Sliver_creatures_you_control menace)	Sliver creatures you control have menace.

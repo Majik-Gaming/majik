@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thicket Crasher	hash	a01210df57f00209	
+Thicket Crasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elemental Rhino 4/3
+Thicket Crasher	1	family:combat-keyword(trample)	Trample
+Thicket Crasher	2	family:static-bonus(of other_Elementals_you_control trample)	Other Elementals you control have trample.

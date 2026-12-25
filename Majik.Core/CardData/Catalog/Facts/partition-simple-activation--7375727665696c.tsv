@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	surveil	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	surveil	ControlChange	passed	SimpleActivationProofTests.SurveilUnderAnotherControllersControl	-
+simple-activation	surveil	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	surveil	ThreeSeats	passed	SimpleActivationProofTests.SurveilAtThreeSeats	-
+simple-activation	surveil	Replacement	passed	SimpleActivationProofTests.EverySurveilCardWithTheInstructionReplaced	-
+simple-activation	surveil	Copy	passed	SimpleActivationProofTests.SurveilAsATokenCopy	-

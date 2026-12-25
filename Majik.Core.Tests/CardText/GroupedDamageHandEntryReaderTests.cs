@@ -45,26 +45,29 @@ public sealed class GroupedDamageHandEntryReaderTests
     {
         var frame = new TriggeredAbilityDef(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon, TriggerPlayer.AnOpponent),
             new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage()));
-        Assert.False(new GroupedDamageHandEntryPartition().Accepts(frame));
+        Assert.False(new GroupedDamageHandEntryRow().Accepts(frame));
         Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Fixture Dragon"));
     }
 
-    // A hand entry with another bound, or none, has no game of its own yet: no broader partition may prove it.
+    // One card, tapped or not, with a printed bound or none, is the watched-event product's (row hand-entry), which has its
+    // own games (HandEntryInAGameTests). Another shape of the record has no game and no partition may prove it.
     [Fact]
-    public void AHandEntryNoPartitionOwnsIsNotProved()
+    public void AHandEntryWithNoGameIsNotProved()
     {
         TriggerDef[] triggers =
         [
             new TriggerDef.EntersSelf(), new TriggerDef.AttacksSelf(),
             new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true),
         ];
+        var any = new CostSpellFilter.PermanentCard();
         foreach (var trigger in triggers)
-        foreach (var bound in new[] { null, QuantityDef.Of(3) })
+        foreach (var put in new[]
         {
-            var frame = new TriggeredAbilityDef(trigger, new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), bound));
-            Assert.Null(TriggeredLinePartition.OwnerOf(frame));
-            Assert.Null(TriggeredLineFamily.ProofOf(frame));
-        }
+            new EffectDef.MayPutFromHand(any) { MaximumCount = QuantityDef.Of(2) },
+            new EffectDef.MayPutFromHand(any, new QuantityDef.TriggeringCombatDamage()),
+            new EffectDef.MayPutFromHand(any) { EntersTappedAndAttacking = true },
+        })
+            Assert.Null(TriggeredLineFamily.ProofOf(new TriggeredAbilityDef(trigger, put)));
     }
 
     [Fact]

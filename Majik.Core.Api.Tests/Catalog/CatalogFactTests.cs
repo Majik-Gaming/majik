@@ -100,35 +100,126 @@ public sealed class CatalogFactTests : IDisposable
     [Fact]
     public void TwoNewPartitionsMergeInEitherOrderWithoutEditingTheFamilyFile()
     {
-        const string id = "fixture-a";
-        const string root = "base";
-        const string firstPartition = "linked+threshold";
-        const string secondPartition = "linked-threshold";
+        var main = Partitioned(["base", "other"]);
+        var first = Partitioned(["base", "other", "linked+threshold"]);
+        var second = Partitioned(["base", "other", "linked-threshold"]);
+        var both = Partitioned(["base", "other", "linked+threshold", "linked-threshold"]);
 
-        var main = FactsOf(root);
-        var first = FactsOf(root, firstPartition);
-        var second = FactsOf(root, secondPartition);
-        var both = FactsOf(root, firstPartition, secondPartition);
-
-        first.Where(fact => main.ContainsKey(fact.Key)).Should().BeEquivalentTo(main);
+        first.Where(fact => main.ContainsKey(fact.Key)).Should().BeEquivalentTo(main, "the family file is not edited");
         second.Where(fact => main.ContainsKey(fact.Key)).Should().BeEquivalentTo(main);
-        var addedByFirst = first.Keys.Except(main.Keys).Should().ContainSingle().Which;
-        var addedBySecond = second.Keys.Except(main.Keys).Should().ContainSingle().Which;
-        addedByFirst.Should().NotBe(addedBySecond);
+        first.Keys.Except(main.Keys).Should().ContainSingle();
+        second.Keys.Except(main.Keys).Should().ContainSingle().Which.Should().NotBe(first.Keys.Except(main.Keys).Single());
 
         foreach (var (ours, theirs) in new[] { (first, second), (second, first) })
         {
-            var merged = ours.Concat(theirs.Where(fact => !main.ContainsKey(fact.Key)));
-            CatalogFacts.Index(merged.Select(fact => (fact.Key, fact.Value))).Should().BeEquivalentTo(both);
+            Merge(main, ours, theirs, out var conflicts).Should().BeEquivalentTo(both);
+            conflicts.Should().BeEmpty();
         }
+    }
 
-        Dictionary<string, string> FactsOf(params string[] partitions)
+    [Fact]
+    public void AFamilyWithOnePartitionKeepsOneFile_AndItsSecondPartitionSplitsIt()
+    {
+        var one = Partitioned(["base"]);
+        var two = Partitioned(["base", "added"]);
+
+        one.Should().ContainSingle().Which.Value.Should().Contain("\t6/6\t0\t");
+        two.Keys.Should().BeEquivalentTo(
+            ["family-fixture-a.tsv", PartitionCatalogFacts.FileName("fixture-a", "base"), PartitionCatalogFacts.FileName("fixture-a", "added")]);
+        two["family-fixture-a.tsv"].Should().Contain("\tper partition\tper partition\t");
+
+        // A pull request that added a game to the one partition changed the family file too: the merge does not take a side.
+        var lost = Partitioned(["base"], lacking: ("base", Scenario.Baseline));
+        Merge(one, two, lost, out var conflicts);
+        conflicts.Should().Equal("family-fixture-a.tsv");
+    }
+
+    [Fact]
+    public void TwoSidesThatAddAGameToOneCellChangeTheSameLine()
+    {
+        var main = Partitioned(["base", "other"]);
+        var first = Partitioned(["base", "other"], extra: "first");
+        var second = Partitioned(["base", "other"], extra: "second");
+
+        Merge(main, first, second, out var conflicts);
+
+        conflicts.Should().Equal(PartitionCatalogFacts.FileName("fixture-a", "base"));
+    }
+
+    [Fact]
+    public void ACellLostFromAPartitionFailsTheGuard()
+    {
+        CatalogFacts.Write(_folder.FullName, Partitioned(["base", "other"]));
+
+        CatalogFacts.Differences(_folder.FullName, Partitioned(["base", "other"], lacking: ("other", Scenario.Copy)))
+            .Should().Contain($"changed {PartitionCatalogFacts.FileName("fixture-a", "other")}");
+    }
+
+    [Fact]
+    public void AFamilyWideExclusionOnOneSideAndANewPartitionOnTheOtherLeaveAStaleFact()
+    {
+        var main = Partitioned(["base", "other"]);
+        var excluding = Partitioned(["base", "other"], excluded: Scenario.Replacement);
+        var adding = Partitioned(["base", "other", "added"]);
+        var truth = Partitioned(["base", "other", "added"], excluded: Scenario.Replacement);
+
+        CatalogFacts.Write(_folder.FullName, Merge(main, excluding, adding, out var conflicts));
+
+        conflicts.Should().BeEmpty("the two sides edit different files");
+        CatalogFacts.Differences(_folder.FullName, truth)
+            .Should().Equal($"changed {PartitionCatalogFacts.FileName("fixture-a", "added")}");
+    }
+
+    [Fact]
+    public void ARenamedPartitionLeavesNoOrphan()
+    {
+        CatalogFacts.Write(_folder.FullName, Partitioned(["base", "old"]));
+        var renamed = Partitioned(["base", "new"]);
+
+        CatalogFacts.Differences(_folder.FullName, renamed).Should().BeEquivalentTo(
+            [$"missing {PartitionCatalogFacts.FileName("fixture-a", "new")}", $"orphan {PartitionCatalogFacts.FileName("fixture-a", "old")}"]);
+        CatalogFacts.Write(_folder.FullName, renamed);
+        CatalogFacts.Differences(_folder.FullName, renamed).Should().BeEmpty();
+    }
+
+    /// <summary>The facts of one fixture family with these partitions, each proved in every scenario.</summary>
+    private static Dictionary<string, string> Partitioned(string[] partitions, string? extra = null,
+        (string Partition, Scenario Scenario)? lacking = null, Scenario? excluded = null)
+    {
+        const string id = "fixture-a";
+        var family = Family(id);
+        family = family with
         {
-            var family = Family(id);
-            family = family with { Info = family.Info with { Partitions = partitions } };
-            var cells = partitions.SelectMany(p => AllScenarios.Select(s => new ProofCell(id, s, p, null, $"game.{p}.{s}")));
-            return CatalogFacts.Expected([id], [family], [.. cells], _ => (true, ""), id);
+            Info = family.Info with
+            {
+                Partitions = partitions,
+                Exclusions = excluded is { } out_ ? [new(out_, "CR 614.1: no replacement applies.")] : [],
+            },
+        };
+        List<ProofCell> cells =
+        [
+            .. partitions.SelectMany(p => AllScenarios.Select(s => new ProofCell(id, s, p, null, $"game.{p}.{s}")))
+                .Where(c => lacking != (c.Partition, c.Scenario)),
+        ];
+        if (extra is not null) cells.Add(new(id, Scenario.Baseline, partitions[0], null, $"game.{extra}"));
+        return CatalogFacts.Expected([id], [family], cells, _ => (true, ""));
+    }
+
+    /// <summary>A merge file by file, as git's: a file only one side changed takes that side; both changing it differently
+    /// is a conflict (ours is kept).</summary>
+    private static Dictionary<string, string> Merge(IReadOnlyDictionary<string, string> main,
+        IReadOnlyDictionary<string, string> ours, IReadOnlyDictionary<string, string> theirs, out List<string> conflicts)
+    {
+        var merged = new Dictionary<string, string>(StringComparer.Ordinal);
+        conflicts = [];
+        foreach (var name in main.Keys.Union(ours.Keys).Union(theirs.Keys))
+        {
+            var (was, mine, yours) = (main.GetValueOrDefault(name), ours.GetValueOrDefault(name), theirs.GetValueOrDefault(name));
+            if (mine != was && yours != was && mine != yours) conflicts.Add(name);
+            var result = mine != was ? mine : yours;
+            if (result is not null) merged.Add(name, result);
         }
+        return merged;
     }
 
     [Fact]
@@ -141,13 +232,13 @@ public sealed class CatalogFactTests : IDisposable
         {
             Info = family.Info with
             {
-                Partitions = [partition],
+                Partitions = [partition, "other"],
                 Exclusions = [new(Scenario.Replacement, "No replacement in these games.", partition)],
             },
         };
         var cells = AllScenarios.Select(s => new ProofCell(id, s, partition, null, $"game.{s}")).ToArray();
-        var valid = CatalogFacts.Expected([id], [family], cells, _ => (true, ""), id);
-        var weakened = CatalogFacts.Expected([id], [family], cells, name => (name != "game.Baseline", ""), id);
+        var valid = CatalogFacts.Expected([id], [family], cells, _ => (true, ""));
+        var weakened = CatalogFacts.Expected([id], [family], cells, name => (name != "game.Baseline", ""));
         var file = PartitionCatalogFacts.FileName(id, partition);
 
         valid[file].Should().Contain("\tBaseline\tpassed\tgame.Baseline\t-\n")
@@ -202,9 +293,13 @@ public sealed class CatalogFactTests : IDisposable
     public void EveryRegisteredLineFamilyHasAFile()
     {
         var names = FamilyRegistry.LineFamilies.Select(f => $"family-{f.Name}.tsv");
-        var triggeredPartitions = FamilyRegistry.LineFamilies.Single(f => f.Name == "triggered").Info.Partitions
-            .Select(partition => PartitionCatalogFacts.FileName("triggered", partition));
-        CatalogFacts.Expected().Keys.Should().BeEquivalentTo(names.Concat(triggeredPartitions));
+        var partitions = FamilyRegistry.LineFamilies
+            .Where(f => f.Info is { Form: ProofForm.Scenarios, Partitions.Count: > 1 })
+            .SelectMany(f => f.Info.Partitions.Select(p => PartitionCatalogFacts.FileName(f.Name, p)))
+            .ToList();
+        partitions.Should().Contain(PartitionCatalogFacts.FileName("spell-instruction",
+            FamilyRegistry.LineFamily("spell-instruction").Info.Partitions[0]));
+        CatalogFacts.Expected().Keys.Should().BeEquivalentTo(names.Concat(partitions));
     }
 
     public void Dispose() => _folder.Delete(recursive: true);

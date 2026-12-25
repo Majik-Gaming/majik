@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	reach	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	reach	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	reach	LastKnownInformation	passed	CombatKeywordCells.LosingFlyingOrReachAfterBlocksKeepsTheBlock	-
+combat-keyword	reach	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	reach	Replacement	excluded	-	CR 702.17b, 509.1b, 614.1: reach permits a block and produces no event
+combat-keyword	reach	Copy	passed	CombatKeywordCells.Copy	-

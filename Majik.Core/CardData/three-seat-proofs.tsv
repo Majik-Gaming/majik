@@ -114,6 +114,7 @@ Crime // Punishment	1	an opponent	-	Put target creature or enchantment card from
 Cruel Celebrant	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.
 Cryptic Command	1	an opponent	ThreeSeatAnOpponentControlsTests.CrypticCommand_TapsTheCreaturesOfBothOpponents	Choose two — • Counter target spell. • Return target permanent to its owner's hand. • Tap all creatures your opponents control. • Draw a card.
 Curiosity	2	an opponent	ThreeSeatAnOpponentTests.Curiosity_DrawsWhenTheCreatureDamagesTheThirdSeat	Whenever enchanted creature deals damage to an opponent, you may draw a card.
+Curzon Dax, Bound by Blood	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another Klingon or Warrior you control dies, Curzon Dax deals 1 damage to each opponent.
 D'Avenant Trapper	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever you cast a historic spell, tap target creature an opponent controls.
 Dai Li Indoctrination	1	target opponent	-	Choose one — • Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card. • Earthbend 2.
 Dakmor Plague	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dakmor Plague deals 3 damage to each creature and each player.
@@ -259,6 +260,7 @@ Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTar
 Interstellar Effigy	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
 Into the Flood Maw	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
+Intrusive Packbeast	2	an opponent	IntrusivePackbeastThreeSeatTests.ItTapsOneCreatureOfEachOpponent	When this creature enters, tap up to two target creatures your opponents control.
 Iridescent Vinelasher	2	target opponent	ThreeSeatTargetOpponentTests.IridescentVinelasher_Landfall_DamagesTheTargetedOpponent	Landfall — Whenever a land you control enters, this creature deals 1 damage to target opponent.
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
 Jagged Barrens	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
@@ -483,6 +485,7 @@ Thieves' Guild Enforcer	2	each opponent	ThreeSeatEachOpponentTests.ThievesGuildE
 Thieves' Guild Enforcer	3	an opponent	ThreeSeatAnOpponentTests.AsLongAsAnOpponentHasEightCardsInTheirGraveyard_TheThirdSeatAloneIsEnough	As long as an opponent has eight or more cards in their graveyard, this creature gets +2/+1 and has deathtouch.
 Thought-Knot Seer	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You choose a nonland card from it and exile that card.
 Thought-Knot Seer	2	target opponent	ThreeSeatTargetOpponentTests.ThoughtKnotSeer_WhenItLeaves_TheTargetedOpponentDraws	When this creature leaves the battlefield, target opponent draws a card.
+Throne of the God-Pharaoh	1	each opponent	ThreeSeatEachOpponentTests.ThroneOfTheGodPharaoh_AtYourEndStep_EachOpponentLosesTheTappedCreatureCount	At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control.
 Thunder of Hooves	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Thunder of Hooves deals X damage to each creature without flying and each player, where X is the number of Beasts on the battlefield.
 Thunderbreak Regent	2	an opponent	ThunderbreakRegentThreeSeatTests.CarolsSpellDealsHerSeparateHitsForTheTwoDragons	Whenever a Dragon you control becomes the target of a spell or ability an opponent controls, this creature deals 3 damage to that player.
 Thundering Broodwagon	2	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this Vehicle enters, destroy target nonland permanent an opponent controls with mana value 4 or less.

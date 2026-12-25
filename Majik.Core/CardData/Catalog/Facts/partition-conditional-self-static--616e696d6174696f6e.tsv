@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+conditional-self-static	animation	Baseline	passed	ConditionalSelfStaticProofTests.Baseline_EveryReadingHoldsOnlyWhileItsConditionDoes	-
+conditional-self-static	animation	ControlChange	passed	ConditionalSelfStaticProofTests.ControlChange_TheNewControllerActivatesForTheirDragons	-
+conditional-self-static	animation	LastKnownInformation	passed	ConditionalSelfStaticProofTests.ADepartingCreatureKeepsWhatTheStaticGaveIt	-
+conditional-self-static	animation	ThreeSeats	passed	ConditionalSelfStaticProofTests.ThreeSeats_OnlyTheActivatorsDragons	-
+conditional-self-static	animation	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+conditional-self-static	animation	Copy	passed	ConditionalSelfStaticProofTests.Copy_ACopyIsPrintedAndAsksItsOwnController	-

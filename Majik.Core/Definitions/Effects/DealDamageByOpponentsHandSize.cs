@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Services;
+using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
@@ -12,6 +13,11 @@ public abstract partial record EffectDef
     public sealed record DealDamageByOpponentsHandSize : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Burn;
+
+        public override bool TakesLife() => true;
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            ReferenceEquals(player, probe.Controller) ? 0 : -player.Zones.Hand.CardsView.Count;
 
         internal override async ValueTask Resolve(EffectContext context)
         {

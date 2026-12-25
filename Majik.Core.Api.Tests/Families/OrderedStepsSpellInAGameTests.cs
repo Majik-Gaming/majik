@@ -41,38 +41,42 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         ["Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
-            "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Bake into a Pie",
-            "Banishing Betrayal", "Big Score", "Bolt of Keranos", "Break Down", "Broadside Barrage",
-            "Calamitous Tide", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Truths",
-            "Cursebreak", "Dark Nourishment", "Dark Offering", "Deadly Derision", "Deadly Dispute", "Deduce",
-            "Deliberate", "Demon's Due", "Depths of Desire", "Diresight", "Douse in Gloom", "Drain the Well",
-            "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Eriette's Lullaby", "Essence Drain",
-            "Essence Extraction", "Excavation Explosion", "Expose to Daylight", "Faithful Mending",
-            "Faithless Salvaging", "Fallaji Excavation", "Fateful End", "Fell the Pheasant", "Foresee",
-            "Foul Play", "Frantic Search", "Funeral Rites", "Get the Point", "Gild", "Glimmerburst",
-            "Grapple with Death", "Grim Bounty", "Grisly Ritual", "He's Dead, Jim", "Hour of Defeat",
-            "Imperial Oath", "Improvised Weaponry", "Infernal Grasp", "Introduction to Prophecy",
-            "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kiss of Death",
-            "Last Kiss", "Lich's Caress", "Lightning Helix", "Lightning Javelin", "Lucky Offering",
-            "Magma Jet", "Maw of the Mire", "Morbid Hunger", "Narrow Escape", "Natural End", "Night's Whisper",
-            "Pharika's Cure", "Piercing Light", "Pile On", "Pirate's Prize", "Pointed Discussion",
+            "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
+            "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos", "Break Down",
+            "Broadside Barrage", "Broken Bond", "Calamitous Tide", "Coming In Hot", "Contract Killing",
+            "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths", "Cursebreak", "Daring Escape",
+            "Dark Nourishment", "Dark Offering", "Deadly Derision", "Deadly Dispute", "Deduce", "Deliberate",
+            "Demon's Due", "Depths of Desire", "Desperate Lunge", "Diresight", "Douse in Gloom", "Drain the Well",
+            "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Embrace the Paradox", "Eriette's Lullaby",
+            "Essence Drain", "Essence Extraction", "Eureka Moment", "Excavation Explosion", "Expose to Daylight",
+            "Faithful Mending", "Faithless Salvaging", "Fallaji Excavation", "Fateful End", "Fell the Pheasant",
+            "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search", "Funeral Rites", "Fungal Infection",
+            "Furious Bellow", "Get the Point", "Gild", "Glimmerburst", "Grapple with Death", "Grim Bounty",
+            "Grisly Ritual", "Growth Spiral", "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew",
+            "Hour of Defeat", "Imperial Oath", "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage",
+            "Introduction to Prophecy", "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through",
+            "Kindled Heroism", "Kiss of Death", "Last Kiss", "Lessons from Life", "Lich's Caress", "Lightning Helix",
+            "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Maw of the Mire", "Moment of Craving",
+            "Moment of Triumph", "Morbid Hunger", "Narrow Escape", "Natural End", "Night's Whisper", "On the Job",
+            "Pharika's Cure", "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
-            "Reckless Spite", "Rise of Eagles", "Rise of the Ants", "Risky Research", "Romantic Rendezvous",
-            "Rubble Reading", "Sacred Fire", "Sami's Curiosity", "Sanctify", "Scour All Possibilities",
-            "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
-            "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering", "Sorin's Thirst",
-            "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt", "Spectral Reserves",
-            "Springsage Ritual", "Stern Lesson", "Stolen Grain", "Succumb to Temptation",
-            "Survey the Wreckage", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
-            "Tendrils of Agony", "Time Wipe", "Triumphant Surge", "Unauthorized Exit", "Unexpected Windfall",
+            "Reckless Ransacking", "Reckless Spite", "Rise of Eagles", "Rise of the Ants", "Risky Research",
+            "Romantic Rendezvous", "Rubble Reading", "Sacred Fire", "Sami's Curiosity", "Samut's Sprint", "Sanctify",
+            "Savor", "Scour All Possibilities", "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention",
+            "Serum Visions", "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
+            "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt", "Spectral Reserves",
+            "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Storm Strike", "Succumb to Temptation",
+            "Survey the Wreckage", "Syphon Fuel", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
+            "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Time Wipe",
+            "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall",
             "Unsubtle Mockery", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vanquish the Foul",
             "Vicious Hunger", "Violet Pall", "Void Helix", "Voyage Home", "Voyage's End", "Vraska's Contempt",
-            "Warleader's Helix", "Wicked Pact", "Winds of Rebuke", "Winter's Intervention",
-            "Withering Torment", "Your Fate Ends Here"]);
+            "Warleader's Helix", "Wicked Pact", "Winds of Rebuke", "Winter's Intervention", "Withering Torment",
+            "Your Fate Ends Here"]);
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
-        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<u>untap) up to (?<un>two|three) lands$"
-        + @"|^create (?<q>a|two|three) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
+        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^(?<u>untap) up to (?<un>two|three) lands$"
+        + @"|^create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
@@ -82,9 +86,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static List<string> Expected(string printed, TestGame game)
     {
         var (caster, target) = (game.Alice, game.Bob);
-        var text = printed.TrimEnd('.').ToLowerInvariant();
         var events = new List<string>();
-        foreach (var words in text.Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None))
+        foreach (var words in Clauses(printed))
         {
             if (ObjectClause(words, game, events)) continue;
             var clause = Clause().Match(words);
@@ -103,6 +106,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{Group("k")} {caster.Name} {Count(Group("x"))}");
             else if (clause.Groups["u"].Success)
                 events.AddRange(Enumerable.Repeat($"untap {caster.Name}", Count(Group("un"))));
+            else if (clause.Groups["hand"].Success)
+                events.Add($"enter {caster.Name} forest{(clause.Groups["tapped"].Success ? " tapped" : "")}");
             else if (clause.Groups["i"].Success)
                 events.Add($"token {caster.Name} clue");
             else if (clause.Groups["q"].Success)
@@ -112,6 +117,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
 
         events.AddRange(Deaths(game, printed));
+        events.AddRange(Shrunk(game, printed));
         return events;
     }
 
@@ -136,6 +142,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             if (!text.Contains(" damage ", StringComparison.Ordinal))
                 damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
             card.Zone.Should().Be(ZoneType.Graveyard);
+            AssertChanges(game, text);
         }
     }
 
@@ -156,6 +163,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 using var game = NewGame(seats);
                 var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
+                HoldALand(game, line);
                 if (line.Contains("ntap up to", StringComparison.Ordinal)) TappedLands.Put(game, game.Alice, TappedLands.Count(line));
                 KeepSurveilledCards(game, line);
                 if (line.Contains("arget ")) game.Script(game.Alice).QueueTargets([game.Bob]);
@@ -338,6 +346,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
         }
     }
 
+    // The land the line may put onto the battlefield, told apart from every other card here.
+    private static void HoldALand(TestGame game, string line)
+    {
+        if (line.Contains("ay put a land card", StringComparison.Ordinal))
+            game.Script(game.Alice).QueueFromHand(HandCards.Hold(game, game.Alice, "Forest"));
+    }
+
     // A surveilled card is kept on top, so it is told apart from a milled one (CR 701.25a).
     private static void KeepSurveilledCards(TestGame game, string line)
     {
@@ -358,6 +373,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => events.Add($"draw {e.Player.Name}"));
         game.Services.EventBus.Subscribe<LifeChangedEvent>(e => events.Add($"life {e.Player.Name} {e.NewLife - e.PreviousLife:+0;-0}"));
         game.Services.EventBus.Subscribe<DiscardedEvent>(e => events.Add($"discard {e.Player.Name}"));
+        game.Services.EventBus.Subscribe<PermanentTappedEvent>(e => events.Add($"tap {e.Permanent.Name}"));
         game.Services.EventBus.Subscribe<PermanentUntappedEvent>(e => events.Add($"untap {e.Permanent.Controller!.Name}"));
         game.Services.EventBus.Subscribe<KeywordActionEvent>(e =>
         {
@@ -374,6 +390,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{(e.ToZone == ZoneType.Graveyard ? "destroy" : e.ToZone == ZoneType.Exile ? "exile" : "return")} {e.Card.Name}");
             // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
             if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
+            if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent entered)
+                events.Add($"enter {entered.Controller!.Name} {entered.Name.ToLowerInvariant()}{(entered.IsTapped ? " tapped" : "")}");
             if (e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent { IsToken: true } token)
                 events.Add($"token {token.Controller!.Name} {token.Name.ToLowerInvariant().Replace(" token", "")}");
         });
@@ -389,6 +407,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         // CR 701.26b: more tapped lands than the words take, to choose from as the spell resolves.
         if (Family.LinesOf(name)[0].Text is var text && text.Contains("ntap up to", StringComparison.Ordinal))
             TappedLands.Put(game, game.Alice, TappedLands.Count(text));
+        HoldALand(game, Family.LinesOf(name)[0].Text);
         game.AddMana(game.Alice, Mana);
         ArrangeObjects(game, Family.LinesOf(name)[0].Text);
         KeepSurveilledCards(game, Family.LinesOf(name)[0].Text);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fruition	hash	7fcf5981dde307b6	
+Fruition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Fruition	1	family:spell-instruction(counted;you gain 1 life for each Forest on the battlefield)	You gain 1 life for each Forest on the battlefield.

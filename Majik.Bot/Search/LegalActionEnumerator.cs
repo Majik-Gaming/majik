@@ -63,6 +63,8 @@ internal static class LegalActionEnumerator
         {
             // #3925 — the bot does not pay its last life (CR 119.4 allows it).
             if (Majik.Core.Players.Agents.BotLifePolicy.Refuses(action, self, ctx.AllPlayers, ctx.ActivePlayer)) continue;
+            // CR 119.3 / 704.5a — nor take it by the effect.
+            if (LifeLossRule.Refuses(ctx, self, action)) continue;
             // CR 701.21a — nor a sacrifice that buys less than it gives up.
             if (Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Refuses(action, ctx)) continue;
             switch (action)
@@ -121,6 +123,10 @@ internal static class LegalActionEnumerator
                 // Nor damage that could only hit its own, or a source sacrificed for nothing.
                 case PriorityAction.ActivateAbility { Ability: var damaging }
                     when !TargetedDamageActivationPolicy.WorthActivating(damaging, ctx):
+                    continue;
+                // Nor a harm that must have more targets than opponents have to lose.
+                case PriorityAction.ActivateAbility { Ability: var several }
+                    when !RequiredTargetsPolicy.WorthActivating(several, ctx):
                     continue;
                 // #3895 — nor an equip or other attach it would aim at the
                 // permanent already wearing the Equipment: nothing happens

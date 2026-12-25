@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gerrard's Wisdom	hash	515a24c38c366691	
+Gerrard's Wisdom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Gerrard's Wisdom	1	family:spell-instruction(counted;you gain 2 life for each card in your hand)	You gain 2 life for each card in your hand.

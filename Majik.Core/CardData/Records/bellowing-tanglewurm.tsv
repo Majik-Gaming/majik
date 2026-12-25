@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bellowing Tanglewurm	hash	de2c001f2ca18f56	
+Bellowing Tanglewurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Wurm 4/4
+Bellowing Tanglewurm	1	family:color-evasion(intimidate)	Intimidate
+Bellowing Tanglewurm	2	family:static-bonus(of other_green_creatures_you_control intimidate)	Other green creatures you control have intimidate.

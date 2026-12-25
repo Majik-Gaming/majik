@@ -25,6 +25,8 @@ internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
         "return up to one other target artifact you control to its owner's hand",
         "you may return target creature to its owner's hand",
         "return two target creatures to their owners' hands", "you may return up to two target creatures to their owners' hands",
+        "return two target lands you control to their owner's hand",
+        "return up to two other target artifacts and/or creatures to their owners' hands",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -35,8 +37,10 @@ internal sealed class ReturnTargetInstructionGame : TriggerInstructionGame
             return;
         }
 
-        var victims = Enumerable.Range(0, Spares).Select(_ => DestroyTargetInstructionGame.Trinket(game, you)).ToArray();
-        foreach (var chosen in victims) game.Script(you).QueueTargets([chosen]);
+        var picks = DestroyTargetInstructionGame.Picks(words);
+        var victims = Enumerable.Range(0, Spares * picks).Select(_ => words.Contains(" lands ", StringComparison.Ordinal)
+            ? (Permanent)game.Place(you, "Forest") : DestroyTargetInstructionGame.Trinket(game, you)).ToArray();
+        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
         _victims[game] = victims;
     }
 

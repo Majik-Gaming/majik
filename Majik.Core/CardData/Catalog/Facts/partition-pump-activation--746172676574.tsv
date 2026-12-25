@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+pump-activation	target	Baseline	passed	PumpActivationProofTests.EveryDistinctReadingPaysItsCostAndChangesWhatItNames	-
+pump-activation	target	ControlChange	passed	PumpActivationProofTests.TargetUnderAnotherControllersControl	-
+pump-activation	target	LastKnownInformation	passed	PumpActivationProofTests.TargetChangeResolvesAfterItsSourceLeft	-
+pump-activation	target	ThreeSeats	passed	PumpActivationProofTests.TargetAtThreeSeats	-
+pump-activation	target	Replacement	excluded	-	CR 611.1, 614.1: a power or keyword change is a continuous effect, not an event.
+pump-activation	target	Copy	passed	PumpActivationProofTests.TargetAsATokenCopy	-

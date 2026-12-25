@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	kicked	Baseline	passed	KickedSpellProofTests.Baseline	-
+spell-instruction	kicked	ControlChange	passed	KickedSpellProofTests.ControlChange	-
+spell-instruction	kicked	LastKnownInformation	passed	KickedSpellProofTests.Countered	-
+spell-instruction	kicked	ThreeSeats	passed	KickedSpellProofTests.ThreeSeats	-
+spell-instruction	kicked	Replacement	passed	KickedSpellProofTests.RestInPeace	-
+spell-instruction	kicked	Copy	passed	KickedSpellProofTests.Copy	-

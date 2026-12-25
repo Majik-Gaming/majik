@@ -53,6 +53,8 @@ import subprocess
 import sys
 import tempfile
 
+import card_records
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS_DIR = "Majik.Core.Tests/CardData/Factories"
 FACTORIES_DIR = "Majik.Core/CardData/Factories"
@@ -131,7 +133,7 @@ def load_records(root):
             continue
         card = rows[0][0]
         lines = [r for r in rows if r[1] != "hash"]
-        open_lines = [r[1] for r in lines if r[2] == "-"] if lines else ["none"]
+        open_lines = [r[1] for r in lines if not card_records.proofs_of(r[2])] if lines else ["none"]
         records[card] = (card, open_lines)
         if " // " in card:
             for face in card.split(" // "):

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wintermoon Mesa	hash	dd1a0f7ccc62d709	
+Wintermoon Mesa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Wintermoon Mesa	1	family:enters-tapped(this)	This land enters tapped.
+Wintermoon Mesa	2	family:tap-for-mana(C)	{T}: Add {C}.
+Wintermoon Mesa	3	family:simple-activation(tap-target;{2}%2C {T}%2C Sacrifice this land: Tap two target lands.)	{2}, {T}, Sacrifice this land: Tap two target lands.

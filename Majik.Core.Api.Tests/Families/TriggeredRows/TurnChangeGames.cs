@@ -97,13 +97,19 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
         "target creature you control gets +1/+1 and gains trample until end of turn",
         "up to one target creature gains haste until end of turn", "another target creature gets +1/+0 until end of turn",
         "you may have target creature gain double strike until end of turn", "target creature gets -1/-1 until end of turn",
+        "two target creatures each get +1/+1 until end of turn", "up to seven target creatures gain flying until end of turn",
+        "one or two target creatures you control gain trample until end of turn",
     ];
+
+    private static int Picks(string words) => words.Contains("seven ", StringComparison.Ordinal) ? 7
+        : words.Contains("two ", StringComparison.Ordinal) ? 2 : 1;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var owner = words.Contains("you control", StringComparison.Ordinal) ? you : Opponents(game, you)[0];
-        var victims = _victims[game] = [.. Enumerable.Range(0, Spares).Select(_ => TurnChangeWords.Put(game, owner))];
-        foreach (var victim in victims) game.Script(you).QueueTargets([victim]);
+        var picks = Picks(words);
+        var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(_ => TurnChangeWords.Put(game, owner))];
+        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
@@ -111,7 +117,7 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
         var checks = _victims[game].Select(TurnChangeWords.Of(words).Watch).ToArray();
         return times =>
         {
-            for (var i = 0; i < checks.Length; i++) checks[i](i < times ? 1 : 0);
+            for (var i = 0; i < checks.Length; i++) checks[i](i < times * Picks(words) ? 1 : 0);
         };
     }
 }

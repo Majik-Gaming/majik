@@ -1,0 +1,4 @@
+card	line	proved by	text
+Invigorating Falls	hash	896ee8b432f974aa	
+Invigorating Falls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Invigorating Falls	1	family:spell-instruction(counted;you gain life equal to the number of creature cards in all graveyards)	You gain life equal to the number of creature cards in all graveyards.

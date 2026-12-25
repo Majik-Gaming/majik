@@ -219,6 +219,9 @@ A `DepartureCase.LineRule` contributes the firings of each matching printed line
 Slices that append to one shared list or edit one shared reader put each other in conflict on every merge. Add yours in
 a file of its own (project item 355260242):
 
+A card slice does not delete its cards' rows from `whole-card-not-played.tsv`
+([why](proofs.md#whole-cards-from-their-lines)): the scheduled cleanup does.
+
 | You add | Your file | Found by |
 | --- | --- | --- |
 | A new effect's words in the whole-card games of a triggered line | `Majik.Core.Api.Tests/Families/TriggeredEffects/<Name>EffectGame.cs`, a `TriggeredEffectGame` that reads the words and checks what they did (copy `SampleEffectGame`, and give `Example` a printed line: a test fails when the games read it some other way). Do not add a property, a regex and a clause to `TriggeredWords`; widening a wording it already reads is still an edit there | reflection; two that read the same words are refused |

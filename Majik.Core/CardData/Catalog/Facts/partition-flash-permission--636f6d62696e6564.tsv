@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+flash-permission	combined	Baseline	passed	FlashPermissionLinesInAGameTests.Baseline_EveryReading_OffersExactlyTheSpellsItNames	-
+flash-permission	combined	ControlChange	passed	FlashPermissionLinesInAGameTests.ControlChange_TheControllerHasThePermission | YevaInAGameTests.StolenYevaReadsTheActualCasterAndLeavesZonePermissionToTheCastPipeline	-
+flash-permission	combined	LastKnownInformation	excluded	-	CR 611.3a, 702.8a: only a current battlefield ability permits the cast.
+flash-permission	combined	ThreeSeats	passed	FlashPermissionLinesInAGameTests.ThreeSeats_NoOtherPlayerGetsIt | YevaInAGameTests.OnlyTheSourcesControllerGetsTimingForGreenCreatureSpells	-
+flash-permission	combined	Replacement	excluded	-	CR 601.3, 609.4, 614.1: the permission changes legal timing and produces no event.
+flash-permission	combined	Copy	passed	FlashPermissionLinesInAGameTests.Copy_TheTokensControllerHasThePermission | YevaInAGameTests.ATokenCopyGrantsToItsOwnControllerAfterTheOriginalLeaves	-

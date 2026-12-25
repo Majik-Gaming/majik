@@ -1,0 +1,6 @@
+card	line	proved by	text
+Memnarch, the Warden	hash	925540163661e03b	
+Memnarch, the Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{10} Legendary Artifact Creature — Wizard 8/9
+Memnarch, the Warden	1	family:indestructible(this)	Indestructible
+Memnarch, the Warden	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 colorless Myr artifact creature tokens.)	When Memnarch enters, create two 1/1 colorless Myr artifact creature tokens.
+Memnarch, the Warden	3	family:triggered(attacks;Whenever ~ attacks^ draw a card for each artifact you control.)	Whenever Memnarch attacks, draw a card for each artifact you control.

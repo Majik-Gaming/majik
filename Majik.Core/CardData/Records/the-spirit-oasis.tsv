@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Spirit Oasis	hash	2ea9b2ebddc3f435	
+The Spirit Oasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Enchantment — Shrine
+The Spirit Oasis	1	family:triggered(enters;When ~ enters^ draw a card for each Shrine you control.)	When The Spirit Oasis enters, draw a card for each Shrine you control.
+The Spirit Oasis	2	family:triggered(object-enters-yours;Whenever another Shrine you control enters^ draw a card.)	Whenever another Shrine you control enters, draw a card.

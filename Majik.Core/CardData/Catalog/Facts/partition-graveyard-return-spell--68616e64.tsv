@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+graveyard-return-spell	hand	Baseline	passed	GraveyardReturnSpellProofTests.Baseline_EveryReadingReturnsWhatItsWordsName	-
+graveyard-return-spell	hand	ControlChange	passed	GraveyardReturnSpellProofTests.ControlChange_EveryCard	-
+graveyard-return-spell	hand	LastKnownInformation	passed	GraveyardReturnSpellProofTests.LastKnownInformation_EveryCard_CounteredAndMoved	-
+graveyard-return-spell	hand	ThreeSeats	passed	GraveyardReturnSpellProofTests.ThreeSeats_EveryCard	-
+graveyard-return-spell	hand	Replacement	passed	GraveyardReturnSpellProofTests.Replacement_RestInPeaceExilesTheSpellNotTheReturnedCard	-
+graveyard-return-spell	hand	Copy	passed	GraveyardReturnSpellProofTests.Copy_EveryCard_TheCopierChoosesFromItsOwnGraveyard	-

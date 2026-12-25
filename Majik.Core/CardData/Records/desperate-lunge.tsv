@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desperate Lunge	hash	647049fdc3f40beb	
+Desperate Lunge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Desperate Lunge	1	family:ordered-steps-spell(target creature gets +2/+2 and gains flying until end of turn. You gain 2 life)	Target creature gets +2/+2 and gains flying until end of turn. You gain 2 life.

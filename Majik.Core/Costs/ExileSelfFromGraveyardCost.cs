@@ -56,4 +56,7 @@ public sealed class ExileSelfFromGraveyardCost : ICost, IRebindableCost
         caster.Zones.Exile.AddCard(Self);
         Self.SetZone(ZoneType.Exile);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

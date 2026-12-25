@@ -43,6 +43,7 @@ GUARDED = (
     'tools/pr-refresh.sh',
     'tools/pr-shepherd*',
     'scripts/merge-rows.py',
+    'scripts/card_records.py',
     'scripts/generated-tables.tsv',
 )
 FETCH_TIMEOUT = 120

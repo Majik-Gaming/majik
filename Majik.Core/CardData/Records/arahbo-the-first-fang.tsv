@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arahbo, the First Fang	hash	269fa0a6024aff74	
+Arahbo, the First Fang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Cat Avatar 2/2
+Arahbo, the First Fang	1	family:static-bonus(group-pt-other Cat +1/+1)	Other Cats you control get +1/+1.
+Arahbo, the First Fang	2	family:triggered(watched-event;Whenever ~ or another nontoken Cat you control enters^ create a 1/1 white Cat creature token.)	Whenever Arahbo or another nontoken Cat you control enters, create a 1/1 white Cat creature token.

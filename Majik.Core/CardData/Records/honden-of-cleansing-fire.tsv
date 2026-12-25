@@ -1,0 +1,4 @@
+card	line	proved by	text
+Honden of Cleansing Fire	hash	f1f976c73f9ac36d	
+Honden of Cleansing Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Enchantment — Shrine
+Honden of Cleansing Fire	1	family:triggered(your-step;At the beginning of your upkeep^ you gain 2 life for each Shrine you control.)	At the beginning of your upkeep, you gain 2 life for each Shrine you control.

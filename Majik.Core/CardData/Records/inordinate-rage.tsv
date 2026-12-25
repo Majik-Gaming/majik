@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inordinate Rage	hash	38180191948ad160	
+Inordinate Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Inordinate Rage	1	family:ordered-steps-spell(target creature gets +3/+2 until end of turn. Scry 1)	Target creature gets +3/+2 until end of turn. Scry 1.

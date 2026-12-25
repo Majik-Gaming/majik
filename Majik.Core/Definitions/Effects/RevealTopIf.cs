@@ -23,6 +23,11 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Then.CardsTakenFromLibrary(probe, player);
 
+        public override bool TakesLife() => Then.TakesLife();
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Math.Min(0, Then.LifeChange(probe, player));
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var controller = context.Controller;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Khenra Charioteer	hash	2df7d2bd07c2d175	
+Khenra Charioteer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Jackal Warrior 3/3
+Khenra Charioteer	1	family:combat-keyword(trample)	Trample
+Khenra Charioteer	2	family:static-bonus(other-creatures-you-control trample)	Other creatures you control have trample.

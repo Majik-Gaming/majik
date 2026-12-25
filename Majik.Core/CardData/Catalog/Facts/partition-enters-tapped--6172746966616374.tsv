@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+enters-tapped	artifact	Baseline	passed	EntersTappedProofTests.Baseline_EveryPrintedReading_ThroughTheDefinition	-
+enters-tapped	artifact	ControlChange	passed	EntersTappedProofTests.ControlChange_ItEntersTappedUnderAPlayerWhoDoesNotOwnIt	-
+enters-tapped	artifact	LastKnownInformation	excluded	-	CR 614.1c, 614.12: the replacement is the permanent's own and is applied as it enters, so no later resolution reads a source that could have left or changed
+enters-tapped	artifact	ThreeSeats	passed	EntersTappedProofTests.ThreeSeats_ItEntersTappedForTheThirdSeat_AndTapsNothingElse	-
+enters-tapped	artifact	Replacement	passed	EntersTappedProofTests.Replacement_AnEntryReplacedByExile_ArrivesNowhereAndIsNotTapped	-
+enters-tapped	artifact	Copy	passed	EntersTappedProofTests.Copy_ATokenCopyEntersTappedUnderItsOwnController	-

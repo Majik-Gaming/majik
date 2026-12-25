@@ -94,7 +94,7 @@ public sealed partial class ContinuousEffectsService
     // and keeps abilities supplied independently in layer 6.
     internal bool KeepsAbilityOnCopy(Permanent permanent, IAbility ability)
     {
-        if (CopyGifts.Latest(this, permanent)?.Copy is not { } copy || HasReference(copy.Abilities, ability))
+        if (CopyGifts.Latest(this, permanent)?.Copy is not { } copy || HasReference(copy.Abilities, ability) || copy.Keeps(ability))
             return true;
         foreach (var effect in _grantEffects)
             if (DefinedEffects.GrantOf(effect) is { IsCopiedValue: false } grant

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vibranium Energy Daggers	hash	7629d3c3189aeaeb	
+Vibranium Energy Daggers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Vibranium Energy Daggers	1	family:indestructible(this)	Indestructible
+Vibranium Energy Daggers	2	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
+Vibranium Energy Daggers	3	family:equip({3})	Equip {3}

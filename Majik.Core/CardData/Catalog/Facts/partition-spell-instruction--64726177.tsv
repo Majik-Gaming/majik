@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	draw	Baseline	passed	InstructionSpellProofTests.Baseline_TheDrawRowDrawsTheAnnouncedX	-
+spell-instruction	draw	ControlChange	passed	InstructionSpellProofTests.ControlChange_EveryCard	-
+spell-instruction	draw	LastKnownInformation	passed	InstructionSpellProofTests.LastKnownInformation_EveryCard_Countered	-
+spell-instruction	draw	ThreeSeats	passed	InstructionSpellProofTests.ThreeSeats_EveryCard	-
+spell-instruction	draw	Replacement	passed	InstructionSpellProofTests.Replacement_RestInPeaceExilesTheResolvedSpell	-
+spell-instruction	draw	Copy	passed	InstructionSpellProofTests.Copy_EveryCard_TheCopyKeepsX	-

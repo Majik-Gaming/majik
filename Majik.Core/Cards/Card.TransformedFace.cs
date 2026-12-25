@@ -295,7 +295,7 @@ public partial class Card
     }
 
     private static bool UsesBattlefieldCopyText(IAbility ability) => ability is
-        IManaAbility or (TriggeredAbility and not DelayedTriggeredAbility)
+        IManaAbility or IActivatedAbility or LoyaltyAbility or (TriggeredAbility and not DelayedTriggeredAbility)
         or CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield }
         or SpellCostReductionAbility or SpellCostIncreaseAbility or SpellCostMinimumAbility;
 

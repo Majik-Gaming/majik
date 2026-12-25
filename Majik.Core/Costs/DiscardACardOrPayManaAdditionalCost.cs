@@ -103,4 +103,7 @@ public sealed class DiscardACardOrPayManaAdditionalCost : CostWithSource, IAddsM
     /// <inheritdoc/>
     public bool CanPayOption(Player caster, ICard? spell, int index) =>
         caster != null && (index != 0 || AdditionalCostHand.Without(caster, spell).Any());
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

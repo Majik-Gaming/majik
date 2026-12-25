@@ -74,4 +74,7 @@ public sealed class DiscardACardCost : CostWithSource, IChooseCardToDiscardCost
         // card …" triggers see it.
         Majik.Core.Primitives.Fx.DiscardCard(player, pick, wasCost: true, source: CostSource);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

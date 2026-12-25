@@ -40,6 +40,8 @@ internal sealed record AbilityCondition(
         return new(ability, Holds, Keyword, printed ?? (child is null ? Name : Prefix + child), child)
         {
             Reads = Reads,
+            // Every condition of this shape is a printed symbol.
+            IsUnderOwnSymbol = true,
             StartsAt = StartsAt,
             ChargeThreshold = ChargeThreshold,
         };

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Palace Sentinels	hash	f477b90a38218062	
+Palace Sentinels	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/4
+Palace Sentinels	1	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.

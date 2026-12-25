@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	token-copy	Baseline	passed	InstructionRowProofTests.TokenCopy_Baseline	-
+spell-instruction	token-copy	ControlChange	passed	InstructionRowProofTests.TokenCopy_ControlChange	-
+spell-instruction	token-copy	LastKnownInformation	passed	InstructionRowProofTests.TokenCopy_Countered	-
+spell-instruction	token-copy	ThreeSeats	passed	InstructionRowProofTests.TokenCopy_ThreeSeats	-
+spell-instruction	token-copy	Replacement	passed	InstructionRowProofTests.TokenCopy_RestInPeace	-
+spell-instruction	token-copy	Copy	passed	InstructionRowProofTests.TokenCopy_Copy	-

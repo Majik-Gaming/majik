@@ -280,7 +280,7 @@ public sealed class LoyaltyFrameInAGameTests
     [InlineData("−X: You gain 3 life.", "Legendary Planeswalker — Walker")]
     [InlineData("+1: Draw a card.", "Legendary Creature — Human")]
     [InlineData("-2: You gain 3 life.", "Legendary Planeswalker — Walker")]
-    [InlineData("+1: Untap two target lands.", "Legendary Planeswalker — Walker")]
+    [InlineData("+1: Untap eight target lands.", "Legendary Planeswalker — Walker")]
     public void AVariableCost_ANonPlaneswalker_AnUnprintedSign_OrAnUnreadEffect_IsNotRead(string line, string type) =>
         Grammar.Engine.ReadLine<LoyaltyAbilityDef>(line, Host(line, type), out _).Should().BeNull();
 

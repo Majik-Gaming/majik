@@ -137,6 +137,17 @@ public class ManaAbility : IManaAbility
     /// (CR 602.2, 605.3a, 601.2h).</summary>
     public ManaAbilityCost? ExtraCost { get; init; }
 
+    /// <summary>Whether paying for this ability can take a permanent other than
+    /// <paramref name="bearer"/> (<see cref="Costs.ICost.SpendsOtherPermanent"/>). Null when the
+    /// payment is code that states nothing: every mana ability of the pool must state it.</summary>
+    public bool? SpendsOtherPermanent(object bearer) => ExtraCost switch
+    {
+        { Component: { } component } => component.SpendsOtherPermanent(bearer),
+        { Opaque: false } or { SpendsOnlyItsSource: true } => false,
+        null when !HasAdditionalCost => false,
+        _ => CostSacrificesOnlyItsSource ? false : null,
+    };
+
     /// <inheritdoc/>
     public bool HasAdditionalCost => _additionalCostPayer is not null;
 
