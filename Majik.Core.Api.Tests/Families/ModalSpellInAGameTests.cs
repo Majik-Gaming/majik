@@ -1,6 +1,8 @@
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -17,8 +19,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// "Choose one —" (CR 601.2b, 700.2): every mode of every card the family reads, at two and four seats. A mode chosen on
-/// the modal spell does what the same words do as a spell of their own (whose family has proved them), and does
-/// something; the other modes do nothing.
+/// the modal spell does what the same words do as a spell of their own, and what the printed words say
+/// (<see cref="PrintedModeOutcome"/>: which objects they may target, and the whole table afterwards); so the other modes
+/// do nothing.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -50,7 +53,9 @@ public sealed class ModalSpellInAGameTests
             definitions: definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition });
         foreach (var player in game.Players)
         {
-            foreach (var name in Battlefield) game.Place(player, name);
+            foreach (var name in Battlefield)
+                // CR 306.5b, 704.5i: with its printed loyalty, or it would be put into the graveyard whatever the spell does.
+                if (game.Place(player, name) is Permanent { Name: "Jace Beleren" } jace) jace.Counters.Add(CounterType.Loyalty, 3);
             foreach (var name in Graveyard) game.Place(player, name, ZoneType.Graveyard);
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
@@ -121,7 +126,7 @@ public sealed class ModalSpellInAGameTests
     }
 
     private static async Task<(string Before, string After)> Play(string card, int seats, int? mode, CardDefinition? alone,
-        ModeDef chosen)
+        ModeDef chosen, string words)
     {
         using var game = Game(seats, card, alone);
         var spell = game.Place(game.Alice, card, ZoneType.Hand);
@@ -136,12 +141,18 @@ public sealed class ModalSpellInAGameTests
         var before = Snapshot(game, spell);
         if (mode is { } index) game.Script(game.Alice).QueueMode(index);
         // X is announced for the whole spell (CR 601.2b); only a mode that uses it reads it.
-        if (spell.ManaCost.Contains("{X}", StringComparison.Ordinal)) game.Script(game.Alice).QueueX(2);
+        if (spell.ManaCost.Contains("{X}", StringComparison.Ordinal)) game.Script(game.Alice).QueueX(PrintedModeOutcome.AnnouncedX);
         var picks = Picks(game, spell, chosen);
+        var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
+        var context = game.Context(game.Alice);
+        var printed = PrintedModeOutcome.Of(game, card, words, spell, picks,
+            [.. chosen.Targets.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList())]);
         (await game.CastAsync(game.Alice, spell, picks)).Should().BeTrue(
             $"{card}: {chosen.Text} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
+        printed.Paid();
         await game.ResolveAsync();
         game.CheckStateBasedActions();
+        printed.ShouldBe(spell, $"{card} at {seats} seats, {(mode is null ? "the words alone" : "the mode")}");
         return (before, Snapshot(game, spell));
     }
 
@@ -152,11 +163,14 @@ public sealed class ModalSpellInAGameTests
     {
         var definition = DefinitionOf(card);
         var modes = ((EffectDef.Modal)definition.Faces[0].Spell!.Effect).Modes;
+        var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(card)!).Single(line => line.IsModal).Parts
+            .Skip(1).Select(part => part.Text["• ".Length..]).ToArray();
+        printed.Should().HaveCount(modes.Count);
         foreach (var seats in new[] { 2, 4 })
             for (var i = 0; i < modes.Count; i++)
             {
-                var modal = await Play(card, seats, i, null, modes[i]);
-                var alone = await Play(card, seats, null, Alone(definition, modes[i]), modes[i]);
+                var modal = await Play(card, seats, i, null, modes[i], printed[i]);
+                var alone = await Play(card, seats, null, Alone(definition, modes[i]), modes[i], printed[i]);
 
                 modal.After.Should().Be(alone.After, $"{card} at {seats} seats: {modes[i].Text}");
                 modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");

@@ -202,7 +202,7 @@ public sealed class TestGame : IDisposable
     {
         ArgumentNullException.ThrowIfNull(permanent);
         using var scope = Game.EnterScope();
-        Services.Zones.MoveCardAsync(permanent, permanent.Zone, to,
+        Services.Zones.MoveCardAsync(permanent, ZoneType.Battlefield, to,
             Majik.Core.Abilities.ResolutionContext.For(permanent.Controller ?? permanent.Owner ?? Alice, null, null, chosenTargets: null)).Sync();
     }
 

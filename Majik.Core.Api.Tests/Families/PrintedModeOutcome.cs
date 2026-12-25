@@ -1,0 +1,408 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Game;
+using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// What a mode's printed words do to the table of <see cref="ModalSpellInAGameTests"/>, worked out from the words and the
+/// facts printed on the table's cards, never from the engine's reading of them. Many families that read a mode prove each
+/// of their cards one by one, so that they read the mode proves nothing of its words: this does. It says which objects the
+/// words may target (CR 115.1, 601.2c) and how the table looks afterwards. Words it does not know fail.
+/// </summary>
+internal sealed partial class PrintedModeOutcome
+{
+    internal const int AnnouncedX = 2;
+
+    private sealed record Printed(string[] Types, string Color, int Power, int Toughness, int ManaValue, bool Flying = false);
+
+    private static readonly Dictionary<string, Printed> Table = new(StringComparer.Ordinal)
+    {
+        ["Grizzly Bears"] = new(["creature", "Bear"], "green", 2, 2, 2),
+        ["Wind Drake"] = new(["creature", "Drake"], "blue", 2, 2, 3, Flying: true),
+        ["Craw Wurm"] = new(["creature", "Wurm"], "green", 6, 4, 6),
+        ["Shivan Dragon"] = new(["creature", "Dragon"], "red", 5, 5, 6, Flying: true),
+        ["Walking Corpse"] = new(["creature", "Zombie"], "black", 2, 2, 2),
+        ["Child of Night"] = new(["creature", "Vampire"], "black", 2, 1, 2),
+        ["Ornithopter"] = new(["artifact", "creature", "Thopter"], "", 0, 2, 0, Flying: true),
+        ["Glorious Anthem"] = new(["enchantment"], "white", 0, 0, 3),
+        ["Jace Beleren"] = new(["planeswalker", "Jace"], "blue", 0, 0, 3),
+        ["Sky Skiff"] = new(["artifact", "Vehicle"], "", 2, 3, 2, Flying: true),
+        ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
+        ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
+        ["Forest"] = new(["land", "basic"], "", 0, 0, 0),
+    };
+
+    // One object of the table, and what the words have done to it.
+    private sealed class Row(string name, Printed facts, Player owner, ZoneType zone, object? live)
+    {
+        public string Name => name;
+        public Printed Facts => facts;
+        public Player Owner => owner;
+        public object? Live => live;
+        public ZoneType Zone = zone;
+        public int Power, Toughness, Damage, Plus, Loyalty;
+        public bool Tapped, Attacking;
+        public List<string> Keywords = [];
+        public string Token = "";
+
+        public bool Is(string type) => facts.Types.Contains(type, StringComparer.Ordinal);
+    }
+
+    private readonly TestGame _game;
+    private readonly List<Row> _rows = [];
+    private readonly Dictionary<Player, int> _life = [];
+    private readonly Dictionary<Player, int> _library = [];
+    private readonly string _words;
+    private readonly string _card;
+    private int _discards;
+
+    private PrintedModeOutcome(TestGame game, string card, string words, ICard spell)
+    {
+        (_game, _card, _words) = (game, card, words);
+        foreach (var player in game.Players)
+        {
+            (_life[player], _library[player]) = (player.LifeTotal, player.Zones.Library.Count);
+            foreach (var zone in new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile })
+                foreach (var held in player.Zones.GetZone(zone).GetCards().Where(held => !ReferenceEquals(held, spell)))
+                    _rows.Add(new Row(held.Name, Table[held.Name], player, zone, held)
+                    {
+                        Tapped = held is Permanent { IsTapped: true }, 
+                        Attacking = game.Game.Combat?.Attacks.Any(attack => attack.Attacker == ((held as Permanent)?.Ref)) == true,
+                        Loyalty = held is Permanent walker ? walker.Counters.Count(CounterType.Loyalty) : 0,
+                    });
+        }
+    }
+
+    /// <summary>The outcome of casting <paramref name="spell"/> for the mode that prints <paramref name="words"/> at
+    /// <paramref name="picks"/>; <paramref name="offered"/> is what the engine lets each target slot take.</summary>
+    internal static PrintedModeOutcome Of(TestGame game, string card, string words, ICard spell, IReadOnlyList<object> picks,
+        IReadOnlyList<IReadOnlyList<object>> offered)
+    {
+        var bare = Reminder().Replace(words, "").Replace(card, "~", StringComparison.Ordinal).Trim();
+        var outcome = new PrintedModeOutcome(game, card, bare, spell);
+        outcome.Follow(picks, offered);
+        return outcome;
+    }
+
+    // ---- the words ----
+
+    [GeneratedRegex(@"\s*\([^)]*\)")]
+    private static partial Regex Reminder();
+
+    [GeneratedRegex(@"^(?<verb>Destroy|Exile|Return) (?:(?<upto>up to two) )?target (?<what>.+?)(?: and target (?<second>.+?))?(?<back> to (?:its owner's hand|their owners' hands))?$")]
+    private static partial Regex Removal();
+
+    [GeneratedRegex(@"^(?<verb>Destroy|Exile) all (?<what>.+)$")]
+    private static partial Regex Sweep();
+
+    [GeneratedRegex(@"^Return (?:up to two )?target (?<what>.+) cards? from your graveyard to (?<to>your hand|the battlefield tapped|the battlefield)$")]
+    private static partial Regex Regrowth();
+
+    [GeneratedRegex(@"^~ deals (?<n>\d+|X) damage to (?<who>target|each|any target) ?(?<what>.*)$")]
+    private static partial Regex Damage();
+
+    [GeneratedRegex(@"^(?<who>Target creature gets|Creatures you control get) (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains (?<keyword>[a-z ]+))? until end of turn$")]
+    private static partial Regex Pump();
+
+    [GeneratedRegex(@"^Create (?<n>a|two) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?$")]
+    private static partial Regex Tokens();
+
+    [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard a card)?$")]
+    private static partial Regex Draw();
+
+    [GeneratedRegex(@"^(?:[Yy]ou )?[Gg]ain (?<n>\d+) life$")]
+    private static partial Regex Gain();
+
+    [GeneratedRegex(@"^Put (?<n>a|two) \+1/\+1 counters? on target creature$")]
+    private static partial Regex Counters();
+
+    private static int Number(string word) => word switch
+    {
+        "a" => 1, "two" => 2, "three" => 3, "four" => 4, "X" => AnnouncedX,
+        _ => int.Parse(word, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
+    };
+
+    private Player You => _game.Alice;
+
+    private void Follow(IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered)
+    {
+        var slot = 0;
+        // Each sentence, and "A and B" of one ("you draw a card and gain 2 life"), in the order printed (CR 608.2c).
+        foreach (var sentence in _words.TrimEnd('.').Split(". "))
+            foreach (var step in JoinedSteps().Split(sentence))
+                Step(step, picks, offered, ref slot);
+        slot.Should().Be(offered.Count, $"{_card}: every target slot is one \"target\" of the words \"{_words}\"");
+        Settle();
+    }
+
+    [GeneratedRegex(@" and (?=you gain|gain \d)")]
+    private static partial Regex JoinedSteps();
+
+    private void Step(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
+    {
+        if (words == "It can't be regenerated") return;
+        if (words == "Search your library for a basic land card, reveal it, put it into your hand, then shuffle")
+        {
+            FromLibrary(You, 1);
+        }
+        else if (words == "Create a Food token")
+        {
+            _rows.Add(new Row("Food Token", new(["artifact", "Food"], "", 0, 0, 0), You, ZoneType.Battlefield, null) { Token = "[artifact Food]" });
+        }
+        else if (words == "Each opponent loses 3 life")
+        {
+            foreach (var player in _game.Players.Where(player => player != You)) _life[player] -= 3;
+        }
+        else if (words is "Target creature you control fights target creature you don't control"
+            or "Target creature you control fights target creature an opponent controls")
+        {
+            var mine = Pick("creature you control", picks, offered, ref slot)!;
+            var theirs = Pick("creature you don't control", picks, offered, ref slot)!;
+            // Each its power, at once (CR 701.14a, 701.14d).
+            var (dealt, taken) = (PowerOf(mine), PowerOf(theirs));
+            theirs.Damage += dealt;
+            mine.Damage += taken;
+        }
+        else if (Regrowth().Match(words) is { Success: true } back)
+        {
+            var card = Pick(back.Groups["what"].Value + " card in your graveyard", picks, offered, ref slot)!;
+            card.Zone = back.Groups["to"].Value == "your hand" ? ZoneType.Hand : ZoneType.Battlefield;
+            card.Tapped = back.Groups["to"].Value.EndsWith("tapped", StringComparison.Ordinal);
+        }
+        else if (Removal().Match(words) is { Success: true } removal)
+        {
+            // Both targets are chosen first (CR 601.2c).
+            var gone = new List<Row> { Pick(removal.Groups["what"].Value, picks, offered, ref slot)! };
+            if (removal.Groups["second"].Success) gone.Add(Pick(removal.Groups["second"].Value, picks, offered, ref slot)!);
+            foreach (var row in gone)
+                row.Zone = removal.Groups["verb"].Value switch { "Exile" => ZoneType.Exile, "Return" => ZoneType.Hand, _ => ZoneType.Graveyard };
+        }
+        else if (Sweep().Match(words) is { Success: true } sweep)
+        {
+            foreach (var row in Battlefield(sweep.Groups["what"].Value))
+                row.Zone = sweep.Groups["verb"].Value == "Exile" ? ZoneType.Exile : ZoneType.Graveyard;
+        }
+        else if (Damage().Match(words) is { Success: true } damage)
+        {
+            var amount = Number(damage.Groups["n"].Value);
+            if (damage.Groups["who"].Value == "each")
+                foreach (var row in Battlefield(damage.Groups["what"].Value)) Hurt(row, amount);
+            else
+            {
+                var what = damage.Groups["who"].Value == "any target" ? "creature or planeswalker or player" : damage.Groups["what"].Value;
+                var at = picks[slot];
+                if (Pick(what, picks, offered, ref slot) is { } row) Hurt(row, amount);
+                else _life[(Player)at] -= amount;
+            }
+        }
+        else if (Pump().Match(words) is { Success: true } pump)
+        {
+            var grown = pump.Groups["who"].Value.StartsWith("Target", StringComparison.Ordinal)
+                ? [Pick("creature", picks, offered, ref slot)!] : Battlefield("creatures you control");
+            foreach (var row in grown)
+            {
+                row.Power += Number(pump.Groups["p"].Value);
+                row.Toughness += Number(pump.Groups["t"].Value);
+                if (pump.Groups["keyword"].Success) row.Keywords.Add(pump.Groups["keyword"].Value);
+            }
+        }
+        else if (Counters().Match(words) is { Success: true } counters)
+        {
+            Pick("creature", picks, offered, ref slot)!.Plus += Number(counters.Groups["n"].Value);
+        }
+        else if (Tokens().Match(words) is { Success: true } token)
+        {
+            // A token without a printed name is named for its subtypes and "Token" (CR 111.4).
+            var kinds = token.Groups["sub"].Value.Split(' ');
+            var artifact = token.Groups["artifact"].Success;
+            for (var i = Number(token.Groups["n"].Value); i > 0; i--)
+                _rows.Add(new Row(token.Groups["sub"].Value + " Token", new([.. artifact ? new[] { "artifact" } : [], "creature", .. kinds],
+                    token.Groups["colors"].Value, Number(token.Groups["p"].Value), Number(token.Groups["t"].Value), 0),
+                    You, ZoneType.Battlefield, null)
+                {
+                    Token = $"[{token.Groups["colors"].Value} {(artifact ? "artifact " : "")}creature {string.Join(' ', kinds)}]",
+                    Keywords = token.Groups["keyword"].Success ? [token.Groups["keyword"].Value] : [],
+                });
+        }
+        else if (Draw().Match(words) is { Success: true } draw)
+        {
+            FromLibrary(You, Number(draw.Groups["n"].Value));
+            if (words.EndsWith("discard a card", StringComparison.Ordinal)) _discards++;
+        }
+        else if (Gain().Match(words) is { Success: true } gain)
+        {
+            _life[You] += Number(gain.Groups["n"].Value);
+        }
+        else
+        {
+            throw new InvalidOperationException($"{_card}: this check does not know the words \"{words}\". Teach it them.");
+        }
+    }
+
+    private static void Hurt(Row row, int amount)
+    {
+        if (row.Is("creature")) row.Damage += amount;
+        else row.Loyalty -= amount;
+    }
+
+    // The libraries of the table hold Forests alone.
+    private void FromLibrary(Player player, int count)
+    {
+        _library[player] -= count;
+        for (var i = 0; i < count; i++) _rows.Add(new Row("Forest", Table["Forest"], player, ZoneType.Hand, null));
+    }
+
+    // ---- what a phrase names ----
+
+    private List<Row> Battlefield(string phrase) =>
+        [.. _rows.Where(row => row.Zone == ZoneType.Battlefield && Names(phrase, row))];
+
+    /// <summary>The row picked for a slot; null for a player. The engine offers the slot exactly what the phrase names.</summary>
+    private Row? Pick(string phrase, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
+    {
+        const string Grave = " card in your graveyard";
+        var inGraveyard = phrase.EndsWith(Grave, StringComparison.Ordinal);
+        var named = inGraveyard
+            ? [.. _rows.Where(row => row.Zone == ZoneType.Graveyard && row.Owner == You && Names(phrase[..^Grave.Length], row))]
+            : Battlefield(phrase);
+        var expected = named.Select(row => row.Live!).ToList();
+        if (phrase.Contains("player", StringComparison.Ordinal)) expected.AddRange(_game.Players);
+        offered[slot].Should().BeEquivalentTo(expected, options => options.ComparingByValue<object>(),
+            $"{_card}: \"{phrase}\" names these and nothing else");
+        var pick = picks[slot++];
+        return pick is Player ? null : named.Single(row => ReferenceEquals(row.Live, pick));
+    }
+
+    [GeneratedRegex(@"^(?<nouns>.+?)(?: (?<with>with|without) (?<what>flying|power|toughness|mana value)(?: (?<n>\d) or (?<way>greater|less))?)?(?<side> you control| you don't control| an opponent controls| your opponents control)?$")]
+    private static partial Regex Phrase();
+
+    private bool Names(string phrase, Row row)
+    {
+        var match = Phrase().Match(phrase);
+        match.Success.Should().BeTrue(phrase);
+        if (match.Groups["side"].Success && match.Groups["side"].Value == " you control" != (row.Owner == You)) return false;
+        if (match.Groups["with"].Success)
+        {
+            var what = match.Groups["what"].Value;
+            if (what == "flying")
+            {
+                if (row.Facts.Flying != (match.Groups["with"].Value == "with")) return false;
+            }
+            else
+            {
+                var value = what == "power" ? PowerOf(row) : what == "toughness" ? ToughnessOf(row) : row.Facts.ManaValue;
+                var bound = Number(match.Groups["n"].Value);
+                if (match.Groups["way"].Value == "greater" ? value < bound : value > bound) return false;
+            }
+        }
+        return NounSplit().Split(match.Groups["nouns"].Value).Any(noun => IsA(noun, row));
+    }
+
+    [GeneratedRegex(@" or | and ")]
+    private static partial Regex NounSplit();
+
+    // Every word before the noun must hold as well: "nonartifact, nonblack creature", "Zombie creature".
+    private static bool IsA(string noun, Row row) => noun.Split(' ').All(word => word.TrimEnd(',') switch
+    {
+        "permanent" or "permanents" => !row.Is("instant"),
+        "nonblack" => row.Facts.Color != "black",
+        "nonartifact" => !row.Is("artifact"),
+        "non-Dragon" => !row.Is("Dragon"),
+        "monocolored" => row.Facts.Color.Length > 0,
+        "attacking" => row.Attacking,
+        "player" => false,
+        var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
+        "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"
+            or "planeswalkers" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" => false,
+        var unknown => throw new InvalidOperationException($"This check does not know the word \"{unknown}\". Teach it that."),
+    });
+
+    // ---- how it looks after ----
+
+    // Glorious Anthem: creatures its controller controls get +1/+1.
+    private int Anthems(Row row) => row.Is("creature") && row.Zone == ZoneType.Battlefield
+        ? _rows.Count(other => other.Name == "Glorious Anthem" && other.Zone == ZoneType.Battlefield && other.Owner == row.Owner) : 0;
+
+    private int PowerOf(Row row) => row.Facts.Power + row.Power + row.Plus + Anthems(row);
+
+    private int ToughnessOf(Row row) => row.Facts.Toughness + row.Toughness + row.Plus + Anthems(row);
+
+    // CR 704.3, 704.5f-i, until nothing more dies.
+    private void Settle()
+    {
+        while (_rows.Where(row => row.Zone == ZoneType.Battlefield
+                   && (row.Is("creature") && ToughnessOf(row) <= row.Damage || row.Is("planeswalker") && row.Loyalty <= 0)).ToList()
+               is { Count: > 0 } dying)
+            foreach (var row in dying) row.Zone = ZoneType.Graveyard;
+    }
+
+    private string Line(Row row) => row.Zone != ZoneType.Battlefield ? $"{row.Owner.Name} {row.Zone}: {row.Name}"
+        : $"{row.Owner.Name} {row.Zone}: {row.Name}{row.Token}"
+            + (row.Is("creature") ? $" {PowerOf(row)}/{ToughnessOf(row)} damage {row.Damage}" : "")
+            + $" +1/+1 {row.Plus} loyalty {row.Loyalty} tapped {row.Tapped}"
+            + string.Concat(row.Keywords.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"));
+
+    private static readonly string[] Gained = ["first strike", "trample", "vigilance"];
+
+    private string Live(Player owner, ZoneType zone, ICard card)
+    {
+        if (zone != ZoneType.Battlefield) return $"{owner.Name} {zone}: {card.Name}";
+        var permanent = (Permanent)card;
+        var token = "";
+        if (permanent.IsToken)
+        {
+            var colors = CardColors.GetColors(card).Select(color => color.ToString().ToLowerInvariant()).ToList();
+            var printed = _rows.FirstOrDefault(row => row.Token.Length > 0 && row.Name == card.Name)?.Facts.Color.Split(" and ") ?? [];
+            // The printed order of two colours is no difference.
+            var said = colors.Count == 0 ? "colorless" : string.Join(" and ", colors.OrderBy(color => Array.IndexOf(printed, color)));
+            var kinds = card.Name.Split(' ');
+            var types = CurrentTypes.IsCreature(card)
+                ? $"{said} {(CurrentTypes.HasType(card, CardType.Artifact) ? "artifact " : "")}creature "
+                : CurrentTypes.HasType(card, CardType.Artifact) ? "artifact " : "";
+            token = $"[{types}{string.Join(' ', kinds.Where(kind => card.Subtypes.Any(sub => sub.ToString() == kind)))}]";
+        }
+        var strong = Gained.Where(keyword => permanent.HasEffectiveKeyword(char.ToUpperInvariant(keyword[0]) + keyword[1..]));
+        return $"{owner.Name} {zone}: {card.Name}{token}"
+            + (CurrentTypes.IsCreature(card)
+                ? $" {permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()} damage {permanent.MarkedDamage}" : "")
+            + $" +1/+1 {permanent.Counters.Count(CounterType.PlusOnePlusOne)} loyalty {permanent.Counters.Count(CounterType.Loyalty)}"
+            + $" tapped {permanent.IsTapped}" + string.Concat(strong.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"));
+    }
+
+    /// <summary>What was tapped to pay for the spell (convoke, CR 702.51a) is its cost, not what its words do.</summary>
+    internal void Paid()
+    {
+        foreach (var row in _rows.Where(row => row.Live is Permanent { IsTapped: true, Zone: ZoneType.Battlefield })) row.Tapped = true;
+    }
+
+    /// <summary>The game looks as the printed words say, spell aside.</summary>
+    internal void ShouldBe(ICard spell, string context)
+    {
+        // Which card is discarded is the player's choice (CR 701.9b): the one that is new in the graveyard.
+        for (; _discards > 0; _discards--)
+        {
+            var had = _rows.Where(row => row.Owner == You && row.Zone == ZoneType.Graveyard).Select(row => row.Name).ToList();
+            var thrown = You.Zones.Graveyard.GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => card.Name)
+                .Where(name => !had.Remove(name)).ToList();
+            _rows.First(row => row.Owner == You && row.Zone == ZoneType.Hand
+                && row.Name == thrown.Should().ContainSingle($"{context}: one card is discarded").Which).Zone = ZoneType.Graveyard;
+        }
+
+        var actual = _game.Players.SelectMany(player =>
+                new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile }.SelectMany(zone =>
+                    player.Zones.GetZone(zone).GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => Live(player, zone, card))))
+            .Order(StringComparer.Ordinal);
+        string.Join("\n", actual).Should().Be(string.Join("\n", _rows.Select(Line).Order(StringComparer.Ordinal)), $"{context}: {_words}");
+        foreach (var player in _game.Players)
+            (player.LifeTotal, player.Zones.Library.Count).Should().Be((_life[player], _library[player]), $"{context}: {_words} ({player.Name})");
+    }
+}

@@ -52,6 +52,22 @@ public sealed record SpellDefinition(
         return this;
     }
 
+    /// <summary>One mode of a modal spell as a spell of its own (CR 700.2, 700.2c): its effect, and only its targets with
+    /// their printed counts. For a judge of what choosing it would do; the cast itself never reads it.</summary>
+    public SpellDefinition OfMode(int mode)
+    {
+        if (Effect is not Definitions.EffectDef.Modal modal || (uint)mode >= (uint)modal.Modes.Count)
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "The spell has no such mode as data.");
+        var effect = modal.Modes[mode].Effect;
+        return this with
+        {
+            Modes = [], ModeIntents = null, MinModes = 1, MaxModes = 1, ModeLimit = null,
+            TargetRequests = [.. TargetRequests.Where(request => request.ModeIndex == mode).Select(request => request with
+                { ModeIndex = null, MinTargets = request.PrintedMinTargets ?? request.MinTargets })],
+            Effect = effect, WouldChangeSomething = effect.WouldChangeSpell,
+        };
+    }
+
     /// <summary>CR 601.2b — fewer than <see cref="MaxModes"/> can be chosen while its condition does not hold.
     /// <see cref="MaxModes"/> stays the printed upper bound; only the announcement reads this.</summary>
     internal Definitions.ModeLimit? ModeLimit { get; init; }

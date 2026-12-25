@@ -47,8 +47,21 @@ internal static class EmptySpellRule
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
         // A modal spell is judged mode by mode, by the judge its modes are then chosen by (CR 601.2b, 700.2).
-        if (announced is { Effect: EffectDef.Modal } modal)
-            return !ModeJudge.Worthwhile(ctx, self, card, modal) && !HasProwess(self);
+        return announced is { Effect: EffectDef.Modal } modal
+            ? !ModeJudge.Worthwhile(ctx, self, card, modal, mode => DoesNothing(ctx, self, card, mode, free, freeX, pools),
+                forTheCast: HasProwess(self))
+            : DoesNothing(ctx, self, card, announced, free, freeX, pools);
+    }
+
+    /// <summary>The same of a mode of the spell being cast, read as a spell of its own: what the choice of the mode asks, so
+    /// that it agrees with the check before the cast.</summary>
+    public static bool HoldsMode(GameContext ctx, Player self, CastInProgress cast, SpellDefinition mode) =>
+        DoesNothing(ctx, self, cast.Card, mode, free: cast.Alternative is not null, freeX: null, pools: null);
+
+    // A spell with no modes, or one mode of a modal spell.
+    internal static bool DoesNothing(GameContext ctx, Player self, ICard card, SpellDefinition? announced, bool free, int? freeX,
+        TargetPools? pools)
+    {
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
@@ -201,6 +202,173 @@ public sealed class ModalSpellPathsInAGameTests
         await live.ResolveAsync();
         ring.Zone.Should().Be(ZoneType.Graveyard);
         bears.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // Asked for its mode, the seat first looks at the game; then the seat it stands in for answers.
+    private class AtTheModeQuestion : DispatchProxy
+    {
+        internal IPlayerAgent Inner { get; set; } = null!;
+        internal Action Look { get; set; } = null!;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method!.Name.StartsWith("ChooseMode", StringComparison.Ordinal)) Look();
+            return method.Invoke(Inner, args);
+        }
+    }
+
+    // CR 601.2a-b, 700.2: with the mode question open nothing is chosen, so a fork then has the card and both artifacts and
+    // nothing happened in it; the fork is played on, for the other mode, and the live cast is not touched.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AForkTakenAtTheModeQuestion_IsAGameOfItsOwn(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        var (live, spell, bears, ring, _) = Table();
+        using var owned = live;
+        live.AddMana(live.Alice, "{1}{R}");
+        var forks = new List<SandboxGame>();
+        var seat = SeatProxies.Over<AtTheModeQuestion>(live.Script(live.Alice));
+        ((AtTheModeQuestion)seat).Inner = live.Script(live.Alice);
+        ((AtTheModeQuestion)seat).Look = () => forks.Add(SandboxGame.From(live.Players, new GameRandom(1),
+            _ => new ScriptedAgent { PlainAnswers = true }, live.Services.Stack, live.Services.TurnState, EmbeddedCardRepository.Shared));
+        live.SetAgent(live.Alice, seat);
+
+        (await Cast(live, spell, Artifact, ring)).Should().BeTrue();
+
+        var fork = forks.Should().ContainSingle().Which;
+        fork.State.Stack!.GetAll().Should().BeEmpty("no spell is on the stack before it is cast");
+        var (forkedRing, forkedBears) = (fork.State.CardMap[ring.InstanceId], (Creature)fork.State.CardMap[bears.InstanceId]);
+        if (fork.State.IsComplete)
+            using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        (forkedRing.Zone, forkedBears.Zone, forkedBears.Damage).Should().Be((ZoneType.Battlefield, ZoneType.Battlefield, 0));
+
+        await live.ResolveAsync();
+        (ring.Zone, bears.Zone).Should().Be((ZoneType.Graveyard, ZoneType.Battlefield));
+        (forkedRing.Zone, forkedBears.Zone).Should().Be((ZoneType.Battlefield, ZoneType.Battlefield));
+    }
+
+    // CR 603.2e, 700.2c: "becomes the target of a spell" sees the target of the chosen mode, and nothing the other mode
+    // could have named.
+    [Theory]
+    [InlineData(2, Creature)]
+    [InlineData(4, Creature)]
+    [InlineData(2, Artifact)]
+    [InlineData(4, Artifact)]
+    public async Task ABecomesTheTargetTrigger_SeesOnlyTheChosenModesTarget(int seats, int mode)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        var (game, spell, _, ring, _) = Table();
+        using var owned = game;
+        var phantasm = game.Place(game.Bob, "Phantasmal Bear");
+        game.AddMana(game.Alice, "{1}{R}");
+
+        (await Cast(game, spell, mode, mode == Creature ? phantasm : ring)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        phantasm.Zone.Should().Be(mode == Creature ? ZoneType.Graveyard : ZoneType.Battlefield);
+        ((Creature)phantasm).Damage.Should().Be(0, "it was sacrificed before the spell resolved, or never named");
+        ring.Zone.Should().Be(mode == Creature ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
+    // CR 701.23b: a search may find nothing; the spell resolves and nothing is put into the hand.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    public async Task Bushwhack_WithNoBasicLandToFind_ResolvesAndFindsNothing(int seats, bool emptyLibrary)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(new TestSeat(Deck: emptyLibrary ? [] : ["Reliquary Tower", "Grizzly Bears"]));
+        var spell = game.Place(game.Alice, "Bushwhack", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{G}");
+        game.Script(game.Alice).QueueMode(0);
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.CheckStateBasedActions();
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+        game.Alice.Zones.Library.Count.Should().Be(emptyLibrary ? 0 : 2);
+        game.Alice.HasLost.Should().BeFalse("searching an empty library is no draw (CR 704.5b)");
+    }
+
+    // CR 701.14a, 701.14d: each deals damage equal to its power as they fight, both at once: what one takes changes nothing
+    // of what it deals. The power is the one it has then, not the one it had as the spell was cast (CR 608.2h).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Bushwhack_ThePowersAreReadAsTheyFight_AndTheDamageIsDealtAtOnce(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        var (game, bushwhack, mine, theirs) = Fight("Hill Giant");
+        using var owned = game;
+        (await game.CastAsync(game.Alice, bushwhack, mine, theirs)).Should().BeTrue();
+        mine.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 2);
+
+        await game.ResolveAsync();
+
+        game.CheckStateBasedActions();
+        theirs.Zone.Should().Be(ZoneType.Graveyard, "the 3/3 fought a 4/4, not the 2/2 it was when the spell was cast");
+        (mine.Zone, mine.Damage).Should().Be((ZoneType.Battlefield, 3), "what it dies of does not stop the damage it deals");
+    }
+
+    // CR 608.2b, 701.14b: one of the two is gone or no longer a creature the words name, so neither deals damage.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public async Task Bushwhack_WithOneOfTheTwoGone_NeitherDealsDamage(int seats, bool mineLeaves)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        var (game, bushwhack, mine, theirs) = Fight();
+        using var owned = game;
+        (await game.CastAsync(game.Alice, bushwhack, mine, theirs)).Should().BeTrue();
+
+        game.Leave(mineLeaves ? mine : theirs, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        var left = mineLeaves ? theirs : mine;
+        (left.Zone, left.Damage).Should().Be((ZoneType.Battlefield, 0));
+        bushwhack.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static (TestGame Game, Card Spell, Creature Mine, Creature Theirs) Fight(string opposing = "Grizzly Bears")
+    {
+        var game = new TestGame();
+        var mine = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var theirs = (Creature)game.Place(game.Bob, opposing);
+        var spell = game.Place(game.Alice, "Bushwhack", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{G}");
+        game.Script(game.Alice).QueueMode(1);
+        return (game, spell, mine, theirs);
+    }
+
+    // CR 609.3: with no creature anywhere each mode does nothing; what is no creature stays, a Dragon that is none included.
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(2, 1)]
+    [InlineData(4, 0)]
+    [InlineData(4, 1)]
+    public async Task CruxOfFate_WithNoCreatureOnTheBattlefield_ResolvesAndDoesNothing(int seats, int mode)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var land = game.Place(game.Alice, "Forest");
+        var spell = game.Place(game.Alice, "Crux of Fate", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{3}{B}{B}");
+        game.Script(game.Alice).QueueMode(mode);
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue("no mode has a target, so each can be chosen (CR 700.2a)");
+        await game.ResolveAsync();
+
+        (spell.Zone, ring.Zone, land.Zone).Should().Be((ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Battlefield));
     }
 
     private const int Seed = 33;
