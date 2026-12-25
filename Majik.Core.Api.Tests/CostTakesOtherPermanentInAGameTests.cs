@@ -4,7 +4,12 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -105,6 +110,39 @@ public sealed class CostTakesOtherPermanentInAGameTests
             .Abilities.Where(a => a.GrantedFromCardName == lender).ToList();
         lent.Should().ContainSingle();
         lent[0].SpendsOtherPermanents.Should().Be(takesAnother);
+    }
+
+    private static ActivatedAbilityDef Draw(CostDef cost) =>
+        new(Seq.Of(cost), default, new EffectDef.Draw(new QuantityDef.Fixed(1)), TimingDef.AnyTime);
+
+    // CR 721.2a: an ability under a station symbol is there only with the counters.
+    // CR 613.1f, 113.7: an ability a static ability gives has its bearer as its source.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAbilityOnlyTheBattlefieldGivesSaysItToo(bool takesAnother)
+    {
+        CostDef cost = takesAnother ? new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land") : new CostDef.SacrificeSelf();
+        var t = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Forest"]), new Seat());
+        Permanent Ship(string name) => (Permanent)DefinitionBuild.Build(CardDefinition.Artifact(name, "{2}")
+            .WithStationSymbol(2, null, Draw(cost)).Build(), t.Alice);
+        var ship = Ship("Threshold Fixture");
+        var giver = (Permanent)DefinitionBuild.Build(CardDefinition.Artifact("Giver Fixture", "{2}")
+            .WithAbility(new StaticActivatedAbilityGrant(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl, Draw(cost)))
+            .Build(), t.Alice);
+        t.PlaceBuilt(t.Alice, ship);
+        t.PlaceBuilt(t.Alice, Ship("Uncharged Fixture"));
+        t.PlaceBuilt(t.Alice, giver);
+        ship.Counters.Add(CounterType.Charge, 2);
+        GameStateDto? state = null;
+        await t.RunAsync(_ => { if (t.AliceTurn && t.IsMain) state ??= t.Facade.GetStateFor(t.Alice.Id); return null; });
+
+        t.Problems.Should().BeEmpty();
+        var cards = state!.Players[0].Battlefield.Cards;
+        cards.Single(c => c.Name == "Uncharged Fixture").Abilities.Should().NotContain(a => a.Kind == "Activated");
+        foreach (var name in new[] { "Threshold Fixture", "Grizzly Bears" })
+            cards.Single(c => c.Name == name).Abilities.Where(a => a.Kind == "Activated").Should().ContainSingle(name)
+                .Which.SpendsOtherPermanents.Should().Be(takesAnother, name);
     }
 
     [Theory]

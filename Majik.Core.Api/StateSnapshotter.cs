@@ -814,19 +814,31 @@ public static class StateSnapshotter
         ICard card, IEnumerable<IAbility> abilities, Player? viewer)
     {
         var origins = OriginsOf(card);
-        return abilities.Select(a => SnapshotAbility(a, (card as Card)?.SelfGrantOf(a)?.GrantedText, origins.Of(a), viewer)
-            with { SpendsOtherPermanents = SpendsOtherPermanents(a, card) }).ToList();
+        return abilities.Select(a =>
+        {
+            var dto = SnapshotAbility(a, (card as Card)?.SelfGrantOf(a)?.GrantedText, origins.Of(a), viewer);
+            // Most abilities spend nothing else: only those that do are copied.
+            return SpendsOtherPermanents(a, card) ? dto with { SpendsOtherPermanents = true } : dto;
+        }).ToList();
     }
 
     /// <summary>Asked of the ability's cost objects (CR 602.1a, 605.1a), never of its text. A mana
     /// cost that states nothing counts as taking one: the client then asks first.</summary>
     private static bool SpendsOtherPermanents(IAbility ability, ICard bearer) => ability switch
     {
-        IActivatedAbility a => a.Costs.Any(c => c.SpendsOtherPermanent(bearer)),
+        IActivatedAbility a => AnySpendsOther(a.Costs, bearer),
         IManaAbility m => Majik.Core.Payments.ManaPaymentState.BaseAbility(m) is not ManaAbility mana
             || mana.SpendsOtherPermanent(bearer) != false,
         _ => false,
     };
+
+    // A loop, not a lambda over the bearer: every ability of every card in a snapshot is asked.
+    private static bool AnySpendsOther(IReadOnlyList<Majik.Core.Costs.ICost> costs, ICard bearer)
+    {
+        for (var i = 0; i < costs.Count; i++)
+            if (costs[i].SpendsOtherPermanent(bearer)) return true;
+        return false;
+    }
 
     private static AbilityDto SnapshotAbility(IAbility ability, string? grantedText, AbilityOrigin? origin, Player? viewer)
     {
