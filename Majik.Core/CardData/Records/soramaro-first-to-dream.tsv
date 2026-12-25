@@ -1,0 +1,6 @@
+card	line	proved by	text
+Soramaro, First to Dream	hash	d632ac57670f97ea	
+Soramaro, First to Dream	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Creature — Spirit */*
+Soramaro, First to Dream	1	family:combat-keyword(flying)	Flying
+Soramaro, First to Dream	2	family:counted-size(each the number of cards in your hand)	Soramaro's power and toughness are each equal to the number of cards in your hand.
+Soramaro, First to Dream	3	family:simple-activation(draw;{4}%2C Return a land you control to its owner's hand: Draw a card.)	{4}, Return a land you control to its owner's hand: Draw a card.

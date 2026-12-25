@@ -1,10 +1,14 @@
 // Build a self-contained, reproducible page from the same checkout as the catalog. With COMMANDER_DATA_REF the
 // Commander section takes the newer of the checked-in figures and those published to that ref
 // (commander-data.mjs); COMMANDER_MAIN_REF (default HEAD) is main, for checking the commits they name.
+// The progress graphs read the catalog's history from HISTORY_DATA_REF (the metrics branch) and the Commander
+// figures' history from COMMANDER_DATA_REF (history.mjs); what cannot be read is left out with a warning.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFigures } from './commander-data.mjs';
+import { readCatalogHistory, readDeckHistory } from './history.mjs';
+import { renderProgress } from './progress.mjs';
 import { finishedSummary, leadTitle, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
@@ -128,10 +132,43 @@ const tiles = headlines.map(([key, label, note]) => {
     <p>${note}</p></article>`;
 }).join('\n');
 
-const data = { summary, kinds, shared, families, next, commit };
+const gitIn = (...args) => spawnSync('git', ['-C', import.meta.dirname, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const committed = Date.parse(git('show', '-s', '--format=%cI', 'HEAD'));
+
+/** The catalog's readings for the graphs, ending with this build's own figures, which count at the time of HEAD. */
+function catalogReadings() {
+  const ref = process.env.HISTORY_DATA_REF;
+  let history;
+  try {
+    if (!ref) throw new Error('none');
+    history = readCatalogHistory({ git: gitIn, ref });
+  } catch {
+    console.log('::warning::No history of the catalog was read; the page has no graphs of the card pool.');
+    return null;
+  }
+  const open = 'cards not yet playable with a reading of one card only';
+  if (!summary[open]) fail(`summary.tsv: missing metric: ${open}`);
+  const [playable, total] = summary['cards playable'];
+  // Later readings are left out, so that a page is the same however long after its commit it is rebuilt.
+  return { readings: [...history.filter(r => r.time < committed), { time: committed, playable, total }], openOneOff: summary[open][0] };
+}
+
+function deckReadings(checkedIn) {
+  const { COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: mainRef = 'HEAD' } = process.env;
+  if (!ref) return null;
+  try {
+    return readDeckHistory({ git: gitIn, ref, checkedIn, mainRef });
+  } catch {
+    console.log('::warning::No history of the Commander figures was read; the page has no graphs of the decks.');
+    return null;
+  }
+}
+
+const data = { summary, kinds, shared, families, next, commit, progress: null };
 let commander;
 let finished;
 let lead;
+let graphsLink;
 let reading = 'commander-progress.json';
 try {
   const progress = JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
@@ -145,7 +182,10 @@ try {
   reading = 'focus-decks.json';
   const file = new URL(reading, import.meta.url);
   const focus = parseFocus(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', published.progress);
-  commander = renderCommanderProgress(published.progress, focus);
+  const graphs = renderProgress({ catalog: catalogReadings(), decks: deckReadings(progress) });
+  data.progress = graphs.data;
+  graphsLink = graphs.html ? '\n      <a href="#progress">Progress</a>' : '';
+  commander = renderCommanderProgress(published.progress, focus, graphs.html);
   lead = leadTitle(focus);
   finished = finishedSummary(published.progress);
 } catch (error) {
@@ -153,10 +193,10 @@ try {
 }
 const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 const slots = {
-  commit, short: commit.slice(0, 9), date, tiles, commander, finished, lead,
+  commit, short: commit.slice(0, 9), date, tiles, commander, finished, lead, graphsLink,
   data: JSON.stringify(data).replace(/</g, '\\u003c'),
   styles: source('status.css'),
-  client: source('status-client.js'),
+  client: `${source('status-client.js')}\n${source('progress-charts.js')}`,
 };
 const html = source('status.html').replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (!Object.hasOwn(slots, name)) fail(`Unknown status page template slot: ${name}`);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skywing Aven	hash	484ff6c5f0af0c49	
+Skywing Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Soldier 2/1
+Skywing Aven	1	family:combat-keyword(flying)	Flying
+Skywing Aven	2	family:simple-activation(return-self;Discard a card: Return this creature to its owner's hand.)	Discard a card: Return this creature to its owner's hand.

@@ -104,20 +104,10 @@ public sealed class FlashbackKeywordFamily : WholeLineFamily, IAbilitySourceWrit
     {
         if (ability is not FlashbackDef flashback) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
-        var costs = flashback.Costs.Select(cost => Write(cost, cardName, namespaces)).ToList();
+        var costs = flashback.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, namespaces)).ToList();
         if (costs.Contains(null)) return null;
 
         return AbilitySourceCall.Needing(
             $"WithAbility(new FlashbackDef(Seq.Of<CostDef>({string.Join(", ", costs)})))", [.. namespaces]);
-    }
-
-    private static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
-    {
-        if (cost is not CostDef.Sacrifice { Count: > 1 } several)
-            return Families.ActivationCostSource.Write(cost, cardName, namespaces);
-        if (TargetSpecSource.WriteFilter(several.Filter) is not { } filter) return null;
-        namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
-        return $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(several.Count)}, "
-            + $"{DefinitionLiterals.Literal(several.Noun)})";
     }
 }

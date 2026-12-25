@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ephemeron	hash	300abbb7b33b1f7b	
+Ephemeron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Illusion 4/4
+Ephemeron	1	family:combat-keyword(flying)	Flying
+Ephemeron	2	family:simple-activation(return-self;Discard a card: Return this creature to its owner's hand.)	Discard a card: Return this creature to its owner's hand.

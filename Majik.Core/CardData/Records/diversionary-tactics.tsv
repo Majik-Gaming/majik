@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diversionary Tactics	hash	64c68fa5490a844a	
+Diversionary Tactics	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Diversionary Tactics	1	family:simple-activation(tap-target;Tap two untapped creatures you control: Tap target creature.)	Tap two untapped creatures you control: Tap target creature.

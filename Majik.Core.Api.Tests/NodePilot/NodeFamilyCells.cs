@@ -1,4 +1,9 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
@@ -28,6 +33,32 @@ public sealed class SacrificeCostCells : NodeFamilyCellsWithReplacement<Sacrific
 public sealed class DiscardCostCells : NodeFamilyCellsWithReplacement<DiscardCostProof>;
 
 public sealed class TapPermanentsCostCells : NodeFamilyCells<TapPermanentsCostProof>;
+
+/// <summary>Replacement: a returned permanent is exiled instead, and the cost is paid all the same (CR 118.11, 614.6).</summary>
+public sealed class ReturnPermanentsCostCells : NodeFamilyCellsWithReplacement<ReturnPermanentsCostProof>
+{
+    protected override async Task PlayReplacement()
+    {
+        foreach (var reading in Proof.PoolReadings)
+        {
+            using var game = new TestGame();
+            var built = CardDefinition.Creature("Return fixture", "{1}", 2, 2).WithAbility(Proof.Wrap(reading)).Build();
+            var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(built, game.Alice));
+            var noun = reading.Noun[(reading.Noun.IndexOf(' ', StringComparison.Ordinal) + 1)..];
+            var paid = Enumerable.Range(0, reading.Count).Select(i => TapNouns.Fodder(game, game.Alice, noun, i)).ToArray();
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
+                (intent, _) => intent with { ToZone = ZoneType.Exile }));
+            game.Script(game.Alice).QueueChoice(offered => [.. offered.OrderByDescending(paid.Contains).Take(reading.Count)]);
+
+            (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single()))
+                .Should().BeTrue(reading.Object);
+
+            paid.Should().OnlyContain(permanent => permanent.Zone == ZoneType.Exile, reading.Object);
+            game.Services.Stack.IsEmpty.Should().BeFalse("the cost counts as paid");
+        }
+    }
+}
 
 public sealed class TargetPhraseCells : NodeFamilyCells<TargetPhraseProof>;
 

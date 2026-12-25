@@ -84,6 +84,8 @@ internal static class InstalledActivation
             cost.Selection.Matches(sacrifice.Filter, sacrifice.Count, source, sacrifice.Group),
         (CostDef.TapPermanents tap, TapUntappedPermanentsCost cost) =>
             cost.Matches(tap.Count, tap.Noun, tap.ExcludeSource || tapsSource ? source as Permanent : null),
+        (CostDef.ReturnPermanents returned, ReturnPermanentYouControlCost cost) => cost.CardCount == returned.Count
+            && cost.Description == "Return " + returned.Noun + " you control to " + (returned.Count == 1 ? "its" : "their") + " owner's hand",
         (CostDef.TapTotalPower tap, TapCreaturesWithTotalPowerCost cost) => cost.Matches(tap.Power, tap.Crews, source as Permanent),
         _ => false,
     };

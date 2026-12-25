@@ -26,10 +26,12 @@ internal static class ActivationCostSource
                 + (tap.ExcludeSource ? ", excludeSource: true)" : ")");
         if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
         if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
-        if (cost is not CostDef.Sacrifice { Count: 1, Group: null } other
+        if (cost is CostDef.ReturnPermanents returned)
+            return $"new CostDef.ReturnPermanents({DefinitionLiterals.Number(returned.Count)}, {DefinitionLiterals.Literal(returned.Noun)})";
+        if (cost is not CostDef.Sacrifice { Group: null } other
             || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
         namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
-        return $"new CostDef.Sacrifice({filter}, 1, {DefinitionLiterals.Literal(other.Noun)})";
+        return $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(other.Count)}, {DefinitionLiterals.Literal(other.Noun)})";
     }
 
     private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)

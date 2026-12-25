@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancestor's Prophet	hash	375a0af89702d034	
+Ancestor's Prophet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Cleric 1/5
+Ancestor's Prophet	1	family:simple-activation(gain-life;Tap five untapped Clerics you control: You gain 10 life.)	Tap five untapped Clerics you control: You gain 10 life.

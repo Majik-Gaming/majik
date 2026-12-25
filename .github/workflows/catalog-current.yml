@@ -23,6 +23,9 @@ jobs:
       # or a failed fetch, leaves the checked-in figures.
       - name: Read the published Commander figures
         run: git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
+      # The same history status-page.yml draws its graphs from, or the rebuilt page would differ.
+      - name: Read the catalog history
+        run: git fetch --no-tags --refetch --no-filter origin +refs/heads/metrics:refs/remotes/origin/metrics +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::The history for the progress graphs was not fetched."
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -33,6 +36,7 @@ jobs:
         env:
           COMMANDER_DATA_REF: refs/remotes/origin/status-data
           COMMANDER_MAIN_REF: refs/remotes/origin/main
+          HISTORY_DATA_REF: refs/remotes/origin/metrics
         run: |
           revision=$(git rev-parse HEAD)
           temp=$(mktemp -d "$RUNNER_TEMP/catalog-current.XXXXXX")

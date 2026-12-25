@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (a) spell controller == this card's controller ("you cast", CR 109.5),
 ///   and (b) the spell's card is historic — Artifact / Legendary / Saga
 ///   (CR 205.2b / 205.4 / 714, via <see cref="MonumentalHengeFactory.IsHistoric"/>).
-///   Same cast-event predicate shape as <see cref="SaiMasterThopteristFactory"/>'s
+///   Same cast-event predicate shape as <see cref="Defined.Generated.SaiMasterThopterist"/>'s
 ///   artifact-cast trigger, widened from "artifact" to "historic".
 /// - <b>"You may pay {1}" optional rider (CR 117.5)</b>: on resolution the
 ///   controller's <see cref="IPlayerAgent"/> is consulted via

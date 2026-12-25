@@ -848,6 +848,9 @@ public sealed class CombatKeywordLinesInAGameTests
         // CR 704.5f: a creature whose size counts your artifacts needs some to stay (Broodstar).
         if (name == "Broodstar")
             for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Mind Stone");
+        // CR 704.5f: Soramaro is as large as its caster's hand.
+        if (name == "Soramaro, First to Dream")
+            for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Wastes", ZoneType.Hand);
         SupplySetupCounter(card);
         LetAttack(g, name);
         return card;

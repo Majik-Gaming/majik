@@ -13,6 +13,7 @@ import { format } from './commander-progress.mjs';
 const source = path.dirname(fileURLToPath(import.meta.url));
 const progress = () => JSON.parse(fs.readFileSync(path.join(source, 'commander-progress.json'), 'utf8'));
 const dataRef = 'refs/heads/status-data';
+const historyRef = 'refs/heads/metrics';
 
 const tables = () => ({
   'summary.tsv': [
@@ -21,6 +22,7 @@ const tables = () => ({
     ['cards playable', '2', '8'],
     ['lines', '3', '9'],
     ['rows on 2 or more cards', '1', '2'],
+    ['cards not yet playable with a reading of one card only', '3', '6'],
   ],
   'rows.tsv': [
     ['row', 'family', 'kind', 'cards', 'examples', 'status', 'owner', 'row id', 'proved cards'],
@@ -84,7 +86,7 @@ function repository(t) {
     git(['update-ref', dataRef, parent]);
   };
   const env = ref => ({ ...process.env, GITHUB_SHA: head, COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: 'refs/heads/main',
-    GITHUB_STEP_SUMMARY: '' });
+    HISTORY_DATA_REF: historyRef, GITHUB_STEP_SUMMARY: '' });
   const build = (ref = dataRef) => {
     const out = path.join(root, 'site', 'index.html');
     const run = spawnSync(process.execPath, [path.join(folder, 'build-status.mjs'), out, catalog],
@@ -98,7 +100,18 @@ function repository(t) {
     return spawnSync(process.execPath, [path.join(folder, 'catalog-current.mjs'), 'page', published,
       path.join(root, 'expected.html'), catalog], { encoding: 'utf8', env: env(dataRef) });
   };
-  return { head, figures, publish, build, page };
+  /** Adds a line to the catalog history branch, at `date`. */
+  let history;
+  const lines = ['date\tcommit\tcards playable done\tcards playable total\tcards holding a node reading on one card only done'];
+  const record = (playable, date) => {
+    lines.push(`${date.slice(0, 10)}\tabcdef123\t${playable}\t8\t3`);
+    const blob = git(['hash-object', '-w', '--stdin'], lines.join('\n') + '\n');
+    const tree = git(['mktree'], `100644 blob ${blob}\tcatalog-history.tsv\n`);
+    history = git(['commit-tree', tree, '-m', 'metrics', ...history ? ['-p', history] : []], '',
+      { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+    git(['update-ref', historyRef, history]);
+  };
+  return { head, figures, publish, record, build, page };
 }
 
 const measured = /Measured <time datetime="2026-12-22T05:00Z">2026-12-22 05:00 UTC<\/time> at engine/;
@@ -139,4 +152,31 @@ test('catalog-current allows the previous figures only while the newer ones are 
     publish(format(figures(2)), ago);
     assert.equal(page(html).status, status, `${ago} s after the newer figures`);
   }
+});
+
+test('the page has the progress graphs, and without the history it builds with a warning and without them', t => {
+  const { figures, publish, record, build } = repository(t);
+  const without = build('');
+  assert.match(without.said, /^::warning::No history of the catalog was read/m);
+  assert.doesNotMatch(without.html, /<section id="progress"|<a href="#progress">/);
+  publish(format(figures(1)));
+  record(1, '2020-01-01T12:00:00Z');
+  const { html, said } = build();
+  assert.doesNotMatch(said, /No history/);
+  assert.match(html, /<section id="progress"/);
+  assert.match(html, /<a href="#progress">Progress<\/a>/);
+  assert.ok(html.indexOf('<section id="commander"') < html.indexOf('<section id="progress"'));
+  assert.ok(html.indexOf('<section id="progress"') < html.indexOf('<section id="finished"'));
+  for (const id of ['chart-playable', 'chart-added', 'chart-missing', 'chart-ready']) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('a reading added after the built commit does not change the page, so catalog-current still accepts it', t => {
+  const { figures, publish, record, build, page } = repository(t);
+  publish(format(figures(1)), 7200);
+  record(1, '2020-01-01T12:00:00Z');
+  const { html } = build();
+  record(2, new Date(Date.now() + 30 * 60 * 1000).toISOString());
+  assert.equal(build().html, html);
+  const run = page(html);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
 });

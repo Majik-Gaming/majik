@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent,
+        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -38,6 +38,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(EffectDef.AddFixedMana), nameof(EffectDef.AddFixedMana.Mana), Rule.ManaOutput),
         Constructor(typeof(CostDef.Sacrifice), "noun", Rule.SacrificeNoun),
         Constructor(typeof(CostDef.TapPermanents), "noun", Rule.TapNoun),
+        Constructor(typeof(CostDef.ReturnPermanents), "noun", Rule.ReturnNoun),
         Constructor(typeof(CostDef.RemoveCounters), nameof(CostDef.RemoveCounters.PrintedReference), Rule.Source),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
         Constructor(typeof(Affected.ThisObject), nameof(Affected.ThisObject.PrintedReference), Rule.ThisObject),
@@ -122,6 +123,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         {
             Rule.SacrificeNoun => IsSacrificeNoun(value),
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
+            // What the cost reader reads back: a count, then a noun in that number.
+            Rule.ReturnNoun => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
+                .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {value} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             // "It" names the source after a cost or an event that named it ("Sacrifice this creature: It deals", CR 201.5).
