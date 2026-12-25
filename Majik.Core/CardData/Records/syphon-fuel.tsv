@@ -1,0 +1,4 @@
+card	line	proved by	text
+Syphon Fuel	hash	df4bb816f25ba18b	
+Syphon Fuel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Syphon Fuel	1	family:ordered-steps-spell(target creature gets -6/-6 until end of turn. You gain 2 life)	Target creature gets -6/-6 until end of turn. You gain 2 life.

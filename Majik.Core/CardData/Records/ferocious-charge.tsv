@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ferocious Charge	hash	8439c4bf9b789058	
+Ferocious Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Ferocious Charge	1	family:ordered-steps-spell(target creature gets +4/+4 until end of turn. Scry 2)	Target creature gets +4/+4 until end of turn. Scry 2.
