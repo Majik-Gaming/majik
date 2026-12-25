@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/TriggeredRows/PlayerDrawsRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/CardText/Families/TriggeredRows/PlayerDrawsRow.cs	Majik.Core.Api.Tests	class	Families.PlayerDrawTriggerRulesTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/CardText/Families/Triggers/PlayerDrawsTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/CardText/Families/Triggers/PlayerDrawsTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.PlayerDrawTriggerRulesTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/Definitions/Frames/TriggerDef.PlayerDraws.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/Definitions/Frames/TriggerDef.PlayerDraws.cs	Majik.Core.Api.Tests	class	Families.PlayerDrawTriggerRulesTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/Events/CardDrawnEvent.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 348769603: the player-draw trigger
+Majik.Core/Events/CardDrawnEvent.cs	Majik.Core.Api.Tests	class	Families.PlayerDrawTriggerRulesTests	-	Project item 348769603: the player-draw trigger
