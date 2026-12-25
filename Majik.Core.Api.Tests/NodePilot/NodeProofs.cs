@@ -262,7 +262,8 @@ public sealed class AffectedTargetProof : TreeProof<Affected.Target>
         yield return node with { Slot = node.Slot + 1 };
         if (node.Distributive) yield return node with { Distributive = false };
         if (node.JoinedSource is not null) yield return node with { JoinedSource = null };
-        yield return node with { NoEach = !node.NoEach };
+        // NoEach is print only, which the round trip checks; the engine refuses it where one target is taken.
+        if (!node.Distributive) yield return node with { NoEach = true };
     }
 }
 

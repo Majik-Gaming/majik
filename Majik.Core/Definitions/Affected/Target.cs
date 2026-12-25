@@ -1,3 +1,4 @@
+using System;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
@@ -34,6 +35,7 @@ public abstract partial record Affected
 
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
+            if (NoEach && !Distributive) throw new NotSupportedException("Only several targets go without \"each\" (CR 601.2c).");
             var picks = context.Targets(Slot);
             if (!Distributive && picks.Count > 1) picks = [picks[0]];
             if (JoinedSource?.Resolve(context) is not [var source] || picks.Contains(source)) return picks;
