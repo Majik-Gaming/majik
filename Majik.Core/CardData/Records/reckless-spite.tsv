@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Spite	hash	b2c53abfa91cc387	
+Reckless Spite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Instant
+Reckless Spite	1	family:ordered-steps-spell(destroy two target nonblack creatures. You lose 5 life)	Destroy two target nonblack creatures. You lose 5 life.

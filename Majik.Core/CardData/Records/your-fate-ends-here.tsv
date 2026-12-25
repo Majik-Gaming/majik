@@ -1,0 +1,4 @@
+card	line	proved by	text
+Your Fate Ends Here	hash	308c15e009e3c756	
+Your Fate Ends Here	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Your Fate Ends Here	1	family:ordered-steps-spell(destroy target creature or planeswalker with mana value 3 or greater. Surveil 1)	Destroy target creature or planeswalker with mana value 3 or greater. Surveil 1.

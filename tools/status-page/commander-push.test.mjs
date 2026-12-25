@@ -1,7 +1,7 @@
 // Tests of the push of refresh-commander.mjs with the real git and a local bare repository in place of GitHub;
 // gh, the build and the measurement are stand-ins:
 //   tools/test-slot.sh --light -- node --test tools/status-page/commander-push.test.mjs
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,9 +9,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { format, priorityNames } from './commander-progress.mjs';
 import { refresh, runner } from './refresh-commander.mjs';
+import { pwshCall, unfinished } from './test-stubs.mjs';
 
 const branch = 'refs/heads/status-data';
-const published = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
+const published = () => unfinished(JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8')));
+
+/** pwsh calls the stub did not know. */
+const unknown = [];
+afterEach(() => assert.deepEqual(unknown.splice(0), []));
 
 /** A clone with a person's identity and unrelated files, its "GitHub", and refresh() with real git. */
 function world(t) {
@@ -79,6 +84,7 @@ function world(t) {
     }
     if (command === 'gh') return world.dispatched++, ok(world.dispatchFails ? 1 : 0);
     if (command === 'pwsh') {
+      if (pwshCall(args, unknown) === 'build') return ok();
       fs.writeFileSync(value('-Out'), JSON.stringify(rows()));
       world.during();
       return ok();
@@ -92,7 +98,8 @@ function world(t) {
     return ok(args[0] === 'build' ? 0 : 1);
   };
   world.said = [];
-  world.run = (...args) => refresh({ args, run, repoRoot: clone, say: m => world.said.push(m),
+  // As on the Windows PC that runs the refresh, wherever the tests run: the build goes through pwsh.
+  world.run = (...args) => refresh({ args, run, repoRoot: clone, say: m => world.said.push(m), platform: 'win32',
     env: { MAJIK_COMMANDER_STATE: state, MAJIK_COMMANDER_FIXTURES: fixtures } });
   world.count = n => { figures.other.decks[0].twoSeats.refusedCards = figures.other.decks[0].fourSeats.refusedCards = n; };
   return world;

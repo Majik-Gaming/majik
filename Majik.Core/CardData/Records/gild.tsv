@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gild	hash	757a9f6391344d57	
+Gild	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Gild	1	family:ordered-steps-spell(exile target creature. Create a Gold token)	Exile target creature. Create a Gold token.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drain the Well	hash	2990059e87e198cb	
+Drain the Well	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/G}{B/G} Sorcery
+Drain the Well	1	family:ordered-steps-spell(destroy target land. You gain 2 life)	Destroy target land. You gain 2 life.

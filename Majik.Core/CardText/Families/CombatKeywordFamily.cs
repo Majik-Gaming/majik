@@ -63,7 +63,7 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
             p == (i == 0 ? Capitalised(k) : k))).ToList();
         if (read.Any(k => k is null) || read.Distinct().Count() != read.Count || OwnedElsewhere(read!)) return null;
         // Asked last: only a line that is a keyword list has the card's other lines read.
-        if (!LineText.BeforeDash(card.TypeLine).Contains("Creature", StringComparison.Ordinal) && !CrewFamily.Crews(card)) return null;
+        if (!LineText.CanBeCreature(card)) return null;
         return new LineReading(Name, string.Join(";", read));
     }
 

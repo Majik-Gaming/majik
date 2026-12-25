@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sephiroth's Intervention	hash	6c58fc5c3f3214d7	
+Sephiroth's Intervention	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Sephiroth's Intervention	1	family:ordered-steps-spell(destroy target creature. You gain 2 life)	Destroy target creature. You gain 2 life.

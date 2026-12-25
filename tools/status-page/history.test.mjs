@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { format } from './commander-progress.mjs';
 import { deckCounts, historyFile, parseHistory, readCatalogHistory, readDeckHistory } from './history.mjs';
+import { unfinished } from './test-stubs.mjs';
 
 const header = ['date', 'commit', 'cards playable done', 'cards playable total', 'lines done',
   'cards holding a node reading on one card only done'];
@@ -86,7 +87,7 @@ test('a missing branch and a bad newest file are refused; a bad older one is pas
   assert.throws(read, /no line that can be read/);
 });
 
-const progress = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
+const progress = () => unfinished(JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8')));
 const figures = (head, fewer) => {
   const next = progress();
   next.priority.revision = next.other.revision = head;

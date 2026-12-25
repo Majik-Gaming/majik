@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lucky Offering	hash	ddbd2fa18b065ac0	
+Lucky Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Lucky Offering	1	family:ordered-steps-spell(destroy target artifact with mana value 3 or less. You gain 3 life)	Destroy target artifact with mana value 3 or less. You gain 3 life.

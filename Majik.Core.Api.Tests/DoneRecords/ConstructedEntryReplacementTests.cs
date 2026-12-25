@@ -151,6 +151,42 @@ public sealed class ConstructedEntryReplacementTests
             .Problems.Should().Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
     }
 
+    /// <summary>A check land's condition is compared by value: the side, the number and the two types in the printed
+    /// order.</summary>
+    [Theory]
+    [InlineData("as printed", true)]
+    [InlineData("another type", false)]
+    [InlineData("other order", false)]
+    [InlineData("one type", false)]
+    [InlineData("two of them", false)]
+    [InlineData("or fewer", false)]
+    [InlineData("opponents", false)]
+    public void ACheckLandCondition_IsReadByValue(string mutation, bool accepted)
+    {
+        const string name = "Clifftop Retreat";
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var mountain = ObjectFilter.Is(CardSubtype.Mountain);
+        var plains = ObjectFilter.Is(CardSubtype.Plains);
+        PermanentsControlled condition = mutation switch
+        {
+            "as printed" => new(CountedControl.You, 1, mountain | plains),
+            "another type" => new(CountedControl.You, 1, mountain | ObjectFilter.Is(CardSubtype.Forest)),
+            "other order" => new(CountedControl.You, 1, plains | mountain),
+            "one type" => new(CountedControl.You, 1, mountain),
+            "two of them" => new(CountedControl.You, 2, mountain | plains),
+            "or fewer" => new(CountedControl.You, 1, mountain | plains, AtMost: true),
+            _ => new(CountedControl.YourOpponents, 1, mountain | plains),
+        };
+
+        var problems = ConstructedEntryReplacements.Check(row, card,
+            [On(card, 0, new ConditionalEntersTappedReplacement(card, condition))], unconditional: true).Problems;
+
+        if (accepted) problems.Should().BeEmpty();
+        else problems.Should().Contain(p => p.Contains(name, StringComparison.Ordinal) && p.Contains("line 1", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("omitted")]
     [InlineData("installed twice")]

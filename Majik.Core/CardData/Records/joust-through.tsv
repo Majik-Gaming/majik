@@ -1,0 +1,4 @@
+card	line	proved by	text
+Joust Through	hash	88048e04278d1cb9	
+Joust Through	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Joust Through	1	family:ordered-steps-spell(Joust Through deals 3 damage to target attacking or blocking creature. You gain 1 life)	Joust Through deals 3 damage to target attacking or blocking creature. You gain 1 life.

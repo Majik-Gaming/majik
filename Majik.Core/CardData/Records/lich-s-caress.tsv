@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lich's Caress	hash	71b80a085687132c	
+Lich's Caress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Lich's Caress	1	family:ordered-steps-spell(destroy target creature. You gain 3 life)	Destroy target creature. You gain 3 life.

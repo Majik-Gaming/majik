@@ -1,0 +1,4 @@
+card	line	proved by	text
+Douse in Gloom	hash	a25267b1d813cbc2	
+Douse in Gloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Douse in Gloom	1	family:ordered-steps-spell(Douse in Gloom deals 2 damage to target creature and you gain 2 life)	Douse in Gloom deals 2 damage to target creature and you gain 2 life.

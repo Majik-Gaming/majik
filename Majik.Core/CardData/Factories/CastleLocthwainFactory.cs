@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller controls at least one other permanent with the
 ///   <see cref="CardSubtype.Swamp"/> subtype (shocklands with Swamp subtype,
 ///   snow-covered Swamps etc. all qualify). The card itself is excluded via
-///   reference equality (same shape as <see cref="CheckLandCycleFactory"/>).
+///   reference equality (same shape as the check lands).
 ///   Single-arg dispatcher path omits the replacement (shape-only posture).
 /// - <b>{T}: Add {B}</b> — vanilla <see cref="ManaAbility"/> (CR 605.1).
 /// - <b>{1}{B}{B}, {T}: Draw a card, then you lose life equal to the number
@@ -89,7 +89,7 @@ public static class CastleLocthwainFactory
         // Predicate: entersUntappedIf returns true ⟺ the controller
         // controls at least one land (other than this card) with the
         // CardSubtype.Swamp subtype. Reference-equality exclusion of self
-        // mirrors CheckLandCycleFactory's single-type predicate shape.
+        // mirrors the check lands' single-type predicate shape.
         // ----------------------------------------------------------------
         if (replacements != null)
         {

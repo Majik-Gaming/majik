@@ -141,4 +141,46 @@ public sealed class OrderedStepsTests
     [InlineData("target player loses 3 life")]
     public void LifeLoss_IsReadOnlyAsAStep(string words) =>
         Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(words)).Should().BeNull();
+
+    // A step a spell family claims alone: the same words, joined, keep every word (CR 608.2c).
+    [Theory]
+    [InlineData("Return a creature you control to its owner's hand, then destroy all creatures.")]
+    [InlineData("Destroy target creature. You gain 3 life.")]
+    [InlineData("Destroy target creature. Draw a card.")]
+    [InlineData("Fixture deals 3 damage to target creature. Draw a card.")]
+    [InlineData("Destroy all creatures. You draw two cards.")]
+    [InlineData("Fixture deals 3 damage to any target and you gain 3 life.")]
+    [InlineData("Fixture deals 2 damage to any target, then draw a card.")]
+    [InlineData("Fixture deals 2 damage to any target. Draw a card.")]
+    public void AStepASpellFamilyClaimsAlone_Joins(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
+
+        var reading = new OrderedStepsSpellFamily().Read(card, text);
+
+        reading.Should().NotBeNull();
+        new OrderedStepsSpellFamily().TryRender(reading!).Should().Be(text);
+    }
+
+    // Plan test 9, and the refused words: a step that reads what an earlier one did, two targets, or no family's words.
+    [Theory]
+    [InlineData("Destroy target creature. Draw a card for each creature you control.")]
+    [InlineData("Destroy target creature. If you do, draw a card.")]
+    [InlineData("Destroy target creature. Its controller loses 2 life.")]
+    [InlineData("Destroy target creature, then return it to its owner's hand.")]
+    [InlineData("Destroy target creature. Destroy target artifact.")]
+    [InlineData("Destroy target creature. Proliferate twice.")]
+    [InlineData("Destroy target creature. It can't be regenerated. You gain 3 life.")]
+    [InlineData("Destroy target creature. You gain life equal to its toughness.")]
+    [InlineData("Exile target creature. If it was a Zombie, draw a card.")]
+    [InlineData("You may destroy target creature. If you do, you lose 3 life.")]
+    [InlineData("Fixture deals X damage to any target and you gain X life.")]
+    [InlineData("Target player loses 2 life. Destroy target creature.")]
+    [InlineData("Destroy target creature. Exile Fixture.")]
+    public void AStepThatLeansOnAnother_OrIsNoFamilysAlone_IsUnread(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
+
+        new OrderedStepsSpellFamily().Read(card, text).Should().BeNull();
+    }
 }

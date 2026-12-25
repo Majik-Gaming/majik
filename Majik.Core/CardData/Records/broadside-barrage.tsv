@@ -1,0 +1,4 @@
+card	line	proved by	text
+Broadside Barrage	hash	2b22988720333f2b	
+Broadside Barrage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Instant
+Broadside Barrage	1	family:ordered-steps-spell(Broadside Barrage deals 5 damage to target creature or planeswalker. Draw a card; then discard a card)	Broadside Barrage deals 5 damage to target creature or planeswalker. Draw a card, then discard a card.

@@ -254,6 +254,8 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        // CR 601.2c: with nothing else to destroy, "up to one" takes no target rather than the card itself.
+        if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
@@ -313,6 +315,10 @@ public sealed partial class CharacteristicsInAGameTests
         @"^(When [^\n]+? enters|At the beginning of your end step), (you may )?return (?![^.\n]*\b(another|other|card)\b)[^.\n]* to (its|their) owner('s|s') hands?",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, destroy up to one target ",
+        System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex DestroysUpToOneOnEntry();
 
     /// <summary>Where an instant or sorcery goes as it resolves: its owner's
     /// graveyard (CR 608.2n), unless its own text puts it elsewhere ("Shuffle
@@ -584,8 +590,12 @@ public sealed partial class CharacteristicsInAGameTests
     private static string? RemovalTargetWords(string name) =>
         Repo.GetByName(name) is { } card
             ? PrintedLines.Of(card).Where(line => line.Number > 0)
-                .Select(line => FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, line.RecordText))
-                .FirstOrDefault(reading => reading is not null)?.Parameters.Split(';')[1]
+                // A spell that removes and then does more (CR 608.2c) is aimed by its first sentence, which the family,
+                // that reads whole paragraphs, does not read.
+                .Select(line => FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, line.RecordText)?.Parameters.Split(';')[1]
+                    ?? (System.Text.RegularExpressions.Regex.Match(line.RecordText, @"^(?:Destroy|Exile) (target [^.]+)\. ") is
+                        { Success: true } first ? first.Groups[1].Value : null))
+                .FirstOrDefault(words => words is not null)
             : null;
 
     // One permanent for each kind of word such a spell names (#348809445): colours, types, a legend, a Human, a Spirit, a Wall,
@@ -1023,6 +1033,8 @@ public sealed partial class CharacteristicsInAGameTests
             var pips = System.Text.RegularExpressions.Regex.Matches(manaCost, @"\{([^}]+)\}").Select(m => m.Groups[1].Value).ToList();
             var colours = JsonSerializer.Deserialize<string[]>(e.Colors) ?? Array.Empty<string>();
             var offBody = e.OracleText is null ? null : OffBattlefieldLine.Match(e.OracleText);
+            // CR 721.2c: a station card has no power or toughness off the battlefield.
+            var hasBox = !Majik.Core.CardText.PrintedLines.IsStation(e.OracleText);
             // CR 702.73a, 604.3 — a card whose text makes it every creature type shows them all, in every zone.
             if (ChangelingFamily.Matches(e)) subtypes = [.. subtypes.Union(CreatureTypes.AllSubtypes.Select(SubtypeNames.Printed))];
             return new Printed(
@@ -1031,8 +1043,8 @@ public sealed partial class CharacteristicsInAGameTests
                 words.Where(SupertypeWords.Contains).ToList(),
                 words.Where(w => !SupertypeWords.Contains(w)).ToList(),
                 subtypes,
-                int.TryParse(e.Power, out var p) ? p : null,
-                int.TryParse(e.Toughness, out var tough) ? tough : null,
+                hasBox && int.TryParse(e.Power, out var p) ? p : null,
+                hasBox && int.TryParse(e.Toughness, out var tough) ? tough : null,
                 e.Loyalty)
             {
                 StarPower = e.Power?.Contains('*') == true,

@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   shocklands tapping for {R} or {W} etc.). No supertype.
 /// - <b>{T}: Add {A} or {B}</b> — split into two <see cref="ManaAbility"/>
 ///   instances (one per produced colour), same fan-out shape as
-///   <see cref="CheckLandCycleFactory"/> and the pain lands.
+///   the check lands and the pain lands.
 ///   The bot's source-picker iterates produced colours and picks the matching
 ///   ability per spell. The basic-land subtypes don't auto-attach intrinsic
 ///   mana abilities in this engine (see
@@ -74,7 +74,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Single-arg dispatcher path</b> — constructs without a
 ///   <see cref="ReplacementBus"/>. The ETB-tapped / pay-2 replacement is
 ///   omitted (shape-only posture matching every other ETB-replacement
-///   factory's single-arg shape — see <see cref="CheckLandCycleFactory"/>).
+///   factory's single-arg shape — see the check lands).
 ///   Lands enter untapped on this path; the full overload wires the
 ///   replacement when the bus is supplied.
 ///
@@ -113,7 +113,7 @@ public static class ShockLandCycleFactory
     /// Construct the shock land identified by <paramref name="args"/>.
     /// Single-arg dispatcher path — no <see cref="ReplacementBus"/> wired.
     /// The ETB "may pay 2 life or enter tapped" predicate is omitted
-    /// (shape-only posture, matches <see cref="CheckLandCycleFactory"/>);
+    /// (shape-only posture, matches the check lands);
     /// the mana abilities + dual subtypes are still attached.
     /// </summary>
     public static Land Create(Player owner, string[] args) =>

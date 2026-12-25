@@ -197,7 +197,8 @@ export function runner(command, args, { cwd, log, input, env } = {}) {
   return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? String(run.error ?? '') };
 }
 
-export function refresh({ args, env = process.env, run = runner, now: fixedNow, repoRoot, say = console.log, pause }) {
+export function refresh({ args, env = process.env, run = runner, now: fixedNow, repoRoot, say = console.log, pause,
+  platform = process.platform }) {
   let now = fixedNow ?? Date.now();
   const stateDir = env.MAJIK_COMMANDER_STATE || path.join(os.homedir(), '.majik', 'commander-refresh');
   const log = path.join(stateDir, 'refresh.log');
@@ -249,7 +250,8 @@ export function refresh({ args, env = process.env, run = runner, now: fixedNow, 
       if (!options.noPr) fs.rmSync(wanted, { force: true });
       // What arrived during a recorded result's run is an ordinary refresh.
       const turn = first ? options : { ...options, force: false, acceptance: undefined };
-      measureAndPublish({ options: turn, fixtures, env, stateDir, log, run, now, repoRoot, report, pause });
+      measureAndPublish({ options: turn, fixtures, env, stateDir, log, run, now, repoRoot, report, pause,
+        platform });
     } catch (error) {
       code = failed(error);
       if (!options.noPr) health(stateDir, now, { failed: true, create: options.afterMerge });
@@ -260,7 +262,7 @@ export function refresh({ args, env = process.env, run = runner, now: fixedNow, 
   }
 }
 
-function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, repoRoot, report, pause }) {
+function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, repoRoot, report, pause, platform }) {
   const must = (what, command, args, { ok = [0], retry = attempt => attempt(), ...more } = {}) => {
     const result = retry(() => run(command, args, more));
     if (!ok.includes(result.status)) {
@@ -354,7 +356,7 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     // On a Windows PC the build takes a build slot (tools/test-slot.ps1).
     const build = ['build', 'Majik.Console/Majik.Console.csproj', '-c', 'Release', '-m:2', '--nologo',
       '-nodeReuse:false', '-p:UseSharedCompilation=false'];
-    if (process.platform === 'win32' && !env.GITHUB_ACTIONS)
+    if (platform === 'win32' && !env.GITHUB_ACTIONS)
       must('The Release build', 'pwsh', ['-NoProfile', '-File', fileURLToPath(new URL('../test-slot.ps1', import.meta.url)), '--', 'dotnet', ...build], inTree);
     else must('The Release build', 'dotnet', build, inTree);
 
