@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daughter of the Deep	hash	bdea6f2e1dc0a25c	
+Daughter of the Deep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Noble 2/1
+Daughter of the Deep	1	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 1/1 blue Merfolk creature token.)	Whenever you draw your second card each turn, create a 1/1 blue Merfolk creature token.
+Daughter of the Deep	2	family:combat-restriction-this-turn(activated;{U}+ {T};target Merfolk;can't be blocked)	{U}, {T}: Target Merfolk can't be blocked this turn.

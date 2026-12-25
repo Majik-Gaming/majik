@@ -225,6 +225,10 @@ matching permanent. Each firing remembers that opponent for the untargeted
 damage, with the ability's source dealing it through the damage funnel
 (CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
 
+### Draw triggers
+
+"Whenever you, an opponent or a player draws a card", and the second to fifth card each turn, are `TriggerDef.PlayerDraws` and one event row of the trigger product. There is one `CardDrawnEvent` for each card (CR 121.2). Its `Ordinal` is the card's number in the drawer's turn: match that, not the player's live count, which has moved on when a match is held back.
+
 ### Copying a spell
 
 An effect that copies a spell calls `SpellCopier.PushCopyAsync`. The default policy lets the copy's controller choose new targets from the live pool. An effect that just copies a spell specifies `SpellCopyTargetPolicy.Keep` and retains the original target slots and object incarnations without prompting (CR 400.7, 707.10, 707.10c). Both policies build a distinct spell through the same copier and put it on the stack through `OntoTheStack.PutSpellCopy`. A retained target must still be legal at resolution (CR 608.2b). Each copy put on the stack is announced once as a `SpellCopiedEvent`, never as a `SpellCastEvent`, so it is not one of the turn's spells (CR 707.10); a copy that is cast is a cast alone (CR 707.12). "Whenever you cast or copy" is its own trigger record, `TriggerDef.SpellCastOrCopied`, on the `your-cast-or-copy` row of the trigger product: it watches the two events' base, `SpellCastOrCopiedEvent`, and no reader proved by casts alone takes it.

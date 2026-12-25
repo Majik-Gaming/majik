@@ -2,4 +2,4 @@ card	line	proved by	text
 Mischievous Mystic	hash	d3119219e76b4639	
 Mischievous Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 2/1
 Mischievous Mystic	1	DrawTriggersInAGameTests.MysticReadsItsControllersActualSecondDrawEvenAfterControlChanges, family:combat-keyword(flying)	Flying
-Mischievous Mystic	2	DrawTriggersInAGameTests.MysticReadsItsControllersActualSecondDrawEvenAfterControlChanges	Whenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.
+Mischievous Mystic	2	DrawTriggersInAGameTests.MysticReadsItsControllersActualSecondDrawEvenAfterControlChanges, family:triggered(watched-event;Whenever you draw your second card each turn^ create a 1/1 blue Faerie creature token with flying.)	Whenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.

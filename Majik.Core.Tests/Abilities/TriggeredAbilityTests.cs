@@ -44,7 +44,7 @@ public class TriggeredAbilityTests
         });
         var ability = NewAbility(condition);
         var card = new Instant("X", "1") { Owner = _player };
-        var evt = new CardDrawnEvent(card, _player);
+        var evt = new CardDrawnEvent(card, _player, 1);
 
         ability.IsTriggered(evt).Should().BeTrue();
         matchedEvents.Should().ContainSingle().Which.Should().BeSameAs(evt);
@@ -56,7 +56,7 @@ public class TriggeredAbilityTests
         var source = _game.Place(_player, new Creature("Bear", "1G", 2, 2), ZoneType.Hand);
         var ability = new TriggeredAbility(source, _player, AlwaysFires());
         var card = new Instant("X", "1") { Owner = _player };
-        var evt = new CardDrawnEvent(card, _player);
+        var evt = new CardDrawnEvent(card, _player, 1);
 
         ability.IsTriggered(evt).Should().BeFalse();
     }
@@ -69,7 +69,7 @@ public class TriggeredAbilityTests
             source, _player, AlwaysFires(),
             activeZones: new[] { ZoneType.Battlefield, ZoneType.Graveyard });
         var card = new Instant("X", "1") { Owner = _player };
-        var evt = new CardDrawnEvent(card, _player);
+        var evt = new CardDrawnEvent(card, _player, 1);
 
         ability.IsTriggered(evt).Should().BeTrue();
     }

@@ -23,6 +23,8 @@ internal static class ConstructedEntryReplacements
     private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
     private static readonly EntersTappedUnlessBasicLandsFamily BasicLands = new();
     private static readonly EntersTappedUnlessYouControlFamily YouControl = new();
+    private static readonly EntersTappedUnlessMoreOtherLandsFamily MoreOtherLands = new();
+    private static readonly EntersTappedUnlessFewerOtherLandsFamily FewerOtherLands = new();
     private static readonly EntersTappedFamily Tapped = new();
     private static readonly EntersTappedUnlessOpponentCountFamily Opponents = new();
     private static readonly EntersTappedUnlessOpponentsLandsFamily OpponentsLands = new();
@@ -105,6 +107,12 @@ internal static class ConstructedEntryReplacements
             return live.Condition.Equals(new PermanentsControlled(CountedControl.You,
                 int.Parse(counted.Parameters, CultureInfo.InvariantCulture),
                 ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic)));
+
+        // A fast or slow land: your own lands, "or fewer" or "or more", with the printed number (CR 614.12).
+        var fewer = FewerOtherLands.Read(row, line.RecordText);
+        if ((fewer ?? MoreOtherLands.Read(row, line.RecordText)) is { } others && live.Condition is PermanentsControlled)
+            return live.Condition.Equals(new PermanentsControlled(CountedControl.You,
+                int.Parse(others.Parameters, CultureInfo.InvariantCulture), ObjectFilter.Is(CardType.Land), fewer is not null));
 
         // A check land: one permanent of the two types, in the printed order. A build from text still holds a
         // predicate, which the boards below probe.

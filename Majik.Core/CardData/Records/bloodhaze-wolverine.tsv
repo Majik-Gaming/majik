@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodhaze Wolverine	hash	082016a6d234ee9a	
+Bloodhaze Wolverine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Wolverine 2/1
+Bloodhaze Wolverine	1	family:triggered(watched-event;Whenever you draw your second card each turn^ ~ gets +1/+1 and gains first strike until end of turn.)	Whenever you draw your second card each turn, this creature gets +1/+1 and gains first strike until end of turn.

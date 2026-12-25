@@ -56,6 +56,8 @@ public sealed class TriggerProductInAGameTests
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
+            // CR 121.2: each draw of yours would be the next event.
+            || pair.On == "player-draws" && pair.Then is "draw" or "joined" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal),
             $"{pair.On}: {pair.Words}"));
@@ -147,7 +149,7 @@ public sealed class TriggerProductInAGameTests
     }
 
     // CR 603.5: the choice is made as the ability resolves, and declining it does nothing.
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(OptionalPairs))]
     public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
     {

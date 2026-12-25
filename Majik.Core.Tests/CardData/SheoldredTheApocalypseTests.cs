@@ -78,8 +78,8 @@ public class SheoldredTheApocalypseTests
         triggers.Should().HaveCount(2);
         triggers.Should().OnlyContain(trigger => trigger.ActiveZones.SetEquals(new[] { ZoneType.Battlefield }));
 
-        var aliceDraw = new CardDrawnEvent(new Card("Swamp", ""), _alice);
-        var bobDraw = new CardDrawnEvent(new Card("Swamp", ""), _bob);
+        var aliceDraw = new CardDrawnEvent(new Card("Swamp", ""), _alice, 1);
+        var bobDraw = new CardDrawnEvent(new Card("Swamp", ""), _bob, 1);
         var gain = triggers.Single(trigger => trigger.IsTriggered(aliceDraw));
         var loss = triggers.Single(trigger => trigger.IsTriggered(bobDraw));
         loss.Should().NotBeSameAs(gain);

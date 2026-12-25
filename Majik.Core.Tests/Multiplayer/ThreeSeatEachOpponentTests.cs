@@ -9,6 +9,7 @@ using Majik.Core.Events;
 using Majik.Core.StateMachine;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -441,6 +442,74 @@ public class ThreeSeatEachOpponentTests
 
         BothOpponentsAreAt(19);
         Alice.LifeTotal.Should().Be(21);
+    }
+
+    // ── Whenever a player draws ─────────────────────────────────────────
+
+    // CR 121.2, 603.2: one trigger for each card an opponent draws, at either of them.
+    [Theory]
+    [InlineData("Underworld Dreams")]
+    [InlineData("Fate Unraveler")]
+    [ThreeSeatProof("Underworld Dreams", 1, OpponentWordings.AnOpponent)]
+    [ThreeSeatProof("Fate Unraveler", 1, OpponentWordings.AnOpponent)]
+    public async Task AnOpponentsDraw_DamagesThatOpponent(string card)
+    {
+        _game.Place(Alice, card);
+
+        await DrawAsync(Carol, 2);
+        await DrawAsync(Alice, 1);
+
+        Carol.LifeTotal.Should().Be(18);
+        Bob.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(20);
+
+        await DrawAsync(Bob, 1);
+
+        Bob.LifeTotal.Should().Be(19);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Psychosis Crawler", 2, Each)]
+    public async Task PsychosisCrawler_EachOpponentLosesOneForYourDraw()
+    {
+        _game.Place(Alice, "Island", ZoneType.Hand);
+        _game.Place(Alice, "Psychosis Crawler");
+
+        await DrawAsync(Alice, 1);
+
+        BothOpponentsAreAt(19);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Gixian Puppeteer", 1, Each)]
+    public async Task GixianPuppeteer_EachOpponentLosesTwoForTheSecondDraw()
+    {
+        _game.Place(Alice, "Gixian Puppeteer");
+
+        await DrawAsync(Alice, 2);
+
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(22);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Ro Laren, Double Agent", 1, Each)]
+    public async Task RoLaren_DealsTwoToEachOpponentForTheSecondDraw()
+    {
+        _game.Place(Alice, "Ro Laren, Double Agent");
+
+        await DrawAsync(Alice, 2);
+
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    private async Task DrawAsync(Player player, int count)
+    {
+        GiveLibrary(player, count);
+        using (_game.Game.EnterScope()) Fx.DrawCards(player, count);
+        await _game.ResolveAsync();
     }
 
     // ── Whenever a creature you control dies ────────────────────────────

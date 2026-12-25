@@ -31,8 +31,10 @@
       "list": []
     },
     "triggered": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "trig:CardDrawnEvent=\u003EEffect"
+      ]
     },
     "static": {
       "count": 0,

@@ -458,14 +458,18 @@ has_definition() {
 # completed_cards <repository> <tree> <head> <main> — the cards, one a line, whose
 # record is complete in the tree and in neither parent, and that have no definition
 # or factory there: admitted by the merge, with nothing that builds them.
+# Non-zero when git cannot say, which is not "no such card".
 completed_cards() {
-    local REPOSITORY=$1 tree=$2 head=$3 main=$4 path card changed
-    changed=$(comm -12 \
-        <(git -C "$REPOSITORY" -c core.quotePath=false diff --name-only --no-renames "$head" "$tree" -- "$RECORDS" | sort) \
-        <(git -C "$REPOSITORY" -c core.quotePath=false diff --name-only --no-renames "$main" "$tree" -- "$RECORDS" | sort)) || return 1
+    local REPOSITORY=$1 tree=$2 head=$3 main=$4 path card changed parent from=()
+    # Records the tree holds (a deleted one completes nothing), so each can be read.
+    for parent in "$head" "$main"; do
+        from+=("$(git -C "$REPOSITORY" -c core.quotePath=false diff --name-only --no-renames --diff-filter=d \
+            "$parent" "$tree" -- "$RECORDS")") || return 1
+    done
+    changed=$(comm -12 <(sort <<<"${from[0]}") <(sort <<<"${from[1]}")) || return 1
     while IFS= read -r path; do
         [[ -n $path ]] || continue
-        card=$(complete_record "$tree" "$path")
+        card=$(complete_record "$tree" "$path") || return 1
         [[ -n $card ]] || continue
         [[ -z $(complete_record "$head" "$path") && -z $(complete_record "$main" "$path") ]] || continue
         has_definition "$tree" "$card" || printf '%s\n' "$card"
