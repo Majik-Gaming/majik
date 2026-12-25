@@ -44,7 +44,29 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
         (attack.DefendingPlayerOrPlaneswalker as Cards.Permanent)?.Ref)
     {
         DeclaredPowerTotal = attack.DeclaredPowerTotal,
+        Attacker = attack.Attacker.Ref,
     };
+
+    /// <summary>The attacking creature, the one a reselection moves (CR 508.7).</summary>
+    internal Cards.ObjectRef? Attacker { get; init; }
+
+    // The permanent the creature was moved to has left the battlefield (CR 506.4c).
+    private bool DefenderGone { get; init; }
+
+    /// <summary>This attack as it is now: an ability of or about an attacking creature reads the player, planeswalker
+    /// or battle it attacks as it asks (CR 508.5), which a reselection changes (CR 508.7a). "Attacked" the declared
+    /// one stays in the event and the turn's record.</summary>
+    internal TriggeringAttack Now(Combat.CombatState? combat)
+    {
+        if (Attacker is not { } attacker || combat?.ReselectedBy(attacker) is not { } now) return this;
+        return this with
+        {
+            DefendingPlayer = now.DefendingPlayer,
+            Attacked = now.Attacked ?? Attacked,
+            AttackedObject = (now.Attacked as Cards.Permanent)?.Ref,
+            DefenderGone = now.Attacked is null,
+        };
+    }
 
     /// <summary>The total power of the creatures declared as attackers in this attack's declaration, kept as it was then
     /// (CR 508.3a, 603.4); null when no declaration made the attack.</summary>
@@ -53,7 +75,7 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
     /// <summary>"The player or planeswalker it's attacking", while there is
     /// one: null once the planeswalker has left the battlefield, as the object
     /// that was attacked (CR 506.4c, 400.7).</summary>
-    public object? Defender => Attacked is Cards.Permanent permanent
+    public object? Defender => DefenderGone ? null : Attacked is Cards.Permanent permanent
         ? permanent.Zone == Zones.ZoneType.Battlefield && permanent.Ref == AttackedObject ? permanent : null
         : Attacked;
 }

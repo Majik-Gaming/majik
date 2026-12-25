@@ -363,6 +363,22 @@ public sealed record CreatureAttacksPayload(
     public bool DefendingPermanentIsToken { get; init; }
 }
 
+/// <summary>CR 508.7 — an attacking creature's attack was moved: what it attacks from now on, a player or a
+/// planeswalker or battle. Not a new attack.</summary>
+public sealed record AttackTargetChangedPayload(
+    Guid AttackerId,
+    string AttackerName,
+    Guid? ControllerId,
+    Guid? DefendingPlayerId,
+    Guid? DefendingPermanentId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AttackerIsToken { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DefendingPermanentIsToken { get; init; }
+}
+
 /// <summary>CR 509.1 — a single creature blocks an attacker.</summary>
 public sealed record CreatureBlocksPayload(
     Guid BlockerId,
@@ -548,6 +564,7 @@ public sealed record EventPayloadCatalog(
     AttackersDeclaredPayload AttackersDeclared,
     BlockersDeclaredPayload BlockersDeclared,
     CreatureAttacksPayload CreatureAttacks,
+    AttackTargetChangedPayload AttackTargetChanged,
     CreatureBlocksPayload CreatureBlocks,
     DiscardedPayload Discarded,
     PermanentSacrificedPayload PermanentSacrificed,

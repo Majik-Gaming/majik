@@ -87,6 +87,24 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source);
     }
 
+    /// <summary>"When this [permanent] enters during the [step]" (CR 603.2, 603.6a): the step is part of the event, so it
+    /// is asked once, as the permanent enters, and is no intervening "if" (CR 603.4). A record of its own, so that no
+    /// reader of a plain entry takes it for one and drops the step.</summary>
+    public sealed record EntersSelfDuringStep(StepStateType Step, string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "enters during the step";
+
+        internal override Referent Referent => Referent.Source;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CardMovedEvent>(
+                (e, ability) => ReferenceEquals(e.Card, source) && e.ToZone == ZoneType.Battlefield
+                    && ability.Controller.Game?.CurrentStep == Step, ZoneTriggerTiming.Ordinary)
+            {
+                FiresOnlyOnOwnEntry = true,
+            };
+    }
+
     /// <summary>"When this [permanent] dies" (CR 603.6c, 603.10a, 700.4).</summary>
     public sealed record DiesSelf(string? PrintedReference = null) : TriggerDef
     {

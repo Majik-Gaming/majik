@@ -195,6 +195,15 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (word is null && condition is null && effect.StartsWith(MayWords, StringComparison.Ordinal)
             && EntryBecomeCopyPartition.Read(trigger, effect[MayWords.Length..], phrase.Card) is { } becomes)
             return (becomes, []);
+        // CR 508.7: the "may" is the instruction's own, asked for each creature it moves.
+        if (word is null && condition is null && effect.StartsWith(ReselectAttackEffectFamily.Prefix, StringComparison.Ordinal))
+        {
+            if (session.Read<EffectDef.ReselectAttack>(NodeKind.Effect, new Phrase(effect, phrase.Card)) is not { } reselect)
+                return null;
+            var moved = session.Targets.ToArray();
+            var frame = new TriggeredAbilityDef(trigger, reselect, new Seq<TargetSpec>(moved));
+            return ReselectAttackPartition.Matches(frame) ? (frame, moved) : null;
+        }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
             // A condition the rows hold is theirs, whatever the instruction.

@@ -70,6 +70,10 @@ public readonly record struct AttackTarget(Guid DefendingPlayer, ObjectRef? Perm
 /// but never "attacked" (CR 508.4).</param>
 public sealed record Attack(ObjectRef Attacker, AttackTarget Target, bool Declared)
 {
+    /// <summary>What it attacked as it was declared or put attacking. A reselection changes <see cref="Target"/> and
+    /// never this: the creature still attacked what was declared (CR 508.7a).</summary>
+    internal AttackTarget DeclaredTarget { get; init; }
+
     internal bool FirstDeclarationOfTurn { get; init; }
 }
 
@@ -270,7 +274,7 @@ public sealed class CombatState
         if (you.Id != AttackingPlayerId) return opponents;
         foreach (var (_, attack) in _data.EverAttacking)
         {
-            if (attack.Declared && OpponentAttacked(attack.Target, you.Id) is { } opponent && !opponents.Contains(opponent))
+            if (attack.Declared && OpponentAttacked(attack.DeclaredTarget, you.Id) is { } opponent && !opponents.Contains(opponent))
                 opponents.Add(opponent);
         }
         return opponents;
@@ -519,7 +523,7 @@ public sealed class CombatState
         if (history.IsEmpty) return [];
         var attacks = ImmutableArray.CreateBuilder<(ObjectRef, Guid)>(history.Count);
         foreach (var (creature, attack) in history)
-            if (attack is { Declared: true, Target.IsPlayer: true }) attacks.Add((creature, attack.Target.DefendingPlayer));
+            if (attack is { Declared: true, DeclaredTarget.IsPlayer: true }) attacks.Add((creature, attack.DeclaredTarget.DefendingPlayer));
         return attacks.ToImmutable();
     }
 
@@ -528,6 +532,32 @@ public sealed class CombatState
     /// never declared.</summary>
     internal void PutAttacking(Permanent creature, AttackTarget target) =>
         AddAttack(creature, target, declared: false);
+
+    /// <summary>
+    /// CR 508.7 — the attacking creature <paramref name="attacker"/> attacks <paramref name="target"/> from now on.
+    /// Not a new attack: it is not removed from combat, nothing triggers on attacking, its tapped state and blocks
+    /// stay, and it still attacked what was declared (CR 508.7a). No requirement, restriction or cost of the
+    /// declaration applies (CR 508.7b): the caller offers the targets of CR 508.7c. False when it is not attacking or
+    /// already attacks that.
+    /// </summary>
+    internal bool Reselect(ObjectRef attacker, AttackTarget target)
+    {
+        var data = _data;
+        var at = data.Attacks.FindIndex(a => a.Attacker == attacker);
+        if (at < 0 || data.Attacks[at].Target == target || OnBattlefield(attacker) is null) return false;
+        Current = data with
+        {
+            Attacks = data.Attacks.SetItem(at, data.Attacks[at] with { Target = target }),
+            EverAttacking = data.EverAttacking.SetItem(attacker, data.EverAttacking[attacker] with { Target = target }),
+        };
+        return true;
+    }
+
+    /// <summary>What <paramref name="attacker"/> attacks now, when a reselection moved it off what was declared; null
+    /// when it attacks what was declared. <c>Attacked</c> is null when that permanent has gone.</summary>
+    internal (Player? DefendingPlayer, object? Attacked)? ReselectedBy(ObjectRef attacker) =>
+        _data.EverAttacking.TryGetValue(attacker, out var attack) && attack.Target != attack.DeclaredTarget
+            ? (PlayerOf(attack.Target.DefendingPlayer), Resolve(attack.Target)) : null;
 
     internal bool FirstDeclarationOfTurn(ObjectRef attacker) =>
         _data.EverAttacking.TryGetValue(attacker, out var attack) && attack.FirstDeclarationOfTurn;
@@ -541,6 +571,7 @@ public sealed class CombatState
         if (data.EverAttacking.ContainsKey(self) && data.Attacks.Any(a => a.Attacker == self)) return false;
         var attack = new Attack(self, target, declared)
         {
+            DeclaredTarget = target,
             FirstDeclarationOfTurn = declared && !creature.AttackedOnTurn(Game.TurnNumber),
         };
         Current = data with
