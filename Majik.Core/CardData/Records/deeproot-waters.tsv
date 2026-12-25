@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deeproot Waters	hash	54db9956f49c5019	
+Deeproot Waters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Deeproot Waters	1	family:triggered(watched-event;Whenever you cast a Merfolk spell^ create a 1/1 blue Merfolk creature token with hexproof.)	Whenever you cast a Merfolk spell, create a 1/1 blue Merfolk creature token with hexproof.

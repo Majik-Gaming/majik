@@ -1,0 +1,5 @@
+card	line	proved by	text
+Titania, Protector of Argoth	hash	d5646ef4ba306b65	
+Titania, Protector of Argoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Elemental 5/3
+Titania, Protector of Argoth	1	family:triggered(watched-event;When ~ enters^ return target land card from your graveyard to the battlefield.)	When Titania enters, return target land card from your graveyard to the battlefield.
+Titania, Protector of Argoth	2	family:triggered(watched-event;Whenever a land you control is put into a graveyard from the battlefield^ create a 5/3 green Elemental creature token.)	Whenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token.

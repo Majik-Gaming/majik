@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bishop of Wings	hash	96890972a684b011	
+Bishop of Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Cleric 1/4
+Bishop of Wings	1	family:triggered(object-enters-yours;Whenever an Angel you control enters^ you gain 4 life.)	Whenever an Angel you control enters, you gain 4 life.
+Bishop of Wings	2	family:triggered(watched-event;Whenever an Angel you control dies^ create a 1/1 white Spirit creature token with flying.)	Whenever an Angel you control dies, create a 1/1 white Spirit creature token with flying.

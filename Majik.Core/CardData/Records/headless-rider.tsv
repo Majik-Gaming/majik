@@ -1,0 +1,4 @@
+card	line	proved by	text
+Headless Rider	hash	d133a1e87885bbe7	
+Headless Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 3/1
+Headless Rider	1	family:triggered(watched-event;Whenever ~ or another nontoken Zombie you control dies^ create a 2/2 black Zombie creature token.)	Whenever this creature or another nontoken Zombie you control dies, create a 2/2 black Zombie creature token.

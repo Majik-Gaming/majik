@@ -33,10 +33,6 @@ public sealed class FixedSelfCreatureTokenWriterTests
     }
 
     [Theory]
-    [InlineData("Whenever you attack, create three 1/1 red Goblin creature tokens.")]
-    [InlineData("Whenever another creature dies, create two 1/1 colorless Golem artifact creature tokens.")]
-    [InlineData("At the beginning of your upkeep, create two 1/1 red Goblin creature tokens with flying and haste.")]
-    [InlineData("When this creature enters or dies, create a 1/1 red Goblin creature token.")]
     [InlineData("When this creature enters, you may create a 1/1 red Goblin creature token.")]
     [InlineData("When this creature enters, create two 1/1 red Goblin creature tokens. If you do, draw a card.")]
     [InlineData("When another creature enters, create two 1/1 red Goblin creature tokens.")]
