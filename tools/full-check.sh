@@ -98,8 +98,12 @@ fi
 if [[ -n $tables_changed ]]; then
     echo "full-check: per-card tables ([OwnCardRows])"
     "${build[@]}" "$tables"
+    # The test slots are Windows only: elsewhere the wrapper runs a build as it is,
+    # and a test run not at all.
+    run=(env)
+    [[ $OSTYPE != msys* && $OSTYPE != cygwin* ]] || run=("$slot" --)
     # A filter that matches nothing (a renamed guard) must fail, not pass.
-    "$slot" -- dotnet test "$tables" --no-build --nologo \
+    "${run[@]}" dotnet test "$tables" --no-build --nologo \
         --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads" \
         -- RunConfiguration.TreatNoTestsAsError=true
 fi
