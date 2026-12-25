@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unforgiving Aim	hash	ee040ff681573cce	
+Unforgiving Aim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Unforgiving Aim	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target creature with flying|destroy-target~Destroy target enchantment|fixed-creature-token-spell~Create a 2/2 black and green Elf creature token)	Choose one — • Destroy target creature with flying. • Destroy target enchantment. • Create a 2/2 black and green Elf creature token.

@@ -991,8 +991,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => BotModeChoice.FromBestMode(
-            await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
+        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+            ?? BotModeChoice.FromBestMode(
+                await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
 
     /// <summary>CR 601.2c / 700.2 (#3900) - only the modes the engine offers.</summary>
     public async Task<int> ChooseModeAmongAsync(
@@ -1003,6 +1004,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         CancellationToken ct = default)
     {
         var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
+        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, 1) is [var mode, ..]) return mode;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false);
         var best = await ChooseModeAsync(
@@ -1020,6 +1022,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         CancellationToken ct = default)
     {
         var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
+        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, minModes) is { } judged) return judged;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModesAsync(ctx, modes, minModes, maxModes, modeIntents, ct).ConfigureAwait(false);
         var best = await ChooseModeAsync(

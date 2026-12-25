@@ -1,4 +1,4 @@
 card	line	proved by	text
 Cleansing Nova	hash	8378b557ad0fed96	
-Cleansing Nova	0	-	{3}{W}{W} Sorcery
-Cleansing Nova	1	-	Choose one — • Destroy all creatures. • Destroy all artifacts and enchantments.
+Cleansing Nova	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Sorcery
+Cleansing Nova	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-removal~Destroy all creatures|group-removal~Destroy all artifacts and enchantments)	Choose one — • Destroy all creatures. • Destroy all artifacts and enchantments.

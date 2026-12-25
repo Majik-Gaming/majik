@@ -9,6 +9,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Players;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -45,13 +46,16 @@ internal static class EmptySpellRule
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        // A modal spell is judged mode by mode, by the judge its modes are then chosen by (CR 601.2b, 700.2).
+        if (announced is { Effect: EffectDef.Modal } modal)
+            return !ModeJudge.Worthwhile(ctx, self, card, modal) && !HasProwess(self);
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.
         if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX)) return true;
         if (announced is not { } definition) return false;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
-        if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
+        if (TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own
         // permanents against it; a free cast has its X already.
         if (definition.HasVariableX && definition.Effect?.DescribeXGroup() is { } group)
@@ -92,7 +96,7 @@ internal static class EmptySpellRule
         IsOwnedOrControlledBy(candidate, self)
         && candidate is Permanent permanent && returns.ComesBackUnder(permanent, self)
         && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate)
-            || (HasAnEntersAbility(candidate) && Majik.Core.Players.Agents.EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
+            || (HasAnEntersAbility(candidate) && EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
                 && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
 
     private static bool IsOwnedOrControlledBy(object candidate, Player self) =>

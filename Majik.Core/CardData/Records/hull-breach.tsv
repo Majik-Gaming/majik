@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hull Breach	hash	fd64bda63f510031	
+Hull Breach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Sorcery
+Hull Breach	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|destroy-target~Destroy target enchantment|destroy-several-targets~Destroy target artifact and target enchantment)	Choose one — • Destroy target artifact. • Destroy target enchantment. • Destroy target artifact and target enchantment.

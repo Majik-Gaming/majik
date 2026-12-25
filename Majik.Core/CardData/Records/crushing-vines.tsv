@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crushing Vines	hash	7ebae587689dbe67	
+Crushing Vines	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Crushing Vines	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target creature with flying|destroy-target~Destroy target artifact)	Choose one — • Destroy target creature with flying. • Destroy target artifact.

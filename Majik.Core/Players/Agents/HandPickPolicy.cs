@@ -67,6 +67,7 @@ public static class HandPickPolicy
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
+        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)

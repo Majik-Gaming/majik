@@ -35,7 +35,7 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         else if (rest.EndsWith(" instead", StringComparison.Ordinal))
             (wording, rest) = (KickedWording.InsteadAfter, rest[..^" instead".Length]);
 
-        if (Half(words[..at], face) is not { } printed || Half(rest, face) is not { } kicked) return null;
+        if (OneLineSpell.Read(words[..at], face) is not { } printed || OneLineSpell.Read(rest, face) is not { } kicked) return null;
         // The name the paragraph calls its card by (CR 201.5), which an effect need not keep.
         var self = printed.Reading.Self ?? kicked.Reading.Self;
         if (kicked.Reading.Self is { } other && other != self) return null;
@@ -62,28 +62,6 @@ internal sealed class KickedSpellRow : SpellInstructionRow
         {
             Joins = Seq.Of(EffectDef.StepJoin.Sentence),
         });
-
-    /// <summary>A half is a whole spell of one face: one reading with a spell definition, no modes and no kicker of its
-    /// own.</summary>
-    private static (LineReading Reading, SpellDef Spell)? Half(string words, CardEntity face)
-    {
-        var card = new CardEntity
-        {
-            Name = face.Name, TypeLine = face.TypeLine, ManaCost = face.ManaCost, Layout = "normal",
-            OracleText = SliceInfo.Sentence(words) + ".",
-        };
-        if (PrintedLines.Of(card).Where(line => line.Number > 0).ToArray() is not [var line]) return null;
-        (LineReading Reading, SpellDef Spell)? found = null;
-        foreach (var family in DefinitionGenerator.Readers)
-        {
-            if (family.Read(card, line) is not { } reading) continue;
-            if (family.DefineSpell(reading) is not { Kicked: null, Effect: not EffectDef.Modal } spell) return null;
-            if (found is { } other && (other.Reading != reading || other.Spell != spell)) return null;
-            found = (reading, spell);
-        }
-
-        return found;
-    }
 
     internal override bool Accepts(SpellDef spell) => spell.Kicked is not null;
 }

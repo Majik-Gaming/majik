@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tyrant's Scorn	hash	8ec4f361aa71a06d	
+Tyrant's Scorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Instant
+Tyrant's Scorn	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target creature with mana value 3 or less|spell-instruction~Return target creature to its owner's hand)	Choose one — • Destroy target creature with mana value 3 or less. • Return target creature to its owner's hand.

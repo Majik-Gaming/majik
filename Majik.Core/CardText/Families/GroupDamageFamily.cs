@@ -104,6 +104,22 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
             : null;
     }
 
+    internal override string? PrintSpell(SpellDef spell, string self)
+    {
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.DealDamage { Recipient: Affected.Each group } damage }
+            || GroupDamagePhrase.Print(group, damage.Players) is not { } to) return null;
+        string? parameters = damage.Amount switch
+        {
+            _ when damage.Amount == QuantityDef.AnnouncedX => $"{Announced};{to}",
+            QuantityDef.Fixed { Value: > 0 } number => $"{Fixed};{DefinitionLiterals.Number(number.Value)};{to}",
+            QuantityDef.CountOf { Group: var counted } when AffectedGroupFamily.PrintBattlefieldCount(counted) is { } words =>
+                $"{Counted};{to};{words}",
+            _ => null,
+        };
+        return parameters is null ? null : PrintLine(new LineReading(FamilyName, parameters, self)) is { } line
+            && FrameOf(new LineReading(FamilyName, parameters, self)) == spell ? line : null;
+    }
+
     // A number this family's lines say: a printed one, the announced X, or a count it prints back.
     private static bool IsReadAmount(QuantityDef amount) =>
         amount == QuantityDef.AnnouncedX || amount.Printed > 0

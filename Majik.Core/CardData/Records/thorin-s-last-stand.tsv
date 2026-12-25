@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thorin's Last Stand	hash	e8adff422b18ce92	
+Thorin's Last Stand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+Thorin's Last Stand	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +2/+1 until end of turn|ordered-steps-spell~Destroy target artifact or enchantment. You gain 2 life)	Choose one — • Creatures you control get +2/+1 until end of turn. • Destroy target artifact or enchantment. You gain 2 life.

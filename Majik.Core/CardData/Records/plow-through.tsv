@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plow Through	hash	f5d52d52de88069a	
+Plow Through	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Plow Through	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fight~Target creature you control fights target creature an opponent controls|targeted-removal-spell~Destroy target Vehicle)	Choose one — • Target creature you control fights target creature an opponent controls. • Destroy target Vehicle.

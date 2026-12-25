@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surgical Precision	hash	3b3d58514b4b6cca	
+Surgical Precision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Surgical Precision	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;ordered-steps-spell~Destroy target creature with toughness 4 or greater. You gain 1 life|ordered-steps-spell~You draw a card and gain 2 life)	Choose one — • Destroy target creature with toughness 4 or greater. You gain 1 life. • You draw a card and gain 2 life.

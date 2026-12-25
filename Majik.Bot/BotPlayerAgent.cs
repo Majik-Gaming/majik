@@ -191,7 +191,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => _strategy.PickMode(ctx, _self, modes), ct);
+        => WrapAsync(() => ModeJudge.Choose(ctx, _self, modes, [.. Enumerable.Range(0, modes.Count)], 1) is [var mode, ..]
+            ? mode : _strategy.PickMode(ctx, _self, modes), ct);
 
     /// <summary>
     /// CR 601.2c / 700.2 (#3900) - the bot chooses only among the modes the
@@ -208,6 +209,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
+            if (ModeJudge.Choose(ctx, _self, modes, offered, 1) is [var mode, ..]) return mode;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return _strategy.PickMode(ctx, _self, modes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
@@ -226,6 +228,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var offered = WithinReachOfX(ctx, modes, minModes, BotModeChoice.Choosable(modes.Count, unavailableReasons));
+            if (ModeJudge.Choose(ctx, _self, modes, offered, minModes) is { } judged) return judged;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
@@ -260,7 +263,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes), ct);
+        => WrapAsync(() => ModeJudge.Choose(ctx, _self, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+            ?? BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes), ct);
 
     /// <summary>
     /// CR 614.12 / CR 201.4 — "choose a card name" heuristic. The engine

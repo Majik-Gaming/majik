@@ -25,6 +25,14 @@ public sealed class PlaysFamilyAttribute(params string[] families) : Attribute
     public IReadOnlyList<string> Families { get; } = families;
 }
 
+/// <summary>
+/// Marks the theory of a <see cref="PlaysFamilyAttribute"/> class that plays every mode of every card its family claims
+/// (CR 700.2). A claimed modal line is then proved by replaying it, as a <c>[Validates]</c> claim naming every mode
+/// would be, with no row written per card.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class PlaysEveryModeAttribute : Attribute;
+
 /// <summary>One line a whole-line family reads, of a card the family's proof plays.</summary>
 /// <param name="Card">The card's name in the card data.</param>
 /// <param name="Line">The line's number in the card's done record.</param>
@@ -91,6 +99,12 @@ public static class FamilyLines
         }
         return plays;
     }
+
+    /// <summary>The game that plays every mode of the family's cards, when its proof class has one.</summary>
+    internal static MethodInfo? EveryModeGame(string family) => Sources
+        .Where(type => DeclaredFamilies(type).Contains(family, StringComparer.Ordinal))
+        .SelectMany(type => type.GetMethods())
+        .SingleOrDefault(method => method.IsDefined(typeof(PlaysEveryModeAttribute)));
 
     private static readonly Dictionary<string, Lazy<IReadOnlyList<FoundLine>>> Found = new(StringComparer.Ordinal);
 

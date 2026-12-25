@@ -1,0 +1,169 @@
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// "Choose one —" and its modes, the one spell ability of a one-face instant or sorcery (CR 113.3a, 601.2b, 700.2). The
+/// family reads the frame only: the header, the choice, the slots and the printed order. Each mode is read as a whole
+/// one-line spell (<see cref="OneLineSpell"/>), so the proof of a mode is the proof of the family that reads it; one mode
+/// no family reads refuses the whole line. The definition is a targetless <see cref="SpellDef"/> of an
+/// <see cref="EffectDef.Modal"/> whose modes keep their own targets (CR 700.2c), in printed order (CR 608.2c).
+/// <para>Citation: <c>header;family~words|family~words</c>, the commas written <c>%2C</c>.</para>
+/// </summary>
+public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
+{
+    public const string FamilyName = "modal-spell";
+
+    private const string Bullet = "• ";
+    private const string Fixture = "Fixture";
+
+    // The closed list of headers: the printed words, their citation key, and the fewest and most modes (CR 700.2).
+    private static readonly (string Words, string Key, int Min, int Max)[] ModalHeaders =
+    [
+        ("Choose one —", "one", 1, 1),
+    ];
+
+    public ModalSpellFamily() : base(FamilyName, "CR 113.3a", "CR 601.2b", "CR 601.2c", "CR 608.2b", "CR 608.2c",
+        "CR 700.2", "CR 700.2a", "CR 700.2c", "CR 707.10")
+    {
+        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348738002" };
+    }
+
+    protected override bool ReadsModalParagraphs => true;
+
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
+    {
+        if (HeaderOf(printed, card) is not { } header) return null;
+        var modes = new List<string>(printed.Parts.Count - 1);
+        string? self = null;
+        foreach (var mode in printed.Parts.Skip(1))
+        {
+            if (WordsOf(mode) is not { } words || OneLineSpell.ReadWithFamily(words, card) is not { } read) return null;
+            if (read.Reading.Self is { } named && self is not null && named != self) return null;
+            // A mode whose reading keeps no word for the card still says its name (CR 201.5).
+            self ??= read.Reading.Self ?? (words.Contains(card.Name, StringComparison.Ordinal) ? card.Name : null);
+            modes.Add($"{read.Family.Name}~{words}");
+        }
+
+        var reading = new LineReading(Name, $"{header.Key};{string.Join('|', modes)}", self);
+        // A line whose modes have no definition form is not claimed: no game could play it.
+        return PrintLine(reading) is { } back && LineText.Prints(back, LineText.Bare(text), card)
+            && DefineSpell(reading) is not null ? reading : null;
+    }
+
+    internal override string? Refusal(CardEntity card, PrintedLine line)
+    {
+        if (HeaderOf(line, card) is null) return null;
+        foreach (var mode in line.Parts.Skip(1))
+        {
+            if (WordsOf(mode) is not { } words || OneLineSpell.Read(words, card) is null)
+                return $"the mode \"{mode.Text}\" is not read whole as a spell";
+        }
+
+        return "its modes have no definition form";
+    }
+
+    private static (string Words, string Key, int Min, int Max)? HeaderOf(PrintedLine printed, CardEntity card)
+    {
+        if (printed is not { Face: null, IsModal: true, Parts: [var header, _, _, ..] }
+            || card.Layout is not (null or "normal") || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+            || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
+        foreach (var known in ModalHeaders)
+            if (known.Words == header.Text) return known;
+        return null;
+    }
+
+    // The words of a mode without its bullet and its last period, or null for a mode of any other shape.
+    private static string? WordsOf(LinePart mode) =>
+        mode.Section.Kind == SectionKind.Mode && mode.Text.StartsWith(Bullet, StringComparison.Ordinal)
+        && mode.Text.EndsWith('.') && mode.Text.AsSpan(Bullet.Length).IndexOfAny('|', '~') < 0
+            ? mode.Text[Bullet.Length..^1] : null;
+
+    private static (string Words, string Key, int Min, int Max)? Parse(LineReading reading, out string[] modes)
+    {
+        modes = [];
+        if (reading.Family != FamilyName || reading.Rest is not null
+            || reading.Parameters.IndexOf(';') is not (> 0 and var at)) return null;
+        modes = reading.Parameters[(at + 1)..].Split('|');
+        if (modes.Length < 2) return null;
+        foreach (var known in ModalHeaders)
+            if (known.Key == reading.Parameters[..at]) return known;
+        return null;
+    }
+
+    // Each mode's words and the spell they make, read again by the family the citation names.
+    private static List<(string Words, SpellDef Spell)>? ModesOf(LineReading reading, string[] cited)
+    {
+        var fixture = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
+        var modes = new List<(string, SpellDef)>(cited.Length);
+        foreach (var entry in cited)
+        {
+            if (entry.IndexOf('~') is not (> 0 and var at)) return null;
+            var words = entry[(at + 1)..];
+            if (OneLineSpell.ReadWithFamily(words, fixture) is not { } read || read.Family.Name != entry[..at]) return null;
+            modes.Add((words, read.Spell));
+        }
+
+        return modes;
+    }
+
+    protected override string? PrintLine(LineReading reading) =>
+        Parse(reading, out var cited) is { } header && ModesOf(reading, cited) is { } modes
+            ? header.Words + string.Concat(modes.Select(mode => $" {Bullet}{mode.Words}."))
+            : null;
+
+    public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
+    public override SpellDef? DefineSpell(LineReading reading)
+    {
+        if (Parse(reading, out var cited) is not { } header || ModesOf(reading, cited) is not { } modes) return null;
+        var built = new List<ModeDef>(modes.Count);
+        foreach (var (words, spell) in modes)
+        {
+            // A mode's prompt is derived from its typed records: words the records do not print are never claimed.
+            if (ModeOf(spell, words + ".", reading.Self) is not { } mode) return null;
+            built.Add(mode);
+        }
+
+        var whole = new SpellDef(Seq<TargetSpec>.Empty,
+            new EffectDef.Modal(header.Min, header.Max, new Seq<ModeDef>(built)));
+        return Write(whole, reading.Self ?? "") is null ? null : whole;
+    }
+
+    private static ModeDef? ModeOf(SpellDef spell, string text, string? self)
+    {
+        foreach (var name in new[] { null, self ?? Fixture })
+        {
+            try
+            {
+                var mode = EffectDef.Modal.CreateMode(spell.Targets, spell.Effect, name);
+                if (mode.Text == text) return mode;
+            }
+            catch (InvalidOperationException) { }
+        }
+
+        return null;
+    }
+
+    private static AbilitySourceCall? Write(SpellDef spell, string cardName)
+    {
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.Modal { Limit: null } modal }) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        var targeted = modal.Modes.Any(mode => mode.Targets.Count > 0);
+        return ((targeted ? null : modal.SourceIn(writer)) ?? modal.TargetedSourceIn(writer)) is { } source
+            ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces])
+            : null;
+    }
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
+        spell.Kicked is null && spell.Effect is EffectDef.Modal { Limit: null, Min: 1, Max: 1 } modal
+        && modal.Modes.All(mode => mode.Text.EndsWith('.')
+            && OneLineSpell.Read(mode.Text[..^1], new CardEntity { Name = cardName, TypeLine = "Instant", ManaCost = "{X}" })
+                is { } read && read.Spell.Targets == mode.Targets && read.Spell.Effect == mode.Effect)
+            ? Write(spell, cardName) : null;
+}

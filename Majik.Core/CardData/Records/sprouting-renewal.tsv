@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sprouting Renewal	hash	c2904855313b0f93	
+Sprouting Renewal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Sprouting Renewal	1	family:convoke(convoke)	Convoke
+Sprouting Renewal	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create a 2/2 green and white Elf Knight creature token with vigilance|destroy-target~Destroy target artifact or enchantment)	Choose one — • Create a 2/2 green and white Elf Knight creature token with vigilance. • Destroy target artifact or enchantment.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iroh's Demonstration	hash	ffc12cc6efdde30f	
+Iroh's Demonstration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery — Lesson
+Iroh's Demonstration	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-damage~Iroh's Demonstration deals 1 damage to each creature your opponents control|targeted-damage~Iroh's Demonstration deals 4 damage to target creature)	Choose one — • Iroh's Demonstration deals 1 damage to each creature your opponents control. • Iroh's Demonstration deals 4 damage to target creature.

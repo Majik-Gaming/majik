@@ -111,6 +111,14 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// abilities (<see cref="Define"/>) or one spell, never both; a family that has neither has no definition form yet.</summary>
     public virtual Definitions.SpellDef? DefineSpell(LineReading reading) => null;
 
+    /// <summary>Why a line that this family's header claims is not read, for the generator's refusal; null when the
+    /// line is not the family's.</summary>
+    internal virtual string? Refusal(CardEntity card, PrintedLine line) => null;
+
+    /// <summary>The paragraph a spell of this family prints, for the card named <paramref name="self"/>, or null when the
+    /// spell is not this family's: what a mode's words are (<see cref="Definitions.EffectDef.Modal"/>).</summary>
+    internal virtual string? PrintSpell(Definitions.SpellDef spell, string self) => null;
+
     public LineReading? Read(Phrase phrase, IGrammar grammar)
     {
         var card = phrase.Card ?? (grammar as Grammar.Session)?.Card;
