@@ -32,6 +32,10 @@ public sealed class WholeCardGuardTests
     // Theory rows naming this many wholly family-read cards are a table; one or two are a named game.
     private const int Table = 3;
 
+    // A first parameter with one of these names takes a family name or a trigger event id, never a card. The scan does
+    // not make those rows: they were most of its time (#6171). TheRowsTheScanLeavesOutNameNoCard holds them to it.
+    private static readonly string[] NoCardParameters = ["family", "on"];
+
     internal static IReadOnlyList<string> Listed(Ratchet.ITree tree, string path) =>
         [.. Ratchet.Rows(tree.Read(path)).Select(row => row[0])];
 
@@ -84,6 +88,13 @@ public sealed class WholeCardGuardTests
     }
 
     [Fact]
+    public void TheRowsTheScanLeavesOutNameNoCard() =>
+        typeof(WholeCardGuardTests).Assembly.GetTypes().Where(type => !type.IsAbstract)
+            .SelectMany(type => CardRows(type, namingNoCard: true).Where(CardRecords.All.ContainsKey)
+                .Select(card => $"{NameOf(type)}: {card}"))
+            .Should().BeEmpty($"a theory whose rows start with a card does not call that parameter {string.Join(" or ", NoCardParameters)}");
+
+    [Fact]
     public void TheListOfFamiliesWithoutALineGameOnlyFalls() => Rises(NoLineGame).Should().BeEmpty();
 
     [Fact]
@@ -111,15 +122,18 @@ public sealed class WholeCardGuardTests
 
     // The first argument of each theory row, where it is a string. A theory that takes something else is not asked for
     // its rows: making them can be the slowest part of a test.
-    private static IReadOnlyList<string> CardRows(Type type)
+    private static IEnumerable<string> CardRows(Type type, bool namingNoCard = false)
     {
         // The tables are counted over every card, also in a filtered card run (tools/card-guards.sh).
         using var everyCard = CardFilter.EveryCard();
-        return [.. type.GetMethods()
-            .Where(method => method.IsDefined(typeof(TheoryAttribute))
-                && method.GetParameters() is [{ ParameterType: var first }, ..] && (first == typeof(string) || first == typeof(object)))
-            .SelectMany(method => method.GetCustomAttributes<DataAttribute>().SelectMany(data => data.GetData(method)))
-            .Select(row => row is [string card, ..] ? card : null)
-            .OfType<string>()];
+        foreach (var method in type.GetMethods())
+        {
+            if (!method.IsDefined(typeof(TheoryAttribute))
+                || method.GetParameters() is not [{ ParameterType: var first, Name: var name }, ..]
+                || (first != typeof(string) && first != typeof(object))
+                || NoCardParameters.Contains(name) != namingNoCard) continue;
+            foreach (var row in method.GetCustomAttributes<DataAttribute>().SelectMany(data => data.GetData(method)))
+                if (row is [string card, ..]) yield return card;
+        }
     }
 }

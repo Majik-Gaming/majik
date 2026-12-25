@@ -8,6 +8,10 @@
 # or when it compiles such a file from another folder.
 # A change to the analyzers, a props file, global.json or the solution checks the whole
 # solution. An unchanged project that depends on a changed one is left to CI.
+#
+# A change under the engine, the Api tests or the test support also runs the one guard
+# that asks for or refuses [OwnCardRows] (WholeCardGuardTests.
+# NoNewPerCardTableOfLinesAFamilyReads): its failure says which class needs which.
 set -euo pipefail
 
 # Each build takes a build slot; the wrapper beside this script, not the checked tree's.
@@ -65,14 +69,22 @@ done <<<"$changed"
 
 build=("$slot" -- dotnet build --nologo -v quiet)
 
+# Which test classes are per-card tables follows from the card records and the families
+# as much as from the test classes themselves.
+tables=Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+tables_changed=
+if [[ -f $tables ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\.TestSupport)/' <<<"$changed"; then
+    tables_changed=yes
+fi
+
 if [[ -n $whole ]]; then
     solution=(*.sln)
     echo "full-check: analyzers, props or solution changed: ${solution[0]} with analyzers"
     "${build[@]}" "${solution[0]}" --no-incremental -p:MajikFullBuild=true
-elif ((${#projects[@]} == 0)); then
+elif ((${#projects[@]} == 0)) && [[ -z $tables_changed ]]; then
     echo "full-check: no project code differs from $base; nothing to check"
     exit 0
-else
+elif ((${#projects[@]})); then
     # First bring every reference up to date (quick, and usually nothing to do), then
     # compile only the changed projects again, with the analyzers.
     for project in "${projects[@]}"; do
@@ -82,5 +94,17 @@ else
         echo "full-check: $project with analyzers"
         "${build[@]}" "$project/${project##*/}.csproj" --no-dependencies --no-incremental -p:MajikFullBuild=true
     done
+fi
+if [[ -n $tables_changed ]]; then
+    echo "full-check: per-card tables ([OwnCardRows])"
+    "${build[@]}" "$tables"
+    # The test slots are Windows only: elsewhere the wrapper runs a build as it is,
+    # and a test run not at all.
+    run=(env)
+    [[ $OSTYPE != msys* && $OSTYPE != cygwin* ]] || run=("$slot" --)
+    # A filter that matches nothing (a renamed guard) must fail, not pass.
+    "${run[@]}" dotnet test "$tables" --no-build --nologo \
+        --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads" \
+        -- RunConfiguration.TreatNoTestsAsError=true
 fi
 echo "full-check: passed"
