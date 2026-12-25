@@ -304,6 +304,7 @@ Maha, Its Feathers Night	3	an opponent	-	Creatures your opponents control have b
 Makindi Ox	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Landfall — Whenever a land you control enters, tap target creature an opponent controls.
 Malakir Cullblade	1	an opponent	ThreeSeatAnOpponentTests.ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature.
 Malboro	1	each opponent	-	Bad Breath — When this creature enters, each opponent discards a card, loses 2 life, and exiles the top three cards of their library.
+Malleable Impostor	3	an opponent	EntersAsCopyThreeSeatTests.MalleableImpostorIsOfferedTheCreaturesOfBothOpponents	You may have this creature enter as a copy of a creature an opponent controls, except it's a Faerie Shapeshifter in addition to its other types and it has flying.
 Mana Geyser	1	an opponent	ManaGeyserThreeSeatTests.TheThirdSeatsManaIncludesTappedLandsOfBothOpponents	Add {R} for each tapped land your opponents control.
 Marauding Blight-Priest	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
 Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.
