@@ -37,7 +37,7 @@ public sealed class TappedForManaInAGameTests
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        "Dictate of Karametra", "Forsaken Monument", "Gauntlet of Might", "Groundchuck & Dirtbag",
+        "Badgermole Cub", "Roxanne, Starfall Savant", "Dictate of Karametra", "Forsaken Monument", "Gauntlet of Might", "Groundchuck & Dirtbag",
         "Heartbeat of Spring", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
         "Zendikar Resurgent", "Zhur-Taa Ancient");
 
