@@ -100,6 +100,73 @@ public sealed class GraveyardConditionInAGameTests
 
     private static int Zombies(Player player) => player.Zones.Battlefield.CardsView.Count(c => c.Name == "Zombie Token");
 
+    // CR 603.3b, 603.4. Six firings wait at once. A firing whose own Bridge has been exiled does nothing.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task SeveralBridgesAndDeathsTogetherFollowTheChosenOrder(int seats, bool zombiesFirst)
+    {
+        using var game = Table(seats);
+        Card[] bridges = [game.Place(game.Alice, Bridge, ZoneType.Graveyard), game.Place(game.Alice, Bridge, ZoneType.Graveyard)];
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Players[^1], "Grizzly Bears");
+        game.Script(game.Alice).QueueTriggerOrder(mine =>
+        {
+            Assert.Equal(6, mine.Count);
+            var exiles = mine.Where(t => ReferenceEquals(t.Condition,
+                ((Card)t.Source).Abilities.OfType<TriggeredAbility>().Last().Condition)).ToList();
+            Assert.Equal(2, exiles.Count);
+            var zombies = mine.Except(exiles).ToList();
+            // The last one put on the stack resolves first.
+            return zombiesFirst ? [.. exiles, .. zombies] : [.. zombies, .. exiles];
+        });
+        await Cast(game, game.Alice, "Damnation", "2BB");
+        await StackTriggers(game);
+        await game.ResolveAsync();
+        Assert.Equal(zombiesFirst ? 4 : 0, Zombies(game.Alice));
+        Assert.All(bridges, bridge => Assert.Equal(ZoneType.Exile, bridge.Zone));
+    }
+
+    // CR 603.10a. The trigger looks back, when Bridge was still on the battlefield.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABridgeDestroyedWithTheCreatureDoesNotTrigger(bool mine)
+    {
+        using var game = Table(2);
+        var bridge = game.Place(game.Alice, Bridge);
+        game.Place(mine ? game.Alice : game.Bob, "Grizzly Bears");
+        await Cast(game, game.Alice, "Akroma's Vengeance", "4WW");
+        Assert.Equal(ZoneType.Graveyard, bridge.Zone);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        await Kill(game, game.Place(game.Alice, "Grizzly Bears"));
+        await game.ResolveAsync();
+        Assert.Equal(1, Zombies(game.Alice));
+    }
+
+    // CR 800.4a. The creature's owner leaving does not stop the exile. Bridge's owner leaving takes the firing along.
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task APlayerLeavesWhileTheExileWaits(int seats, bool bridgeOwner)
+    {
+        using var game = Table(seats);
+        var bridge = game.Place(game.Alice, Bridge, ZoneType.Graveyard);
+        await Kill(game, game.Place(game.Players[^1], "Grizzly Bears"));
+        Assert.Single(game.Services.Stack.GetAll());
+        (bridgeOwner ? game.Alice : game.Players[^1]).LoseLife(50);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+        Assert.Empty(game.Services.Stack.GetAll());
+        Assert.Equal(bridgeOwner, bridge.HasLeftTheGame);
+        if (!bridgeOwner) Assert.Equal(ZoneType.Exile, bridge.Zone);
+    }
+
     [Fact]
     public async Task ATeammatesGraveyardIsNeitherYoursNorAnOpponents()
     {
