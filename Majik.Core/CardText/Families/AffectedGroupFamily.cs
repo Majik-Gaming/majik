@@ -56,7 +56,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         .ToDictionary(g => g.Key, g => g.Single(), StringComparer.Ordinal)
         .ToFrozenDictionary(StringComparer.Ordinal);
 
-    private static string Plural(CardSubtype type)
+    internal static CardSubtype? SubtypeByPlural(string word) => Plurals.TryGetValue(word, out var type) ? type : null;
+
+    internal static string Plural(CardSubtype type)
     {
         var name = type.ToString();
         return name switch

@@ -10,6 +10,10 @@ public abstract partial record Affected
     /// Distributive records the printed "each" for rendering. The source remains a non-target.</summary>
     public sealed record Target(int Slot, bool Distributive = false, ThisObject? JoinedSource = null) : Affected
     {
+        /// <summary>A printed fact: several targets changed with no "each" ("up to two target creatures gain flying").
+        /// Every pick is still affected, as <see cref="Distributive"/> says; resolution never reads this.</summary>
+        public bool NoEach { get; init; }
+
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
             targets is [var target] ? target.Description : null;
 
@@ -21,7 +25,8 @@ public abstract partial record Affected
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             JoinedSource is null
-            ? $"new Affected.Target({DefinitionLiterals.Number(Slot)}{(Distributive ? ", Distributive: true" : "")})" : null;
+            ? $"new Affected.Target({DefinitionLiterals.Number(Slot)}{(Distributive ? ", Distributive: true" : "")})"
+                + (NoEach ? " { NoEach = true }" : "") : null;
 
         internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
             Game.Activating.ActivationTargetPreview.Single(activation, game, game.Self.Game?.Services.Effects)

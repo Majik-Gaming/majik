@@ -764,8 +764,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                 }
             }
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
-            return Task.FromResult<IReadOnlyList<object>>(
-                ordered.Take(request.MinTargets).ToList());
+            return Task.FromResult<IReadOnlyList<object>>(SeveralTargets(ordered, request, ctx.Self)
+                ?? ordered.Take(request.MinTargets).ToList());
         }
 
         // Empty candidate list — fall back to engine-side picks. Card
@@ -796,6 +796,32 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     }
 
     // ----- target-selection helpers -----
+
+    /// <summary>
+    /// The picks of a slot of several permanents whose effect says whether it helps (CR 601.2c): every one of the bot's own
+    /// for a help, every opponent's that the change can touch for a harm, then only what the minimum forces. Null for any
+    /// other request. One pass over the ranked candidates: no subset is searched.
+    /// </summary>
+    private static IReadOnlyList<object>? SeveralTargets(IEnumerable<object> ordered, TargetRequest request, Player self)
+    {
+        if (request.MaxTargets <= 1 || request.Effect is not { } effect || Helps(effect) is not { } helps) return null;
+        var ranked = ordered.ToList();
+        var destroys = effect is Definitions.EffectDef.Destroy;
+        var wanted = ranked.Where(c => c is Permanent p && (helps
+                ? p.Controller == self
+                : p.Controller != self && self.Game?.AreOpponents(self.Id, p.Controller!.Id) != false
+                    && !(destroys && Combat.CombatAbilities.HasIndestructible(p))))
+            .Take(request.MaxTargets).ToList();
+        if (wanted.Count < request.MinTargets)
+            wanted.AddRange(ranked.Except(wanted).Take(request.MinTargets - wanted.Count));
+        return wanted;
+
+        // A change until end of turn is read from its numbers, one with keywords and numbers among them; a trade of
+        // toughness for power is neither and is left to the ranking.
+        static bool? Helps(Definitions.EffectDef effect) => CardText.Families.TurnChangeRows.Of(effect) is { } change
+            ? change.Power > 0 && change.Toughness < 0 ? null : change.Toughness >= 0 && change.Power >= 0
+            : effect.DescribeRecipientChange()?.Helps;
+    }
 
     /// <summary>Heuristic: rank candidates so high-impact picks come first.
     /// Removal/burn defaults to opponent's biggest threat. Buff defaults to

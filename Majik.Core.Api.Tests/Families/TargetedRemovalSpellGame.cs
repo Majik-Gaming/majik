@@ -81,14 +81,17 @@ internal static class TargetedRemovalSpellGame
     internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, string words) =>
         [.. Permanents(game).Where(p => Words(words, p, you))];
 
-    /// <summary>How many permanents the games pick for the words: two where they ask for several.</summary>
+    /// <summary>How many permanents the games pick for the words: as many as they allow, two for "any number".</summary>
     internal static int Picks(string words) => words.StartsWith("target ", StringComparison.Ordinal) ? 1
-        : words.StartsWith("three ", StringComparison.Ordinal) ? 3 : 2;
+        : words.StartsWith("six ", StringComparison.Ordinal) ? 6
+        : words.StartsWith("three ", StringComparison.Ordinal) || words.StartsWith("up to three ", StringComparison.Ordinal) ? 3 : 2;
 
     // "two target creatures", "any number of target creatures": each permanent picked is one the singular words name.
     private static string Singular(string words) =>
-        Regex.Match(words, @"^(two |three |any number of )target (?<noun>[a-z]+)s$") is { Success: true } m
-            ? "target " + m.Groups["noun"].Value : words;
+        Regex.Match(words, @"^(two |three |six |up to two |up to three |any number of )target (?<nouns>[a-z/ ]+)$") is { Success: true } m
+            ? "target " + Regex.Replace(m.Groups["nouns"].Value.Replace(" and/or ", " or ", StringComparison.Ordinal),
+                @"\b([a-z]+)s\b", "$1")
+            : words;
 
     // The words read as a person reads them: the closing qualifiers, then nouns joined by "or", an adjective before "or"
     // sharing the noun that follows it.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sylvan Reclamation	hash	e6148b6f632f4778	
+Sylvan Reclamation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Instant
+Sylvan Reclamation	1	family:targeted-removal-spell(exile;up to two target artifacts and/or enchantments)	Exile up to two target artifacts and/or enchantments.
+Sylvan Reclamation	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

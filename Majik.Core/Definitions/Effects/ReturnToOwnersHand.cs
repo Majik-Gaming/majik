@@ -13,6 +13,10 @@ public abstract partial record EffectDef
     /// a group is picked as the effect resolves (CR 608.2c, 611.2c). A token ceases to exist (CR 111.7).</summary>
     public sealed record ReturnToOwnersHand(Affected Who) : EffectDef
     {
+        /// <summary>A printed fact: several targets returned "to their owner's hand" (CR 400.3: each still goes to its own
+        /// owner's).</summary>
+        public bool OneOwner { get; init; }
+
         public override XGroup? DescribeXGroup() => Who is Affected.Each { ManaValue: { AtLeast: false } bound } each
             && bound.Value == QuantityDef.AnnouncedX ? new XGroup(each, XGroupTakes.ReturnByManaValue) : null;
 
@@ -37,7 +41,8 @@ public abstract partial record EffectDef
         public override CastMoment? DescribeCastMoment() => new(CastNeed.OpposingOrThreatened, Who);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Who.SourceIn(writer) is { } who ? $"new EffectDef.ReturnToOwnersHand({who})" : null;
+            Who.SourceIn(writer) is { } who
+                ? $"new EffectDef.ReturnToOwnersHand({who})" + (OneOwner ? " { OneOwner = true }" : "") : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {
