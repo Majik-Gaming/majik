@@ -153,6 +153,53 @@ public sealed class TapHostAndCrownInAGameTests
         Assert.Same(game.Alice, game.Game.Monarch);
     }
 
+    // CR 303.4m, 608.2c, 603.3a: the creature the Aura is on as the ability resolves is tapped, whoever controls it by then,
+    // and the crown goes to the player who controlled the Aura as it entered.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheHostAndTheControllersMayChangeBeforeItResolves(int seats)
+    {
+        using var game = Table(seats);
+        var first = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var next = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var aura = (Permanent)game.Place(game.Alice, Card, ZoneType.Hand);
+        using (game.Game.EnterScope())
+        {
+            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice, auraEntry: AuraEntry.AttachedTo(first));
+            aura.AttachTo(next);
+            next.ChangeController(game.Alice);
+            aura.ChangeController(game.Players[^1]);
+        }
+
+        await game.ResolveAsync();
+        Assert.False(first.IsTapped);
+        Assert.True(next.IsTapped);
+        Assert.Same(game.Alice, game.Game.Monarch);
+        // CR 502.3: the rule asks the creature's controller, who holds the crown.
+        await game.RunTurnAsync(game.Alice);
+        Assert.False(next.IsTapped);
+    }
+
+    // CR 608.2b, 608.3b: power 3 is allowed and power 4 is not, as the target is chosen and again as the Aura resolves.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task RunnersBaneTakesPowerThreeAndNoMore(int seats)
+    {
+        using var game = Table(seats);
+        var three = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var four = (Permanent)game.Place(game.Bob, "Hill Giant");
+        four.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        var aura = (Permanent)game.Place(game.Alice, "Runner's Bane", ZoneType.Hand);
+        game.AddMana(game.Alice, "1U");
+        Assert.Equal([three], await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, three)));
+        three.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+        Assert.False(three.IsTapped);
+    }
+
     // CR 400.7: a creature that left and came back is a new object, which the ability does not tap.
     [Theory]
     [InlineData(2)]

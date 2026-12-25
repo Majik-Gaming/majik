@@ -102,8 +102,8 @@ public sealed class CoverageRecorderTests(BotPlayPoolFixture cycle) : IClassFixt
         var later = DeckGenerator.Generate(cycle.Pool, EmbeddedCardRepository.Shared, 11, wanted: wanted);
 
         // A filler drawn from the whole pool may be one only a four-seat deck refuses; that is no card the round is for.
-        later.Missing.Where(m => wanted.Contains(m[..m.IndexOf(": ", StringComparison.Ordinal)])
-            || !m.Contains(": refused at ", StringComparison.Ordinal)).Should().BeEmpty();
+        later.Missing.Where(m => m.IndexOf(": refused at ", StringComparison.Ordinal) is var at
+            && (at < 0 || wanted.Contains(m[..at]))).Should().BeEmpty();
         later.Dealt.Should().Contain(wanted);
         later.All.Count().Should().BeLessThan(cycle.Decks.All.Count() / 3);
     }

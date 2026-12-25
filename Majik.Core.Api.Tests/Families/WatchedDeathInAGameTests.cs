@@ -174,11 +174,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         // CR 301.5, 303.4m: an attachment names its host by either word.
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
-            // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             // CR 303.4c: words that tap an enchanted permanent are an Aura's.
             : words.Own is TapHostEffectGame && words.Subject != "~"
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtypes(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : CardDefinition.Creature("Fixture Source",
                 // And the colour: "another white creature" leaves a white source out.
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",
