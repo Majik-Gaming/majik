@@ -101,7 +101,7 @@ internal sealed class DeclarationContext(
         {
             TollAgreed = await AgentDecisions.Of(Agent).Ask(new YesNo(
                 Player,
-                new DecisionContext(DecisionReason.DeclarationCost, question) { View = View, SourceName = source.Name }) { RetryAction = true },
+                new DecisionContext(DecisionReason.DeclarationCost, question) { View = View, SourceName = source.Name }) { RetryAction = true, ForDeclaration = true },
                 ct).ConfigureAwait(false);
             if (!TollAgreed) throw unpaid;
         }

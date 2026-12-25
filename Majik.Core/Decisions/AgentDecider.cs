@@ -152,7 +152,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         if (decision.Context.Casting is not null && Agent is ICastJudgingAgent judge
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
         // CR 508.1j, 509.1f: a bot that declared only what it will pay for agrees to the cost.
-        if (decision is Decision toll && toll is YesNo { Context.Reason: DecisionReason.DeclarationCost } && Agent is ICastJudgingAgent { Kind: SeatKind.Bot })
+        if (decision is Decision toll && toll is YesNo { ForDeclaration: true } && Agent is ICastJudgingAgent { Kind: SeatKind.Bot })
             return As<TAnswer, bool>(Task.FromResult(true));
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);
