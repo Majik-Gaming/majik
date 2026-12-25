@@ -2898,11 +2898,6 @@ Card.Zone.set	CardData/Factories/SaheeliSublimeArtificerFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SaheeliSublimeArtificerFactoryTests.cs	1
 new ContinuousEffectsService	CardData/Factories/SaheeliSublimeArtificerFactoryTests.cs	2
 new Player	CardData/Factories/SaheeliSublimeArtificerFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SaiMasterThopteristFactoryTests.cs	9
-new EventBus	CardData/Factories/SaiMasterThopteristFactoryTests.cs	4
-new Player	CardData/Factories/SaiMasterThopteristFactoryTests.cs	5
-new Stack	CardData/Factories/SaiMasterThopteristFactoryTests.cs	4
-new TriggerManager	CardData/Factories/SaiMasterThopteristFactoryTests.cs	4
 new Player	CardData/Factories/SaltMarshFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/SaltMarshFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SamwiseGamgeeFactoryTests.cs	6

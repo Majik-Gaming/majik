@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -11,6 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>A bot does not pay a counted cost with what it would rather keep.</summary>
+[OwnCardRows("which activations a bot proposes, never what a line does")]
 public sealed class CostRowActivationBotTests
 {
     private static TestGame Seats(int seats)

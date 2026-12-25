@@ -160,6 +160,41 @@ public sealed class CostRowPaymentInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task TheTargetSacrificedAsTheCost_LeavesNothingToDo(int seats)
+    {
+        using var game = Seats(seats);
+        var source = game.Place(game.Alice, Printing("Sacrifice two creatures: Return target creature to its owner's hand.", game.Alice));
+        var (first, second) = (Put(game, "Grizzly Bears"), Put(game, "Hill Giant"));
+
+        (await game.ActivateAsync(game.Alice, Ability(source), first)).Should().BeTrue("the target is chosen first (CR 601.2c, 601.2h)");
+        await game.ResolveAsync();
+
+        (first.Zone, second.Zone).Should().Be((ZoneType.Graveyard, ZoneType.Graveyard), "CR 608.2b");
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASourceSacrificedForItsDamage_DealsItAsItLastWas(int seats)
+    {
+        using var game = Seats(seats);
+        var pyromancer = Put(game, "Dismissive Pyromancer");
+        for (var i = 0; i < 3; i++) Put(game, "Mountain");
+        ((Artifact)Put(game, "Basilisk Collar")).AttachTo(pyromancer);
+        var wurm = (Permanent)game.Place(game.Bob, "Craw Wurm");
+
+        (await game.ActivateAsync(game.Alice, pyromancer.Abilities.OfType<ActivatedAbility>().Last(), wurm)).Should().BeTrue();
+        pyromancer.Zone.Should().Be(ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        wurm.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(24, "it had lifelink as it left (CR 113.7a, 702.15c)");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task LandsOfOtherPlayers_AreReturnedToTheirOwners(int seats)
     {
         using var game = Seats(seats);
@@ -175,6 +210,26 @@ public sealed class CostRowPaymentInAGameTests
         foreach (var land in lands) land.Owner!.Zones.Hand.GetCards().Should().Contain(land, "CR 108.3, 400.3");
         await game.ResolveAsync();
         target.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACommanderSacrificedAsTheCost_IsPutIntoTheGraveyard_ThenMayMove(bool commandZone)
+    {
+        const string name = "Isamaru, Hound of Konda";
+        var table = LiveTable.CreateCommander(new Seat(Battlefield: ["Memnite"]), name, new Seat(), "Ragavan, Nimble Pilferer");
+        var commander = table.Alice.Zones.Command.GetCards().Single();
+        table.Facade.Place(table.Alice, commander, ZoneType.Battlefield);
+        var source = Printing("Sacrifice two creatures: Draw a card.", table.Alice);
+        table.PlaceBuilt(table.Alice, source);
+        table.YesNoAnswer = commandZone;
+
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, Ability(source).Id)));
+
+        table.Problems.Should().BeEmpty();
+        lock (table.Prompts) table.Prompts.Count(p => p.YesNoView is not null).Should().Be(1, "CR 903.9a, 704.6d");
+        commander.Zone.Should().Be(commandZone ? ZoneType.Command : ZoneType.Graveyard);
     }
 
     [Theory]
