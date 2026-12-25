@@ -20,9 +20,11 @@ public sealed class ResolutionPaymentRoutingGuardTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
 
-    /// <summary>Printed wording of a payment asked at resolution.</summary>
+    /// <summary>Printed wording of a payment asked at resolution. "Discard two cards unless you discard a [kind] card" is
+    /// none (CR 608.2d): it is one discard instruction with a choice of cards, and its cards are asked by
+    /// <see cref="Majik.Core.Primitives.DiscardChoice"/>.</summary>
     private static readonly Regex PaymentWording = new(
-        @"\bWard\b|unless (?:that player|its controller|you|they|that spell's controller|its owner|any player|an opponent|that creature's controller|that permanent's controller)[^.]*?\b(?:pays?|discards?|sacrifices?|exiles?|reveals?|returns?|removes?|taps?)\b",
+        @"\bWard\b|(?!(?<=\bdiscards? \w+ cards )unless (?:you|they|that player) discards?\b)unless (?:that player|its controller|you|they|that spell's controller|its owner|any player|an opponent|that creature's controller|that permanent's controller)[^.]*?\b(?:pays?|discards?|sacrifices?|exiles?|reveals?|returns?|removes?|taps?)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>A factory that pays through the shared path.</summary>
@@ -45,8 +47,6 @@ public sealed class ResolutionPaymentRoutingGuardTests
         ["Cackling Prowler"] = "#4271: ward {2} is a keyword marker only",
         ["Spinewoods Armadillo"] = "#4271: ward {3} is a keyword marker only",
         ["Voja, Jaws of the Conclave"] = "#4271: ward {3} is a keyword marker only",
-        ["Steamcore Scholar"] = "#4282: \"unless you discard an instant or sorcery card or a creature card with flying\" picks the card itself",
-        ["Bandit's Talent"] = "#4282: \"unless they discard a nonland card\" picks the card itself",
     };
 
     private static readonly Lazy<HashSet<string>> Inventory =
@@ -90,6 +90,15 @@ public sealed class ResolutionPaymentRoutingGuardTests
         FactorySources().TryGetValue(name, out var code).Should().BeTrue();
         Routed.IsMatch(code!).Should().BeTrue($"{name} pays through ResolutionPayment");
     }
+
+    [Theory]
+    [InlineData("Draw three cards. Then discard two cards unless you discard an artifact card.", false)]
+    [InlineData("Target player discards two cards unless they discard an artifact card.", false)]
+    [InlineData("Counter target spell unless its controller discards a card.", true)]
+    [InlineData("Sacrifice this creature unless you discard a card.", true)]
+    [InlineData("That player discards two cards unless they pay {2}.", true)]
+    public void ADiscardInstructionWithAChoiceOfCards_IsNoPayment(string text, bool payment) =>
+        PaymentWording.IsMatch(text).Should().Be(payment);
 
     /// <summary>Only the shared path asks "do you pay?": a bespoke prompt
     /// would skip the choice of which permanent or card. Both ways of asking

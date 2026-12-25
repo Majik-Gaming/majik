@@ -81,6 +81,14 @@ internal interface INumberPromptScreen
     Task<int> ShowNumberAsync(Game.GameContext view, ChooseNumber number, CancellationToken ct);
 }
 
+/// <summary>A pick of a card from the hand on a person's screen, in the asking instruction's own words:
+/// <see cref="IPlayerAgent.ChooseFromHandAsync"/> has no place for them, so the player was not told what the card is for or
+/// what declining means.</summary>
+internal interface IHandPickScreen
+{
+    Task<ICard?> ShowHandPickAsync(ChooseOne<ICard> pick, CancellationToken ct);
+}
+
 /// <summary>
 /// A decision that is also a <see cref="ChoiceRequest"/>: what lets any
 /// <see cref="IPlayerAgent"/> answer a choice of a kind it has no prompt
@@ -314,6 +322,9 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
 
             case PromptMethod.ChooseToPay:
                 return As<TAnswer, bool>(Agent.ChooseToPayAsync(view, ((YesNo)d).Offer!, ct));
+
+            case PromptMethod.ChooseFromHand when cx.Prompt.Length > 0 && Agent is IHandPickScreen screen:
+                return As<TAnswer, ICard?>(screen.ShowHandPickAsync((ChooseOne<ICard>)d, ct));
 
             case PromptMethod.ChooseFromHand:
                 return As<TAnswer, ICard?>(

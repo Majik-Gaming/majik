@@ -71,18 +71,31 @@ internal static partial class TriggeredLineGames
         return new Entry(orSelf, another, many, controller, rest);
     }
 
-    internal static int EntryPower(Entry entry) => ReadNoun(entry.Noun).PowerAtLeast ?? 3;
+    internal static int EntryPower(Entry entry) => ReadNoun(Nouns(entry.Noun)[0]).PowerAtLeast ?? 3;
+
+    /// <summary>The one noun, or the two that "or" joins: a "nontoken" before the first and a "creature" after the second are
+    /// said of both (CR 205.2a, 205.3). The "or" of "power 2 or less" joins no nouns.</summary>
+    private static string[] Nouns(string noun)
+    {
+        var words = noun.Split(' ');
+        var or = Array.IndexOf(words, "or");
+        if (or < 0 || words[or + 1] is "greater" or "less") return [noun];
+        var before = words[0] == "nontoken" ? 1 : 0;
+        var after = words[^1] == "creature" && words.Length > or + 2 ? 1 : 0;
+        string Of(int start, int end) => string.Join(' ', words[..before].Concat(words[start..end]).Concat(words[^after..].Take(after)));
+        return [Of(before, or), Of(or + 1, words.Length - after)];
+    }
 
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
         bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false,
-        bool Permanent = false, bool NonBasic = false);
+        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false);
 
     private static Spec ReadNoun(string noun)
     {
         var words = noun.Split(' ');
         bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
-            token = false, nonBasic = false;
+            token = false, nonBasic = false, planeswalker = false;
         CardSubtype? subtype = null;
         ManaColor? color = null;
         string? keyword = null;
@@ -96,6 +109,7 @@ internal static partial class TriggeredLineGames
                 case "artifact": artifact = true; break;
                 case "enchantment": enchantment = true; break;
                 case "land": land = true; break;
+                case "planeswalker": planeswalker = true; break;
                 case "permanent": permanent = true; break;
                 case "legendary": legendary = true; break;
                 case "nontoken": nonToken = true; break;
@@ -119,11 +133,11 @@ internal static partial class TriggeredLineGames
         if (subtype is { } s && !creature && !artifact && !enchantment && !land)
             if (LandSubtypes.Contains(s)) land = true;
             else if (s == CardSubtype.Aura) enchantment = true;
-            else if (s == CardSubtype.Equipment) artifact = true;
+            else if (s is CardSubtype.Equipment or CardSubtype.Food) artifact = true;
             else creature = true;
-        if (permanent || !creature && !artifact && !enchantment && !land) creature = true;
+        if (permanent || !creature && !artifact && !enchantment && !land && !planeswalker) creature = true;
         return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,
-            permanent, nonBasic);
+            permanent, nonBasic, planeswalker);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -162,7 +176,8 @@ internal static partial class TriggeredLineGames
     /// you and under your foe. Only those under the controller the words name, and the exact one, trigger.</summary>
     private static IEnumerable<Candidate> Candidates(Entry entry)
     {
-        var spec = ReadNoun(entry.Noun);
+        var said = Nouns(entry.Noun).Select(ReadNoun).ToArray();
+        var spec = said[0];
         var misses = new List<(string Label, Func<Func<TestGame, Player, Permanent>> Make)>();
 
         // Each has its own name, so no two legendary ones meet the legend rule (CR 704.5j).
@@ -170,7 +185,10 @@ internal static partial class TriggeredLineGames
         Func<TestGame, Player, Permanent> Basic() => (game, player) => (Permanent)game.Enter(player,
             (Card)DefinitionBuild.Build(Definition(spec, "basic", basic: true), player));
 
-        Func<TestGame, Player, Permanent> Card(Spec s) => s is { Enchantment: true, Subtype: CardSubtype.Aura, Creature: false }
+        // A planeswalker enters with loyalty, which a real card has.
+        Func<TestGame, Player, Permanent> Card(Spec s) => s.Planeswalker
+            ? (game, player) => (Permanent)game.Enter(player, "Chandra Nalaar")
+            : s is { Enchantment: true, Subtype: CardSubtype.Aura, Creature: false }
             ? (game, player) => (Permanent)game.Enter(player, AuraCard)
             : (game, player) =>
                 (Permanent)game.Enter(player, (Card)DefinitionBuild.Build(Definition(s, $"{s}"), player));
@@ -181,28 +199,39 @@ internal static partial class TriggeredLineGames
             return TokenFactory.CreateCopies(original, player, 1, game.Services.Zones)[0];
         };
 
-        // A different type: "creature" is missed by a land, every other type by a creature.
-        // "Permanent" names every type, so no other type misses it (CR 110.1).
-        if (!spec.Permanent && (spec.Subtype is null || !spec.Creature))
-            misses.Add(("another type", () => Card(spec.Creature && !spec.Land
+        if (said.Length == 1)
+        {
+            // A different type: "creature" is missed by a land, every other type by a creature.
+            // "Permanent" names every type, so no other type misses it (CR 110.1).
+            if (!spec.Permanent && (spec.Subtype is null || !spec.Creature))
+                misses.Add(("another type", () => Card(spec.Creature && !spec.Land
+                    ? new Spec(false, false, false, true, null, null, false, false, null, null, null)
+                    : new Spec(true, false, false, false, null, spec.Color, false, false, null, null, null))));
+            if (spec.Creature && spec.Artifact) misses.Add(("not an artifact", () => Card(spec with { Artifact = false })));
+            if (spec.Subtype is not null) misses.Add(("no subtype", () => Card(spec with { Subtype = null })));
+            if (spec.Color is { } color)
+                misses.Add(("another color", () => Card(spec with { Color = color == ManaColor.Blue ? ManaColor.Red : ManaColor.Blue })));
+            if (spec.Legendary) misses.Add(("not legendary", () => Card(spec with { Legendary = false })));
+            if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));
+            if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
+            if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));
+            if (spec.NonBasic) misses.Add(("a basic land", Basic));
+            if (spec.NonToken) misses.Add(("a token", () => Token(spec)));
+            if (spec.Token) misses.Add(("a card, not a token", () => Card(spec with { Token = false })));
+        }
+        else
+        {
+            misses.Add(("neither noun", () => Card(spec.Subtype is null
                 ? new Spec(false, false, false, true, null, null, false, false, null, null, null)
-                : new Spec(true, false, false, false, null, spec.Color, false, false, null, null, null))));
-        if (spec.Creature && spec.Artifact) misses.Add(("not an artifact", () => Card(spec with { Artifact = false })));
-        if (spec.Subtype is not null) misses.Add(("no subtype", () => Card(spec with { Subtype = null })));
-        if (spec.Color is { } color)
-            misses.Add(("another color", () => Card(spec with { Color = color == ManaColor.Blue ? ManaColor.Red : ManaColor.Blue })));
-        if (spec.Legendary) misses.Add(("not legendary", () => Card(spec with { Legendary = false })));
-        if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));
-        if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
-        if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));
-        if (spec.NonBasic) misses.Add(("a basic land", Basic));
-        if (spec.NonToken) misses.Add(("a token", () => Token(spec)));
-        if (spec.Token) misses.Add(("a card, not a token", () => Card(spec with { Token = false })));
+                : spec with { Subtype = null, Creature = true, Artifact = false, Enchantment = false })));
+            if (spec.NonToken) misses.AddRange(said.Select(one => ($"a token {one.Subtype}", (Func<Func<TestGame, Player, Permanent>>)(() => Token(one)))));
+        }
 
         foreach (var yours in new[] { true, false })
         {
             var fires = entry.Controller switch { "you" => yours, "opponent" => !yours, _ => true };
-            yield return new Candidate("the permanent the words say", yours, fires, spec.Token ? Token(spec) : Card(spec), spec.Token);
+            foreach (var one in said)
+                yield return new Candidate("the permanent the words say", yours, fires, one.Token ? Token(one) : Card(one), one.Token);
             foreach (var (label, make) in misses) yield return new Candidate(label, yours, false, make());
         }
     }

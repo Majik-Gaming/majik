@@ -509,6 +509,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     // A type keeps its capital at the start of a sentence; every other word is read in lower case.
     private static bool IsTypeWord(string word) => Plurals.ContainsKey(word) || SubtypeOf(word) is not null;
 
+    /// <summary>The subtype a permanent is named by in the singular ("a Klingon", "an Aura"), with its capital (CR 205.3).</summary>
+    internal static CardSubtype? PermanentSubtype(string word) => TypeNamed(word, each: true);
+
     private static CardSubtype? SubtypeOf(string word) =>
         word.Length > 0 && char.IsUpper(word[0]) && Enum.TryParse<CardSubtype>(word, ignoreCase: false, out var sub) && sub.ToString() == word ? sub : null;
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Practical Research	hash	7098b5b950dcde2a	
+Practical Research	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Instant
+Practical Research	1	family:spell-instruction(draw-discard-unless;draw four cards. Then discard two cards unless you discard an instant or sorcery card)	Draw four cards. Then discard two cards unless you discard an instant or sorcery card.

@@ -72,7 +72,7 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
             subject = subject[(join + " or ".Length)..];
         }
 
-        if (PermanentPhrase.Read(subject, phrase.Card, departure: true) is not { } read) return null;
+        if (PermanentPhrase.Read(subject, phrase.Card, departure: true, either: true) is not { } read) return null;
         if (self is not null && !read.Another) return null;
         return new TriggerDef.ObjectLeaves(read.Whose, read.What, to, read.Another, OrSelf: self is not null,
             PrintedReference: self);
@@ -118,7 +118,7 @@ internal static class ObjectLeavesWords
         if (trigger.SaysWhen) return null;
         var noun = PermanentPhrase.Print(
             new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another && !trigger.OneOrMore), trigger.OneOrMore,
-            departure: true);
+            departure: true, either: true);
         if (noun is null) return null;
         if (trigger.OneOrMore)
             return trigger.OrSelf || trigger.PrintedReference is not null ? null
