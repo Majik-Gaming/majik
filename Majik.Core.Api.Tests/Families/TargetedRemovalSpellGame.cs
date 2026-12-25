@@ -270,7 +270,11 @@ internal static class TargetedRemovalSpellGame
         var asked = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Subject;
         asked.LegalCandidates.OfType<Permanent>().Select(Id).Should()
             .BeEquivalentTo(named.Select(Id), $"these are what \"{words}\" names");
-        if (Picks(words) == 1) asked.MaxTargets.Should().Be(1, $"\"{words}\" is one target");
+        // CR 601.2c: exactly the printed number, or from none up to it.
+        var anyNumber = words.StartsWith("any number ", StringComparison.Ordinal);
+        asked.MinTargets.Should().Be(anyNumber || words.StartsWith("up to ", StringComparison.Ordinal) ? 0 : Picks(words), $"\"{words}\"");
+        if (anyNumber) asked.MaxTargets.Should().BeGreaterThanOrEqualTo(named.Count, $"\"{words}\"");
+        else asked.MaxTargets.Should().Be(Picks(words), $"\"{words}\"");
 
         if (variant == Variant.Copy)
         {

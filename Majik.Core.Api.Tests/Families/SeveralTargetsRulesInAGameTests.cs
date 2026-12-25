@@ -250,22 +250,17 @@ public sealed class SeveralTargetsRulesInAGameTests
         (mine.IsTapped, theirs.IsTapped, mesa.Zone).Should().Be((true, true, ZoneType.Graveyard));
     }
 
-    // The rest of the cards this slice made playable: each takes what it prints, of two owners, all at once, and no more.
+    // "Up to three", of two owners; what is not chosen stays as it was.
     [Theory]
-    [InlineData("Dust to Dust", "{1}{W}{W}", ZoneType.Exile, 2, 2, "Sol Ring", "Mind Stone")]
-    [InlineData("Into the Core", "{2}{R}{R}", ZoneType.Exile, 2, 2, "Sol Ring", "Darksteel Myr")]
-    [InlineData("Barrier Breach", "{2}{G}", ZoneType.Exile, 0, 3, "Glorious Anthem", "Bident of Thassa", "Glorious Anthem")]
-    [InlineData("Sylvan Reclamation", "{3}{G}{W}", ZoneType.Exile, 0, 2, "Sol Ring", "Glorious Anthem")]
-    [InlineData("Peace and Quiet", "{1}{W}", ZoneType.Graveyard, 2, 2, "Glorious Anthem", "Bident of Thassa")]
-    [InlineData("Rain of Salt", "{4}{R}{R}", ZoneType.Graveyard, 2, 2, "Forest", "Island")]
-    [InlineData("Early Frost", "{1}{U}", null, 0, 3, "Forest", "Island", "Swamp")]
-    public async Task ASpellTakesTheTargetsItPrints(string name, string mana, ZoneType? to, int min, int max, params string[] targets)
+    [InlineData("Early Frost", "{1}{U}", null, "Forest", "Island", "Swamp")]
+    [InlineData("Sea God's Scorn", "{4}{U}{U}", ZoneType.Hand, "Hill Giant", "Glorious Anthem", "Grizzly Bears")]
+    public async Task UpToThreeAreAskedForAndChanged(string name, string mana, ZoneType? to, params string[] targets)
     {
         foreach (var seats in new[] { 2, 4 })
         {
             using var game = Seats(seats);
             var picks = targets.Select((target, i) => Put(game, i == 0 ? game.Bob : game.Players[^1], target)[0]).ToArray();
-            var others = Put(game, game.Bob, "Grizzly Bears", targets[0]);
+            var others = Put(game, game.Bob, "Sol Ring", targets[0]);
             var spell = game.Place(game.Alice, name, ZoneType.Hand);
             game.AddMana(game.Alice, mana);
             Aim(game, [.. picks]);
@@ -273,12 +268,10 @@ public sealed class SeveralTargetsRulesInAGameTests
             await game.ResolveAsync();
 
             var asked = game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Subject;
-            (asked.MinTargets, asked.MaxTargets).Should().Be((min, max));
+            (asked.MinTargets, asked.MaxTargets).Should().Be((0, 3));
             asked.LegalCandidates.Should().BeEquivalentTo([.. picks, others[1]]);
             picks.Should().OnlyContain(p => p.Zone == (to ?? ZoneType.Battlefield) && p.IsTapped == (to == null));
             others.Should().OnlyContain(p => p.Zone == ZoneType.Battlefield && !p.IsTapped);
-            spell.Zone.Should().Be(ZoneType.Graveyard);
-            game.Alice.ManaPool.IsEmpty.Should().BeTrue();
         }
     }
 
