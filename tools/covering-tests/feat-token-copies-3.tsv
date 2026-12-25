@@ -1,0 +1,16 @@
+# Project 352984886 slice 3: "instead" in a resolving ability, attack shrink-and-copy, power-only shrinks
+Majik.Core/Definitions/Effects/InsteadIf.cs	Majik.Core.Api.Tests	class	Families.InsteadIfInAGameTests	-	Project 352984886 slice 3
+Majik.Core/Definitions/Effects/InsteadIf.cs	Majik.Core.Api.Tests	class	Families.InsteadIfCardsInAGameTests	-	Project 352984886 slice 3
+Majik.Core/Definitions/Effects/InsteadIf.cs	Majik.Core.Api.Tests	class	Families.InsteadIfReplayTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/InsteadIfRow.cs	Majik.Core.Api.Tests	class	Families.InsteadIfInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/InsteadIfRow.cs	Majik.Core.Api.Tests	class	Families.InsteadIfCardsInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/InsteadIfRow.cs	Majik.Core.Api.Tests	class	Families.InsteadIfReplayTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/PlayerDrawsRow.cs	Majik.Core.Api.Tests	class	Families.InsteadIfCardsInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/TurnChangeTargetRow.cs	Majik.Core.Api.Tests	class	Families.AttackShrinkAndCopyInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/TurnChangeTargetRow.cs	Majik.Core.Api.Tests	class	Families.GiantSpaceAmoebaInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/JoinedRow.cs	Majik.Core.Api.Tests	class	Families.AttackShrinkAndCopyInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TriggeredRows/JoinedRow.cs	Majik.Core.Api.Tests	class	Families.GiantSpaceAmoebaInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TurnChangeRows.cs	Majik.Core.Api.Tests	class	Families.PowerShrinkActivationsInAGameTests	-	Project 352984886 slice 3
+Majik.Core/CardText/Families/TurnChangeRows.cs	Majik.Bot.Tests	class	BotPowerShrinkTests	-	Project 352984886 slice 3
+Majik.Core/Players/Agents/TurnChangePolicy.cs	Majik.Bot.Tests	class	BotPowerShrinkTests	-	Project 352984886 slice 3
+Majik.Bot/Heuristic/TargetPolicy.cs	Majik.Bot.Tests	class	BotPowerShrinkTests	-	Project 352984886 slice 3

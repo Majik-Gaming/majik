@@ -72,6 +72,7 @@ public static class TargetPolicy
                 if (effect.Polarity == TargetPolarity.Unknown
                     && TurnChangePolicy.WorthOfATrade(request.Effect, c, self) is { } trade)
                     score = trade;
+                if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 // CR 704.5j: a second legendary permanent of the name does not stay.
                 if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard { To: Majik.Core.Definitions.ReturnTo.Battlefield }
                     && c is ICard card && LegendRulePolicy.WouldBeASecond(card, self)) score = Math.Min(score, 0);

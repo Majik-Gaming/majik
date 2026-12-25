@@ -17,6 +17,12 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Usually.ReadsAnnouncedX || Instead.ReadsAnnouncedX;
 
+        public override bool DrawsAnnouncedX() => Usually.DrawsAnnouncedX() || Instead.DrawsAnnouncedX();
+
+        internal override bool ReadsCastSpellPower => Usually.ReadsCastSpellPower || Instead.ReadsCastSpellPower;
+
+        internal override bool ContainsModalChoice => Usually.ContainsModalChoice || Instead.ContainsModalChoice;
+
         internal override IEnumerable<LinkDef> Links => Usually.Links.Concat(Instead.Links);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
