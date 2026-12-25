@@ -83,6 +83,7 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever another creature you control enters", "you gain 1 life and create a 1/1 red Elemental creature token", false)]
     [InlineData("Whenever another nontoken creature you control enters", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever you cast a noncreature spell", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever you cast or copy an instant or sorcery spell", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever you attack", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever this creature enters or attacks", "create a 1/1 red Elemental creature token", true)]
