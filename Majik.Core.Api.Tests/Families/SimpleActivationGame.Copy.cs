@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -39,8 +40,8 @@ internal sealed partial class SimpleActivationGame
         _ownName = _source.Name;
         var foe = _game.Players.First(p => !ReferenceEquals(p, _you));
         var yours = copy.Noun == "creature you control";
-        var named = yours ? "Isamaru, Hound of Konda"
-            : copy.Noun.Contains("artifact", StringComparison.Ordinal) ? "Sol Ring" : "Hill Giant";
+        // Legendary, so that "isn't legendary" added or dropped shows.
+        var named = copy.Noun.Contains("artifact", StringComparison.Ordinal) ? "Mox Amber" : "Isamaru, Hound of Konda";
         _chosen = (Permanent)_game.Place(yours ? _you : foe, named);
         _decoy = yours ? (Permanent)_game.Place(foe, "Grizzly Bears") : null;
     }
@@ -54,6 +55,14 @@ internal sealed partial class SimpleActivationGame
         if (sourceLeft)
         {
             _source.Name.Should().Be(_ownName, _line);
+            return;
+        }
+
+        // CR 704.5j: the player given the copy who has the legend too keeps only one of them.
+        if (!copy.NotLegendary && copy.Name is null && _chosen!.HasSupertype(CardSupertype.Legendary)
+            && (_source.Zone != ZoneType.Battlefield || _chosen.Zone != ZoneType.Battlefield))
+        {
+            new[] { _source, _chosen }.Count(p => p.Zone == ZoneType.Battlefield).Should().Be(1, _line);
             return;
         }
 

@@ -464,6 +464,23 @@ public sealed class BecomeCopyActivationInAGameTests
         mirror.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
     }
 
+    /// <summary>CR 707.4, 702.155: a Saga it becomes did not enter, so no chapter is asked and none triggers.</summary>
+    [Fact]
+    public async Task ASagaItBecomesAsksForNoChapter()
+    {
+        using var game = new TestGame();
+        var mirror = (Permanent)game.Place(game.Alice, Mirror);
+        var war = (Permanent)game.Place(game.Bob, "The Elder Dragon War");
+
+        await Activate(game, game.Alice, mirror, "2", war);
+        game.CheckStateBasedActions();
+
+        game.Services.Effects.Compute(mirror).Name.Should().Be("The Elder Dragon War");
+        mirror.Counters.Count(CounterType.Lore).Should().Be(0);
+        mirror.Zone.Should().Be(ZoneType.Battlefield);
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
     // ── Forks and saved games ──────────────────────────────────────────────────────────
 
     /// <summary>A fork carries no activated ability that is on the stack, for any card (a saved game does, below).</summary>

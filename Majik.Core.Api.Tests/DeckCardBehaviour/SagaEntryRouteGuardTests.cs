@@ -77,6 +77,8 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Broken Bond"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Didgeridoo"] = "puts only a Minotaur permanent card, and no Saga is one",
+        ["Impossible Man"] = "becomes a copy of a permanent, so nothing enters and no chapter is asked (CR 707.4)",
+        ["Mirage Mirror"] = "becomes a copy of a permanent, so nothing enters and no chapter is asked (CR 707.4)",
         ["Copy Artifact"] = "copies only an artifact, and no read-ahead Saga is one",
         ["Copy Land"] = "copies only a land, and no read-ahead Saga is one",
         ["Skybind"] = "exiles only a nonenchantment permanent, and no Saga is one",
