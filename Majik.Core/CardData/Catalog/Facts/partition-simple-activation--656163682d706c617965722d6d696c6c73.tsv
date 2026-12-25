@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	each-player-mills	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	each-player-mills	ControlChange	passed	SimpleActivationProofTests.EachPlayerMillsUnderAnotherControllersControl	-
+simple-activation	each-player-mills	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	each-player-mills	ThreeSeats	passed	SimpleActivationProofTests.EachPlayerMillsAtThreeSeats	-
+simple-activation	each-player-mills	Replacement	passed	SimpleActivationProofTests.EveryEachPlayerMillsCardWithTheInstructionReplaced	-
+simple-activation	each-player-mills	Copy	passed	SimpleActivationProofTests.EachPlayerMillsAsATokenCopy	-

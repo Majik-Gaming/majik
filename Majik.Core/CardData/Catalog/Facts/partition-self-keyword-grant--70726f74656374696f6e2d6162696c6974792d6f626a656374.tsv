@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+self-keyword-grant	protection-ability-object	Baseline	passed	SelfKeywordGrantProofTests.TheProtectionReadingWorksInTheTypedFixture	-
+self-keyword-grant	protection-ability-object	ControlChange	passed	SelfKeywordGrantProofTests.ProtectionUnderAnotherController	-
+self-keyword-grant	protection-ability-object	LastKnownInformation	passed	SelfKeywordGrantProofTests.ADepartedSourceCannotGetTheAbilityEvenIfItReturns	-
+self-keyword-grant	protection-ability-object	ThreeSeats	passed	SelfKeywordGrantProofTests.ProtectionInAThreeSeatGame	-
+self-keyword-grant	protection-ability-object	Replacement	passed	SelfKeywordGrantProofTests.AReplacedDepartureGrantsOnlyIfTheSameObjectStays	-
+self-keyword-grant	protection-ability-object	Copy	passed	SelfKeywordGrantProofTests.ProtectionOnACopyOfAGrantedSource	-

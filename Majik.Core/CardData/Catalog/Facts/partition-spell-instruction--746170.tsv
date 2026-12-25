@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	tap	Baseline	passed	InstructionRowProofTests.Tap_Baseline	-
+spell-instruction	tap	ControlChange	passed	InstructionRowProofTests.Tap_ControlChange	-
+spell-instruction	tap	LastKnownInformation	passed	InstructionRowProofTests.Tap_Countered	-
+spell-instruction	tap	ThreeSeats	passed	InstructionRowProofTests.Tap_ThreeSeats	-
+spell-instruction	tap	Replacement	passed	InstructionRowProofTests.Tap_RestInPeace	-
+spell-instruction	tap	Copy	passed	InstructionRowProofTests.Tap_Copy	-

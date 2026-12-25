@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	defender	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	defender	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	defender	LastKnownInformation	passed	CombatKeywordCells.KeywordChangeAfterAttacksKeepsTheDeclaration	-
+combat-keyword	defender	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	defender	Replacement	excluded	-	CR 702.3b, 508.1c, 614.1: defender restricts which attacks are legal and produces no event
+combat-keyword	defender	Copy	passed	CombatKeywordCells.Copy	-

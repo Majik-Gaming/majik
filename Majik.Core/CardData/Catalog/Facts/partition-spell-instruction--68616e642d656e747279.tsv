@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	hand-entry	Baseline	passed	InstructionRowProofTests.HandEntry_Baseline	-
+spell-instruction	hand-entry	ControlChange	passed	InstructionRowProofTests.HandEntry_ControlChange	-
+spell-instruction	hand-entry	LastKnownInformation	passed	InstructionRowProofTests.HandEntry_Countered	-
+spell-instruction	hand-entry	ThreeSeats	passed	InstructionRowProofTests.HandEntry_ThreeSeats	-
+spell-instruction	hand-entry	Replacement	passed	InstructionRowProofTests.HandEntry_RestInPeace	-
+spell-instruction	hand-entry	Copy	passed	InstructionRowProofTests.HandEntry_Copy	-

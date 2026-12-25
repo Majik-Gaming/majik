@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	trample	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	trample	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	trample	LastKnownInformation	passed	CombatKeywordCells.TrampleDealsAllItsDamageToThePlayerWhenTheBlockerLeaves	-
+combat-keyword	trample	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	trample	Replacement	passed	CombatKeywordCells.PreventionChangesDamageAfterItIsAssigned	-
+combat-keyword	trample	Copy	passed	CombatKeywordCells.Copy	-

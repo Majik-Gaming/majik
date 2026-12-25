@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	draw	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	draw	ControlChange	passed	SimpleActivationProofTests.DrawUnderAnotherControllersControl	-
+simple-activation	draw	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	draw	ThreeSeats	passed	SimpleActivationProofTests.DrawAtThreeSeats	-
+simple-activation	draw	Replacement	passed	SimpleActivationProofTests.EveryDrawCardWithTheDrawReplaced	-
+simple-activation	draw	Copy	passed	SimpleActivationProofTests.DrawAsATokenCopy	-

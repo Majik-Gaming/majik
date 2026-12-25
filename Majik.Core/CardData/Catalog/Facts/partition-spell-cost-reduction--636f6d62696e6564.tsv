@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-cost-reduction	combined	Baseline	passed	SpellCostReductionLinesInAGameTests.Baseline_EveryReadingReducesExactlyTheSpellsItNames	-
+spell-cost-reduction	combined	ControlChange	passed	SpellCostReductionLinesInAGameTests.ControlChange_TheControllerAndNotTheOwnerIsYou	-
+spell-cost-reduction	combined	LastKnownInformation	passed	SpellCostReductionLinesInAGameTests.LastKnownInformation_ThePaidSpellStandsAndTheNextOneCostsFull	-
+spell-cost-reduction	combined	ThreeSeats	passed	SpellCostReductionLinesInAGameTests.ThreeSeats_OnlyTheControllerPaysLess	-
+spell-cost-reduction	combined	Replacement	excluded	-	CR 118.7, 601.2f, 614.1: applying a cost reduction produces no event, so nothing replaces it
+spell-cost-reduction	combined	Copy	passed	SpellCostReductionLinesInAGameTests.Copy_TheTokensControllerPaysLess	-

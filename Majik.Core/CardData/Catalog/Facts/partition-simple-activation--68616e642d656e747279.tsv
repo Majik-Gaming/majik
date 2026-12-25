@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	hand-entry	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	hand-entry	ControlChange	passed	SimpleActivationProofTests.HandEntryUnderAnotherControllersControl	-
+simple-activation	hand-entry	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	hand-entry	ThreeSeats	passed	SimpleActivationProofTests.HandEntryAtThreeSeats	-
+simple-activation	hand-entry	Replacement	passed	SimpleActivationProofTests.EveryHandEntryCardWithTheEntryReplaced	-
+simple-activation	hand-entry	Copy	passed	SimpleActivationProofTests.HandEntryAsATokenCopy	-

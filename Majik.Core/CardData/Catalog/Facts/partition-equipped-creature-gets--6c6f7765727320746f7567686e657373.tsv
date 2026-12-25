@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+equipped-creature-gets	lowers toughness	Baseline	passed	EquippedCreatureGetsProofTests.Baseline_EveryReadingChangesTheEquippedCreatureExactly	-
+equipped-creature-gets	lowers toughness	ControlChange	passed	EquippedCreatureGetsProofTests.ControlChange_EveryCardThatLowersToughness	-
+equipped-creature-gets	lowers toughness	LastKnownInformation	passed	EquippedCreatureGetsProofTests.ALoweredToughness_KillsAOneOne_AndEndsWhenTheEquipmentLeaves	-
+equipped-creature-gets	lowers toughness	ThreeSeats	passed	EquippedCreatureGetsProofTests.ThreeSeats_EveryCardThatLowersToughness	-
+equipped-creature-gets	lowers toughness	Replacement	excluded	-	CR 611.3a, 614.1: a static power and toughness change is not an event; no replacement effect applies to it
+equipped-creature-gets	lowers toughness	Copy	passed	EquippedCreatureGetsProofTests.Copy_EveryCardThatLowersToughness	-

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	regenerate	Baseline	passed	InstructionRowProofTests.Regenerate_Baseline	-
+spell-instruction	regenerate	ControlChange	passed	InstructionRowProofTests.Regenerate_ControlChange	-
+spell-instruction	regenerate	LastKnownInformation	passed	InstructionRowProofTests.Regenerate_Countered	-
+spell-instruction	regenerate	ThreeSeats	passed	InstructionRowProofTests.Regenerate_ThreeSeats	-
+spell-instruction	regenerate	Replacement	passed	InstructionRowProofTests.Regenerate_RestInPeace	-
+spell-instruction	regenerate	Copy	passed	InstructionRowProofTests.Regenerate_Copy	-

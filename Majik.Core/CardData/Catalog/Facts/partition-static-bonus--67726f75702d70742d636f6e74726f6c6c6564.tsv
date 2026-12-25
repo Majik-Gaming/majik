@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+static-bonus	group-pt-controlled	Baseline	passed	StaticBonusProofTests.Baseline_EveryReadingChangesTheCreatureItIsOnExactly	-
+static-bonus	group-pt-controlled	ControlChange	passed	StaticBonusProofTests.ControlChange_EveryGroupGrant	-
+static-bonus	group-pt-controlled	LastKnownInformation	passed	StaticBonusProofTests.ADepartingCreatureKeepsTheTeamBonusInItsSnapshot	-
+static-bonus	group-pt-controlled	ThreeSeats	passed	StaticBonusProofTests.ThreeSeats_EveryGroupGrant	-
+static-bonus	group-pt-controlled	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+static-bonus	group-pt-controlled	Copy	passed	StaticBonusProofTests.Copy_EveryGroupGrant	-

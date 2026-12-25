@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	lifelink	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	lifelink	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	lifelink	LastKnownInformation	passed	CombatKeywordCells.ASourceThatLeftStillHasDeathtouchAndLifelink	-
+combat-keyword	lifelink	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	lifelink	Replacement	passed	CombatKeywordCells.LifelinksLifeGainCanBeReplaced	-
+combat-keyword	lifelink	Copy	passed	CombatKeywordCells.Copy	-

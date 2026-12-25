@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+land-search-spell	hand	Baseline	passed	LandSearchSpellProofTests.Baseline_EveryReadingSearchesAsTheSorceryResolves	-
+land-search-spell	hand	ControlChange	passed	LandSearchSpellProofTests.ControlChange_TheCasterSearchesTheirOwnLibrary	-
+land-search-spell	hand	LastKnownInformation	passed	LandSearchSpellProofTests.LastKnownInformation_ACounteredSpellSearchesNothing_AndTheNewObjectSearchesOnce	-
+land-search-spell	hand	ThreeSeats	passed	LandSearchSpellProofTests.ThreeSeats_OnlyTheThirdSeatSearches	-
+land-search-spell	hand	Replacement	passed	LandSearchSpellProofTests.Replacement_AnExiledSpellStillSearched	-
+land-search-spell	hand	Copy	passed	LandSearchSpellProofTests.Copy_TheCopySearchesForItsController	-

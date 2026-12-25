@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-restriction-this-turn	activated	Baseline	passed	CombatRestrictionProofTests.EachReadingFromThePoolWorksInTheTypedFixture	-
+combat-restriction-this-turn	activated	ControlChange	passed	CombatRestrictionProofTests.PlayedUnderAnotherController	-
+combat-restriction-this-turn	activated	LastKnownInformation	passed	CombatRestrictionProofTests.ASourceThatLeftDoesNotRestrictTheCardThatReturns | CombatRestrictionProofTests.ATargetThatLeftIsNotRestrictedEvenIfItReturns | CombatRestrictionProofTests.AnAuraThatLeftStillNamesTheCreatureItEnchanted	-
+combat-restriction-this-turn	activated	ThreeSeats	passed	CombatRestrictionProofTests.PlayedInAThreeSeatGame	-
+combat-restriction-this-turn	activated	Replacement	passed	CombatRestrictionProofTests.AReplacedDepartureRestrictsOnlyTheObjectThatStayed	-
+combat-restriction-this-turn	activated	Copy	passed	CombatRestrictionProofTests.PlayedOnACopyOfTheSource	-

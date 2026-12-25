@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+bloodthirst	X	Baseline	passed	BloodthirstProofTests.Baseline_EntryReadsActualDamageAndThePrintedValue	-
+bloodthirst	X	ControlChange	passed	BloodthirstProofTests.ControlChange_TheIncomingControllersOpponentsCount	-
+bloodthirst	X	LastKnownInformation	passed	BloodthirstProofTests.LastKnownInformation_EntryAndReturnStillCountDamageFromADepartedSource	-
+bloodthirst	X	ThreeSeats	passed	BloodthirstProofTests.ThreeSeats_EachOpponentsDamageQualifies [your opponents]	-
+bloodthirst	X	Replacement	passed	BloodthirstProofTests.Replacement_TheEntryEventShowsTheFinalEntryCountersOn	-
+bloodthirst	X	Copy	passed	BloodthirstProofTests.Copy_TheCopyEntersWithItsOwnEntryCountersOn	-

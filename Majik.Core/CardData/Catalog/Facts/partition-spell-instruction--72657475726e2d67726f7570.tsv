@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	return-group	Baseline	passed	InstructionRowProofTests.ReturnGroup_Baseline	-
+spell-instruction	return-group	ControlChange	passed	InstructionRowProofTests.ReturnGroup_ControlChange	-
+spell-instruction	return-group	LastKnownInformation	passed	InstructionRowProofTests.ReturnGroup_Countered	-
+spell-instruction	return-group	ThreeSeats	passed	InstructionRowProofTests.ReturnGroup_ThreeSeats	-
+spell-instruction	return-group	Replacement	passed	InstructionRowProofTests.ReturnGroup_RestInPeace	-
+spell-instruction	return-group	Copy	passed	InstructionRowProofTests.ReturnGroup_Copy	-

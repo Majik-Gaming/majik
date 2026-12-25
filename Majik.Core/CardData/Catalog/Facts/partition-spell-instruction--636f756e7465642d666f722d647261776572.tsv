@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	counted-for-drawer	Baseline	passed	PlayersDrawRowProofTests.CountedForDrawer_Baseline	-
+spell-instruction	counted-for-drawer	ControlChange	passed	PlayersDrawRowProofTests.CountedForDrawer_ControlChange	-
+spell-instruction	counted-for-drawer	LastKnownInformation	passed	PlayersDrawRowProofTests.CountedForDrawer_Countered	-
+spell-instruction	counted-for-drawer	ThreeSeats	passed	PlayersDrawRowProofTests.CountedForDrawer_ThreeSeats	-
+spell-instruction	counted-for-drawer	Replacement	passed	PlayersDrawRowProofTests.CountedForDrawer_RestInPeace	-
+spell-instruction	counted-for-drawer	Copy	passed	PlayersDrawRowProofTests.CountedForDrawer_Copy	-

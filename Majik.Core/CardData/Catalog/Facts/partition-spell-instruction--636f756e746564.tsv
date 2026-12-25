@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	counted	Baseline	passed	CountedAmountRowProofTests.Baseline	-
+spell-instruction	counted	ControlChange	passed	CountedAmountRowProofTests.ControlChange	-
+spell-instruction	counted	LastKnownInformation	passed	CountedAmountRowProofTests.Countered	-
+spell-instruction	counted	ThreeSeats	passed	CountedAmountRowProofTests.ThreeSeats	-
+spell-instruction	counted	Replacement	passed	CountedAmountRowProofTests.RestInPeace	-
+spell-instruction	counted	Copy	passed	CountedAmountRowProofTests.Copy	-

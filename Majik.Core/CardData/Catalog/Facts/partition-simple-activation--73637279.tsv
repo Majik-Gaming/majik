@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	scry	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	scry	ControlChange	passed	SimpleActivationProofTests.ScryUnderAnotherControllersControl	-
+simple-activation	scry	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	scry	ThreeSeats	passed	SimpleActivationProofTests.ScryAtThreeSeats	-
+simple-activation	scry	Replacement	passed	SimpleActivationProofTests.EveryScryCardWithTheInstructionReplaced	-
+simple-activation	scry	Copy	passed	SimpleActivationProofTests.ScryAsATokenCopy	-

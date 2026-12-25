@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+exile-top-for-play-spell	printed number	Baseline	passed	ExileTopForPlaySpellProofTests.Baseline_EveryReadingExilesItsCardsForItsDuration	-
+exile-top-for-play-spell	printed number	ControlChange	passed	ExileTopForPlaySpellProofTests.ControlChange_EveryCard_ItsCasterExilesFromTheirOwnLibrary	-
+exile-top-for-play-spell	printed number	LastKnownInformation	passed	ExileTopForPlaySpellProofTests.LastKnownInformation_EveryCard_ACounteredSpellExilesNothing	-
+exile-top-for-play-spell	printed number	ThreeSeats	passed	ExileTopForPlaySpellProofTests.ThreeSeats_EveryCard_CastByTheThirdSeat	-
+exile-top-for-play-spell	printed number	Replacement	passed	ExileTopForPlaySpellProofTests.Replacement_RestInPeaceExilesTheResolvedSpell_WhichMayNotBePlayed	-
+exile-top-for-play-spell	printed number	Copy	passed	ExileTopForPlaySpellProofTests.Copy_EveryCard_TheCopyKeepsTheCount_AndItsControllerExilesTheirOwn	-
