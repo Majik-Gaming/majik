@@ -246,7 +246,7 @@ public sealed class DiscardThenDrawSpellInAGameTests
         Task? conceded = null;
         table.CancelPrompt = prompt =>
         {
-            if (conceded is not null || prompt.Label != "choose from hand") return false;
+            if (conceded is not null || !DiscardChoiceInAGameTests.IsDiscardQuestion(prompt)) return false;
             conceded = facade.ConcedeAsync(table.Alice.Id);
             return true;
         };

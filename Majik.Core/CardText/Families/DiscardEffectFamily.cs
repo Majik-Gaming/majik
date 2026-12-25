@@ -35,7 +35,9 @@ public sealed class DiscardEffectFamily : INodeFamily<EffectDef.Discard>
     }
 
     public string Render(EffectDef.Discard node, IRenderer renderer) =>
-        node.Count == 1 ? Verb + "a card"
+        // "Unless" is its spell row's to write; these words would drop it.
+        node.UnlessKind is not null ? throw new InvalidOperationException($"{Id} does not write an \"unless\".")
+        : node.Count == 1 ? Verb + "a card"
         : LineText.NumberWord(node.Count) is { } word ? Verb + word + " cards"
         : throw new InvalidOperationException($"{Id} does not write {node.Count.ToString(CultureInfo.InvariantCulture)} cards.");
 }
