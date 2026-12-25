@@ -126,9 +126,10 @@ public sealed class CopyOfAClassInAGameTests
         using var game = Table(seats);
         var last = game.Game.PlayersAsSetUp[seats - 1];
         var real = Put(game, game.Alice, name);
+        var own = real.ClassState;
         CopyEffects.RegisterCopy(game.Services.Effects, real, Put(game, last, Innkeeper), expiresAtEndOfTurn: true);
-        await Level(game, real, 2);
         CopyEffects.RegisterCopy(game.Services.Effects, real, Put(game, last, "Alchemist's Talent"), expiresAtEndOfTurn: true);
+        await Level(game, real, 2);
         Levels(real).Select(a => a.CanActivateNow(game.Alice, game.Context(game.Alice))).Should().Equal(false, true);
 
         var fork = Fork(game.Game);
@@ -140,6 +141,7 @@ public sealed class CopyOfAClassInAGameTests
         game.Services.Effects.ExpireEndOfTurn();
 
         NameOf(game, real).Should().Be(name);
+        real.ClassState.Should().BeSameAs(own, "its own abilities read it");
         real.ClassState!.CurrentLevel.Should().Be(2);
         Levels(real).Select(a => a.CanActivateNow(game.Alice, game.Context(game.Alice))).Should().Equal(false, true);
         await Level(game, real, 3);
