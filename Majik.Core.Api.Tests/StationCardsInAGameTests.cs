@@ -37,6 +37,7 @@ public sealed class StationCardsInAGameTests
         new("Wedgelight Rammer", 9, 3, 4, ["Flying", "First strike"], Tokens: 1, Token: "Robot Token", TokenPower: 2),
         new("U.S.S. Defiant, Tough Little Ship", 5, 7, 4, ["Flying", "Hexproof"]),
         new("U.S.S. Excelsior, Cutting Edge", 8, 4, 4, ["Flying"]),
+        new("Rescue Skiff", 10, 5, 6, ["Flying"]),
     ];
 
     public static TheoryData<string, int> Cases()
@@ -67,10 +68,14 @@ public sealed class StationCardsInAGameTests
 
         if (name.Contains("Defiant", StringComparison.Ordinal)) game.Script(game.Alice).QueueTargets([vanguard]);
         if (name.Contains("Excelsior", StringComparison.Ordinal)) game.Script(game.Alice).QueueTargets([tapped]);
+        // What Rescue Skiff brings back.
+        var lost = game.Place(game.Alice, "Memnite", ZoneType.Graveyard);
+        if (name == "Rescue Skiff") game.Script(game.Alice).QueueTargets([lost]);
         var ship = (Permanent)game.Enter(game.Alice, name);
         await game.ResolveAsync();
 
         vanguard.Zone.Should().Be(name.Contains("Defiant", StringComparison.Ordinal) ? ZoneType.Graveyard : ZoneType.Battlefield, name);
+        lost.Zone.Should().Be(name == "Rescue Skiff" ? ZoneType.Battlefield : ZoneType.Graveyard, name);
         tapped.Zone.Should().Be(name.Contains("Excelsior", StringComparison.Ordinal) ? ZoneType.Graveyard : ZoneType.Battlefield, name);
         game.Alice.Zones.Hand.GetCards().Count().Should().Be(hand + expected.Draws, name);
         var tokens = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.Name == expected.Token).ToList();
