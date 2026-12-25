@@ -149,6 +149,9 @@ public sealed class OrderedStepsTests
     [InlineData("Destroy target creature. Draw a card.")]
     [InlineData("Fixture deals 3 damage to target creature. Draw a card.")]
     [InlineData("Destroy all creatures. You draw two cards.")]
+    [InlineData("Fixture deals 3 damage to any target and you gain 3 life.")]
+    [InlineData("Fixture deals 2 damage to any target, then draw a card.")]
+    [InlineData("Fixture deals 2 damage to any target. Draw a card.")]
     public void AStepASpellFamilyClaimsAlone_Joins(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };

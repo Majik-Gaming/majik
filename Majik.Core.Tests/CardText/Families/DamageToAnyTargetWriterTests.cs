@@ -28,8 +28,6 @@ public sealed class DamageToAnyTargetWriterTests
 
     [Theory]
     [InlineData("Fixture Spark deals X damage to any target.")]
-    [InlineData("Fixture Spark deals 2 damage to any target, then draw a card.")]
-    [InlineData("Fixture Spark deals 2 damage to any target. Draw a card.")]
     [InlineData("Fixture Spark deals 2 damage to any target.\nZz unread rules line.")]
     [InlineData("Fixture Spark deals 2147483648 damage to any target.")]
     public void UnsupportedWordingHasNoDefinition(string text) =>

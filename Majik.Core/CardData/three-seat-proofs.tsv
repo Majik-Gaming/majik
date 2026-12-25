@@ -81,8 +81,8 @@ Burning Fields	1	target opponent	ThreeSeatDamageSpellTests.BurningFields_Damages
 Burning Inquiry	1	each player	-	Each player draws three cards, then discards three cards at random.
 Burrog Befuddler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-0 until end of turn.
 Cabal Paladin	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastAPermanentSpell_EachOpponentLosesLife	Whenever you cast a historic spell, this creature deals 2 damage to each opponent.
-Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Captivating Unicorn	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Constellation — Whenever an enchantment you control enters, tap target creature an opponent controls.
+Careless Celebrant	1	an opponent	SourceDamageThreeSeatTests.TheCelebrantsDeathDamagesACreatureOfTheThirdSeat	When this creature dies, it deals 2 damage to target creature or planeswalker an opponent controls.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Cauldron Familiar	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses 1 life and you gain 1 life.
 Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisonedThirdSeat_IsTheOnlyOneAttacked	This creature can't attack unless defending player is poisoned.
@@ -271,6 +271,7 @@ Kaya's Guile	1	each opponent	-	Choose two — • Each opponent sacrifices a cre
 Kaya's Guile	1	an opponent	-	Choose two — • Each opponent sacrifices a creature of their choice. • Exile all opponents' graveyards. • Create a 1/1 white and black Spirit creature token with flying. • You gain 4 life.
 Kessig Flamebreather	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
 Kheru Bloodsucker	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever a creature you control with toughness 4 or greater dies, each opponent loses 2 life and you gain 2 life.
+Kiss of Death	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Kiss of Death deals 4 damage to target opponent or planeswalker. You gain 4 life.
 Kitesail Freebooter	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until this creature leaves the battlefield.
 Klingon Strike Force	3	each opponent	SourceDamageThreeSeatTests.TheStrikeForcesDeathDamagesBothOpponents	When this creature dies, it deals 2 damage to each opponent.
 Klothys, God of Destiny	3	each opponent	ThreeSeatEachOpponentTests.Klothys_ExilingANonland_DealsTwoToEachOpponent	At the beginning of your first main phase, exile target card from a graveyard. If it was a land card, add {R} or {G}. Otherwise, you gain 2 life and Klothys deals 2 damage to each opponent.
@@ -442,6 +443,7 @@ Static Prison	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTarg
 Steam Blast	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Steam Blast deals 2 damage to each creature and each player.
 Steam Frigate	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Stern Dismissal	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature or enchantment an opponent controls to its owner's hand.
+Stolen Grain	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Stolen Grain deals 5 damage to target opponent or planeswalker. You gain 5 life.
 Storm Caller	1	each opponent	SourceDamageThreeSeatTests.TheCallersEntryDamagesBothOpponents	When this creature enters, it deals 2 damage to each opponent.
 Stormbreath Dragon	3	each opponent	ThreeSeatEachOpponentTests.StormbreathDragon_BecomingMonstrous_DealsEachOpponentTheirHandSize	When this creature becomes monstrous, it deals damage to each opponent equal to the number of cards in that player's hand.
 Suffocating Fumes	1	an opponent	-	Creatures your opponents control get -1/-1 until end of turn.
@@ -501,6 +503,7 @@ Undergrowth Stadium	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAn
 Unsettled Mariner	2	an opponent	ThreeSeatAnOpponentTests.UnsettledMariner_WhenOneOpponentRespondsToTheOther_CountersBothSpells	Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
 Valgavoth, Terror Eater	3	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.
 Vampire Spawn	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
+Vampiric Touch	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Vampiric Touch deals 2 damage to target opponent or planeswalker and you gain 2 life.
 Vault of Champions	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Vedalken Mesmerist	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItAttacks_ItTargetsACreatureOfEitherOpponent	Whenever this creature attacks, target creature an opponent controls gets -2/-0 until end of turn.
 Veil of Summer	1	an opponent	-	Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn.
@@ -539,6 +542,7 @@ Whetstone	1	each player	LibraryActivationThreeSeatTests.Whetstone_EachOfTheThree
 Whimwader	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a blue permanent.
 Wick, the Whorled Mind	2	each opponent	ThreeSeatEachOpponentTests.Wick_SacrificeASnail_DealsItsPowerToEachOpponent	{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.
 Wicked Visitor	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever an enchantment you control is put into a graveyard from the battlefield, each opponent loses 1 life.
+Winds of Rebuke	1	each player	ThreeSeatEachPlayerTests.WindsOfRebuke_EachPlayerMillsTwo	Return target nonland permanent to its owner's hand. Each player mills two cards.
 Wishclaw Talisman	2	an opponent	-	{1}, {T}, Remove a wish counter from this artifact: Search your library for a card, put it into your hand, then shuffle. An opponent gains control of this artifact. Activate only during your turn.
 Wispdrinker Vampire	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever another creature you control with power 2 or less enters, each opponent loses 1 life and you gain 1 life.
 Wistfulness	1	an opponent	ThreeSeatAnOpponentControlsTests.Wistfulness_CastWithGreen_ExilesAnArtifactOfEitherOpponent	When this creature enters, if {G}{G} was spent to cast it, exile target artifact or enchantment an opponent controls.

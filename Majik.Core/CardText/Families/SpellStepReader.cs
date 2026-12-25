@@ -13,7 +13,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets) : IStepReader
 {
-    private static readonly GrammarStepReader Listed = new(OrderedSteps.Independent);
+    private static GrammarStepReader Listed => new(OrderedSteps.Independent);
 
     // "It", "its controller", "this way" and the like name what another instruction did or chose.
     [GeneratedRegex(@"\b(it|that|those|them|they|instead|if|unless|where|its controller|its owner(?!'s hand)|this way"
@@ -22,12 +22,15 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
 
     public EffectDef? Read(Phrase words, IGrammar grammar)
     {
-        // The grammar is tried apart, so that a step it reads and this one does not take declares no target.
-        if (Listed.Read(words, Grammar.Engine.Start(words.Card)) is { } tried && OrderedSteps.Independent(tried))
+        // The grammar is tried apart, so that a step it reads and this one does not take declares no target. No listed
+        // step has a claimed verb, so those words are not parsed twice (GeneratedSourceReviewGuardTests).
+        if (!NamesAClaimedVerb(words.Text)
+            && Listed.Read(words, Grammar.Engine.Start(words.Card)) is { } tried && OrderedSteps.Independent(tried))
             return Listed.Read(words, grammar);
         // "Return a creature you control to its owner's hand" (CR 608.2d): no card prints it alone, so no family claims it;
         // the joined games play it.
-        if (ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
+        if (words.Text.Contains(" you control", StringComparison.Ordinal)
+            && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
         // The claim's effect names slot 0: it is read so only as the spell's first and only target.
@@ -66,11 +69,20 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     /// <paramref name="face"/>, or null. Two families that make different spells of them are a conflict.</summary>
     internal static SpellDef? Claim(string words, CardEntity? face)
     {
-        if (face is null || words.Length == 0 || Leans().IsMatch(words)) return null;
+        // A claim is one sentence.
+        if (face is null || words.Contains(". ", StringComparison.Ordinal) || !NamesAClaimedVerb(words) || Leans().IsMatch(words)) return null;
         if (LineReadingCache.Current is not { } cache) return ClaimOnce(words, face);
         if (cache.Claims.TryGetValue((face, words), out var held)) return held;
         return cache.Claims[(face, words)] = ClaimOnce(words, face);
     }
+
+    // The verbs of the kinds below. Asked first: asking every family costs an allocation that most cards would pay
+    // for nothing (GeneratedSourceReviewGuardTests).
+    private static bool NamesAClaimedVerb(string words) =>
+        words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("exile ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("return ", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" deals ", StringComparison.Ordinal);
 
     // The kinds of claimed instruction that the joined games play; another is refused until they play it.
     private static bool HasJoinedGames(EffectDef effect) => effect is

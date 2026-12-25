@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// 608.2c, 704.3, 800.4a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("a return in response, a target gone or indestructible, a lethal step before a draw, a copy, a concession and a fork")]
 public sealed class OrderedObjectStepsTimingTests
 {
     private const string Wipe = "Time Wipe";
