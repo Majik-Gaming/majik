@@ -353,6 +353,13 @@ Path(os.environ["FAKE_GH"], "banned-calls").touch()
 raise SystemExit("banned-api generation belongs to the scheduled workflow")
 EOF
 mkdir -p Majik.Core && : >Majik.Core/BannedApiFunnels.tsv
+# 356284192 — a generated list with no row columns, and an inventory that lists
+# only the cards whose verdict is not the usual one (#6988).
+PARTIAL=Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs
+ENTERS=Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv
+mkdir -p "$(dirname $PARTIAL)" "$(dirname $ENTERS)"
+printf '    @"%s",\n' Abandon Absorb Abstruse Abuna Abzan Academic Accumulate Acrobatic >$PARTIAL
+printf '# card\tverdict, only where it is not kept\nApe Card\tduration\nBear Card\tunmeasured\n' >$ENTERS
 mkdir -p Majik.Core.Tests/Zones Majik.Core.Tests/Multiplayer Majik.Core.Api.Tests/DeckCoverage
 printf '# kind\tfile\tcount\nadd\tA.cs\t2\nadd\tB.cs\t1\n' >Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 printf 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\n' >Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
@@ -412,6 +419,9 @@ branch pr-dry 'record theirs-pr'
 branch pr-auto 'echo y >auto.txt'
 branch pr-broken 'echo z >broken.txt'
 branch pr-docs 'mkdir docs && echo notes >docs/notes.md'
+for name in partial partial-worse; do branch "pr-$name" 'sed -i "/Accumulate/d" $PARTIAL'; done
+for name in enters-new enters-worse covers-new proof judge-old; do branch "pr-$name" "echo $name >$name.txt"; done
+branch pr-judge-crash 'sed -i "/^coverage\t.*deck-coverage/s/\t3\t5!works/\tthree\t5!works/" scripts/generated-tables.tsv'
 # Each branch drops (or lowers) its own entry; main drops the neighbours below.
 branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $NOCHANGE Bravo'
 branch pr-lists-add 'sed -i "s/^Bear\t#2 why$/Bear\t#2 why\nBee\t#9 new/" $NOT_YET'
@@ -425,6 +435,7 @@ drop $NOT_YET Cat
 sed -i "s/^Ape\t#1 why/Ape\t#8 ours/" $NOT_YET
 sed -i "s/^A.cs\t3/A.cs\t2/" $SITES
 drop $NOCHANGE Alpha
+sed -i "/Absorb/d" $PARTIAL
 echo 'class Source { int a = 3; }' >Majik.Core/Source.cs
 git rm -q Majik.Server.Tests/Snapshots/openapi.v1.json
 mkdir -p Majik.Server.Tests/Snapshots/openapi && echo main >Majik.Server.Tests/Snapshots/openapi/document.json
@@ -541,6 +552,71 @@ no_drift
 run --branch pr-rows
 check "rows of a hand-kept table are merged by row" line "REGENERATED pr-rows*"
 check "both rows are there" test "$(file pr-rows Majik.TestSupport/ratchet-growth.tsv | grep -c '^r')" == 2
+
+# ---- what the regeneration judge stops, and what it does not (356284192) --------
+# A card the branch adds to the deck coverage, working: rewritten, so judged.
+MORE_COVERAGE='deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\nBurn\tmain\tSpike\t4\tworks\t\n'
+# #7061 — the branch and main each removed an entry of the partial-binds list,
+# a table with no row columns: the judge crashed and the refresh said "regression".
+no_drift
+run --branch pr-partial
+check "both sides removing entries of a list with no row columns is no regression" line "RE*ED pr-partial*"
+check "both entries stay removed" test "$(file pr-partial $PARTIAL | grep -cE 'Absorb|Accumulate')" == 0
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tcannot be cast\t\n'
+run --branch pr-partial-worse
+check "the other tables of that run are still judged" line "NEEDS-AGENT pr-partial-worse *regression*Bolt*"
+check "the branch is untouched" untouched pr-partial-worse
+
+# #7033, #7034 — cards the branch made playable get their first row.
+no_drift
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nAnarchist\tunmeasured\nApe Card\tduration\nBear Card\tunmeasured\nCloud of Faeries\tno-effect\n'
+run --branch pr-enters-new
+check "a new row of an inventory of exceptions is no regression" line "REGENERATED pr-enters-new*"
+check "and is pushed" grep -q 'Cloud of Faeries' <<<"$(file pr-enters-new $ENTERS)"
+
+no_drift
+drift MAJIK_UPDATE_ENTERS_INVENTORY $ENTERS '# card\tverdict, only where it is not kept\nApe Card\tno-effect\nBear Card\tunmeasured\n'
+run --branch pr-enters-worse
+check "a listed card that turns worse still needs an agent" line "NEEDS-AGENT pr-enters-worse *regression*Ape Card no-effect*"
+check "the branch is untouched" untouched pr-enters-worse
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\nBurn\tmain\tSpike\t4\tcannot be cast\t\n'
+run --branch pr-covers-new
+check "a new deck card that does not work still needs an agent" line "NEEDS-AGENT pr-covers-new *regression*Spike*"
+check "the branch is untouched" untouched pr-covers-new
+
+no_drift
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\t-\n'
+run --branch pr-proof
+check "a lost proof still needs an agent" line "NEEDS-AGENT pr-proof *regression*a-card*"
+check "the branch is untouched" untouched pr-proof
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE "$MORE_COVERAGE"
+run --branch pr-judge-crash
+check "a judge that crashes is named as a crash, with its error" line "NEEDS-AGENT pr-judge-crash *judge crashed*ValueError*"
+check "and not as a regression" test "$OUT" == "${OUT/shows a regression/}"
+check "the branch is untouched" untouched pr-judge-crash
+
+# A tree from before this fix: its merge-rows.py prints rows, then raises, with exit 1.
+no_drift
+git switch -q pr-judge-old
+printf '#!/usr/bin/env python3\nimport sys\nif "--worse" in sys.argv:\n    print("a.tsv: half a list", flush=True)\n    raise ValueError("old judge")\n' >scripts/merge-rows.py
+git commit -qam 'an older judge' && git push -q origin pr-judge-old && git switch -q main
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE "$MORE_COVERAGE"
+run --branch pr-judge-old
+check "the crash of an older judge is no regression either" line "NEEDS-AGENT pr-judge-old *judge crashed*ValueError: old judge*"
+
+# A raised ceiling: no refresh writes a count table, so the judge is asked directly.
+judge() { python3_or_python scripts/merge-rows.py --worse main main main <<<"$1"; }
+cp $ZONES "$T/zones.kept"
+sed -i 's/^add\tB.cs\t1/add\tB.cs\t3/' $ZONES
+raised=$(judge $ZONES); code=$?
+check "a raised ceiling is still worse" test "$code $(grep -c 'B.cs' <<<"$raised")" == "1 1"
+cp "$T/zones.kept" $ZONES
 
 # ---- exception lists (#5828) ----------------------------------------------------
 
