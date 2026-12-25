@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
+[WholeCards.OwnCardRows("Resolve pending abilities across changes of control, departures, returns and game forks.")]
 public sealed class ConniveIdentityInAGameTests
 {
     private static TestGame Table(int seats)
@@ -416,6 +417,11 @@ public sealed class ConniveIdentityInAGameTests
         var original = ballista.Ref;
         game.AddMana(game.Alice, "4");
         var add = ballista.Abilities.OfType<ActivatedAbility>().Single(a => a.TargetRequests.Count == 0);
+        Assert.True(await game.ActivateAsync(game.Alice, add));
+        await game.ResolveAsync();
+        Assert.Equal(1, ballista.Counters.Count(CounterType.PlusOnePlusOne));
+
+        game.AddMana(game.Alice, "4");
         Assert.True(await game.ActivateAsync(game.Alice, add));
         await Cast(game, game.Alice, "Cloudshift", "W", ballista);
         await game.ResolveAsync();

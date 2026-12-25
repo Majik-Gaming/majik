@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Tests.Simulation;
 
 /// <summary>
-/// #6048, PR 3 — every triggered ability a definition card is built with is its frame, and a copy of the game that
+/// #6048, PR 3 — for every frame-backed trigger, including those built by hand-written factories, a copy of the game that
 /// builds the frame again over its own bearer makes the ability the card has (CR 113.7a, 603.1, 603.3a): the same
 /// condition, zones, description and target requirements. A frame that stopped being the whole of its ability would
 /// be carried as something it is not, so this fails the day one does.
@@ -49,7 +49,8 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         var framesOnNonpermanentCards = 0;
         foreach (var name in ImplementedCardNames.All.Order(StringComparer.Ordinal))
         {
-            if (NamedCardFactory.DeclaredDefinitionOf(name) is null) continue;
+            // The deck route builds each back face with its card, so we check both faces together.
+            if (EmbeddedCardRepository.Shared.GetByName(name) is null) continue;
             var card = (Card)game.Game.CreateCard(game.Alice, name);
             seen++;
             foreach (var ability in Triggers(card))
@@ -76,7 +77,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         await CheckProgram(game, copier, copyTrigger, linked, "linked as-enters subtype choice");
 
         foreach (var (shape, count) in frames) output.WriteLine($"[FRAMES] {shape}: {count}");
-        output.WriteLine($"[FRAMES] {seen} definition cards, {frames.Values.Sum()} frames");
+        output.WriteLine($"[FRAMES] {seen} cards, {frames.Values.Sum()} frames");
         framesOnNonpermanentCards.Should().BePositive("a graveyard ability on an instant uses the same waiting and stacked frame routes");
         frames.Keys.Should().BeEquivalentTo(typeof(Majik.Core.Definitions.TriggerDef).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(Majik.Core.Definitions.TriggerDef).IsAssignableFrom(type)).Select(type => type.Name),
