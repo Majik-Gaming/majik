@@ -1112,6 +1112,15 @@ public class TriggerManager
         || (_announcing.Count != 0 && _announcing.Any(p => IsOrRestores(p, ability)))
         || _stack.GetAll().Any(o => IsOrRestores(o, ability));
 
+    /// <summary>CR 603.8 — a firing of this state trigger for <paramref name="source"/> is pending, being
+    /// announced or on the stack.</summary>
+    private bool IsUnresolvedFor(TriggeredAbility ability, ObjectRef? source)
+    {
+        bool Waits(object o) => o is TriggeredAbility firing && firing.IsFiringOf(ability) && firing.SourceObject == source
+            || IsOrRestores(o, ability) && ((TriggeredAbility)o).SourceObject == source;
+        return _pending.Any(Waits) || _announcing.Any(Waits) || _stack.GetAll().Any(o => Waits(o));
+    }
+
     // A restored firing stands in for the registration's occurrence when it retains that identity
     // (#6048, CR 603.8).
     // A later NewFiring has an id of its own.
@@ -1255,7 +1264,8 @@ public class TriggerManager
                 continue;
             }
 
-            if (!state.IsActiveFace() || IsUnresolved(state) || !sc.Holds())
+            // CR 603.8, 400.7: what waits is the firing of one object. A source that left and returned is another.
+            if (!state.IsActiveFace() || !sc.Holds() || IsUnresolvedFor(state, (state.Source as Card)?.Ref))
             {
                 continue;
             }
@@ -1264,14 +1274,16 @@ public class TriggerManager
             {
                 continue;
             }
-            state.NameSourceObject(null);
-            var source = MatchSource(state);
-            if (!state.CanBePutOnStack(source))
+            // An earlier object's firing still waits: this one is its own.
+            var firing = IsUnresolved(state) ? state.NewFiring() : state;
+            firing.NameSourceObject(null);
+            var source = MatchSource(firing);
+            if (!firing.CanBePutOnStack(source))
             {
                 continue;
             }
 
-            Queue(state, source);
+            Queue(firing, source);
         }
     }
 

@@ -1,0 +1,6 @@
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.PageCounterStateTriggerInAGameTests	-	Project 352461831: state trigger on the source counters
+Majik.Core/CardText/Families/Triggers/SelfCounterStateTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.PageCounterStateTriggerInAGameTests	-	Project 352461831: state trigger on the source counters
+Majik.Core/CardText/Families/TriggeredPartitions/SelfCounterStatePartition.cs	Majik.Core.Api.Tests	class	Families.PageCounterStateTriggerInAGameTests	-	Project 352461831: state trigger on the source counters
+Majik.Core/Definitions/Effects/IfYouDo.cs	Majik.Core.Api.Tests	class	Families.PageCounterStateTriggerInAGameTests	-	Project 352461831: state trigger on the source counters
+Majik.Core/Definitions/Frames/TriggerDef.SelfCounterState.cs	Majik.Core.Api.Tests	class	Families.PageCounterStateTriggerInAGameTests	-	Project 352461831: state trigger on the source counters
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	Families.PageCounterStateTriggerInAGameTests	-	Project 352461831: state trigger on the source counters

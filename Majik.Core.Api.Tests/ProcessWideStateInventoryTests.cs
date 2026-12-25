@@ -75,7 +75,6 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.CardData.CardRecords.<ProvingGamesByDefault>k__BackingField"] = "Host: the test projects build games that play unproved cards",
         ["Majik.Core.CardData.CardRecords.Verdicts"] = "Cache: whether a card is proved, from the embedded records",
         ["Majik.Core.CardData.Definitions.CardDefRuntime._fallbackController"] = "Shared: the controller of a definition effect built with none (#4181)",
-        ["Majik.Core.CardData.Factories.MazemindTomeFactory.ThresholdTriggerDef"] = "Table: printed or rules data",
         ["Majik.Core.CardData.FactoryRouting.<RouteThroughNamedFactories>k__BackingField"] = "Host: how the process builds cards",
         ["Majik.Core.CardData.LandActivatedAbilityBinder.GrantableKeywords"] = "Table: printed or rules data",
         ["Majik.Core.CardData.LandsBuiltByDefinition.BuiltFromText"] = "Table: printed or rules data",

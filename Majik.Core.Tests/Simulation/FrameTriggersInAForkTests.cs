@@ -160,6 +160,15 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 603.8: the counters are there as state-based actions are checked; the firing exiles its own source.
+        [nameof(TriggerDef.SelfCounterState)] = new(new TriggerDef.SelfCounterState(CounterType.Page, 4, "this creature"),
+            new EffectDef.IfYouDo(new EffectDef.Exile(new Affected.ThisObject("it")), new EffectDef.GainLife(QuantityDef.Of(4))),
+            (game, bearer) =>
+            {
+                using (game.Game.EnterScope()) CountersService.Add(bearer, CounterType.Page, 4);
+                game.CheckStateBasedActions();
+                return Task.CompletedTask;
+            }),
         // CR 503.1a, 603.3a: a third seat's upkeep creates the bearer controller's Saproling.
         [nameof(TriggerDef.EachUpkeep)] = new(new TriggerDef.EachUpkeep(),
             new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Saproling), default),

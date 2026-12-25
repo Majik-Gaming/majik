@@ -143,6 +143,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
+        // CR 603.8: a state trigger has one instruction, its partition's.
+        if (trigger is TriggerDef.SelfCounterState)
+            return SelfCounterStatePartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
@@ -289,6 +292,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
+            ?? SelfCounterStatePartition.Render(node, renderer)
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? TriggerProduct.OwnEventRowOf(node)?.Render(node)

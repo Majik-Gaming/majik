@@ -177,8 +177,7 @@ public sealed record CounterType(string Name)
     /// artifact, exile it. If you do, you gain 4 life.") fires and exiles
     /// the artifact for 4 life. The counter is an opaque marker — no
     /// built-in P/T or ability semantics; the threshold payoff is wired as a
-    /// <see cref="Majik.Core.Abilities.StateChangeTriggerCondition"/> by
-    /// <see cref="Majik.Core.CardData.Factories.MazemindTomeFactory"/>.
+    /// <see cref="Majik.Core.Definitions.TriggerDef.SelfCounterState"/>.
     /// </summary>
     public static readonly CounterType Page = new("Page");
 
