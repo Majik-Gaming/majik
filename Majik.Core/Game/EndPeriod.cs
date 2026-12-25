@@ -30,8 +30,7 @@ internal static class EndPeriod
         if (ctx.Controller?.Game is not { } game) return;
 
         // CR 725.2g — outside a combat phase, or once it was ended, there is no combat phase to end: nothing happens.
-        if (period == EndedPeriod.CombatPhase
-            && (game.PeriodEnding is not null || ctx.Game?.CurrentPhase?.ToPhaseStateType() != PhaseStateType.Combat)) return;
+        if (period == EndedPeriod.CombatPhase && !IsCombatPhase(ctx)) return;
 
         var services = game.Services;
         // CR 725.1a, 725.2a — what triggered before this began and waits never goes on the stack.
@@ -42,6 +41,10 @@ internal static class EndPeriod
         // CR 725.1c, 725.2c — no priority and no triggers put on the stack.
         await services.StateBasedActions.CheckStateBasedActionsAsync(game.Players, ctx.Ct).ConfigureAwait(false);
     }
+
+    /// <summary>Whether there is a combat phase to end: it is one, and neither it nor the turn was ended already.</summary>
+    internal static bool IsCombatPhase(ResolutionContext ctx) =>
+        ctx.Controller?.Game is { PeriodEnding: null } && ctx.Game?.CurrentPhase?.ToPhaseStateType() == PhaseStateType.Combat;
 
     // CR 725.1b — a copy of a spell and an ability are not cards: they cease to exist (CR 704.5e).
     private static void ExileTheStack(Stack.Stack stack, ZoneService zones)

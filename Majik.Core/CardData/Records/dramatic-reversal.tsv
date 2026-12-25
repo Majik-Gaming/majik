@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dramatic Reversal	hash	ffbda3bb7ab5c2da	
+Dramatic Reversal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Dramatic Reversal	1	family:spell-instruction(untap-group;untap all nonland permanents you control)	Untap all nonland permanents you control.

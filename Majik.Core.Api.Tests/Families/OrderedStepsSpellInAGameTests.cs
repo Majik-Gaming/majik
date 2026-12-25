@@ -56,7 +56,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Hour of Defeat", "Imperial Oath", "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage",
             "Introduction to Prophecy", "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through",
             "Kindled Heroism", "Kiss of Death", "Last Kiss", "Lessons from Life", "Lich's Caress", "Lightning Helix",
-            "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Maw of the Mire", "Moment of Craving",
+            "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Maw of the Mire", "Merciful Mandate", "Moment of Craving",
             "Moment of Triumph", "Morbid Hunger", "Narrow Escape", "Natural End", "Night's Whisper", "On the Job",
             "Pharika's Cure", "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
@@ -364,6 +364,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static TestGame NewGame(int seats = 2)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 10)]);
+        if (seats >= 4) NodePilot.Table.Count();
         return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
     }
 

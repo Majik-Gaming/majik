@@ -31,6 +31,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         // the joined games play it.
         if (words.Text.Contains(" you control", StringComparison.Ordinal)
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
+        if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
+        foreach (var row in SpellInstructionRow.All)
+            if (row.JoinsSteps && row.Read(words, grammar) is { } listed) return listed;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
         // The claim's effect names slot 0: it is read so only as the spell's first and only target.
@@ -44,6 +47,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     public string? Render(EffectDef step, IRenderer renderer)
     {
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
+        if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
         // The words a family writes the step as, then the grammar's.
         foreach (var family in Families.Value)

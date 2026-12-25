@@ -28,6 +28,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string DrawDiscardUnless = "draw-discard-unless";
     private const string TargetDiscards = "target-discards";
     private const string EndTurn = "end-turn";
+    private const string UntapGroup = "untap-group";
 
     private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
 
@@ -236,4 +237,17 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task EndTurn_Countered() => Countered(EndTurn);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = EndTurn)]
     public Task EndTurn_RestInPeace() => RestInPeace(EndTurn);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = UntapGroup)]
+    public Task UntapGroup_Baseline() => Baseline(UntapGroup);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = UntapGroup)]
+    public Task UntapGroup_ControlChange() => Sweep(UntapGroup, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = UntapGroup)]
+    public Task UntapGroup_ThreeSeats() => Sweep(UntapGroup, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = UntapGroup)]
+    public Task UntapGroup_Copy() => Sweep(UntapGroup, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = UntapGroup)]
+    public Task UntapGroup_Countered() => Countered(UntapGroup);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = UntapGroup)]
+    public Task UntapGroup_RestInPeace() => RestInPeace(UntapGroup);
 }

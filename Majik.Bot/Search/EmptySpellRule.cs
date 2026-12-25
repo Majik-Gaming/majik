@@ -223,7 +223,8 @@ internal static class EmptySpellRule
             if (effect is EffectDef.Sequence sequence)
             {
                 foreach (var step in sequence.Steps)
-                    if (Waits(step, alone: false)) return true;
+                    // Ending a turn or combat phase is what its spell is for, whatever comes before it.
+                    if (Waits(step, alone: step is EffectDef.EndThePeriod)) return true;
                 return false;
             }
             if (effect.DescribeCastMoment() is not { } moment) return false;
