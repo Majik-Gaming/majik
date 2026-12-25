@@ -54,15 +54,17 @@ internal sealed record CastOption(
             // A lone sacrifice is paid without a picker. Name only a visible permanent, and
             // never look in the hand or choose an object on the player's behalf (CR 701.21a).
             var caster = proposal.Caster;
-            var candidates = cost switch
+            var candidate = cost switch
             {
-                ISacrificeChoiceCost { SacrificeCount: 1 } sacrifice when cost is not IChooseCostOption =>
-                    sacrifice.EligiblePermanents(caster),
+                IChooseCostOption => null,
+                IObjectSelectionCost selected => selected.Selection.LoneSacrifice(caster),
+                ISacrificeChoiceCost { SacrificeCount: 1 } sacrifice =>
+                    sacrifice.EligiblePermanents(caster) is [var one] ? one : null,
                 PrintedAlternativeCost { Spec.Parts: [{ FromHand: false, Count: 1 }] } alternative =>
-                    alternative.Eligible(0, Card, caster),
+                    alternative.Eligible(0, Card, caster) is [var one] ? one : null,
                 _ => null,
             };
-            if (candidates is [Permanent { IsFaceDown: false } only] && !text.Contains(only.Name, StringComparison.Ordinal))
+            if (candidate is Permanent { IsFaceDown: false } only && !text.Contains(only.Name, StringComparison.Ordinal))
                 label += $" ({only.Name})";
         }
     }

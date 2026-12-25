@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -14,6 +15,26 @@ namespace Majik.Core.Api.Tests;
 [OwnCardRows("which cast options warn about spending a permanent and name a lone sacrifice when a graveyard permission adds the cost")]
 public partial class CastOptionsInAGameTests
 {
+    [Fact]
+    public void ASecondEligibleSacrificeEndsTheSearchForALoneName()
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Deadly Dispute", ZoneType.Hand);
+        for (var i = 0; i < 12; i++) game.Place(game.Alice, "Savannah Lions");
+        game.AddMana(game.Alice, "1B");
+
+        // CR 601.2b. An offer can tell there is a choice without ranking every creature
+        // as it would for the payment prompt. Count distinct visits across the dry run.
+        var seen = new HashSet<Guid>();
+        var cost = new SacrificeFilteredCost(p => { seen.Add(p.InstanceId); return true; }, "sacrifice a creature");
+        var definition = SpellDefinition.Vanilla(_ => []) with { AdditionalCosts = [cost] };
+        var option = PriorityLegalActions.Build(game.Context().Casting(spell, definition)).CastOptions!.Single();
+
+        option.SpendsOtherPermanents.Should().BeTrue();
+        option.Label.Should().NotContain("Savannah Lions");
+        seen.Should().HaveCount(2);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
