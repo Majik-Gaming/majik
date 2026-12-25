@@ -8,6 +8,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -49,6 +50,11 @@ internal sealed partial record PrintedActivation(
 {
     [GeneratedRegex(@"^Return (?<what>.+) to its owner's hand$")]
     private static partial Regex Returning();
+
+    [GeneratedRegex(@"^(?:Return|Put) (?<what>.+) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on (?:top|the bottom) of your library)$")]
+    private static partial Regex FromGraveyard();
+
+    internal (string Words, string To)? Graveyard { get; init; }
 
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
@@ -132,6 +138,7 @@ internal sealed partial record PrintedActivation(
         var (life, scry, surveil) = (Digits(Gain(), instruction), Digits(Scrying(), instruction), Digits(Surveilling(), instruction));
         var milling = Milling().Match(instruction);
         var mill = milling.Success ? Word(milling.Groups["n"].Value) : 0;
+        var graveyard = FromGraveyard().Match(instruction);
         var returning = Returning().Match(instruction);
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
@@ -142,7 +149,7 @@ internal sealed partial record PrintedActivation(
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
-            && fromHand is null && amount is null)
+            && fromHand is null && amount is null && !graveyard.Success)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -177,6 +184,7 @@ internal sealed partial record PrintedActivation(
             Taps = taps,
             Counted = amount,
             FromHand = fromHand,
+            Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
         };
     }
 }
@@ -201,6 +209,10 @@ internal sealed class SimpleActivationGame
     private readonly List<(Player Seat, Permanent Permanent, bool Leaves)> _victims = [];
     private bool _sourceLeaves;
     private Card? _held;
+    private IReadOnlyList<Card> _eligible = [];
+    private List<Card> _picked = [];
+    private List<Card> _others = [];
+    internal int PickCount => _picked.Count;
     private readonly List<Card> _kept = [];
 
     private readonly TestGame _game;
@@ -266,6 +278,22 @@ internal sealed class SimpleActivationGame
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
             _source.AttachTo((Permanent)_game.Place(_you, "Grizzly Bears"));
         if (_printed.Returns is { } returned) ArrangeTarget(returned);
+        if (_printed.Graveyard is { } graveyard)
+        {
+            // A second line watching the sacrifice resolves above the activation (CR 603.3).
+            // Isolate this instruction here. SacrificeAlsoTriggersTheSource plays both together.
+            _game.Services.Triggers.AddAbilitySuppression(this, ability => ability is TriggeredAbility
+                { Source: var by, Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.ObjectLeaves } }
+                && ReferenceEquals(by, _source));
+            GraveyardReturnSpellGame.Stock(_game);
+            foreach (var seat in _game.Players)
+                foreach (var name in new[] { "Myr Retriever", "Defiant Falcon", "Colossal Dreadmaw", "Reach Through Mists" })
+                    _game.Place(seat, name, ZoneType.Graveyard);
+            _eligible = GraveyardReturnSpellGame.Named(_you, graveyard.Words);
+            _picked = GraveyardReturnSpellGame.Pick(_eligible, graveyard.Words);
+            _picked.Should().NotBeEmpty(_line);
+            _others = GraveyardReturnSpellGame.Others(_game, _picked);
+        }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn) _game.SetTurn(_you);
@@ -379,7 +407,7 @@ internal sealed class SimpleActivationGame
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
+                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -423,7 +451,14 @@ internal sealed class SimpleActivationGame
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         var tapped = _game.Record<PermanentTappedEvent>();
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
+        if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
         _activated = await _game.ActivateAsync(_you, ability);
+        if (_picked.Count > 0 && _activated)
+        {
+            var request = _game.Script(_you).TargetRequestsSeen[^1];
+            request.LegalCandidates.OfType<Card>().Should().BeEquivalentTo(_eligible, _line);
+            request.MaxTargets.Should().Be(GraveyardReturnSpellGame.Most(_printed.Graveyard!.Value.Words));
+        }
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
@@ -458,6 +493,7 @@ internal sealed class SimpleActivationGame
             _fodder[1].Zone.Should().Be(ZoneType.Battlefield);
         }
 
+        if (_picked.Count > 0) _picked.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard, _line);
         CheckChosen();
         _you.ManaPool.Total.Should().Be(0);
         foreach (var seat in _game.Players)
@@ -504,11 +540,12 @@ internal sealed class SimpleActivationGame
             var drawn = yours ? draws ?? _printed.Draws : 0;
             after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
+                    + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     - (yours && _held is not null ? 1 : 0),
                 $"the hand of {seat.Name}");
         }
 
-        CheckLibraries(draws ?? _printed.Draws, seen, exiled);
+        CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
     }
@@ -547,8 +584,28 @@ internal sealed class SimpleActivationGame
 
     /// <summary>Each seat's library and where its top cards went: a draw to the hand, a scried card to the bottom, a surveilled
     /// or milled card to the graveyard, and nothing at another seat.</summary>
-    private void CheckLibraries(int draws, int? seen = null, bool exiled = false)
+    private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
+        if (_printed.Graveyard is { } graveyard)
+        {
+            var zone = graveyard.To switch
+            {
+                "to your hand" => ZoneType.Hand,
+                "to the battlefield" or "to the battlefield tapped" => ZoneType.Battlefield,
+                _ => ZoneType.Library,
+            };
+            foreach (var card in _picked)
+            {
+                card.Zone.Should().Be(redirected ? ZoneType.Exile : zone, _line);
+                if (!redirected && zone == ZoneType.Battlefield)
+                {
+                    var permanent = (Permanent)card;
+                    permanent.Controller.Should().BeSameAs(_you);
+                    permanent.IsTapped.Should().Be(graveyard.To == "to the battlefield tapped");
+                }
+            }
+            _others.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard, _line);
+        }
         foreach (var seat in _game.Players)
         {
             var yours = ReferenceEquals(seat, _you);
@@ -558,8 +615,13 @@ internal sealed class SimpleActivationGame
             var milled = yours || _printed.EachPlayerMills ? Math.Min(_printed.Mill, before.Length) : 0;
             var drawn = yours ? Math.Min(draws, before.Length) : 0;
             var gone = drawn + surveilled + milled;
-            seat.Zones.Library.GetCards().Should().Equal(before.Skip(gone + scried).Concat(before.Skip(gone).Take(scried)),
-                $"the library of {seat.Name}");
+            var expected = before.Skip(gone + scried).Concat(before.Skip(gone).Take(scried));
+            if (yours && !redirected && _printed.Graveyard is { } returning)
+            {
+                if (returning.To == "on top of your library") expected = _picked.Cast<ICard>().Concat(expected);
+                if (returning.To == "on the bottom of your library") expected = expected.Concat(_picked);
+            }
+            seat.Zones.Library.GetCards().Should().Equal(expected, $"the library of {seat.Name}");
             foreach (var card in before.Skip(drawn).Take(surveilled + milled))
                 card.Zone.Should().Be(exiled ? ZoneType.Exile : ZoneType.Graveyard, $"a card of {seat.Name} left their library");
         }

@@ -19,6 +19,7 @@ internal static class SimpleInstructionRows
     internal const string DestroyGroup = "destroy-group";
     internal const string ExileGroup = "exile-group";
 
+    internal const string GraveyardReturn = "graveyard-return";
     internal const string ReturnSelf = "return-self";
     internal const string ReturnTarget = "return-target";
     internal const string TapTarget = "tap-target";
@@ -47,6 +48,12 @@ internal static class SimpleInstructionRows
             { Who: Millers.EachPlayer, Count: QuantityDef.Fixed { Value: >= 1 } }),
         // CR 400.3, 400.7: the source itself, as the object it was when the ability was activated.
         Untargeted(ReturnSelf, ": Return this ", static effect => effect is EffectDef.ReturnSelfToOwnersHand),
+        // CR 602.2b, 608.2b: one slot of cards in your graveyard. The older subtype-or-Ugin line keeps its writer.
+        new(GraveyardReturn, " from your graveyard ", static frame => frame is
+        {
+            Targets: [var target],
+            Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0, JoinedSource: null } },
+        } && GraveyardTargetPhrase.SubtypeOf(target) is null),
         // CR 115.1, 608.2b: one chosen permanent.
         new(ReturnTarget, ": Return ", static frame => frame is
         {

@@ -19,6 +19,8 @@ public sealed class GraveyardReturnSpellReaderTests
     }
 
     [Theory]
+    [InlineData("put target artifact card from your graveyard on top of your library")]
+    [InlineData("put up to three target cards from your graveyard on the bottom of your library")]
     [InlineData("return target card from your graveyard to your hand")]
     [InlineData("return target creature card from your graveyard to your hand")]
     [InlineData("return target creature card from your graveyard to the battlefield")]
@@ -51,6 +53,7 @@ public sealed class GraveyardReturnSpellReaderTests
     }
 
     [Theory]
+    [InlineData("put target card from your graveyard on the bottom of your library randomly")]
     [InlineData("return target creature card from a graveyard to the battlefield")]
     [InlineData("return target creature card from an opponent's graveyard to your hand")]
     [InlineData("return target creature card from your graveyard to the battlefield under your control")]
@@ -75,6 +78,8 @@ public sealed class GraveyardReturnSpellReaderTests
             .Should().ContainSingle().Which.Rules.NotItsSource.Should().BeTrue();
 
     [Theory]
+    [InlineData("library;up to three target creature cards", "new ReturnTo.LibraryTop()")]
+    [InlineData("library-bottom;target card", "new ReturnTo.LibraryBottom()")]
     [InlineData("battlefield-tapped;target creature card", "new ReturnTo.Battlefield(Tapped: true)")]
     [InlineData("battlefield;up to two target creature cards", "new ReturnTo.Battlefield()")]
     [InlineData("hand;any number of target creature cards", "new ReturnTo.Hand()")]

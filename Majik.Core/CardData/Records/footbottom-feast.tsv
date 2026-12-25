@@ -1,0 +1,5 @@
+card	line	proved by	text
+Footbottom Feast	hash	85f0a30c9fa173d2	
+Footbottom Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Footbottom Feast	1	family:graveyard-return-spell(library;any number of target creature cards)	Put any number of target creature cards from your graveyard on top of your library.
+Footbottom Feast	2	family:draw-cards(1)	Draw a card.

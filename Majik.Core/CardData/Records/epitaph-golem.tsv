@@ -1,0 +1,4 @@
+card	line	proved by	text
+Epitaph Golem	hash	f9dccedb639bb562	
+Epitaph Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/5
+Epitaph Golem	1	family:simple-activation(graveyard-return;{2}: Put target card from your graveyard on the bottom of your library.)	{2}: Put target card from your graveyard on the bottom of your library.

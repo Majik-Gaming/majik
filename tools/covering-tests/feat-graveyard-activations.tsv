@@ -1,0 +1,15 @@
+Majik.Core.Api.Tests/Definitions/RouteComparison.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.RouteComparisonTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Definitions/released-cards/graveyard-activations.txt	Majik.Core.Api.Tests	class	WholeCards.ReleasedCardsAtFourSeatsInAGameTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Families/GraveyardReturnSpellGame.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Families/GraveyardReturnSpellProof.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Families/SimpleActivationGame.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Families/SimpleActivationProof.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Families/TriggeredEffects/GraveyardReturnEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/Families/TriggeredRows/ReturnFromGraveyardInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Api.Tests/NodePilot/TapNouns.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core.Tests/Definitions/Cases/ReturnToLibraryBottomCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.GraveyardActivationTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Bot.Tests	class	Heuristic.GraveyardActivationBotTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardActivationTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core/Players/Agents/GraveyardReturnPolicy.cs	Majik.Bot.Tests	class	Heuristic.GraveyardActivationBotTests	-	Project item 352461493 slice 3, graveyard activations and library order

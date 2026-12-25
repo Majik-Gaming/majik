@@ -1,0 +1,4 @@
+card	line	proved by	text
+Font of Return	hash	38c7eee9f2180200	
+Font of Return	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Font of Return	1	family:simple-activation(graveyard-return;{3}{B}%2C Sacrifice this enchantment: Return up to three target creature cards from your graveyard to your hand.)	{3}{B}, Sacrifice this enchantment: Return up to three target creature cards from your graveyard to your hand.

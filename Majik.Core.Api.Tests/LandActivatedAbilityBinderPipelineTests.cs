@@ -399,12 +399,14 @@ public class LandActivatedAbilityBinderPipelineTests
         "{T}: Add {C}.\n" +
         "{2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand.";
 
+    // Keep exercising the generic binder. Buried Ruin now has a definition, played through
+    // the activation pipeline in GraveyardReturnActivationInAGameTests (including target replay).
     [Fact]
-    public void Prod_BuriedRuin_ReturnsAgentChosenArtifactFromGraveyard()
+    public void Prod_GraveyardLand_ReturnsAgentChosenArtifactFromGraveyard()
     {
         var repo = new FakeCardRepo();
-        repo.Add("Buried Ruin", "Land", oracleText: BuriedRuinOracle, colors: "");
-        var land = new Land("Buried Ruin", null, null);
+        repo.Add("Fixture Ruin", "Land", oracleText: BuriedRuinOracle, colors: "");
+        var land = new Land("Fixture Ruin", null, null);
 
         var (facade, live) = BuildThroughProd(land, repo);
         OnBattlefield(facade, land);

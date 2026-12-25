@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	graveyard-return	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	graveyard-return	ControlChange	passed	SimpleActivationProofTests.GraveyardReturnUnderAnotherControllersControl	-
+simple-activation	graveyard-return	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	graveyard-return	ThreeSeats	passed	SimpleActivationProofTests.GraveyardReturnAtThreeSeats	-
+simple-activation	graveyard-return	Replacement	passed	SimpleActivationProofTests.GraveyardReturnReplacedByExile	-
+simple-activation	graveyard-return	Copy	passed	SimpleActivationProofTests.GraveyardReturnAsATokenCopy	-
