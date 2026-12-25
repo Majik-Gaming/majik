@@ -58,7 +58,8 @@ public static class StateSnapshotter
             Players: players.Select(p => SnapshotPlayer(p, seat, viewer, stack.BeingCast, players, commanders)).ToList(),
             // CR 603.3 — one entry per stack object, keyed by its entry id (a
             // repeat firing of one triggered ability gets its own id).
-            Stack: stack.GetAll().Zip(stack.GetEntryIds(),
+            // CR 608.2n: the one resolving is still on it, and may be asked for as a target.
+            Stack: stack.OnStack().Zip(stack.OnStackEntryIds(),
                 (o, id) => SnapshotStackObject(o, viewer, entryIds) with { Id = id })
                 // CR 601.2a — a spell being cast is on the stack (top) while
                 // its caster chooses targets / modes / X / costs, before the
@@ -865,7 +866,7 @@ public static class StateSnapshotter
     private static IReadOnlyDictionary<IStackObject, List<Guid>> EntryIdsByObject(Majik.Core.Stack.Stack stack)
     {
         var map = new Dictionary<IStackObject, List<Guid>>(ReferenceEqualityComparer.Instance);
-        foreach (var (obj, id) in stack.GetAll().Zip(stack.GetEntryIds()))
+        foreach (var (obj, id) in stack.OnStack().Zip(stack.OnStackEntryIds()))
         {
             if (!map.TryGetValue(obj, out var ids)) map[obj] = ids = new List<Guid>(1);
             ids.Add(id);

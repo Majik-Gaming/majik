@@ -606,17 +606,21 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     public Task<ICard?> ChooseFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
         DiscardForDrawPolicy.Asks(optional, intent)
             ? Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates))
-            : HandEntryPolicy.Asks(intent) ? Task.FromResult(HandEntryPolicy.Best(candidates))
+            : HandEntryPolicy.Asks(intent) ? Task.FromResult(HandEntryPolicy.Best(candidates, optional))
             : HandPickPolicy.Judges(intent)
                 ? WrapAsync(() => HandPickPolicy.Pick(chooser, candidates, optional, intent, WouldCastFree), ct)
                 : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
 
-    // A free cast is judged as a cast offered at priority is: not one that does nothing now or lands on the wrong side.
+    // The rule both bots share, which this one also tells what a card's text does to a target (an Aura, a spell with no
+    // effect data); and, as at priority, not one that does nothing now.
     private static bool WouldCastFree(GameContext ctx, ICard card) =>
-        !HandPickPolicy.WastedAtZero(card)
-        && EntryReturnPolicy.WorthCasting(card, ctx.Self, ctx)
-        && (ctx.SpellDefinitions?.Invoke(card, ctx.Self) is not { } definition
-            || TargetPoolDefaults.HasOpposingStackTarget(definition, ctx))
+        HandPickPolicy.WouldCast(ctx, card, static (card, request, slot, slots) =>
+            TargetEffect.OfSpell(card, request, slot, slots).Polarity switch
+            {
+                TargetPolarity.Harmful => true,
+                TargetPolarity.Beneficial => false,
+                _ => null,
+            })
         && !Search.EmptySpellRule.DoesNothing(ctx, ctx.Self, card, free: true);
 
     public Task<IReadOnlyList<ICard>> ChooseAndOrderFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, int count, BotIntent intent, CancellationToken ct = default) =>

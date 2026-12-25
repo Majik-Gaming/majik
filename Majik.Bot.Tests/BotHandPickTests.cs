@@ -209,6 +209,154 @@ public sealed class BotHandPickTests
             move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Battlefield);
     }
 
+    /// <summary>Everything the spell could be aimed at is on the wrong side: harm for the bot's own creature, help for an
+    /// opponent's (project item 348886374). An Aura's side is read by the client bot only (item 356242021).</summary>
+    [Theory]
+    [InlineData(true, "Swords to Plowshares", "Centaur Courser", null)]
+    [InlineData(false, "Swords to Plowshares", "Centaur Courser", null)]
+    [InlineData(true, "Hagra Mauling", "Centaur Courser", null)]
+    [InlineData(false, "Hagra Mauling", "Centaur Courser", null)]
+    [InlineData(true, "Giant Growth", null, "Hill Giant")]
+    [InlineData(false, "Giant Growth", null, "Hill Giant")]
+    [InlineData(true, "Pacifism", "Centaur Courser", null)]
+    [InlineData(true, "Dead Weight", "Centaur Courser", null)]
+    [InlineData(true, "Rancor", null, "Hill Giant")]
+    public async Task AFreeCast_DeclinesASpellThatCouldOnlyReachTheWrongSide(bool clientBot, string spell, string? own, string? theirs)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var game = Seated(clientBot, seats);
+            var creature = own is null ? game.Place(game.Players[seats - 1], theirs!, ZoneType.Battlefield)
+                : game.Place(game.Alice, own, ZoneType.Battlefield);
+            var held = game.Place(game.Alice, spell, ZoneType.Hand);
+
+            await CastExpertiseAsync(game);
+
+            held.Zone.Should().Be(ZoneType.Hand);
+            creature.Zone.Should().Be(ZoneType.Battlefield);
+        }
+    }
+
+    /// <summary>"Target creature you control" leaves no choice of side: a fight or a bite is still cast.</summary>
+    [Theory]
+    [InlineData(true, "Beastie Beatdown")]
+    [InlineData(false, "Beastie Beatdown")]
+    [InlineData(true, "Prey Upon")]
+    [InlineData(false, "Prey Upon")]
+    public async Task AFreeCast_StillUsesItsOwnCreatureAgainstAnOpponents(bool clientBot, string spell)
+    {
+        using var game = Seated(clientBot, seats: 2);
+        var own = game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Battlefield);
+        var theirs = game.Place(game.Bob, "Memnite", ZoneType.Battlefield);
+        game.Place(game.Alice, spell, ZoneType.Hand);
+
+        await CastExpertiseAsync(game);
+
+        theirs.Zone.Should().Be(ZoneType.Graveyard);
+        own.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    /// <summary>CR 118.9d: cast free, the spell still asks for its sacrifice. The best creature is not given up for two
+    /// cards; a small one is.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFreeCast_CountsTheSacrificeStillOwed(bool clientBot)
+    {
+        foreach (var small in new[] { false, true })
+        {
+            using var game = Seated(clientBot, seats: 2);
+            var best = game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Battlefield);
+            var memnite = small ? game.Place(game.Alice, "Memnite", ZoneType.Battlefield) : null;
+            var rites = game.Place(game.Alice, "Village Rites", ZoneType.Hand);
+
+            await CastExpertiseAsync(game);
+
+            best.Zone.Should().Be(ZoneType.Battlefield);
+            rites.Zone.Should().Be(small ? ZoneType.Graveyard : ZoneType.Hand);
+            if (small) memnite!.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
+    /// <summary>CR 608.2b, 608.2g: a counterspell that could only target what is resolving would find it gone, whoever controls
+    /// that.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFreeCast_IsNotAimedAtAnOpponentsResolvingSpell(bool clientBot)
+    {
+        using var game = Seated(clientBot, seats: 2);
+        var counter = game.Place(game.Alice, "Counterspell", ZoneType.Hand);
+        IPlayerAgent bot = clientBot ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent();
+        var spell = game.Place(game.Bob, "Divination", ZoneType.Hand);
+        game.Place(game.Bob, "Island", ZoneType.Library);
+        game.Place(game.Bob, "Island", ZoneType.Library);
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, "2U");
+        Task<ICard?> Asked() => bot.ChooseFromHandAsync(game.Alice, [counter], optional: true, BotIntent.CardAdvantage);
+        (await game.CastAsync(game.Bob, spell)).Should().BeTrue();
+        Task<ICard?>? whileResolving = null;
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => whileResolving ??= Asked());
+
+        (await Asked()).Should().Be(counter, "the waiting spell can be countered");
+        await game.ResolveAsync();
+
+        whileResolving.Should().NotBeNull();
+        (await whileResolving!).Should().BeNull();
+    }
+
+    /// <summary>CR 609.3: a card that must be chosen is chosen, however poor.</summary>
+    [Theory]
+    [InlineData(true, BotIntent.CheatIntoPlay)]
+    [InlineData(true, BotIntent.CardAdvantage)]
+    [InlineData(false, BotIntent.CheatIntoPlay)]
+    [InlineData(false, BotIntent.CardAdvantage)]
+    public async Task AMandatoryPick_IsNeverDeclined(bool clientBot, BotIntent intent)
+    {
+        using var game = Seated(clientBot, seats: 2);
+        var ballista = game.Place(game.Alice, "Walking Ballista", ZoneType.Hand);
+        IPlayerAgent bot = clientBot ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent();
+
+        (await bot.ChooseFromHandAsync(game.Alice, [ballista], optional: false, intent)).Should().Be(ballista);
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task Kona_PutsInTheStrongerPermanent_NotTheFirst(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var kona = game.Place(game.Alice, "Kona, Rescue Beastie", ZoneType.Battlefield);
+        ((Permanent)kona).Tap();
+        var weak = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var strong = game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Hand);
+
+        await game.BeginStepAsync(Majik.Core.StateMachine.StepStateType.PostCombatMain);
+        await game.ResolveAsync();
+
+        strong.Zone.Should().Be(ZoneType.Battlefield);
+        weak.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    /// <summary>Tooth and Nail is refused in a game (entwine), so its second mode resolves here against the bot's seat.</summary>
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ToothAndNailsSecondMode_PutsInTheTwoStrongest(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var weak = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var strong = game.Place(game.Alice, "Centaur Courser", ZoneType.Hand);
+        var strongest = game.Place(game.Alice, "Colossal Dreadmaw", ZoneType.Hand);
+        IPlayerAgent bot = clientBot ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent();
+        var effect = Majik.Core.CardData.Factories.ToothAndNailFactory.BuildDefinition(game.Alice).EffectFactory(
+            new Majik.Core.Game.ChosenSpellParams(
+                ModeIndex: Majik.Core.CardData.Factories.ToothAndNailFactory.ModeReanimateFromHand, X: null, Targets: [], Mana: null!))
+            .Single();
+
+        await effect.ExecuteAsync(Majik.Core.Abilities.ResolutionContext.For(game.Alice, bot, null, null));
+
+        new[] { weak.Zone, strong.Zone, strongest.Zone }.Should().Equal(ZoneType.Hand, ZoneType.Battlefield, ZoneType.Battlefield);
+    }
+
     /// <summary>No rule prefers one land over another, so the first is put in.</summary>
     [Theory]
     [MemberData(nameof(Bots))]

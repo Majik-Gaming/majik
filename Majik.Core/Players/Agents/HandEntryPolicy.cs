@@ -14,8 +14,11 @@ public static class HandEntryPolicy
     /// <summary>Whether a pick of one card of a hand is for putting it in.</summary>
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
-    /// <summary>The one card to put in: the most valuable worth it, the first of equals; null when none is.</summary>
-    public static ICard? Best(IEnumerable<ICard> candidates) => BestFirst(candidates).FirstOrDefault();
+    /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
+    /// valuable where one must be chosen (CR 609.3).</summary>
+    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true) =>
+        BestFirst(candidates).FirstOrDefault()
+        ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
 
     private static IEnumerable<ICard> BestFirst(IEnumerable<ICard> candidates) =>
         candidates.Where(Worth).OrderByDescending(card => SacrificeTradePolicy.Value(card));

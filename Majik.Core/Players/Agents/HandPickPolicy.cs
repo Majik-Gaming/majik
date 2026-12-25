@@ -12,8 +12,8 @@ namespace Majik.Core.Players.Agents;
 /// The bots' policy for picking a card of its own hand to cast without paying (<see cref="BotIntent.CardAdvantage"/>), or a
 /// land or an Equipment to put onto the battlefield (<see cref="BotIntent.Ramp"/>, <see cref="BotIntent.Buff"/>). The most
 /// valuable card (<see cref="SacrificeTradePolicy.Value"/>) among those worth it, the first of equals (lands are equal); none
-/// when none is and the pick may be declined. What is worth casting is each bot's own target judging, given as
-/// <c>wouldCast</c>; what is worth putting in is <see cref="HandEntryPolicy"/>'s rule. A card put in or imprinted
+/// when none is and the pick may be declined. What is worth casting is <see cref="WouldCast"/>, to which a bot may add its
+/// own judging; what is worth putting in is <see cref="HandEntryPolicy"/>'s rule. A card put in or imprinted
 /// (<see cref="BotIntent.CheatIntoPlay"/>) is <see cref="HandEntryPolicy"/>'s. It reads only the chooser's own hand and what
 /// every player sees.
 /// </summary>
@@ -50,20 +50,27 @@ public static class HandPickPolicy
         return best ?? (optional ? null : any);
     }
 
-    /// <summary>Whether a free cast of <paramref name="card"/> is worth making for a bot that reads a spell's targets from its
-    /// data only: it has a use now, and no harmful target slot or group could reach the bot's own side alone.</summary>
-    public static bool WouldCast(GameContext game, ICard card)
+    /// <summary>Whether a free cast of <paramref name="card"/> is worth making, the rule both bots share: it has a use now, the
+    /// sacrifice it still asks for (CR 118.9d) is worth it, and no required target or harmful group could only be on the
+    /// wrong side.</summary>
+    /// <param name="harms">What the bot reads of a target slot (card, request, slot, number of slots) that the spell's data
+    /// says nothing of: harmful, helpful, or null when it can't say.</param>
+    public static bool WouldCast(GameContext game, ICard card, Func<ICard, TargetRequest, int, int, bool?>? harms = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
         if (!EntryReturnPolicy.WorthCasting(card, self, game) || WastedAtZero(card)) return false;
+        if (CreatureSacrificeActivationPolicy.NetCast(card, alternative: null, offered: null, game) <= 0) return false;
         if (game.SpellDefinitions?.Invoke(card, self) is not { } definition)
             return !CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery);
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
-        return TargetPoolDefaults.HasOpposingStackTarget(definition, game) && !HarmsOnlyItsOwn(definition, card, game);
+        return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
+            // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
+            && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
+            && !OnlyReachesTheWrongSide(definition, card, game, harms);
     }
 
     /// <summary>CR 107.3b, 704.5f: a creature cast free has X 0 and, with no toughness of its own, dies.</summary>
@@ -86,28 +93,34 @@ public static class HandPickPolicy
         };
     }
 
-    private static bool HarmsOnlyItsOwn(SpellDefinition definition, ICard card, GameContext game)
+    // Harm with only the bot's own to take it, or help with only the others'.
+    private static bool OnlyReachesTheWrongSide(SpellDefinition definition, ICard card, GameContext game,
+        Func<ICard, TargetRequest, int, int, bool?>? read)
     {
         if (definition.Modes.Count > 0) return false;
         var self = game.Self;
-        for (var slot = 0; slot < definition.TargetRequests.Count; slot++)
+        var slots = definition.TargetRequests.Count;
+        for (var slot = 0; slot < slots; slot++)
         {
             var request = definition.TargetRequests[slot];
-            if (request.MinTargets <= 0) continue;
-            var harmful = Harms(definition.Effect, slot)
-                ?? request.Intent.HasAny(BotIntent.Removal | BotIntent.Burn);
-            if (!harmful) continue;
+            // Words that name only the bot's own leave no choice of side (the bot's creature in a fight).
+            if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
+            if ((Harms(definition.Effect, slot) ?? read?.Invoke(card, request, slot, slots)
+                ?? (request.Intent.HasAny(BotIntent.Removal | BotIntent.Burn) ? true : null)) is not { } harmful) continue;
             var candidates = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(self, card, SourceIsSpell: true));
-            if (!candidates.Any(candidate => candidate switch
-                {
-                    Player player => !ReferenceEquals(player, self),
-                    ICard held => !ReferenceEquals(held.Controller ?? held.Owner, self),
-                    Majik.Core.Stack.IStackObject waiting => !ReferenceEquals(waiting.Controller, self),
-                    _ => true,
-                })) return true;
+            if (!candidates.Any(candidate => IsOf(candidate, self) is not { } own || own != harmful)) return true;
         }
         return HarmsOnlyItsOwnGroup(definition.Effect, game);
     }
+
+    // Whether the target is self's; null for a kind not known here.
+    private static bool? IsOf(object target, Player self) => target switch
+    {
+        Player player => ReferenceEquals(player, self),
+        ICard held => ReferenceEquals(held.Controller ?? held.Owner, self),
+        Majik.Core.Stack.IStackObject waiting => ReferenceEquals(waiting.Controller, self),
+        _ => null,
+    };
 
     // What the spell's data says of the slot: harmful, not, or nothing.
     private static bool? Harms(EffectDef? effect, int slot)
