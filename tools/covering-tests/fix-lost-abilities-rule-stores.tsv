@@ -9,10 +9,6 @@ Majik.Core/Effects/StaticActivationRestriction.cs	Majik.Core.Tests	class	Layers.
 Majik.Core/Effects/StaticActivationRestriction.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
 Majik.Core/Effects/PithingNeedleStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
 Majik.Core/Effects/PithingNeedleStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
-Majik.Core/Effects/DoesNotUntapStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
-Majik.Core/Effects/DoesNotUntapStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
-Majik.Core/Effects/SubtypeDoesNotUntapStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
-Majik.Core/Effects/SubtypeDoesNotUntapStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
 Majik.Core/Effects/UntapCountCapStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
 Majik.Core/Effects/UntapCountCapStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing
 Majik.Core/Effects/UntapsDuringOtherUntapStepsStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: a rule-store entry of a permanent with no abilities says nothing

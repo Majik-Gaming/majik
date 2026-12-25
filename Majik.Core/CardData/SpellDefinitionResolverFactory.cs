@@ -144,7 +144,7 @@ public static class SpellDefinitionResolverFactory
         if (face.Spell is { } spell) return spell.ToSpellDefinition(card, face.Printed);
         // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.
         return face.Printed.Subtypes.Contains(CardSubtype.Aura)
-            && face.Abilities.Any(ability => ability is EnchantCreatureFamily.EnchantCreatureDef)
-            ? AuraEnchant.Definition(EnchantCreatureFamily.Keyword) : null;
+            && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().FirstOrDefault() is { } enchant
+            ? AuraEnchant.Definition(enchant.Words) : null;
     }
 }

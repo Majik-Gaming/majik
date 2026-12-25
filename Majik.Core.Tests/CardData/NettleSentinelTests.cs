@@ -5,7 +5,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
+using Majik.TestSupport;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -20,11 +20,6 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 /// - Card identity (name, type, subtypes, P/T, mana cost, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch hands back the correct shape.
-/// - "Doesn't untap during your untap step" registers a per-permanent skip
-///   in <see cref="UntapStepRestrictions"/> when an IEventBus is wired
-///   (CR 502.1).
-/// - The doesn't-untap registration is removed when the card leaves the
-///   battlefield.
 /// - Untap-on-green-spell trigger fires on a SpellCastEvent for a green
 ///   spell cast by the controller (CR 603.1 / CR 105).
 /// - Trigger does NOT fire for a non-green spell.
@@ -32,17 +27,10 @@ namespace Majik.Core.Tests.CardData;
 /// - Resolve effect untaps Nettle Sentinel; idempotent on an already
 ///   untapped Sentinel (CR 701.20).
 /// </summary>
-public class NettleSentinelTests : IDisposable
+public class NettleSentinelTests
 {
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
-
-    public NettleSentinelTests()
-    {
-        UntapStepRestrictions.Clear();
-    }
-
-    public void Dispose() => UntapStepRestrictions.Clear();
 
     private static Majik.Core.Spells.Spell NewSpell(Player controller, Card cardShape)
     {
@@ -68,6 +56,7 @@ public class NettleSentinelTests : IDisposable
         c.Toughness.Should().Be(2);
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
+        Assert.Null(c.ActiveEffects);
     }
 
     [Fact]
@@ -83,54 +72,19 @@ public class NettleSentinelTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // Doesn't-untap static (CR 502.1)
+    // Doesn't-untap static (CR 502.3)
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void NettleSentinel_DoesNotUntap_RegistersSkipWhenOnBattlefieldWithEventBus()
+    public async Task NettleSentinel_DoesNotUntap_WhileOnTheBattlefield()
     {
-        var bus = new EventBus();
-        var c = NettleSentinelFactory.Create(_alice, triggers: null, eventBus: bus);
-
-        // ETB: zone change → battlefield triggers the lifecycle sync.
-        _alice.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-        bus.Publish(new CardMovedEvent(c, ZoneType.Hand, ZoneType.Battlefield));
-
-        UntapStepRestrictions.ShouldSkipUntap(c, _alice).Should().BeTrue(
-            "CR 502.1 — Nettle Sentinel's printed clause registers a per-permanent untap skip");
-    }
-
-    [Fact]
-    public void NettleSentinel_DoesNotUntap_RemovesSkipWhenLeavingBattlefield()
-    {
-        var bus = new EventBus();
-        var c = NettleSentinelFactory.Create(_alice, triggers: null, eventBus: bus);
-
-        _alice.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-        bus.Publish(new CardMovedEvent(c, ZoneType.Hand, ZoneType.Battlefield));
-        UntapStepRestrictions.ShouldSkipUntap(c, _alice).Should().BeTrue();
-
-        // Move to graveyard → lifecycle should remove the skip.
-        _alice.Zones.Battlefield.RemoveCard(c);
-        _alice.Zones.Graveyard.AddCard(c);
-        c.SetZone(ZoneType.Graveyard);
-        bus.Publish(new CardMovedEvent(c, ZoneType.Battlefield, ZoneType.Graveyard));
-
-        UntapStepRestrictions.ShouldSkipUntap(c, _alice).Should().BeFalse(
-            "leaving the battlefield lifts the registered untap skip");
-    }
-
-    [Fact]
-    public void NettleSentinel_DoesNotUntap_ShapeOnlyConstructor_HasNoEventBus_DoesNotRegister()
-    {
-        // Single-arg path — no event bus, so the lifecycle binder is NOT
-        // attached. Shape tests should not see a stray registration.
-        var c = NettleSentinelFactory.Create(_alice);
-
-        UntapStepRestrictions.ShouldSkipUntap(c, _alice).Should().BeFalse(
-            "the shape-only ctor doesn't attach the doesn't-untap lifecycle binder");
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Forest"]));
+        var sentinel = (Permanent)game.Enter(game.Alice, "Nettle Sentinel");
+        sentinel.Tap();
+        await game.RunTurnAsync(game.Alice);
+        Assert.True(sentinel.IsTapped);
+        game.Leave(sentinel, ZoneType.Graveyard);
+        Assert.False(game.Services.Effects.PreventsUntapDuringStep(sentinel));
     }
 
     // -----------------------------------------------------------------------

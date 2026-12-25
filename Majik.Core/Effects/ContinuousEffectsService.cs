@@ -666,9 +666,28 @@ public sealed partial class ContinuousEffectsService
         return true;
     }
 
-    internal bool PreventsUntapDuringStep(Permanent target) =>
-        _conditionalEffects != 0 && _effects.Any(e =>
-            DefinedEffects.RuleOf(e) is RuleChange.CantUntapDuringStep && IsInForce(e) && e.AppliesTo(target));
+    private List<ContinuousEffect>? _untapRules;
+
+    private void NoteUntapRule(ContinuousEffect effect)
+    {
+        if (DefinedEffects.RuleOf(effect) is RuleChange.CantUntapDuringStep) (_untapRules ??= []).Add(effect);
+    }
+
+    // CR 502.3, 613.11. The active player's tapped permanents are checked before the count
+    // caps. Like the selector, the exception sees settled characteristics. Only its "you"
+    // changes from the source's controller to the player whose step it is.
+    internal bool PreventsUntapDuringStep(Permanent target)
+    {
+        if (_untapRules is not { Count: > 0 }) return false;
+        foreach (var effect in _untapRules)
+        {
+            if (!IsInForce(effect) || !DefinedEffects.PicksAtDeclaration(effect, this, target)) continue;
+            if (DefinedEffects.RuleOf(effect) is not RuleChange.CantUntapDuringStep { When: { } when }
+                || LiveDefinition.Matches(when, new LiveScope(((IDefinedEffect)effect).Anchor, target.Controller, this)
+                    { AtDeclaration = true }, target)) return true;
+        }
+        return false;
+    }
 
     /// <summary>CR 611.2b: settle after a real change, before priority or SBAs.
     /// A control teardown can make more durations fail.</summary>
@@ -796,6 +815,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
@@ -860,6 +880,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(effect);
             ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
+            _untapRules?.Remove(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(effect);
@@ -1727,6 +1748,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1762,6 +1784,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(e);
             ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
+            _untapRules?.Remove(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(e);

@@ -509,6 +509,7 @@ public static class DeckCardBuilder
             CardText.Families.BlockingPairFamily.Bind(card, entity, effects);
             CardText.Families.ConditionalCombatRestrictionFamily.Bind(card, entity, effects);
             CardText.Families.StaticCombatRestrictionFamily.Bind(card, entity, effects);
+            CardText.Families.StaticDoesNotUntapFamily.Bind(card, entity, effects);
             CardText.Families.CombatDamageByToughnessFamily.Bind(card, entity, effects);
             // ETB replacement chain (CR 614). Reconciles a long-standing
             // asymmetry with ScryfallCardFactory: BindCardAbilities used to

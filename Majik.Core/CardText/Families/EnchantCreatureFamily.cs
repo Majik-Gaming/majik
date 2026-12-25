@@ -6,7 +6,7 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>CR 303.4, 702.5 and 704.5m. The exact creature enchant ability of an ordinary Aura.</summary>
+/// <summary>CR 303.4, 702.5 and 704.5m. An ordinary Aura and the permanent its enchant ability allows.</summary>
 public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "enchant-creature";
@@ -17,27 +17,44 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (LineText.Bare(text) != Keyword || card is null || card.Layout is not ("normal" or null)
+        var bare = LineText.Bare(text);
+        if (!bare.StartsWith("Enchant ", StringComparison.Ordinal) || !Hosts.ContainsKey(bare[8..]) || card is null || card.Layout is not ("normal" or null)
             || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
         var types = TypeLineParser.Parse(card.TypeLine);
         return types.Types.Contains(CardType.Enchantment) && types.Subtypes.Contains(CardSubtype.Aura)
-                ? new LineReading(Name, "creature") : null;
+                ? new LineReading(Name, bare[8..]) : null;
     }
 
+    internal enum Host { Creature, Artifact, ArtifactOrCreature, RedOrGreenCreature, TappedCreature }
+
+    private static readonly IReadOnlyDictionary<string, Host> Hosts = new Dictionary<string, Host>(StringComparer.Ordinal)
+    {
+        ["creature"] = Host.Creature,
+        ["artifact"] = Host.Artifact,
+        ["artifact or creature"] = Host.ArtifactOrCreature,
+        ["red or green creature"] = Host.RedOrGreenCreature,
+        ["tapped creature"] = Host.TappedCreature,
+    };
+
     protected override string? PrintLine(LineReading reading) =>
-        reading is { Parameters: "creature", Self: null, Rest: null } ? Keyword : null;
+        reading is { Self: null, Rest: null } && Hosts.ContainsKey(reading.Parameters) ? $"Enchant {reading.Parameters}" : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        TryRender(reading) is not null ? Seq.Of<AbilityDef>(new EnchantCreatureDef()) : null;
+        TryRender(reading) is not null ? Seq.Of<AbilityDef>(new EnchantCreatureDef(Hosts[reading.Parameters])) : null;
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is EnchantCreatureDef
-            ? AbilitySourceCall.Needing("WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())", "Majik.Core.CardText.Families")
-            : null;
-
-    internal sealed record EnchantCreatureDef : FrameDef
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
+        if (ability is not EnchantCreatureDef frame || !Enum.IsDefined(frame.Allowed)) return null;
+        var clause = frame.Allowed == Host.Creature ? "" : $"EnchantCreatureFamily.Host.{frame.Allowed}";
+        return AbilitySourceCall.Needing($"WithAbility(new EnchantCreatureFamily.EnchantCreatureDef({clause}))",
+            "Majik.Core.CardText.Families");
+    }
+
+    internal sealed record EnchantCreatureDef(Host Allowed = Host.Creature) : FrameDef
+    {
+        internal string Words => $"Enchant {Hosts.Single(pair => pair.Value == Allowed).Key}";
+
         internal override void Materialize(FrameBuildContext context) =>
-            context.AddMarker(new KeywordAbility(EnchantCreatureFamily.Keyword, context.Card, context.Card.Owner));
+            context.AddMarker(new KeywordAbility(Words, context.Card, context.Card.Owner));
     }
 }

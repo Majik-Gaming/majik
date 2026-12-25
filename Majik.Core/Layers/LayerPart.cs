@@ -683,7 +683,7 @@ public abstract record RuleChange
     /// <summary>CR 602.5, 605.1a — activated abilities can't be activated.</summary>
     internal sealed record CantActivate(bool ExcludesManaAbilities) : RuleChange;
 
-    internal sealed record CantUntapDuringStep : RuleChange;
+    internal sealed record CantUntapDuringStep(ObjectFilter? When = null) : RuleChange;
 
     /// <summary>CR 702.122a — the permanent can't be tapped to pay a crew cost. Saddling is not crewing.</summary>
     internal sealed record CantCrew : RuleChange;
