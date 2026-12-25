@@ -1,4 +1,4 @@
 card	line	proved by	text
 Steel Sabotage	hash	937c69e22a98e8f6	
-Steel Sabotage	0	-	{U} Instant
-Steel Sabotage	1	-	Choose one — • Counter target artifact spell. • Return target artifact to its owner's hand.
+Steel Sabotage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Steel Sabotage	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target artifact spell|spell-instruction~Return target artifact to its owner's hand)	Choose one — • Counter target artifact spell. • Return target artifact to its owner's hand.

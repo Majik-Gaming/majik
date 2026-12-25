@@ -1,4 +1,4 @@
 card	line	proved by	text
 Null Elemental Blast	hash	8434968b247dd373	
-Null Elemental Blast	0	-	{C} Instant
-Null Elemental Blast	1	-	Choose one — • Counter target multicolored spell. • Destroy target multicolored permanent.
+Null Elemental Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{C} Instant
+Null Elemental Blast	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target multicolored spell|targeted-removal-spell~Destroy target multicolored permanent)	Choose one — • Counter target multicolored spell. • Destroy target multicolored permanent.

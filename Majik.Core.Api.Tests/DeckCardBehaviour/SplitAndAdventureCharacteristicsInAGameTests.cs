@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// deck-built cards through <see cref="GameFacade"/>, both seats scripted.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the mana value, colours and types of a split or adventure card as each half is cast")]
 public sealed class SplitAndAdventureCharacteristicsInAGameTests
 {
     /// <summary>Alice casts <paramref name="card"/> by the option labelled

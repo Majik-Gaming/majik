@@ -1,4 +1,4 @@
 card	line	proved by	text
 Urza's Rebuff	hash	affc4686006ba68f	
-Urza's Rebuff	0	-	{1}{U}{U} Instant
-Urza's Rebuff	1	-	Choose one — • Counter target spell. • Tap up to two target creatures.
+Urza's Rebuff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Urza's Rebuff	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell|spell-instruction~Tap up to two target creatures)	Choose one — • Counter target spell. • Tap up to two target creatures.

@@ -152,6 +152,8 @@ public sealed class ModalSpellInAGameTests
             LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice,
                 [.. game.Bob.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Grizzly Bears")]));
         }
+        // Only a mode that asks for one has a permanent of two colours to name.
+        if (chosen.Text.Contains("multicolored permanent", StringComparison.Ordinal)) game.Place(game.Bob, "Watchwolf");
         if (chosen.Text.StartsWith("Counter target ", StringComparison.Ordinal)) await CastSpellToCounter(game, chosen.Text);
         var before = Snapshot(game, spell);
         if (mode is { } index) game.Script(game.Alice).QueueMode(index);

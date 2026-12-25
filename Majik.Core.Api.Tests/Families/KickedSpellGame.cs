@@ -214,6 +214,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         if (words == CounterWords)
         {
             await CastCounter(at, table, PlaceSpell(), variant, kicked, restInPeace, countered);
+            // Checked as it is played; the runner's later check has nothing more to read.
+            if (scene is not null) Verify(scene, () => { });
             return;
         }
 

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Domain.DomainEvents;
@@ -11,13 +11,13 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The games of the counter row: another player has spells on the stack, of the words' kind and not; exactly the
 /// ones of the kind may be chosen, and the chosen one is countered and no other (CR 115.1a, 701.6a).</summary>
-internal sealed class CounterSpellGame : BoardSpellGame
+internal sealed partial class CounterSpellGame : BoardSpellGame
 {
     // One card of each kind. Those of the first list are cast only onto an empty stack, so a game has one of them.
     private static readonly (string Name, string Mana)[] SorcerySpeed =
-        [("Grizzly Bears", "1G"), ("Divination", "2U"), ("Howling Mine", "2"), ("Glorious Anthem", "1WW"), ("Craw Wurm", "4GG")];
+        [("Grizzly Bears", "1G"), ("Mind Stone", "2"), ("Glorious Anthem", "1WW"), ("Chaplain's Blessing", "W"), ("Craw Wurm", "4GG")];
 
-    private static readonly (string Name, string Mana)[] Instants = [("Shock", "R"), ("Opt", "U"), ("Lightning Helix", "RW")];
+    private static readonly (string Name, string Mana)[] Instants = [("Shock", "R"), ("Aetherize", "3U"), ("Lightning Helix", "RW")];
 
     internal override string Row => "counter";
     internal override string Words => "counter target creature spell";
@@ -72,6 +72,28 @@ internal sealed class CounterSpellGame : BoardSpellGame
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"[Cc]ounter target (?<noun>[^.;]*?spell(?: with mana value (?:\d+|X)(?: or less| or greater)?)?)")]
+    private static partial System.Text.RegularExpressions.Regex Countering();
+
+    /// <summary>For a card game whose card counters a spell: <paramref name="foe"/> casts one of the words' kind, which the
+    /// card can target. Null when the printed text counters no spell.</summary>
+    internal static Spell? Offer(TestGame game, Player caster, Player foe, string? printed)
+    {
+        var match = Countering().Match(printed ?? "");
+        if (!match.Success) return null;
+        var noun = match.Groups["noun"].Value;
+        var (name, mana) = Instants.Concat(SorcerySpeed).FirstOrDefault(card => Is(card.Name, noun));
+        name.Should().NotBeNull($"no sample spell is one that \"{noun}\" names");
+        var sorcery = SorcerySpeed.Any(card => card.Name == name);
+        if (sorcery) game.SetTurn(foe);
+        var card = game.Place(foe, name, ZoneType.Hand);
+        object[] targets = name is "Shock" or "Lightning Helix" ? [caster] : [];
+        var spell = CannotBeCounteredGames.Cast(game, foe, card, mana, targets).GetAwaiter().GetResult();
+        if (sorcery) game.SetTurn(caster);
+        return spell;
+    }
+
     // Whether the printed card is of the words' kind, from its type line, mana cost and colours (CR 105.2, 202.3, 205.2a).
     internal static bool Is(string name, string noun)
     {
@@ -87,11 +109,14 @@ internal sealed class CounterSpellGame : BoardSpellGame
         }
 
         if (kind.Length == 0) return true;
-        if (kind == "noncreature") return !card.TypeLine.Contains("Creature", StringComparison.Ordinal);
         if (kind == "multicolored") return colors.Count > 1;
         if (kind == "colorless") return colors.Count == 0;
         string[] words = kind.Split([" or ", ", or ", ", "], StringSplitOptions.RemoveEmptyEntries);
         var named = new[] { ("white", 'W'), ("blue", 'U'), ("black", 'B'), ("red", 'R'), ("green", 'G') };
+        // "noncreature", "nonblue": not of the type, or not of the colour.
+        if (kind.StartsWith("non", StringComparison.Ordinal))
+            return named.FirstOrDefault(c => c.Item1 == kind[3..]) is { Item1: not null } not
+                ? !colors.Contains(not.Item2) : !card.TypeLine.Contains(kind[3..], StringComparison.OrdinalIgnoreCase);
         var color = named.Where(c => words.Contains(c.Item1)).Select(c => c.Item2).ToList();
         if (color.Count > 0) return color.Any(colors.Contains);
         // "blue instant": a colour and a type, both.

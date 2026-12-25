@@ -43,6 +43,7 @@ internal sealed partial class PrintedModeOutcome
         ["Lightning Helix"] = new(["instant"], "red white", 0, 0, 2),
         ["Howling Mine"] = new(["artifact"], "", 0, 0, 2),
         ["Opt"] = new(["instant"], "blue", 0, 0, 1),
+        ["Watchwolf"] = new(["creature", "Wolf"], "green white", 3, 3, 2),
     };
 
     // One object of the table, and what the words have done to it.
@@ -247,6 +248,10 @@ internal sealed partial class PrintedModeOutcome
                     Keywords = token.Groups["keyword"].Success ? [token.Groups["keyword"].Value] : [],
                 });
         }
+        else if (words == "Tap up to two target creatures")
+        {
+            Pick("creature", picks, offered, ref slot)!.Tapped = true;
+        }
         else if (words == "Surveil 2, then draw two cards")
         {
             // CR 701.25a: the seat surveils the two Forests on top into its graveyard, then draws two more.
@@ -341,6 +346,7 @@ internal sealed partial class PrintedModeOutcome
         "monocolored" => row.Facts.Color.Length > 0,
         "white" or "blue" or "black" or "red" or "green" => row.Facts.Color.Split(' ').Contains(word),
         "attacking" => row.Attacking,
+        "multicolored" => row.Facts.Color.Contains(' '),
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
         "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"
