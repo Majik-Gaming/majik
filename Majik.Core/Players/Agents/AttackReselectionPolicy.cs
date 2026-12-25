@@ -54,12 +54,15 @@ public static class AttackReselectionPolicy
             return Between(self, current, damage, choices);
         }
 
-        var others = choices.OfType<Player>().Where(p => p != defending).ToList();
-        var open = others.FirstOrDefault(p => damage >= p.LifeTotal && Blockers(p) == 0);
+        // Ordered by what the move is worth, never by seat.
+        var others = choices.Where(c => c is Player other && other != defending).ToList();
+        var open = others.Where(c => damage >= ((Player)c).LifeTotal && Blockers((Player)c) == 0)
+            .OrderByDescending(c => OpponentThreat.Score(self, (Player)c)).FirstOrDefault();
         if (open is not null) return (open, SavesTheBot + damage);
         if (current is not Player attacked) return null;
-        var weaker = others.Where(p => Blockers(p) < Blockers(attacked))
-            .OrderBy(Blockers).ThenByDescending(p => OpponentThreat.Score(self, p)).FirstOrDefault();
+        var weaker = others.Where(c => Blockers((Player)c) < Blockers(attacked))
+            .OrderBy(c => Blockers((Player)c)).ThenByDescending(c => OpponentThreat.Score(self, (Player)c))
+            .FirstOrDefault();
         return weaker is null ? null : (weaker, damage);
     }
 
