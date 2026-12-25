@@ -2201,7 +2201,6 @@ public static partial class PartialTemplateBinds
         [@"Recommission"] = new(4237, @"If a creature enters this way, it enters with an additional +1/+1 counter on it."),
         [@"Rending Volley"] = new(4230, @"~ … white or blue"),
         [@"Rift Bolt"] = new(4236, @"Suspend 1—{R}"),
-        [@"Rip Apart"] = new(4233, @"• ~ deals 3 damage to target creature or planeswalker"),
         [@"Roil Eruption"] = new(4232, @"If this spell was kicked, it deals 5 damage instead."),
         [@"Searing Blood"] = new(4237, @"When that creature dies this turn, ~ deals 3 damage to the creature's controller."),
         [@"Slick Sequence"] = new(4232, @"If you've cast another spell this turn, draw a card."),

@@ -4,12 +4,13 @@ Austere Command	no	DestroyAllCreatures	ModalChooseOne
 Cinderclasm	no	DealsDamageEachCreature	DealsDamageEachCreature
 End the Festivities	no	DealsDamageEachCreature	DealsNDamageEachOpponent
 Flames of the Raze-Boar	no	DealsDamageEachCreature	DamageTargetCreature
+Fulminous Forte	yes	DealsDamageEachCreature	ModalChooseOne
 Into the Fire	no	DealsDamageEachCreature	ModalChooseOne
 Martial Coup	no	DestroyAllCreatures	CreateTokens
 Phyrexian Rebirth	no	DestroyAllCreatures	CreateTokens
 Savage Alliance	no	DealsDamageEachCreature	ModalChooseOne
 Solar Tide	no	DestroyAllCreatures	ModalChooseOne
-Splatter Technique	no	DealsDamageEachCreature	ModalChooseOne
+Splatter Technique	yes	DealsDamageEachCreature	ModalChooseOne
 Sulfurous Blast	no	DealsDamageEachCreature	DealsDamageEachCreature
 Tectonic Hazard	no	DealsDamageEachCreature	DealsNDamageEachOpponent
 The Battle of Bywater	no	DestroyAllCreatures	CreateFoodTokens

@@ -66,6 +66,7 @@ public sealed partial class SpellLineFamilyGuardTests
     private static Dictionary<string, int> Outside(IEnumerable<Type> families) =>
         families.Select(type => type.GetMethod(nameof(WholeLineFamily.DefineSpell), BindingFlags.Public | BindingFlags.Instance)!
                 .DeclaringType!)
-            .Where(type => type != typeof(WholeLineFamily) && type != typeof(SpellLineFamily))
+            // The modal frame reads no instruction of its own: each mode is read by the families of one-paragraph spells.
+            .Where(type => type != typeof(WholeLineFamily) && type != typeof(SpellLineFamily) && type != typeof(ModalSpellFamily))
             .Select(type => type.Name).Distinct(StringComparer.Ordinal).ToDictionary(name => name, _ => 1, StringComparer.Ordinal);
 }

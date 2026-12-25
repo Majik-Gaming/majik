@@ -40,7 +40,8 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         string? self = null;
         foreach (var mode in printed.Parts.Skip(1))
         {
-            if (WordsOf(mode) is not { } words || OneLineSpell.ReadWithFamily(words, card) is not { } read) return null;
+            if (WordsOf(mode) is not { } words
+                || OneLineSpell.ReadWithFamily(words, FaceOf(words, card.Name)) is not { } read) return null;
             if (read.Reading.Self is { } named && self is not null && named != self) return null;
             // A mode whose reading keeps no word for the card still says its name (CR 201.5).
             self ??= read.Reading.Self ?? (words.Contains(card.Name, StringComparison.Ordinal) ? card.Name : null);
@@ -58,7 +59,7 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         if (HeaderOf(line, card) is null) return null;
         foreach (var mode in line.Parts.Skip(1))
         {
-            if (WordsOf(mode) is not { } words || OneLineSpell.Read(words, card) is null)
+            if (WordsOf(mode) is not { } words || OneLineSpell.Read(words, FaceOf(words, card.Name)) is null)
                 return $"the mode \"{mode.Text}\" is not read whole as a spell";
         }
 
@@ -74,6 +75,15 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
             if (known.Words == header.Text) return known;
         return null;
     }
+
+    // The face a mode's words are read on: the same for every reading of them, so one card reads each mode once. Only a
+    // mode that says the card's name is read under it.
+    private static CardEntity FaceOf(string words, string? name) => new()
+    {
+        Name = name is not null && words.Contains(name, StringComparison.Ordinal) ? name : Fixture,
+        TypeLine = "Instant",
+        ManaCost = "{X}",
+    };
 
     // The words of a mode without its bullet and its last period, or null for a mode of any other shape.
     private static string? WordsOf(LinePart mode) =>
@@ -96,13 +106,12 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     // Each mode's words and the spell they make, read again by the family the citation names.
     private static List<(string Words, SpellDef Spell)>? ModesOf(LineReading reading, string[] cited)
     {
-        var fixture = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
         var modes = new List<(string, SpellDef)>(cited.Length);
         foreach (var entry in cited)
         {
             if (entry.IndexOf('~') is not (> 0 and var at)) return null;
             var words = entry[(at + 1)..];
-            if (OneLineSpell.ReadWithFamily(words, fixture) is not { } read || read.Family.Name != entry[..at]) return null;
+            if (OneLineSpell.ReadWithFamily(words, FaceOf(words, reading.Self)) is not { } read || read.Family.Name != entry[..at]) return null;
             modes.Add((words, read.Spell));
         }
 
@@ -163,7 +172,7 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
         spell.Kicked is null && spell.Effect is EffectDef.Modal { Limit: null, Min: 1, Max: 1 } modal
         && modal.Modes.All(mode => mode.Text.EndsWith('.')
-            && OneLineSpell.Read(mode.Text[..^1], new CardEntity { Name = cardName, TypeLine = "Instant", ManaCost = "{X}" })
+            && OneLineSpell.Read(mode.Text[..^1], FaceOf(mode.Text, cardName))
                 is { } read && read.Spell.Targets == mode.Targets && read.Spell.Effect == mode.Effect)
             ? Write(spell, cardName) : null;
 }

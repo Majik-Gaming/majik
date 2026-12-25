@@ -65,7 +65,6 @@ public static partial class PartialTemplateBinds
         @"Reckless Rage",
         @"Rending Volley",
         @"Rift Bolt",
-        @"Rip Apart",
         @"Roil Eruption",
         @"Searing Blood",
         @"Slick Sequence",
