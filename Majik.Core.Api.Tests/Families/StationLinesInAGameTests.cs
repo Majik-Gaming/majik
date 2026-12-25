@@ -16,16 +16,18 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// The printed "Station" line (CR 702.184a) of every Spacecraft and Planet of the pool, each played at two and four seats.
-/// No station card is playable yet (its station symbols, CR 721, are not read), so each game is of a test definition with
-/// the card's name, card type and subtype and the one ability the family reads off the card: a creature that arrived this
-/// turn is tapped, nobody else's creature is offered, and the charge counters equal its power.
+/// A card that has a definition is played as itself. A station card with a line no family reads yet has none, so its game
+/// is of a test definition with the card's name, card type and subtype and the one ability the family reads off the card.
+/// In each a creature that arrived this turn is tapped, nobody else's creature is offered, and the charge counters equal
+/// its power.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily("station")]
 public sealed class StationLinesInAGameTests
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2),
+        canPlay: name => NamedCardFactory.DeclaredDefinitionOf(name) is not null);
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -75,7 +77,10 @@ public sealed class StationLinesInAGameTests
             : CardDefinition.Artifact(name, card.ManaCost ?? "").WithSubtypes(CardSubtype.Spacecraft).WithAbility(ability).Build();
         var extra = seats == 4 ? new TestSeat() : null;
         using var game = new TestGame(carol: extra, dave: extra);
-        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var real = NamedCardFactory.DeclaredDefinitionOf(name);
+        var source = (Permanent)(real is null
+            ? game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice))
+            : game.Place(game.Alice, name));
         var activated = source.Abilities.OfType<ActivatedAbility>().Single(a => a.Definition == ability);
         var theirs = game.Players.Skip(1).Select(p => (Permanent)game.Place(p, "Grizzly Bears")).ToList();
 
@@ -86,7 +91,8 @@ public sealed class StationLinesInAGameTests
         await game.ResolveAsync();
 
         source.Counters.Count(CounterType.Charge).Should().Be(3, name);
-        source.IsEffectivelyCreature().Should().BeFalse($"{name}: its station symbols are not read");
+        var turns = real?.Faces[0].Abilities.OfType<StationSymbolDef>().SingleOrDefault(s => s.Creature is not null)?.Counters;
+        source.IsEffectivelyCreature().Should().Be(turns <= 3, $"{name}: three counters");
         theirs.Should().OnlyContain(creature => !creature.IsTapped);
     }
 }

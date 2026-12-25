@@ -254,6 +254,8 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        // CR 601.2c: with nothing else to destroy, "up to one" takes no target rather than the card itself.
+        if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
@@ -313,6 +315,10 @@ public sealed partial class CharacteristicsInAGameTests
         @"^(When [^\n]+? enters|At the beginning of your end step), (you may )?return (?![^.\n]*\b(another|other|card)\b)[^.\n]* to (its|their) owner('s|s') hands?",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, destroy up to one target ",
+        System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex DestroysUpToOneOnEntry();
 
     /// <summary>Where an instant or sorcery goes as it resolves: its owner's
     /// graveyard (CR 608.2n), unless its own text puts it elsewhere ("Shuffle
@@ -1027,6 +1033,8 @@ public sealed partial class CharacteristicsInAGameTests
             var pips = System.Text.RegularExpressions.Regex.Matches(manaCost, @"\{([^}]+)\}").Select(m => m.Groups[1].Value).ToList();
             var colours = JsonSerializer.Deserialize<string[]>(e.Colors) ?? Array.Empty<string>();
             var offBody = e.OracleText is null ? null : OffBattlefieldLine.Match(e.OracleText);
+            // CR 721.2c: a station card has no power or toughness off the battlefield.
+            var hasBox = !Majik.Core.CardText.PrintedLines.IsStation(e.OracleText);
             // CR 702.73a, 604.3 — a card whose text makes it every creature type shows them all, in every zone.
             if (ChangelingFamily.Matches(e)) subtypes = [.. subtypes.Union(CreatureTypes.AllSubtypes.Select(SubtypeNames.Printed))];
             return new Printed(
@@ -1035,8 +1043,8 @@ public sealed partial class CharacteristicsInAGameTests
                 words.Where(SupertypeWords.Contains).ToList(),
                 words.Where(w => !SupertypeWords.Contains(w)).ToList(),
                 subtypes,
-                int.TryParse(e.Power, out var p) ? p : null,
-                int.TryParse(e.Toughness, out var tough) ? tough : null,
+                hasBox && int.TryParse(e.Power, out var p) ? p : null,
+                hasBox && int.TryParse(e.Toughness, out var tough) ? tough : null,
                 e.Loyalty)
             {
                 StarPower = e.Power?.Contains('*') == true,

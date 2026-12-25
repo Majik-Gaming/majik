@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galvanizing Sawship	hash	54d408bb07e27365	
+Galvanizing Sawship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Artifact — Spacecraft 6/5
+Galvanizing Sawship	1	family:station()	Station
+Galvanizing Sawship	2	family:station-symbol(3|6/5|1|family:combat-keyword(flying;haste))	3+ | Flying, haste

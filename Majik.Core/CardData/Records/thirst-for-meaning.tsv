@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thirst for Meaning	hash	5857b6b70752f72f	
+Thirst for Meaning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Thirst for Meaning	1	family:spell-instruction(draw-discard-unless;draw three cards. Then discard two cards unless you discard an enchantment card)	Draw three cards. Then discard two cards unless you discard an enchantment card.

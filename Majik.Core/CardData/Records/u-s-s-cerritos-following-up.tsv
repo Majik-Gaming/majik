@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Cerritos, Following Up	hash	0cdd51548f7e7fe1	
+U.S.S. Cerritos, Following Up	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact — Spacecraft 4/4
+U.S.S. Cerritos, Following Up	1	family:triggered(enters;When ~ enters^ create two 1/1 red Officer creature tokens.)	When U.S.S. Cerritos enters, create two 1/1 red Officer creature tokens.
+U.S.S. Cerritos, Following Up	2	family:station()	Station
+U.S.S. Cerritos, Following Up	3	family:station-symbol(6|4/4|1|family:combat-keyword(flying))	6+ | Flying
