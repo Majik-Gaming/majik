@@ -1,5 +1,5 @@
 card	line	proved by	text
 Roamer's Routine	hash	f61a809999fffb88	
-Roamer's Routine	0	-	{2}{G} Sorcery
-Roamer's Routine	1	-	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Roamer's Routine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Roamer's Routine	1	family:land-search-spell(tapped;basic land;it)	Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
 Roamer's Routine	2	family:harmonize-keyword({4}{G})	Harmonize {4}{G}

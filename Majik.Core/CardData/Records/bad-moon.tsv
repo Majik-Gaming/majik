@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bad Moon	hash	cfb832b815186cff	
+Bad Moon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Bad Moon	1	family:static-bonus(of black_creatures +1/+1)	Black creatures get +1/+1.

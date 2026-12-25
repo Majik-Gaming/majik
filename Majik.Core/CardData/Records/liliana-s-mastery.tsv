@@ -1,0 +1,5 @@
+card	line	proved by	text
+Liliana's Mastery	hash	1e7361b26e3f73e0	
+Liliana's Mastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Liliana's Mastery	1	family:static-bonus(of Zombies_you_control +1/+1)	Zombies you control get +1/+1.
+Liliana's Mastery	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 2/2 black Zombie creature tokens.)	When this enchantment enters, create two 2/2 black Zombie creature tokens.

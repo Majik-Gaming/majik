@@ -198,7 +198,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         if (selector is null) return null;
         var forbidden = string.Join(", ", restrictions.Select(r => $"CombatRestriction.{r}"));
         return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticCombatRestrictions({selector},\n            {forbidden}))",
-            "Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Effects", "Majik.Core.Rules", "Majik.Core.Targeting");
+            ["Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Effects", "Majik.Core.Rules", "Majik.Core.Targeting",
+                .. NamespacesOf(selector)]);
     }
 
     // "Can't attack unless/if defending player C": the source, any defender, and the condition on the defending player.
@@ -212,6 +213,10 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
             "Majik.Core.Cards.Types", "Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Players", "Majik.Core.Targeting",
             "Majik.Core.ValueObjects");
     }
+
+    /// <summary>The namespaces a written filter needs beyond those of its writer: a colour is a value object.</summary>
+    internal static string[] NamespacesOf(string filter) =>
+        filter.Contains("ManaColor.", StringComparison.Ordinal) ? ["Majik.Core.ValueObjects"] : [];
 
     // The filters the conditions make (ConditionDef.AsFilter over the noun family's terms).
     internal static string? WriteFilter(ObjectFilter filter) => filter switch

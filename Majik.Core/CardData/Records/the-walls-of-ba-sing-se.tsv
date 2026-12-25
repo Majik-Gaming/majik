@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Walls of Ba Sing Se	hash	e813fe9c646d2706	
+The Walls of Ba Sing Se	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8} Legendary Artifact Creature — Wall 0/30
+The Walls of Ba Sing Se	1	family:combat-keyword(defender)	Defender
+The Walls of Ba Sing Se	2	family:static-bonus(of other_permanents_you_control indestructible)	Other permanents you control have indestructible.

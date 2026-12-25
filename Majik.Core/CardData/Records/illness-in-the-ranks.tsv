@@ -1,0 +1,4 @@
+card	line	proved by	text
+Illness in the Ranks	hash	71f84ee51da7af78	
+Illness in the Ranks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment
+Illness in the Ranks	1	family:static-bonus(of creature_tokens -1/-1)	Creature tokens get -1/-1.

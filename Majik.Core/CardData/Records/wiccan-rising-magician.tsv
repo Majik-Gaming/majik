@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wiccan, Rising Magician	hash	ca5b6858be8c979c	
+Wiccan, Rising Magician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Mutant Warlock Hero 4/4
+Wiccan, Rising Magician	1	family:combat-keyword(flying)	Flying
+Wiccan, Rising Magician	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ exile another target nonland^ nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.)	Whenever you cast a noncreature spell, exile another target nonland, nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.

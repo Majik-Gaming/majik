@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maul Splicer	hash	d5539bd2620f1b2d	
+Maul Splicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Phyrexian Human Artificer 1/1
+Maul Splicer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 3/3 colorless Phyrexian Golem artifact creature tokens.)	When this creature enters, create two 3/3 colorless Phyrexian Golem artifact creature tokens.
+Maul Splicer	2	family:static-bonus(of Golem_creatures_you_control trample)	Golem creatures you control have trample.

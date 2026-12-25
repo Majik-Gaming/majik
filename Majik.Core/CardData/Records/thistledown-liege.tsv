@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thistledown Liege	hash	b5db5f10edb4bd61	
+Thistledown Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/U}{W/U}{W/U} Creature — Kithkin Knight 1/3
+Thistledown Liege	1	family:flash(this)	Flash
+Thistledown Liege	2	family:static-bonus(of other_white_creatures_you_control +1/+1)	Other white creatures you control get +1/+1.
+Thistledown Liege	3	family:static-bonus(of other_blue_creatures_you_control +1/+1)	Other blue creatures you control get +1/+1.

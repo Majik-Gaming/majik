@@ -1,4 +1,4 @@
-using Majik.Core.Api.Tests.WholeCards;
+﻿using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -34,6 +34,59 @@ public sealed class StationCardsWholeInAGameTests
             .Order(StringComparer.Ordinal);
 
     public static TheoryData<string> StationCards() => [.. Cards()];
+
+    // CR 603.6a, 721.2: the entry ability of each ship with and without its target, and the symbol's number from one counter
+    // below, at it and back below.
+    [Theory]
+    [InlineData("Pinnacle Kill-Ship", 2, true)]
+    [InlineData("Pinnacle Kill-Ship", 2, false)]
+    [InlineData("Pinnacle Kill-Ship", 4, true)]
+    [InlineData("Pinnacle Kill-Ship", 4, false)]
+    [InlineData("Uthros Scanship", 2, false)]
+    [InlineData("Uthros Scanship", 4, false)]
+    public async Task APrintedShipsEntryAbilityAndItsSymbolNumber(string name, int seats, bool targets)
+    {
+        var library = new TestSeat(Deck: ["Wastes", "Wastes", "Wastes"]);
+        using var game = new TestGame(library, carol: seats == 4 ? new TestSeat() : null,
+            dave: seats == 4 ? new TestSeat() : null);
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "{U}{U}{C}{C}{C}{C}{C}");
+        if (name == "Pinnacle Kill-Ship") game.Script(game.Alice).QueueTargets(targets ? [bears] : []);
+        var drawn = game.Alice.Zones.Library.GetCards().Count();
+
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(targets ? ZoneType.Graveyard : ZoneType.Battlefield);
+        if (name == "Uthros Scanship")
+        {
+            game.Alice.Zones.Library.GetCards().Count().Should().Be(drawn - 2);
+            game.Alice.Zones.Hand.GetCards().Should().ContainSingle("two drawn, one discarded");
+            game.Alice.Zones.Graveyard.GetCards().Should().ContainSingle();
+        }
+
+        var ship = (Permanent)card;
+        var number = name == "Pinnacle Kill-Ship" ? 7 : 8;
+        foreach (var count in new[] { number - 1, number, number - 1 })
+        {
+            var delta = count - ship.Counters.Count(CounterType.Charge);
+            if (delta < 0) ship.Counters.Remove(CounterType.Charge, -delta);
+            else ship.Counters.Add(CounterType.Charge, delta);
+            ship.IsEffectivelyCreature().Should().Be(count >= number, $"{name} at {count}");
+            ship.HasEffectiveKeyword("Flying").Should().Be(count >= number, $"{name} at {count}");
+        }
+    }
+
+    // A station card is claimed by its symbol's family only once it has a definition, so no record and no other guard
+    // names one that is read whole and has none (majik.project: cards read whole that have no definition).
+    [Fact]
+    public void EveryStationCardReadWholeHasItsDefinition() =>
+        EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(row => PrintedLines.IsStation(row.OracleText) && !EmbeddedCardRepository.HasFactory(row.Name)
+                && DefinitionGenerator.Generate(row).Card is not null)
+            .Select(row => row.Name)
+            .Should().BeEmpty("run `dotnet run --project Majik.Console -- generate-definitions --card <name>` and write the records");
 
     [Theory]
     [MemberData(nameof(StationCards))]

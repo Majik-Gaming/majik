@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gold Pan	hash	b46b68d6b9f48e55	
+Gold Pan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Gold Pan	1	family:triggered(watched-event;When ~ enters^ create a Treasure token.)	When this Equipment enters, create a Treasure token.
+Gold Pan	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Gold Pan	3	family:equip({1})	Equip {1}
