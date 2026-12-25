@@ -533,6 +533,7 @@ public class ThreeSeatEachOpponentTests
 
     [Theory]
     [ThreeSeatCase("Bastion of Remembrance", 2, Each, 1)]
+    [ThreeSeatCase("Cauldron of Essence", 1, Each, 1)]
     [ThreeSeatCase("Cruel Celebrant", 1, Each, 1)]
     [ThreeSeatCase("The Meathook Massacre", 2, Each, 0)]
     [ThreeSeatCase("Vindictive Vampire", 1, Each, 1)]
@@ -1095,6 +1096,7 @@ public class ThreeSeatEachOpponentTests
     [InlineData("Guttersnipe", "cast", "")]
     [InlineData("Kessig Flamebreather", "cast", "")]
     [InlineData("Bastion of Remembrance", "dies", "")]
+    [InlineData("Cauldron of Essence", "dies", "")]
     [InlineData("Cruel Celebrant", "dies", "")]
     [InlineData("The Meathook Massacre", "dies", "")]
     [InlineData("Vindictive Vampire", "dies", "")]

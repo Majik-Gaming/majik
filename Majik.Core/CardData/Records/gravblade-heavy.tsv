@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gravblade Heavy	hash	b915c74556651c95	
+Gravblade Heavy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Soldier 3/4
+Gravblade Heavy	1	family:conditional-self-static(first;+1/+0;deathtouch;you control an artifact;)	As long as you control an artifact, this creature gets +1/+0 and has deathtouch.

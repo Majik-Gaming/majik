@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snarling Warg	hash	f21c936adc92a96b	
+Snarling Warg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Wolf 3/4
+Snarling Warg	1	family:combat-keyword(menace)	Menace
+Snarling Warg	2	family:conditional-self-static(first;+1/+0;;you control a Goblin or Orc;)	As long as you control a Goblin or Orc, this creature gets +1/+0.

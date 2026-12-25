@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volrath's Stronghold	hash	d4bbe8257792c2df	
+Volrath's Stronghold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Volrath's Stronghold	1	family:tap-for-mana(C)	{T}: Add {C}.
+Volrath's Stronghold	2	family:simple-activation(graveyard-return;{1}{B}%2C {T}: Put target creature card from your graveyard on top of your library.)	{1}{B}, {T}: Put target creature card from your graveyard on top of your library.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stern Constable	hash	76ed260a231a46aa	
+Stern Constable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/1
+Stern Constable	1	family:simple-activation(tap-target;{T}%2C Discard a card: Tap target creature.)	{T}, Discard a card: Tap target creature.

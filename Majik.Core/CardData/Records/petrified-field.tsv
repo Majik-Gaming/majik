@@ -1,0 +1,5 @@
+card	line	proved by	text
+Petrified Field	hash	f2e487c7ef365e7c	
+Petrified Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Petrified Field	1	family:tap-for-mana(C)	{T}: Add {C}.
+Petrified Field	2	family:simple-activation(graveyard-return;{T}%2C Sacrifice this land: Return target land card from your graveyard to your hand.)	{T}, Sacrifice this land: Return target land card from your graveyard to your hand.

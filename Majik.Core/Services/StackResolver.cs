@@ -116,6 +116,9 @@ public class StackResolver
             var previousResolving = stack.CurrentlyResolving;
             var previousResolvingEntryId = stack.CurrentlyResolvingEntryId;
             var previousResolvingIndex = stack.CurrentlyResolvingIndex;
+            var previousExiled = stack.ResolvingExiled;
+            stack.ResolvingExiled = false;
+            var exiled = false;
             stack.CurrentResolutionController = top.Controller;
             stack.CurrentlyResolving = top;
             stack.CurrentlyResolvingEntryId = topEntryId;
@@ -130,6 +133,9 @@ public class StackResolver
             finally
             {
                 damageSource.Dispose();
+                // CR 725.1b — it ended the turn or combat and was exiled: it has no last step.
+                exiled = stack.ResolvingExiled;
+                stack.ResolvingExiled = previousExiled;
                 stack.CurrentResolutionController = previousResolutionController;
                 stack.CurrentlyResolving = previousResolving;
                 stack.CurrentlyResolvingEntryId = previousResolvingEntryId;
@@ -137,7 +143,7 @@ public class StackResolver
             }
 
             // CR 608.2: the spell can still be on the stack during an entry replacement question.
-            if (top is ISpell spell)
+            if (top is ISpell spell && !exiled)
             {
                 var previous = stack.FinishingSpell;
                 stack.FinishingSpell = spell;

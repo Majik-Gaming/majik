@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auriok Salvagers	hash	ab3560acda4f496f	
+Auriok Salvagers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/4
+Auriok Salvagers	1	family:simple-activation(graveyard-return;{1}{W}: Return target artifact card with mana value 1 or less from your graveyard to your hand.)	{1}{W}: Return target artifact card with mana value 1 or less from your graveyard to your hand.

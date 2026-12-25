@@ -128,6 +128,23 @@ for command in grep diff ls-files; do
     check "and it does not say passed" no "$(grep -qE 'passed|nothing to check' "$work/out" && echo yes || echo no)"
 done
 
+# A change under the engine also builds the Api tests and runs their [OwnCardRows]
+# guard. The stand-in project has no tests: what is checked is when the step runs.
+tables_step() { grep -qF 'full-check: per-card tables' "$work/out" && echo yes || echo no; }
+mkdir -p Majik.Core Majik.Core.Api.Tests
+echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+git add -A
+git -c user.name=test -c user.email=test@example.invalid commit -q -m tables
+git update-ref refs/remotes/origin/main HEAD
+echo '// changed' >>Lib/Value.cs
+check "a change outside the engine passes" 0 "$(run "$root/tools/full-check.sh")"
+check "and skips the per-card tables" no "$(tables_step)"
+git checkout -q -- Lib/Value.cs
+# A card record alone: no project code differs, and the tables still can.
+echo 'card' >Majik.Core/records.tsv
+check "a card record change passes" 0 "$(run "$root/tools/full-check.sh")"
+check "and checks the per-card tables" yes "$(tables_step)"
+
 if ((failures)); then
     echo "full-check tests: $failures failed"
     exit 1

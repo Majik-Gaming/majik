@@ -205,8 +205,7 @@ public class CardDefRebindSourceTests
     /// The class guard: a data-driven ability is marked rebind-safe, so no
     /// verb may read "this permanent" from the card captured at build time.
     /// Every read of the card as a permanent or creature in CardDefRuntime
-    /// goes through <c>ctx.Source</c> first; the one exception is a
-    /// trigger condition (no resolution context), listed here.
+    /// goes through <c>ctx.Source</c> first.
     /// </summary>
     [Fact]
     public void CardDefRuntime_ReadsTheSourceAtResolution()
@@ -217,8 +216,7 @@ public class CardDefRebindSourceTests
             .Where(l => System.Text.RegularExpressions.Regex.IsMatch(l.Line, @"\bcard (is|as) (Permanent|Creature)\b|\((Permanent|Creature)\)card\b"))
             .Where(l => !l.Line.Contains("ctx.Source", StringComparison.Ordinal))
             .Select(l => l.Line).ToList();
-        captured.Should().BeEquivalentTo(new[] { "card is Permanent permanent" },
-            "a rebind-safe verb reads the permanent it acts on from ResolutionContext.Source (#4017); only a trigger condition reads the card");
+        captured.Should().BeEmpty("a rebind-safe verb reads the permanent it acts on from ResolutionContext.Source (#4017)");
     }
 
     private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string here = "")

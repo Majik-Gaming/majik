@@ -16,6 +16,7 @@ public sealed class GraveyardReturnSpellProofTests(ITestOutputHelper output)
 {
     private const string F = "line." + GraveyardReturnSpellFamily.FamilyName;
     private const string Hand = GraveyardReturnSpellFamily.ToHand;
+    private const string Library = GraveyardReturnSpellFamily.ToLibrary;
     private const string Field = GraveyardReturnSpellFamily.ToBattlefield;
 
     private static GraveyardReturnSpellProof Proof() => new();
@@ -30,41 +31,68 @@ public sealed class GraveyardReturnSpellProofTests(ITestOutputHelper output)
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Hand)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Library)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Field)]
     public Task Baseline_EveryReadingReturnsWhatItsWordsName(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(GraveyardReturnSpellFamily.FamilyName, parameters));
 
     [Theory]
     [InlineData(Hand)]
+    [InlineData(Library)]
     [InlineData(Field)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Hand)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Library)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Field)]
     public Task ControlChange_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, GraveyardReturnSpellGame.Plays, output);
 
     [Theory]
     [InlineData(Hand)]
+    [InlineData(Library)]
     [InlineData(Field)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Hand)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Library)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Field)]
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, GraveyardReturnSpellGame.Plays, output);
 
     [Theory]
     [InlineData(Hand)]
+    [InlineData(Library)]
     [InlineData(Field)]
     [ProvesFamily(F, Scenario.Copy, Partition = Hand)]
+    [ProvesFamily(F, Scenario.Copy, Partition = Library)]
     [ProvesFamily(F, Scenario.Copy, Partition = Field)]
     public Task Copy_EveryCard_TheCopierChoosesFromItsOwnGraveyard(string partition) =>
         Proof().Sweep(partition, Variant.Copy, GraveyardReturnSpellGame.Plays, output);
 
     [Theory]
     [InlineData(Hand)]
+    [InlineData(Library)]
     [InlineData(Field)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Hand)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Library)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Field)]
     public Task LastKnownInformation_EveryCard_CounteredAndMoved(string partition) =>
         Proof().Sweep(partition, Variant.Plain, GraveyardReturnSpellGame.CounteredAndMoved, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Replacement, Partition = Library)]
+    public async Task Replacement_OneCardIsExiledInsteadOfGoingOnTop()
+    {
+        using var game = Table.New(Variant.Plain, GraveyardReturnSpellGame.Deck);
+        var you = game.Alice;
+        var first = game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        var second = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([first, second]);
+        await ScenarioKit.Cast(game, you, "Reinforcements", "W");
+        game.Services.Replacements.Register(new Majik.Core.Effects.LambdaReplacement<Majik.Core.Effects.ZoneMoveIntent>(
+            (intent, _) => intent.Card == first && intent.ToZone == ZoneType.Library,
+            (intent, _) => intent with { ToZone = ZoneType.Exile }));
+        await game.ResolveAsync();
+        first.Zone.Should().Be(ZoneType.Exile);
+        you.Zones.Library.GetCards().First().Should().BeSameAs(second);
+    }
 
     // CR 614.6: Rest in Peace exiles the resolved spell instead; the returned card is returned.
     [Fact]

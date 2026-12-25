@@ -39,6 +39,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string UntapTarget = SimpleInstructionRows.UntapTarget;
     private const string HoldTarget = SimpleInstructionRows.HoldTarget;
     private const string CountedGainLife = SimpleInstructionRows.CountedGainLife;
+    private const string Graveyard = SimpleInstructionRows.GraveyardReturn;
     private const string HandEntry = SimpleInstructionRows.HandEntry;
     private const string BecomeCopy = SimpleInstructionRows.BecomeCopy;
     private static readonly SimpleActivationFamily Family = new();
@@ -96,6 +97,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CountedGainLife)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Graveyard)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
@@ -324,6 +326,22 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EveryCountedGainLifeCardWithTheGainReplaced() => Proof.Sweep(CountedGainLife, Variant.Plain, Replaced, output);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Graveyard)]
+    public Task GraveyardReturnUnderAnotherControllersControl() => Sweep(Graveyard, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Graveyard)]
+    public Task GraveyardReturnAtThreeSeats() => Sweep(Graveyard, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Graveyard)]
+    public Task GraveyardReturnAsATokenCopy() => Sweep(Graveyard, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Graveyard)]
+    public Task GraveyardReturnReplacedByExile() => Proof.Sweep(Graveyard, Variant.Plain, Replaced, output);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = HandEntry)]
     public Task HandEntryUnderAnotherControllersControl() => Sweep(HandEntry, Variant.ControlChange);
 
@@ -379,6 +397,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = TapTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = UntapTarget)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Graveyard)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CountedGainLife)]
@@ -456,6 +475,10 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             else if (printed.Life > 0 || printed.Counted is not null)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
             else if (printed.ReturnsSelf || printed.Returns is not null) { }
+            else if (printed.Graveyard is not null)
+                game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                    (intent, _) => intent.FromZone == ZoneType.Graveyard,
+                    (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             else if (printed.FromHand is not null)
                 // CR 614.6: an entry from the hand that goes to exile instead.
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
@@ -487,9 +510,9 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             await game.ResolveAsync();
             var returns = printed.ReturnsSelf || printed.Returns is not null;
             var fromHand = printed.FromHand is not null;
-            replaced.Should().Be(printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand ? 1 : 0);
+            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand ? 1 : 0);
             run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
-                redirected: removes || fromHand,
+                redirected: removes || fromHand || printed.Graveyard is not null,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
         }
     }

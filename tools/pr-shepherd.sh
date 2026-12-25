@@ -16,7 +16,8 @@
 #                 appended to DIR/events (#5975)
 #   --restart     --loop, after stopping the loop that already runs on DIR
 #   --stop        ask the loop on DIR to stop and wait until it has. It finishes
-#                 the refresh it is running first
+#                 the refresh it is running first. Only the process whose lock
+#                 guard holds DIR/lock is signalled
 #   --dir DIR     where it keeps its files (below); SHEPHERD_DIR also sets it.
 #                 The default is $TMPDIR/pr-shepherd-<repo>
 #   --wake-on-merge PR[,PR...]
@@ -340,7 +341,8 @@
 # was killed outright leaves a marker: the next one waits for that refresh if it
 # still runs, and otherwise runs it again at once, the lost try not counted.
 # Exit 2 on a bad command line, 3 on refusals that go on after the waits (or one, with
-# --once) or a missing tool, 4 when a writer already runs on DIR.
+# --once), a missing tool or a loop whose lock guard has ended, 4 when a writer already runs on DIR, or when --stop or
+# --restart cannot verify which process that is.
 #
 # Disk space: each pass first checks the umbrella's volume. Below 30 GiB it runs
 # tools/prune-worktrees.mjs --apply from the umbrella, except in --dry-run. A
@@ -482,6 +484,8 @@ with ExitStack() as stack:
             sys.exit(75)
     if mode == "run":
         sys.exit(subprocess.call(args))
+    if mode == "probe":
+        sys.exit(0)
     print("locked")
     sys.stdin.buffer.read(1)
 '
@@ -776,8 +780,8 @@ alive() {
         { tr '\0' ' ' <"/proc/$1/cmdline"; } 2>/dev/null | grep -qF -- "$2"
 }
 
-# await <pid> — waits for a child, also when a signal interrupts the wait;
-# returns the child's status.
+# await <pid> — waits for a child, also when a signal interrupts the wait; returns the
+# child's status (128 + the signal if one arrives just as the child ends).
 await() {
     local status
     while :; do
@@ -800,28 +804,33 @@ run_recorded() {
     exec "$@"
 }
 
-# TERM can arrive before wait starts, in which case it won't interrupt
-# wait. Cancel only the poll timer. Work already in progress must drain.
-request_stop() {
-    STOP=1
-    # Git Bash can lose even a successful kill while bash hands off to
-    # sleep. Retry only while this shell still lists our timer as running.
-    # The timer has no cleanup of its own. Never signal a whole job group.
-    while [[ -n $NAP_PID ]] && jobs -pr | grep -Fxq "$NAP_PID"; do
-        kill -KILL "$NAP_PID"
-        sleep 0.1
-    done 2>/dev/null
-}
+# The signal to stop only sets a flag. It touches no child: work in progress must drain,
+# and Bash cannot always say whether a child still runs. When a trapped signal ends the
+# wait builtin at the moment the child exits, Bash drops the exit it has just read and
+# lists that child as running for good.
+request_stop() { STOP=1; }
 
-# nap <seconds> — between two passes; a signal to stop ends it.
+# guard_held — this shell's lock guard still runs. Without it the lock of DIR is free and
+# --stop cannot tell this shell from a stranger, so the loop ends itself.
+guard_held() { ((!LOCKED)) || kill -0 "$GUARD_PID" 2>/dev/null; }
+
+# nap <seconds> — between two passes; a signal to stop, or the end of the lock guard,
+# ends it within two seconds.
+# A signal can always arrive between the last look at STOP and the start of a wait, and
+# then does not interrupt it. So no single wait is long, and none is for a background
+# child.
 nap() {
-    ((STOP == 0)) || return 0
-    $SLEEP "$1" &
-    NAP_PID=$!
-    # A stop between the initial check and the assignment saw no timer.
-    ((STOP == 0)) || request_stop
-    await "$NAP_PID"
-    NAP_PID=''
+    local left=$1 slice
+    if [[ -n ${SHEPHERD_SLEEP:-} ]]; then
+        # The tests' stand-in is told of the whole wait, once.
+        ((STOP != 0)) || $SLEEP "$left"
+        return 0
+    fi
+    while ((STOP == 0 && left > 0)) && guard_held; do
+        slice=$((left < 2 ? left : 2))
+        sleep "$slice"
+        left=$((left - slice))
+    done
 }
 
 wait_for_prune() {
@@ -832,11 +841,87 @@ wait_for_prune() {
     fi
 }
 
-# stop_loop — asks the loop on DIR to stop and waits until it has.
+# ---- who may be signalled ---------------------------------------------------------
+# A process id is used again, so DIR/pid alone says nothing about the process that has
+# it now. The owner of DIR is the process whose lock guard (take_dir) holds DIR/lock:
+# only that one is ever signalled. A loop of an earlier version has the same guard.
+
+# proc_read <pid> — sets P_PARENT and P_STARTED (the start time, which tells two
+# processes of one id apart); fails for a process that has ended.
+proc_read() {
+    local line='' field=()
+    { IFS= read -r line <"/proc/$1/stat"; } 2>/dev/null
+    read -r -a field <<<"${line##*) }"
+    [[ ${#field[@]} -gt 19 && ${field[0]} != [ZX] ]] || return 1
+    P_PARENT=${field[1]} P_STARTED=${field[19]}
+}
+
+command_line() { { tr '\0' ' ' <"/proc/$1/cmdline"; } 2>/dev/null; }
+
+# owns_dir <pid> — a lock guard of DIR runs under that process: the guard is its child,
+# or the child of a subshell of it (a fork, so with the same command line).
+owns_dir() {
+    local proc guard args i file own
+    own=$(command_line "$1")
+    [[ $own == *pr-shepherd* ]] || return 1
+    for proc in /proc/[0-9]*; do
+        args=()
+        { mapfile -d '' args <"$proc/cmdline"; } 2>/dev/null
+        for ((i = 2; i < ${#args[@]} - 1; i++)); do
+            [[ ${args[i]} == hold && ${args[i - 2]} == -c ]] || continue
+            file=${args[i + 1]}
+            # A relative --dir is relative to the directory of the shepherd.
+            [[ $file == /* || $file == [A-Za-z]:* ]] || file=/proc/$1/cwd/$file
+            [[ $file -ef $DIR/lock ]] || continue
+            guard=${proc#/proc/}
+            proc_read "$guard" || continue
+            [[ $P_PARENT != "$1" ]] || return 0
+            guard=$P_PARENT
+            [[ $(command_line "$guard") == "$own" ]] && proc_read "$guard" &&
+                [[ $P_PARENT == "$1" ]] && return 0
+        done
+    done
+    return 1
+}
+
+# dir_locked — some process holds the lock of DIR.
+dir_locked() {
+    [[ -e $DIR/lock ]] || return 1
+    "$PYTHON" -I -c "$LOCK_CODE" probe "$DIR/lock"
+    case $? in
+        75) return 0 ;;
+        0) return 1 ;;
+    esac
+    say "cannot tell whether $DIR is locked: nothing was signalled"
+    exit 4
+}
+
+# stop_loop — asks the loop on DIR to stop and waits until it has. Exits 4, with nothing
+# signalled, when the lock of DIR is held and its owner cannot be told.
 stop_loop() {
-    local pid=''
-    [[ ! -f $DIR/pid ]] || read -r pid <"$DIR/pid"
-    if ! alive "$pid" pr-shepherd; then
+    local pid started tries=0
+    while :; do
+        pid=''
+        [[ ! -f $DIR/pid ]] || read -r pid <"$DIR/pid"
+        # The start time is read before and after the proof: both are of one process.
+        if [[ $pid =~ ^[0-9]+$ ]] && proc_read "$pid"; then
+            started=$P_STARTED
+            if owns_dir "$pid" && proc_read "$pid" && [[ $P_STARTED == "$started" ]]; then
+                break
+            fi
+        fi
+        if ! dir_locked; then
+            pid=''
+            break
+        fi
+        # A loop that is starting has the lock before it has written its id.
+        if ((++tries >= ${SHEPHERD_OWNER_TRIES:-30})); then
+            say "$DIR is locked, but process ${pid:-(none recorded)} cannot be verified as its owner: nothing was signalled"
+            exit 4
+        fi
+        sleep 1
+    done
+    if [[ -z $pid ]]; then
         wait_for_prune
         local marker child
         for marker in "$DIR"/refreshing/* "$DIR"/drafting/*; do
@@ -849,12 +934,14 @@ stop_loop() {
     fi
     say "asking the loop (process $pid) to stop; it finishes a running refresh or prune first"
     kill -TERM "$pid" 2>/dev/null
-    while alive "$pid" pr-shepherd; do sleep 1; done
+    # Git Bash works a start time out from the boot time, which a clock step moves: a
+    # process that still has the lock guard of DIR is the owner, whatever its time reads.
+    while proc_read "$pid" && [[ $P_STARTED == "$started" ]] || owns_dir "$pid"; do sleep 1; done
     say "stopped"
 }
 
-# The kernel releases this lock even after a hard kill. The PID file only tells
-# --stop which shell to signal; it is never used to grant ownership.
+# The kernel releases this lock even after a hard kill. The PID file only names the
+# shell --stop looks at first; it grants no ownership and alone allows no signal.
 take_dir() {
     local answer='' repo_key=${REPO,,}
     local repo_lock=${TMPDIR:-/tmp}/pr-shepherd-${repo_key//\//-}.lock
@@ -3538,15 +3625,20 @@ cleanup() {
     rm -f "$JSON" "$ERR" "$RESP" "$FOUND"
     [[ $LOCKED == 1 ]] || return 0
     if [[ $MODE == loop ]]; then emit STOPPED "(exit $code)"; fi
-    rm -f "$DIR/pid"
-    printf '.' >&"$GUARD_INPUT"
-    wait "$GUARD_PID"
+    # A loop that lost its guard may have a successor, whose pid file this is by now.
+    local recorded=''
+    [[ ! -f $DIR/pid ]] || read -r recorded <"$DIR/pid"
+    [[ $recorded != "$$" ]] || rm -f "$DIR/pid"
+    trap '' PIPE
+    { printf '.' >&"$GUARD_INPUT"; } 2>/dev/null   # the guard may have ended already
+    # The lock is free once the guard is gone; a signal here must not cut that short.
+    await "$GUARD_PID"
 }
 
 main() {
     MODE=once DRY_RUN=0 REPO=$DEFAULT_REPO
     local interval=$MIN_INTERVAL argument stop_first=0 stop_only=0
-    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0 NAP_PID=''
+    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0
     TARGETS=() NAMED=()
     while (($#)); do
         argument=$1
@@ -3607,12 +3699,12 @@ main() {
         DIR=${TMPDIR:-/tmp}/pr-shepherd-${REPO//\//-}
         default_dir=1
     fi
+    PYTHON=$(command -v python || command -v python3) || { echo "pr-shepherd: python is not on PATH" >&2; exit 3; }
     if ((stop_only)); then
         stop_loop
         exit 0
     fi
 
-    PYTHON=$(command -v python || command -v python3) || { echo "pr-shepherd: python is not on PATH" >&2; exit 3; }
     command -v gh >/dev/null || { echo "pr-shepherd: gh is not on PATH" >&2; exit 3; }
     if ! [[ $DRAFT_TIMEOUT =~ ^[1-9][0-9]{0,5}$ ]]; then
         say "draft preparation timeout must be a positive whole number of seconds"
@@ -3675,7 +3767,13 @@ main() {
         [[ $read_state != watch:read-error ]] || outage=1
     fi
     resume_pause
+    local lost=0
     while ((STOP == 0)); do
+        if ! guard_held; then
+            lost=1
+            emit ERROR "the lock guard of $DIR has ended: stopping; start the watch again"
+            break
+        fi
         state_prune
         code=0
         check_disk || code=$?
@@ -3736,6 +3834,7 @@ main() {
     done
     # A preparation that is running finishes first (its result stays for the next loop).
     [[ $DRY_RUN == 1 ]] || drafts_drain
+    ((!lost)) || exit 3
     exit 130
 }
 

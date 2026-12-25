@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gallows Warden	hash	87f8c1d2bc49f702	
+Gallows Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 3/3
+Gallows Warden	1	family:combat-keyword(flying)	Flying
+Gallows Warden	2	family:static-bonus(of other_Spirit_creatures_you_control +0/+1)	Other Spirit creatures you control get +0/+1.

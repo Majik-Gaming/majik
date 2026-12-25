@@ -1,0 +1,4 @@
+card	line	proved by	text
+Groundshaker Sliver	hash	0bffcb78aaee4cc7	
+Groundshaker Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Sliver 5/5
+Groundshaker Sliver	1	family:static-bonus(of Sliver_creatures_you_control trample)	Sliver creatures you control have trample.

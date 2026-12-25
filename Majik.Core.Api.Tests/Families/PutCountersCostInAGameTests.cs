@@ -355,7 +355,7 @@ public sealed class PutCountersCostInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(1);
     }
 
-    private static SandboxGame Fork(Majik.Core.Game.Game game) =>
+    internal static SandboxGame Fork(Majik.Core.Game.Game game) =>
         SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
             game.Services.Stack, game.Services.TurnState, game.Services.Cards);
 

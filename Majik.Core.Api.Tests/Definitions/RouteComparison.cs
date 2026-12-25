@@ -392,6 +392,9 @@ internal static partial class RouteComparison
                     game.Place(player, other, ZoneType.Hand);
                     game.Place(player, other, ZoneType.Graveyard);
                 }
+                // A graveyard return can ask for an artifact or an enchantment.
+                game.Place(player, "Mind Stone", ZoneType.Graveyard);
+                game.Place(player, "Glorious Anthem", ZoneType.Graveyard);
                 game.AddMana(player, Pool);
             }
             if (board is not null) game.Alice.LifeTotal = board.Life;

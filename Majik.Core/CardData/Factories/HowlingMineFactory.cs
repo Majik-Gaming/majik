@@ -119,10 +119,11 @@ public static class HowlingMineFactory
             condition: condition,
             effects: new IEffect[] { drawEffect },
             // CR 603.4 — intervening-if "if this artifact is untapped". Gates
-            // BOTH stack entry (CanBePutOnStack) and resolution. Re-checked
-            // live so a mid-step tap of the mine cancels the draw.
-            interveningIf: () => !abilitySource.IsTapped && abilitySource.Zone == ZoneType.Battlefield,
-            activeZones: new[] { ZoneType.Battlefield });
+            // BOTH stack entry (CanBePutOnStack) and resolution: a mid-step
+            // tap of the mine cancels the draw, and a mine that left is judged
+            // as it last existed (CR 608.2h).
+            activeZones: new[] { ZoneType.Battlefield },
+            interveningIfFor: SourceStatusIf.Untapped);
 
         card.AddAbility(trigger);
         triggers?.RegisterTriggeredAbility(trigger);

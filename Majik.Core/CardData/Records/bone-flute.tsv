@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bone Flute	hash	141fb56090b04c36	
+Bone Flute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Bone Flute	1	family:pump-activation(group;{2}%2C {T}: All creatures get -1/-0 until end of turn.)	{2}, {T}: All creatures get -1/-0 until end of turn.

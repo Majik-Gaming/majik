@@ -27,6 +27,10 @@ public abstract partial record QuantityDef : IDefinitionData
     /// of" has none); null for a number that is not such a count.</summary>
     internal virtual (Layers.Quantity Expression, int? Each)? AsCounted => null;
 
+    /// <summary>The words of what is counted, as "the number of [nouns]" (<paramref name="plural"/>) or "for each [noun]"
+    /// says it; null for a number that is not a count.</summary>
+    internal virtual string? CountedNoun(bool plural) => null;
+
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
 

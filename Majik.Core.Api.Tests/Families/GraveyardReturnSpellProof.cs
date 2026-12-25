@@ -76,6 +76,8 @@ public sealed class GraveyardReturnSpellProof : WholeLineProof<GraveyardReturnSp
             With(to == GraveyardReturnSpellFamily.ToHand ? GraveyardReturnSpellFamily.ToBattlefield : GraveyardReturnSpellFamily.ToHand, words),
         };
         if (to == GraveyardReturnSpellFamily.ToBattlefield) mutants.Add(With("battlefield-tapped", words));
+        if (to == GraveyardReturnSpellFamily.ToLibrary) mutants.Add(With("library-bottom", words));
+        if (to == "library-bottom") mutants.Add(With(GraveyardReturnSpellFamily.ToLibrary, words));
         if (to == "battlefield-tapped") mutants.Add(With(GraveyardReturnSpellFamily.ToBattlefield, words));
         if (words.StartsWith("up to two ", StringComparison.Ordinal))
             mutants.Add(With(to, words.Replace("up to two ", "up to one ", StringComparison.Ordinal)

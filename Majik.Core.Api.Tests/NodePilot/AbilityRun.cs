@@ -679,7 +679,7 @@ public sealed partial class AbilityRun
         }
         _snapshot = Scene.Snapshot();
         await RefuseNearMisses();
-        RecordBefore();
+        RecordBefore(Universe);
         game.Script(You).DiscardQueuedAnswers();
         if (UsesX(tree)) game.Script(You).QueueX(X);
         QueueChoices();
@@ -1040,9 +1040,10 @@ public sealed partial class AbilityRun
         }
     }
 
-    private void RecordBefore()
+    private void RecordBefore(IEnumerable<(Permanent Object, Traits Traits)> objects)
     {
-        foreach (var (obj, _) in Universe) _before[obj] = ObjectBefore.Of(obj, Granted);
+        foreach (var (obj, _) in objects)
+            if (!_before.ContainsKey(obj)) _before[obj] = ObjectBefore.Of(obj, Granted);
     }
 
     private IEnumerable<(Permanent Object, Traits Traits)> Universe =>

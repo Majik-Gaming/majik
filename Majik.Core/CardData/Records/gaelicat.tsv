@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gaelicat	hash	371c09e1402d93a8	
+Gaelicat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat 1/3
+Gaelicat	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Gaelicat	2	family:conditional-self-static(first;+2/+0;;you control two or more artifacts;)	As long as you control two or more artifacts, this creature gets +2/+0.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran Swordsmith	hash	1d33ea2174a77428	
+Veteran Swordsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/2
+Veteran Swordsmith	1	family:static-bonus(of other_Soldier_creatures_you_control +1/+0)	Other Soldier creatures you control get +1/+0.

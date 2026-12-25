@@ -14,8 +14,10 @@ public sealed class ReleasedCardsAtFourSeatsInAGameTests
 {
     private const string Folder = "Majik.Core.Api.Tests/Definitions/released-cards";
 
-    public static TheoryData<string> Cards() => [.. Ratchet.Working.Files(Folder)
-        .SelectMany(path => Ratchet.Rows(Ratchet.Working.Read(path))).Select(row => row[0])];
+    internal static IEnumerable<string> Names => Ratchet.Working.Files(Folder)
+        .SelectMany(path => Ratchet.Rows(Ratchet.Working.Read(path))).Select(row => row[0]);
+
+    public static TheoryData<string> Cards() => [.. Names];
 
     [SlicedTheory(CardRows = true)]
     [MemberData(nameof(Cards))]

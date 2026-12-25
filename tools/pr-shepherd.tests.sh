@@ -1652,11 +1652,11 @@ background() {
     trap 'exit 130' INT TERM
     ((interrupted == 0)) || exit 130
 }
-# A loop in the background with a real 90 s wait, which a signal ends.
+# A loop in the background with the real 90 s wait, which a signal ends.
 start_loop() { # start_loop <log> <args>
     local log=$1
     shift
-    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP=sleep background bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1
+    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP='' background bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1
 }
 # A missing prerequisite ends the test here. In particular, never send
 # --stop until the new loop has actually taken over the directory.
@@ -1703,36 +1703,15 @@ check "and removes its pid file" test ! -e "$T/dir/pid"
 shep --stop
 check "--stop with no loop says so" grep -q "no loop is running" "$T/stderr"
 
-# Force the old loop to handle TERM after starting its 90 s timer but
-# before entering the wait builtin. A trap cannot interrupt a future wait.
-cat >"$T/before-wait" <<'EOF'
-unset BASH_ENV
-wait() {
-    if [[ " ${FUNCNAME[*]} " == *" nap "* ]]; then
-        : >"$SHEPHERD_DIR/before-wait"
-        local deadline=$((SECONDS + 15))
-        while ((STOP == 0 && SECONDS < deadline)); do sleep 0.05; done
-        ((STOP)) || exit 1
-        : >"$SHEPHERD_DIR/stop-seen"
-    fi
-    builtin wait "$@"
-}
-EOF
 restart() {
     local first second
     fresh
     world '[]'
-    BASH_ENV=$1 start_loop "$T/loop1" --loop
+    start_loop "$T/loop1" --loop
     first=$LOOP_PID
     until_ok "the original loop owns the directory" pid_is "$first"
-    if [[ -n $1 ]]; then
-        until_ok "the poll timer has started before --restart" test -f "$T/dir/before-wait"
-    fi
     start_loop "$T/loop2" --restart
     second=$LOOP_PID
-    if [[ -n $1 ]]; then
-        until_ok "the old loop handles TERM before wait" test -f "$T/dir/stop-seen"
-    fi
     until_ok "--restart takes over" pid_is "$second"
     reap "$first"
     check "the old loop has ended" test "$CODE" == 130
@@ -1740,22 +1719,163 @@ restart() {
     reap "$second"
     check "the replacement loop has ended" test "$CODE" == 130
 }
-restart ''
-restart "$T/before-wait"
+restart
 
-# On Git Bash a kill during the switch from bash to sleep can report
-# success and leave sleep running. Lose just the first timer signal.
-cat >>"$T/before-wait" <<'EOF'
-kill() {
-    if [[ ${!#} == "${NAP_PID-}" && ! -e $SHEPHERD_DIR/missed ]]; then
-        : >"$SHEPHERD_DIR/missed"
+# A process id is used again (#6178 follow-up): DIR/pid may name a process that does not
+# own DIR, and only the owner is signalled. The stand-ins are loops and sleeps of this run.
+stranger() { # stranger <name> — a process of that name, its id in STRANGER
+    # shellcheck disable=SC2016  # the child bash expands its own argument
+    background bash -c 'exec -a "$1" sleep 300' stranger "$1"
+    STRANGER=$LOOP_PID
+    until_ok "a process named $1 runs" grep -qa "^$1" "/proc/$STRANGER/cmdline"
+}
+ends() { kill "$1" 2>/dev/null; reap "$1"; }
+for name in sleep pr-shepherd-follower; do
+    fresh
+    world '[]'
+    mkdir -p "$T/dir"
+    stranger "$name"
+    echo "$STRANGER" >"$T/dir/pid"
+    shep --stop
+    check "--stop with the reused id of $name finds no loop" grep -q "no loop is running" "$T/stderr"
+    check "and leaves $name running" kill -0 "$STRANGER"
+    : >"$T/dir/lock"   # as a loop that was killed leaves it
+    loop 1 --restart
+    check "--restart takes the directory of a loop that was killed" test "$CODE $(cat "$FAKE_GH/graphql-count")" == "130 1"
+    check "and leaves $name running" kill -0 "$STRANGER"
+    ends "$STRANGER"
+done
+
+# The loop of another directory is no owner of this one; with this one locked and its
+# owner not the process recorded, nothing is signalled at all.
+fresh
+world '[]'
+mkdir -p "$T/other tmp" "$T/dir"
+rm -rf "$T/apart"
+cd "$T" || exit 1
+TMPDIR="$T/other tmp" SHEPHERD_STATE="$T/apart/state" start_loop "$T/loop2" --loop --dir apart
+other=$LOOP_PID
+cd "$repo" || exit 1
+until_ok "a loop of another directory, named relatively, runs" grep -qx "$other" "$T/apart/pid"
+echo "$other" >"$T/dir/pid"
+shep --stop
+check "--stop does not stop the loop of another directory" test "$CODE" == 0
+check "which runs on" kill -0 "$other"
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok "a loop owns this directory" pid_is "$first"
+echo "$other" >"$T/dir/pid"
+SHEPHERD_OWNER_TRIES=2 shep --stop   # each try costs seconds on a busy machine
+check "--stop cannot verify the owner of a locked directory and exits 4" test "$CODE" == 4
+check "and says that nothing was signalled" grep -q "nothing was signalled" "$T/stderr"
+check "the owner runs on" kill -0 "$first"
+check "and so does the other loop" kill -0 "$other"
+echo "$first" >"$T/dir/pid"
+shep --stop
+reap "$first"
+check "the owner is stopped once it is recorded again" test "$CODE" == 130
+shep --stop --dir "$T/apart"
+reap "$other"
+check "and the other loop through its own directory" test "$CODE" == 130
+
+# A lock that cannot be probed is not taken for a free one.
+fresh
+mkdir -p "$T/dir/lock"   # python cannot open a directory
+shep --stop
+check "--stop with a lock it cannot probe exits 4" test "$CODE" == 4
+check "and does not say that no loop runs" grep -q "cannot tell whether" "$T/stderr"
+
+# A loop whose lock guard ends no longer owns the directory, and --stop could not tell it
+# from a stranger: it ends itself, so --restart does not put a second writer beside it.
+# guard_of — the lock guard of the loop on $T/dir, in GUARD
+guard_of() {
+    local proc args
+    GUARD=''
+    for proc in /proc/[0-9]*; do
+        args=$({ tr '\0' ' ' <"$proc/cmdline"; } 2>/dev/null)
+        [[ $args != *" hold "*"${T##*/}/dir/lock "* ]] || GUARD=${proc#/proc/}
+    done
+    [[ -n $GUARD ]]
+}
+fresh
+world '[]'
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok "a loop whose guard will end owns the directory" pid_is "$first"
+until_ok "its lock guard is found" guard_of
+kill -KILL "$GUARD"
+reap "$first"
+check "a loop without its lock guard ends with 3" test "$CODE" == 3
+check "and writes ERROR" grep -q "ERROR the lock guard of" "$T/dir/events"
+
+# The wait ends in the same instant as the TERM arrives. On Linux the stand-in for sleep
+# shares one CPU with the loop, which is a batch process and so does not push it off that
+# CPU when the TERM wakes it: the stand-in has ended before the loop sees the TERM. (At idle
+# priority the loop would starve on a busy machine.) Bash loses the end of a background
+# child this way, and a loop that asked whether its timer still ran never ended.
+fresh
+world '[]'
+cat >"$FAKE_GH/on-sleep/1" <<'EOF'
+if command -v taskset && command -v chrt; then
+    cpu=$(taskset -pc "$$") cpu=${cpu##*: } cpu=${cpu%%[,-]*}
+    taskset -pc "$cpu" "$$"
+    taskset -pc "$cpu" "$PPID"
+    chrt -b -p 0 "$PPID"
+fi >/dev/null 2>&1
+EOF
+loop 1
+check "a TERM in the instant the wait ends is not lost" test "$CODE" == 130
+check "and no second pass runs" test "$(cat "$FAKE_GH/graphql-count")" == 1
+
+# TERM at each point where it could be lost. A function put in through BASH_ENV sends it
+# from inside the loop, so that the order does not depend on the machine's speed.
+term_at() { # term_at <when> <functions for the loop>
+    local began=$SECONDS
+    fresh
+    world '[]'
+    printf 'unset BASH_ENV\n%s\n' "$2" >"$T/term-at"
+    BASH_ENV=$T/term-at start_loop "$T/loop1" --loop
+    reap "$LOOP_PID"
+    check "TERM $1 is sent" test -e "$T/dir/sent"
+    check "TERM $1 ends the loop" test "$CODE" == 130
+    check "TERM $1 does not wait out the poll" test $((SECONDS - began)) -lt 25
+    check "TERM $1 leaves no pid file" test ! -e "$T/dir/pid"
+}
+# shellcheck disable=SC2016  # the loop under test expands it
+term_at "before the lock is confirmed" 'read() {
+    if [[ ${FUNCNAME[1]} == take_dir && ! -e $DIR/sent ]]; then : >"$DIR/sent"; kill -TERM "$$"; fi
+    builtin read "$@"
+}'
+check "and no pass starts" test ! -e "$FAKE_GH/graphql-count"
+# shellcheck disable=SC2016
+term_at "between the look at the flag and the wait" 'sleep() {
+    if [[ ${FUNCNAME[1]} == nap && ! -e $DIR/sent ]]; then : >"$DIR/sent"; kill -TERM "$$"; fi
+    command sleep "$@"
+}'
+# shellcheck disable=SC2016
+term_at "during the wait" 'sleep() {
+    if [[ ${FUNCNAME[1]} == nap && ! -e $DIR/sent ]]; then
+        : >"$DIR/sent"
+        { command sleep 0.5; kill -TERM "$$"; } &
+    fi
+    command sleep "$@"
+}'
+# The guard answers late here, and the second TERM arrives while the loop waits for it.
+# shellcheck disable=SC2016
+term_at "twice, the second while the lock is given back," 'sleep() {
+    if [[ ${FUNCNAME[1]} == nap && ! -e $DIR/sent ]]; then : >"$DIR/sent"; kill -TERM "$$"; fi
+    command sleep "$@"
+}
+printf() {
+    if [[ ${FUNCNAME[1]} == cleanup ]]; then
+        { command sleep 3; builtin printf "$@"; } &
+        { command sleep 0.5; kill -TERM "$$"; } >/dev/null &
         return 0
     fi
-    builtin kill "$@"
-}
-EOF
-restart "$T/before-wait"
-check "the timer missed its first cancellation" test -f "$T/dir/missed"
+    builtin printf "$@"
+}'
+shep --once
+check "a loop that has ended has given its lock back" test "$CODE" == 0
 
 fresh
 world '[]'

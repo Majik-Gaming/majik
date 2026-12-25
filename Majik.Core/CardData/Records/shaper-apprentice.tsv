@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shaper Apprentice	hash	e7a1b8666467753b	
+Shaper Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 2/1
+Shaper Apprentice	1	family:conditional-self-static(last;;flying;you control another Merfolk;)	This creature has flying as long as you control another Merfolk.

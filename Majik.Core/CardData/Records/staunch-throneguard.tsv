@@ -1,0 +1,5 @@
+card	line	proved by	text
+Staunch Throneguard	hash	c49f1889435133f2	
+Staunch Throneguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 2/5
+Staunch Throneguard	1	family:combat-keyword(vigilance)	Vigilance
+Staunch Throneguard	2	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.

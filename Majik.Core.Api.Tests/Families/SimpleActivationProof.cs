@@ -76,7 +76,22 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
             ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
             : line + " Activate only as a sorcery.");
-        if (effect.Contains(" becomes a copy of ", StringComparison.Ordinal))
+        if (partition == SimpleInstructionRows.GraveyardReturn)
+        {
+            var destination = effect.Contains("to your hand", StringComparison.Ordinal)
+                ? ": Put target card from your graveyard on top of your library."
+                : ": Return target card from your graveyard to your hand.";
+            yield return With(costs + destination);
+            if (effect.Contains("on top of", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("on top of", "on the bottom of", StringComparison.Ordinal));
+            if (effect.Contains("on the bottom of", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("on the bottom of", "on top of", StringComparison.Ordinal));
+            if (effect.Contains("target artifact card", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("target artifact card", "target creature card", StringComparison.Ordinal));
+            if (effect.Contains("target creature card", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
+        }
+        else if (effect.Contains(" becomes a copy of ", StringComparison.Ordinal))
         {
             // Another noun, and the exceptions dropped or one added.
             var noun = effect.Contains("target creature you control", StringComparison.Ordinal)

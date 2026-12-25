@@ -38,9 +38,12 @@ internal static class TargetSpecSource
         try
         {
             if (selector.IsOwnedGraveyard)
+            {
+                filters?.Namespaces.Add("Majik.Core.Zones");
                 return GraveyardTargetPhrase.Print(spec) is { } printed && printed == spec.Description
                     ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {(spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()")}))"
                     : null;
+            }
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }
         catch (InvalidOperationException)

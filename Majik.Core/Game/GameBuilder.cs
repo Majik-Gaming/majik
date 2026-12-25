@@ -198,6 +198,8 @@ public static class GameBuilder
         if (source is not null)
         {
             game.TurnNumber = source.TurnNumber;
+            // CR 725 — a copy made while the turn or the combat phase is being ended ends it too.
+            game.PeriodEnding = source.PeriodEnding;
             // A fork can quote a cast before its turn driver resumes (CR 601.2f).
             if (source.Services.Effects.ActivePlayer is { } active)
                 services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
