@@ -11,7 +11,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The definition forms of the filter lands (CR 605.1a, 107.4e) and of the lands with "[cost], {T}: Surveil N."
 /// (CR 602.2, 701.25): each family yields the shared frame for its printed line.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the definition record each of the 20 lands' families yields, which WholeCards does not ask")]
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class GeneratedFilterAndSurveilLandFormsTests
 {
     [Theory]
