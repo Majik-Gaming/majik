@@ -1382,6 +1382,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
 
     private sealed class LateLifeCost(int amount) : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         private readonly PayLifeCost _cost = new(amount);
         public string Description => _cost.Description;
         public bool CanPay(Majik.Core.Players.Player player) => _cost.CanPay(player);

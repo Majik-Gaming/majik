@@ -80,6 +80,9 @@ public sealed class ReturnUnblockedAttackerCost : ICost, IChooseCardsCost, IRemo
         // CR 506.4 — leaving the battlefield removes it from combat.
         Majik.Core.Primitives.Fx.BounceToHand(returned, Majik.Core.Services.ZoneServiceRegistry.Get(player));
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
 }
 
 /// <summary>CR 702.49c — the attacking creature a ninjutsu cost returned: the

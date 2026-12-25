@@ -106,4 +106,7 @@ public sealed class SacrificeSelfCost : ICost, IBusAwareCost, IRebindableCost
 
         SacrificeCostHelper.Sacrifice(player, _self, _self);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => !ReferenceEquals(_self, source);
 }

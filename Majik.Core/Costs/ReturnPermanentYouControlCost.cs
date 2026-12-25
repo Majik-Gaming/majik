@@ -64,4 +64,7 @@ public sealed class ReturnPermanentYouControlCost : ICost, IChooseCardsCost, IRe
         foreach (var permanent in returned.Cast<Permanent>().ToArray())
             Majik.Core.Primitives.Fx.BounceToHand(permanent, Majik.Core.Services.ZoneServiceRegistry.Get(player));
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => true;
 }
