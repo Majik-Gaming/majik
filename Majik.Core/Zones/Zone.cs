@@ -63,6 +63,19 @@ public class Zone : IZone
 
     internal IReadOnlyList<ICard> ActualCardsView => _cards;
 
+    // CR 401.4. Finish one simultaneous placement before notifying observers.
+    // Only the arriving cards exchange slots. No card changes zones again.
+    internal void OrderArrivals(IReadOnlyList<ICard> order)
+    {
+        var missing = new HashSet<ICard>(order, ReferenceEqualityComparer.Instance);
+        var slots = new List<int>(order.Count);
+        for (var i = 0; i < _cards.Count; i++)
+            if (missing.Remove(_cards[i])) slots.Add(i);
+        var slot = 0;
+        foreach (var card in order)
+            if (!missing.Contains(card)) _cards[slots[slot++]] = card;
+    }
+
     public Zone(ZoneType type, string name)
         : this(type, name, player: null)
     {

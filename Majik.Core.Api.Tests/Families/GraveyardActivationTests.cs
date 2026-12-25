@@ -6,6 +6,8 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -125,6 +127,65 @@ public sealed class GraveyardActivationTests
         await game.ResolveAsync();
         you.Zones.Hand.GetCards().Should().Equal(top);
         unchosen.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 401.4. Neither an opponent nor a spectator learns the owner's order from the public departures.
+    [Fact]
+    public async Task TheLibraryOrderIsPrivate()
+    {
+        static async Task<string[]> Seen(bool reverse)
+        {
+            using var game = new TestGame(carol: new(), dave: new());
+            var owner = game.Alice;
+            var first = game.Place(owner, "Hill Giant", ZoneType.Graveyard);
+            var second = game.Place(owner, "Grizzly Bears", ZoneType.Graveyard);
+            game.Script(owner).QueueTargets([first, second]);
+            await ScenarioKit.Cast(game, owner, "Reinforcements", "W");
+            var moves = game.Record<CardMovedEvent>();
+            game.Script(owner).QueueChoice(_ => reverse ? [second, first] : [first, second]);
+            await game.ResolveAsync();
+            owner.Zones.Library.GetCards().Should().Equal(reverse ? [second, first] : [first, second]);
+            var departures = moves.Where(m => m.FromZone == ZoneType.Graveyard && m.ToZone == ZoneType.Library).ToList();
+            departures.Should().HaveCount(2);
+            return [.. game.Players.Skip(1).Append(null).SelectMany(viewer => departures.Select(m =>
+                EventPayloadBuilder.Build(m, viewer).GetProperty("cardName").GetString()!))];
+        }
+
+        var forward = await Seen(false);
+        var backward = await Seen(true);
+        backward.Should().Equal(forward);
+    }
+
+    // CR 903.9b, 401.4. A commander going to the command zone is not among the cards to order.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task OnlyCardsGoingToTheLibraryAreOrdered(int seats, bool replace)
+    {
+        var seat = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(seat, seat, carol: seats == 4 ? seat : null, dave: seats == 4 ? seat : null,
+            format: GameFormat.Commander);
+        var owner = game.Alice;
+        var commander = game.CommandersOf(owner).Single();
+        game.Place(owner, commander, ZoneType.Graveyard);
+        var first = game.Place(owner, "Hill Giant", ZoneType.Graveyard);
+        var second = game.Place(owner, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(owner).QueueTargets([first, commander, second]);
+        await ScenarioKit.Cast(game, owner, "Reinforcements", "W");
+        game.Script(owner).QueueYesNo(replace);
+        var asked = 0;
+        game.Script(owner).QueueChoice(options =>
+        {
+            asked++;
+            options.Should().Equal(replace ? [first, second] : [first, commander, second]);
+            return [.. options.Reverse()];
+        });
+        await game.ResolveAsync();
+        asked.Should().Be(1);
+        commander.Zone.Should().Be(replace ? ZoneType.Command : ZoneType.Library);
+        owner.Zones.Library.GetCards().Should().Equal(replace ? [second, first] : [second, commander, first]);
     }
 
     [Fact]

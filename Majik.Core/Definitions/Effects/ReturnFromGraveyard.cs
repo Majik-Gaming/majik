@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Decisions;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -51,7 +50,7 @@ public abstract partial record EffectDef
 
     /// <summary>The one move of a graveyard return: every card in one call, so that what enters sees what enters with it
     /// (CR 603.6a). A card that left its graveyard, or is not a card, is left alone.</summary>
-    private static async ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to)
+    private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to)
     {
         var you = context.Controller;
         List<ZoneMove>? moves = null;
@@ -68,28 +67,11 @@ public abstract partial record EffectDef
             });
         }
 
-        if (moves is null) return;
-        if (moves.Count > 1 && to is ReturnTo.LibraryTop or ReturnTo.LibraryBottom)
-        {
-            // CR 401.4: after rechecking targets, the owner orders the cards, highest first. These words
-            // name only cards in your own graveyard (CR 400.3). Inserting each at index zero reverses them.
-            var owner = moves[0].Card.Owner!;
-            var resolution = context.Resolution;
-            if (resolution.DecisionsOf(owner) is { } decisions && decisions.IsSeated(owner))
-            {
-                var end = to is ReturnTo.LibraryTop ? "top" : "bottom";
-                var order = await decisions.Ask(new ChooseOrder<ICard>(owner,
-                    new DecisionContext(DecisionReason.ReorderLibrary, $"Order the cards put on the {end} of your library")
-                    {
-                        View = resolution.Game,
-                        Intent = BotIntent.LibraryReorder,
-                    }, [.. moves.Select(move => move.Card)]), resolution.Ct).ConfigureAwait(false);
-                for (var i = 0; i < moves.Count; i++) moves[i] = moves[i] with { Card = order[i] };
-            }
-            if (to is ReturnTo.LibraryTop) moves.Reverse();
-        }
+        if (moves is null) return ValueTask.CompletedTask;
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        await zones.MoveCardsToAsync(moves, context.Resolution).ConfigureAwait(false);
+        return moves.Count > 1 && to is ReturnTo.LibraryTop or ReturnTo.LibraryBottom
+            ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
+            : zones.MoveCardsToAsync(moves, context.Resolution);
     }
 }

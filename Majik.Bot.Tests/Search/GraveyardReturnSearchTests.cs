@@ -60,6 +60,34 @@ public sealed class GraveyardReturnSearchTests
         you.Zones.Graveyard.GetCards().Single().Name.Should().Be("Wurmcoil Engine");
     }
 
+    [Fact]
+    public async Task AResponseToALibraryReturnUsesTheLiveStack()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Island"]));
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = game.Place(you, "Reclaim", ZoneType.Hand);
+        var target = game.Place(you, "Wurmcoil Engine", ZoneType.Graveyard);
+        game.Place(you, "Lightning Bolt", ZoneType.Hand);
+        game.Place(you, "Mountain", ZoneType.Hand);
+        game.Place(you, "Mountain");
+        game.AddMana(you, "G");
+        (await game.CastAsync(you, spell, target)).Should().BeTrue();
+        var context = PrioritySearchTestCtx.AtMain(you, game.Bob);
+        var legal = LegalActionEnumerator.ForPriority(context, you);
+        legal.Should().Contain(a => a is PriorityAction.CastSpell);
+        legal.Should().NotContain(a => a is PriorityAction.PlayLand);
+
+        var gate = new SearchGate(permits: 1, timeout: HangGuard.Bound);
+        var strategy = new SearchStrategy(new BotConfig("Burn", Strategy: "mcts", MaxMctsIterations: 1), gate);
+        var action = strategy.PickPriorityAction(context, you);
+        action.Should().NotBeOfType<PriorityAction.PlayLand>();
+        gate.EnterCount.Should().Be(0, "a players-only search drops the pending spell and opens a land play");
+        target.Zone.Should().Be(ZoneType.Graveyard);
+        await game.ResolveAsync();
+        you.Zones.Library.GetCards().First().Should().BeSameAs(target);
+    }
+
     private static TestGame Table()
     {
         var game = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Island"]));

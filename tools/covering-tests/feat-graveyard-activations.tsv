@@ -15,3 +15,5 @@ Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Bot.Tests	class	Heur
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardActivationTests	-	Project item 352461493 slice 3, graveyard activations and library order
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project item 352461493 slice 3, graveyard activations and library order
 Majik.Core/Players/Agents/GraveyardReturnPolicy.cs	Majik.Bot.Tests	class	Heuristic.GraveyardActivationBotTests	-	Project item 352461493 slice 3, graveyard activations and library order
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Api.Tests	class	Families.GraveyardActivationTests	-	Project item 352461493 slice 3, library order after commander replacement
+Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	Families.GraveyardActivationTests	-	Project item 352461493 slice 3, private order of simultaneous arrivals

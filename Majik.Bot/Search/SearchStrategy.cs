@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Spells;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 
@@ -728,9 +729,9 @@ internal sealed class SearchStrategy : IBotStrategy
         if (legal.Count <= 1)
             return PriorityAction.Pass;
 
-        // CR 602.2b, 117.3c. A players-only search root would keep the costs
-        // but lose the pending activation, even if another object is above it.
-        if (!ctx.Stack.IsEmpty && ctx.Stack.GetAll().Any(entry => entry is IActivatedAbility))
+        // CR 601.2, 602.2b, 117.3c. A players-only search root keeps the costs
+        // but drops pending spells and activations, even below another object.
+        if (!ctx.Stack.IsEmpty && ctx.Stack.GetAll().Any(entry => entry is IActivatedAbility or ISpell))
             return _heuristic.PickPriorityAction(ctx, self);
 
         // Step 3 — build SimState and run MCTS.
