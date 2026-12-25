@@ -99,7 +99,7 @@ public static class EntryReturnPolicy
             : itself || others.Count > 0;
     }
 
-    private static bool OnlyYours(ObjectFilter filter) =>
+    internal static bool OnlyYours(ObjectFilter filter) =>
         filter == ObjectFilter.YouControl || filter is ObjectFilter.And(var a, var b) && (OnlyYours(a) || OnlyYours(b));
 
     // Whether the card, once on the battlefield under its caster, could be one of the picks. A term not judged here counts as

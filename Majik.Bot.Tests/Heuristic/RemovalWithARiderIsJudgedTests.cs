@@ -65,7 +65,8 @@ public sealed class RemovalWithARiderIsJudgedTests
             .OfType<PriorityAction.CastSpell>().Any(cast => ReferenceEquals(cast.Card, spell));
 
         Assert.False(Offered());
-        game.Place(game.Bob, "Hill Giant");
+        // Two: Reckless Spite must have two targets, and one for one is no gain.
+        for (var i = 0; i < 2; i++) game.Place(game.Bob, "Hill Giant");
         Assert.True(Offered());
     }
 

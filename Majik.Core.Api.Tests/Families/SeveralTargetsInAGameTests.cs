@@ -58,16 +58,16 @@ public sealed class SeveralTargetsInAGameTests
         return (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner));
     }
 
-    /// <summary>Alice attacks with the flagship and nine bears; <paramref name="chosen"/> bears are targeted;
+    /// <summary>Alice attacks with the flagship and <paramref name="others"/> bears; <paramref name="chosen"/> bears are targeted;
     /// <paramref name="meanwhile"/> acts while the trigger is on the stack. Returns what flew as blockers were declared.</summary>
     private static async Task<(TargetRequest Request, bool[] Flying)> Attack(
-        int seats, int chosen, Action<TestGame, List<Permanent>>? meanwhile = null)
+        int seats, int chosen, Action<TestGame, List<Permanent>>? meanwhile = null, int others = 9)
     {
         using var game = Seats(seats);
         Library(game);
         game.SetTurn(game.Alice);
         var ship = Flagship(game, game.Alice);
-        var bears = Enumerable.Range(0, 9).Select(_ => Put(game, game.Alice, Bear)).ToList();
+        var bears = Enumerable.Range(0, others).Select(_ => Put(game, game.Alice, Bear)).ToList();
         foreach (var creature in bears.Prepend(ship)) creature.HasSummoningSickness = false;
         var script = game.Script(game.Alice);
         script.QueueAttackers(new CombatPlan([.. bears.Prepend(ship).Select(a => new AttackerDeclaration(a, game.Bob))]));
@@ -108,6 +108,15 @@ public sealed class SeveralTargetsInAGameTests
         (request.MinTargets, request.MaxTargets).Should().Be((0, 7));
         request.LegalCandidates.Should().HaveCount(10);
         flying.Should().Equal(Enumerable.Range(0, 9).Select(i => i < chosen));
+    }
+
+    [Fact]
+    public async Task SixtyAttackersOfferSixtyTargets()
+    {
+        var (request, flying) = await Attack(2, 7, others: 59);
+
+        request.LegalCandidates.Should().HaveCount(60);
+        flying.Should().Equal(Enumerable.Range(0, 59).Select(i => i < 7));
     }
 
     // CR 608.2b: an illegal target gets nothing and the others are still affected; CR 400.7: one that left and came back is a
