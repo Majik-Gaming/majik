@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dramatic Rescue	hash	0bb8bb930bdbd83a	
+Dramatic Rescue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Instant
+Dramatic Rescue	1	family:ordered-steps-spell(return target creature to its owner's hand. You gain 2 life)	Return target creature to its owner's hand. You gain 2 life.

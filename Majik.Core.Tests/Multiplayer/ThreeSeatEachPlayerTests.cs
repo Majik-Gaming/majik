@@ -112,6 +112,20 @@ public class ThreeSeatEachPlayerTests
         EveryoneIsAt(20 - damage);
     }
 
+    // CR 608.2c: the permanent goes back first, then every seat mills.
+    [Fact]
+    [ThreeSeatProof("Winds of Rebuke", 1, Each)]
+    public async Task WindsOfRebuke_EachPlayerMillsTwo()
+    {
+        foreach (var player in Everyone) GiveLibrary(player, 3);
+        var carols = _game.Place(Carol, "Grizzly Bears");
+
+        await CastAsync("Winds of Rebuke", "1U", carols);
+
+        carols.Zone.Should().Be(ZoneType.Hand);
+        Everyone.Select(player => player.Zones.Graveyard.GetCards().Count(card => card.Name == "Island")).Should().Equal(2, 2, 2);
+    }
+
     [Fact]
     [ThreeSeatProof("Slagstorm", 1, Each, 2)]
     public async Task Slagstorm_SecondMode_DamagesEachPlayer()

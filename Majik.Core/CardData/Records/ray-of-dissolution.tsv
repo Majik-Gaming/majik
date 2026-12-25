@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ray of Dissolution	hash	e075112061722d5a	
+Ray of Dissolution	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Ray of Dissolution	1	family:ordered-steps-spell(destroy target enchantment. You gain 3 life)	Destroy target enchantment. You gain 3 life.

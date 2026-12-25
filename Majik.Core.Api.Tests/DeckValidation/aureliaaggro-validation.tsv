@@ -93,7 +93,7 @@ Lava Spike	1	FactorySpellsInAGameTests.LavaSpike_DealsThreeToAPlaneswalker, Fact
 Lightning Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
 Lightning Bolt	1	BurnRemainingLinesInAGameTests.LightningBolt_ToACreature_ThreeDamageDestroysAThreeToughnessCreature_NoPlayerIsHurt, BurnRemainingLinesInAGameTests.LightningBolt_ToAPlaneswalker_RemovesThreeLoyalty_AndTheController_IsNotHurt, BurnRemainingLinesInAGameTests.LightningBolt_ToAPlayer_ThreeDamage, family:damage-to-any-target(3)	Lightning Bolt deals 3 damage to any target.
 Lightning Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Instant
-Lightning Helix	1	CommanderDeckCardsInAGameTests.LightningHelix_DealsThreeDamageToAnyTarget_AndItsControllerGainsThreeLife	Lightning Helix deals 3 damage to any target and you gain 3 life.
+Lightning Helix	1	CommanderDeckCardsInAGameTests.LightningHelix_DealsThreeDamageToAnyTarget_AndItsControllerGainsThreeLife, family:ordered-steps-spell(Lightning Helix deals 3 damage to any target and you gain 3 life)	Lightning Helix deals 3 damage to any target and you gain 3 life.
 Lightning Rift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
 Lightning Rift	1	PoolWideningCardsInAGameTests.LightningRift_PaysOneOnACycle_ForTwoDamage	Whenever a player cycles a card, you may pay {1}. If you do, this enchantment deals 2 damage to any target.
 Lightning Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant

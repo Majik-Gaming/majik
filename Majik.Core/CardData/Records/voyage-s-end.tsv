@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voyage's End	hash	67323d4543839615	
+Voyage's End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Voyage's End	1	family:ordered-steps-spell(return target creature to its owner's hand. Scry 1)	Return target creature to its owner's hand. Scry 1.

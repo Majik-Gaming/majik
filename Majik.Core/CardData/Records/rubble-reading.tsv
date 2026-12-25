@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rubble Reading	hash	15a16535b78b5082	
+Rubble Reading	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Rubble Reading	1	family:ordered-steps-spell(destroy target land. Scry 2)	Destroy target land. Scry 2.

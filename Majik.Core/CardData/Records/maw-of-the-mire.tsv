@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maw of the Mire	hash	85c1ac5ffe413bd3	
+Maw of the Mire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Maw of the Mire	1	family:ordered-steps-spell(destroy target land. You gain 4 life)	Destroy target land. You gain 4 life.

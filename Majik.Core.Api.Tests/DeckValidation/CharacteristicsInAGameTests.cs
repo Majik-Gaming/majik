@@ -584,8 +584,12 @@ public sealed partial class CharacteristicsInAGameTests
     private static string? RemovalTargetWords(string name) =>
         Repo.GetByName(name) is { } card
             ? PrintedLines.Of(card).Where(line => line.Number > 0)
-                .Select(line => FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, line.RecordText))
-                .FirstOrDefault(reading => reading is not null)?.Parameters.Split(';')[1]
+                // A spell that removes and then does more (CR 608.2c) is aimed by its first sentence, which the family,
+                // that reads whole paragraphs, does not read.
+                .Select(line => FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, line.RecordText)?.Parameters.Split(';')[1]
+                    ?? (System.Text.RegularExpressions.Regex.Match(line.RecordText, @"^(?:Destroy|Exile) (target [^.]+)\. ") is
+                        { Success: true } first ? first.Groups[1].Value : null))
+                .FirstOrDefault(words => words is not null)
             : null;
 
     // One permanent for each kind of word such a spell names (#348809445): colours, types, a legend, a Human, a Spirit, a Wall,

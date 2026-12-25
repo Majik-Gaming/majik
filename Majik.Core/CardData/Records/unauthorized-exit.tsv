@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unauthorized Exit	hash	3ac40185c1a6bba4	
+Unauthorized Exit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Unauthorized Exit	1	family:ordered-steps-spell(return target nonland permanent to its owner's hand. Surveil 1)	Return target nonland permanent to its owner's hand. Surveil 1.

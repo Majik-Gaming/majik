@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agonizing Syphon	hash	a9a76d199a473228	
+Agonizing Syphon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Agonizing Syphon	1	family:ordered-steps-spell(Agonizing Syphon deals 3 damage to any target and you gain 3 life)	Agonizing Syphon deals 3 damage to any target and you gain 3 life.

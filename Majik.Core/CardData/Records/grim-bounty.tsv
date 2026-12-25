@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grim Bounty	hash	1cf282f555b5973f	
+Grim Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Grim Bounty	1	family:ordered-steps-spell(destroy target creature or planeswalker. Create a Treasure token)	Destroy target creature or planeswalker. Create a Treasure token.

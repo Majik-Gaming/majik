@@ -40,15 +40,37 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Big Score", "Cruel Truths", "Deadly Dispute", "Deduce",
-            "Deliberate", "Demon's Due", "Diresight", "Dreams of Laguna", "Fallaji Excavation", "Faithful Mending", "Faithless Salvaging",
-            "Foresee", "Frantic Search", "Funeral Rites", "Glimmerburst", "Imperial Oath", "Introduction to Prophecy", "Night's Whisper",
-            "Pirate's Prize", "Pointed Discussion", "Pore Over the Pages", "Preordain", "Read the Bones", "Rise of Eagles", "Rise of the Ants", "Risky Research",
-            "Romantic Rendezvous", "Sami's Curiosity", "Scour All Possibilities", "Seize the Spoils", "Serum Visions", "Soul Feast",
-            "Sovereign's Bite", "Spectral Reserves", "Stern Lesson", "Succumb to Temptation", "Tamiyo's Epiphany",
-            "Tendrils of Agony", "Unexpected Windfall", "Vampire's Kiss", "Voyage Home"]);
+        ["Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
+            "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Bake into a Pie",
+            "Banishing Betrayal", "Big Score", "Bolt of Keranos", "Break Down", "Broadside Barrage",
+            "Calamitous Tide", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Truths",
+            "Cursebreak", "Dark Nourishment", "Dark Offering", "Deadly Derision", "Deadly Dispute", "Deduce",
+            "Deliberate", "Demon's Due", "Depths of Desire", "Diresight", "Douse in Gloom", "Drain the Well",
+            "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Eriette's Lullaby", "Essence Drain",
+            "Essence Extraction", "Excavation Explosion", "Expose to Daylight", "Faithful Mending",
+            "Faithless Salvaging", "Fallaji Excavation", "Fateful End", "Fell the Pheasant", "Foresee",
+            "Foul Play", "Frantic Search", "Funeral Rites", "Get the Point", "Gild", "Glimmerburst",
+            "Grapple with Death", "Grim Bounty", "Grisly Ritual", "He's Dead, Jim", "Hour of Defeat",
+            "Imperial Oath", "Improvised Weaponry", "Infernal Grasp", "Introduction to Prophecy",
+            "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kiss of Death",
+            "Last Kiss", "Lich's Caress", "Lightning Helix", "Lightning Javelin", "Lucky Offering",
+            "Magma Jet", "Maw of the Mire", "Morbid Hunger", "Narrow Escape", "Natural End", "Night's Whisper",
+            "Pharika's Cure", "Piercing Light", "Pile On", "Pirate's Prize", "Pointed Discussion",
+            "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
+            "Reckless Spite", "Rise of Eagles", "Rise of the Ants", "Risky Research", "Romantic Rendezvous",
+            "Rubble Reading", "Sacred Fire", "Sami's Curiosity", "Sanctify", "Scour All Possibilities",
+            "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
+            "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering", "Sorin's Thirst",
+            "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt", "Spectral Reserves",
+            "Springsage Ritual", "Stern Lesson", "Stolen Grain", "Succumb to Temptation",
+            "Survey the Wreckage", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
+            "Tendrils of Agony", "Time Wipe", "Triumphant Surge", "Unauthorized Exit", "Unexpected Windfall",
+            "Unsubtle Mockery", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vanquish the Foul",
+            "Vicious Hunger", "Violet Pall", "Void Helix", "Voyage Home", "Voyage's End", "Vraska's Contempt",
+            "Warleader's Helix", "Wicked Pact", "Winds of Rebuke", "Winter's Intervention",
+            "Withering Torment", "Your Fate Ends Here"]);
 
-    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$"
+    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<u>untap) up to (?<un>two|three) lands$"
         + @"|^create (?<q>a|two|three) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
@@ -64,6 +86,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         var events = new List<string>();
         foreach (var words in text.Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None))
         {
+            if (ObjectClause(words, game, events)) continue;
             var clause = Clause().Match(words);
             clause.Success.Should().BeTrue("\"{0}\" is a clause these games play", words);
             string Group(string name) => clause.Groups[name].Value;
@@ -72,6 +95,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             else if (clause.Groups["t"].Success)
                 events.AddRange((Group("t") == "each" ? game.Players.Skip(1) : [target])
                     .Select(player => $"life {player.Name} -{Group("l")}"));
+            else if (clause.Groups["em"].Success)
+                events.AddRange(game.Players.SelectMany(player => Enumerable.Repeat($"mill {player.Name}", 2)));
             else if (Group("k") is "discard" or "mill")
                 events.AddRange(Enumerable.Repeat($"{Group("k")} {caster.Name}", Count(Group("x"))));
             else if (Group("k") is "scry" or "surveil")
@@ -86,6 +111,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"life {caster.Name} {(Group("v") == "gain" ? "+" : "-")}{Group("n")}");
         }
 
+        events.AddRange(Deaths(game, printed));
         return events;
     }
 
@@ -105,8 +131,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
             events.Clear();
             await game.ResolveAsync();
 
-            events.Should().Equal(Expected(Family.LinesOf(name).Should().ContainSingle().Subject.Text, game));
-            damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
+            var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
+            events.Should().Equal(Expected(text, game), "{0}: {1}", name, text);
+            if (!text.Contains(" damage ", StringComparison.Ordinal))
+                damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
             card.Zone.Should().Be(ZoneType.Graveyard);
         }
     }
@@ -116,7 +144,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryPoolLineOfTheFamily_DoesItsInstructionsInThePrintedOrder()
     {
         var lines = FamilyCards.PoolLines()
-            .SelectMany(card => card.Lines.Where(line => Family.Read(card.Card, line) is not null).Select(line => line.RecordText))
+            // A line with a step that acts on an object is played by each of its cards, which arrange what it acts on.
+            .SelectMany(card => card.Lines.Where(line => Family.Read(card.Card, line) is not null && !ActsOnAnObject(line.Text))
+                .Select(line => line.RecordText))
             .Distinct(StringComparer.Ordinal).ToList();
         lines.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
             .And.Contain(line => line.StartsWith("You gain"));
@@ -335,8 +365,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var action = e.Action.ToLowerInvariant();
             if (action is "scry" or "surveil") events.Add($"{action} {e.Player.Name} {e.Amount}");
         });
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(e =>
+            events.Add($"damage {(e.TargetPlayer?.Name ?? e.TargetCard?.Name)} {e.Amount}"));
         game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
         {
+            // The spell itself and a discarded card are no permanent that left.
+            if (e.FromZone == ZoneType.Battlefield && e.ToZone is ZoneType.Graveyard or ZoneType.Exile or ZoneType.Hand)
+                events.Add($"{(e.ToZone == ZoneType.Graveyard ? "destroy" : e.ToZone == ZoneType.Exile ? "exile" : "return")} {e.Card.Name}");
             // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
             if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
             if (e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent { IsToken: true } token)
@@ -355,6 +390,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (Family.LinesOf(name)[0].Text is var text && text.Contains("ntap up to", StringComparison.Ordinal))
             TappedLands.Put(game, game.Alice, TappedLands.Count(text));
         game.AddMana(game.Alice, Mana);
+        ArrangeObjects(game, Family.LinesOf(name)[0].Text);
         KeepSurveilledCards(game, Family.LinesOf(name)[0].Text);
         if (target is not null) game.Script(game.Alice).QueueTargets([target]);
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();

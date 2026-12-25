@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aerial Predation	hash	28b317f036fa6a09	
+Aerial Predation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Aerial Predation	1	family:ordered-steps-spell(destroy target creature with flying. You gain 2 life)	Destroy target creature with flying. You gain 2 life.

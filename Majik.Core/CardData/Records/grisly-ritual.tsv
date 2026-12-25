@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grisly Ritual	hash	a0ec70d1f619f873	
+Grisly Ritual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Sorcery
+Grisly Ritual	1	family:ordered-steps-spell(destroy target creature or planeswalker. Create two Blood tokens)	Destroy target creature or planeswalker. Create two Blood tokens.

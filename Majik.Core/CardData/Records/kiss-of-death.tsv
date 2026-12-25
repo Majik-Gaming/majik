@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kiss of Death	hash	70d674a4bebb8e64	
+Kiss of Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Kiss of Death	1	family:ordered-steps-spell(Kiss of Death deals 4 damage to target opponent or planeswalker. You gain 4 life)	Kiss of Death deals 4 damage to target opponent or planeswalker. You gain 4 life.

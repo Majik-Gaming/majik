@@ -1,0 +1,4 @@
+card	line	proved by	text
+Natural End	hash	2b4c65af6ab0f200	
+Natural End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Natural End	1	family:ordered-steps-spell(destroy target artifact or enchantment. You gain 3 life)	Destroy target artifact or enchantment. You gain 3 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sacred Fire	hash	3a7bff5238f33244	
+Sacred Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Instant
+Sacred Fire	1	family:ordered-steps-spell(Sacred Fire deals 2 damage to any target and you gain 2 life)	Sacred Fire deals 2 damage to any target and you gain 2 life.
+Sacred Fire	2	family:flashback-keyword({4}{R}{W})	Flashback {4}{R}{W}
