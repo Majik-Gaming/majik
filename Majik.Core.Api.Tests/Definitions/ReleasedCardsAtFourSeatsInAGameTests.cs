@@ -10,7 +10,6 @@ namespace Majik.Core.Api.Tests.WholeCards;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("NotAGuard", "plays each released card once, in api-tests")]
-[OwnCardRows("four seats for each released card")]
 public sealed class ReleasedCardsAtFourSeatsInAGameTests
 {
     private const string Folder = "Majik.Core.Api.Tests/Definitions/released-cards";
