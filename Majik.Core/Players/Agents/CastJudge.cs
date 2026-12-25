@@ -1,0 +1,257 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Decisions;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Game.Casting;
+using Majik.Core.Game.Offering;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>A bot: asked about a cast made as something resolves, it is judged by <see cref="CastJudge"/> way by way.</summary>
+public interface ICastJudgingAgent : IPlayerAgent
+{
+    /// <summary>Whether this bot casts <paramref name="card"/> now, read as the way in question.</summary>
+    bool WouldCast(GameContext game, ICard card);
+}
+
+/// <summary>
+/// The bots' one judge of a cast, at priority and for what is cast as something resolves (CR 608.2g). Not a rule of the
+/// game: every cast it holds back stays legal, only the bot does not propose it. It reads only the chooser's own hand and
+/// what every player sees.
+/// </summary>
+public static class CastJudge
+{
+    /// <summary>Whether a free cast of <paramref name="card"/> is worth making: it has a use now, the sacrifice it still asks
+    /// for (CR 118.9d) is worth it, it does not take the last life (CR 704.5a), and no required target or harmful group
+    /// could only be on the wrong side.</summary>
+    public static bool WouldCast(GameContext game, ICard card)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(card);
+        var self = game.Self;
+        if (!EntryReturnPolicy.WorthCasting(card, self, game) || WastedAtZero(card)) return false;
+        if (CreatureSacrificeActivationPolicy.NetCast(card, alternative: null, offered: null, game) <= 0) return false;
+        var definition = game.SpellDefinitions?.Invoke(card, self);
+        if (LifeLossRule.RefusesCast(game, self, card, definition, free: true)) return false;
+        if (definition is null)
+            return !CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery);
+        // CR 107.3b: a free cast's X is 0.
+        if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
+            && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
+        return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
+            // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
+            && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
+            && !OnlyReachesTheWrongSide(definition, card, game);
+    }
+
+    /// <summary>CR 107.3b, 704.5f: a creature cast for X = 0 with no toughness of its own dies.</summary>
+    public static bool WastedAtZero(ICard card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        return card is Permanent permanent && CurrentTypes.IsCreature(card) && permanent.GetEffectiveToughness() <= 0
+            && ManaCost.Parse(card.ManaCost ?? "").HasX;
+    }
+
+    /// <summary>Whether a required harm of the spell could only be taken by its caster's own, a required help only by the
+    /// others' (an Aura's side included, CR 303.4a), a harmful group reaches only its caster's own, or the targets it must have
+    /// would cost its caster more than the others (<see cref="RequiredTargetsPolicy"/>).</summary>
+    /// <param name="pool">Target pools shared by one decision; null: each is read here.</param>
+    /// <param name="harmOnly">A help that only the others' could take is left to the caller to judge.</param>
+    public static bool OnlyReachesTheWrongSide(SpellDefinition definition, ICard card, GameContext game,
+        Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null, bool harmOnly = false)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        // Which modes will be chosen is not known yet; where every one must be (a fused split card, CR 702.102d), each counts.
+        return (definition.Modes.Count == 0 || definition.MinModes >= definition.Modes.Count)
+            && OnlyReachesTheWrongSide(definition.Effect, definition.TargetRequests, card, game, pool, harmOnly);
+    }
+
+    /// <summary>The same of one mode of a modal spell (CR 700.2): its own effect, with only its own target requests.</summary>
+    public static bool OnlyReachesTheWrongSide(EffectDef? effect, IReadOnlyList<TargetRequest> requests, ICard card,
+        GameContext game, Func<TargetSpec, TargetChooser, IReadOnlyList<object>>? pool = null, bool harmOnly = false)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(game);
+        var self = game.Self;
+        var slots = requests.Count;
+        for (var slot = 0; slot < slots; slot++)
+        {
+            var request = requests[slot];
+            // Words that name only the bot's own leave no choice of side (the bot's creature in a fight).
+            if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
+            if ((Harms(effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful || harmOnly && !harmful) continue;
+            var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+            var asked = request.Spec.Filter == CreaturePhrase ? request.Spec with { Filter = Creatures } : request.Spec;
+            if (!TargetEvaluator.AnyCandidate(
+                    request.Spec, pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser), chooser,
+                    candidate => IsOf(candidate, self) is not { } own || own != harmful)) return true;
+        }
+        // CR 601.2c: nor fill a number of targets it must have with its own for less than the others lose.
+        return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);
+    }
+
+    /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an
+    /// adventure, a half, a back face: CR 709.3, 712.3, 715.3) and that face's definition, or as the card itself.</summary>
+    public static bool AsAnnounced(GameContext game, PriorityAction.CastSpell cast, Func<GameContext, bool> judge)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(judge);
+        return CastsAFace(cast)
+            ? As(game, cast.Card, cast.AlternativeCost, cast.MdfcBackFace == true, additional: null, judge)
+            : judge(game);
+    }
+
+    /// <summary>Whether the cast is of a face with a definition of its own.</summary>
+    public static bool CastsAFace(PriorityAction.CastSpell cast)
+    {
+        ArgumentNullException.ThrowIfNull(cast);
+        return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost;
+    }
+
+    private static bool As(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
+        IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, bool> judge)
+    {
+        var back = backFace ? (card as Card)?.MdfcState?.CastableBackFace : null;
+        if (back is { IsLand: true }) return false;
+        var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
+        using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
+        var definition = CastDefinitions.Of(card, game.Self, alternative, back, game)?.AsAnnounced(additional);
+        return judge(game.Casting(card, definition));
+    }
+
+    // The same permanents: the phrase is parsed for each permanent there is, the filter reads its types. Most Auras.
+    internal static readonly Selector CreaturePhrase = Selector.Described("target creature");
+    internal static readonly Selector Creatures = Selector.Permanents(ObjectFilter.Is(CardType.Creature));
+
+    // What the card's text says of a slot its data says nothing of (an Aura, a spell with no effect data); else what the
+    // request's intent says.
+    private static bool? Read(ICard card, TargetRequest request, int slot, int slots)
+    {
+        var read = TargetEffect.OfSpell(card, request, slot, slots);
+        // A permanent exiled and returned is its own judgement (CR 400.7).
+        if (read.Returns is not null) return null;
+        // Whose graveyard a card is exiled from is not a side: its own costs it little, and the text says there is more.
+        if (read.Polarity == TargetPolarity.Harmful
+            && request.Spec.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase)) return null;
+        return read.Polarity switch
+        {
+            TargetPolarity.Harmful => true,
+            TargetPolarity.Beneficial => false,
+            _ => request.Intent.HasAny(BotIntent.Removal | BotIntent.Burn) ? true : null,
+        };
+    }
+
+    // Whether the target is self's; null for a kind not known here.
+    private static bool? IsOf(object target, Player self) => target switch
+    {
+        Player player => ReferenceEquals(player, self),
+        ICard held => ReferenceEquals(held.Controller ?? held.Owner, self),
+        Majik.Core.Stack.IStackObject waiting => ReferenceEquals(waiting.Controller, self),
+        _ => null,
+    };
+
+    // What the spell's data says of the slot: harmful, not, or nothing.
+    private static bool? Harms(EffectDef? effect, int slot)
+    {
+        if (effect is EffectDef.Sequence sequence)
+        {
+            foreach (var step in sequence.Steps)
+                if (Harms(step, slot) is { } said) return said;
+            return null;
+        }
+        return effect is not EffectDef.ExileThenReturn
+            && effect?.DescribeRecipientChange() is { Who: Affected.Target target } change && target.Slot == slot
+            ? !change.Helps : null;
+    }
+
+    // A harmful group instruction that reaches none of the other side's permanents.
+    private static bool HarmsOnlyItsOwnGroup(EffectDef? effect, GameContext game)
+    {
+        if (effect is EffectDef.Sequence sequence) return sequence.Steps.Any(step => HarmsOnlyItsOwnGroup(step, game));
+        if (effect?.DescribeRecipientChange() is not { Helps: false, Who: Affected.Each each }) return false;
+        var self = game.Self;
+        return !game.AllPlayers.Any(player => !ReferenceEquals(player, self)
+            && player.Zones.Battlefield.CardsView.OfType<Permanent>().Any(permanent => each.Includes(permanent, self)));
+    }
+
+    // ── which way (CR 601.2b) ────────────────────────────────────────────────
+
+    /// <summary>Whether <paramref name="card"/>, which <paramref name="effect"/> lets its holder cast, has a way the bot would
+    /// take: an adventure, a half of a split card, a back face (CR 709.3, 712.3, 715.3).</summary>
+    internal static bool WouldCastSomeWay(
+        GameContext game, ICard card, EffectCast effect, Func<GameContext, ICard, bool> wouldCast)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(effect);
+        var ways = ResolvingCasts.Ways(card, game.Self, effect, game, game.Self.Game?.Services.Effects, out _);
+        return ways.Any(way => Worth(game, way, wouldCast));
+    }
+
+    /// <summary>A bot's answer to a question about a cast made as something resolves: which card of its hand to cast,
+    /// whether to cast the card offered, which way. False: not one this judge answers.</summary>
+    internal static bool TryAnswer<TAnswer>(
+        Decision<TAnswer> decision, Func<GameContext, ICard, bool> wouldCast, out TAnswer answer)
+    {
+        answer = default!;
+        if (decision.Context is not { Casting: { } effect, View: { } view }) return false;
+        var game = view.AsSeenBy(decision.For);
+        object? said;
+        switch ((Decision)decision)
+        {
+            case ChooseOne<ICard> pick:
+                said = HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, pick.Context.Intent,
+                    (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
+                break;
+            case YesNo { Context.CastCard: { } card }:
+                said = WouldCastSomeWay(game, card, effect, wouldCast);
+                break;
+            case ChooseOption option when ChooseWay(option, wouldCast) is { } way:
+                said = way;
+                break;
+            default:
+                return false;
+        }
+        answer = (TAnswer)said!;
+        return true;
+    }
+
+    /// <summary>The answer to a <see cref="DecisionReason.CastWay"/> question: the way the judge likes best, or not casting
+    /// when it likes none and that may be chosen. Null when the question carries no ways, or they do not differ in what
+    /// is cast (a kicker, an offspring), which the bot's choice of modes answers.</summary>
+    internal static IReadOnlyList<int>? ChooseWay(ChooseOption question, Func<GameContext, ICard, bool> wouldCast)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        ArgumentNullException.ThrowIfNull(wouldCast);
+        if (question is not { Ways: { } ways, Context.View: { } view }) return null;
+        var game = view.AsSeenBy(question.For);
+        int? best = null;
+        var (rank, any) = ((0, 0), false);
+        for (var i = 0; i < ways.Count; i++)
+        {
+            any |= ways[i].Kind != ways[0].Kind || ways[i].Label != ways[0].Label && ways[i].Additional is null;
+            if (!Worth(game, ways[i], wouldCast)) continue;
+            var here = Rank(ways[i]);
+            if (best is null || here.CompareTo(rank) > 0) (best, rank) = (i, here);
+        }
+        if (!any) return null;
+        if (best is { } chosen) return [chosen];
+        // The option after the ways is not to cast it.
+        return question.Options.Count > ways.Count ? [ways.Count] : null;
+    }
+
+    // Both halves of a split card before one; an adventure, which leaves the creature to cast later (CR 715.3d), before the
+    // creature; then the larger spell.
+    private static (int, int) Rank(CastOption way) =>
+        (way.Kind == CastOptions.FuseKind ? 2 : way.Kind == CastOptions.AdventureKind ? 1 : 0, way.ManaCost.CheapestTotal);
+
+    // The way judged as the spell it would announce: the card read as that face, with that face's definition.
+    private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast) =>
+        As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional, view => wouldCast(view, way.Card));
+}

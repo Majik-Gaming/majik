@@ -51,7 +51,12 @@ public sealed class GameContext
     /// (<see cref="Majik.Core.Targeting.TargetFeasibility"/>). Null outside the
     /// priority loop; consumers then skip the target check.
     /// </summary>
-    public Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? SpellDefinitions { get; init; }
+    public Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? SpellDefinitions
+    {
+        get => _spellDefinitions;
+        init => _spellDefinitions = value;
+    }
+    private Func<Majik.Core.Cards.ICard, Player, SpellDefinition?>? _spellDefinitions;
 
     /// <summary>
     /// The game's cast path for an effect that lets a player cast a card while
@@ -131,6 +136,15 @@ public sealed class GameContext
     /// <summary>CR 509.1 — the block declaration <see cref="Self"/> is being
     /// asked for, when that is the question; null at every other time.</summary>
     public Majik.Core.Combat.BlockRequest? BlockDeclaration { get; private init; }
+
+    /// <summary>This view, in which <paramref name="card"/> casts <paramref name="spell"/>: the way being judged (CR 601.2b).</summary>
+    internal GameContext Casting(Majik.Core.Cards.ICard card, Majik.Core.Game.SpellDefinition? spell)
+    {
+        var view = (GameContext)MemberwiseClone();
+        var others = SpellDefinitions;
+        view._spellDefinitions = (asked, caster) => ReferenceEquals(asked, card) ? spell : others?.Invoke(asked, caster);
+        return view;
+    }
 
     /// <summary>This view, asking for <paramref name="declaration"/>.</summary>
     public GameContext Declaring(Majik.Core.Combat.AttackRequest declaration) =>

@@ -59,7 +59,7 @@ internal static class ResolvingCasts
     /// agreed to cast the card, not to pay that.
     /// </summary>
     public static async Task<CastOption?> ChooseAsync(
-        IReadOnlyList<CastOption> ways, Player caster, GameContext ctx, IPlayerAgent agent, CancellationToken ct)
+        IReadOnlyList<CastOption> ways, Player caster, EffectCast effect, GameContext ctx, IPlayerAgent agent, CancellationToken ct)
     {
         var plain = ways.Any(w => w.Kind is not (CastOptions.OffspringKind or CastOptions.KickedKind)
             && (w.Alternative is null or CastFromExileAlternativeCost or (IFaceCastCost and not FaceDownCastCost)));
@@ -67,7 +67,10 @@ internal static class ResolvingCasts
         var labels = ways.Select(w => w.Label).ToList();
         if (!plain) labels.Add(Decline);
         var chosen = await AgentDecisions.Of(agent).Ask(
-            new ChooseOption(caster, new DecisionContext(DecisionReason.CastWay) { View = ctx }, labels),
+            new ChooseOption(caster, new DecisionContext(DecisionReason.CastWay) { View = ctx, Casting = effect }, labels)
+            {
+                Ways = ways,
+            },
             ct).ConfigureAwait(false);
         var index = chosen.Count > 0 ? chosen[0] : ways.Count;
         return index < ways.Count ? ways[index] : null;

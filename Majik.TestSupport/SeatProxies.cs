@@ -8,6 +8,12 @@ namespace Majik.TestSupport;
 /// <see cref="DispatchProxy"/> implements it from a generated assembly.</summary>
 public interface IEntryDecisionSeat : IPlayerAgent, IEntryDecisionAgent;
 
+/// <summary><see cref="IEntryDecisionSeat"/> for an agent that judges casts too.</summary>
+public interface ICastJudgingSeat : ICastJudgingAgent;
+
+/// <inheritdoc cref="ICastJudgingSeat"/>
+public interface IJudgingEntrySeat : ICastJudgingAgent, IEntryDecisionSeat;
+
 /// <summary>
 /// The one place a test wraps a seat in a <see cref="DispatchProxy"/>. A seat may implement more than
 /// <see cref="IPlayerAgent"/> (<see cref="IEntryDecisionAgent"/> is how a bot answers "as this enters"
@@ -22,9 +28,13 @@ public static class SeatProxies
     /// inside, a plain <see cref="IPlayerAgent"/>.</summary>
     public static IPlayerAgent Over<TProxy>(IPlayerAgent? inner) where TProxy : DispatchProxy
     {
-        var proxy = inner is IEntryDecisionAgent
-            ? DispatchProxy.Create<IEntryDecisionSeat, TProxy>()
-            : DispatchProxy.Create<IPlayerAgent, TProxy>();
+        IPlayerAgent proxy = (inner is IEntryDecisionAgent, inner is ICastJudgingAgent) switch
+        {
+            (true, true) => DispatchProxy.Create<IJudgingEntrySeat, TProxy>(),
+            (true, false) => DispatchProxy.Create<IEntryDecisionSeat, TProxy>(),
+            (false, true) => DispatchProxy.Create<ICastJudgingSeat, TProxy>(),
+            _ => DispatchProxy.Create<IPlayerAgent, TProxy>(),
+        };
         if (inner is not null) RequireEveryRole(inner, proxy);
         return proxy;
     }

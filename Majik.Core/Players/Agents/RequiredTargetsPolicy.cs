@@ -25,10 +25,14 @@ public static class RequiredTargetsPolicy
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
-        return definition.Effect is not { } effect || definition.Modes.Count > 0
-            || Worth(effect, definition.TargetRequests.Count, slot => definition.TargetRequests[slot].Spec,
-                atLeast, new TargetChooser(self, card, SourceIsSpell: true), ctx);
+        return definition.Modes.Count > 0 || WorthCasting(definition.Effect, definition.TargetRequests, card, self, ctx, atLeast);
     }
+
+    /// <summary>The same of one effect with its own target requests: a whole spell, or one mode of a modal one.</summary>
+    internal static bool WorthCasting(EffectDef? effect, IReadOnlyList<TargetRequest> requests, ICard card, Player self,
+        GameContext ctx, int atLeast = 1) =>
+        effect is null || Worth(effect, requests.Count, slot => requests[slot].Spec, atLeast,
+            new TargetChooser(self, card, SourceIsSpell: true), ctx);
 
     /// <summary>The same for an activation that must have several targets. One target is judged by the policy of what the
     /// ability does (<see cref="TargetedRemovalActivationPolicy"/>, <see cref="ReturnToHandActivationPolicy"/>), and a cost

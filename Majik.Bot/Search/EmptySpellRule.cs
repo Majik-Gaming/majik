@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 
@@ -30,6 +31,8 @@ namespace Majik.Bot.Search;
 /// </summary>
 internal static class EmptySpellRule
 {
+    private static int ChooseX(GameContext ctx, Player self, ICard card) => XCastRule.ChooseX(ctx, self, card);
+
     [Flags]
     private enum Impact { Empty = 0, CouldHelp = 1, WrongSide = 2 }
 
@@ -48,8 +51,15 @@ internal static class EmptySpellRule
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
         if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.
-        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX)) return true;
+        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
+        // An Aura (CR 303.4a) on the wrong side, or a harm no effect data describes with only the bot's own to take: by the
+        // rule both bots share. The rest is judged below, which knows what a pump on the other side's creature or a card
+        // drawn beside it is for.
+        if (definition.Effect is null && definition.TargetRequests.Count > 0
+            && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
+                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser),
+                harmOnly: !CurrentTypes.HasSubtype(card, CardSubtype.Aura))) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (Majik.Core.Players.Agents.TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own

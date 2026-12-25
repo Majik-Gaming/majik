@@ -94,7 +94,7 @@ public sealed class BotKeepsItsLifeInAGameTests
         var whisper = game.Place(game.Alice, "Night's Whisper", ZoneType.Hand);
 
         // A sorcery can't be cast over the bolt: the rule is asked directly, as an instant would reach it.
-        Majik.Bot.Search.LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, whisper,
+        Majik.Core.Players.Agents.LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, whisper,
                 game.Context(game.Alice).SpellDefinitions!(whisper, game.Alice), free: false)
             .Should().Be(!casts);
     }
@@ -282,7 +282,7 @@ public sealed class BotKeepsItsLifeInAGameTests
         (await game.ActivateAsync(game.Bob, ability, game.Alice)).Should().BeTrue();
         var whisper = game.Place(game.Alice, "Night's Whisper", ZoneType.Hand);
 
-        Majik.Bot.Search.LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, whisper,
+        Majik.Core.Players.Agents.LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, whisper,
             game.Context(game.Alice).SpellDefinitions!(whisper, game.Alice), free: false).Should().Be(held);
     }
 

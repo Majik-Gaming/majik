@@ -27,8 +27,12 @@ namespace Majik.Core.Api.BotReplay;
 /// degrade: the answer is returned unrecorded (the live game continues; a
 /// later rehydrate stops gracefully at the gap) — never a corrupt record.</para>
 /// </summary>
-public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
+public sealed class RecordingPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 {
+    // Not recorded: a replay judges the same question the same way.
+    bool ICastJudgingAgent.WouldCast(GameContext game, ICard card) =>
+        _inner is ICastJudgingAgent judge ? judge.WouldCast(game, card) : CastJudge.WouldCast(game, card);
+
     async Task<T> IEntryDecisionAgent.DecideEntryAsync<T>(Decision<T> decision, CancellationToken ct)
     {
         var game = decision.For.Game;

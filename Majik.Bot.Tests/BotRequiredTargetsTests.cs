@@ -109,9 +109,9 @@ public sealed class BotRequiredTargetsTests
         Put(game, game.Alice, "Mind Stone");
         Put(game, game.Bob, "Mind Stone");
         var spell = game.Place(game.Alice, "Dust to Dust", ZoneType.Hand);
-        HandPickPolicy.WouldCast(game.Context(game.Alice), spell).Should().BeFalse("one of its own for one of theirs");
+        CastJudge.WouldCast(game.Context(game.Alice), spell).Should().BeFalse("one of its own for one of theirs");
         Put(game, game.Bob, "Mind Stone");
-        HandPickPolicy.WouldCast(game.Context(game.Alice), spell).Should().BeTrue();
+        CastJudge.WouldCast(game.Context(game.Alice), spell).Should().BeTrue();
     }
 
     // CR 702.12b: an indestructible permanent is a legal target that loses nothing.

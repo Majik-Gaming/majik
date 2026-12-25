@@ -64,7 +64,7 @@ internal static class LegalActionEnumerator
             // #3925 — the bot does not pay its last life (CR 119.4 allows it).
             if (Majik.Core.Players.Agents.BotLifePolicy.Refuses(action, self, ctx.AllPlayers, ctx.ActivePlayer)) continue;
             // CR 119.3 / 704.5a — nor take it by the effect.
-            if (LifeLossRule.Refuses(ctx, self, action)) continue;
+            if (Majik.Core.Players.Agents.LifeLossRule.Refuses(ctx, self, action, static (c, p, card) => XCastRule.ChooseX(c, p, card))) continue;
             // CR 701.21a — nor a sacrifice that buys less than it gives up.
             if (Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Refuses(action, ctx)) continue;
             switch (action)
@@ -80,7 +80,15 @@ internal static class LegalActionEnumerator
                     // #4318 — nor a free cast whose effect is empty now.
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
-                case PriorityAction.CastSpell cast when cast.MdfcBackFace != true:
+                // A land on the back is played, not cast (CR 305.1): nothing to judge.
+                case PriorityAction.CastSpell { MdfcBackFace: true, Card: Majik.Core.Cards.Card { MdfcState.CastableBackFace.IsLand: true } }:
+                    break;
+                // An adventure, a half or a back face: judged as the spell it announces, not as the card.
+                case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
+                    if (!CastJudge.AsAnnounced(ctx, cast, view => BotAimsIt(cast, self, view)
+                        && !IsEmptyCast(view, self, cast, pools ??= new()))) continue;
+                    break;
+                case PriorityAction.CastSpell cast:
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
                     if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx)) continue;
@@ -185,7 +193,7 @@ internal static class LegalActionEnumerator
     private static bool IsEmptyCast(GameContext ctx, Player self, PriorityAction.CastSpell cast,
         EmptySpellRule.TargetPools pools) =>
         cast.AlternativeCost is not Majik.Core.Costs.SuspendAlternativeCost
-        && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not null,
+        && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not (null or Majik.Core.Costs.IFaceCastCost),
             // CR 107.3b — an alternative cost whose exiled card defines X (a Shoal).
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
