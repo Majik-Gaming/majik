@@ -1,0 +1,4 @@
+card	line	proved by	text
+False Summoning	hash	8b9bf7c001145cc1	
+False Summoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+False Summoning	1	family:spell-instruction(counter;counter target creature spell)	Counter target creature spell.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Precise Redaction	hash	77f3613784cc895f	
+Precise Redaction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Precise Redaction	1	family:spell-instruction(counter;counter target white or black spell)	Counter target white or black spell.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dismissive Denial	hash	5bfeebf30f7b9ce7	
+Dismissive Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Dismissive Denial	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
+Dismissive Denial	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

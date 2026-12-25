@@ -135,7 +135,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             var spell = game.Place(owner, name, ZoneType.Hand);
             game.AddMana(owner, mana);
             (await game.CastAsync(owner, spell)).Should().BeTrue($"{name} is cast");
-            var original = game.Services.Stack.GetAll().Single();
+            var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
             // CR 707.10c: the copier keeps each target, by choosing none anew.
@@ -164,7 +164,7 @@ internal abstract class BoardSpellGame : SpellRowGame
                     .BeEquivalentTo(named, $"these are what \"{words}\" names");
             if (countered)
             {
-                await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+                await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
                 await game.ResolveAsync();
                 // CR 101.2: a spell that can't be countered has resolved; the board below is what it left.
                 if (!PrintedLines.Of(row).Any(line => line.Number > 0 && UncounterableSibling.Is(row, line)))

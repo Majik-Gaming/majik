@@ -15,7 +15,7 @@ internal sealed class CounterSpellGame : BoardSpellGame
 {
     // One card of each kind. Those of the first list are cast only onto an empty stack, so a game has one of them.
     private static readonly (string Name, string Mana)[] SorcerySpeed =
-        [("Grizzly Bears", "1G"), ("Divination", "2U"), ("Howling Mine", "2"), ("Glorious Anthem", "1WW")];
+        [("Grizzly Bears", "1G"), ("Divination", "2U"), ("Howling Mine", "2"), ("Glorious Anthem", "1WW"), ("Craw Wurm", "4GG")];
 
     private static readonly (string Name, string Mana)[] Instants = [("Shock", "R"), ("Opt", "U"), ("Lightning Helix", "RW")];
 
@@ -43,7 +43,8 @@ internal sealed class CounterSpellGame : BoardSpellGame
         var legal = spells.Where(spell => Is(spell.Card.Name, noun)).ToList();
         legal.Should().NotBeEmpty($"no sample spell is one that \"{words}\" names");
         var countered = game.Record<SpellCounteredEvent>();
-        return new(() => string.Join(", ", countered.Select(e => ((Spell)e.CounteredSpell).Card.Name)), legal[0].Card.Name)
+        return new(() => string.Join(", ", countered
+            .Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal).Select(e => ((Spell)e.CounteredSpell).Card.Name)), legal[0].Card.Name)
         {
             Chosen = [legal[0]], Named = [.. legal],
         };
@@ -93,6 +94,9 @@ internal sealed class CounterSpellGame : BoardSpellGame
         var named = new[] { ("white", 'W'), ("blue", 'U'), ("black", 'B'), ("red", 'R'), ("green", 'G') };
         var color = named.Where(c => words.Contains(c.Item1)).Select(c => c.Item2).ToList();
         if (color.Count > 0) return color.Any(colors.Contains);
+        // "blue instant": a colour and a type, both.
+        if (named.FirstOrDefault(c => kind.StartsWith(c.Item1 + " ", StringComparison.Ordinal)) is { Item1: { } first } one)
+            return colors.Contains(one.Item2) && card.TypeLine.Contains(kind[(first.Length + 1)..], StringComparison.OrdinalIgnoreCase);
         return words.Any(word => card.TypeLine.Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 }

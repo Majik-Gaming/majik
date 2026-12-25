@@ -211,6 +211,12 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             return;
         }
 
+        if (words == CounterWords)
+        {
+            await CastCounter(at, table, PlaceSpell(), variant, kicked, restInPeace, countered);
+            return;
+        }
+
         if (!Printed.TryGetValue(words, out var both)) throw new InvalidOperationException($"No board says \"{words}\".");
         var way = kicked ? both.Kicked : both.Plain;
         var board = new Board(at, foe, casters);
@@ -259,6 +265,52 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         Verify(scene, () => seen.Should().Be(expected, $"{name}, kicked: {kicked}, {variant}, {seats} seats"));
         at.Services.Stack.GetAll().Should().BeEmpty();
         at.Players.All(player => player.ManaPool.IsEmpty).Should().BeTrue($"{name}: every pool was spent");
+    }
+
+    private const string CounterWords =
+        "counter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell";
+
+    // CR 701.6a: the foe has a creature spell of mana value 6 and a spell of mana value 1 on the stack. Unkicked only the
+    // second may be chosen; kicked either. The chosen one is countered and no other; a spell that was countered first
+    // does nothing (CR 608.2b).
+    private static async Task CastCounter(TestGame game, Table table, Card spell, Variant variant, bool kicked,
+        bool restInPeace, bool countered)
+    {
+        var (you, owner) = (table.You, table.Owner);
+        var caster = variant == Variant.Copy ? owner : you;
+        var foe = game.Players.First(player => !ReferenceEquals(player, caster));
+        game.SetTurn(foe);
+        var big = game.Place(foe, "Craw Wurm", ZoneType.Hand);
+        var bigSpell = await CannotBeCounteredGames.Cast(game, foe, big, "4GG");
+        var small = game.Place(foe, "Shock", ZoneType.Hand);
+        var smallSpell = await CannotBeCounteredGames.Cast(game, foe, small, "R", caster);
+        object[] legal = kicked ? [bigSpell, smallSpell] : [smallSpell];
+        var chosen = kicked ? bigSpell : smallSpell;
+        var events = game.Record<Majik.Core.Domain.DomainEvents.SpellCounteredEvent>();
+
+        Pay(game, caster, spell, kicked);
+        game.Script(caster).QueueTargets([chosen]);
+        (await CastIt(game, caster, owner, spell, kicked)).Should().BeTrue($"{spell.Name} is cast (kicked: {kicked})");
+        game.Script(caster).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, $"{spell.Name} kicked: {kicked}");
+
+        if (countered) await ScenarioKit.Cast(game, foe, "Counterspell", "UU", chosen);
+        if (variant == Variant.Copy)
+        {
+            var original = game.Services.Stack.Top!;
+            var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
+            game.AddMana(you, "RR");
+            game.Script(you).QueueTargets([original]);
+            game.Script(you).QueueTargets([]);
+            (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
+        }
+
+        if (restInPeace) game.Place(foe, ScenarioKit.GraveyardReplacement);
+        await game.ResolveAsync();
+
+        events.Where(e => e.Reason != Majik.Core.Domain.DomainEvents.SpellCounterReason.AllTargetsIllegal)
+            .Select(e => e.CounteredSpell).Should().Equal([chosen], $"{spell.Name}, kicked: {kicked}");
+        (kicked ? big : small).Zone.Should().Be(restInPeace ? ZoneType.Exile : ZoneType.Graveyard);
+        game.Services.Stack.GetAll().Should().BeEmpty();
     }
 
     // CR 702.33a: the printed cost does not pay the kicker.

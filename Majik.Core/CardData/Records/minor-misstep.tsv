@@ -1,0 +1,4 @@
+card	line	proved by	text
+Minor Misstep	hash	63554f49aa9a6afa	
+Minor Misstep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Minor Misstep	1	family:spell-instruction(counter;counter target spell with mana value 1 or less)	Counter target spell with mana value 1 or less.

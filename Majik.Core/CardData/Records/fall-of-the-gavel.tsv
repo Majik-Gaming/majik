@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fall of the Gavel	hash	85c217dcf6046f77	
+Fall of the Gavel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Instant
+Fall of the Gavel	1	family:ordered-steps-spell(counter target spell. You gain 5 life)	Counter target spell. You gain 5 life.
