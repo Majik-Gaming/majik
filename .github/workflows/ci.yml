@@ -714,7 +714,9 @@ jobs:
       bot: ${{ steps.passed.outputs.bot }}
       guards-api-catalog: ${{ steps.guards.outputs.guards-api-catalog }}
       guards-api-deck: ${{ steps.guards.outputs.guards-api-deck }}
-      guards-api-families: ${{ steps.guards.outputs.guards-api-families }}
+      guards-api-families-audit: ${{ steps.guards.outputs.guards-api-families-audit }}
+      guards-api-families-products: ${{ steps.guards.outputs.guards-api-families-products }}
+      guards-api-families-other: ${{ steps.guards.outputs.guards-api-families-other }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
       guards-core: ${{ steps.guards.outputs.guards-core }}
       guards-other: ${{ steps.guards.outputs.guards-other }}
@@ -742,10 +744,18 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard deck-behaviour
-          - leg: guards-api-families
+          - leg: guards-api-families-audit
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
-            guards: --project Majik.Core.Api.Tests --shard families
+            guards: --project Majik.Core.Api.Tests --shard families-audit
+          - leg: guards-api-families-products
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard families-products
+          - leg: guards-api-families-other
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard families-other
           - leg: guards-api-catalog
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -984,7 +994,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 6 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 8
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 6 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 10
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()
