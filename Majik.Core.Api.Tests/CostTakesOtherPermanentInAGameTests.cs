@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
 using Xunit;
@@ -11,6 +12,7 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>The client is told when paying an ability's cost takes a permanent other than its
 /// source (CR 602.1a, 605.3a, 701.21a): one click must not spend another creature.</summary>
+[OwnCardRows("what the snapshot says about each card's cost, which playing its lines does not show")]
 public sealed class CostTakesOtherPermanentInAGameTests
 {
     [Theory]
