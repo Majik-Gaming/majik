@@ -258,15 +258,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             CollectCastBidsForCard(ctx, sorceryWindow, card, bids);
         }
 
-        // CR 704.5a — nor a cast that takes the last life; CR 704.5f — nor a creature that would die for X = 0.
-        bids.RemoveAll(b => LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt))
-            || LifeLossRule.RefusesCast(ctx, ctx.Self, b.Card, ctx.SpellDefinitions?.Invoke(b.Card, ctx.Self), free: b.Alt is not null)
-            || DiesAtZero(ctx, b.Card, b.Alt));
-
         // CR 701.21a — nor a cast that sacrifices more than it buys.
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
-        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault();
+        // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
+        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !Holds(ctx, b.Card, b.Alt));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
@@ -584,8 +580,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && !Majik.Core.CardData.CardImplementation.IsFacePlayable(card, backFace: false, out _)) return false;
         return ctx.SpellDefinitions?.Invoke(card, ctx.Self) is not { } definition
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
-                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx)
-                && !CastJudge.OnlyReachesTheWrongSide(definition, card, ctx));
+                && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));
     }
 
     private static bool IsCastableSpell(ICard c) =>
@@ -981,6 +976,19 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         CancellationToken ct = default)
         => BotModeChoice.FromBestMode(
             await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
+
+    // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
+    private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
+        ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
+        || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
+        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not null)
+        || DiesAtZero(ctx, card, alternative);
+
+    // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
+    private static Game.SpellDefinition? SpellOf(GameContext ctx, ICard card) =>
+        CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)
+            ? ctx.SpellDefinitions?.Invoke(card, ctx.Self)
+            : null;
 
     /// <summary>CR 107.3b, 704.5f: a creature that would be cast for X = 0 and has no toughness of its own.</summary>
     private static bool DiesAtZero(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
