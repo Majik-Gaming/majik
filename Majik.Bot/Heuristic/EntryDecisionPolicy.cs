@@ -6,7 +6,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -30,8 +29,6 @@ internal static class EntryDecisionPolicy
             ChooseOne<ManaColor> color => ChooseColor(color),
             ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand } reveal =>
                 reveal.Options.OrderBy(SpellManaValue.Of).FirstOrDefault(),
-            ChooseOne<ICard> { Context.CastsNow: true } cast when view is not null =>
-                await ChooseCastAsync(agent, cast, view, ct).ConfigureAwait(false),
             ChooseOne<ICard> card => ChooseCard(card),
             ChooseOne<Player> player => ChoosePlayer(player),
             YesNo { Offer: { } offer } => await agent.ChooseToPayAsync(view, offer, ct).ConfigureAwait(false),
@@ -71,18 +68,6 @@ internal static class EntryDecisionPolicy
             highest = score;
         }
         return best;
-    }
-
-    // A cast offered as something resolves (CR 608.2g): the bot's own pick of a card of its hand, from those
-    // that could aim at more than what is resolving.
-    private static async Task<ICard?> ChooseCastAsync(
-        IPlayerAgent agent, ChooseOne<ICard> offer, GameContext view, CancellationToken ct)
-    {
-        var seen = view.AsSeenBy(offer.For);
-        var worth = offer.Options.Where(card => view.SpellDefinitions?.Invoke(card, offer.For) is not { } definition
-            || !TargetPoolDefaults.AimsOnlyAtResolving(definition, seen)).ToList();
-        return worth.Count == 0 ? null
-            : await agent.ChooseFromHandAsync(offer.For, worth, offer.Optional, offer.Context.Intent, ct).ConfigureAwait(false);
     }
 
     private static ICard? ChooseCard(ChooseOne<ICard> choice)

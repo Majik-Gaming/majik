@@ -91,7 +91,6 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Costs/PayLifeEqualToManaValueAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Game/TurnDriver.cs"] = (1, "'is there any mana to pay' (> 0) for suspend"),
         ["Majik.Core/Game/Activating/ActivationStages.cs"] = (1, "'is there any mana to pay' (== 0) to word an activation's refusal"),
-        ["Majik.Core/Players/Agents/HandEntryPolicy.cs"] = (1, "mana value to order which hand cards a bot puts onto the battlefield, not a payment bound"),
         ["Majik.Core/Players/Agents/PaymentOffer.cs"] = (1, "'is there any mana to pay' (> 0) in the question"),
         ["Majik.Core/Players/Agents/PaymentOfferPolicy.cs"] = (1, "a card's mana value (what is at stake); the cost reads CheapestTotal"),
         ["Majik.Core/Players/Agents/HeuristicBotAgent.cs"] = (18, "mana value for ordering, bids and evaluation; its bounds read CheapestTotal"),

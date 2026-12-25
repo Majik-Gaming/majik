@@ -58,7 +58,7 @@ public static class EntryReturnPolicy
     private static TriggeredAbilityDef? EntryOf(IAbility ability) => ability is TriggeredAbility
         { Program: Simulation.TriggerProgram.FrameProgram { Frame: { When: TriggerDef.EntersSelf } frame } } ? frame : null;
 
-    private static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
+    internal static bool WorthEntry(ICard card, Player self, IReadOnlyList<Player> players)
     {
         foreach (var ability in card.Abilities)
         {

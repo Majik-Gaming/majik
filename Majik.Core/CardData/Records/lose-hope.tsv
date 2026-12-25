@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lose Hope	hash	d7cc9d5ab4f2c2be	
+Lose Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Lose Hope	1	family:ordered-steps-spell(target creature gets -1/-1 until end of turn. Scry 2)	Target creature gets -1/-1 until end of turn. Scry 2.

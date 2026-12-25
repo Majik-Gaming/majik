@@ -180,10 +180,36 @@ public sealed class OrderedStepsTests
     [InlineData("Fixture deals X damage to any target and you gain X life.")]
     [InlineData("Target player loses 2 life. Destroy target creature.")]
     [InlineData("Destroy target creature. Exile Fixture.")]
+    // No card prints these beside another step, so no game plays the joining.
+    [InlineData("Target creature can't block this turn. Draw a card.")]
+    [InlineData("Untap target creature. Draw a card.")]
+    // No family claims a grant alone; two targets; a step on what an earlier one did.
+    [InlineData("Target creature gains flying until end of turn. Draw a card.")]
+    [InlineData("Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.")]
+    [InlineData("Put a +1/+1 counter on target creature. It gains flying until end of turn.")]
     public void AStepThatLeansOnAnother_OrIsNoFamilysAlone_IsUnread(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
 
         new OrderedStepsSpellFamily().Read(card, text).Should().BeNull();
+    }
+
+    // Slice 1b: a step that changes a creature, claimed alone by a spell family (CR 608.2c, 611.2a, 122.6, 701.26a).
+    [Theory]
+    [InlineData("Target creature gets +2/+2 until end of turn. Draw a card.")]
+    [InlineData("Target creature gets -3/-3 until end of turn. You gain 3 life.")]
+    [InlineData("Target creature gets +1/+1 and gains trample until end of turn. Draw a card.")]
+    [InlineData("Creatures you control get +1/+1 until end of turn. Draw a card.")]
+    [InlineData("Put a +1/+1 counter on target creature. Draw a card.")]
+    [InlineData("Put a +1/+1 counter on each creature you control. You gain 2 life.")]
+    [InlineData("Tap target creature. Draw a card.")]
+    public void AStepThatChangesACreature_Joins(string text)
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };
+
+        var reading = new OrderedStepsSpellFamily().Read(card, text);
+
+        reading.Should().NotBeNull();
+        new OrderedStepsSpellFamily().TryRender(reading!).Should().Be(text);
     }
 }
