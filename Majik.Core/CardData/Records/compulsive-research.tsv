@@ -1,0 +1,4 @@
+card	line	proved by	text
+Compulsive Research	hash	e6d137a3f7f1a2ef	
+Compulsive Research	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Compulsive Research	1	family:spell-instruction(draw-discard-unless;target player draws three cards. Then that player discards two cards unless they discard a land card)	Target player draws three cards. Then that player discards two cards unless they discard a land card.

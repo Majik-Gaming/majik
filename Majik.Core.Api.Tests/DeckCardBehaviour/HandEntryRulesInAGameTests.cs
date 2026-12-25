@@ -28,6 +28,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// in real games at two and four seats.</summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("which cards each printed kind offers, and the question a player reads")]
 public sealed class HandEntryRulesInAGameTests
 {
     private const string Spiral = "Growth Spiral";
@@ -153,6 +154,37 @@ public sealed class HandEntryRulesInAGameTests
         none.OtherPrompts.Should().NotBeEmpty().And.Equal(declined.OtherPrompts);
         none.Events.Should().NotContain(e => e.Contains("Forest", StringComparison.Ordinal));
         declined.Events.Should().NotContain(e => e.Contains("Forest", StringComparison.Ordinal));
+    }
+
+    // CR 608.2d: the question names the kind of card and how it enters, and says that none may be chosen.
+    [Theory]
+    [InlineData("Sakura-Tribe Scout", "Forest", "You may put a land card from your hand onto the battlefield, or choose none")]
+    [InlineData("Terrain Generator", "Forest", "You may put a basic land card from your hand onto the battlefield tapped, or choose none")]
+    [InlineData("Didgeridoo", "Minotaur Abomination", "You may put a Minotaur permanent card from your hand onto the battlefield, or choose none")]
+    public async Task TheQuestionSaysWhatTheCardIsFor(string source, string held, string question)
+    {
+        var table = Table(2, new Seat(Hand: [held], Battlefield: [source, "Wastes", "Wastes", "Wastes"]));
+        using var live = table.Facade;
+        var permanent = (Permanent)table.In(table.Alice, ZoneType.Battlefield, source);
+        permanent.ClearSummoningSickness();
+        string? asked = null;
+        table.ChoiceAnswer = p =>
+        {
+            if (!IsHandChoice(live, p)) return null;
+            asked = p.Label;
+            return new ChoiceCommand(p.ChoiceView!.Kind, []);
+        };
+
+        var done = false;
+        await table.RunAsync(table.InMain(() =>
+        {
+            if (done) return null;
+            done = true;
+            return new ActivateAbilityCommand(permanent.InstanceId, permanent.Abilities.OfType<ActivatedAbility>().Last().Id);
+        }));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Be(question);
     }
 
     private static bool IsHandChoice(GameFacade game, PromptDto p) =>

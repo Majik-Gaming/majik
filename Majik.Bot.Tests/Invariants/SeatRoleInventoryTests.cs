@@ -19,7 +19,7 @@ public sealed class SeatRoleInventoryTests
     // A person's seat only (RemoteAgent). No test wraps one; SeatProxies throws if one does.
     private static readonly string[] PersonsScreen =
     [
-        "ICorrectionDecider", "IEntryPromptScreen", "ILibraryPickScreen", "INumberPromptScreen",
+        "ICorrectionDecider", "IEntryPromptScreen", "IHandPickScreen", "ILibraryPickScreen", "INumberPromptScreen",
         "IPendingDecision", "IRememberableQuestionScreen",
     ];
 

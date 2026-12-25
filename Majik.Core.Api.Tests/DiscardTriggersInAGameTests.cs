@@ -494,7 +494,7 @@ public sealed class DiscardTriggersInAGameTests
                 else if (p.ManaPayment is not null) answer = new ChooseManaCommand([]);
                 else if (p.TriggerOptions is { } options)
                     answer = new OrderTriggersCommand(options.Select(o => o.TriggerId).ToList());
-                else if (p.ChoiceView is { } view && p.Label == "choose from hand")
+                else if (p.ChoiceView is { } view && DiscardChoiceInAGameTests.IsDiscardQuestion(p))
                 {
                     var pick = original.Alice.Zones.Hand.GetCards()
                         .First(c => c.Name is "Memnite" or "Grizzly Bears" && !picked.Contains(c.InstanceId));
@@ -547,7 +547,7 @@ public sealed class DiscardTriggersInAGameTests
         Task? conceded = null;
         t.CancelPrompt = prompt =>
         {
-            if (conceded is not null || prompt.Label != "choose from hand" || prompt.PlayerId != t.Bob.Id)
+            if (conceded is not null || !DiscardChoiceInAGameTests.IsDiscardQuestion(prompt) || prompt.PlayerId != t.Bob.Id)
                 return false;
             conceded = facade.ConcedeAsync(t.Bob.Id);
             return true;

@@ -72,6 +72,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     private static readonly IReadOnlyDictionary<string, string> HarmlessText = new Dictionary<string, string>
     {
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
+        ["Broken Bond"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Didgeridoo"] = "puts only a Minotaur permanent card, and no Saga is one",
         ["Skybind"] = "exiles only a nonenchantment permanent, and no Saga is one",
     };
