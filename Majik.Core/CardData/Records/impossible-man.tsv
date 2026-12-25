@@ -1,0 +1,5 @@
+card	line	proved by	text
+Impossible Man	hash	304604538a8fbe87	
+Impossible Man	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Alien Shapeshifter 1/4
+Impossible Man	1	family:combat-keyword(flying)	Flying
+Impossible Man	2	family:simple-activation(become-copy;{2}{U}: Impossible Man becomes a copy of another target permanent until end of turn%2C except his name is Impossible Man.)	{2}{U}: Impossible Man becomes a copy of another target permanent until end of turn, except his name is Impossible Man.

@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Effects;
 
 namespace Majik.Core.Definitions;
 
@@ -23,12 +22,8 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            var resolution = context.Resolution;
-            if (resolution.TriggeringObject is not { Card: Permanent entered } named
-                || resolution.Source is not Permanent source || !resolution.SourceIsStillThatPermanent(source)
-                || ResolvingGame.Effects(resolution, source.ActiveEffects) is not { } effects) return ValueTask.CompletedTask;
-            CopyEffects.RegisterCopy(effects, source, entered, expiresAtEndOfTurn: true, except: Except?.ToExceptions(),
-                sourceObject: named.Object);
+            if (context.Resolution.TriggeringObject is { Card: Permanent entered } named)
+                BecomeCopy.CopyUntilEndOfTurn(context, entered, named.Object, Except);
             return ValueTask.CompletedTask;
         }
     }
