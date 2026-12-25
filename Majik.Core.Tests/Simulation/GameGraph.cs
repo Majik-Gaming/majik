@@ -40,6 +40,7 @@ internal sealed class GameGraph
         {
             var (o, path, inside) = queue.Dequeue();
             var t = o.GetType();
+            if (o is CardEntity row) Fill(row);
             // An empty array cannot change, nor can an empty immutable list, which every
             // game shares the one instance of.
             if (IsPlainValue(t) || o is ICardRepository or Array { Length: 0 } || IsComparer(t) || IsEmptyImmutableList(o, t)) continue;
@@ -74,6 +75,22 @@ internal sealed class GameGraph
         }
 
         return graph;
+    }
+
+    /// <summary>
+    /// A card row is one object for every game of the process and keeps what it
+    /// is asked for the first time, so anyone else (an earlier test, a parallel
+    /// one, a deck check) may fill it between two walks. Every walk reads those
+    /// values first: two walks then see the same ones, and a value that changes
+    /// after that is still a change. <c>GameGraphCardRowTests</c> fails a field
+    /// of a row that this leaves unread.
+    /// </summary>
+    private static void Fill(CardEntity row)
+    {
+        _ = row.IsImplemented;
+        _ = row.PrintedWouldDieClause;
+        // A row whose faces could not be imported says so on every read, and keeps nothing.
+        if ((row.FaceImportDiagnostic ?? row.CanonicalRow?.FaceImportDiagnostic) is null) _ = row.Print;
     }
 
     /// <summary>

@@ -50,6 +50,16 @@ public sealed class BuiltFingerprintTests
         BuiltFingerprint.Same(With(cost), With(other)).Should().BeFalse();
     }
 
+    /// <summary>A row keeps whether it is playable; a printing with other text is another card to ask about.</summary>
+    [Fact]
+    public void APrintingWithOtherText_IsAskedAgainWhetherItIsPlayable()
+    {
+        var bears = EmbeddedCardRepository.Shared.GetByName("Grizzly Bears")!;
+        bears.IsImplemented.Should().BeTrue();
+
+        BuiltFingerprint.Printing(bears, "Flying").IsImplemented.Should().BeFalse("its record was proved against other text");
+    }
+
     /// <summary>What two games share is made once and never changes: a value kept on first use in one would make a
     /// fingerprint depend on the games before it. Every playable card the fingerprint is taken of: a definition reads no text.</summary>
     [Fact]
