@@ -559,7 +559,6 @@ public static partial class PartialTemplateBinds
         @"Due Respect",
         @"Dust of Moments",
         @"Eagle Vision",
-        @"Early Frost",
         @"Early Winter",
         @"Earth Rumble",
         @"Eaten by Spiders",

@@ -40,7 +40,10 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
         var count = ReadCount(prefix);
-        if (count is not { } terms) return null;
+        // Only one creature can be attacking alone (CR 506.5), so those words count no plural.
+        if (count is not { } terms || terms.Max > 1 && body.EndsWith(AttackingAlone, StringComparison.Ordinal)) return null;
+        var opponents = terms.Max > 1 && body.EndsWith(YourOpponents, StringComparison.Ordinal);
+        if (opponents) body = body[..^YourOpponents.Length] + AnOpponent;
         var singular = terms.Max > 1 ? ReadPlural(body) : body;
         var filter = singular is null ? null : ReadFilter(singular);
         if (filter is null) return null;
@@ -51,6 +54,12 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             Description = text,
         };
     }
+
+    // "Target creatures your opponents control" and "... an opponent controls" are one filter (CR 102.2, 109.5), printed two
+    // ways: the words a spec was read from say which.
+    private const string YourOpponents = " your opponents control";
+    private const string AttackingAlone = " that's attacking alone";
+    private const string AnOpponent = " an opponent controls";
 
     private static TargetSpec? PlayerTarget(string text) => text switch
     {
@@ -68,8 +77,10 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var other = prefix.EndsWith(" other ", StringComparison.Ordinal);
         var count = other ? prefix[..^" other ".Length] : prefix.TrimEnd();
         if (count == "any number of") return (0, int.MaxValue, other);
+        if (count == "one or two") return (1, 2, other);
+        if (count == "one, two, or three") return (1, 3, other);
         var optional = count.StartsWith("up to ", StringComparison.Ordinal);
-        var n = LineText.NumberOf(optional ? count["up to ".Length..] : count);
+        var n = NumberOf(optional ? count["up to ".Length..] : count);
         return n > (optional ? 0 : 1) ? (optional ? 0 : n, n, other) : null;
     }
 
@@ -79,26 +90,95 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var count = spec switch
         {
             { Min: 0, Max: int.MaxValue } => "any number of",
-            { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n}",
-            _ when spec.Min == spec.Max && LineText.NumberWord(spec.Max) is { } n => n,
+            { Min: 0 } when NumberWord(spec.Max) is { } n => $"up to {n}",
+            { Min: 1, Max: 2 } => "one or two",
+            { Min: 1, Max: 3 } => "one, two, or three",
+            _ when spec.Min == spec.Max && NumberWord(spec.Max) is { } n => n,
             _ => throw new InvalidOperationException("The count has no printed wording."),
         };
         return spec.Rules.NotItsSource ? $"{count} other " : $"{count} ";
     }
 
-    // The counted readings are creature and permanent nouns; other plural noun forms have their own readings.
-    private static readonly Regex CountedNoun = new(@"\b(creature|permanent)\b", RegexOptions.CultureInvariant);
-    private static readonly Regex CountedPlural = new(@"\b(creature|permanent)s\b", RegexOptions.CultureInvariant);
+    // "Up to seven target attacking creatures": the counts of target slots go past the ones other instructions print.
+    private static readonly string[] MoreNumbers = ["six", "seven", "eight", "nine", "ten"];
 
-    private static string? ReadPlural(string body) =>
-        CountedPlural.IsMatch(body) ? CountedPlural.Replace(body, "$1", 1) : null;
+    private static int NumberOf(string word) =>
+        Array.IndexOf(MoreNumbers, word) is >= 0 and var more ? 6 + more : LineText.NumberOf(word);
 
-    private static string WritePlural(string body) => CountedNoun.Replace(body, "$1s", 1);
+    private static string? NumberWord(int n) =>
+        n >= 6 && n - 6 < MoreNumbers.Length ? MoreNumbers[n - 6] : LineText.NumberWord(n);
+
+    private const string AndOr = " and/or ";
+
+    // The noun of a counted slot is plural, and only the head noun: "artifact creatures", "creature tokens". "A and/or B" of
+    // two nouns is one slot that takes either (CR 115.1).
+    private static string? ReadPlural(string body)
+    {
+        var join = body.IndexOf(AndOr, StringComparison.Ordinal);
+        if (join < 0) return ReadHead(body);
+        var left = body[..join];
+        var last = left.LastIndexOf(' ') + 1;
+        return SingularNoun(left[last..]) is { } first && ReadHead(body[(join + AndOr.Length)..]) is { } second
+            ? $"{left[..last]}{first} or {second}" : null;
+    }
+
+    private static string? ReadHead(string body)
+    {
+        var words = body.Split(' ');
+        for (var i = 0; i < words.Length; i++)
+        {
+            if (SingularNoun(words[i]) is not { } noun) continue;
+            words[i] = noun;
+            return string.Join(' ', words);
+        }
+        return null;
+    }
+
+    private static string? SingularNoun(string word) => word switch
+    {
+        "creatures" or "permanents" or "artifacts" or "enchantments" or "lands" or "planeswalkers" or "tokens" => word[..^1],
+        _ => AffectedGroupFamily.SubtypeByPlural(word) is { } type ? SubtypeWord(type) : null,
+    };
+
+    private static bool IsNounWord(string word) =>
+        word is "creature" or "permanent" or "artifact" or "enchantment" or "land" or "planeswalker" or "token"
+        || char.IsUpper(word.FirstOrDefault()) && Term(word) is ObjectFilter.HasCardSubtype;
+
+    private static string PluralNoun(string word) =>
+        Term(word) is ObjectFilter.HasCardSubtype { Subtype: var type } ? AffectedGroupFamily.Plural(type) : word + "s";
+
+    // The head is the last noun of the first run of nouns. A second run of one noun after "or" is the other half of an
+    // "and/or"; a shared head ("Goblin or Orc creatures") stays "or".
+    private static string WritePlural(string body)
+    {
+        var words = body.Split(' ').ToList();
+        var first = words.FindIndex(IsNounWord);
+        if (first < 0) return body;
+        var head = first;
+        while (head + 1 < words.Count && IsNounWord(words[head + 1])) head++;
+        if (head + 2 < words.Count && words[head + 1] == "or" && IsNounWord(words[head + 2]))
+        {
+            var other = head + 2;
+            while (other + 1 < words.Count && IsNounWord(words[other + 1])) other++;
+            if (head == first && other == head + 2)
+            {
+                words[head + 1] = "and/or";
+                words[head] = PluralNoun(words[head]);
+            }
+            words[other] = PluralNoun(words[other]);
+        }
+        else words[head] = PluralNoun(words[head]);
+        return string.Join(' ', words);
+    }
 
     public string Render(TargetSpec node, IRenderer renderer) => Print(node);
 
     /// <summary>Derive a generated definition's prompt label from its typed target terms.</summary>
     internal static TargetSpec Describe(TargetSpec node) => node with { Description = Print(node) };
+
+    /// <summary><see cref="Describe"/> for a slot printed "... your opponents control".</summary>
+    internal static TargetSpec DescribeOpponents(TargetSpec node) =>
+        Describe(node with { Description = YourOpponents });
 
     internal static string Print(TargetSpec node)
     {
@@ -111,7 +191,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         // same words as a tree with status shared across the whole list.
         if (ReadFilter(body) != selector.Filter)
             throw new InvalidOperationException("The target filter has no unambiguous printed wording.");
-        return $"{CountText(node)}target {(node.Max > 1 ? WritePlural(body) : body)}";
+        if (node.Max > 1 && body.EndsWith(AttackingAlone, StringComparison.Ordinal))
+            throw new InvalidOperationException("Only one creature can be attacking alone (CR 506.5).");
+        var noun = node.Max > 1 ? WritePlural(body) : body;
+        if (node.Max > 1 && noun.EndsWith(AnOpponent, StringComparison.Ordinal)
+            && node.Description.EndsWith(YourOpponents, StringComparison.Ordinal))
+            noun = noun[..^AnOpponent.Length] + YourOpponents;
+        return $"{CountText(node)}target {noun}";
     }
 
     // In the noun, "or" joins

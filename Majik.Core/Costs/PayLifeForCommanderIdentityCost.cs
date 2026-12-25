@@ -29,4 +29,7 @@ internal sealed class PayLifeForCommanderIdentityCost : ICost, IBusAwareCost
     private int RequiredAmount(Player player) => AmountFor(player) is { } amount
         ? amount
         : throw new InvalidPlayerActionException($"Cannot {Description}: the payer has no commander.");
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

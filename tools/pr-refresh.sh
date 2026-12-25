@@ -250,12 +250,17 @@ writable() {
     return 1
 }
 
-# Every generator, and every hand-kept table that has a check.
+# Shrink-only allowances whose guard a refresh asks all the same, and never
+# writes: a merge can complete a card that nothing plays whole.
+CHECKED_ALLOWANCES=' wholecardlist '
+
+# Every generator, every hand-kept table that has a check, and those allowances.
 all_generators() {
     local row name judge switch check
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ check _ <<<"$row"
-        if ! ratchet_table "$judge" && [[ $judge != manual && ($switch != - || $check != -) ]]; then
+        [[ $judge != manual && ($switch != - || $check != -) ]] || continue
+        if ! ratchet_table "$judge" || [[ $CHECKED_ALLOWANCES == *" $name "* ]]; then
             echo "$name"
         fi
     done | sort -u

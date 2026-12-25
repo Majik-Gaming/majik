@@ -1,0 +1,4 @@
+Majik.Core/Rules/SpellsCannotBeCounteredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DestinySpinnerCounterInAGameTests	-	Project 356472793: when the source comes, goes or changes hands
+Majik.Core/Rules/SpellsCannotBeCounteredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpellsThatCannotBeCounteredInAGameTests	-	Project 356472793: what the protection stops and what it doesn't
+Majik.Core/Rules/SpellsCannotBeCounteredAbility.cs	Majik.Core.Tests	class	Rules.SpellsCannotBeCounteredAbilityTests	-	Project 356472793: types, controller and zone of the source
+Majik.Core/Rules/CounterRules.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpellsThatCannotBeCounteredInAGameTests	-	Project 356472793: every way to counter asks the one query

@@ -26,6 +26,8 @@ internal static class TapSpellBoard
             Put(game, foe, "Hill Giant"), Put(game, foe, "Grizzly Bears"), Put(game, casters[0], "Memnite"),
             Put(game, foe, "Storm Crow"), Put(game, foe, "Forest"),
         ];
+        // Words that take several lands need them.
+        if (read.Nouns.Contains("land")) all.AddRange([Put(game, casters[0], "Island"), Put(game, foe, "Mountain")]);
         if (read.Untaps)
             foreach (var permanent in all) permanent.Tap();
         var named = all.Where(c => read.Nouns.Any(noun => noun == "permanent" || IsA(c, noun))

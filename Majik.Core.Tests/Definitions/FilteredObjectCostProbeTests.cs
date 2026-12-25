@@ -608,6 +608,7 @@ public sealed class FilteredObjectCostProbeTests
 
     private sealed class FailingCost : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         public string Description => "pay a later cost";
         public bool CanPay(Player player) => true;
         public void Pay(Player player) => throw new InvalidOperationException("Payment refused.");

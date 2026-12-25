@@ -76,4 +76,7 @@ public sealed class PayLifeCost : ICost, IBusAwareCost
                 $"Cannot pay {amount} life: {player.Name} has {player.LifeTotal} life.");
         Majik.Core.Primitives.Fx.PayLife(player, amount, eventBus);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

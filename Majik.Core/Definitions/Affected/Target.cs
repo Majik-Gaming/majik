@@ -1,3 +1,4 @@
+using System;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
@@ -10,6 +11,10 @@ public abstract partial record Affected
     /// Distributive records the printed "each" for rendering. The source remains a non-target.</summary>
     public sealed record Target(int Slot, bool Distributive = false, ThisObject? JoinedSource = null) : Affected
     {
+        /// <summary>A printed fact: several targets changed with no "each" ("up to two target creatures gain flying").
+        /// Every pick is still affected, as <see cref="Distributive"/> says: without that, resolution refuses it.</summary>
+        public bool NoEach { get; init; }
+
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
             targets is [var target] ? target.Description : null;
 
@@ -21,7 +26,8 @@ public abstract partial record Affected
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             JoinedSource is null
-            ? $"new Affected.Target({DefinitionLiterals.Number(Slot)}{(Distributive ? ", Distributive: true" : "")})" : null;
+            ? $"new Affected.Target({DefinitionLiterals.Number(Slot)}{(Distributive ? ", Distributive: true" : "")})"
+                + (NoEach ? " { NoEach = true }" : "") : null;
 
         internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
             Game.Activating.ActivationTargetPreview.Single(activation, game, game.Self.Game?.Services.Effects)
@@ -29,6 +35,7 @@ public abstract partial record Affected
 
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
+            if (NoEach && !Distributive) throw new NotSupportedException("Only several targets go without \"each\" (CR 601.2c).");
             var picks = context.Targets(Slot);
             if (!Distributive && picks.Count > 1) picks = [picks[0]];
             if (JoinedSource?.Resolve(context) is not [var source] || picks.Contains(source)) return picks;

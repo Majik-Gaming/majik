@@ -70,7 +70,9 @@ public static class HandPickPolicy
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
-            && !OnlyReachesTheWrongSide(definition, card, game, harms);
+            && !OnlyReachesTheWrongSide(definition, card, game, harms)
+            // CR 601.2c: nor fill a fixed number of targets with its own for less than the others lose.
+            && RequiredTargetsPolicy.WorthCasting(definition, card, self, game, atLeast: 2);
     }
 
     /// <summary>CR 107.3b, 704.5f: a creature cast free has X 0 and, with no toughness of its own, dies.</summary>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea God's Scorn	hash	ef11686a0d472f07	
+Sea God's Scorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Sea God's Scorn	1	family:spell-instruction(return-to-hand;return up to three target creatures and/or enchantments to their owners' hands)	Return up to three target creatures and/or enchantments to their owners' hands.
