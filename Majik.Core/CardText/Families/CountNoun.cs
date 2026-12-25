@@ -101,11 +101,6 @@ internal static partial class CountNoun
         _ => false,
     };
 
-    // A card a counted line cannot be read on yet: reading it would make the card count as implemented while it cannot
-    // be built with its count, or while a guard of another of its lines fails (#6936).
-    internal static bool Waits(CardData.CardEntity card) =>
-        card.Name is "Darksteel Juggernaut" or "Sumala Rumblers" or "Wight of the Reliquary";
-
     /// <summary>The words of <paramref name="quantity"/>, or null when it is not one these words say.</summary>
     internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false)
     {

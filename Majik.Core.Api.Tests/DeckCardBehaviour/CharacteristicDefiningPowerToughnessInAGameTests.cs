@@ -102,6 +102,18 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Tarmogoyf"] = ((5, 6), (5, 6), (5, 6)),
             ["Territorial Kavu"] = ((5, 5), (5, 5), (5, 5)),
             ["Vile Aggregate"] = ((3, 5), (2, 5), (2, 5)),
+            // Creatures whose own power or toughness is a count (CR 208.2a), from the board above.
+            ["An-Havva Constable"] = ((2, 3), (2, 2), (2, 2)),
+            ["Aven Trailblazer"] = ((2, 5), (2, 5), (2, 5)),
+            ["Aysen Crusader"] = ((2, 2), (2, 2), (2, 2)),
+            ["Darksteel Juggernaut"] = ((3, 3), (2, 2), (2, 2)),
+            ["Lhurgoyf"] = ((2, 3), (2, 3), (3, 4)),
+            ["Masumaro, First to Live"] = ((0, 0), (2, 2), (0, 0)),
+            ["People of the Woods"] = ((1, 1), (1, 1), (1, 1)),
+            ["Soulless One"] = ((1, 1), (0, 0), (1, 1)),
+            ["Territorial Maro"] = ((10, 10), (10, 10), (10, 10)),
+            ["Treefolk Seedlings"] = ((2, 1), (2, 1), (2, 1)),
+            ["Wintermoor Commander"] = ((2, 1), (2, 0), (2, 0)),
         };
 
     public static IEnumerable<object[]> Cards() => Class.Keys.Order(StringComparer.Ordinal).Select(k => new object[] { k });
@@ -157,6 +169,8 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         StartingPosition.Put(t.Facade, t.Alice, opt, ZoneType.Exile);
         t.Alice.LoseLife(5);
         t.Bob.LoseLife(8);
+        // CR 508.1d: a creature that attacks each combat if able is declared.
+        DeckValidation.CharacteristicsInAGameTests.AnswerRequiredAttacks(t);
         return t;
     }
 

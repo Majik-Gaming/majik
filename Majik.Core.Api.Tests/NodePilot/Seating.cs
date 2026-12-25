@@ -75,7 +75,7 @@ internal sealed class Table
         var table = new Table(game, variant);
         Tables.Add(game, table);
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);
-        if (Opened.Value is { } count) count.Value++;
+        Count();
         return game;
     }
 
@@ -93,6 +93,12 @@ internal sealed class Table
     }
 
     public static Table Of(TestGame game) => Tables.GetValue(game, g => new Table(g, Variant.Plain));
+
+    /// <summary>Counts a game opened without <see cref="New"/>.</summary>
+    internal static void Count()
+    {
+        if (Opened.Value is { } count) count.Value++;
+    }
 
     /// <summary>Counts the games opened from here on in this test.</summary>
     public static StrongBox<int> CountGames() => Opened.Value = new StrongBox<int>();

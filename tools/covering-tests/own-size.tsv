@@ -1,0 +1,6 @@
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OwnSizeInAGameTests	-	Project item 352603761: the rulings of a creature's own counted size
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OwnSizeInAGameTests	-	Project item 352603761: the rulings of a creature's own counted size
+Majik.Core/Definitions/PrintedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OwnSizeInAGameTests	-	Project item 352603761: the rulings of a creature's own counted size
+Majik.Core/Cards/CharacteristicPowerToughness.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OwnSizeInAGameTests	-	Project item 352603761: the rulings of a creature's own counted size
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Bot.Tests	class	BotReadsACountedSizeTests	-	Project item 352603761: the bot reads a counted size
+Majik.Core/Rules/CardTypeCount.cs	Majik.Core.Tests	class	CardData.TarmogoyfTests	-	Project item 352603761: card types counted for hand-written cards

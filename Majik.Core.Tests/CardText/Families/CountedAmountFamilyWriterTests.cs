@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
@@ -24,6 +26,7 @@ public sealed class CountedAmountFamilyWriterTests
     [InlineData("Fixture Beast's power is equal to the number of cards in your hand.", "3", "power the number of cards in your hand")]
     [InlineData("Fixture Beast's power is equal to the number of instant and sorcery cards in your graveyard.", "3", "power the number of instant and sorcery cards in your graveyard")]
     [InlineData("Fixture Beast's power is equal to the number of card types among cards in all graveyards.", "3", "power the number of card types among cards in all graveyards")]
+    [InlineData("Fixture Beast's power and toughness are each equal to twice the number of creatures you control.", "*", "each twice the number of creatures you control")]
     public void ReadsADefinedSizeAndWritesIt(string line, string toughness, string parameters)
     {
         var card = Card(line, toughness: toughness);
@@ -35,7 +38,6 @@ public sealed class CountedAmountFamilyWriterTests
     [Theory]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control with flying.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control plus 1.", "*")]
-    [InlineData("Fixture Beast's power and toughness are each equal to twice the number of creatures you control.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures your opponents control.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures with power 2 or greater you control.", "*")]
     [InlineData("Fixture Beast's power and toughness are each equal to the number of cards in your opponents' graveyards.", "*")]
@@ -82,5 +84,16 @@ public sealed class CountedAmountFamilyWriterTests
         var line = "This creature gets +1/+1 for each Goblin you control.";
 
         Written(Card(line, "1", "1"));
+    }
+
+    [Fact]
+    public void ASumIsWrittenOnlyAsTheTreeItsSourceBuilds()
+    {
+        var writer = new DefinitionSourceWriter("Fixture Beast");
+        var (a, b) = (Quantity.YourLife, Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)));
+
+        Assert.NotNull(QuantitySource.Write((a + b) + Quantity.Of(1), writer));
+        Assert.Null(QuantitySource.Write(a + (b + Quantity.Of(1)), writer));
+        Assert.Null(QuantitySource.Write((a + b) * 2, writer));
     }
 }

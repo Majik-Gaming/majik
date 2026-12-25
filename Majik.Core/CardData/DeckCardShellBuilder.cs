@@ -61,7 +61,7 @@ public static class DeckCardShellBuilder
     {
         // A symbol ("*") is a printed value; an ability of the face defines the number (CR 208.2).
         int Stat(int? value, string field, string? symbol = null) => value ?? (requireStats && symbol is null
-            ? throw new ArgumentException($"{face.Name}: a {primary} prints a {field}.") : 0);
+            ? throw new ArgumentException($"{face.Name}: a {primary} prints a {field}.") : Majik.Core.Definitions.PrintedFace.WithoutTheStar(symbol) ?? 0);
         Card card = primary switch
         {
             CardType.Creature => new Creature(face.Name, face.ManaCost, Stat(face.Power, "power", face.PrintedPower),

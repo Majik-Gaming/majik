@@ -52,10 +52,17 @@ public sealed record PrintedFace(
             Subtypes = includeDefinedSubtypes && DefinesEveryCreatureType
                 ? [.. Subtypes, .. Effects.CreatureTypes.AllSubtypes] : [.. Subtypes],
             Supertypes = [.. Supertypes],
-            Power = Power,
-            Toughness = Toughness,
+            Power = Power ?? WithoutTheStar(PrintedPower),
+            Toughness = Toughness ?? WithoutTheStar(PrintedToughness),
         };
     }
+
+    /// <summary>CR 208.2a — what a printed star is with no ability to define it: 0, and the number printed beside it stays
+    /// ("1+*" is 1). Null for a stat that is not starred.</summary>
+    internal static int? WithoutTheStar(string? symbol) =>
+        symbol is null || !symbol.Contains('*') ? null
+            : symbol.Split(['+', '-'], StringSplitOptions.TrimEntries).FirstOrDefault(part => int.TryParse(part, out _)) is { } number
+                ? int.Parse(number, System.Globalization.CultureInfo.InvariantCulture) : 0;
 
     /// <summary>CR 604.3, 604.3a, 702.73a — whether the face's text makes it every creature type: the keyword
     /// Changeling, or the same ability in words.</summary>

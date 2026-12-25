@@ -50,7 +50,7 @@ public class TarmogoyfTests
 
     private Creature WireTarmogoyf(Player owner)
     {
-        var goyf = TarmogoyfFactory.Create(owner).InGame(_effects, _alice, _bob);
+        var goyf = ((Creature)Majik.Core.CardData.Defined.Generated.Tarmogoyf.Create(owner)).InGame(_effects, _alice, _bob);
         goyf.ActiveEffects = _effects;
         return goyf;
     }
@@ -62,7 +62,7 @@ public class TarmogoyfTests
     [Fact]
     public void Tarmogoyf_IsLhurgoyfCreature_AtCost1G()
     {
-        var goyf = TarmogoyfFactory.Create(_alice);
+        var goyf = ((Creature)Majik.Core.CardData.Defined.Generated.Tarmogoyf.Create(_alice));
 
         goyf.Name.Should().Be("Tarmogoyf");
         goyf.HasType(CardType.Creature).Should().BeTrue();
@@ -229,7 +229,7 @@ public class TarmogoyfTests
         (goyf.Power, goyf.Toughness).Should().Be((0, 1)); // cached before the move
         _zones.MoveCard(kindred, ZoneType.Library, ZoneType.Graveyard, _bob);
         _bob.Zones.Graveyard.GetCards().Should().Contain(kindred);
-        TarmogoyfFactory.CountDistinctCardTypes(_bob.Zones.Graveyard.GetCards()).Should().Be(2);
+        Majik.Core.Rules.CardTypeCount.Distinct(_bob.Zones.Graveyard.GetCards()).Should().Be(2);
 
         (goyf.Power, goyf.Toughness).Should().Be((2, 3));
     }

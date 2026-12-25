@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Trailblazer	hash	fd2ab57033a1de15	
+Aven Trailblazer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Soldier 2/*
+Aven Trailblazer	1	family:combat-keyword(flying)	Flying
+Aven Trailblazer	2	family:counted-size(toughness Domain the number of basic land types among lands you control)	Domain — Aven Trailblazer's toughness is equal to the number of basic land types among lands you control.

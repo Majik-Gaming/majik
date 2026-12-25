@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Triggers.OnAttackSelf"/> whose <c>interveningIf</c> samples the
 ///   controller's graveyard for delirium via
 ///   <see cref="GrimFlayerFactory.IsDeliriumActive"/> (4+ distinct
-///   <see cref="CardType"/> values — <see cref="TarmogoyfFactory.CountDistinctCardTypes"/>).
+///   <see cref="CardType"/> values — <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>).
 ///   "Delirium —" is precisely a CR 603.4 intervening-if condition: it is
 ///   re-checked when the ability would go on the stack AND again as it
 ///   resolves, so the ability does nothing if delirium has been lost in

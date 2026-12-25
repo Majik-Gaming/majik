@@ -181,13 +181,13 @@ public class DefinitionBuildTests
     }
 
     [Theory]
-    [InlineData("Tarmogoyf")]
-    [InlineData("Titania, Gaea Incarnate")]
-    public void APrintedStar_IsZeroUntilAnAbilityDefinesIt_AndAMissingStatIsRefused(string name)
+    [InlineData("Tarmogoyf", 0, 1)] // "*/1+*": the number beside the star stays.
+    [InlineData("Titania, Gaea Incarnate", 0, 0)]
+    public void APrintedStar_IsZeroUntilAnAbilityDefinesIt_AndAMissingStatIsRefused(string name, int power, int toughness)
     {
         // CR 208.2, 208.2a.
         var card = (Creature)DefinitionBuild.Build(EmbeddedCardRepository.Shared.GetByName(name)!.Print, Alice);
-        (card.BasePower, card.BaseToughness).Should().Be((0, 0));
+        (card.BasePower, card.BaseToughness).Should().Be((power, toughness));
 
         var ordinary = Firebreather.Faces[0];
         var missing = new CardDefinition("Fixture Firebreather", Layout.Normal,
