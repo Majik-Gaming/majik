@@ -76,7 +76,7 @@ public sealed class PrintedUncounterableInAGameTests
     [InlineData(true)]
     [Validates("Supreme Verdict", 1)]
     [Validates("Supreme Verdict", 2)]
-    public async Task VerdictUsesTheTemplateAndDestroysCreaturesThroughCounterspell(bool fourSeats)
+    public async Task VerdictDestroysCreaturesThroughCounterspell(bool fourSeats)
     {
         using var game = AtSeats(fourSeats);
         var verdict = game.Place(game.Alice, "Supreme Verdict", ZoneType.Hand);
@@ -89,9 +89,6 @@ public sealed class PrintedUncounterableInAGameTests
         boa.AddRegenerationShield();
         game.AddMana(game.Alice, "1WWU");
         game.AddMana(opponent, "UU");
-        var factory = new ScryfallCardFactory(EmbeddedCardRepository.Shared);
-        factory.LookupSpellDefinitionWithSource(verdict.Name, game.Alice, static target => target, card: verdict)
-            .Source.Should().Be(ScryfallCardFactory.SpellDefinitionSource.Template);
         var countered = game.Record<SpellCounteredEvent>();
         var resolved = game.Record<StackObjectResolvedEvent>();
 

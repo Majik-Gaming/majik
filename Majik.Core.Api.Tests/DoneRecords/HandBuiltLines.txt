@@ -255,7 +255,6 @@ Stormbreath Dragon: line 3
 Stormscale Scion: line 2
 Stormwing Entity: line 1
 Sublime Archangel: line 3
-Supreme Verdict: line 1
 Swords to Plowshares: line 1
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2

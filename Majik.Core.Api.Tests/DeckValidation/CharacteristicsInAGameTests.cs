@@ -689,8 +689,9 @@ public sealed partial class CharacteristicsInAGameTests
         // A spell that returns "target enchanted permanent" has one to aim at, as one that removes it does.
         var returnsEnchanted = text.Contains("Return target enchanted permanent", StringComparison.Ordinal);
         if (removal) enchantment = [];
-        // A spell aimed at "target creature with flying" has one to aim at.
-        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
+        // A spell aimed at "target creature with flying", or at a white or blue one, has one to aim at.
+        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal)
+            || text.Contains("target white or blue creature", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];

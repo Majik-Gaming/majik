@@ -1,5 +1,5 @@
 card	line	proved by	text
 Supreme Verdict	hash	41c087156dd53e37	
 Supreme Verdict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W}{U} Sorcery
-Supreme Verdict	1	PrintedUncounterableInAGameTests.VerdictUsesTheTemplateAndDestroysCreaturesThroughCounterspell, family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
-Supreme Verdict	2	PrintedUncounterableInAGameTests.VerdictUsesTheTemplateAndDestroysCreaturesThroughCounterspell, family:group-removal(destroy;all creatures)	Destroy all creatures.
+Supreme Verdict	1	PrintedUncounterableInAGameTests.VerdictDestroysCreaturesThroughCounterspell, family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Supreme Verdict	2	PrintedUncounterableInAGameTests.VerdictDestroysCreaturesThroughCounterspell, family:group-removal(destroy;all creatures)	Destroy all creatures.
