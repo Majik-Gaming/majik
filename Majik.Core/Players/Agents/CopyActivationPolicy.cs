@@ -1,17 +1,22 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// When a bot activates "[this] becomes a copy of target X until end of turn", shared by every bot. The copy ends at
-/// cleanup, so it is made only where it fights better: before the source can attack or block, of a creature of the bot's
-/// own that is bigger than the source now is, and not again while one is on the stack. A second legendary permanent of a
-/// name is not made (CR 704.5j).
+/// When a bot activates "[this] becomes a copy of target X until end of turn", shared by every bot, and what it copies. The
+/// copy ends at cleanup, so it is made only where it fights better: before the source can attack, or once the bot is
+/// attacked and the source can block, of a creature of the bot's own that does that better than the source now does, and
+/// not again while one is on the stack. A second legendary permanent of a name is not made (CR 704.5j), and the source is
+/// not tapped for the mana.
 /// </summary>
 public static class CopyActivationPolicy
 {
@@ -28,25 +33,47 @@ public static class CopyActivationPolicy
         var source = (Permanent)ability.Source;
         if (source.IsTapped || game.Stack.GetAll().Any(o => o is ActivatedAbility pending && ReferenceEquals(pending.Source, source)))
             return false;
-        var mine = game.Self == game.ActivePlayer;
-        var attacks = mine && game.CurrentPhase is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat
-            && !source.HasSummoningSickness;
-        if (!attacks && (mine || game.CurrentPhase != StepStateType.DeclareAttackers)) return false;
-        var except = ((EffectDef.BecomeCopy)((ActivatedAbilityDef)((ActivatedAbility)ability).Definition!).Effect).Except;
-        var keepsOwnName = except is { Name: not null } || except?.RemoveSupertypes.Any(s => s == CardSupertype.Legendary) == true;
-        var now = Fighting(source);
-        return game.Self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(other => !ReferenceEquals(other, source)
-            && Fighting(other) > now && (keepsOwnName || !other.HasSupertype(CardSupertype.Legendary)));
+        if (Attacks(game) ? source.HasSummoningSickness || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)
+            : game.CurrentPhase != StepStateType.DeclareAttackers || game.Combat?.AttackedPlayers.Contains(game.Self) != true) return false;
+        var effect = ((ActivatedAbilityDef)((ActivatedAbility)ability).Definition!).Effect;
+        var now = Fighting(source, game);
+        return game.Self.Zones.Battlefield.GetCards().Any(other => !ReferenceEquals(other, source)
+                && WorthOfACopy(effect, other, game) > now)
+            && PaidBesideItsSource(ability, source, game.Self);
     }
 
-    /// <summary>What a target is worth to <paramref name="self"/> as the object to copy, or null for any other effect.</summary>
-    public static double? WorthOfACopy(EffectDef? effect, object candidate, Player self)
+    /// <summary>What a target is worth to the bot as the object to copy, or null for any other effect.</summary>
+    public static double? WorthOfACopy(EffectDef? effect, object candidate, GameContext game)
     {
-        if (effect is not EffectDef.BecomeCopy || candidate is not Permanent permanent) return null;
-        return ReferenceEquals(permanent.Controller, self) ? Fighting(permanent) : -1;
+        if (effect is not EffectDef.BecomeCopy { Except: var except } || candidate is not Permanent permanent) return null;
+        ArgumentNullException.ThrowIfNull(game);
+        if (!ReferenceEquals(permanent.Controller, game.Self)) return -1;
+        // CR 704.5j: the copied permanent itself is the first of the name.
+        var onlyOneStays = permanent.HasEffectiveSupertype(CardSupertype.Legendary) && except?.Name is null
+            && except?.RemoveSupertypes.Contains(CardSupertype.Legendary) != true;
+        return onlyOneStays ? -1 : Fighting(permanent, game);
     }
 
-    private static int Fighting(Permanent permanent) => permanent.IsEffectivelyCreature()
-        ? 2 * Math.Max(0, permanent.GetEffectivePower()) + permanent.GetEffectiveToughness()
-        : 0;
+    /// <summary>Whether <paramref name="source"/> has an ability judged here, so its own mana is the last to pay for it:
+    /// tapped, it neither attacks nor blocks.</summary>
+    public static bool StaysUntapped(Permanent source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source.Abilities.OfType<IActivatedAbility>().Any(Judges);
+    }
+
+    private static bool PaidBesideItsSource(IActivatedAbility ability, Permanent source, Player self) =>
+        ability.Costs.OfType<ManaCostCost>().All(cost =>
+            PaymentContext.For(self).Search.CanAutoPay(self, cost.Cost, source, ManaSpendContext.ForAbilityCost(source)));
+
+    private static bool Attacks(GameContext game) => ReferenceEquals(game.Self, game.ActivePlayer);
+
+    // A creature with no power, or with defender, does nothing by attacking.
+    private static int Fighting(Permanent permanent, GameContext game)
+    {
+        if (!permanent.IsEffectivelyCreature()) return 0;
+        var power = Math.Max(0, permanent.GetEffectivePower());
+        return Attacks(game) && (power == 0 || CombatAbilities.HasKeyword(permanent, "Defender")) ? 0
+            : 2 * power + permanent.GetEffectiveToughness();
+    }
 }

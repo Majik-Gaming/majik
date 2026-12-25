@@ -127,6 +127,9 @@ public sealed class ClassState
     /// nothing levelled.</summary>
     internal void ResetToLevelOne() => CurrentLevel = 1;
 
+    /// <summary>CR 716.2b — the level a permanent already has, as it becomes a copy of this Class.</summary>
+    internal void KeepLevel(int level) => CurrentLevel = level;
+
     /// <summary>CR 716.2a — a class level bar the permanent has: the level it makes and its cost.</summary>
     internal void AddLevelBar(int level, ManaCost cost)
     {

@@ -389,6 +389,7 @@ public sealed class BecomeCopyActivationInAGameTests
 
     // ── Bots ───────────────────────────────────────────────────────────────────────────
 
+    // Whole turns of bots: BotCopyActivationGamesTests.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -397,6 +398,7 @@ public sealed class BecomeCopyActivationInAGameTests
         using var game = Table(seats);
         var mirror = (Permanent)game.Place(game.Alice, Mirror);
         mirror.ClearSummoningSickness();
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Island");
         var ability = Copying(mirror);
         bool Worth(StepStateType step, Player? turn = null)
         {
@@ -411,18 +413,13 @@ public sealed class BecomeCopyActivationInAGameTests
         var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         Worth(StepStateType.PreCombatMain).Should().BeTrue();
         Worth(StepStateType.End).Should().BeFalse("the copy would end before it did anything");
-        Worth(StepStateType.DeclareAttackers, game.Bob).Should().BeTrue("to block");
+        Worth(StepStateType.DeclareAttackers, game.Bob).Should().BeFalse("nothing attacks it");
         Worth(StepStateType.PreCombatMain, game.Bob).Should().BeFalse();
 
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "2");
         (await game.ActivateAsync(game.Alice, ability, bear)).Should().BeTrue();
         CopyActivationPolicy.WorthActivating(ability, game.Context(game.Alice)).Should().BeFalse("one is on the stack");
-
-        CopyActivationPolicy.WorthOfACopy(Effect(ability), bear, game.Alice)
-            .Should().BeGreaterThan(CopyActivationPolicy.WorthOfACopy(Effect(ability), legend.Controller == game.Alice
-                ? game.Players[1].Zones.Battlefield.GetCards().First() : legend, game.Alice)!.Value);
-        static EffectDef Effect(ActivatedAbility a) => ((ActivatedAbilityDef)a.Definition!).Effect;
     }
 
     /// <summary>CR 708.2, 707.2: turned face down with the ability on the stack, it takes the copiable values and stays a

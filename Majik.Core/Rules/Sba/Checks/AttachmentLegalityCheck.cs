@@ -5,7 +5,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Rules.Sba.Checks;
 
-/// <summary>CR 704.5m/n — Auras illegally attached (CR 303.4c: to nothing, to
+/// <summary>CR 704.5m, n, p — Auras illegally attached (CR 303.4c: to nothing, to
 /// an object that left, or to one the enchant ability does not allow) go to graveyard;
 /// Equipment / Fortifications attached to an illegal permanent become
 /// unattached. Protection makes the attachment illegal (CR 702.16c-d).</summary>
@@ -33,9 +33,10 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
 
             var bearer = perm.AttachedTo;
             if (bearer is null && !perm.IsAttachedToAnObjectThatIsGone) continue;
-            if (bearer is not null && (CurrentTypes.HasSubtype(perm, CardSubtype.Equipment)
-                    ? IsLegalEquipmentBearer(perm, bearer)
-                    : IsOnBattlefieldWithoutProtection(perm, bearer))) continue;
+            // CR 704.5p: what is no Aura, Equipment or Fortification (one that was a copy of an Equipment until end of
+            // turn) is attached to nothing.
+            if (bearer is not null && (CurrentTypes.HasSubtype(perm, CardSubtype.Equipment) && IsLegalEquipmentBearer(perm, bearer)
+                || CurrentTypes.HasSubtype(perm, CardSubtype.Fortification) && IsLegalFortificationBearer(perm, bearer))) continue;
             perm.Unattach();
             ctx.EventBus?.Publish(new StateBasedActionExecutedEvent($"{perm.Name} unattached — illegal bearer"));
             anyExecuted = true;
@@ -47,6 +48,11 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
     internal static bool IsLegalEquipmentBearer(Permanent equipment, Permanent bearer) =>
         !ReferenceEquals(equipment, bearer) && IsOnBattlefieldWithoutProtection(equipment, bearer)
         && !equipment.IsEffectivelyCreature() && bearer.IsEffectivelyCreature();
+
+    // CR 301.6.
+    private static bool IsLegalFortificationBearer(Permanent fortification, Permanent bearer) =>
+        IsOnBattlefieldWithoutProtection(fortification, bearer)
+        && !fortification.IsEffectivelyCreature() && CurrentTypes.HasType(bearer, CardType.Land);
 
     private static bool IsOnBattlefieldWithoutProtection(Permanent attachment, Permanent bearer) =>
         bearer.Zone == ZoneType.Battlefield && !Protection.IsProtectedFrom(bearer, attachment);

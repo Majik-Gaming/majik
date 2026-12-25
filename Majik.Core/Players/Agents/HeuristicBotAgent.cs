@@ -812,7 +812,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         return candidates.OrderByDescending(c =>
         {
             if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
-            if (CopyActivationPolicy.WorthOfACopy(effect, c, self) is { } copy) return copy;
+            if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent);
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });

@@ -58,12 +58,13 @@ internal sealed partial class SimpleActivationGame
             return;
         }
 
-        // CR 704.5j: the player given the copy who has the legend too keeps only one of them.
-        if (!copy.NotLegendary && copy.Name is null && _chosen!.HasSupertype(CardSupertype.Legendary)
-            && (_source.Zone != ZoneType.Battlefield || _chosen.Zone != ZoneType.Battlefield))
+        // CR 704.5j: where the source was given to the player who controls the legend, only one of the two stays.
+        if (!copy.NotLegendary && copy.Name is null && _chosen!.HasSupertype(CardSupertype.Legendary))
         {
-            new[] { _source, _chosen }.Count(p => p.Zone == ZoneType.Battlefield).Should().Be(1, _line);
-            return;
+            var stay = new[] { _source, _chosen }.Where(p => p.Zone == ZoneType.Battlefield).ToArray();
+            stay.Should().NotBeEmpty(_line);
+            if (stay.Length == 1) return;
+            _source.Controller.Should().NotBeSameAs(_chosen.Controller, _line);
         }
 
         var target = _game.Services.Effects.Compute(_chosen!);

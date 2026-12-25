@@ -20,7 +20,6 @@ internal static class BecomeCopyPhrase
     private static readonly string[] This =
         ["this artifact", "this creature", "this enchantment", "this land", "this permanent", "this Vehicle"];
 
-
     internal static EffectDef? Read(Phrase phrase, IGrammar grammar)
     {
         var words = phrase.Text;

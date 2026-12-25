@@ -185,8 +185,9 @@ public static class CopyEffects
 
         // CR 712.4, 306.5b — a copy of a transforming card with a planeswalker
         // back face up needs that face's loyalty body and loyalty abilities.
-        // Rule 306.5b: the entering copy also needs the printed loyalty of a planeswalker front.
-        var loyalty = copied.Spec.BackFaceLoyalty ?? (tracking == ObjectTracking.NextBattlefieldObject ? source.PrintedLoyalty : null);
+        // Rule 306.5b, 306.5c: any other needs the printed loyalty of a planeswalker front. One that enters gets its counters
+        // from it; one already on the battlefield gets none, so with none of its own it goes to the graveyard (704.5i).
+        var loyalty = copied.Spec.BackFaceLoyalty ?? source.PrintedLoyalty;
         if (loyalty is { } startingLoyalty && target is not Planeswalker && copied.Spec.Values.Types.Contains(CardType.Planeswalker))
         {
             gifts.Add(() => target.SetTransientLoyalty(startingLoyalty),
@@ -209,6 +210,9 @@ public static class CopyEffects
                 foreach (var ability in BindAbilities(source, target, copied, build, departed))
                     gifts.Add(ability);
                 build?.Give(gifts);
+                // CR 716.2b: a hand-built Class's level bars read the level kept here. It is the copier's own, not copied.
+                if (build?.Printed.ClassState is { } bars && build.Binding.Rebind(bars) is CardData.Classes.ClassState own)
+                    gifts.Add(() => target.AdoptClassState(own), static () => { });
             }
             foreach (var ability in copied.AddedAbilities(target, (target.Controller ?? target.Owner)!))
                 gifts.Add(ability);
@@ -429,7 +433,10 @@ public static class CopyEffects
             ?? throw new InvalidOperationException("Copy target has no controller/owner to rebind abilities to.");
         // CR 608.2h: what a departed source had is in its copied values. Its card is another object now.
         if (!departed && source.IsFaceDown) return [];
-        if (build is not null) return BindPrinted(build.Printed, target, controller, build.Binding);
+        // CR 716.2a: the build is a new Class, level 1. The copy has what is under every level bar, each under its bar.
+        if (build is not null)
+            return BindPrinted(build.Printed, target, controller, build.Binding,
+                [.. RebindablePrintedAbilities(build.Printed), .. build.Printed.AbilitiesInClosedSections]);
 
         if (copied.CreateAbilities is { } make)
             return make(target, controller).Where(a => a is not KeywordAbility);
@@ -462,6 +469,7 @@ public static class CopyEffects
                 _ => null,
             };
             if (copy is null) continue;
+            if (source.PrintedSectionGate(ability) is { } gate) target.GateAbility(copy, gate);
             yield return copy;
         }
     }
