@@ -44,7 +44,7 @@ public sealed class FerociousManaFamily : WholeLineFamily, IAbilitySourceWriter
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Outputs.Count: 1 } frame) return null;
+        if (ability is not TapManaDef { Outputs.Count: 1, HoldsSource: false } frame) return null;
         var mana = LineText.Letters(frame.Outputs[0]);
         if (!Parameters.IsMatch(mana) || frame != Frame(mana)) return null;
         var writer = new DefinitionSourceWriter(cardName);

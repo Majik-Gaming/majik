@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mogg Hollows	hash	6e2629bbf41a1ee6	
+Mogg Hollows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Mogg Hollows	1	family:tap-for-mana(C)	{T}: Add {C}.
+Mogg Hollows	2	family:tap-for-mana-and-hold(R or G)	{T}: Add {R} or {G}. This land doesn't untap during your next untap step.

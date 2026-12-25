@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stensia Innkeeper	hash	2066a874c33d5985	
+Stensia Innkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Vampire 3/3
+Stensia Innkeeper	1	family:triggered(watched-event;When ~ enters^ tap target land an opponent controls. That land doesn't untap during its controller's next untap step.)	When this creature enters, tap target land an opponent controls. That land doesn't untap during its controller's next untap step.

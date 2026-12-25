@@ -1,0 +1,4 @@
+card	line	proved by	text
+Watertrap Weaver	hash	b67331d315fe98f3	
+Watertrap Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 2/2
+Watertrap Weaver	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

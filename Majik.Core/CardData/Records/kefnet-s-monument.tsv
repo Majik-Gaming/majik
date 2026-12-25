@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kefnet's Monument	hash	ba4ca276ae1c1006	
+Kefnet's Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Kefnet's Monument	1	family:spell-cost-reduction(1;blue creature)	Blue creature spells you cast cost {1} less to cast.
+Kefnet's Monument	2	family:triggered(watched-event;Whenever you cast a creature spell^ target creature an opponent controls doesn't untap during its controller's next untap step.)	Whenever you cast a creature spell, target creature an opponent controls doesn't untap during its controller's next untap step.

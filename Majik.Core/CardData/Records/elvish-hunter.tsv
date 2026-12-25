@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Hunter	hash	ab537418210385ae	
+Elvish Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Archer 1/1
+Elvish Hunter	1	family:simple-activation(hold-untap-target;{1}{G}%2C {T}: Target creature doesn't untap during its controller's next untap step.)	{1}{G}, {T}: Target creature doesn't untap during its controller's next untap step.

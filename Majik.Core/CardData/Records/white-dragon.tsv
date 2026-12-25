@@ -1,0 +1,5 @@
+card	line	proved by	text
+White Dragon	hash	2f6753e1ba7f9d94	
+White Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Dragon 4/4
+White Dragon	1	family:combat-keyword(flying)	Flying
+White Dragon	2	family:triggered(watched-event;Cold Breath — When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	Cold Breath — When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

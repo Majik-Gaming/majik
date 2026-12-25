@@ -37,6 +37,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string Exile = SimpleInstructionRows.ExileGroup;
     private const string TapTarget = SimpleInstructionRows.TapTarget;
     private const string UntapTarget = SimpleInstructionRows.UntapTarget;
+    private const string HoldTarget = SimpleInstructionRows.HoldTarget;
     private const string CountedGainLife = SimpleInstructionRows.CountedGainLife;
     private const string HandEntry = SimpleInstructionRows.HandEntry;
     private const string BecomeCopy = SimpleInstructionRows.BecomeCopy;
@@ -92,6 +93,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Destroy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Exile)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = TapTarget)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
@@ -186,12 +188,24 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EachPlayerMillsAsATokenCopy() => Sweep(EachMills, Variant.Copy);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = HoldTarget)]
+    public Task HoldTargetUnderAnotherControllersControl() => Sweep(HoldTarget, Variant.ControlChange);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TapTarget)]
     public Task TapTargetUnderAnotherControllersControl() => Sweep(TapTarget, Variant.ControlChange);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = HoldTarget)]
+    public Task HoldTargetAtThreeSeats() => Sweep(HoldTarget, Variant.ThreeSeats);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = TapTarget)]
     public Task TapTargetAtThreeSeats() => Sweep(TapTarget, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = HoldTarget)]
+    public Task HoldTargetAsATokenCopy() => Sweep(HoldTarget, Variant.Copy);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = TapTarget)]
@@ -363,6 +377,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Destroy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = TapTarget)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
