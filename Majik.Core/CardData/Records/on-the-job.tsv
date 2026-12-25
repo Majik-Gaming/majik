@@ -1,0 +1,4 @@
+card	line	proved by	text
+On the Job	hash	80c62fd73d921f81	
+On the Job	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+On the Job	1	family:ordered-steps-spell(creatures you control get +2/+1 until end of turn. Investigate)	Creatures you control get +2/+1 until end of turn. Investigate.

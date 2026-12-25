@@ -4,6 +4,8 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Decisions;
+using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
@@ -31,6 +33,10 @@ public abstract partial record EffectDef
         /// (CR 508.4a). The entry is not stamped with the ability.</summary>
         public bool EntersTappedAndAttacking { get; init; }
 
+        /// <summary>"Tapped": the card enters tapped (CR 110.5b). Never with <see cref="EntersTappedAndAttacking"/>, which
+        /// says it already.</summary>
+        public bool EntersTapped { get; init; }
+
         /// <summary>"... for each": any number of cards up to this many, read once as the instruction begins (CR 608.2h),
         /// all put onto the battlefield at the same time (CR 101.4, 613.7m). Null for "a card". Such an entry neither
         /// records its ability nor attacks.</summary>
@@ -38,17 +44,40 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
+        /// <summary>The cards of <paramref name="you"/>'s hand the instruction may put in now, within <paramref name="cap"/>.</summary>
+        internal IEnumerable<Card> Eligible(Player you, int? cap) =>
+            you.Zones.Hand.CardsView.OfType<Card>().Where(card => IsEligible(card, you, cap));
+
+        private bool IsEligible(Card card, Player you, int? cap)
+        {
+            IReadOnlySet<ManaColor>? colors = null;
+            // CR 614.17: a card that may not enter is not one that can be put onto the battlefield.
+            return What.Matches(card, ref colors) && (cap is null || SpellManaValue.Of(card) <= cap)
+                && !ZoneService.EntryIsProhibited(card, you);
+        }
+
+        // CR 400.2: read by the player who would activate it, of their own hand. A bound the board sets is left to resolution.
+        internal override Func<GameContext, object, bool> WouldChangeSource => (game, _) =>
+            Eligible(game.Self, (MaximumManaValue as QuantityDef.Fixed)?.Value).Any();
+
+        // CR 608.2d: the player is told what the card is for, how it enters, and that none may be chosen.
+        private string Question =>
+            $"Y{(HandEntryEffectFamily.Words(this) ?? "you may put a card from your hand onto the battlefield")[1..]}, or choose none";
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
-            if (StampsEntry && EntersTappedAndAttacking) return null;
+            if (EntersTappedAndAttacking && (StampsEntry || EntersTapped)) return null;
             if (MaximumCount is not null && (StampsEntry || EntersTappedAndAttacking)) return null;
-            var stamps = StampsEntry ? " { StampsEntry = true }"
-                : EntersTappedAndAttacking ? " { EntersTappedAndAttacking = true }" : "";
+            var fields = new List<string>(2);
+            if (StampsEntry) fields.Add("StampsEntry = true");
+            if (EntersTappedAndAttacking) fields.Add("EntersTappedAndAttacking = true");
+            if (EntersTapped) fields.Add("EntersTapped = true");
+            var stamps = fields.Count == 0 ? "" : $" {{ {string.Join(", ", fields)} }}";
             if (MaximumCount is not null)
             {
                 if (MaximumCount.SourceIn(writer) is not { } count) return null;
-                stamps = $" {{ MaximumCount = {count} }}";
+                stamps = $" {{ {(EntersTapped ? "EntersTapped = true, " : "")}MaximumCount = {count} }}";
             }
 
             if (MaximumManaValue is null) return $"new EffectDef.MayPutFromHand({what}){stamps}";
@@ -63,27 +92,21 @@ public abstract partial record EffectDef
             if (you.HasLost) return;
 
             var cap = MaximumManaValue?.Evaluate(context);
-            bool Eligible(Card card)
-            {
-                IReadOnlySet<ManaColor>? colors = null;
-                return What.Matches(card, ref colors) && (cap is null || SpellManaValue.Of(card) <= cap);
-            }
-
             if (MaximumCount is { } most)
             {
-                await PutSeveral(context, most.Evaluate(context), Eligible).ConfigureAwait(false);
+                await PutSeveral(context, most.Evaluate(context), cap).ConfigureAwait(false);
                 return;
             }
 
             var hand = you.Zones.Hand;
-            var allowed = hand.CardsView.OfType<Card>().Where(Eligible).ToDictionary(card => card, card => card.Ref);
+            var allowed = Eligible(you, cap).ToDictionary(card => card, card => card.Ref);
             if (allowed.Count == 0) return;
 
-            var answer = await resolution.Decisions.MayFromHandAsync(you, [.. allowed.Keys], Intent, resolution.Ct)
+            var answer = await resolution.Decisions.MayFromHandAsync(you, [.. allowed.Keys], Intent, resolution.Ct, Question)
                 .ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
                 || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !hand.CardsView.Contains(chosen)
-                || !Eligible(chosen)) return;
+                || !IsEligible(chosen, you, cap)) return;
 
             if (EntersTappedAndAttacking)
             {
@@ -94,13 +117,22 @@ public abstract partial record EffectDef
             }
 
             // CR 603.3a, 707.10: "this ability" is the source object and its copy effect, whoever controls the firing.
-            var entry = StampsEntry && resolution.SourceObject is { } source
-                ? ZoneService.PutOntoBattlefieldWithAsync(chosen, you, resolution, new(source, resolution.CopyEffect))
-                : ZoneService.PutOntoBattlefieldAsync(chosen, you, resolution);
-            await entry.ConfigureAwait(false);
+            await Enter(resolution, you, [chosen], StampsEntry && resolution.SourceObject is { } source
+                ? new(source, resolution.CopyEffect) : null).ConfigureAwait(false);
         }
 
-        private async ValueTask PutSeveral(EffectContext context, int most, Func<Card, bool> eligible)
+        // The one entry of every card but an attacking one: several enter at the same time (CR 101.4, 603.6a, 613.7m), and
+        // a replacement or a choice is asked for each (CR 614.12).
+        private ValueTask Enter(ResolutionContext resolution, Player you, IEnumerable<Card> cards, PutWithAbility? putWith) =>
+            ZoneService.PutOntoBattlefieldAsync(cards
+                .Select(card => new ZoneMove(card, ZoneType.Battlefield, you, EntersTapped)
+                {
+                    ExpectedObject = card.Ref,
+                    PutWith = putWith,
+                })
+                .ToList(), resolution);
+
+        private async ValueTask PutSeveral(EffectContext context, int most, int? cap)
         {
             var you = context.Controller;
             var resolution = context.Resolution;
@@ -108,10 +140,7 @@ public abstract partial record EffectDef
                 throw new NotSupportedException("An entry of several cards records no ability and does not attack.");
 
             var hand = you.Zones.Hand;
-            // CR 614.17: a card that may not enter is not one that can be put onto the battlefield.
-            var offered = hand.CardsView.OfType<Card>()
-                .Where(card => eligible(card) && !ZoneService.EntryIsProhibited(card, you))
-                .ToList<ICard>();
+            var offered = Eligible(you, cap).ToList<ICard>();
             var limit = Math.Min(most, offered.Count);
             if (limit <= 0) return;
 
@@ -131,11 +160,9 @@ public abstract partial record EffectDef
 
             // CR 400.7: only an object that is still the one offered enters.
             var here = held.StillHere();
-            var entries = answer.OfType<Card>()
-                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && hand.CardsView.Contains(card) && eligible(card))
-                .Select(card => new ZoneMove(card, ZoneType.Battlefield, you) { ExpectedObject = card.Ref })
-                .ToList();
-            await ZoneService.PutOntoBattlefieldAsync(entries, resolution).ConfigureAwait(false);
+            await Enter(resolution, you, answer.OfType<Card>()
+                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && hand.CardsView.Contains(card) && IsEligible(card, you, cap)),
+                putWith: null).ConfigureAwait(false);
         }
     }
 }

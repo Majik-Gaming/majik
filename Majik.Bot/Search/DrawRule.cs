@@ -37,11 +37,11 @@ internal static partial class DrawRule
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
-        IReadOnlyList<TargetRequest> Requests, int Printed = 0)
+        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false)
     {
         public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x, bool drawsOnly = false)
         {
-            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly);
+            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly) { Entering = Entering };
             var taken = ReferenceEquals(player, Controller) ? Printed : 0;
             foreach (var effect in Effects) taken += effect.CardsTakenFromLibrary(probe, player);
             return taken;
@@ -128,15 +128,31 @@ internal static partial class DrawRule
     private static IEnumerable<EffectDef> Steps(EffectDef effect) =>
         effect is EffectDef.Sequence sequence ? sequence.Steps.SelectMany(Steps) : [effect];
 
-    // The player targets it could name: each on its own, or nobody when it names none.
-    private static IEnumerable<IReadOnlyList<Player>> Choices(GameContext ctx, Player self, Action action)
+    private static IEnumerable<IReadOnlyList<Player>> Choices(GameContext ctx, Player self, Action action) =>
+        PlayerChoices(ctx, self, action.Source, action.Requests);
+
+    /// <summary>The player targets it could name: each on its own, and nobody when it need name none ("any target" with a
+    /// creature to take, "up to one target player").</summary>
+    internal static IEnumerable<IReadOnlyList<Player>> PlayerChoices(GameContext ctx, Player self, ICard source,
+        IReadOnlyList<TargetRequest> requests)
     {
-        var chooser = new TargetChooser(self, action.Source, SourceIsSpell: true);
-        var players = action.Requests
-            .SelectMany(request => TargetEvaluator.Pool(request.Spec, ctx, chooser)
-                .Where(o => TargetEvaluator.Admits(request.Spec, o, chooser)))
-            .OfType<Player>().Distinct().ToList();
-        return players.Count == 0 ? [[]] : players.Select(IReadOnlyList<Player> (p) => [p]);
+        var chooser = new TargetChooser(self, source, SourceIsSpell: true);
+        List<IReadOnlyList<Player>> choices = [];
+        var mustName = false;
+        foreach (var request in requests)
+        {
+            var (named, other) = (false, request.MinTargets == 0);
+            foreach (var candidate in TargetEvaluator.Pool(request.Spec, ctx, chooser))
+            {
+                if (!TargetEvaluator.Admits(request.Spec, candidate, chooser)) continue;
+                if (candidate is not Player player) { other = true; continue; }
+                named = true;
+                if (!choices.Exists(choice => choice.Contains(player))) choices.Add([player]);
+            }
+            mustName |= named && !other;
+        }
+        if (!mustName) choices.Add([]);
+        return choices;
     }
 
     private static bool PureDraw(EffectDef? effect) =>
@@ -161,7 +177,7 @@ internal static partial class DrawRule
             effects.Add(entry);
             requests.AddRange(trigger.TargetRequests);
         }
-        return effects.Count == 0 ? null : new Action(self, card, effects, requests);
+        return effects.Count == 0 ? null : new Action(self, card, effects, requests, Entering: true);
     }
 
     private static Action? OfAbility(Player self, IAbility ability) => ability switch
@@ -193,8 +209,8 @@ internal static partial class DrawRule
                     new Action(trigger.Controller, source, [effect], []),
                     trigger.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
                 ActivatedAbility activated => (
-                    OfAbility(activated.Controller, activated),
-                    activated.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
+                    OfAbility(activated.Controller, activated.AsPrinted()),
+                    activated.ChosenTargets.SelectMany(s => s).OfType<Player>(), activated.AnnouncedX ?? 0),
                 _ => (null, [], 0),
             };
             if (action is not null) taken += action.Takes(ctx, self, [.. targets], x);

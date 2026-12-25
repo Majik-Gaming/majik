@@ -39,7 +39,7 @@ public sealed class NotPutWithHandEntryInAGameTests
 {
     internal const string Kodama = "Kodama of the East Tree";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = NotPutWithHandEntryPartition.Name;
+    private const string Partition = NotPutWithHandEntryRow.Name;
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 

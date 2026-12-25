@@ -46,6 +46,9 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Sun Titan"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Broodcaller Scourge"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Chaos Warp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Clever Impersonator"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAsItEnters_AsksForItsChapter),
+        ["Copy Enchantment"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAsItEnters_AsksForItsChapter),
+        ["Mirrormade"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAsItEnters_AsksForItsChapter),
         ["Extravagant Replication"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAtUpkeep_AsksForItsChapter),
         ["Flicker"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
@@ -64,6 +67,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Selvala's Stampede"] = nameof(VoteSpellInAGameTests.AnEnchantmentPutInFromHandMakesItsEntryChoice),
         ["Sheltered by Ghosts"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Thran Temporal Gateway"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
     };
 
@@ -71,6 +75,10 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     private static readonly IReadOnlyDictionary<string, string> HarmlessText = new Dictionary<string, string>
     {
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
+        ["Broken Bond"] = "destroys an enchantment, but puts only a land card onto the battlefield",
+        ["Didgeridoo"] = "puts only a Minotaur permanent card, and no Saga is one",
+        ["Copy Artifact"] = "copies only an artifact, and no read-ahead Saga is one",
+        ["Copy Land"] = "copies only a land, and no read-ahead Saga is one",
         ["Skybind"] = "exiles only a nonenchantment permanent, and no Saga is one",
     };
 

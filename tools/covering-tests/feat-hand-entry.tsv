@@ -1,0 +1,12 @@
+Majik.Core/CardText/Families/HandEntryEffectFamily.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/HandEntryEffectFamily.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/HandEntryRows.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/HandEntryRows.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/SpellInstructionRows/HandEntrySpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/SpellInstructionRows/HandEntrySpellRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/TriggeredRows/HandEntryRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/TriggeredRows/AttackingHandEntryRow.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/TriggeredRows/NotPutWithHandEntryRow.cs	Majik.Core.Api.Tests	class	Families.NotPutWithHandEntryInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/TriggeredRows/GroupedDamageHandEntryRow.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	Project item 352984521: put a card from the hand onto the battlefield
+Majik.Core/CardText/Families/TriggeredRows/AttackingHandEntryRow.cs	Majik.Core.Tests	class	CardText.AttackingHandEntryReaderTests	-	Exact attacking hand entry wording; rejects unproved variants
+Majik.Core/CardText/Families/TriggeredRows/GroupedDamageHandEntryRow.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: grouped hand entry keeps its private choice in a replay

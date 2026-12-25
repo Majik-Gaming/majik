@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dramatic Entrance	hash	09d40f22fbfc5feb	
+Dramatic Entrance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Instant
+Dramatic Entrance	1	family:spell-instruction(hand-entry;you may put a green creature card from your hand onto the battlefield)	You may put a green creature card from your hand onto the battlefield.

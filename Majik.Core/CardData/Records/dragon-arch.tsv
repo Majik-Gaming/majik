@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon Arch	hash	be02a3601abb76a6	
+Dragon Arch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Dragon Arch	1	family:simple-activation(hand-entry;{2}%2C {T}: You may put a multicolored creature card from your hand onto the battlefield.)	{2}, {T}: You may put a multicolored creature card from your hand onto the battlefield.

@@ -79,17 +79,31 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     // The verbs of the kinds below. Asked first: asking every family costs an allocation that most cards would pay
     // for nothing (GeneratedSourceReviewGuardTests).
     private static bool NamesAClaimedVerb(string words) =>
-        words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase)
+        ChangesACreature(words)
+        || words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("exile ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("return ", StringComparison.OrdinalIgnoreCase)
         || words.Contains(" deals ", StringComparison.Ordinal);
+
+    // Pumps, with or without a grant, counters and tapping a target.
+    private static bool ChangesACreature(string words) =>
+        words.Contains(" until end of turn", StringComparison.Ordinal) && (words.Contains(" get", StringComparison.Ordinal)
+            || words.Contains(" gain", StringComparison.Ordinal))
+        || words.StartsWith("put ", StringComparison.OrdinalIgnoreCase) && words.Contains("+1/+1 counter", StringComparison.Ordinal)
+        || words.StartsWith("tap ", StringComparison.OrdinalIgnoreCase) && words.Contains("target ", StringComparison.Ordinal);
 
     // The kinds of claimed instruction that the joined games play; another is refused until they play it.
     private static bool HasJoinedGames(EffectDef effect) => effect is
         EffectDef.DealDamage { Amount: QuantityDef.Fixed }
         or EffectDef.Destroy
         or EffectDef.Exile
-        or EffectDef.ReturnToOwnersHand;
+        or EffectDef.ReturnToOwnersHand
+        or EffectDef.ModifyPt { Power: QuantityDef.Fixed or QuantityDef.Negated, Toughness: QuantityDef.Fixed or QuantityDef.Negated }
+        or EffectDef.GrantKeywords
+        or EffectDef.PutCounters
+        or EffectDef.Tap
+        // A pump and a grant of one sentence about one subject.
+        || effect is EffectDef.Sequence { Steps: var steps } && steps.All(HasJoinedGames);
 
     private static SpellDef? ClaimOnce(string words, CardEntity face)
     {

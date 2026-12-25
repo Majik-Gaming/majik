@@ -1,0 +1,4 @@
+card	line	proved by	text
+Samut's Sprint	hash	a64f7123a7d2b58e	
+Samut's Sprint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Samut's Sprint	1	family:ordered-steps-spell(target creature gets +2/+1 and gains haste until end of turn. Scry 1)	Target creature gets +2/+1 and gains haste until end of turn. Scry 1.
