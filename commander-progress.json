@@ -14,10 +14,10 @@
     }
   },
   "other": {
-    "revision": "dba71e10951093695537081f2728d8856185beb0",
-    "measured": "2026-12-25T21:42Z",
+    "revision": "e3030d7f2c983607515e3a757e3ba28276cbe412",
+    "measured": "2026-12-25T22:59Z",
     "decks": [
-      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":15,"deckProblems":0},"fourSeats":{"refusedCards":15,"deckProblems":0}},
+      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":14,"deckProblems":0},"fourSeats":{"refusedCards":14,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":29,"deckProblems":0},"fourSeats":{"refusedCards":29,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
