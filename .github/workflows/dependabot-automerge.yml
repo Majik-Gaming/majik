@@ -22,6 +22,7 @@ jobs:
     # a run that Dependabot itself triggered.
     if: ${{ github.actor == 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Enable auto-merge (through the merge queue)
         env:
