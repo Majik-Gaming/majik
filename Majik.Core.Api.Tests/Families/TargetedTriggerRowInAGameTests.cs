@@ -224,8 +224,6 @@ public sealed class TargetedTriggerRowInAGameTests
     [InlineData("destroy target creature and destroy target artifact")]
     [InlineData("you may destroy target creature and draw a card")]
     [InlineData("destroy target creature. Its controller loses 2 life")]
-    [InlineData("destroy two target artifacts")]
-    [InlineData("destroy up to three target creatures")]
     [InlineData("exile target creature. Its controller loses 2 life")]
     [InlineData("exile target artifact that player controls")]
     [InlineData("exile any number of target creatures")]

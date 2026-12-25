@@ -245,19 +245,6 @@ internal sealed class BecomeCast : ICastStage
             spell.CannotBeCountered = true;
         }
 
-        // CR 701.6a — controller-scoped "spells you control can't be countered"
-        // static (Destiny Spinner: creature + enchantment spells; the wider
-        // can't-be-countered cluster). Scan the caster's battlefield for a live
-        // UncounterableControllerStatic marker whose covered type set includes
-        // one of this spell's card types. Battlefield gating is enforced here
-        // (the marker only counts while its source permanent is on the caster's
-        // battlefield, CR 603-style), so an LTB'd source contributes nothing.
-        if (!spell.CannotBeCountered
-            && CasterControlsUncounterableStaticFor(caster, card))
-        {
-            spell.CannotBeCountered = true;
-        }
-
         // CR 702.174. A permanent spell's choice is consumed by its eventual entry.
         // Keep the original spell-only delivery path (see IGiftClause).
         if (giftRecipient is not null)
@@ -315,28 +302,5 @@ internal sealed class BecomeCast : ICastStage
         {
             concreteForGraveyardCast.SetWasCastFromGraveyard(sourceZoneAtCast == ZoneType.Graveyard);
         }
-    }
-
-    /// <summary>
-    /// CR 701.6a — does <paramref name="caster"/> control a live
-    /// <see cref="UncounterableControllerStatic"/> marker that covers one of
-    /// the cast card's types? The marker is battlefield-gated: only permanents
-    /// currently in the caster's Battlefield zone contribute, so a source that
-    /// has since left the battlefield grants nothing.
-    /// </summary>
-    private static bool CasterControlsUncounterableStaticFor(Player caster, ICard card)
-    {
-        var spellTypes = CurrentTypes.Types(card);
-        foreach (var permanent in caster.Zones.Battlefield.GetCards())
-        {
-            foreach (var marker in permanent.Abilities.OfType<UncounterableControllerStatic>())
-            {
-                if (marker.Covers(spellTypes))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merfolk Sovereign	hash	8cf776502cea4d3e	
+Merfolk Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Merfolk Noble 2/2
+Merfolk Sovereign	1	family:static-bonus(of other_Merfolk_creatures_you_control +1/+1)	Other Merfolk creatures you control get +1/+1.
+Merfolk Sovereign	2	family:combat-restriction-this-turn(activated;{T};target Merfolk creature;can't be blocked)	{T}: Target Merfolk creature can't be blocked this turn.

@@ -47,6 +47,9 @@ public sealed record ManaAbilityCost(ManaCost? Mana = null, int Life = 0, string
     internal CounterType? RemovedCounter { get; init; }
     internal bool SacrificesWhenEmpty { get; init; }
     internal bool Opaque { get; init; }
+    /// <summary>A payment written as code spends no permanent but its source. Only such a payment
+    /// needs to say so (<see cref="ManaAbility.SpendsOtherPermanent"/>).</summary>
+    internal bool SpendsOnlyItsSource { get; init; }
 
     /// <summary>What using the ability costs beyond tapping, to show as it is.</summary>
     public string Note => Other is not null ? Other

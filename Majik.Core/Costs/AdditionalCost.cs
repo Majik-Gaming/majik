@@ -337,6 +337,11 @@ public class AdditionalCost : CostWithSource, ICost, IBusAwareCost
                 break;
         }
     }
+
+    /// <inheritdoc/>
+    // CR 118: {T}, a sacrifice and a counter removal name their permanent; life takes none.
+    public bool SpendsOtherPermanent(object source) =>
+        _costParameter is Cards.Permanent named && !ReferenceEquals(named, source);
 }
 
 /// <summary>

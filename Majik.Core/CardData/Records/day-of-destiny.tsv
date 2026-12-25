@@ -1,0 +1,4 @@
+card	line	proved by	text
+Day of Destiny	hash	4b954fb0b1b2fc7b	
+Day of Destiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Enchantment
+Day of Destiny	1	family:static-bonus(of legendary_creatures_you_control +2/+2)	Legendary creatures you control get +2/+2.

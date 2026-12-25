@@ -377,6 +377,10 @@ public sealed record KeywordDto(
 /// or ability created the effect). Null when it is native, when no object is known
 /// for the effect, or when the object is hidden from the viewer.</param>
 /// <param name="AddedByCardName">#5351 — that object's name; null in the same cases.</param>
+/// <param name="SpendsOtherPermanents">Paying the cost of this activated or mana ability can take a
+/// permanent other than the one that has it (CR 602.1a, 605.3a): tap, sacrifice, exile or return
+/// one (crew, saddle and station among them), or remove a counter from one. A client asks before
+/// activating it on a single click.</param>
 public sealed record AbilityDto(
     string Kind,
     string Description,
@@ -388,7 +392,9 @@ public sealed record AbilityDto(
     Guid? GrantedByCardId = null,
     bool Added = false,
     Guid? AddedByCardId = null,
-    string? AddedByCardName = null);
+    string? AddedByCardName = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool SpendsOtherPermanents = false);
 
 /// <summary>One object on the stack. <see cref="GameStateDto.Stack"/> lists
 /// them BOTTOM to TOP: the last element is the top of the stack, the object

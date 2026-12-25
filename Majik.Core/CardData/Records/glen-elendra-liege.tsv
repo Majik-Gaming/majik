@@ -1,0 +1,6 @@
+card	line	proved by	text
+Glen Elendra Liege	hash	c059338dffffc26d	
+Glen Elendra Liege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/B}{U/B}{U/B} Creature — Faerie Knight 2/3
+Glen Elendra Liege	1	family:combat-keyword(flying)	Flying
+Glen Elendra Liege	2	family:static-bonus(of other_blue_creatures_you_control +1/+1)	Other blue creatures you control get +1/+1.
+Glen Elendra Liege	3	family:static-bonus(of other_black_creatures_you_control +1/+1)	Other black creatures you control get +1/+1.

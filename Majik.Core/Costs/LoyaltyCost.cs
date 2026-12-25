@@ -18,4 +18,7 @@ internal sealed class LoyaltyCost(LoyaltyAbility ability, int? x = null) : ICost
     public bool CanPay(Player player) => ability.CanActivate(x ?? 0);
 
     public void Pay(Player player) => ability.PayLoyaltyCost(x ?? 0);
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

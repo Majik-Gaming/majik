@@ -12,6 +12,7 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
     private const string Verb = "return ";
     private const string One = " to its owner's hand";
     private const string Many = " to their owners' hands";
+    private const string SharedOwner = " to their owner's hand";
 
     public string Id => "effect.return-to-owners-hand";
 
@@ -31,18 +32,21 @@ public sealed class ReturnToOwnersHandEffectFamily : INodeFamily<EffectDef.Retur
     {
         var text = SliceInfo.Lower(phrase.Text);
         if (!text.StartsWith(Verb, StringComparison.Ordinal)) return null;
-        var several = text.EndsWith(Many, StringComparison.Ordinal);
-        var suffix = several ? Many : One;
+        // "Their owner's hand" is printed where the targets are yours, and is read only there.
+        var shared = text.EndsWith(SharedOwner, StringComparison.Ordinal);
+        var several = shared || text.EndsWith(Many, StringComparison.Ordinal);
+        var suffix = shared ? SharedOwner : several ? Many : One;
         if (!text.EndsWith(suffix, StringComparison.Ordinal) || text.Length <= Verb.Length + suffix.Length) return null;
         var mark = grammar.Targets.Count;
         if (RemovalPhrase.Read(phrase, text[Verb.Length..^suffix.Length], grammar) is not { } who
-            || grammar.Targets[mark].Max > 1 != several) return null;
-        return new EffectDef.ReturnToOwnersHand(who);
+            || grammar.Targets[mark].Max > 1 != several
+            || shared && !text.Contains(" you control to ", StringComparison.Ordinal)) return null;
+        return new EffectDef.ReturnToOwnersHand(who) { OneOwner = shared };
     }
 
     public string Render(EffectDef.ReturnToOwnersHand node, IRenderer renderer)
     {
         var (targets, several) = RemovalPhrase.Write(node.Who, renderer);
-        return Verb + targets + (several ? Many : One);
+        return Verb + targets + (!several ? One : node.OneOwner ? SharedOwner : Many);
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dust to Dust	hash	613498179bf46666	
+Dust to Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+Dust to Dust	1	family:targeted-removal-spell(exile;two target artifacts)	Exile two target artifacts.

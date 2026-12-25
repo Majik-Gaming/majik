@@ -1,0 +1,5 @@
+card	line	proved by	text
+Canopy Tactician	hash	90fc9c57afdf6ac3	
+Canopy Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Warrior 3/3
+Canopy Tactician	1	family:static-bonus(group-pt-other Elf +1/+1)	Other Elves you control get +1/+1.
+Canopy Tactician	2	family:tap-for-mana(GGG)	{T}: Add {G}{G}{G}.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Abunas	hash	526c5bc5aed0cdd6	
+Leonin Abunas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cat Cleric 2/5
+Leonin Abunas	1	family:static-bonus(of artifacts_you_control hexproof)	Artifacts you control have hexproof.

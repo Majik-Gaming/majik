@@ -279,4 +279,7 @@ public sealed class PayEnergyCost : ICost
                 $"Cannot pay {_amount} energy: controller has {player.EnergyCounters}.");
         }
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

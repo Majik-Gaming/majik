@@ -83,4 +83,7 @@ public sealed class DiscardFilteredCost : IChooseCardToDiscardCost, IAdditionalC
         ReferenceEquals(_source, oldSource) && newSource is ICard source
             ? new DiscardFilteredCost(_filter, Selection.Count, Description, source, _group)
             : this;
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => false;
 }

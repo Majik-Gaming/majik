@@ -124,6 +124,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: var damaging }
                     when !TargetedDamageActivationPolicy.WorthActivating(damaging, ctx):
                     continue;
+                // Nor a harm that must have more targets than opponents have to lose.
+                case PriorityAction.ActivateAbility { Ability: var several }
+                    when !RequiredTargetsPolicy.WorthActivating(several, ctx):
+                    continue;
                 // #3895 — nor an equip or other attach it would aim at the
                 // permanent already wearing the Equipment: nothing happens
                 // (CR 701.3b) and the cost is paid.

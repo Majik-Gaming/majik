@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jarvis, Earth's Mightiest Butler	hash	9805cba8575789da	
+Jarvis, Earth's Mightiest Butler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Advisor 1/4
+Jarvis, Earth's Mightiest Butler	1	family:triggered(watched-event;Whenever you cast a Hero spell^ draw a card.)	Whenever you cast a Hero spell, draw a card.

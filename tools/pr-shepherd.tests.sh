@@ -2781,7 +2781,7 @@ SOURCE_NAME=$'src/\u65e5.cs'
 APPROVED_NAME=$(on "$APPROVED" "$SOURCE_NAME" ours)
 MAIN_NAME=$(on "$MAIN" "$SOURCE_NAME" theirs)
 NAME_HEAD=$(merge_of "$(rows "$APPROVED_NAME" "$MAIN_NAME")" "$APPROVED_NAME" "$MAIN_NAME")
-GUARDED_FILES=(scripts/merge-rows.py scripts/generated-tables.tsv .github/workflows/merge-rows.yml
+GUARDED_FILES=(scripts/merge-rows.py scripts/card_records.py scripts/generated-tables.tsv .github/workflows/merge-rows.yml
     tools/merge-rows-branches.py tools/pr-refresh.sh tools/pr-shepherd.sh tools/pr-shepherd-carry.py src/.gitattributes)
 GUARDED_HEADS=() GUARDED_MAINS=()
 for path in "${GUARDED_FILES[@]}"; do

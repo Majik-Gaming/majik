@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of Dromoka	hash	0df201761e7c77b5	
+Herald of Dromoka	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 2/2
+Herald of Dromoka	1	family:combat-keyword(vigilance)	Vigilance
+Herald of Dromoka	2	family:static-bonus(of other_Warrior_creatures_you_control vigilance)	Other Warrior creatures you control have vigilance.

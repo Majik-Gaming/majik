@@ -75,10 +75,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="CopyEffects.RegisterCopy"/>, lasting while Mimeoplasm stays on
 ///   the battlefield) with "it's 0/0" as part of the copy effect (CR 707.9b).
 ///   The +1/+1 counters on Mimeoplasm apply on top (layer 7c), giving
-///   (0/0 + 3·count counters). "Has this ability" needs no special handling —
-///   <see cref="CopyEffects"/> rewrites only the characteristics
-///   row, never <see cref="Card.Abilities"/>, so the runtime copy-ability
-///   instance survives the copy and Mimeoplasm can copy again.</item>
+///   (0/0 + 3·count counters). "Has this ability" is the <c>keeps</c>
+///   argument of the copy (CR 707.9a), so Mimeoplasm can copy again.</item>
 /// </list>
 ///
 /// ## Wiring overloads
@@ -196,13 +194,11 @@ public static class MimeoplasmReveredOneFactory
                 if (!rc.ExiledWith(abilitySource).Contains(source)) return;
 
                 // CR 707.2 / 613.2 Layer 1 — becomes a copy in place, PERMANENT
-                // (expiresAtEndOfTurn: false). "Has this ability" falls out for
-                // free: the copy effect rewrites only the characteristics row,
-                // never card.Abilities, so the copy ability instance survives.
+                // (expiresAtEndOfTurn: false). CR 707.9a: "has this ability".
                 // "except it's 0/0" is part of the copy effect (CR 707.9b, 707.9d);
                 // the +1/+1 counters apply on top in layer 7c.
                 CopyEffects.RegisterCopy(effectsInPlay, abilitySource, source,
-                    except: new CopyExceptions(PowerToughness: (0, 0)));
+                    except: new CopyExceptions(PowerToughness: (0, 0)), keeps: copyAbility);
             });
 
         copyAbility = new ActivatedAbility(
