@@ -13,6 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"Discard two cards unless you discard a [kind] card" in real games (CR 608.2d, 701.9a): the cards of the pool
 /// that print it, what is asked, of whom, and what leaves the hand.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("which card of a kind stands in for two, and what is asked of whom")]
 public sealed class DiscardUnlessInAGameTests
 {
     private const string Thirst = "Thirst for Knowledge";
