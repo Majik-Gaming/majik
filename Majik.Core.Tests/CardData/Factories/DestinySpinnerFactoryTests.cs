@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -46,18 +47,14 @@ public class DestinySpinnerFactoryTests
     }
 
     [Fact]
-    public void HasControllerScopedUncounterableStatic_CoveringCreatureAndEnchantment()
+    public void HasControllerScopedUncounterableAbility_CoveringCreatureAndEnchantment()
     {
         var spinner = DestinySpinnerFactory.Create(_alice);
 
-        var marker = spinner.Abilities.OfType<UncounterableControllerStatic>().Single();
-        marker.Controller.Should().BeSameAs(_alice);
-        marker.CardTypes.Should().BeEquivalentTo(new[] { CardType.Creature, CardType.Enchantment });
-
-        marker.Covers(new[] { CardType.Creature }).Should().BeTrue();
-        marker.Covers(new[] { CardType.Enchantment }).Should().BeTrue();
-        marker.Covers(new[] { CardType.Instant }).Should().BeFalse(
-            "the static only covers creature + enchantment spells");
+        var ability = spinner.Abilities.OfType<SpellsCannotBeCounteredAbility>().Single();
+        ability.Controller.Should().BeSameAs(_alice);
+        ability.YoursOnly.Should().BeTrue();
+        ability.Types.Should().Equal(CardType.Creature, CardType.Enchantment);
     }
 
     [Fact]

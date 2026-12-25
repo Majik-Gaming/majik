@@ -83,6 +83,8 @@ internal static class EmptySpellRule
 
         if (definition.Effect is { } whole && definition.Modes.Count == 0
             && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
+        // Several targets it must have (CR 601.2c): with too few of the others', the rest are the bot's own.
+        if (!Majik.Core.Players.Agents.RequiredTargetsPolicy.WorthCasting(definition, card, self, ctx, atLeast: 2)) return true;
 
         // An announced X may size what another effect acts on. Damage has the same recipients for every X above 0.
         if (definition.Effect is not { } effect || definition.Modes.Count > 0

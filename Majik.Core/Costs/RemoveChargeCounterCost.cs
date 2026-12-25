@@ -51,4 +51,7 @@ public sealed class RemoveChargeCounterCost : ICost, IRebindableCost
                 $"Cannot pay counter cost: {_source.Name} has fewer than {Amount} charge counters.");
         CountersService.Remove(_source, CounterType.Charge, Amount);
     }
+
+    /// <inheritdoc/>
+    public bool SpendsOtherPermanent(object source) => !ReferenceEquals(_source, source);
 }

@@ -56,6 +56,10 @@
     "kind": {
       "type": "string"
     },
+    "spendsOtherPermanents": {
+      "default": false,
+      "type": "boolean"
+    },
     "text": {
       "type": [
         "null",

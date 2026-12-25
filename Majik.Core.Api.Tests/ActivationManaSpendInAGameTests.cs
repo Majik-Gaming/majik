@@ -131,6 +131,7 @@ public sealed class ActivationManaSpendInAGameTests
     /// mana, so the activation fails after its mana was made.</summary>
     private sealed class WhileUntappedCost(Permanent untapped) : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         public string Description => "while the Mountain is untapped";
         public bool CanPay(Player player) => !untapped.IsTapped;
         public void Pay(Player player) { }
@@ -388,6 +389,7 @@ public sealed class ActivationManaSpendInAGameTests
     /// activation illegal after its mana was made.</summary>
     private sealed class WhileReadyCost(Permanent probe) : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         public string Description => "while the source is untapped and on the battlefield";
         public bool CanPay(Player player) => !probe.IsTapped && probe.Zone == ZoneType.Battlefield;
         public void Pay(Player player) { }

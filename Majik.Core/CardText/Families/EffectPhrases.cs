@@ -20,7 +20,9 @@ internal static class EffectPhrases
 
     /// <summary>A plural subject ("creatures you control") agrees with "get" and "gain"; every other, "each creature you
     /// control" among them, with "gets" and "gains".</summary>
-    public static bool Agrees(Affected who, string verb, string stem) => verb == Verb(who, stem);
+    // Several targets that "get" a change print "each"; only a gain or a restriction goes without it.
+    public static bool Agrees(Affected who, string verb, string stem) =>
+        verb == Verb(who, stem) && !(stem == "get" && who is Affected.Target { NoEach: true });
 
     public static string Verb(Affected who, string stem) =>
         who is Affected.Each { Distributive: false } or Affected.Target { Distributive: true } ? stem : stem + "s";

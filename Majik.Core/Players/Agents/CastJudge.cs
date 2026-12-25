@@ -57,7 +57,8 @@ public static class CastJudge
     }
 
     /// <summary>Whether a required harm of the spell could only be taken by its caster's own, a required help only by the
-    /// others' (an Aura's side included, CR 303.4a), or a harmful group reaches only its caster's own.</summary>
+    /// others' (an Aura's side included, CR 303.4a), a harmful group reaches only its caster's own, or the targets it must have
+    /// would cost its caster more than the others (<see cref="RequiredTargetsPolicy"/>).</summary>
     /// <param name="pool">Target pools shared by one decision; null: each is read here.</param>
     /// <param name="harmOnly">A help that only the others' could take is left to the caller to judge.</param>
     public static bool OnlyReachesTheWrongSide(SpellDefinition definition, ICard card, GameContext game,
@@ -85,18 +86,13 @@ public static class CastJudge
             if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
             if ((Harms(effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful || harmOnly && !harmful) continue;
             var chooser = new TargetChooser(self, card, SourceIsSpell: true);
-            var right = false;
-            // The first on the right side answers it.
             var asked = request.Spec.Filter == CreaturePhrase ? request.Spec with { Filter = Creatures } : request.Spec;
-            foreach (var candidate in pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser))
-                if ((IsOf(candidate, self) is not { } own || own != harmful) && TargetEvaluator.Admits(request.Spec, candidate, chooser))
-                {
-                    right = true;
-                    break;
-                }
-            if (!right) return true;
+            if (!TargetEvaluator.AnyCandidate(
+                    request.Spec, pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser), chooser,
+                    candidate => IsOf(candidate, self) is not { } own || own != harmful)) return true;
         }
-        return HarmsOnlyItsOwnGroup(effect, game);
+        // CR 601.2c: nor fill a number of targets it must have with its own for less than the others lose.
+        return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);
     }
 
     /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an

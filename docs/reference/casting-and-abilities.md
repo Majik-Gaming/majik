@@ -152,6 +152,11 @@ for the resolution instructions separately. A rules copy retains the
 printed protection (CR 707.10). A grant consumed by the next successful cast
 or paid for during casting applies only to the original spell.
 
+"[Creature] spells [you control] can't be countered" on a permanent is not written on a spell. It is the
+permanent's `SpellsCannotBeCounteredAbility`, and `CounterRules.CanBeCountered` (the one judge) asks the
+battlefield as something would counter (CR 604.1, 611.3a): the source may arrive after the spell, leave,
+change controller or lose its abilities.
+
 A typed modal spell whose largest number of modes depends on the game ("If you control a
 commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition
 and the most that can be chosen while it does not hold. `AnnounceChoices` judges it once, for the

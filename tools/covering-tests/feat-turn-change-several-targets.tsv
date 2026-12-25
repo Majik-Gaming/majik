@@ -1,0 +1,3 @@
+Majik.Core/Players/Agents/RequiredTargetsPolicy.cs	Majik.Bot.Tests	class	BotRequiredTargetsTests	-	Project item 352460973: a harm that must have several targets, judged before the cast
+Majik.Core/Targeting/TargetEvaluator.cs	Majik.Core.Api.Tests	class	Families.SeveralTargetsRulesInAGameTests	-	Project item 352460973: several targets rechecked one by one (CR 608.2b)
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.SeveralTargetPhraseTests	-	Project item 352460973: counts and and/or nouns

@@ -546,6 +546,7 @@ public sealed class DiscardHistoryCostModifiersInAGameTests(ITestOutputHelper ou
 
     private sealed class FailsWhenPaid : ICost
     {
+        public bool SpendsOtherPermanent(object source) => false;
         public string Description => "a cost that cannot be paid after all";
         public bool CanPay(Player player) => true;
         public void Pay(Player player) => throw new InvalidOperationException("it cannot be paid (CR 601.2h)");
