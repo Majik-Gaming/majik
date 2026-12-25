@@ -35,13 +35,10 @@ internal sealed class InsteadIfRow : TriggerInstructionRow
     private static TriggerOffer NeedsOf(EffectDef step)
     {
         var needs = TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None;
-        return step switch
-        {
-            EffectDef.CreateCreatureTokens => needs & ~TriggerOffer.NewToken | TriggerOffer.NoLandToken,
-            EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject { PrintedReference: "this creature" } } =>
-                needs & ~TriggerOffer.Once | TriggerOffer.NoLandCopy | TriggerOffer.Source,
-            _ => needs,
-        };
+        if (step is EffectDef.CreateCreatureTokens) return needs & ~TriggerOffer.NewToken | TriggerOffer.NoLandToken;
+        return step is EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject { PrintedReference: "this creature" } }
+            ? needs & ~TriggerOffer.Once | TriggerOffer.NoLandCopy | TriggerOffer.Source
+            : needs;
     }
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)

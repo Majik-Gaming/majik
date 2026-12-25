@@ -45,12 +45,11 @@ internal static class TurnChangeRows
     }
 
     // "-0" is printed beside a negative number ("-3/-0") and reads as a negated zero, which is zero.
-    private static int? Number(QuantityDef quantity) => quantity switch
+    private static int? Number(QuantityDef quantity)
     {
-        QuantityDef.Fixed fixedNumber => fixedNumber.Value,
-        QuantityDef.Negated { Inner: QuantityDef.Fixed { Value: 0 } } => 0,
-        _ => null,
-    };
+        if (quantity is QuantityDef.Fixed stated) return stated.Value;
+        return quantity is QuantityDef.Negated { Inner: QuantityDef.Fixed { Value: 0 } } ? 0 : null;
+    }
 
     /// <summary>What "you may" asks before an effect of this list (CR 603.5); null for any other effect.</summary>
     internal static string? Question(EffectDef effect, IReadOnlyList<Targeting.TargetSpec> targets)
