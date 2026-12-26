@@ -23,6 +23,22 @@ Built so that two pull requests do not meet on a line (#4869); `scripts/generate
 
 The unresolved mana-line inventory (CR 605.1a) keys each entry by canonical card, face, printed line number and full text. Its guard compares declared modes on the deck-built card and keeps unread cost, output and rider shapes in the table until proved. The generator checks that keys are a subset of the base inventory before it writes. The introducing change uses a pinned snapshot. Later changes require the base table and remove stale rows.
 
+## Release inventories
+
+After generating a cohort's definitions and records, run `tools/release-cohort.sh [<base>]` before `tools/full-check.sh`.
+It compares the working tree with its merge base with `origin/main` (or `<base>`) and builds and runs the declared
+inventory tests. Editing an inventory writer's test source runs that writer over its full inventory,
+even when the diff names no cards. The command prints the proposed table diffs and fails on new
+exceptions or missing cases. A table with a new exception keeps its previous contents while you
+investigate the named card and verdict; if the row is right, write the table with its writer (the
+command names the switch). A writer that dies part way leaves its project's tables as they were.
+A scheduled allowance (`ratchet`, `count` or `total` in the registry) is checked and never written: a
+rise fails, and a stale row waits for `lower-ratchets.yml`.
+
+Mark a writer method with `[Trait("ReleaseCohort", "MAJIK_UPDATE_…")]`, using `ReleaseCohortFiltered` when
+it can replace only the cohort's rows. Use `"check"` for a decision guard. `tools/release-cohort.sh --check`
+checks the declarations against the generated-table registry.
+
 ## End states (#5372)
 
 A ratchet or a generated table is a cost every pull request pays, so each one says when it ends. The last

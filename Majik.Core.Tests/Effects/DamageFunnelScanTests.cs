@@ -54,6 +54,7 @@ public sealed class DamageFunnelScanTests
     };
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_DAMAGE_FUNNEL_SITES")]
     public void NoNewSiteDealsDamageAroundTheFunnel()
     {
         var found = Scan();

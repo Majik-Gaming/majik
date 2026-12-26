@@ -59,6 +59,7 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
     [InlineData(ZoneType.Graveyard, false)]
     [InlineData(ZoneType.Graveyard, true)]
     [InlineData(ZoneType.Exile, false)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task AFactoryTokenCopyFiresTheExpectedTriggersForItsDeparture(ZoneType destination, bool sacrifice)
     {
         var rows = typeof(NamedCardFactory).Assembly.GetTypes()
@@ -72,7 +73,8 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
         var undeclared = 0;
         var covered = 0;
         var positive = 0;
-        foreach (var row in rows)
+        var filter = CardFilter.Current;
+        foreach (var row in filter.Of(rows, row => row.Name))
         {
             using var game = new TestGame();
             game.Services.Effects.ActivePlayer = game.Alice;
@@ -80,7 +82,16 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
             foreach (var (face, donor) in faces)
             {
                 var oracle = row.Faces.Count == 0 ? row.OracleText : row.Faces.FirstOrDefault(f => f.Name == face)?.OracleText;
-                var expectation = cases.For(face, oracle);
+                DepartureExpectation expectation;
+                try
+                {
+                    expectation = cases.For(face, oracle);
+                }
+                catch (InvalidOperationException error) when (filter.IsActive)
+                {
+                    mismatches.Add(error.Message);
+                    continue;
+                }
                 var expected = expectation.Firings.For(scenario);
                 var watchers = donor.Abilities.OfType<ITriggeredAbility>().Where(t =>
                     t.Condition.EventType == typeof(CardMovedEvent) || t.Condition.EventType == typeof(PermanentSacrificedEvent)).ToArray();
@@ -125,9 +136,12 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
         }
 
         output.WriteLine($"{covered} factory faces entered, {positive} expected to fire, {undeclared} with no departure declaration.");
-        positive.Should().BeGreaterThan(0);
-        covered.Should().BeGreaterThan(positive, "this sweep also exercises zero-firing scenarios");
-        mismatches.Should().BeEmpty();
+        if (!filter.IsActive)
+        {
+            positive.Should().BeGreaterThan(0);
+            covered.Should().BeGreaterThan(positive, "this sweep also exercises zero-firing scenarios");
+        }
+        Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
     }
 
     private static async Task<(CardMovedEvent Departure, int Firings)> ReadDeparture(TestGame game, Permanent card, ZoneType destination, bool sacrifice)

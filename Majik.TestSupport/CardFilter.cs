@@ -38,6 +38,18 @@ public sealed class CardFilter
     /// <summary>The filter of this process, read once; none inside <see cref="EveryCard"/>.</summary>
     public static CardFilter Current => Widened.Value ? Unfiltered : FromEnvironment.Value;
 
+    /// <summary>The cohort runner's selection for a writer that preserves the other cards' rows.
+    /// Ordinary guard filters still refuse a writer switch.</summary>
+    public static CardFilter ForReleaseInventory()
+    {
+        var path = Environment.GetEnvironmentVariable("MAJIK_RELEASE_COHORT_CARDS");
+        return path is null ? Current : Read(new Dictionary<string, string>
+        {
+            [Variable] = path,
+            ["GITHUB_ACTIONS"] = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") ?? "",
+        });
+    }
+
     /// <summary>Until disposed, <see cref="Current"/> lists every card on this flow. For a guard that reads other
     /// tests' theory rows to judge the whole pool (their games, their tables): filtered rows would fail it.</summary>
     public static IDisposable EveryCard()
