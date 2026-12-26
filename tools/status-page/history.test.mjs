@@ -95,7 +95,7 @@ const figures = (head, fewer) => {
   return next;
 };
 
-test('deck readings count the decks ready and the cards missing, and leave out what fails the check', t => {
+test('deck readings count finished decks and cards missing, and leave out what fails the check', t => {
   const { head, commit, git } = repository(t);
   const name = 'commander-progress.json';
   commit('data', name, format(figures(head, 0)), '2026-12-22T06:00:00Z');
@@ -118,4 +118,19 @@ test('many deck readings are thinned to the last of each day', t => {
   }
   const readings = readDeckHistory({ git, ref: 'data', checkedIn: progress(), mainRef: 'main', now: Date.parse('2027-01-01') });
   assert.deepEqual(times(readings), ['2026-12-22T13:20:00.000Z', '2026-12-23T13:20:00.000Z']);
+});
+
+test('an admitted deck first counts as finished in the publication with its full games', t => {
+  const { head, commit, git } = repository(t);
+  const admitted = figures(head, 0);
+  for (const deck of admitted.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  admitted.priority.games = { outcome: 'Verified', observedGames: 18 };
+  const [deck] = admitted.other.decks;
+  deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  commit('data', 'commander-progress.json', format(admitted), '2026-12-22T06:00:00Z');
+  const verified = { ...admitted, verifiedDecks: [{ deck: deck.name, revision: head }] };
+  commit('data', 'commander-progress.json', format(verified), '2026-12-22T07:00:00Z');
+  const readings = readDeckHistory({ git, ref: 'data', checkedIn: verified, mainRef: 'main', now: Date.parse('2027-01-01') });
+  assert.deepEqual(readings.map(reading => reading.finished), [4, 5]);
+  assert.equal(readings[0].missing, readings[1].missing);
 });

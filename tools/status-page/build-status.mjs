@@ -7,9 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFigures } from './commander-data.mjs';
-import { readCatalogHistory, readDeckHistory } from './history.mjs';
+import { deckCounts, readCatalogHistory, readDeckHistory } from './history.mjs';
 import { renderProgress } from './progress.mjs';
-import { finishedSummary, leadTitle, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
+import { arrange, finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
 const [out, dir] = process.argv.slice(2);
@@ -153,21 +153,39 @@ function catalogReadings() {
   return { readings: [...history.filter(r => r.time < committed), { time: committed, playable, total }], openOneOff: summary[open][0] };
 }
 
-function deckReadings(checkedIn) {
+function deckReadings(checkedIn, current) {
   const { COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: mainRef = 'HEAD' } = process.env;
   if (!ref) return null;
   try {
-    return readDeckHistory({ git: gitIn, ref, checkedIn, mainRef });
+    const readings = readDeckHistory({ git: gitIn, ref, checkedIn, mainRef });
+    const last = readings.at(-1);
+    if (!last) return readings;
+    // A game result on main can reach the page before the next publication, or be voided by later refusals.
+    // Leave each historical publication as it was and add the effective figures as the current page reading.
+    const counts = deckCounts(current);
+    if (last.finished !== counts.finished || last.missing !== counts.missing)
+      readings.push({ time: Math.max(committed, last.time + 1), current: true, ...counts });
+    return readings;
   } catch {
     console.log('::warning::No history of the Commander figures was read; the page has no graphs of the decks.');
     return null;
   }
 }
 
+function finishDates(progress) {
+  const revisions = new Set(arrange(progress).finished.map(deck => deck.revision));
+  const dates = new Map();
+  for (const revision of revisions) {
+    const result = gitIn('show', '-s', '--format=%cI', revision);
+    const time = result.status === 0 ? Date.parse(result.stdout.trim()) : NaN;
+    if (Number.isFinite(time)) dates.set(revision, new Date(time).toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
 const data = { summary, kinds, shared, families, next, commit, progress: null };
 let commander;
 let finished;
-let lead;
 let graphsLink;
 let reading = 'commander-progress.json';
 try {
@@ -182,18 +200,21 @@ try {
   reading = 'focus-decks.json';
   const file = new URL(reading, import.meta.url);
   const focus = parseFocus(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', published.progress);
-  const graphs = renderProgress({ catalog: catalogReadings(), decks: deckReadings(progress) });
+  const current = published.progress;
+  const graphs = renderProgress({
+    catalog: catalogReadings(), decks: deckReadings(progress, current), missingCards: current.missingCards,
+  });
   data.progress = graphs.data;
   graphsLink = graphs.html ? '\n      <a href="#progress">Progress</a>' : '';
-  commander = renderCommanderProgress(published.progress, focus, graphs.html);
-  lead = leadTitle(focus);
-  finished = finishedSummary(published.progress);
+  finished = finishedSummary(current);
+  commander = renderCommanderProgress(current, focus, graphs.html,
+    { dates: finishDates(current), previouslyVerified: published.previouslyVerified });
 } catch (error) {
   fail(`${reading}: ${error.message}`);
 }
 const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 const slots = {
-  commit, short: commit.slice(0, 9), date, tiles, commander, finished, lead, graphsLink,
+  commit, short: commit.slice(0, 9), date, tiles, commander, finished, graphsLink,
   data: JSON.stringify(data).replace(/</g, '\\u003c'),
   styles: source('status.css'),
   client: `${source('status-client.js')}\n${source('progress-charts.js')}`,

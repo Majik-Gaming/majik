@@ -56,17 +56,23 @@ try {
     $decks = @($all | Where-Object { $_.Name -cnotin $priority }) + @($stock.Decks)
     $decks = @($decks | ForEach-Object { [Majik.Bot.Probes.CommanderAdmission]::MergeRows($_, $cards) })
 
+    $missingCards = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $rows = foreach ($deck in $decks) {
         $distinct = @($deck.List | ForEach-Object { Get-Canonical $cards $_.Name } | Sort-Object -CaseSensitive -Unique).Count
+        $mostRefused = @()
         $seatRows = foreach ($seats in 2, 4) {
             $problems = [Majik.Bot.Probes.CommanderAdmission]::Problems($deck, $cards, $seats)
             $refused = @($problems | Where-Object { $_.Kind -in 'NotImplemented', 'NotPlayable', 'UnknownCard' })
-            $count = @($refused | ForEach-Object { Get-Canonical $cards $_.CardName } | Sort-Object -CaseSensitive -Unique).Count
-            [ordered]@{ refusedCards = $count; deckProblems = $problems.Count - $refused.Count; problems = $problems.Count }
+            $canonical = @($refused | ForEach-Object { Get-Canonical $cards $_.CardName } | Sort-Object -CaseSensitive -Unique)
+            # Use four seats on a tie, so there is still only one contribution per deck.
+            if ($canonical.Count -ge $mostRefused.Count) { $mostRefused = $canonical }
+            [ordered]@{ refusedCards = $canonical.Count; deckProblems = $problems.Count - $refused.Count; problems = $problems.Count }
         }
+        foreach ($name in $mostRefused) { $null = $missingCards.Add($name) }
         [ordered]@{ name = $deck.Name; distinctCards = $distinct; twoSeats = $seatRows[0]; fourSeats = $seatRows[1] }
     }
-    ConvertTo-Json -InputObject @($rows) -Depth 5 | Set-Content -Encoding utf8NoBOM -LiteralPath $Out
+    ConvertTo-Json -InputObject @{ rows = @($rows); missingCards = $missingCards.Count } -Depth 5 |
+        Set-Content -Encoding utf8NoBOM -LiteralPath $Out
     exit 0
 }
 catch {

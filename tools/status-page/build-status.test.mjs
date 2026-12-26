@@ -8,12 +8,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
+import { deckCounts } from './history.mjs';
+import { renderProgress } from './progress.mjs';
 import { figures as progress } from './test-stubs.mjs';
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-status.mjs');
-/** What the page of this checkout shows. Every other test takes figures of its own. */
-const checkedIn = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
-
+const source = path.dirname(fileURLToPath(import.meta.url));
+const fixtureTool = fs.mkdtempSync(path.join(path.dirname(source), '.status-test-'));
+const script = path.join(fixtureTool, 'build-status.mjs');
+fs.cpSync(source, fixtureTool, { recursive: true });
+fs.writeFileSync(path.join(fixtureTool, 'commander-progress.json'), JSON.stringify(progress()));
+test.after(() => fs.rmSync(fixtureTool, { recursive: true, force: true }));
 const tables = () => ({
   'summary.tsv': [
     ['metric', 'done', 'total'],
@@ -103,8 +107,8 @@ function settled() {
   return data;
 }
 const between = (html, from, to) => html.slice(html.indexOf(from), to ? html.indexOf(to) : undefined);
-const parts = (data, focus) => {
-  const html = renderCommanderProgress(data, focus);
+const parts = (data, focus, options) => {
+  const html = renderCommanderProgress(data, focus, "", options);
   return {
     html,
     next: between(html, '<section id="commander"', '<section id="finished"'),
@@ -114,46 +118,100 @@ const parts = (data, focus) => {
 };
 const nextNames = section => [...section.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]);
 
+function checkDeckFilters(matches, count) {
+  const element = () => ({
+    handlers: {}, attributes: {}, value: '',
+    addEventListener(event, handler) { this.handlers[event] = handler; },
+    setAttribute(attribute, value) { this.attributes[attribute] = String(value); },
+  });
+  const elements = new Map();
+  const get = id => elements.get(id) ?? elements.set(id, element()).get(id);
+  const rows = matches.map(([, deck, name]) => ({
+    dataset: { deck }, querySelector: () => ({ firstChild: { textContent: name } }),
+  }));
+  const filters = ['all', 'unfinished', 'finished'].map(deckFilter => ({ ...element(), dataset: { deckFilter } }));
+  const document = { querySelector: get, querySelectorAll: selector => selector === '#decks [data-deck]' ? rows : filters };
+  const client = fs.readFileSync(new URL('status-client.js', import.meta.url), 'utf8').split('const modes = ')[0];
+  new Function('document', client + '\nenhanceDeckExplorer();')(document);
+
+  const visible = () => rows.filter(row => !row.hidden);
+  const status = () => get('#deck-count').textContent;
+  assert.equal(visible().length, 10);
+  filters[2].handlers.click();
+  assert.equal(filters[2].attributes['aria-pressed'], 'true');
+  assert.equal(visible().length, Math.min(count, 10));
+  if (count > 10) {
+    get('#deck-next').handlers.click();
+    assert.equal(visible().length, Math.min(count - 10, 10));
+  }
+  if (count) {
+    const noun = count === 1 ? 'deck' : 'decks';
+    assert.ok(status().endsWith(`of ${count} ${noun}`));
+    get('#deck-search').value = matches.find(([, deck]) => deck === 'finished')[2];
+    get('#deck-search').handlers.input();
+    assert.equal(visible().length, 1);
+    filters[1].handlers.click();
+    assert.equal(visible().length, 0);
+  } else {
+    assert.equal(status(), '0 decks');
+  }
+}
+
+for (const count of [0, 5, 18, 40]) {
+  test(`the heading, meter, list, complete table and latest history agree at ${count} finished decks`, () => {
+    const data = settled();
+    if (!count) data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
+    const done = data.other.decks.slice(0, Math.max(0, count - 4));
+    for (const deck of done) set(deck, seats(0));
+    if (done.length) verify(data, ...done);
+    const focus = group(3, 1, 2, 4);
+    const readings = [{ time: Date.UTC(2026, 11, 26), ...deckCounts(data) }];
+    const graphs = renderProgress({ decks: readings });
+    const html = renderCommanderProgress(data, focus, graphs.html);
+    assert.match(finishedSummary(data), new RegExp(`^${count} of 40 Commander decks finished$`));
+    assert.equal([...html.matchAll(/class="meter-block\b/g)].length, 40);
+    assert.equal([...html.matchAll(/class="meter-block finished"/g)].length, count);
+    assert.match(html, new RegExp(`role="img" aria-label="${count} finished,`));
+    assert.match(html, new RegExp(`Finished decks \\(${count}\\)`));
+    assert.equal([...html.matchAll(/<li data-finished-deck>/g)].length, count);
+    assert.equal(html.includes(`Show all ${count}`), count > 8);
+    const rows = [...html.matchAll(/<tr data-deck="([^"]+)">\s*<th scope="row">([^<]+)</g)];
+    assert.deepEqual(rows.map(row => row[2]).sort(), [...data.priority.decks, ...data.other.decks].map(d => d.name).sort());
+    assert.equal(rows.filter(row => row[1] === 'finished').length, count);
+    checkDeckFilters(rows, count);
+    assert.equal(graphs.data.decks.at(-1).finished, count);
+    assert.ok(html.indexOf('id="finished"') < html.indexOf('id="progress"'));
+    assert.ok(html.indexOf('id="progress"') < html.indexOf('id="other-precons"'));
+  });
+}
+
 test('leads with the current group, then the finished ones, the rest and the catalog', () => {
   const { html, status, stderr } = build(tables());
   assert.equal(status, 0, stderr);
   const at = ['commander', 'finished', 'other-precons', 'catalog'].map(id => html.indexOf(`<section id="${id}"`));
   assert.ok(at.every((position, i) => position !== -1 && (!i || position > at[i - 1])));
-  const data = checkedIn();
-  assert.ok(html.includes(finishedSummary(data)), 'the opening line counts the finished decks');
+  const data = progress();
+  assert.ok(html.includes(`<h1>${finishedSummary(data)}</h1>`));
   for (const id of ['commander', 'finished', 'other-precons']) assert.ok(html.includes(`<a href="#${id}">`), id);
-  const { next, finished, other } = parts(data, parseFocus(focusFile(), data));
-  // Every deck is shown once.
-  for (const { name } of [...data.priority.decks, ...data.other.decks]) {
-    const escaped = name.replace(/&/g, '&amp;').replace(/'/g, '&#39;');
-    const shown = [next.includes(`<h3>${escaped}</h3>`), next.includes(`<strong>${escaped}</strong>`), finished.includes(`<strong>${escaped}</strong>`),
-      other.includes(`<th scope="row">${escaped}<`)].filter(Boolean);
-    assert.equal(shown.length, 1, name);
-  }
+  assert.deepEqual(nextNames(parts(data, parseFocus(focusFile(), data)).next), JSON.parse(focusFile()).decks);
   assert.doesNotMatch(html, /catalog uses a different revision/);
-  // The checked-in group file names published decks, and the page leads with them.
-  assert.ok(parseFocus(focusFile(), data));
-  assert.match(html, /<a href="#commander">Current group<\/a>/);
-  assert.match(next, />Current group<\/h2>/);
 });
 
-test('without a group the closest decks lead and have the fewest cards left, with the count in words and figures', () => {
+test('without a group the closest decks lead and their counts and progress show', () => {
   const data = settled();
   data.other.decks[20].distinctCards = 67;
   set(data.other.decks[20], seats(1));
   const { next, other, finished } = parts(data);
   assert.deepEqual(nextNames(next), ['Deck 21', 'Deck 01', 'Deck 02', 'Deck 03']);
-  assert.match(next, /<strong>1<\/strong> card left/);
-  assert.match(next, /66 of 67 distinct cards playable/);
+  assert.match(next, /<strong>1<\/strong>\s*<span>card left<\/span>/);
+  assert.match(next, /66 of 67 work/);
   assert.match(next, /width:98\.5%/);
-  assert.match(next, /<strong>40<\/strong> cards left/);
-  assert.match(next, /Work goes by abilities that many decks share/);
-  assert.doesNotMatch(other, /<th scope="row">Deck (01|02|03|21)</);
-  assert.equal((other.match(/<tr data-deck /g) ?? []).length, 32);
-  assert.equal((finished.match(/full games verified/g) ?? []).length, 4);
-  assert.match(finished, /18 of 18 required games recorded/);
+  assert.match(next, /<strong>40<\/strong>\s*<span>cards left<\/span>/);
+  assert.match(next, /four unfinished decks with the fewest cards left/);
+  assert.equal((other.match(/<tr data-deck=/g) ?? []).length, 40);
+  assert.equal((finished.match(/<li data-finished-deck>/g) ?? []).length, 4);
+  assert.doesNotMatch(finished, /First four decks|What the 18 games cover/);
 });
-
 test('decks with the same cards left are ordered by name', () => {
   const data = settled();
   data.other.decks.forEach((deck, i) => { deck.name = `Deck ${String(36 - i).padStart(2, '0')}`; set(deck, seats(45)); });
@@ -166,8 +224,8 @@ test('cards left is the count at the table size that refuses more', () => {
   set(data.other.decks[34], seats(3), seats(0));
   const { next } = parts(data);
   assert.deepEqual(nextNames(next).slice(0, 2), ['Deck 36', 'Deck 35']);
-  assert.match(next, /<strong>2<\/strong> cards left[\s\S]+?1 left at 2 seats, 2 at 4 seats/);
-  assert.match(next, /<strong>3<\/strong> cards left[\s\S]+?3 left at 2 seats, 0 at 4 seats/);
+  assert.match(next, /<strong>2<\/strong>\s*<span>cards left[\s\S]+?1 left at 2 seats, 2 at 4 seats/);
+  assert.match(next, /<strong>3<\/strong>\s*<span>cards left[\s\S]+?3 left at 2 seats, 0 at 4 seats/);
 });
 
 test('a deck with no refused card but deck problems is not finished', () => {
@@ -175,7 +233,7 @@ test('a deck with no refused card but deck problems is not finished', () => {
   set(data.other.decks[9], seats(0), seats(0, 2));
   const { next, finished } = parts(data);
   assert.equal(nextNames(next)[0], 'Deck 10');
-  assert.match(next, /<strong>0<\/strong> cards left[\s\S]+?0 \/ 2 other issues \(2 \/ 4 seats\)/);
+  assert.match(next, /<strong>0<\/strong>\s*<span>cards left[\s\S]+?0 \/ 2 other issues \(2 \/ 4 seats\)/);
   assert.doesNotMatch(finished, /Deck 10/);
 });
 
@@ -192,20 +250,19 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
   assert.ok(finished.includes(`${second.name} is no longer finished:`), 'also when it is not among the next');
   assert.ok(!finished.includes(`<strong>${first.name}</strong>`));
   assert.ok(other.includes(`<th scope="row">${second.name}<`));
-  assert.match(other, /finished before, back again/);
+  assert.match(other, /Finished before, back again/);
   assert.doesNotMatch(finished, /full games verified/);
 });
 
-test('with fewer than four unfinished decks the page shows those and no table', () => {
+test('with fewer than four unfinished decks the page shows those and keeps the whole table', () => {
   const data = settled();
   data.other.decks.slice(2).forEach(deck => set(deck, seats(0)));
   verify(data, ...data.other.decks.slice(2));
   const { next, finished, other } = parts(data);
   assert.deepEqual(nextNames(next), ['Deck 01', 'Deck 02']);
   assert.match(next, /These are the only 2 unfinished decks\./);
-  assert.match(finished, /38 of 40 decks are finished/);
-  assert.match(other, /There are no other unfinished decks\./);
-  assert.doesNotMatch(other, /<table|deck-controls/);
+  assert.match(finished, /Finished decks \(38\)/);
+  assert.equal([...other.matchAll(/<tr data-deck="upcoming">/g)].length, 2);
   set(data.other.decks[1], seats(0));
   verify(data, data.other.decks[1]);
   assert.match(parts(data).next, /This is the only unfinished deck\./);
@@ -217,8 +274,8 @@ test('with no unfinished deck the page says all are finished', () => {
   verify(data, ...data.other.decks);
   const { html, next, finished } = parts(data);
   assert.match(next, /Every selected deck is finished\./);
-  assert.doesNotMatch(next, /<ul|cards left/);
-  assert.equal((finished.match(/<li>/g) ?? []).length, 40);
+  assert.doesNotMatch(next, /<ul|<span>cards left/);
+  assert.equal((finished.match(/<li data-finished-deck>/g) ?? []).length, 40);
   assert.match(finishedSummary(data), /^40 of 40 /);
   assert.doesNotMatch(html, /NaN|undefined/);
 });
@@ -249,45 +306,37 @@ test('a missing figure, or one that fails the check, is refused rather than show
   }
 });
 
-test('each section shows the revision of the figures it uses', () => {
+test('one measurement line shows the newest date and its revision', () => {
   const data = settled();
   data.priority.revision = 'a'.repeat(40);
   data.other.revision = 'b'.repeat(40);
-  const { next, finished, other } = parts(data);
-  for (const [section, revision, group] of [[next, 'b', data.other], [finished, 'a', data.priority], [other, 'b', data.other]]) {
-    assert.ok(section.includes(`>${revision.repeat(9)}</a>`));
-    assert.ok(section.includes(`<time datetime="${group.measured}">`));
-    assert.equal((section.match(/<time /g) ?? []).length, 1);
+  for (const [first, last] of [[data.priority, data.other], [data.other, data.priority]]) {
+    first.measured = '2026-12-22T12:30Z';
+    last.measured = '2026-12-22T13:30Z';
+    const { html } = parts(data);
+    assert.ok(html.includes(`>${last.revision.slice(0, 9)}</a>`));
+    assert.ok(html.includes(`<time datetime="${last.measured}">`));
+    assert.equal((html.match(/<time /g) ?? []).length, 1);
+    assert.match(html, /measured after every merge and published when a count changes/);
   }
-  for (const section of [finished, other])
-    assert.match(section, /Measured separately from the card catalog and published only when a count changes, so its date and revision can be older\./);
 });
 
-test('reports different seat results and format issues in the other precons', () => {
+test('reports different seat results and format issues in the all-decks table', () => {
   const data = settled();
-  set(data.other.decks[10], seats(14 + 36, 1), seats(19 + 36, 2));
+  set(data.other.decks[10], seats(50, 1), seats(55, 2));
   const { other } = parts(data);
-  const row = other.match(/<tr data-deck data-at-two="50" data-at-four="55">([\s\S]+?)<\/tr>/);
-  assert.match(row[1], /refusal">50<\/td><td class="numeric refusal">55<\/td>[\s\S]+?numeric">1 \/ 2<\/td>/);
+  const row = other.match(/<th scope="row">Deck 11<\/th>([\s\S]+?)<\/tr>/);
+  assert.match(row[1], /refusal">50 of 90<\/td><td class="numeric refusal">55 of 90<\/td>[\s\S]+?numeric">1 \/ 2<\/td>/);
   assert.match(other, /Cards left<span>2 seats<\/span>/);
   assert.match(other, /Cards left<span>4 seats<\/span>/);
   assert.match(other, /Other deck issues<span>2 \/ 4 seats<\/span>/);
 });
 
-test('the table, its sort options and the cards say "cards left", never "refused"', () => {
-  const data = settled();
-  set(data.priority.decks[0], seats(1));
-  data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
-  const same = parts(data).html;
-  assert.match(same, /Cards left<span>2 &amp; 4 seats<\/span>/);
-  assert.match(same, /<option value="four">Fewest cards left<\/option>/);
-  set(data.other.decks[10], seats(50), seats(55));
-  const split = parts(data).html;
-  assert.match(split, /<option value="four">Fewest cards left at 4 seats<\/option>/);
-  assert.match(split, /<option value="two">Fewest cards left at 2 seats<\/option>/);
-  for (const html of [same, split]) assert.doesNotMatch(html, /refused/i);
+test('the table combines equal seat results and omits the issue column when no deck has an issue', () => {
+  const { html } = parts(settled());
+  assert.match(html, /Cards left<span>2 &amp; 4 seats<\/span>/);
+  assert.doesNotMatch(html, /Other deck issues|refused/i);
 });
-
 test('does not treat the number of recorded games as a passing gate', () => {
   const data = progress();
   data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 18 };
@@ -304,7 +353,7 @@ test('does not treat the number of recorded games as a passing gate', () => {
   }
   data.priority.games.observedGames = 18;
   data.priority.games.outcome = 'Verified';
-  assert.match(renderCommanderProgress(data), /All required games passed/);
+  assert.doesNotMatch(renderCommanderProgress(data), /First four decks/);
 });
 
 test('rejects private detail fields, a missing date, invalid counts and duplicate decks', () => {
@@ -434,7 +483,7 @@ test('decks that pass with no recorded games wait for the games and show no refu
   data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
   const priority = renderCommanderProgress(data).split('<section id="other-precons"')[0];
   assert.match(priority, /waiting for recorded games/);
-  assert.equal((priority.match(/full games not yet checked/g) ?? []).length, 4);
+  assert.equal((priority.match(/Awaiting full-game verification/g) ?? []).length, 4);
   assert.doesNotMatch(priority, /waiting for deck validation|gameplay (verified|checks failed)/);
   data.priority.games.observedGames = 18;
   assert.throws(() => renderCommanderProgress(data), /game gate/);
@@ -445,59 +494,52 @@ test('decks that pass with no recorded games wait for the games and show no refu
 
 const group = (...numbers) => ({ started: '2026-12-22', decks: numbers.map(n => `Deck ${String(n).padStart(2, '0')}`) });
 
-test('without a group the lead is labelled as the closest to playable, with no likely next', () => {
+test('without a group the lead is labelled Working on now, with no list of closest decks after it', () => {
   const { next } = parts(settled());
-  assert.match(next, />Closest to playable<\/h2>/);
-  assert.doesNotMatch(next, /Current group|Likely next/);
+  assert.match(next, />Working on now<\/h2>/);
+  assert.doesNotMatch(next, /Closest after these/);
 });
 
-test('the current group leads, then the four closest decks outside it, each shown once', () => {
-  const { next, finished, other } = parts(settled(), group(20, 2, 30, 10));
-  assert.match(next, />Current group<\/h2>/);
-  assert.deepEqual(nextNames(next).filter(name => name !== 'Likely next'), ['Deck 02', 'Deck 10', 'Deck 20', 'Deck 30']);
-  assert.match(next, /Started <time datetime="2026-12-22">2026-12-22<\/time>\. Work goes to these four decks first/);
-  assert.match(next, /move those forward too/);
-  const likely = between(next, 'Likely next</h3>');
-  assert.deepEqual([...likely.matchAll(/<strong>(.*?)<\/strong> <span>(\d+) cards left/g)].map(m => [m[1], m[2]]),
+test('the lead keeps file order, then shows the four closest decks outside the group', () => {
+  const { next, other } = parts(settled(), group(20, 2, 30, 10));
+  assert.deepEqual(nextNames(next).slice(0, 4), ['Deck 20', 'Deck 02', 'Deck 30', 'Deck 10']);
+  assert.match(next, /0 of 4 finished/);
+  const likely = between(next, 'Closest after these</h3>');
+  assert.deepEqual([...likely.matchAll(/<strong>(.*?)<\/strong> <span>· (\d+) left/g)].map(m => [m[1], m[2]]),
     [['Deck 01', '40'], ['Deck 03', '42'], ['Deck 04', '43'], ['Deck 05', '44']]);
-  assert.doesNotMatch(other, /<th scope="row">Deck (01|02|03|04|05|10|20|30)</);
-  assert.equal((other.match(/<tr data-deck /g) ?? []).length, 28);
-  assert.doesNotMatch(finished, /Deck (02|10|20|30)/);
+  assert.deepEqual([...other.matchAll(/<tr data-deck="working">\s*<th scope="row">([^<]+)/g)].map(m => m[1]),
+    ['Deck 02', 'Deck 10', 'Deck 20', 'Deck 30']);
+  assert.match(other, /<\/tr>\s*<tr data-deck="upcoming">\s*<th scope="row">Deck 01/);
 });
 
-test('a finished deck of the group stays in it, marked finished, until the group is', () => {
+test('a deck of the group appears in the finished list with its proof date', () => {
   const data = settled();
-  set(data.other.decks[1], seats(0));
-  verify(data, data.other.decks[1]);
-  const { next, finished } = parts(data, group(1, 2, 3, 4));
+  for (const deck of data.other.decks.slice(0, 2)) set(deck, seats(0));
+  verify(data, ...data.other.decks.slice(0, 2));
+  data.priority.revision = 'f'.repeat(40);
+  data.other.revision = 'e'.repeat(40);
+  const dates = new Map([[data.verifiedDecks[0].revision, '2026-12-26'], [data.priority.revision, '2026-12-22']]);
+  const { next, finished } = parts(data, group(2, 1, 3, 4), { dates });
   assert.deepEqual(nextNames(next).slice(0, 4), ['Deck 02', 'Deck 01', 'Deck 03', 'Deck 04']);
-  assert.match(next, /next-done">\s*<h3>Deck 02<\/h3>\s*<p class="next-left"><strong>Finished<\/strong>/);
-  assert.match(next, /All cards playable, full games verified/);
-  assert.match(next, /Work goes to these four decks first/);
-  assert.doesNotMatch(finished, /Deck 02/);
-  assert.match(finished, /5 of 40 decks are finished[^<]*Those of the current group are shown above\./);
+  assert.match(next, /next-done">\s*<h3>Deck 02<\/h3>/);
+  assert.match(next, /2 of 4 finished/);
+  assert.deepEqual([...finished.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m => m[1]),
+    ['Deck 01', 'Deck 02', ...data.priority.decks.map(deck => deck.name).sort()]);
+  assert.match(finished, /<strong>Deck 01<\/strong>\s*<time datetime="2026-12-26">26 Dec 2026<\/time>/);
+  assert.doesNotMatch(parts(data, group(2, 1, 3, 4)).finished, /<time/);
 });
 
-test('a finished group is shown as done, and the next one as being chosen', () => {
+test('a finished group is shown as done while the next one is being chosen', () => {
   const data = settled();
   for (const deck of data.other.decks.slice(0, 4)) set(deck, seats(0));
   verify(data, ...data.other.decks.slice(0, 4));
   const { next, finished } = parts(data, group(1, 2, 3, 4));
   assert.match(next, /All 4 decks of this group are finished\. The next group is being chosen\./);
-  assert.equal((next.match(/<strong>Finished<\/strong>/g) ?? []).length, 4);
-  assert.doesNotMatch(next, /Work goes to these four/);
-  assert.match(next, /Likely next[\s\S]+Deck 05/);
-  assert.doesNotMatch(finished, /Deck 0[1-4]/);
+  assert.equal((next.match(/<span>Finished<\/span>/g) ?? []).length, 4);
+  assert.match(next, /Closest after these[\s\S]+Deck 05/);
+  assert.match(finished, /Finished decks \(8\)/);
+  assert.doesNotMatch(finished, /Show all/);
 });
-
-test('a group of the first four keeps their verified games and lists none of them twice', () => {
-  const data = settled();
-  const { next, finished } = parts(data, { started: '2026-12-01', decks: data.priority.decks.map(d => d.name) });
-  assert.equal((next.match(/All cards playable, full games verified/g) ?? []).length, 4);
-  assert.doesNotMatch(finished, /<li>|No deck is finished/);
-  assert.match(finished, /18 of 18 required games recorded/);
-});
-
 test('a missing or empty group file means no group', () => {
   const data = settled();
   for (const text of [undefined, '', ' \n', '{"started":"2026-12-22","decks":[]}'])
@@ -534,7 +576,7 @@ test('the page build fails on a bad group file and leads with the closest decks 
     fs.rmSync(path.join(tool, 'focus-decks.json'));
     const { status, stderr, html } = run();
     assert.equal(status, 0, stderr);
-    assert.match(html, /<a href="#commander">Closest to playable<\/a>/);
+    assert.match(html, /<a href="#commander">Working on now<\/a>/);
   } finally {
     fs.rmSync(tool, { recursive: true, force: true });
   }
@@ -547,5 +589,5 @@ test('a later admitted deck still needs full-game evidence to finish', () => {
   assert.doesNotMatch(parts(data).finished, /<strong>Deck 01<\/strong>/);
   assert.match(parts(data).next, /Awaiting full-game verification/);
   data.verifiedDecks = [{ deck: deck.name, revision: data.other.revision }];
-  assert.match(parts(data).finished, /<strong>Deck 01<\/strong>[\s\S]*full games verified/);
+  assert.match(parts(data).finished, /<strong>Deck 01<\/strong>/);
 });
