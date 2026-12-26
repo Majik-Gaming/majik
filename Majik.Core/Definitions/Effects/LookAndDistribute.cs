@@ -14,8 +14,6 @@ public abstract partial record EffectDef
     /// one distinct card per slot (CR 401.2, 608.2c, 609.3, 701.20e). The placements form one event.</summary>
     public sealed record LookAndDistribute(int Count, Seq<LookDestination> Destinations) : EffectDef
     {
-        public const string HandQuestion = "Choose a card to put into your hand";
-
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
@@ -91,7 +89,7 @@ public abstract partial record EffectDef
 
         private static string Question(LookDestination destination) => destination switch
         {
-            LookDestination.Hand => HandQuestion,
+            LookDestination.Hand => "Choose a card to put into your hand",
             LookDestination.Graveyard => "Choose a card to put into your graveyard",
             LookDestination.Top => "Choose a card to put on top of your library",
             LookDestination.Bottom => "Choose a card to put on the bottom of your library",

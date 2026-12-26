@@ -105,6 +105,27 @@ public sealed class LookAndDistributeEdgeTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task AnOpponentsLeylineExilesOnlyTheCardForTheGraveyard(int seats)
+    {
+        using var game = new TestGame(new(Deck: ["Island", "Swamp", "Forest", "Mountain"]),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var cards = you.Zones.Library.CardsView.ToArray();
+        await ScenarioKit.PutReplacement(game, game.Players[^1], "Leyline of the Void");
+        game.Script(you).QueueLibraryPick(_ => cards[2]);
+        game.Script(you).QueueLibraryPick(_ => cards[1]);
+
+        await ScenarioKit.Cast(game, you, "Moment of Truth", "1U");
+        await game.ResolveAsync();
+
+        you.Zones.Hand.CardsView.Should().Equal(cards[2]);
+        cards[1].Zone.Should().Be(ZoneType.Exile);
+        you.Zones.Library.CardsView.Should().Equal(cards[3], cards[0]);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task AGraveyardArrivalTriggersCreepingChill(int seats)
     {
         using var game = new TestGame(new(Deck: ["Island", "Creeping Chill", "Forest", "Mountain"]),
@@ -193,17 +214,20 @@ public sealed class LookAndDistributeEdgeTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task BothBotsKeepTheNeededLandOrThePayableSpell(bool search, bool hasLands)
+    [InlineData(false, 0)]
+    [InlineData(false, 5)]
+    [InlineData(true, 0)]
+    [InlineData(true, 5)]
+    public async Task BothBotsKeepTheNeededLandOrTheBestCard(bool search, int lands)
     {
-        using var game = new TestGame(new(Deck: ["Hill Giant", "Forest", "Lightning Bolt", "Island"]));
+        using var game = new TestGame(new(Deck: ["Shock", "Forest", "Baneslayer Angel", "Island"]));
         var you = game.Alice;
-        if (hasLands)
-            foreach (var land in new[] { "Island", "Mountain", "Forest" })
-                game.Place(you, land, ZoneType.Battlefield);
+        // Two are tapped, as they are for the spell itself: Shock can be paid for now and the Angel only next turn.
+        for (var i = 0; i < lands; i++)
+        {
+            var land = game.Place(you, i == 0 ? "Mountain" : "Plains", ZoneType.Battlefield).Should().BeAssignableTo<Permanent>().Subject;
+            if (i is 1 or 2) land.Tap();
+        }
         await ScenarioKit.Cast(game, you, "Moment of Truth", "1U");
         var moved = game.Record<CardMovedEvent>();
         var strategy = search ? "mcts" : BotSeat.DefaultStrategy;
@@ -212,7 +236,7 @@ public sealed class LookAndDistributeEdgeTests
         await game.ResolveAsync();
 
         moved.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand)
-            .Should().ContainSingle().Which.ArrivedCard.Name.Should().Be(hasLands ? "Lightning Bolt" : "Forest");
+            .Should().ContainSingle().Which.ArrivedCard.Name.Should().Be(lands > 0 ? "Baneslayer Angel" : "Forest");
     }
 
     [Theory]
