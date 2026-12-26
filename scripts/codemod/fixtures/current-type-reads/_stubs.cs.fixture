@@ -1,15 +1,21 @@
 namespace Majik.Core.Cards;
 public enum Kind { Land }
-public interface ICard { bool HasType(Kind type); }
+public interface ICard
+{
+    bool HasType(Kind type);
+    System.Collections.Generic.IReadOnlyList<Kind> CardTypes { get; }
+}
 public class Card : ICard
 {
     public bool HasType(Kind type) => true;
     public bool HasSubtype(Kind subtype) => true;
     public bool HasSupertype(Kind supertype) => true;
+    public System.Collections.Generic.IReadOnlyList<Kind> CardTypes => [Kind.Land];
 }
 public static class CurrentTypes
 {
     public static bool HasType(ICard c, Kind type) => true;
     public static bool HasSubtype(ICard c, Kind subtype) => true;
     public static bool HasSupertype(ICard c, Kind supertype) => true;
+    public static System.Collections.Generic.IReadOnlyCollection<Kind> Types(ICard c) => c.CardTypes;
 }

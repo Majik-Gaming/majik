@@ -1,9 +1,14 @@
 using Majik.Core.Cards;
+using System;
+using System.Linq;
 
 class Probe
 {
     bool Reads(ICard c, Card p) => CurrentTypes.HasType(c, Kind.Land) && CurrentTypes.HasSubtype(p, Kind.Land) && CurrentTypes.HasSupertype(p, Kind.Land);
-    bool Named(ICard c) => c.HasType(type: Kind.Land);
+    bool Named(ICard c) => CurrentTypes.HasType(c, type: Kind.Land);
+    bool AnySubtype(Card c, Kind[] kinds) => kinds.Any(candidateType => CurrentTypes.HasSubtype(c, candidateType));
+    int Count(ICard c) => CurrentTypes.Types(c).Count;
+    Func<Kind, bool> Deferred(Card c) => c.HasSubtype;
     bool Unrelated() => HasType(Kind.Land);
     bool HasType(Kind type) => true;
 }

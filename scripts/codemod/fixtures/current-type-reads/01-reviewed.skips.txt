@@ -1,1 +1,1 @@
-the type argument must be positional
+method group needs a stable local or parameter
