@@ -137,7 +137,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         }
         conceded.Should().NotBeNull();
         conceded!.IsCompletedSuccessfully.Should().BeTrue("the turn processed the concession before combat damage");
-        fought.Damage.Should().BeEmpty("damage cannot be reassigned to another seat (CR 800.4e, 510.1bâ€“c)");
+        fought.Damage.Should().BeEmpty("damage cannot be reassigned to another seat (CR 800.4e, 510.1b–c)");
         ScenarioKit.Unchanged(beforeConcession!, Snapshot.Of(game), 1, 2);
         companion.IsTapped.Should().BeFalse();
         companion.WasDealtDamageThisTurn.Should().BeFalse();
@@ -184,7 +184,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         fought.Blocked(leaves, attacker).Should().BeTrue("menace required both declarations (CR 702.111b)");
         fought.Blocked(stays, attacker).Should().BeTrue();
         leaves.Zone.Should().Be(ZoneType.Graveyard);
-        fought.DealtBy(attacker, stays).Should().Be(2, "the remaining creature still blocks (CR 509.1gâ€“h)");
+        fought.DealtBy(attacker, stays).Should().Be(2, "the remaining creature still blocks (CR 509.1g–h)");
         fought.DealtBy(attacker, leaves).Should().Be(0);
         fought.DealtBy(attacker, game.Bob).Should().Be(0);
     }

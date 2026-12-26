@@ -107,10 +107,10 @@ grep -q '1 decision guards' out
 echo 'ok: a scheduled allowance is checked without its writer switch'
 
 # A newly measured exception is printed, rejected and removed from the working file.
-export ROW=$'Other Card\tunmeasured\nUnicode ÃƒÆ’Ã‚Â¢Ãƒâ€¹Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Test\tunmeasured'
+export ROW=$'Other Card\tunmeasured\nUnicode − Test\tunmeasured'
 if tools/release-cohort.sh >out; then exit 1; fi
 grep -q '^+Other Card' out
-grep -q '^+Unicode ÃƒÆ’Ã‚Â¢Ãƒâ€¹Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Test' out
+grep -q '^+Unicode − Test' out
 grep -q 'needs a decision.*Other Card' out
 grep -q 'kept the previous inventory.tsv; if the rows are right.*MAJIK_UPDATE_ENTERS_INVENTORY=1' out
 ! grep -q 'Other Card' inventory.tsv
