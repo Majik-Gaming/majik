@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ultima Weapon	hash	802635ed4ac93708	
+Ultima Weapon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Legendary Artifact — Equipment
+Ultima Weapon	1	family:triggered(watched-event;Whenever equipped creature attacks^ destroy target creature an opponent controls.)	Whenever equipped creature attacks, destroy target creature an opponent controls.
+Ultima Weapon	2	family:equipped-creature-gets(+7/+7)	Equipped creature gets +7/+7.
+Ultima Weapon	3	family:equip({7})	Equip {7}

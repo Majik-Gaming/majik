@@ -22,7 +22,7 @@ internal sealed class GoadedAttackerDamagePartition : TriggeredLinePartition
     {
         When: TriggerDef.ObjectAttacks
         {
-            What: ObjectFilter.HasCardType { Type: CardType.Creature }, Whose: TriggerPlayer.APlayer, Goaded: true,
+            What: ObjectFilter.HasCardType { Type: CardType.Creature }, Whose: TriggerPlayer.APlayer, Goaded: true, Host: null,
         },
         Effect: EffectDef.DealDamage
         {

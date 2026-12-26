@@ -1,0 +1,7 @@
+card	line	proved by	text
+Drossclaw	hash	12891e45e68be96c	
+Drossclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact — Equipment
+Drossclaw	1	family:living-weapon(germ)	Living weapon
+Drossclaw	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Drossclaw	3	family:triggered(watched-event;Whenever equipped creature attacks^ each opponent loses 1 life.)	Whenever equipped creature attacks, each opponent loses 1 life.
+Drossclaw	4	family:equip({2})	Equip {2}

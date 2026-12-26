@@ -223,6 +223,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
+        + @"|Whenever (?:enchanted|equipped) creature attacks"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever one or more [^,]+ you control attack"
@@ -868,6 +869,11 @@ internal static partial class TriggeredLineGames
         {
             case "When ~ enters":
                 return;
+            case AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted:
+                var host = board.Yours[0];
+                bearer.AttachTo(host);
+                await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves, host);
+                return;
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
                 return;
@@ -1089,15 +1095,16 @@ internal static partial class TriggeredLineGames
     // The attack is the turn's own declaration (CR 508.1), and the ability is looked at around its resolution, in the step
     // it resolves in, before anything else of the turn.
     private static async Task Attack(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
-        Board board, StepStateType step, bool sourceLeaves)
+        Board board, StepStateType step, bool sourceLeaves, Permanent? host = null)
     {
+        var attacker = host ?? source;
         // A land, a Vehicle or an artifact attacks only once something has made it a creature (CR 508.1a).
-        if (!source.IsEffectivelyCreature())
+        if (!attacker.IsEffectivelyCreature())
             using (game.Game.EnterScope())
-                TypeEffects.RegisterLandAnimation(game.Services.Effects, source, null, 2, 4, grantsHaste: true);
-        source.ClearSummoningSickness();
+                TypeEffects.RegisterLandAnimation(game.Services.Effects, attacker, null, 2, 4, grantsHaste: true);
+        attacker.ClearSummoningSickness();
         var targets = Chosen(words, board, source, you);
-        var attackers = new List<Permanent> { source };
+        var attackers = new List<Permanent> { attacker };
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
             attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
         game.SetTurn(you);

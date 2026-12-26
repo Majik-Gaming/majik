@@ -30,6 +30,9 @@ public sealed class AuraOwnTriggerControllerGuardTests
     /// <summary>Who the trigger's words name, as the factory reads it.</summary>
     private static readonly Dictionary<string, string> Reviewed = new(StringComparer.Ordinal)
     {
+        // Scry uses the Aura's controller (CR 109.5, 603.3a).
+        // AttachedAttackInAGameTests.AqueousFormScriesForItsControllerWhenAnOpponentsCreatureAttacks.
+        ["Aqueous Form"] = "the Aura's controller",
         // "you" / "an opponent": Curiosity's controller (CuriosityTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).

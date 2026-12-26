@@ -144,7 +144,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         var proof = new StaticCombatRestrictionProof();
         Assert.Equal(17, proof.PoolReadings.Count());
         var cards = StaticCombatRestrictionInAGameTests.Readings.Select(r => (string)r[0]).ToArray();
-        Assert.Equal(cards.Length + 7, proof.CardsIn("").Count);
+        Assert.Equal(cards.Length + 8, proof.CardsIn("").Count);
         var played = new HashSet<LineReading>();
         foreach (var card in cards)
         {
@@ -195,7 +195,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         (name, cell) => Play(name, cell, omitLine: false), output,
         (name, cell) => Play(name, cell, omitLine: true));
 
-    private static Task Play(string name, Variant cell, bool omitLine) => AttachedCombatRestrictionInAGameTests.IsProvedHere(name)
+    internal static Task Play(string name, Variant cell, bool omitLine) => AttachedCombatRestrictionInAGameTests.IsProvedHere(name)
         ? AttachedCombatRestrictionInAGameTests.PlayReading(name, cell, omitLine)
         : StaticCombatRestrictionInAGameTests.Play(name, cell, omitLine);
 
