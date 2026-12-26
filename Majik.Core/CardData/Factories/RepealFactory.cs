@@ -36,18 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SpellDefinition.HasVariableX"/> true so the cast flow prompts
 ///   for X as Repeal is cast (CR 601.2f). The chosen X arrives at resolution
 ///   as <see cref="ChosenSpellParams.X"/>.
-/// - <b>Return target nonland permanent with mana value X</b> — a single
-///   1..1 "target nonland permanent" <see cref="TargetRequest"/>. The live
-///   target filter walks every battlefield, yielding permanents
-///   whose card-type set does NOT include <see cref="CardType.Land"/>
-///   (CR 305 — Land is a card type).
-///
-///   The "mana value X" restriction (CR 115.4) is NOT applied at gather time:
-///   <see cref="GameContext"/> exposes no chosen-X, and CR 601.2 locks targets
-///   (601.2c) BEFORE X (601.2f), so at target-choice X is not yet known. It is
-///   instead enforced as a resolution-time illegal-target gate (CR 608.2b) —
-///   the same posture as <see cref="DrownInTheLochFactory"/>'s mv-≤-X gate. If
-///   the target's mana value != X at resolution it is an illegal target.
+/// - The target is a nonland permanent whose mana value equals the announced X (CR 601.2b-c, 608.2b).
 /// - <b>...to its owner's hand</b> — on resolution the single target is
 ///   returned to its owner's hand (CR 701.10) via raw zone manipulation,
 ///   mirroring <see cref="EchoingTruthFactory.ReturnToOwnersHand"/>.
@@ -132,13 +121,8 @@ public static class RepealFactory
             TargetRequests: new[]
             {
                 TargetRequest.For(
-                    TargetSpec.Matching(
-                        "target nonland permanent with mana value X",
-                        static view => view.Game.AllPlayers
-                            .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
-                            .Cast<object>()
-                            .ToList()),
+                    new TargetSpec(Selector.Permanents(!ObjectFilter.Is(CardType.Land)).WithAnnouncedManaValue(),
+                        1, 1, TargetRules.None) { Description = "target nonland permanent with mana value X" },
                     BotIntent.Bounce),
             },
             EffectFactory: chosen =>
@@ -164,8 +148,8 @@ public static class RepealFactory
         // non-resolving spell, not an independent instruction).
         if (resolved is not Permanent target) return;
         if (target.Zone != ZoneType.Battlefield) return;
-        if (CurrentCharacteristics.HasType(target, CardType.Land)) return;          // CR 305 — nonland only.
-        if (target.ManaCostValue.TotalValue != x) return;   // CR 115.4 — mana value must equal X.
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
+        if (target.GetEffectiveManaValue() != x) return;
 
         // CR 701.10 — return the single target to its owner's hand, through
         // the zone service so the move is announced and replacements apply.

@@ -22,7 +22,7 @@ internal sealed record SpellSelector : Selector
     internal ObjectFilter Filter { get; }
 
     /// <summary>Whether the announced X says which spells these are ("spell with mana value X").</summary>
-    internal bool ReadsX => Reads(Filter);
+    internal override bool ReadsAnnouncedX => Reads(Filter);
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
         [.. view.Game.Stack.OnStack().Where(spell => Matches(spell, view.Viewer, view.X))];

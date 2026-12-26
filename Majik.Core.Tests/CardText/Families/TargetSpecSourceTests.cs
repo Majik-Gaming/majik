@@ -1,12 +1,14 @@
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -93,6 +95,39 @@ public sealed class TargetSpecSourceTests
         Compile([source!], []).Should().Equal(spec);
         TargetSpecSource.TryWrite(spec.Exactly(1)).Should().BeNull();
         TargetSpecSource.TryWrite(spec.Another()).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ZoneType.Battlefield, null, false, "target nonland permanent with mana value X")]
+    [InlineData(ZoneType.Graveyard, false, true, "target creature card with mana value X or less from your graveyard")]
+    [InlineData(ZoneType.Graveyard, true, false, "target creature card with mana value X or greater from a graveyard")]
+    public void AnnouncedXTargetsRoundTripThroughTheWriter(ZoneType zone, bool? atLeast, bool owned, string wording)
+    {
+        var filter = ObjectFilter.Is(CardType.Creature);
+        var basis = zone == ZoneType.Battlefield ? Selector.Permanents(!ObjectFilter.Is(CardType.Land))
+            : Selector.CardsIn(zone, owned ? ObjectFilter.OwnedByYou & filter : filter);
+        var spec = new TargetSpec(basis.WithAnnouncedManaValue(atLeast), 1, 1, TargetRules.None) { Description = wording };
+        DefinitionTargets.RefuseRuntimeBound(Seq.Of(spec));
+
+        Grammar.Engine.Start().Render(NodeKind.Filter, spec).Should().Be(wording);
+        var source = TargetSpecSource.TryWrite(spec);
+        source.Should().NotBeNull();
+        Compile([source!], TargetSpecSource.NamespacesOf(source!)).Should().Equal(spec);
+        TargetSpecSource.TryWrite(spec with { Description = "target creature" }).Should().BeNull();
+    }
+
+    [Fact]
+    public void AnAnnouncedXTargetPreservesPluralControllerWording()
+    {
+        var basis = Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls);
+        var spec = new TargetSpec(basis.WithAnnouncedManaValue(atLeast: false), 2, 2, TargetRules.None)
+        {
+            Description = "two target creatures your opponents control with mana value X or less",
+        };
+
+        var source = TargetSpecSource.TryWrite(spec);
+        source.Should().NotBeNull();
+        Compile([source!], []).Should().Equal(spec);
     }
 
     // CR 115.1a: every wording the reader takes is a filter whose words and C# give the same filter again.

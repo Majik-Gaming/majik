@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	group-goad	Baseline	passed	GroupGoadSpellProofTests.TheGroupIsGoaded	-
+spell-instruction	group-goad	ControlChange	passed	GroupGoadSpellProofTests.TheCasterGoadsWithAnotherPlayersCard	-
+spell-instruction	group-goad	LastKnownInformation	passed	GroupGoadSpellProofTests.ACounteredSpellCanBeCastAgain	-
+spell-instruction	group-goad	ThreeSeats	passed	GroupGoadSpellProofTests.TheGroupSpansBothOtherSeats	-
+spell-instruction	group-goad	Replacement	passed	GroupGoadSpellProofTests.TheSpellStillGoadsWhenRestInPeaceExilesIt	-
+spell-instruction	group-goad	Copy	passed	GroupGoadSpellProofTests.EachCopyGoadsForItsController	-

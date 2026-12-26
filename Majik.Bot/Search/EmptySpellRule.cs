@@ -44,10 +44,12 @@ internal static class EmptySpellRule
     /// <paramref name="pools"/>: target pools shared by one decision.
     /// </summary>
     public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null,
-        TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null)
+        TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null, IAlternativeCost? alternative = null)
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        if (announced is not null && !CastJudge.HasPayableAim(ctx, card, announced, alternative, additional,
+            fixedX: freeX ?? (free && alternative is null ? 0 : null))) return true;
         // A modal spell is judged mode by mode, by the judge its modes are then chosen by (CR 601.2b, 700.2).
         return announced is { Effect: EffectDef.Modal } modal
             ? !ModeJudge.Worthwhile(ctx, self, card, modal, mode => DoesNothing(ctx, self, card, mode, free, freeX, pools),

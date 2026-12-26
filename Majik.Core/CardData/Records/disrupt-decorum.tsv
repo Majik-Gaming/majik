@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disrupt Decorum	hash	260deedb88945dcb	
+Disrupt Decorum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Disrupt Decorum	1	family:spell-instruction(group-goad;goad all creatures you don't control)	Goad all creatures you don't control.
