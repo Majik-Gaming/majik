@@ -42,6 +42,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         ["Chatter of the Squirrel"] = "G",
         ["Crush of Wurms"] = "6GGG",
         ["Dragon Fodder"] = "1R",
+        ["Elemental Masterpiece"] = "5UR",
         ["Elemental Summoning"] = "3UU",
         ["Elephant Ambush"] = "2GG",
         ["Feral Incarnation"] = "8G",
@@ -84,7 +85,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static TheoryData<string> Names() => new(Costs.Keys);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Names))]
     public async Task EachCompiledSpellCreatesThePrintedTokenCohort(string name)
     {

@@ -73,7 +73,9 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         foreach (var other in PrintedLines.Of(row).Where(l => l.Number > 0))
         {
             if (Family.Reads(row, other.RecordText) || combat.Reads(row, other.RecordText) || tapped.Reads(row, other.RecordText)
-                || ProvedBeside.Contains((row.Name, other.Number))) continue;
+                || ProvedBeside.Contains((row.Name, other.Number))
+                || FixedCreatureTokenSpellInAGameTests.Selects(row)
+                    && FamilyRegistry.LineFamily("fixed-creature-token-spell").Reads(row, other.RecordText)) continue;
             return false;
         }
         return true;
@@ -119,6 +121,14 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         foreach (var line in Found.Value.Where(l => l.Card == name))
             await Play(row, line.Ability, $"{name}: {line.Text}");
+    }
+
+    internal static async Task PlayLineAtSeats(CardEntity row, PrintedLine line, int seats)
+    {
+        using var seating = TestGame.AtLeastSeats(seats);
+        var bare = LineText.Bare(line.Text);
+        var reading = Reading.Of(bare) ?? throw new InvalidOperationException($"No zone ability game for {row.Name}: {bare}");
+        await Play(row, reading, $"{row.Name}: {bare}");
     }
 
     private static async Task Play(CardEntity row, Reading reading, string because)
@@ -226,6 +236,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     {
         string[] library = ["Grizzly Bears", "Wastes", "Swamp", "Wastes", "Wastes", "Wastes"];
         var game = new TestGame(alice: new(Deck: library), bob: new(Deck: ["Wastes", "Wastes", "Wastes", "Wastes"]));
+        NodePilot.Table.Count();
         var board = new Board { Game = game };
         var (alice, bob) = (game.Alice, game.Bob);
         var card = game.Place(alice, row.Name, reading.Zone);
