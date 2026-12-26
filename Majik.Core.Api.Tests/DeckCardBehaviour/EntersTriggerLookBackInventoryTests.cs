@@ -203,11 +203,15 @@ public sealed class EntersTriggerLookBackInventoryTests
                 && card.Zone == ZoneType.Battlefield)
             {
                 // The permanent leaves while its enters ability waits on the
-                // stack: Alice returns it to her hand with Boomerang.
-                t.PreferTargets.Insert(0, card.InstanceId);
+                // stack: Alice returns it to her hand with Boomerang. Only Boomerang aims at it: a trigger on
+                // that cast (Oji, the Exquisite Blade) must not blink it out of the way.
+                t.TargetOrder.Enqueue(card.InstanceId);
                 moved = true;
                 return LiveTable.Cast(bounce);
             }
+            // Back in hand, it is what her enters ability discards, if it discards.
+            if (moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
+                t.PreferTargets.Insert(0, card.InstanceId);
             return steps(p);
         }
 

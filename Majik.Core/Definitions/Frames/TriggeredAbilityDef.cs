@@ -557,11 +557,11 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor)
         {
             // CR 601.2i: the typed event handler records the current cast before the trigger manager reads it.
-            // The tallies preserve earlier spells' types as cast, including spells that have left the stack.
+            // The turn's cast record keeps each spell's types as cast, including spells that have left the stack.
             Func<Player, bool>? atOrdinal = Nth is not { } nth ? null
-                : IsInstantOrSorcery ? caster => caster.InstantAndSorcerySpellsCastThisTurn == nth
+                : IsInstantOrSorcery ? caster => caster.Game?.Services.TurnState.InstantOrSorcerySpellsCastByPlayer(caster) == nth
                 : IsNoncreature ? caster => caster.Game?.Services.TurnState.NoncreatureSpellsCastByPlayer(caster) == nth
-                : caster => caster.SpellsCastThisTurn == nth;
+                : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
             return Who switch
             {
                 TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal),
@@ -802,7 +802,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             description += explore.Count == 1 ? ", it explores" : $", it explores {explore.Count} times";
         else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
             description += $", destroy {Targets[0].Description}";
-        // #5964 â€” a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
+        // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0
             && effect is EffectDef.ModifyPt
             {

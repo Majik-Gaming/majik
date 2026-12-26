@@ -196,6 +196,95 @@ public sealed class OrdinalSpellCastInAGameTests(ITestOutputHelper output)
         game.Alice.LifeTotal.Should().Be(22);
     }
 
+    // CR 708.4: a spell cast face down is a creature spell with no name or color, whatever its card is.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AFaceDownCastIsASpellButNotANoncreatureSpell(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        Source(game, game.Alice, SecondNoncreature);
+        Source(game, game.Alice, Third, "you gain 3 life");
+        await Cast(game, game.Alice, "Guardian Idol");
+        await game.ResolveAsync();
+
+        var relic = (Permanent)game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
+        relic.AddAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{0}")).CreateAbility(relic, game.Alice));
+        game.AddMana(game.Alice, "3");
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(relic, [], AlternativeCost: FaceDownCastCost.Of(relic))));
+        await game.ResolveAsync();
+        relic.IsFaceDown.Should().BeTrue();
+        game.Alice.LifeTotal.Should().Be(20);
+
+        await Cast(game, game.Alice, "Fog");
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(25, "the third spell is the second noncreature spell");
+    }
+
+    // CR 603.2, 603.3: more spells cast while the trigger waits neither fire it again nor take it away.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SpellsCastInResponseLeaveTheWaitingFiringAlone(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Lotho, Corrupt Shirriff");
+        foreach (var caster in game.Players)
+        {
+            for (var n = 0; n < 4; n++)
+            {
+                await Cast(game, caster, "Fog");
+                using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+            }
+        }
+
+        game.Services.Stack.GetAll().OfType<TriggeredAbility>().Should().HaveCount(seats).And.OnlyContain(firing => firing.Controller == game.Alice);
+        await game.ResolveAsync();
+        game.Players.Select(player => player.LifeTotal).Should().Equal(game.Players.Select(player => player == game.Alice ? 20 - seats : 20));
+        game.Alice.Zones.Battlefield.CardsView.Count(card => card.HasSubtype(CardSubtype.Treasure)).Should().Be(seats);
+    }
+
+    // CR 113.7a, 603.6a: Oji's enters ability resolves although Oji left, and the second spell may be the one that returns it.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OjiGainsLifeAndScriesAfterLeavingWithTheTriggerWaiting(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        var stolen = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Alice));
+        foreach (var name in new[] { "Forest", "Island" }) game.Place(game.Alice, name, ZoneType.Library);
+        game.Script(game.Alice).QueueScryDecision(new(game.Alice.Zones.Library.GetCards().Take(1).ToArray(), game.Alice.Zones.Library.GetCards().Skip(1).ToArray()));
+        var top = game.Alice.Zones.Library.GetCards().First();
+
+        var oji = await Cast(game, game.Alice, "Oji, the Exquisite Blade");
+        var before = stolen.Ref;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ => PriorityAction.Pass);
+        var boomerang = game.Place(game.Alice, "Boomerang", ZoneType.Hand);
+        var acted = false;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            game.Services.Stack.GetAll().Should().ContainSingle().Which.Should().BeOfType<TriggeredAbility>("Oji's enters ability waits");
+            game.AddMana(game.Alice, "UU");
+            game.Script(game.Alice).QueueTargets([oji]);
+            game.Script(game.Alice).QueueTargets([stolen]);
+            acted = true;
+            return new PriorityAction.CastSpell(boomerang, []);
+        });
+        await game.ResolveAsync();
+
+        acted.Should().BeTrue();
+        oji.Zone.Should().Be(ZoneType.Hand);
+        game.Alice.LifeTotal.Should().Be(22);
+        game.Alice.Zones.Library.GetCards().Last().Should().BeSameAs(top, "the scry was made");
+        stolen.Controller.Should().BeSameAs(game.Bob, "the exiled creature returns under its owner's control");
+        stolen.Ref.Should().NotBe(before);
+        stolen.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
