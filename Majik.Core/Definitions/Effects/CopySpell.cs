@@ -29,7 +29,11 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => SourceIn(writer, capturesCast: false);
 
-        internal string? SourceIn(DefinitionSourceWriter writer, bool capturesCast)
+        internal override bool CopiesTriggeringCast => Subject is SpellCopySubject.TriggeringCast;
+
+        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => SourceIn(writer, capturesCast: true);
+
+        private string? SourceIn(DefinitionSourceWriter writer, bool capturesCast)
         {
             var subject = Subject switch
             {
@@ -41,11 +45,14 @@ public abstract partial record EffectDef
                 $"new EffectDef.CopySpell({subject}, SpellCopyTargetPolicy.{Policy})");
         }
 
-        internal override ValueTask Resolve(EffectContext context)
+        internal override async ValueTask Resolve(EffectContext context) =>
+            await TryResolve(context).ConfigureAwait(false);
+
+        internal ValueTask<bool> TryResolve(EffectContext context)
         {
             var resolution = context.Resolution;
             var stack = ResolvingGame.Stack(resolution, null);
-            if (stack is null) return ValueTask.CompletedTask;
+            if (stack is null) return ValueTask.FromResult(false);
             var spell = Subject switch
             {
                 SpellCopySubject.TriggeringCast => resolution.TriggeringCastSpell,
@@ -53,8 +60,8 @@ public abstract partial record EffectDef
                     && StackEntry.Unwrap(entry) is Spell live && !stack.IsResolving(entry) && stack.Contains(entry) => live,
                 _ => null,
             };
-            return spell is null ? ValueTask.CompletedTask
-                : SpellCopier.PushCopyAsync(resolution, stack, spell, Policy, context.Controller);
+            return spell is null ? ValueTask.FromResult(false)
+                : SpellCopier.TryPushCopyAsync(resolution, stack, spell, Policy, context.Controller);
         }
     }
 }

@@ -434,6 +434,13 @@ A spell instruction reads its payment through `QuantityDef.CastManaSpent`. Its m
 
 **Cast and draw (CR 601.2i, 603.2, 603.3a, 707.10, #6298).** When a spell finishes being cast, the trigger checks its controller and its card types on the stack, using the face and characteristics as cast. The ability goes above the spell and its controller draws one card when it resolves, subject to draw replacements. A spell copy put directly on the stack does not publish a cast event. The grammar admits this line for artifact, creature and enchantment spells.
 
+**Copy the triggering cast (CR 115.9b, 608.2h, 707.10).** A matched cast frame can retain the exact spell through
+`TriggeredAbility.SetTriggeringCastSpell`. Its resolving instruction reads `ResolutionContext.TriggeringCastSpell`, which
+can still name a spell whose physical card left the stack or was cast again. `EffectDef.CopySpell.TryResolve` returns
+whether the copy reached the stack through `SpellCopier.TryPushCopyAsync`. `EffectDef.CopyTriggeringCastOrDraw` checks the
+retained spell's held targets when the trigger resolves and draws once if none is a current permanent or player, or if
+the copy could not be made (CR 101.2, 400.7). Changing a target's legality does not change its identity (CR 115.9b).
+
 **Noncreature or Dragon (CR 601.2i, 603.2, 702.73a).** The cast uses the chosen spell face and its effective characteristics. A noncreature kindred spell with changeling meets both alternatives in one cast and causes one firing. Firespitter Whelp's ability deals 1 damage to each opponent of the firing's controller simultaneously without choosing targets, with prevention and replacement applied per recipient (CR 113.7a, 120.4).
 
 **Cast and optionally add a counter (CR 102.3, 122.1a, 400.7, 603.5, 608.2d).**

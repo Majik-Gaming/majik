@@ -1259,6 +1259,23 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             _readingSource = previous;
         }
 
+        // CR 400.7, 608.2h, 707.10. Bind only a matching, genuine cast. This firing keeps the
+        // exact spell even if its card leaves the stack and is cast again before resolution.
+        if (e is Domain.DomainEvents.SpellCastEvent castEvent
+            && Program is Simulation.TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })
+        {
+            if (castEvent.Spell is not Spells.Spell
+                { IsCopy: false, Card: Card { Zone: ZoneType.Stack, HasLeftTheGame: false } castCard, SourceObject: { } castObject } exact
+                || castCard.Ref != castObject)
+            {
+                occurrences = 0;
+                return false;
+            }
+
+            SpellCopier.RetainCast(exact);
+            SetTriggeringCastSpell(exact);
+        }
+
         // CR 508.1b, 802.2a — each firing keeps its own attack, so two creatures
         // attacking two players give two firings with two defending players.
         Firing = Firing with
