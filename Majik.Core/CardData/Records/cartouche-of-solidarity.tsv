@@ -1,6 +1,6 @@
 card	line	proved by	text
 Cartouche of Solidarity	hash	3a83a53b54923967	
 Cartouche of Solidarity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura Cartouche
-Cartouche of Solidarity	1	BuildContextCreatureAurasInAGameTests.Cartouche_EnchantsOnlyItsCastersCreature_MakesOneWarrior_AndBoostsIt	Enchant creature you control
+Cartouche of Solidarity	1	BuildContextCreatureAurasInAGameTests.Cartouche_EnchantsOnlyItsCastersCreature_MakesOneWarrior_AndBoostsIt, family:enchant-creature(creature you control)	Enchant creature you control
 Cartouche of Solidarity	2	BuildContextCreatureAurasInAGameTests.Cartouche_EnchantsOnlyItsCastersCreature_MakesOneWarrior_AndBoostsIt, family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Warrior creature token with vigilance.)	When this Aura enters, create a 1/1 white Warrior creature token with vigilance.
-Cartouche of Solidarity	3	BuildContextCreatureAurasInAGameTests.Cartouche_EnchantsOnlyItsCastersCreature_MakesOneWarrior_AndBoostsIt	Enchanted creature gets +1/+1 and has first strike.
+Cartouche of Solidarity	3	BuildContextCreatureAurasInAGameTests.Cartouche_EnchantsOnlyItsCastersCreature_MakesOneWarrior_AndBoostsIt, family:static-bonus(enchanted +1/+1 first strike)	Enchanted creature gets +1/+1 and has first strike.

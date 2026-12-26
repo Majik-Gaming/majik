@@ -34,6 +34,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
         if (GroupAttackRequirementCase.Enchants(row)) return GroupAttackRequirementCase.CastAura(row);
         if (StaticCombatPairCase.ReadsAura(row)) return StaticCombatPairCase.CastAura(row);
@@ -55,6 +56,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
+        || ControllerAuraCardsInAGameTests.Selects(card)
         || GroupAttackRequirementCase.Enchants(card)
         || StaticCombatPairCase.ReadsAura(card)
         || StaticCountBonusInAGameTests.Enchants(card)
@@ -86,7 +88,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var reading = family.Read(seeker, "Enchant creature")!;
         Assert.Equal("Enchant creature", family.TryRender(reading));
         Assert.Equal(reading, family.Uncite(family.Cite(reading), seeker));
-        Assert.Null(family.Read(seeker, "Enchant creature you control"));
+        Assert.Null(family.Read(seeker, "Enchant creature you control with flying"));
         Assert.Null(family.Read(seeker, "Enchant creature card in a graveyard"));
         Assert.Null(family.Read(seeker, "Enchant creature. Draw a card."));
         Assert.Null(family.Read(seeker, "Create a token with \"Enchant creature\"."));

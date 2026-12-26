@@ -120,6 +120,33 @@ public sealed class BotCastJudgeTests
 
     [Theory]
     [MemberData(nameof(Bots))]
+    public async Task ControllerRestrictedHelpAndUnrestrictedHarmGoOnTheRightSides(bool clientBot, int seats)
+    {
+        foreach (var (name, land, helps) in new[]
+        {
+            ("Cartouche of Knowledge", "Island", true),
+            ("Mire's Grasp", "Swamp", false),
+        })
+        foreach (var hasRightHost in new[] { false, true })
+        {
+            using var game = Seated(clientBot, seats);
+            var right = helps ? game.Alice : game.Players[^1];
+            var wrong = helps ? game.Players[^1] : game.Alice;
+            var bystander = (Permanent)game.Place(wrong, "Craw Wurm");
+            var host = hasRightHost ? (Permanent)game.Place(right, "Siege Mastodon") : null;
+            Lands(game, land, 2);
+            var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+
+            await game.ResolveAsync();
+
+            Assert.Equal(hasRightHost ? ZoneType.Battlefield : ZoneType.Hand, aura.Zone);
+            Assert.Same(host, aura.AttachedTo);
+            Assert.Empty(bystander.Attachments);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
     public async Task Murder_IsNotCast_WhenOnlyItsOwnCreatureCouldDie(bool clientBot, int seats)
     {
         using var game = Seated(clientBot, seats);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cartouche of Knowledge	hash	3526cd6f67ead3de	
+Cartouche of Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura Cartouche
+Cartouche of Knowledge	1	family:enchant-creature(creature you control)	Enchant creature you control
+Cartouche of Knowledge	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Cartouche of Knowledge	3	family:static-bonus(enchanted +1/+1 flying)	Enchanted creature gets +1/+1 and has flying.

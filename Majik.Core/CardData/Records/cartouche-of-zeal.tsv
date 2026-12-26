@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cartouche of Zeal	hash	c1ab87a8cc19ba46	
+Cartouche of Zeal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura Cartouche
+Cartouche of Zeal	1	family:enchant-creature(creature you control)	Enchant creature you control
+Cartouche of Zeal	2	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this Aura enters, target creature can't block this turn.
+Cartouche of Zeal	3	family:static-bonus(enchanted +1/+1 haste)	Enchanted creature gets +1/+1 and has haste.

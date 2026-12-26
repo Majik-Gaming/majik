@@ -1,0 +1,7 @@
+card	line	proved by	text
+Accelerated Evolution	hash	f0fb5ac185c90120	
+Accelerated Evolution	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Accelerated Evolution	1	family:flash(this)	Flash
+Accelerated Evolution	2	family:enchant-creature(creature you control)	Enchant creature you control
+Accelerated Evolution	3	family:triggered(enters;When ~ enters^ enchanted creature gains hexproof until end of turn.)	When this Aura enters, enchanted creature gains hexproof until end of turn.
+Accelerated Evolution	4	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
