@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Man 2099, Miguel O'Hara	hash	9dea03ae9af442b0	
+Spider-Man 2099, Miguel O'Hara	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Spider Human Hero 4/4
+Spider-Man 2099, Miguel O'Hara	1	family:triggered(watched-event;When ~ enters^ return up to one target creature to its owner's hand.)	When Spider-Man 2099 enters, return up to one target creature to its owner's hand.
+Spider-Man 2099, Miguel O'Hara	2	family:triggered(watched-event;Whenever one or more creatures you control deal combat damage to a player^ draw a card.)	Whenever one or more creatures you control deal combat damage to a player, draw a card.

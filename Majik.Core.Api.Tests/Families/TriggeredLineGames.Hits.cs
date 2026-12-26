@@ -1,0 +1,108 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"Whenever a [noun] you control deals combat damage to ..." and "one or more" (CR 510.2, 603.2c): two
+/// attackers the noun names hit one player at one time, with one it does not name beside them.</summary>
+internal static partial class TriggeredLineGames
+{
+    [GeneratedRegex(@"^Whenever (?<many>one or more|an?) (?<noun>(?<before>.*?) ?(?<kind>[A-Za-z-]+?)s? you control(?<with> with [a-z]+)?)"
+        + @" deals? combat damage to (?:a player|an opponent)$")]
+    private static partial Regex Hits();
+
+    private static async Task Hit(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
+        Board board, bool sourceLeaves)
+    {
+        var said = Hits().Match(words.Trigger);
+        var (before_, kind, with) = (said.Groups["before"].Value, said.Groups["kind"].Value, said.Groups["with"].Value);
+        var narrow = before_.Length > 0 || kind is not "creature" || with.Length > 0;
+        var attackers = new List<Permanent> { Raider(before_, kind, with, true), Raider(before_, kind, with, true) };
+        if (narrow) attackers.Add(Raider(before_, kind, with, false));
+        var firings = said.Groups["many"].Value == "one or more" ? 1 : 2;
+
+        // "target artifact token you control": the board holds one, which does not attack.
+        if (words.Subject.Contains("artifact token", StringComparison.Ordinal))
+            board = board with { Yours = [.. board.Yours, Raider("artifact", "token", "", true)] };
+        game.SetTurn(you);
+        var targets = Chosen(words, board, source, you);
+        Target(game, you, words, targets, () => source);
+        if (words.Optional)
+            for (var i = 0; i < firings; i++) game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
+        const StepStateType step = StepStateType.CombatDamage;
+        Moment? before = null;
+        Snap? after = null;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            if (sourceLeaves) Leave(game, source);
+            before = Look(game, words, source, you, targets, attackers, board);
+            return PriorityAction.Pass;
+        });
+        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            if (game.Services.Stack.Count > 0) Watch();
+            else after = Capture(game, words);
+            return PriorityAction.Pass;
+        });
+        Watch();
+        await game.RunTurnAsync(you);
+        before.Should().NotBeNull($"'{words.Trigger}' triggers on the damage");
+        after.Should().NotBeNull("priority comes back once the abilities have resolved");
+        Compare(game, you, words, before!, after!, firings);
+
+        // A creature the noun names, or one it lacks a word of.
+        Permanent Raider(string adjective, string noun, string rider, bool counted)
+        {
+            var definition = CardDefinition.Creature("Fixture Raider", "", 1, 4);
+            var token = false;
+            switch (noun)
+            {
+                case "creature" or "token": break;
+                default:
+                    if (counted) definition.WithSubtypes(Subtype(noun));
+                    break;
+            }
+
+            if (noun == "token") token = counted;
+            switch (adjective)
+            {
+                case "": break;
+                case "artifact":
+                    if (counted) definition.WithType(CardType.Artifact);
+                    break;
+                case "creature" when noun == "token": break;
+                case "nontoken": token = !counted; break;
+                case "non-Human":
+                    if (!counted) definition.WithSubtypes(CardSubtype.Human);
+                    break;
+                default: throw new NotSupportedException($"The games have no attacker for '{words.Trigger}'.");
+            }
+
+            switch (rider)
+            {
+                case "": break;
+                case " with deathtouch":
+                    if (counted) definition.WithKeyword("Deathtouch");
+                    break;
+                case " with flying":
+                    if (counted) definition.WithKeyword("Flying");
+                    break;
+                default: throw new NotSupportedException($"The games have no attacker for '{words.Trigger}'.");
+            }
+
+            var raider = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you));
+            raider.ClearSummoningSickness();
+            raider.IsToken = token;
+            return raider;
+        }
+    }
+}

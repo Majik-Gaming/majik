@@ -27,7 +27,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             var canWrite = registered is not null ? registered.Accepts(frame)
                 : !(frame.Optional || IsSelfCounters(frame) || frame.If is ConditionDef.CreaturesYouControlTotalPower
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
-                        or TriggerDef.YourCreatureSubtypeHitsAPlayer
+                        or TriggerDef.YourCreatureSubtypeHitsAPlayer or TriggerDef.ObjectHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
                         or EffectDef.DealDamage { Dealer: not null }
@@ -165,7 +165,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             $"new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.{t.Subtype}"
             + (t.To == TriggerPlayer.APlayer ? ")" : $", TriggerPlayer.{t.To})")),
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
-            ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
+            ? $"new TriggerDef.YourCreaturesHitAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
+        TriggerDef.ObjectHitsAPlayer t => writer.Filter(t.What) is { } filter
+            ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
         TriggerDef.SelfCounterState t => writer.Using("Majik.Core.Counters",

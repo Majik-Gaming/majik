@@ -282,6 +282,11 @@ internal static class EarlierRecordCases
         protected override TriggerDef.YourCreaturesHitAPlayer Make() => new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.PowerAtLeast(7));
     }
 
+    internal sealed class TriggerDefObjectHitsAPlayerCase : RecordCase<TriggerDef.ObjectHitsAPlayer>
+    {
+        protected override TriggerDef.ObjectHitsAPlayer Make() => new TriggerDef.ObjectHitsAPlayer(ObjectFilter.PowerAtLeast(7));
+    }
+
     internal sealed class TriggerDefYourStepCase : RecordCase<TriggerDef.YourStep>
     {
         protected override TriggerDef.YourStep Make() => new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep);
