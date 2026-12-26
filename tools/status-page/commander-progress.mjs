@@ -1,7 +1,5 @@
 export const priorityNames = ['Tramplesaurus Rex', 'Animated Army', 'Reign of Dragons', 'Temur Roar'];
 export const targetGames = 18;
-/** How many decks a group holds, and how many lead the page without one. */
-export const groupSize = 4;
 const admitted = ({ refusedCards, deckProblems }) => refusedCards === 0 && deckProblems === 0;
 const ready = deck => admitted(deck.twoSeats) && admitted(deck.fourSeats);
 const escape = value => value.replace(/[&<>"']/g, char => ({
@@ -53,7 +51,7 @@ function validateGroup(group, fields, count, label) {
 
 export function validate(progress) {
   const evidence = progress?.verifiedDecks;
-  requireFields(progress, ['priority', 'other', ...['verifiedDecks', 'missingCards']
+  requireFields(progress, ['priority', 'other', ...['verifiedDecks', 'missingCards', 'focus', 'beingChecked']
     .filter(field => progress && Object.hasOwn(progress, field))], 'Commander progress');
   const { priority, other } = progress;
   validateGroup(priority, ['revision', 'measured', 'decks', 'games'], priorityNames.length, 'priority');
@@ -79,6 +77,26 @@ export function validate(progress) {
         throw new Error('Invalid verified deck');
       previous = record.deck;
     }
+  }
+
+  if (Object.hasOwn(progress, 'focus')) {
+    const { current, override } = progress.focus ?? {};
+    requireFields(progress.focus, ['current', 'override'], 'deck focus');
+    for (const entry of [current, override]) if (entry !== null) validateFocus(entry, names);
+  }
+
+  if (Object.hasOwn(progress, 'beingChecked')) {
+    const work = progress.beingChecked;
+    requireFields(work, ['revision', 'measured', 'count', 'names', 'currentDeckCount'], 'work being checked');
+    if (!/^[0-9a-f]{40}$/.test(work.revision) || !isMeasured(work.measured) ||
+        !Array.isArray(work.names) || work.names.some((name, i) =>
+          typeof name !== 'string' || !name || name !== name.trim() || (i > 0 && name <= work.names[i - 1])))
+      throw new Error('Invalid work being checked');
+    requireCount(work.count, work.names.length, work.names.length, 'work being checked');
+    if (work.revision !== other.revision || work.measured !== other.measured)
+      throw new Error('Work being checked was measured with different deck figures');
+    const deck = [...priority.decks, ...other.decks].find(row => row.name === progress.focus?.current?.deck);
+    requireCount(work.currentDeckCount, 0, Math.min(work.count, deck ? cardsLeft(deck) : 0), 'deck work being checked');
   }
 
   requireFields(priority.games, ['outcome', 'observedGames'], 'priority game gate');
@@ -111,7 +129,16 @@ export function format(progress) {
   const verified = evidence ? `,\n  "verifiedDecks": [\n${evidence.map(record =>
     `    ${JSON.stringify({ deck: record.deck, revision: record.revision })}`).join(',\n')}\n  ]` : '';
   const missing = progress.missingCards === undefined ? '' : `,\n  "missingCards": ${progress.missingCards}`;
-  return `{\n${group('priority', progress.priority)},\n${group('other', progress.other)}${verified}${missing}\n}\n`;
+  const focusEntry = entry => entry && { deck: entry.deck, started: entry.started };
+  const focus = progress.focus ? `,\n  "focus": ${JSON.stringify({
+    current: focusEntry(progress.focus.current), override: focusEntry(progress.focus.override),
+  })}` : '';
+  const checked = progress.beingChecked;
+  const work = checked ? `,\n  "beingChecked": ${JSON.stringify({
+    revision: checked.revision, measured: checked.measured, count: checked.count, names: checked.names,
+    currentDeckCount: checked.currentDeckCount,
+  })}` : '';
+  return `{\n${group('priority', progress.priority)},\n${group('other', progress.other)}${verified}${missing}${focus}${work}\n}\n`;
 }
 
 const number = new Intl.NumberFormat('en-US');
@@ -130,62 +157,68 @@ function seatIssues(deck) {
 
 const plural = (count, one, many) => `${number.format(count)} ${count === 1 ? one : many}`;
 /** The distinct cards a deck still lacks, at the table size that refuses more. */
-const cardsLeft = deck => Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards);
+export const cardsLeft = deck => Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards);
 const byName = (a, b) => a.name.localeCompare(b.name, 'en-US');
 
 const unfinishedFirst = (a, b) => a.left - b.left || byName(a, b);
 
-/**
- * The group of decks the work goes to (focus-decks.json), or null when there is no file or it is empty. It is
- * decided by hand and changed by a pull request, so a name the figures do not publish fails the build.
- */
+function validateFocus(entry, names) {
+  requireFields(entry, ['deck', 'started'], 'focus deck');
+  if (!names.includes(entry.deck)) throw new Error('Unknown focus deck');
+  if (!isMeasured(entry.started)) throw new Error('Invalid focus start date');
+}
+
+/** A checked-in seed or a new override, applied once so a completed deck cannot take over again. */
 export function parseFocus(text, progress) {
   if (!text?.trim()) return null;
   const focus = JSON.parse(text);
-  requireFields(focus, ['started', 'decks'], 'focus decks');
-  const { started, decks } = focus;
-  if (Array.isArray(decks) && !decks.length) return null;
-  if (!isMeasured(started)) throw new Error('Invalid focus start date');
-  if (!Array.isArray(decks) || decks.length !== groupSize) throw new Error(`Expected ${groupSize} focus decks`);
-  const names = new Set([...progress.priority.decks, ...progress.other.decks].map(deck => deck.name));
-  const unknown = decks.find(name => !names.has(name));
-  if (unknown !== undefined) throw new Error(`Unknown focus deck: ${unknown}`);
-  if (new Set(decks).size !== decks.length) throw new Error('A focus deck is named twice');
+  validateFocus(focus, [...progress.priority.decks, ...progress.other.decks].map(deck => deck.name));
   return focus;
 }
 
-/** Deck membership and status shared by the page and every reading of the graph. */
-export function arrange(progress, focus = null, previouslyVerified = new Set()) {
+const matchesFocus = (a, b) => a?.deck === b?.deck && a?.started === b?.started;
+const latestMeasurement = ({ priority, other }) =>
+  Date.parse(priority.measured) > Date.parse(other.measured) ? priority : other;
+
+export function verificationRecords(progress) {
   const verified = new Map(progress.verifiedDecks?.map(({ deck, revision }) => [deck, revision]));
   if (progress.priority.games.outcome === 'Verified')
-    for (const name of priorityNames) verified.set(name, progress.priority.revision);
+    for (const name of priorityNames) if (!verified.has(name)) verified.set(name, progress.priority.revision);
+  return [...verified].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([deck, revision]) => ({ deck, revision }));
+}
+
+/** Deck membership and status shared by the page, the refresh and every reading of the graph. */
+export function arrange(progress, override = null, previouslyVerified = new Set(), measured = latestMeasurement(progress).measured) {
+  const verified = new Map(verificationRecords(progress).map(({ deck, revision }) => [deck, revision]));
 
   const decks = ['priority', 'other'].flatMap(group => progress[group].decks.map(deck => {
     const revision = verified.get(deck.name) ?? null;
     const finished = ready(deck) && revision !== null;
     const fellBack = !finished && (previouslyVerified.has(deck.name) ||
-      (!ready(deck) && (group === 'priority' || revision !== null)));
-    return { ...deck, left: cardsLeft(deck), finished, fellBack, revision };
+      (!ready(deck) && revision !== null));
+    return { ...deck, left: cardsLeft(deck), finished, fellBack, revision, measured: progress[group].measured };
   }));
-  const byDeck = new Map(decks.map(deck => [deck.name, deck]));
-  const current = focus?.decks.map(name => byDeck.get(name)) ?? [];
-  const currentNames = new Set(current.map(deck => deck.name));
-  const unfinished = decks.filter(deck => !deck.finished);
-  const others = unfinished.filter(deck => !currentNames.has(deck.name)).sort(unfinishedFirst);
+  const unfinished = decks.filter(deck => !deck.finished).sort(unfinishedFirst);
+  const find = entry => unfinished.find(deck => deck.name === entry?.deck);
+  const saved = progress.focus?.current ?? null;
+  const newOverride = override && !matchesFocus(override, progress.focus?.override) ? override : null;
+  const selected = find(newOverride) ? newOverride : find(saved) ? saved : null;
+  const current = find(selected) ?? unfinished[0] ?? null;
+  const others = unfinished.filter(deck => deck !== current);
   const finished = decks.filter(deck => deck.finished);
-  const inProgress = current.filter(deck => !deck.finished);
   return {
     total: decks.length,
     finished,
-    inProgress,
-    lead: focus ? current : others.slice(0, groupSize),
-    likely: focus ? others.slice(0, groupSize) : [],
-    table: [...inProgress.toSorted(unfinishedFirst), ...others, ...finished.toSorted(byName)],
+    current,
+    upcoming: others.slice(0, 3),
+    focus: {
+      current: current ? { deck: current.name, started: selected?.started ?? measured } : null,
+      override,
+    },
+    table: [...current ? [current] : [], ...others, ...finished.toSorted(byName)],
   };
 }
-
-/** What the decks at the top are called: without a group nobody has chosen any to work on. */
-export const leadTitle = focus => focus ? 'Working on now' : 'Closest to finished';
 
 export function finishedSummary(progress) {
   validate(progress);
@@ -193,59 +226,109 @@ export function finishedSummary(progress) {
   return `${finished.length} of ${total} Commander decks finished`;
 }
 
-const states = { finished: 'Finished', working: 'In progress', upcoming: 'To come' };
+const states = { finished: 'Finished', working: 'Working on now', upcoming: 'To come' };
 
-function renderDeckMeter({ total, finished, inProgress }) {
+function renderDeckMeter({ total, finished, current }) {
+  const working = Number(Boolean(current));
   const categories = [
-    ['finished', finished.length], ['working', inProgress.length], ['upcoming', total - finished.length - inProgress.length],
+    ['finished', finished.length], ['working', working], ['upcoming', total - finished.length - working],
   ];
-  const label = categories.map(([state, count]) => `${count} ${states[state].toLowerCase()}`).join(', ');
+  const label = categories.map(([state, count]) => `${count} ${state === 'working' ? 'being worked on' : states[state].toLowerCase()}`).join(', ');
   return `<div class="deck-meter" role="img" aria-label="${label}">
       ${categories.map(([state, count]) => `<span class="meter-block ${state}"></span>`.repeat(count)).join('')}
     </div>
     <ul class="deck-legend" aria-hidden="true">${categories.map(([state, count]) =>
-    `<li class="deck-state ${state}">${count} ${states[state].toLowerCase()}</li>`).join('')}</ul>`;
+    `<li class="deck-state ${state}">${count} ${state === 'working' ? 'being worked on' : states[state].toLowerCase()}</li>`).join('')}</ul>`;
 }
 
-function leadCard(deck) {
-  const playable = deck.distinctCards - deck.left;
-  const { twoSeats: two, fourSeats: four, finished } = deck;
-  const notes = [
-    two.refusedCards === four.refusedCards ? ''
-      : `${number.format(two.refusedCards)} left at 2 seats, ${number.format(four.refusedCards)} at 4 seats`,
+const measurementDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+function checkedTime(measured) {
+  const date = measurementDate.format(new Date(measured));
+  const clock = measured.includes('T') ? `, ${measured.slice(11, 16)} UTC` : '';
+  return `<time datetime="${measured}">${date}${clock}</time>`;
+}
+
+function leftOf(deck) {
+  return `${plural(deck.left, 'card', 'cards')} left of ${deck.distinctCards}`;
+}
+
+function deckNotes(deck) {
+  const { twoSeats: two, fourSeats: four } = deck;
+  return [
+    two.refusedCards === four.refusedCards ? '' : `${two.refusedCards} left at 2 seats, ${four.refusedCards} at 4 seats`,
     seatIssues(deck),
-    !finished && ready(deck) ? 'Awaiting full-game verification' : '',
     deck.fellBack ? 'Finished before, back again' : '',
-  ].filter(Boolean);
-  return `<li class="panel next-deck${finished ? ' next-done' : ''}">
-      <h3>${escape(deck.name)}</h3>
-      <p class="next-left">${finished ? '<strong aria-hidden="true">✓</strong>' : `<strong>${number.format(deck.left)}</strong>`}
-        <span>${finished ? 'Finished' : deck.left === 1 ? 'card left' : 'cards left'}</span></p>
-      <span class="chart-track" aria-hidden="true"><span style="width:${(100 * playable / deck.distinctCards).toFixed(1)}%"></span></span>
-      <p class="next-playable">${number.format(playable)} of ${number.format(deck.distinctCards)} work</p>
-      ${notes.map(note => `<p class="deck-size">${note}</p>`).join('')}
-    </li>`;
+  ].filter(Boolean).map(note => `<p class="deck-size">${note}</p>`).join('');
 }
 
-function leadSection(focus, { lead, likely, inProgress }) {
-  const note = focus ? `${lead.length - inProgress.length} of ${lead.length} finished` : '';
-  const copy = focus
-    ? (!inProgress.length ? `All ${lead.length} decks of this group are finished. The next group is being chosen.` : '')
-    : (!lead.length ? 'Every selected deck is finished.' : lead.length === groupSize
-      ? 'These are the four unfinished decks with the fewest cards left.'
-      : lead.length === 1 ? 'This is the only unfinished deck.' : `These are the only ${lead.length} unfinished decks.`);
+function deckBar(deck, checking) {
+  const work = deck.distinctCards - deck.left;
+  const categories = [['finished', work, 'work'], ...checking === undefined
+    ? [['upcoming', deck.left, 'left']]
+    : [['working', checking, 'built, being checked'], ['upcoming', deck.left - checking, 'still to build']]];
+  const label = categories.map(([, count, word]) => `${count} ${word}`).join('; ');
+  return `<div class="card-meter" style="--cards:${deck.distinctCards}" role="img" aria-label="${label}">
+    ${categories.map(([state, count]) => `<span class="meter-block ${state}"></span>`.repeat(count)).join('')}
+  </div>
+  <ul class="deck-legend" aria-hidden="true">${categories.map(([state, count, word]) =>
+    `<li class="deck-state ${state}">${count} ${word}</li>`).join('')}</ul>`;
+}
+
+function leadSection({ current, upcoming }, { checking, daily, chart = '' }) {
   return `<section id="commander" class="section commander" aria-labelledby="next-precons-title">
     <div class="section-heading">
-      <h2 id="next-precons-title">${leadTitle(focus)}</h2>
-      ${note ? `<span class="revision">${note}</span>` : ''}
+      <h2 id="next-precons-title">Working on now</h2>
+      ${current ? `<span class="revision">Checked ${checkedTime(current.measured)}</span>` : ''}
     </div>
-    ${lead.length ? `<ul class="next-grid">${lead.map(leadCard).join('\n')}</ul>` : ''}
-    ${copy ? `<p class="section-copy commander-note">${copy}</p>` : ''}
-    ${likely.length ? `<div class="closest-decks">
-      <h3 id="likely-title">Closest after these</h3>
-      <ul class="likely-list" aria-labelledby="likely-title">${likely.map(deck =>
-    `<li><strong>${escape(deck.name)}</strong> <span>· ${number.format(deck.left)} left</span></li>`).join('\n')}</ul>
-    </div>` : ''}
+    ${current ? `<article class="panel current-deck">
+      <div class="current-deck-top">
+        <div><h3>${escape(current.name)}</h3>
+          ${daily === undefined ? '' : `<p>${daily < 0 ? `${plural(-daily, 'card', 'cards')} reopened` :
+            `${plural(daily, 'card', 'cards')} finished`} in the last day</p>`}</div>
+        <p class="current-left"><strong>${current.left}</strong> ${current.left === 1 ? 'card' : 'cards'} left of ${current.distinctCards}</p>
+      </div>
+      ${deckBar(current, checking)}
+      ${ready(current) ? '<p class="section-copy">All cards work. The full games are still to be played.</p>' : ''}
+      ${deckNotes(current)}
+      ${chart}
+    </article>` : '<p class="section-copy">Every selected deck is finished.</p>'}
+  </section>
+  ${upcoming.length ? `<section id="up-next" class="section" aria-labelledby="up-next-title">
+    <div class="section-heading">
+      <h2 id="up-next-title">Up next</h2>
+      <span class="revision">The deck with the fewest cards left goes first</span>
+    </div>
+    <ol class="next-grid" role="list">${upcoming.map((deck, index) => `<li class="panel next-deck">
+      <h3><span aria-hidden="true">${index + 1}. </span>${escape(deck.name)}</h3>
+      <span class="chart-track" aria-hidden="true"><span style="width:${(100 * (deck.distinctCards - deck.left) / deck.distinctCards).toFixed(2)}%"></span></span>
+      <p class="next-playable">${leftOf(deck)}</p>
+      ${ready(deck) ? '<p class="deck-size">Full games still to run</p>' : ''}
+      ${deckNotes(deck)}
+    </li>`).join('')}</ol>
+  </section>` : ''}`;
+}
+
+function workList(title, note, names) {
+  const list = cards => `<ul class="work-cards" role="list">${cards.map(name => `<li>${escape(name)}</li>`).join('')}</ul>`;
+  return `<article class="panel work-list">
+    <h3>${title}</h3><p>${note}</p>
+    ${names.length ? list(names.slice(0, 8)) : ''}
+    ${names.length > 8 ? `<details><summary>Show all ${number.format(names.length)}</summary>${list(names.slice(8))}</details>` : ''}
+  </article>`;
+}
+
+function latestWork(checked, newest) {
+  if (checked === undefined && newest === undefined) return '';
+  return `<section id="latest-work" class="section" aria-labelledby="latest-work-title">
+    <div class="section-heading"><h2 id="latest-work-title">Latest work</h2>
+      <span class="revision">Across the card pool</span></div>
+    <div class="work-grid">
+      ${checked === undefined ? '' : workList(`Built, being checked: ${plural(checked.names.length, 'card', 'cards')}`,
+        `They count once every check has passed. <span class="revision">Checked ${checkedTime(checked.measured)}</span>`,
+        checked.names)}
+      ${newest === undefined ? '' : workList(`Newest playable cards: ${number.format(newest.length)} in the last day`,
+        'Newest first.', newest)}
+    </div>
   </section>`;
 }
 
@@ -267,7 +350,7 @@ const finishDate = new Intl.DateTimeFormat('en-GB', {
 });
 
 function finishedDecks({ games }, { finished, table }, dates) {
-  const warning = gameWarnings[games.outcome];
+  const warning = finished.some(deck => priorityNames.includes(deck.name)) ? null : gameWarnings[games.outcome];
   const newest = deck => dates.get(deck.revision) ?? '';
   const sorted = finished.toSorted((a, b) => newest(b).localeCompare(newest(a)) || byName(a, b));
   const items = sorted.map(deck => {
@@ -294,8 +377,7 @@ function finishedDecks({ games }, { finished, table }, dates) {
   </section>`;
 }
 
-function explorer({ table: decks, total, inProgress }, progress) {
-  const working = new Set(inProgress.map(deck => deck.name));
+function explorer({ table: decks, total, current }, progress) {
   const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
   const sharedIssues = decks.every(deck => deck.twoSeats.deckProblems === deck.fourSeats.deckProblems);
   const hasIssues = decks.some(deck => deck.twoSeats.deckProblems > 0 || deck.fourSeats.deckProblems > 0);
@@ -306,10 +388,11 @@ function explorer({ table: decks, total, inProgress }, progress) {
     ? `<th scope="col" class="numeric">Other deck issues${sharedIssues ? '' : '<span>2 / 4 seats</span>'}</th>` : '';
   const refusalCell = (seats, distinct) => `<td class="numeric refusal">${number.format(seats.refusedCards)} of ${distinct}</td>`;
   const rows = decks.map(deck => {
-    const state = deck.finished ? 'finished' : working.has(deck.name) ? 'working' : 'upcoming';
+    const state = deck.finished ? 'finished' : deck === current ? 'working' : 'upcoming';
     return `<tr data-deck="${state}">
       <th scope="row">${escape(deck.name)}${deck.fellBack ? '<span class="deck-size">Finished before, back again</span>' : ''}</th>
-      <td><span class="deck-state ${state}">${states[state]}</span></td>
+      <td><span class="deck-state ${state}">${state === 'upcoming' && ready(deck) ? 'Full games still to run' : states[state]}</span>
+        ${state === 'working' && ready(deck) ? '<span class="deck-size">Full games still to run</span>' : ''}</td>
       ${refusalCell(deck.twoSeats, deck.distinctCards)}${same ? '' : refusalCell(deck.fourSeats, deck.distinctCards)}
       ${hasIssues ? `<td class="numeric">${number.format(deck.twoSeats.deckProblems)}${sharedIssues ? '' : ` / ${number.format(deck.fourSeats.deckProblems)}`}</td>` : ''}
     </tr>`;
@@ -347,11 +430,12 @@ function explorer({ table: decks, total, inProgress }, progress) {
   </section>`;
 }
 
-export function renderCommanderProgress(progress, focus = null, graphs = '', { dates = new Map(), previouslyVerified } = {}) {
+export function renderCommanderProgress(progress, focus = null, graphs = '', { dates = new Map(), previouslyVerified, checking, daily, chart, checked, newest } = {}) {
   validate(progress);
   const decks = arrange(progress, focus, previouslyVerified);
   return `${renderDeckMeter(decks)}
-  ${leadSection(focus, decks)}
+  ${leadSection(decks, { checking, daily, chart })}
+  ${latestWork(checked, newest)}
   ${finishedDecks(progress.priority, decks, dates)}
   ${graphs}
   ${explorer(decks, progress)}`;

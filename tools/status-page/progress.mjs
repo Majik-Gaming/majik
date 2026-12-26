@@ -123,6 +123,31 @@ function cardsPart(readings, openOneOff) {
   };
 }
 
+/** Use the published 24-hour comparison even if no graph is drawn without JavaScript. */
+export function renderCurrentDeckChart(readings) {
+  if (!readings.length) return { html: '', readings: [], daily: undefined };
+  const first = readings[0];
+  const last = readings.at(-1);
+  const label = reading => reading.current ? 'Current page' : stamp(reading.time);
+  const before = readings.findLast(r => r.time <= last.time - DAY);
+  const daily = before ? before.left - last.left : undefined;
+  const summary = readings.length > 1
+    ? `From ${fmt(first.left)} on ${shortDate(first.time)} to ${fmt(last.left)} on ${shortDate(last.time)}.`
+    : `${fmt(last.left)} left on ${shortDate(last.time)}.`;
+  const numbers = table('Cards left in this deck at each reading', ['Reading (UTC)', 'Cards left'],
+    readings.toReversed().map(r => [label(r), fmt(r.left)]));
+  return {
+    daily,
+    readings: readings.map(r => ({ ...r, label: label(r) })),
+    html: `<div class="current-deck-chart">
+      <h4>Cards left in this deck</h4>
+      <p id="chart-current-deck-summary">${summary}</p>
+      <div id="chart-current-deck" class="chart-drawing"></div>
+      ${numbers}
+    </div>`,
+  };
+}
+
 function deckPart(readings, missingCards) {
   const first = readings[0];
   const last = readings.at(-1);

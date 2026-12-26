@@ -132,9 +132,23 @@ test('each group comes from whichever source measured the newer revision', () =>
 test('a recorded result on main stays while the newer figures only wait for the games', () => {
   assert.deepEqual(effective(recorded(a), [awaiting(b)], isAncestor),
     { priority: recorded(a).priority, other: awaiting(b).other });
-  // Refused again since the games were played: the old result does not come back.
-  assert.deepEqual(effective(recorded(a), [awaiting(c), at(b)], isAncestor), awaiting(c));
-  assert.deepEqual(effective(recorded(a), [at(b)], isAncestor), at(b));
+  // Refused again since the games were played: only that deck loses its proof.
+  const blocked = awaiting(b);
+  const fallen = blocked.priority.decks[0];
+  fallen.fourSeats = { refusedCards: 1, deckProblems: 0 };
+  blocked.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
+  const duringRefusal = effective(recorded(a), [blocked], isAncestor);
+  const after = effective(recorded(a), [awaiting(c), blocked], isAncestor);
+  for (const figures of [duringRefusal, after]) {
+    assert.equal(figures.verifiedDecks.length, 3);
+    assert.ok(figures.verifiedDecks.every(({ deck }) => deck !== fallen.name));
+    assert.equal(deckCounts(figures).finished, 3);
+  }
+  const html = renderCommanderProgress(duringRefusal, null, '', { previouslyVerified: new Set([fallen.name]) });
+  assert.match(html, /aria-label="3 finished, 1 being worked on, 36 to come"/);
+  assert.match(html, /Finished decks \(3\)/);
+  assert.deepEqual([...html.matchAll(/<p class="notice">([^<]+) is no longer finished/g)].map(m => m[1]), [fallen.name]);
+  assert.deepEqual(after.priority, awaiting(c).priority);
 });
 
 test('the count of different cards follows its groups even when the zero-card priority group keeps its games', () => {
@@ -209,7 +223,7 @@ test('a later-group deck falls back, needs new games after readmission, then fin
       [format(figures(one, 0, true)), format(figures(two, 1)), format(figures(three, refused))]);
     const checkedIn = figures(reverified ? commits[2] : commits[0], 0, true);
     const { progress, previouslyVerified } = read(undefined, { checkedIn });
-    const focus = { decks: [deck, ...progress.other.decks.filter(row => row.name !== deck).slice(0, 3).map(row => row.name)] };
+    const focus = { deck, started: '2026-12-22' };
     const html = renderCommanderProgress(progress, focus, '', { previouslyVerified });
     const count = reverified ? 5 : 4;
     assert.equal(deckCounts(progress).finished, count);
@@ -244,4 +258,29 @@ test('a refusal older than the history window still voids the proof of its deck'
   };
   assert.equal(proved(1), undefined);
   assert.equal(proved(0)?.length, 1);
+});
+
+test('the new fields accept only measured deck work and exact pool names', () => {
+  const old = at(a);
+  const progress = structuredClone(old);
+  const deck = progress.other.decks.find(row => row.fourSeats.refusedCards > 0).name;
+  progress.focus = { current: { deck, started: progress.other.measured }, override: null };
+  progress.beingChecked = { revision: a, measured: progress.other.measured, count: 1,
+    names: ['Card A'], currentDeckCount: 1 };
+  const options = { checkedIn: old, isMerged: revision => revision === a, pool: new Set(['Card A']), now };
+  assert.deepEqual(strict(format(progress), options), progress);
+  assert.deepEqual(strict(format(old), options), old);
+  for (const change of [
+    figures => { figures.beingChecked.currentDeckCount = 2; },
+    figures => { figures.beingChecked.count = 2; },
+    figures => { figures.beingChecked.names = ['card a']; },
+    figures => { figures.focus.current.deck = 'Unknown'; },
+    figures => { figures.focus.current.extra = 'private'; },
+  ]) {
+    const invalid = structuredClone(progress);
+    change(invalid);
+    assert.throws(() => strict(JSON.stringify(invalid, null, 2) + '\n', options), /^Error: The figures /);
+  }
+  const invalid = { ...progress, beingChecked: { ...progress.beingChecked, names: ['card a'] } };
+  assert.throws(() => strict(format(invalid), options), /outside the embedded pool/);
 });

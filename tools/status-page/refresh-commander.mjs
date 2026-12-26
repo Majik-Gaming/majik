@@ -23,9 +23,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dataBranch, dataFile, keepMissingCards, readFigures, strict } from './commander-data.mjs';
-import { format, priorityNames, targetGames, validate } from './commander-progress.mjs';
+import { arrange, format, parseFocus, priorityNames, targetGames, validate, verificationRecords } from './commander-progress.mjs';
 import { validateNamed } from './commander-acceptance.mjs';
 import { retryRaced } from './fetch-retry.mjs';
+import { readBeingChecked } from './latest-work.mjs';
 
 export { format };
 
@@ -36,7 +37,7 @@ const branchPrefix = 'chore/commander-progress-';
 const projectItem = 'https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350806755';
 const fixtureNames = { four: 'majik-four-precons-full-lists.json', selected: 'majik-selected-40-local-fixture.json' };
 /** Merged paths that can change the deck check or what it measures. */
-const inputs = /^(Majik\.(Core|Core\.Api|Bot|Bot\.Probes|Console)\/|Directory\.|global\.json$|tools\/status-page\/commander-measure\.ps1$)/;
+const inputs = /^(Majik\.(Core|Core\.Api|Bot|Bot\.Probes|Console)\/|Directory\.|global\.json$|tools\/status-page\/(commander-measure\.ps1|refresh-commander\.mjs|commander-progress\.mjs|latest-work\.mjs|focus-decks\.json)$)/;
 const day = 24 * 60 * 60 * 1000;
 
 export class Refusal extends Error {}
@@ -122,7 +123,15 @@ export function assemble({ rows, missingCards, acceptance, current, revision, me
         a.name.localeCompare(b.name, 'en-US')),
     },
   };
-  const verified = new Map((current.verifiedDecks ?? []).map(entry => [entry.deck, entry.revision]));
+  const verified = new Map(verificationRecords(current)
+    .filter(({ deck, revision: proof }) => {
+      if (next.priority.games.outcome === 'Verified' && priorityNames.includes(deck) &&
+          (next.priority.revision === proof || (!named && acceptance?.outcome === 'Verified' && isAncestor(proof, revision))))
+        return false;
+      const row = rows.find(row => row.name === deck);
+      return !isAncestor(proof, revision) || (!row.twoSeats.problems && !row.fourSeats.problems);
+    })
+    .map(entry => [entry.deck, entry.revision]));
   if (named) {
     for (const deck of acceptance.decks) {
       if (verified.has(deck) && !isAncestor(verified.get(deck), revision)) continue;
@@ -170,6 +179,12 @@ export function changes(current, next) {
   for (const { deck } of current.verifiedDecks ?? []) {
     if (!next.verifiedDecks?.some(entry => entry.deck === deck)) other.push(`${deck}: full-game verification cleared`);
   }
+  if (JSON.stringify(current.focus) !== JSON.stringify(next.focus))
+    other.push(next.focus?.current ? `Current deck: ${next.focus.current.deck}` : 'No unfinished deck');
+  const oldWork = current.beingChecked;
+  const work = next.beingChecked;
+  if (oldWork?.names.join('\n') !== work?.names.join('\n') || oldWork?.currentDeckCount !== work?.currentDeckCount)
+    other.push(work ? `Built, being checked: ${work.count} cards` : 'Work being checked is unavailable');
   return { priority, other };
 }
 
@@ -413,13 +428,24 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
       acceptance = JSON.parse(fs.readFileSync(out, 'utf8'));
     }
 
+    let workFile;
+    if (!options.acceptance) {
+      try {
+        const candidates = readBeingChecked({ run });
+        workFile = path.join(scratch, 'work-names.txt');
+        fs.writeFileSync(workFile, candidates.join('\n'));
+      } catch (error) {
+        report(`Work being checked is unavailable. ${error.message}`);
+      }
+    }
     const measuredFile = path.join(scratch, 'rows.json');
     must('The 40-deck measurement', 'pwsh', ['-NoProfile', '-File',
       path.join(repoRoot, 'tools', 'status-page', 'commander-measure.ps1'), '-Bin', bin, '-Revision', revision,
       '-Four', fixtures.four, '-Selected', fixtures.selected, '-Out', measuredFile,
+      ...workFile ? ['-WorkNames', workFile] : [],
       ...(acceptance?.schemaVersion === 2 ? ['-AcceptanceDecks', Array.isArray(acceptance.decks) ? acceptance.decks.join(',') : ''] : [])],
     { log });
-    const { rows, missingCards } = JSON.parse(fs.readFileSync(measuredFile, 'utf8'));
+    const { rows, missingCards, checkedNames, deckChecking } = JSON.parse(fs.readFileSync(measuredFile, 'utf8'));
     const next = assemble({ rows, missingCards, acceptance, current, revision, measured, isAncestor });
     // Other runs publish while the recorded games are played: never put older figures over theirs.
     if (options.acceptance && !isAncestor(current.other.revision, revision)) {
@@ -427,7 +453,24 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
       delete next.missingCards;
       keepMissingCards(next, current);
     }
-    const moved = changes(current, next);
+    let pool;
+    if (!options.acceptance) {
+      // Use the measuring script's own directory: the worktree is the engine revision being measured.
+      const config = new URL('focus-decks.json', import.meta.url);
+      const override = parseFocus(fs.existsSync(config) ? fs.readFileSync(config, 'utf8') : '', next);
+      const { focus, current: deck } = arrange({ ...next, focus: current.focus }, override, undefined, measured);
+      next.focus = focus;
+      if (checkedNames) {
+        const names = [...checkedNames].sort();
+        pool = new Set(names); // The engine measurement has already checked these against its embedded pool.
+        next.beingChecked = {
+          revision, measured, count: names.length, names, currentDeckCount: deck ? deckChecking[deck.name] : 0,
+        };
+      }
+      validate(next);
+    }
+    const comparison = options.acceptance ? { ...current, focus: undefined, beingChecked: undefined } : current;
+    const moved = changes(comparison, next);
     const lines = [...moved.priority, ...moved.other];
 
     if (options.noPr) {
@@ -459,7 +502,7 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     // Before the push: a run killed right after it leaves the page build to the next run.
     save({ dispatch: true });
     try {
-      pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, isMerged: r => isAncestor(r, tip), now });
+      pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, pool, isMerged: r => isAncestor(r, tip), now });
     } catch (error) {
       save({ dispatch: false });
       throw error;
@@ -478,10 +521,10 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
  * One commit on the data branch holding only the data file, made without a checkout. The push is not forced:
  * it is refused when the branch moved since it was read, and the next run reads it again.
  */
-function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, isMerged, now }) {
+function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, pool, isMerged, now }) {
   const text = format(next);
   try {
-    strict(text, { checkedIn, isMerged, now });
+    strict(text, { checkedIn, isMerged, pool, now });
   } catch (error) {
     throw new Refusal(`${error.message} Nothing was published.`);
   }
