@@ -181,8 +181,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void RenumberReplaySlot(int slot) => ReplayTriggerSlot = slot;
     public object Source { get; }
 
+    /// <summary>The typed frame of a defined trigger; null for one built by hand.</summary>
+    public Definitions.TriggeredAbilityDef? Definition => (Program as Simulation.TriggerProgram.FrameProgram)?.Frame;
+
     /// <summary>The instruction of a defined trigger; null for one built by hand.</summary>
-    public Definitions.EffectDef? DefinedEffect => (Program as Simulation.TriggerProgram.FrameProgram)?.Frame.Effect;
+    public Definitions.EffectDef? DefinedEffect => Definition?.Effect;
 
     /// <summary><see cref="DefinedEffect"/> of a trigger that fires as its own source enters and is not a "may"
     /// (CR 603.6a, 603.5): what casting the permanent commits its controller to.</summary>
