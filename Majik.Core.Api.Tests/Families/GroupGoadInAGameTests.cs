@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -158,6 +159,57 @@ public sealed partial class GroupGoadInAGameTests
         if (seats == 2) Assert.Same(game.Alice, attack.DefendingPlayer);
         else if (taxed) Assert.Same(game.Players[3], attack.DefendingPlayer);
         else Assert.Contains(attack.DefendingPlayer, game.Players.Skip(2));
+    }
+
+    // CR 608.2c: who controls a creature, and whether it is one, is read as the spell resolves.
+    [Fact]
+    public async Task AStolenCreatureIsLeftOutAndALandThatBecameACreatureIsGoaded()
+    {
+        using var game = new TestGame();
+        var stolen = Put(game, game.Bob, "Grizzly Bears");
+        var animated = Put(game, game.Bob, "Mutavault");
+        var idle = Put(game, game.Bob, "Mutavault");
+        await CastDecorum(game, game.Alice);
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Alice));
+        game.AddMana(game.Bob, "C");
+        Assert.True(await game.ActivateAsync(game.Bob, animated.Abilities.OfType<IActivatedAbility>().Last()));
+        await game.ResolveAsync();
+
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(stolen));
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(idle));
+        Assert.Equal([game.Alice.Id], game.Game.GoaderIdsInTurnOrder(animated));
+    }
+
+    // CR 701.15d: with no creature to goad, or only creatures it has goaded already, the bot keeps the card.
+    [Theory]
+    [InlineData(2, "none", false)]
+    [InlineData(4, "none", false)]
+    [InlineData(2, "creature", true)]
+    [InlineData(4, "creature", true)]
+    [InlineData(2, "goaded", false)]
+    [InlineData(4, "goaded", false)]
+    [InlineData(4, "goaded by another", true)]
+    public async Task TheBotCastsItOnlyWhenItWouldGoadSomething(int seats, string board, bool casts)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        for (var i = 0; i < 4; i++) Put(game, game.Alice, "Mountain");
+        Put(game, game.Alice, "Grizzly Bears");
+        if (board != "none") Put(game, game.Players[^1], "Hill Giant");
+        if (board.StartsWith("goaded", StringComparison.Ordinal))
+        {
+            var goader = board == "goaded" ? game.Alice : game.Bob;
+            game.SetTurn(goader);
+            await CastDecorum(game, goader);
+            await game.ResolveAsync();
+        }
+        var card = game.Place(game.Alice, Decorum, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+
+        var chosen = await BotSeat.Create(game.Alice, "Goad", seed: 125)
+            .ChoosePriorityActionAsync(game.Context(game.Alice)).WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(casts, chosen is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, card));
     }
 
     // CR 800.4m: the departing copier's goad still counts in Bob's combat and ends before Dave's turn.
