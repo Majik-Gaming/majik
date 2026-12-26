@@ -31,10 +31,9 @@ public abstract partial record EffectDef
         // Holding its own source is the price of an ability; holding anything else is aimed at an opponent.
         internal override BotIntent Intent => Who is Affected.ThisObject ? BotIntent.None : BotIntent.Removal;
 
-        public override RecipientChange? DescribeRecipientChange() =>
-            Who is Affected.ThisObject ? null : new(Who, Helps: false, Temporary: true, LeavesTapped: TapFirst);
-
-        public override CastMoment? DescribeCastMoment() => TapFirst ? new(CastNeed.OpposingUntapped, Who) : null;
+        // One already tapped is held all the same. Without the tap, an untapped one has nothing to be held from.
+        public override RecipientChange? DescribeRecipientChange() => Who is Affected.ThisObject ? null
+            : new(Who, Helps: false, Temporary: true, LeavesTapped: TapFirst ? null : false, Holds: true);
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

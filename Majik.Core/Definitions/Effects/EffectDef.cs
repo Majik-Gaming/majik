@@ -62,9 +62,10 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool ContainsModalChoice => false;
 
     /// <summary>A known effect on a target or group, as seen by the recipient's controller. <c>Destroys</c>: an indestructible
-    /// one stays (CR 702.12b). <c>Returns</c>: its owner has the card again (CR 400.3).</summary>
+    /// one stays (CR 702.12b). <c>Returns</c>: its owner has the card again (CR 400.3). <c>Holds</c>: it stays tapped through
+    /// an untap step (CR 502.3), so one that is tapped and stays so anyway is not changed.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0, int Shrink = 0,
-        bool? LeavesTapped = null, bool Destroys = false, bool Returns = false);
+        bool? LeavesTapped = null, bool Destroys = false, bool Returns = false, bool Holds = false);
 
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;
