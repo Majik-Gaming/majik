@@ -12,9 +12,7 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
         || effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Investigate: false } tokens
         && PredefinedTokensEffectFamily.SupportsCombatDamage(tokens.Token);
 
-    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens
-        { Count: QuantityDef.TriggeringCombatDamage }
-        ? TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount : TriggerOffer.None;
+    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)

@@ -73,13 +73,13 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
         }
 
         var singular = node.Count is QuantityDef.Fixed { Value: 1 };
-        var number = node.Count switch
-        {
-            QuantityDef.Fixed { Value: 1 } => Article(node.Token, node.Tapped),
-            QuantityDef.Fixed { Value: >= 2 and <= 10 } fixedCount => Numbers[fixedCount.Value - 1],
-            QuantityDef.TriggeringCombatDamage when SupportsCombatDamage(node.Token) => "that many",
-            _ => throw new InvalidOperationException($"{Id} does not write {node}."),
-        };
+        string number;
+        if (node.Count is QuantityDef.TriggeringCombatDamage && SupportsCombatDamage(node.Token))
+            number = "that many";
+        else if (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } fixedCount)
+            number = singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];
+        else
+            throw new InvalidOperationException($"{Id} does not write {node}.");
         return $"create {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
     }
 

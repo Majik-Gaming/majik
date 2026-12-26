@@ -14,9 +14,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage, Abilities.Count: 0 } tokens
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
-    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
-        { Count: QuantityDef.TriggeringCombatDamage }
-        ? TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount : TriggerOffer.NewToken;
+    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)

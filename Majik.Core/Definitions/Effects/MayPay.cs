@@ -46,6 +46,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
 
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
 
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();

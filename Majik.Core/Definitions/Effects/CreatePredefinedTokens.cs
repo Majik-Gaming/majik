@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Tokens;
 
@@ -22,6 +23,9 @@ public abstract partial record EffectDef
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
+
+        internal override TriggerOffer EventAmountNeeds => Count is QuantityDef.TriggeringCombatDamage
+            ? TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount : TriggerOffer.None;
 
         public PredefinedToken Token { get; } = Check(Token, Tapped, Investigate);
         public bool Tapped { get; } = Tapped;

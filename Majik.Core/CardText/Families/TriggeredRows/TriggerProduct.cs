@@ -288,32 +288,10 @@ internal static class TriggerProduct
     // Rendering and source emission can be asked about a hand-constructed frame with incompatible event words.
     internal static bool HasCompatibleAmount(TriggeredAbilityDef frame)
     {
-        var needs = EventAmountNeeds(frame.Effect);
+        var needs = frame.Effect.EventAmountNeeds;
         if (needs == TriggerOffer.None) return true;
         var offers = EventOf(frame.When)?.Offers(frame.When) ?? TriggerOffer.None;
         return (offers & needs) == needs;
-    }
-
-    private static TriggerOffer EventAmountNeeds(EffectDef effect)
-    {
-        switch (effect)
-        {
-            case EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage }:
-                return TriggerOffer.CombatDamageAmount;
-            case EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCombatDamage }
-                or EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage }:
-                return TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount;
-            case EffectDef.MayPay paid:
-                return EventAmountNeeds(paid.Then);
-            case EffectDef.InsteadIf choice:
-                return EventAmountNeeds(choice.Usually) | EventAmountNeeds(choice.Instead);
-            case EffectDef.Instructions joined:
-                var needs = TriggerOffer.None;
-                foreach (var step in joined.Steps) needs |= EventAmountNeeds(step);
-                return needs;
-            default:
-                return TriggerOffer.None;
-        }
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
