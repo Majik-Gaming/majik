@@ -205,8 +205,8 @@ function drawProgress(data) {
   if (readings) {
     add('chart-missing', 'Graph of cards still missing', box =>
       decks(box, readings, 'missing', 'cards missing', Math.max(...readings.map(r => r.missing))));
-    add('chart-ready', 'Graph of decks ready', box =>
-      decks(box, readings, 'ready', 'decks ready', Math.max(...readings.map(r => r.decks)), true));
+    add('chart-finished', 'Graph of decks finished', box =>
+      decks(box, readings, 'finished', 'decks finished', Math.max(...readings.map(r => r.decks)), true));
   }
   const redraw = () => {
     for (const drawing of drawings) {

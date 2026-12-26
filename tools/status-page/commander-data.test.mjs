@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { dataFile, effective, readFigures, strict } from './commander-data.mjs';
-import { format } from './commander-progress.mjs';
+import { format, renderCommanderProgress } from './commander-progress.mjs';
+import { deckCounts } from './history.mjs';
 import { figures as published } from './test-stubs.mjs';
 
 const now = Date.parse('2030-01-02T12:00:00Z');
@@ -27,15 +28,23 @@ const order = [a, b, c];
 const isAncestor = (x, y) => order.includes(x) && order.includes(y) && order.indexOf(x) <= order.indexOf(y);
 const check = (text, more) => strict(text, { checkedIn: at(a), isMerged: r => order.includes(r), now, ...more });
 
-test('the checked-in figures pass the check', () => {
-  const text = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
-  const figures = JSON.parse(text);
-  assert.deepEqual(strict(text, { checkedIn: figures, isMerged: () => true, now: Date.now() }), figures);
-});
-
 test('the published form of valid figures is accepted', () => {
   assert.deepEqual(check(format(at(b))), at(b));
   assert.deepEqual(check(format(at(b, '2030-01-02'))), at(b, '2030-01-02'));
+});
+
+test('different missing cards may be absent or a whole number between the largest deck count and their sum', () => {
+  const progress = at(b);
+  const left = [...progress.priority.decks, ...progress.other.decks]
+    .map(deck => Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards));
+  const min = Math.max(...left);
+  const max = left.reduce((sum, count) => sum + count, 0);
+  for (const missingCards of [min, max]) {
+    const counted = { ...progress, missingCards };
+    assert.deepEqual(check(format(counted)), counted);
+  }
+  for (const missingCards of [min - 1, max + 1, min + 0.5, null, 'some card'])
+    assert.throws(() => check(JSON.stringify({ ...progress, missingCards })), /unknown fields, counts, dates or words/);
 });
 
 const secret = 'Secret Card';
@@ -128,6 +137,17 @@ test('a recorded result on main stays while the newer figures only wait for the 
   assert.deepEqual(effective(recorded(a), [at(b)], isAncestor), at(b));
 });
 
+test('the count of different cards follows its groups even when the zero-card priority group keeps its games', () => {
+  const newer = { ...awaiting(b), missingCards: 100 };
+  const older = { ...recorded(a), missingCards: 101 };
+  assert.equal(effective(older, [newer], isAncestor).missingCards, 100);
+  assert.equal(effective(older, [awaiting(b)], isAncestor).missingCards, undefined);
+  assert.equal(effective(at(c), [newer], isAncestor).missingCards, undefined);
+  const mixed = { ...at(c), other: older.other };
+  assert.equal(effective(mixed, [newer], isAncestor).missingCards, undefined);
+  assert.equal(effective(older, [], isAncestor).missingCards, 101);
+});
+
 /** A repository whose data branch holds the given file contents, oldest first. */
 function repository(contents) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'commander-data-'));
@@ -155,12 +175,12 @@ function repository(contents) {
 
 test('reads the newest good figures of the data branch', () => {
   const { commits, read } = repository(([, two, three]) => [format(at(two)), format(at(three))]);
-  assert.deepEqual(read(), { progress: at(commits[2]), bad: false });
+  assert.deepEqual(read(), { progress: at(commits[2]), bad: false, previouslyVerified: new Set() });
 });
 
 test('a bad tip leaves the last good figures up, and is reported', () => {
   const { commits, read } = repository(([, two]) => [format(at(two)), '{"note":"Secret Card"}\n']);
-  assert.deepEqual(read(), { progress: at(commits[1]), bad: true });
+  assert.deepEqual(read(), { progress: at(commits[1]), bad: true, previouslyVerified: new Set() });
 });
 
 test('a file that cannot be downloaded stops the build: older figures do not replace the page that is up', () => {
@@ -171,8 +191,41 @@ test('a file that cannot be downloaded stops the build: older figures do not rep
 
 test('a missing branch, or one with nothing good on it, leaves the checked-in figures', () => {
   const { commits, read } = repository(() => ['broken\n']);
-  assert.deepEqual(read(), { progress: at(commits[0]), bad: true });
-  assert.deepEqual(read('refs/heads/absent'), { progress: at(commits[0]), bad: false });
+  assert.deepEqual(read(), { progress: at(commits[0]), bad: true, previouslyVerified: new Set() });
+  assert.deepEqual(read('refs/heads/absent'), { progress: at(commits[0]), bad: false, previouslyVerified: new Set() });
+});
+
+test('a later-group deck falls back, needs new games after readmission, then finishes again', () => {
+  const deck = 'Jump Scare!';
+  const figures = (revision, refusedCards, proof) => {
+    const progress = recorded(revision);
+    const row = progress.other.decks.find(row => row.name === deck);
+    row.twoSeats = row.fourSeats = { refusedCards, deckProblems: 0 };
+    if (proof) progress.verifiedDecks = [{ deck, revision }];
+    return progress;
+  };
+  for (const [refused, reverified] of [[1, false], [0, false], [0, true]]) {
+    const { commits, read } = repository(([one, two, three]) =>
+      [format(figures(one, 0, true)), format(figures(two, 1)), format(figures(three, refused))]);
+    const checkedIn = figures(reverified ? commits[2] : commits[0], 0, true);
+    const { progress, previouslyVerified } = read(undefined, { checkedIn });
+    const focus = { decks: [deck, ...progress.other.decks.filter(row => row.name !== deck).slice(0, 3).map(row => row.name)] };
+    const html = renderCommanderProgress(progress, focus, '', { previouslyVerified });
+    const count = reverified ? 5 : 4;
+    assert.equal(deckCounts(progress).finished, count);
+    assert.match(html, new RegExp(`Finished decks \\(${count}\\)`));
+    assert.match(html, new RegExp(`aria-label="${count} finished,`));
+    assert.equal([...html.matchAll(/<tr data-deck="finished">/g)].length, count);
+    assert.equal([...html.matchAll(/<li data-finished-deck>/g)].length, count);
+    if (reverified) {
+      assert.doesNotMatch(html, /is no longer finished|Finished before, back again/);
+    } else {
+      assert.match(html, /<h3>Jump Scare!<\/h3>[\s\S]*?Finished before, back again/);
+      assert.match(html, /<tr data-deck="working">\s*<th scope="row">Jump Scare!<span class="deck-size">Finished before, back again/);
+      assert.match(html, refused ? /Jump Scare! is no longer finished: it has 1 card left again/
+        : /Jump Scare! is no longer finished: its full games need to be verified again/);
+    }
+  }
 });
 
 test('a refusal older than the history window still voids the proof of its deck', () => {

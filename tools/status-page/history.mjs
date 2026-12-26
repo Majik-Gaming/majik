@@ -2,6 +2,7 @@
 // the Commander figures' history on the `status-data` branch. Both are data that could hold anything, so every
 // value is checked, a bad one is left out, and no message quotes what was read.
 import { dataFile, strict } from './commander-data.mjs';
+import { arrange } from './commander-progress.mjs';
 import { DAY } from './estimate.mjs';
 
 export const historyFile = 'catalog-history.tsv';
@@ -86,21 +87,18 @@ export function readCatalogHistory({ git, ref, now = Date.now() }) {
     .sort((a, b) => a.time - b.time);
 }
 
-const ready = ({ twoSeats, fourSeats }) =>
-  [twoSeats, fourSeats].every(seats => seats.refusedCards === 0 && seats.deckProblems === 0);
-
-/** What one published Commander file says: decks ready, and the cards still missing added up over all decks. */
+/** What one publication says: decks finished, and missing cards added up over all decks. */
 export function deckCounts(progress) {
-  const decks = [...progress.priority.decks, ...progress.other.decks];
+  const { total, finished, table } = arrange(progress);
   return {
-    decks: decks.length,
-    ready: decks.filter(ready).length,
-    missing: decks.reduce((sum, d) => sum + Math.max(d.twoSeats.refusedCards, d.fourSeats.refusedCards), 0),
+    decks: total,
+    finished: finished.length,
+    missing: table.reduce((sum, deck) => sum + deck.left, 0),
   };
 }
 
 /**
- * The Commander readings, oldest first, as {time, decks, ready, missing}: each publication that passes the
+ * The Commander readings, oldest first, as {time, decks, finished, missing}: each publication that passes the
  * strict check, or the last of each day once there are many. `checkedIn` and `mainRef` are the check's.
  */
 export function readDeckHistory({ git, ref, checkedIn, mainRef, now = Date.now() }) {
