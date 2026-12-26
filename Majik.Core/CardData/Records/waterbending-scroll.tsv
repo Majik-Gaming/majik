@@ -1,0 +1,4 @@
+card	line	proved by	text
+Waterbending Scroll	hash	f0507ed7b57dba76	
+Waterbending Scroll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact
+Waterbending Scroll	1	family:simple-activation(draw;{6}%2C {T}: Draw a card. This ability costs {1} less to activate for each Island you control.)	{6}, {T}: Draw a card. This ability costs {1} less to activate for each Island you control.

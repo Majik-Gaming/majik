@@ -51,6 +51,9 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     /// otherwise.</summary>
     private protected virtual bool AcceptsCost(CostDef cost) => ActivationCostRows.Accepts(cost);
 
+    /// <summary>Whether the family's games prove this counted cost reduction with its instruction.</summary>
+    private protected virtual bool AcceptsReduction(ActivatedAbilityDef frame, ActivationCostReduction reduction) => false;
+
     /// <summary>Whether <paramref name="words"/>, by which a cost or the instruction names a card, are this source: one
     /// of its own names (CR 201.4, 201.5), never another card's, and never "it", which is what a cost used.</summary>
     private protected virtual bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>
@@ -111,6 +114,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     private bool Reads(ActivatedAbilityDef frame)
     {
         if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null, Timing.If: null }
+            || (frame.CostsLess is { } reduction && !AcceptsReduction(frame, reduction))
             || frame.Costs.Count == 0) return false;
         foreach (var cost in frame.Costs)
             if (!AcceptsCost(cost)) return false;
@@ -184,9 +188,16 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             : $"TimingDef.Of(ActivationWindow.{frame.Timing.Window}, ActivationLimit.{frame.Timing.Limit})";
         // CR 207.2d: a flavor word has no rules meaning, and is printed.
         var word = frame.FlavorWord is null ? "" : $", {DefinitionLiterals.Literal(frame.FlavorWord)}";
+        var initializer = "";
+        if (frame.CostsLess is { } reduction)
+        {
+            if (QuantitySource.Write(reduction.Count, writer) is not { } count) return null;
+            writer.Namespaces.Add("Majik.Core.Layers");
+            initializer = $" {{ CostsLess = new ActivationCostReduction({DefinitionLiterals.Number(reduction.GenericEach)}, {count}) }}";
+        }
         return AbilitySourceCall.Needing(
             $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
             + $"            {(targets.Count == 0 ? "default" : $"Seq.Of({string.Join(", ", targets)})")},\n"
-            + $"            {effect}, {timing}{word}))", [.. writer.Namespaces]);
+            + $"            {effect}, {timing}{word}){initializer})", [.. writer.Namespaces]);
     }
 }
