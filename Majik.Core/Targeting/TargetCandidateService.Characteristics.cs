@@ -297,7 +297,7 @@ public static partial class TargetCandidateService
         };
     }
 
-    private static (int Power, int Toughness)? PowerAndToughness(ICard c) => c switch
+    internal static (int Power, int Toughness)? PowerAndToughness(ICard c) => c switch
     {
         Permanent { ActiveEffects: { } fx } p when fx.Compute(p) is Majik.Core.Effects.CreatureCharacteristics cc => (cc.Power, cc.Toughness),
         // CR 208.1 / 604.3 — a creature card the layers do not reach (in a

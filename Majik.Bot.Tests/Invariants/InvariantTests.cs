@@ -259,6 +259,7 @@ public class InvariantDetectionTests
         Kinds(new ReversedProposalInvariant(), game).Should().BeEmpty();
 
         card.Tap();
+        taken.StateAfterReversal = game.Fingerprint(game.Stack);
 
         Kinds(new ReversedProposalInvariant(), game).Should().Equal("refused activation left a change");
     }
@@ -303,8 +304,25 @@ public class InvariantDetectionTests
         Kinds(new ReversedProposalInvariant(), game).Should().BeEmpty();
 
         land.Tap();
+        game.CompletedAction.StateAfterReversal = game.Fingerprint(game.Stack);
 
         Kinds(new ReversedProposalInvariant(), game).Should().Equal("refused cast left a change");
+    }
+
+    [Fact]
+    public void ChangesAfterTheCastWasReversed_DoNotCountAsPartOfTheCast()
+    {
+        var card = Put(ZoneType.Hand);
+        var land = Put(ZoneType.Battlefield, "Mana Source");
+        var game = Game();
+        var before = game.Fingerprint(game.Stack);
+        game.CompletedAction = Taken(new PriorityAction.CastSpell(card, []),
+            card, StepStateType.PreCombatMain, before);
+        game.CompletedAction.StateAfterReversal = before;
+
+        land.Tap();
+
+        Kinds(new ReversedProposalInvariant(), game).Should().BeEmpty();
     }
 
     [Fact]

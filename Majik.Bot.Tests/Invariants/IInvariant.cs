@@ -98,6 +98,9 @@ public sealed class TakenAction
     /// (<see cref="Majik.TestSupport.StateFingerprint"/>).</summary>
     public string? StateBefore { get; init; }
 
+    /// <summary>The state at the reversal, before priority passes or the stack resolves (CR 734.1, 117.4).</summary>
+    public string? StateAfterReversal { get; set; }
+
     /// <summary>The source's default activator as the proposal began (CR 602.2).</summary>
     public Player? ActivatorBefore { get; init; }
 

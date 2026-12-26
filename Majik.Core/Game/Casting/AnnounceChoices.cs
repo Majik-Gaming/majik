@@ -64,7 +64,15 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             : await PromptForGiftRecipientAsync(card, caster, ctx, agent, ct);
 
         // CR 700.2 — modes. CR 702.120a — escalate costs for each mode beyond the first.
+        var inProgress = context.Stack.FindCast(card);
+        if (inProgress is not null)
+        {
+            inProgress.Definition = definition;
+            inProgress.FixedX = proposal.FixedX;
+            inProgress.Additional = [.. additional];
+        }
         var modes = await PromptForModesAsync(definition, card, caster, ctx, agent, ct);
+        if (inProgress is not null) inProgress.Modes = modes;
         if (definition.Escalate is { } escalate && modes.Count > 1)
         {
             var baseMana = proposal.Payment is null
@@ -89,8 +97,8 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         }
 
         // What limits X reads the other costs announced (CR 601.2f).
-        var inProgress = context.Stack.FindCast(card);
-        if (inProgress is not null) inProgress.Additional = [.. additional];
+        if (inProgress is not null && inProgress.Additional.Count != additional.Count)
+            inProgress.Additional = [.. additional];
         var x = proposal.FixedX
             ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, ct);
 
@@ -402,7 +410,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         var costBeingPaid = Majik.Core.Costs.CostReduction.TotalCost(
             card, caster, ctx.AllPlayers, alternativeCost, mergedAdditional, activePlayer: ctx.ActivePlayer);
         if (!SpellX.IsAnnounced(definition, costBeingPaid)) return SpellX.Unannounced(definition, card, alternativeCost);
-        var number = new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx, Source = card });
+        var number = new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx.Casting(card, definition), Source = card });
         if (definition.TargetRequests.FirstOrDefault(static request => request.CountIsX) is { } counted)
         {
             // CR 601.2c: the spell will need X targets, so X is at most the number there are.

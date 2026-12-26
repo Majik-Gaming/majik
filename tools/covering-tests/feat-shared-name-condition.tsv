@@ -1,0 +1,2 @@
+Majik.Core/Definitions/Conditions/EntrantHasNoNamesake.cs	Majik.Core.Api.Tests	class	Families.EntrantNamesInAGameTests	-	The entering incarnation and the firing controller's current namesakes
+Majik.Core/CardText/Families/TriggeredRows/EntrantNamesConditionRow.cs	Majik.Core.Api.Tests	class	Families.EntrantNamesInAGameTests	-	The name condition requires an event naming one entrant

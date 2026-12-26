@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Effects/Goad.cs	Majik.Core.Api.Tests	class	Families.GroupGoadInAGameTests	-	Resolve the spell group and declare attacks through the shared judge
+Majik.Core/Definitions/Effects/Goad.cs	Majik.Core.Api.Tests	class	Families.TargetedGoadInAGameTests	-	Preserve existing single-target goad resolution
+Majik.Core/CardText/Families/TargetedGoadEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GroupGoadSpellProofTests	-	Read and play each controller wording at the table
+Majik.Core/CardText/Families/SpellInstructionRows/GroupGoadSpellRow.cs	Majik.Core.Api.Tests	class	Families.GroupGoadSpellProofTests	-	Prove the spell row and refuse unsupported instructions
+Majik.Core.Api.Tests/Families/GroupGoadSpellGame.cs	Majik.Core.Api.Tests	class	Families.GroupGoadSpellProofTests	-	Play the spell row through its family game

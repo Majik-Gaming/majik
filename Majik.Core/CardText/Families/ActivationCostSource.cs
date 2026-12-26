@@ -28,8 +28,12 @@ internal static class ActivationCostSource
                 + $"{DefinitionLiterals.Number(removal.Count)}, {DefinitionLiterals.SelfReference(removal.PrintedReference, cardName)})";
         }
         if (cost is CostDef.TapPermanents tap)
-            return $"new CostDef.TapPermanents({DefinitionLiterals.Number(tap.Count)}, {DefinitionLiterals.Literal(tap.Noun)}"
-                + (tap.ExcludeSource ? ", excludeSource: true)" : ")");
+        {
+            var noun = DefinitionLiterals.Literal(tap.Noun);
+            var start = tap.ChoosesX ? $"CostDef.TapPermanents.ChosenX({noun}"
+                : $"new CostDef.TapPermanents({DefinitionLiterals.Number(tap.Count)}, {noun}";
+            return start + (tap.ExcludeSource ? ", excludeSource: true)" : ")");
+        }
         if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
         if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
         if (cost is CostDef.ReturnPermanents returned)
