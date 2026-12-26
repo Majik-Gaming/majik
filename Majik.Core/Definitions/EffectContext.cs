@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -14,7 +15,7 @@ namespace Majik.Core.Definitions;
 /// the announced X (CR 107.3), the chosen modes (CR 700.2) and the values of the
 /// source's links (CR 607.2d). A node captures nothing else.
 /// </summary>
-public sealed class EffectContext
+public class EffectContext
 {
     private readonly ResolutionContext _resolution;
     private readonly ICard? _card;
@@ -22,27 +23,56 @@ public sealed class EffectContext
     internal ResolutionContext Resolution => _resolution;
 
     internal EffectContext(ResolutionContext resolution, ICard? card, int? discoveredManaValue = null)
+        : this(resolution, card, discoveredManaValue, votes: null, chosenPlayer: null)
+    {
+    }
+
+    private EffectContext(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
+        VoteTally? votes, Player? chosenPlayer)
     {
         _resolution = resolution ?? throw new ArgumentNullException(nameof(resolution));
         _card = card;
         DiscoveredManaValue = discoveredManaValue;
+        Votes = votes;
+        ChosenPlayer = chosenPlayer;
     }
 
     /// <summary>CR 701.57c, 608.2h. The mana value fixed after discovery for its follow-up instruction.</summary>
-    internal int? DiscoveredManaValue { get; private init; }
+    internal int? DiscoveredManaValue { get; }
 
     /// <summary>CR 701.38a. The ballots of the vote whose outcome is being applied; null outside one.</summary>
-    internal VoteTally? Votes { get; private init; }
+    internal VoteTally? Votes { get; }
 
     /// <summary>"That player": the one an earlier instruction of this resolution chose; null outside one.</summary>
-    internal Player? ChosenPlayer { get; private init; }
+    internal Player? ChosenPlayer { get; }
+
+    /// <summary>CR 608.2h. The frozen facts of the enclosing reveal, shared only by its child instructions.</summary>
+    internal ImmutableArray<RevealedTopCard> RevealedTopCards =>
+        this is WithTopCards reveal ? reveal.Cards : [];
+
+    // Keep the extra storage off contexts that are unrelated to a reveal.
+    private sealed class WithTopCards(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
+        VoteTally? votes, Player? chosenPlayer, ImmutableArray<RevealedTopCard> cards)
+        : EffectContext(resolution, card, discoveredManaValue, votes, chosenPlayer)
+    {
+        internal ImmutableArray<RevealedTopCard> Cards { get; } = cards;
+    }
+
+    private EffectContext Derive(ResolutionContext resolution, int? discoveredManaValue, VoteTally? votes,
+        Player? chosenPlayer, ImmutableArray<RevealedTopCard> cards) => cards.IsDefaultOrEmpty
+        ? new EffectContext(resolution, _card, discoveredManaValue, votes, chosenPlayer)
+        : new WithTopCards(resolution, _card, discoveredManaValue, votes, chosenPlayer, cards);
+
+    internal EffectContext WithRevealedTopCards(ImmutableArray<RevealedTopCard> cards) =>
+        cards.IsDefaultOrEmpty && RevealedTopCards.IsEmpty ? this
+            : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, cards);
 
     /// <summary>This context reading <paramref name="resolution"/>, keeping what an earlier instruction fixed.</summary>
     private EffectContext With(ResolutionContext resolution) =>
-        new(resolution, _card, DiscoveredManaValue) { Votes = Votes, ChosenPlayer = ChosenPlayer };
+        Derive(resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards);
 
     internal EffectContext WithChosenPlayer(Player player) =>
-        new(_resolution, _card, DiscoveredManaValue) { Votes = Votes, ChosenPlayer = player };
+        Derive(_resolution, DiscoveredManaValue, Votes, player, RevealedTopCards);
 
     /// <summary>"You" (CR 109.5): the controller of the resolving spell or ability.</summary>
     public Player Controller => _resolution.YouOf((_card?.Controller ?? _card?.Owner)!);
@@ -113,10 +143,10 @@ public sealed class EffectContext
     internal EffectContext WithX(int value) => With(_resolution with { ChosenX = value });
 
     internal EffectContext WithDiscoveredManaValue(int? value) =>
-        new(_resolution, _card, value) { Votes = Votes, ChosenPlayer = ChosenPlayer };
+        Derive(_resolution, value, Votes, ChosenPlayer, RevealedTopCards);
 
     internal EffectContext WithVotes(VoteTally votes) =>
-        new(_resolution, _card, DiscoveredManaValue) { Votes = votes, ChosenPlayer = ChosenPlayer };
+        Derive(_resolution, DiscoveredManaValue, votes, ChosenPlayer, RevealedTopCards);
 
     internal EffectContext ForTargetlessPlayer(Player player) => With(_resolution.ForTargetlessPlayer(player));
 
