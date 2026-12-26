@@ -208,6 +208,7 @@ Fulminous Forte	1	an opponent	ThreeSeatModalSpellTests.DamageToYourOpponentsCrea
 Garrulous Sycophant	1	each opponent	ReleasedBatch3ThreeSeatTests.TheMonarchsSycophantDrainsBothOpponents	At the beginning of your end step, if you're the monarch, each opponent loses 1 life and you gain 1 life.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
+Ghitu Amplifier	2	an opponent	ThreeSeatKickedEntryTests.TheKickedTriggerCanReturnTheThirdSeatsCreature	When this creature enters, if it was kicked, return target creature an opponent controls to its owner's hand.
 Ghitu Journeymage	1	each opponent	ThreeSeatTriggerConditionTests.GhituJourneymage_DealsDamageToEachOpponent	When this creature enters, if you control another Wizard, this creature deals 2 damage to each opponent.
 Ghoulcaller's Bell	1	each player	LibraryActivationThreeSeatTests.GhoulcallersBell_EachOfTheThreeMillsACard	{T}: Each player mills a card.
 Giant Space Amoeba	2	defending player	ThreeSeatDefendingPlayerTests.GiantSpaceAmoeba_ShrinksACreatureOfTheAttackedPlayer	Whenever this creature attacks, target creature defending player controls gets -3/-0 until end of turn, then create a token that's a copy of this creature.

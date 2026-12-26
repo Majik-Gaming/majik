@@ -794,7 +794,7 @@ internal static partial class TriggeredLineGames
     /// <paramref name="enter"/> makes.
     /// </summary>
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
-        Permanent? source, bool sourceLeaves = false)
+        Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null)
     {
         // CR 400.7, 608.2d: "you may return this creature" offers nothing once it has left.
         if (sourceLeaves && words is { Returns: true, Subject: "~" }) words = words with { NothingToAsk = true };
@@ -849,7 +849,7 @@ internal static partial class TriggeredLineGames
                 using var scope = game.Game.EnterScope();
                 LiveAttack.Declare(you, foe, [.. chosen ?? [.. board.Yours]]);
             }
-            source = enter!();
+            source = castEntry is null ? enter!() : await castEntry();
             Attach(source, words, board);
             if (sourceLeaves) Leave(game, source);
             var before = Look(game, words, source, you, chosen, [], board);

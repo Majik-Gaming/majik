@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sun-Blessed Healer	hash	893c98b207f70464	
+Sun-Blessed Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 3/1
+Sun-Blessed Healer	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Sun-Blessed Healer	2	family:combat-keyword(lifelink)	Lifelink
+Sun-Blessed Healer	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.)	When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.

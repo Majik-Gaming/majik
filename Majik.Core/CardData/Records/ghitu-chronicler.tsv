@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghitu Chronicler	hash	14cbb7d8cc719f39	
+Ghitu Chronicler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 1/3
+Ghitu Chronicler	1	family:kicker-keyword({3}{R})	Kicker {3}{R}
+Ghitu Chronicler	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, if it was kicked, return target instant or sorcery card from your graveyard to your hand.
