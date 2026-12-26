@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Xunit;
@@ -43,6 +44,14 @@ public sealed class LineReadingCacheTests
     [InlineData("Exile this this creature", "Exile this ~")]
     public void ThisAndOneOfTheCardsNounsIsItsOwnMark(string line, string marked) =>
         Assert.Equal(marked, SelfReference.Normalise(line, Card()));
+
+    [Fact]
+    public void AWordEndsWhereAPatternsWordBoundaryIs()
+    {
+        var boundary = new Regex(@"\bthis", RegexOptions.CultureInvariant);
+        Assert.Empty(Enumerable.Range(0, char.MaxValue + 1).Select(i => (char)i)
+            .Where(c => SelfReference.IsWordCharacter(c) == boundary.IsMatch(c + "this")).Select(c => ((int)c).ToString("X4")));
+    }
 
     [Fact]
     public void ACardWhoseTextChangedIsCutAgain()

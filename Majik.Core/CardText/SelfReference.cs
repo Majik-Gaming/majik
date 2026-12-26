@@ -68,11 +68,10 @@ public static class SelfReference
         return marked?.Append(text, end, text.Length - end).ToString() ?? text;
     }
 
-    // What \b takes for a word character.
-    private static bool IsWordCharacter(char c) =>
-        char.IsLetterOrDigit(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
-            or System.Globalization.UnicodeCategory.ConnectorPunctuation or System.Globalization.UnicodeCategory.LetterNumber
-            or System.Globalization.UnicodeCategory.OtherNumber && c is not ('\u00b2' or '\u00b3');
+    // What \b takes for a word character: a letter, a digit, a mark, a connector or a zero-width joiner.
+    internal static bool IsWordCharacter(char c) =>
+        char.IsLetterOrDigit(c) || c is '\u200c' or '\u200d' || char.GetUnicodeCategory(c)
+            is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.ConnectorPunctuation;
 
     private static string[] NounsOf(CardEntity card)
     {
