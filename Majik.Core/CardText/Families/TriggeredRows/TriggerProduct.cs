@@ -68,12 +68,19 @@ internal enum TriggerOffer
 
     /// <summary>The damage actually dealt in one combat hit to a player (CR 120.4b, 510.2).</summary>
     CombatDamageAmount = Amount | 16384,
+
+    /// <summary>The number of occurrences chosen as the spell was cast (CR 115.9a–c, 601.2c).</summary>
+    CastTargetCountAmount = Amount | 32768,
+
+    /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
+    SpellManaValueAmount = Amount | 65536,
 }
 
 internal enum TriggerAmountKind : byte
 {
     None,
     CombatDamage,
+    CastTargetCount,
 }
 
 /// <summary>
@@ -280,17 +287,35 @@ internal static class TriggerProduct
     internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger) =>
         new(words, card, trigger.Referent)
         {
-            EventAmount = words.Contains("that many", StringComparison.Ordinal)
-                && EventOf(trigger) is { } row && (row.Offers(trigger) & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount
-                ? TriggerAmountKind.CombatDamage : TriggerAmountKind.None,
+            EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
         };
+
+    private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
+        ? TriggerOffer.SpellManaValueAmount : EventOf(trigger)?.Offers(trigger) ?? TriggerOffer.None;
+
+    private static TriggerAmountKind AmountKind(TriggerOffer offers) => offers switch
+    {
+        _ when (offers & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount => TriggerAmountKind.CombatDamage,
+        _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
+        _ => TriggerAmountKind.None,
+    };
+
+    internal static TriggerOffer AmountNeeds(EffectDef effect, IReadOnlyList<TargetSpec> targets)
+    {
+        var needs = effect.EventAmountNeeds;
+        if (targets.Count > 0 && targets.Any(target => target.Filter is CastManaValuePermanentSelector))
+            needs |= TriggerOffer.SpellManaValueAmount;
+        if (effect is EffectDef.Modal modal)
+            foreach (var mode in modal.Modes) needs |= AmountNeeds(mode.Effect, mode.Targets);
+        return needs;
+    }
 
     // Rendering and source emission can be asked about a hand-constructed frame with incompatible event words.
     internal static bool HasCompatibleAmount(TriggeredAbilityDef frame)
     {
-        var needs = frame.Effect.EventAmountNeeds;
+        var needs = AmountNeeds(frame.Effect, frame.Targets);
         if (needs == TriggerOffer.None) return true;
-        var offers = EventOf(frame.When)?.Offers(frame.When) ?? TriggerOffer.None;
+        var offers = OffersOf(frame.When);
         return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If);
     }
 
@@ -305,7 +330,8 @@ internal static class TriggerProduct
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
-        return (condition is null || AllowsAmountCondition(effect.EventAmountNeeds, condition))
+        var amount = AmountNeeds(effect, targets);
+        return (amount & ~offers) == 0 && AllowsAmountCondition(amount, condition)
             && (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
             && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }

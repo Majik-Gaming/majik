@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -9,6 +10,8 @@ public abstract partial record QuantityDef
     /// spell has left the stack (CR 608.2h).</summary>
     internal sealed record TriggeringSpellManaValue : QuantityDef
     {
+        internal override TriggerOffer EventAmountOffer => TriggerOffer.SpellManaValueAmount;
+
         // A cast trigger's firing amount is the announced mana value (TriggeredAbility.TriggeringSpellManaValue).
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
 
