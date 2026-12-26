@@ -237,11 +237,14 @@ public sealed class MayPayInAGameTests
     [InlineData(3, false, true)]  // one land is spare
     [InlineData(1, false, true)]  // the card can't be cast anyway
     [InlineData(2, true, true)]   // on another player's turn a creature card waits
-    public void TheBot_KeepsManaItNeedsForACard(int lands, bool theirTurn, bool pays, string land = "Forest")
+    [InlineData(3, false, false, "Plains", "Spectral Procession")] // {2/W} can use one Plains (CR 107.4e)
+    [InlineData(4, false, true, "Plains", "Spectral Procession")]
+    public void TheBot_KeepsManaItNeedsForACard(int lands, bool theirTurn, bool pays,
+        string land = "Forest", string card = "Grizzly Bears")
     {
         using var game = New();
         for (var i = 0; i < lands; i++) game.Place(game.Alice, land);
-        game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.Place(game.Alice, card, ZoneType.Hand);
         game.SetTurn(theirTurn ? game.Bob : game.Alice);
         using var scope = game.Game.EnterScope();
 

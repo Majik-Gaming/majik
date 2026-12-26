@@ -94,7 +94,7 @@ public static class PaymentOfferPolicy
         }
     }
 
-    // Paying would leave the bot unable to cast a card in hand that is worth at least as much mana and that it could cast
+    // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast
     // before it untaps: any card on its own turn, an instant or a card with flash on another's (CR 117.1a, 702.8a).
     private static bool ManaIsWantedForACard(Player payer, ManaCost price, int mana)
     {
@@ -106,8 +106,8 @@ public static class PaymentOfferPolicy
         {
             if (CurrentTypes.HasType(card, CardType.Land)) return false;
             var cost = PrintedCost(card);
-            var value = cost.TotalValue;
-            if (value < mana || value > available) return false;
+            var minimum = cost.CheapestTotal;
+            if (minimum < mana || minimum > available) return false;
             if (!ownTurn && !CurrentTypes.HasType(card, CardType.Instant)
                 && !card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
                     .Any(k => string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))
@@ -116,7 +116,7 @@ public static class PaymentOfferPolicy
             // A spare land may be the wrong colour for the offer or for the spell.
             var spend = ManaSpendContext.ForProspectiveCast(card, payer);
             return sources.CanPayWithAnySource(cost, spend, card)
-                && (value > available - mana || !sources.CanPayWithAnySource(cost.Combine(price), spend, card));
+                && (minimum > available - mana || !sources.CanPayWithAnySource(cost.Combine(price), spend, card));
         });
     }
 

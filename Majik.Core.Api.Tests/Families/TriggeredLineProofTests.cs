@@ -427,7 +427,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat. Every game of every
     // line has the four seats, whoever opens it; WholeCardInAGame plays the same cards whole at two.
-    [Theory]
+    [SlicedTheory(CardRows = true)]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]
     public Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name) =>
