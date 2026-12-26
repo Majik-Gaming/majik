@@ -27,14 +27,18 @@ public sealed class ExactXRemovalInAGameTests
     internal const string Name = "By Force";
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task PrintedRemovalAnnouncesTwoAndDestroysBothArtifacts(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    public async Task PrintedRemovalAnnouncesTwoAndMovesBothArtifacts(int seats, bool exile)
     {
-        var card = EmbeddedCardRepository.Shared.GetByName(Name)!;
+        var paragraph = exile ? "Exile X target artifacts." : "Destroy X target artifacts.";
+        var card = exile
+            ? new CardEntity { Name = Name, TypeLine = "Sorcery", ManaCost = "{X}{R}", OracleText = paragraph }
+            : EmbeddedCardRepository.Shared.GetByName(Name)!;
         var family = new TargetedRemovalSpellFamily();
-        var reading = Assert.IsType<LineReading>(family.Read(card, "Destroy X target artifacts."));
-        Assert.Equal("Destroy X target artifacts.", family.TryRender(reading));
+        var reading = Assert.IsType<LineReading>(family.Read(card, paragraph));
+        Assert.Equal(paragraph, family.TryRender(reading));
         Assert.Equal(reading, family.Uncite(family.Cite(reading), card));
         var spell = Assert.IsType<SpellDef>(family.DefineSpell(reading));
         var definition = CardDefinition.Sorcery(Name, "{X}{R}")
@@ -56,12 +60,13 @@ public sealed class ExactXRemovalInAGameTests
         Assert.Equal(2, request.MaxTargets);
         Assert.DoesNotContain(wrongType, request.LegalCandidates);
         await game.ResolveAsync();
-        Assert.Equal(ZoneType.Graveyard, first.Zone);
-        Assert.Equal(ZoneType.Graveyard, second.Zone);
+        var destination = exile ? ZoneType.Exile : ZoneType.Graveyard;
+        Assert.Equal(destination, first.Zone);
+        Assert.Equal(destination, second.Zone);
         Assert.Equal(ZoneType.Battlefield, survivor.Zone);
-        var destroyed = moves.Where(move => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard).ToArray();
-        Assert.Equal(2, destroyed.Length);
-        Assert.NotNull(Assert.Single(destroyed.Select(move => move.Simultaneous).Distinct()));
+        var departing = moves.Where(move => move.FromZone == ZoneType.Battlefield && move.ToZone == destination).ToArray();
+        Assert.Equal(2, departing.Length);
+        Assert.NotNull(Assert.Single(departing.Select(move => move.Simultaneous).Distinct()));
     }
 
     [Theory]
