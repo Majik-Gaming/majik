@@ -27,6 +27,8 @@ public sealed partial class StationTriggerCardsInAGameTests
     [InlineData(4, "below")]
     [InlineData(2, "prevented")]
     [InlineData(4, "prevented")]
+    [InlineData(2, "above")]
+    [InlineData(4, "above")]
     [InlineData(2, "planeswalker")]
     [InlineData(4, "planeswalker")]
     [InlineData(2, "drop after firing")]
@@ -79,11 +81,11 @@ public sealed partial class StationTriggerCardsInAGameTests
         }
         else
         {
-            var payer = (Permanent)game.Place(you, "Memnite");
+            var payer = (Permanent)game.Place(you, hit == "above" ? Bear : "Memnite");
             Assert.True(await game.ActivateAsync(you, station));
             Assert.True(payer.IsTapped);
             await game.ResolveAsync();
-            Assert.Equal(16, Charges(ship));
+            Assert.Equal(hit == "above" ? 17 : 16, Charges(ship));
             Assert.False(await game.ActivateAsync(you, station)); // The untapped ship cannot station itself.
         }
 
