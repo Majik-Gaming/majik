@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mangara, the Diplomat	hash	cbed511d980b179e	
+Mangara, the Diplomat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Cleric 2/4
+Mangara, the Diplomat	1	family:combat-keyword(lifelink)	Lifelink
+Mangara, the Diplomat	2	family:triggered(watched-event;Whenever an opponent attacks with creatures^ if two or more of those creatures are attacking you and/or planeswalkers you control^ draw a card.)	Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.
+Mangara, the Diplomat	3	family:triggered(watched-event;Whenever an opponent casts their second spell each turn^ draw a card.)	Whenever an opponent casts their second spell each turn, draw a card.

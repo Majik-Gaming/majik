@@ -227,6 +227,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
+        + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|Whenever one or more creatures attack"
@@ -936,6 +937,9 @@ internal static partial class TriggeredLineGames
                 return;
             case var hit when Hits().IsMatch(hit):
                 await Hit(game, you, foe, words, bearer, board, sourceLeaves);
+                return;
+            case OpponentAttackThresholdInAGameTests.Head:
+                await OpposingDeclaration(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case var declared when Declarations().IsMatch(declared):
                 await Declare(game, you, foe, words, bearer, board, sourceLeaves);

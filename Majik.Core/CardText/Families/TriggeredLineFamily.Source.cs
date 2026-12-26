@@ -176,6 +176,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
         TriggerDef.ObjectAttacks t => ObjectAttacks(t, writer),
+        TriggerDef.PlayerAttacks { ByOpponent: true } => "new TriggerDef.PlayerAttacks { ByOpponent = true }",
         TriggerDef.PlayerAttacks { With: null } => "new TriggerDef.PlayerAttacks()",
         TriggerDef.PlayerAttacks t => writer.Filter(t.With!) is { } counted
             ? $"new TriggerDef.PlayerAttacks({counted}" + (t.AtLeast == 1 ? "" : $", {t.AtLeast}")

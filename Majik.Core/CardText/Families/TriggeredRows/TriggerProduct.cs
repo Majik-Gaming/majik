@@ -74,6 +74,9 @@ internal enum TriggerOffer
 
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
+
+    /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
+    AttackDeclaration = 131072,
 }
 
 internal enum TriggerAmountKind : byte

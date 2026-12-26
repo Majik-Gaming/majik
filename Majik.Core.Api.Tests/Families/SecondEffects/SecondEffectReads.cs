@@ -294,6 +294,10 @@ internal static class SecondEffectReads
                     Add("operand/count", "ManaCost", time);
                     Add("operand/count", "copy", time);
                     break;
+                case ConditionDef.DeclaredAttackersAgainstYou:
+                    Add("operand/intervening/defenders", "Controller", time);
+                    Add("operand/intervening/attackers", "object identity", time);
+                    return;
                 case ConditionDef:
                     role += "/condition";
                     break;
@@ -356,6 +360,9 @@ internal static class SecondEffectReads
                     role = "subject/per object"; time = ReadTime.Event;
                     if (attacks.Whose != TriggerPlayer.APlayer) Add(role, "Controller", time);
                     break;
+                case TriggerDef.PlayerAttacks { ByOpponent: true }:
+                    Add("subject/declaration", "opponent", ReadTime.Event);
+                    return;
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
