@@ -48,6 +48,7 @@ public static partial class LifeLossRule
     public static bool RefusesCast(GameContext ctx, Player self, ICard card, SpellDefinition? definition, bool free,
         int paid = 0, int? freeX = null, Func<GameContext, Player, ICard, int>? chooseX = null)
     {
+        definition = CastManaDrawForecast.BeforePayment(definition, ctx, self, card, free);
         if (!TakesLife(card, definition)) return false;
         var x = !(definition?.HasVariableX ?? false) ? 0
             : free || !ManaCost.Parse(card.ManaCost ?? "").HasX ? freeX ?? 0 : chooseX?.Invoke(ctx, self, card) ?? 1;
@@ -181,7 +182,7 @@ public static partial class LifeLossRule
             (Player controller, ICard? source, IReadOnlyList<EffectDef> effects, IEnumerable<Player> targeted, int x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell when !ReferenceEquals(spell.Card, asking) => (spell.Controller, spell.Card,
-                    EffectsOf(spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
+                    WaitingEffects(ctx, spell),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { Source: ICard s, DefinedEffect: { } effect } trigger => (trigger.Controller, s, [effect],
                     trigger.ChosenTargets.SelectMany(t => t).OfType<Player>(), 0),
@@ -194,6 +195,12 @@ public static partial class LifeLossRule
                 lost += Math.Max(0, -Change(ctx, controller, source, effects, [.. targeted], x, self));
         }
         return lost;
+    }
+
+    private static IReadOnlyList<EffectDef> WaitingEffects(GameContext ctx, Majik.Core.Spells.Spell spell)
+    {
+        var definition = ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller);
+        return EffectsOf(spell.Card, CastManaDrawForecast.OnStack(definition, spell));
     }
 
     /// <summary>Whether the bot says no to an offer that takes its last life ("... and lose 2 life?").</summary>

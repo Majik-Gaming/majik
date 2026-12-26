@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/SpellInstructionRows/CastManaDrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.CastManaDrawProofTests	-	U63 draws, life loss and discard in the spell instruction frame
+Majik.Core/Definitions/Quantities/CastManaSpent.cs	Majik.Core.Api.Tests	class	Families.CastManaDrawInAGameTests	-	U63 reads paid colors and units across cast, copy, replay and fork
+Majik.Core/Definitions/Quantities/CastManaSpent.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Receipt quantity records retain their value semantics
+Majik.Core/Definitions/Quantities/CastManaDrawForecast.cs	Majik.Core.Api.Tests	class	Families.CastManaDrawInAGameTests	-	The bot checks draws and life against the cast's price
+Majik.Bot/Search/CastManaDrawPolicy.cs	Majik.Core.Api.Tests	class	Families.CastManaDrawInAGameTests	-	The bot can improve a legal payment with another color

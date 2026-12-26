@@ -214,6 +214,10 @@ internal static class SecondEffectReads
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
                     return;
+                case QuantityDef.CastManaSpent:
+                    Add("operand/cast payment", "copy", ReadTime.Resolve);
+                    Add("operand/cast payment", "locked price", ReadTime.Resolve);
+                    return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;
