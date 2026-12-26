@@ -37,6 +37,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         new Dictionary<string, ((int, int)?, (int, int), (int, int))>(StringComparer.Ordinal)
         {
             // The counted sizes of #6936, each worked from the board above.
+            ["Abominable Treefolk"] = ((1, 1), (0, 0), (0, 0)),
             ["Battle Squadron"] = ((4, 4), (3, 3), (3, 3)),
             ["Braulios of Pheres Band"] = ((5, 5), (5, 5), (5, 5)),
             ["Cantivore"] = ((0, 0), (0, 0), (0, 0)),

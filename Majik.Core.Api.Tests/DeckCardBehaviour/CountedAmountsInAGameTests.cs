@@ -46,6 +46,7 @@ public sealed class CountedAmountsInAGameTests
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
+        ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
         ["Akiri, Line-Slinger"] = (2, 3),           // Alice's artifacts: Ornithopter, Sol Ring
         ["Allosaurus Rider"] = (4, 4),              // 1 plus three lands
         ["An-Havva Constable"] = (2, 5),            // 1 plus three green creatures and itself

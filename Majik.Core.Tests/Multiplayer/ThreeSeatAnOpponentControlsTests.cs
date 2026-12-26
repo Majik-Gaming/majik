@@ -30,7 +30,7 @@ public class ThreeSeatAnOpponentControlsTests
     private const OpponentWordings An = OpponentWordings.AnOpponent;
 
     /// <summary>What a line does to the permanent it picks.</summary>
-    public enum Hit { Exiled, Destroyed, Returned, Tapped, Weakened, Stolen }
+    public enum Hit { Exiled, Destroyed, Returned, Tapped, Weakened, Stolen, Held }
 
     private readonly TestGame _game = new(carol: new());
 
@@ -64,6 +64,7 @@ public class ThreeSeatAnOpponentControlsTests
             case Hit.Tapped: ((Permanent)card).IsTapped.Should().BeTrue(); break;
             case Hit.Weakened: ((Creature)card).Power.Should().BeLessThan(2); break;
             case Hit.Stolen: ((Permanent)card).Controller.Should().BeSameAs(Alice); break;
+            case Hit.Held: IsHeld(card).Should().BeTrue("it doesn't untap during its controller's next untap step"); break;
         }
     }
 
@@ -73,8 +74,12 @@ public class ThreeSeatAnOpponentControlsTests
         var permanent = (Permanent)card;
         permanent.IsTapped.Should().Be(tapped, $"{owner.Name}'s permanent was not chosen");
         permanent.Controller.Should().BeSameAs(owner);
+        IsHeld(card).Should().BeFalse($"{owner.Name}'s permanent was not chosen");
         if (permanent is Creature { Name: "Grizzly Bears" } bears) bears.Power.Should().Be(2);
     }
+
+    private static bool IsHeld(Card card) =>
+        UntapStepRestrictions.ShouldSkipUntap((Permanent)card, ((Permanent)card).Controller!);
 
     private void OnlyCarolsWasHit(Dictionary<Player, Card> each, Hit how, bool tapped)
     {
@@ -121,6 +126,16 @@ public class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Static Prison", 1, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Tidebinder Mage", 1, An, "Grizzly Bears", false, Hit.Tapped)]
     [ThreeSeatCase("Witch Enchanter // Witch-Blessed Meadow", 1, An, "Memnite", false, Hit.Destroyed)]
+    [ThreeSeatCase("Abominable Treefolk", 3, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Chillbringer", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Frost Trickster", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Kor Hookmaster", 1, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Skyline Cascade", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Spire Patrol", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Stensia Innkeeper", 1, An, "Mountain", false, Hit.Held)]
+    [ThreeSeatCase("Stitched Mangler", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Watertrap Weaver", 1, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("White Dragon", 2, An, "Grizzly Bears", false, Hit.Held)]
     public async Task WhenItEnters_ItTargetsAPermanentOfEitherOpponent(string card, string permanent, bool tapped, Hit how)
     {
         var each = GiveEach(permanent, tapped);
@@ -184,6 +199,22 @@ public class ThreeSeatAnOpponentControlsTests
         await _game.ResolveAsync();
 
         OnlyCarolsWasHit(each, Hit.Weakened, tapped: false);
+    }
+
+    [Theory]
+    [ThreeSeatCase("Kefnet's Monument", 2, An, "Memnite")]
+    [ThreeSeatCase("Niblis of Frost", 3, An, "Divination")]
+    public async Task ASpellCastTriggerHoldsACreatureOfEitherOpponent(string card, string spell)
+    {
+        var each = GiveEach("Grizzly Bears");
+        _game.Place(Alice, card);
+        for (var i = 0; i < 2; i++) _game.Place(Alice, "Island", ZoneType.Library);
+        _game.AddMana(Alice, "2U");
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+        (await _game.CastAsync(Alice, _game.Place(Alice, spell, ZoneType.Hand))).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        OnlyCarolsWasHit(each, Hit.Held, tapped: false);
     }
 
     // CR 102.3, 603.3d, 509.1b. Only the trigger targets, so its entire offer can be checked.

@@ -218,7 +218,7 @@ internal static partial class TriggeredLineGames
 
         // A tap or untap of a target has something to choose as the ability is put on the stack (CR 603.3d). One board for
         // every departure: a second copy of a legend would meet the legend rule.
-        var aimed = words.Own is TapEffectGame;
+        var aimed = words.Own is { Aims: true };
         var board = !aimed ? new Board([], [])
             : new Board(Gallery(game, you), Gallery(game, game.Players.First(seat => seat != you))) { Game = game };
         var targets = aimed ? Chosen(words, board, source, you) : null;

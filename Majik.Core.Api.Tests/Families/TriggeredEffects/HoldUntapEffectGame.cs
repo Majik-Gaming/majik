@@ -20,6 +20,8 @@ internal sealed partial class HoldUntapEffectGame : TriggeredEffectGame
 
     internal override string Id => "hold-untap";
 
+    internal override bool Aims => true;
+
     internal override (string Trigger, string Effect) Example => ("Whenever ~ attacks",
         "it doesn't untap during its controller's next untap step");
 

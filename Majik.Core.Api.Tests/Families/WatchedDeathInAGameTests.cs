@@ -87,7 +87,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
-            if (words.Own is TapEffectGame) game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
+            if (words.Own is { Aims: true }) game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
             DiesDrawProof.Kill(game, victim);
             game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);
             game.Leave(source, ZoneType.Exile);

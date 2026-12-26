@@ -247,7 +247,6 @@ Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
-Frost Lynx	TriggerManager	Factory:owner/name/args	-	-
 Geist of Saint Traft	TriggerManager	Factory:owner/name/args	-	-
 Geist of Saint Traft	ZoneService	Factory:owner/name/args	-	-
 Generous Visitor	TriggerManager	Factory:owner/name/args	-	-
