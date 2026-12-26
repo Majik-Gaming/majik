@@ -142,7 +142,7 @@ export function renderCurrentDeckChart(readings) {
     html: `<div class="current-deck-chart">
       <h4>Cards left in this deck</h4>
       <p id="chart-current-deck-summary">${summary}</p>
-      <div id="chart-current-deck" class="chart-drawing"></div>
+      <div id="chart-current-deck" class="chart"></div>
       ${numbers}
     </div>`,
   };
