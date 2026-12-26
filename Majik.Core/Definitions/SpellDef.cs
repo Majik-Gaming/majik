@@ -91,7 +91,7 @@ public sealed record SpellDef : IDefinitionData
                     ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: (effect as EffectDef.DivideDamage)?.Division)
-                { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
+                { Effect = effect, WouldChangeSomething = AimedByXPolicy.With(Targets, effect.WouldChangeSpell) };
         }
 
         // CR 700.2 — mode m's requests carry its index; the cast lays the slots out mode by mode.

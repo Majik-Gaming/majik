@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bone to Ash	hash	6d03db6f7c0d1be2	
+Bone to Ash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Bone to Ash	1	family:spell-instruction(counter;counter target creature spell)	Counter target creature spell.
+Bone to Ash	2	family:draw-cards(1)	Draw a card.

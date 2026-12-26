@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -572,7 +573,7 @@ internal static partial class TriggeredLineGames
 
     private static bool IsSource(string subject) => subject is "~" or "it";
 
-    private static bool IsHost(string subject) => subject is "enchanted creature" or "equipped creature";
+    private static bool IsHost(string subject) => subject is "enchanted creature" or "enchanted permanent" or "equipped creature";
 
     // How many targets the subject has, and the words that pick them.
     private static (int Count, string Filter) TargetNoun(string subject)
@@ -737,10 +738,11 @@ internal static partial class TriggeredLineGames
         if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
         // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
         IReadOnlyCollection<Permanent> named =
-            words.ChangesAPlayer && !words.Destroys && words.Counter is null && words.Keywords.Count == 0 ? []
+            words.ChangesAPlayer && !words.Destroys && words.Counter is null && words.Keywords.Count == 0
+                && words.Own is not TapHostEffectGame ? []
             : targets is not null ? targets
             : IsSource(words.Subject) ? states.ContainsKey(source) ? [source] : []
-            : IsHost(words.Subject) ? [board.Yours[0]]
+            : IsHost(words.Subject) ? [Hosts.TryGetValue(source, out var host) ? host : board.Yours[0]]
             : [.. states.Keys.Where(p => Picks(words.Subject, p, source, you, attackers))];
         // CR 611.2b: "for as long as you control it" never starts once the source is gone.
         if (words.WhileSource && !states.ContainsKey(source)) return new(snap, [], lifelink);
@@ -1030,10 +1032,19 @@ internal static partial class TriggeredLineGames
         Compare(game, you, words, before, Capture(game, words));
     }
 
+    private static readonly ConditionalWeakTable<Permanent, Permanent> Hosts = [];
+
     // CR 303.4, 301.5: what an Aura or an Equipment names as its host is what it is attached to.
     private static void Attach(Permanent source, TriggeredWords words, Board board)
     {
-        if (IsHost(words.Subject) || source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) source.AttachTo(board.Yours[0]);
+        var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
+        if (!IsHost(words.Subject) && !aura) return;
+        // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
+        var host = aura && words.Own is TapHostEffectGame
+            ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))
+            : board.Yours[0];
+        source.AttachTo(host);
+        Hosts.AddOrUpdate(source, host);
     }
 
     // The attack is the turn's own declaration (CR 508.1), and the ability is looked at around its resolution, in the step

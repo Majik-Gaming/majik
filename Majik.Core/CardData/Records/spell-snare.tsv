@@ -1,4 +1,4 @@
 card	line	proved by	text
 Spell Snare	hash	30d82d352c13ca1c	
-Spell Snare	0	-	{U} Instant
-Spell Snare	1	-	Counter target spell with mana value 2.
+Spell Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Spell Snare	1	family:spell-instruction(counter;counter target spell with mana value 2)	Counter target spell with mana value 2.

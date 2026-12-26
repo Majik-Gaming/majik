@@ -68,13 +68,13 @@ public class ManaPainLandProdPathTests
     }
 
     [Fact]
-    public void GemstoneMine_ProdPath_HasFiveCounterManaAndEtbTrigger()
+    public void GemstoneMine_ProdPath_HasFiveCounterManaAndNoEntryTrigger()
     {
         var card = _factory.Create("Gemstone Mine", _alice);
 
         card.Abilities.OfType<IManaAbility>().Should().HaveCount(5,
             because: "exactly five counter-cost any-colour abilities — no free bare-{T} one");
-        card.Abilities.OfType<ITriggeredAbility>().Should().HaveCount(1,
-            because: "the enters-with-three-mining-counters ETB trigger is bound");
+        card.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty(
+            "the counters it enters with are a replacement (CR 122.6, 614.1c)");
     }
 }

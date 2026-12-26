@@ -38,16 +38,22 @@ Burner Rocket	no-effect
 Burning-Tree Emissary	no-effect
 Burning-Yard Trainer	unmeasured
 Captain America's Motorcycle	no-effect
+Capture Sphere	no-effect
 Cast Out	duration
+Castaway's Despair	no-effect
 Cavalry Drillmaster	no-effect
+Charmed Sleep	no-effect
 Charming Prince	no-effect
 Chillbringer	no-effect
 Chrome Prowler	no-effect
 Civic Stalwart	no-effect
+Claustrophobia	no-effect
 Cloud of Faeries	no-effect
 Cogwork Wrestler	no-effect
+Colossification	no-effect
 Conclave Phalanx	differs
 Conclave Tribunal	duration
+Containment Protocol	no-effect
 Corridor Monitor	no-effect
 Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
@@ -73,6 +79,7 @@ Earth-Origin Yak	no-effect
 Earthshaker Dreadmaw	no-effect
 Earthshaker Giant	no-effect
 Earthshaker Khenra	no-effect
+Encase in Ice	no-effect
 End-Raze Forerunners	no-effect
 Experimental Synthesizer	differs
 Eyeblight Assassin	no-effect
@@ -148,6 +155,7 @@ Lotusguard Disciple	no-effect
 Loxodon Sergeant	no-effect
 Magmatic Hellkite	unmeasured
 Malamet War Scribe	no-effect
+Malfunction	no-effect
 Mana Geode	no-effect
 Massacre Wurm	differs
 Merfolk Trickster	no-effect
@@ -156,6 +164,7 @@ Moonshaker Cavalry	no-effect
 Muck Drubb	unmeasured
 Munitions Expert	no-effect
 Murasa Sproutling	unmeasured
+Mystic Restraints	no-effect
 Mystic Snake	unmeasured
 Network Disruptor	no-effect
 Neurok Invisimancer	no-effect
@@ -178,8 +187,10 @@ Ranger-Captain of Eos	no-effect
 Rank and File	no-effect
 Regal Force	differs
 Restoration Angel	no-effect
+Roots	no-effect
 Rubblebelt Boar	no-effect
 Rumbling Sentry	no-effect
+Runner's Bane	no-effect
 Rustspore Ram	unmeasured
 Saru, Unthreatened	no-effect
 Scourge of the Undercity	no-effect
@@ -193,7 +204,9 @@ Shuttle Crew	unmeasured
 Silver Drake	unmeasured
 Simulacrum Synthesizer	no-effect
 Slayer of the Wicked	unmeasured
+Sleep Paralysis	no-effect
 Snapcaster Mage	no-effect
+So Shiny	unmeasured
 Solitary Sanctuary	differs
 Somnomancer	no-effect
 Sower of Temptation	no-effect
@@ -205,6 +218,7 @@ Spiderwig Boggart	no-effect
 Spire Mangler	no-effect
 Spire Patrol	no-effect
 Spirit of the Hunt	no-effect
+Starlight Snare	no-effect
 Starling, Aerial Ally	no-effect
 Static Prison	duration
 Stensia Innkeeper	no-effect
@@ -254,6 +268,7 @@ Vulshok Heartstoker	no-effect
 Wakandan Drone Flock	no-effect
 Wary Thespian	no-effect
 Wary Watchdog	no-effect
+Waterknot	no-effect
 Watertrap Weaver	no-effect
 Welkin Guide	no-effect
 Werefox Bodyguard	duration

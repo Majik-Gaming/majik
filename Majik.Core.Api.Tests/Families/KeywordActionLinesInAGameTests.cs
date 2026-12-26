@@ -176,6 +176,8 @@ public sealed class KeywordActionLinesInAGameTests
                 if (lines.Any(l => l.Action.Who == "target opponent"))
                     (await game.CastAsync(game.Alice, card, game.Alice)).Should().BeFalse($"{row.Name} targets an opponent");
                 if (mine is not null) await TheCreaturesCannotBeSwapped(row);
+                // "Counter target spell. Surveil 3.": another player has a spell of the words' kind on the stack.
+                if (CounterSpellGame.Offer(game, game.Alice, game.Bob, row.OracleText) is { } offered) targets = [offered];
                 (await game.CastAsync(game.Alice, card, targets.ToArray())).Should().BeTrue(
                     $"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
                 break;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deny Entry	hash	c06d752e638e5d7a	
+Deny Entry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Deny Entry	1	family:ordered-steps-spell(counter target creature spell. Draw a card; then discard a card)	Counter target creature spell. Draw a card, then discard a card.

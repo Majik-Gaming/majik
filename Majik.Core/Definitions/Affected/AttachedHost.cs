@@ -17,11 +17,14 @@ public abstract partial record Affected
     /// (CR 608.2h); a host that has left the battlefield is not affected (CR 608.2b, 400.7).</summary>
     public sealed record AttachedHost(Attachment Attachment) : Affected
     {
+        /// <summary>The printed noun is "permanent" ("enchanted permanent"), not "creature". The host is the same.</summary>
+        public bool AnyPermanent { get; init; }
+
         // CR 303.4m names the attached object. CR 301.5f specifies an attached creature.
         internal override bool OnlyWhileACreature => Attachment == Definitions.Attachment.Equipped;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            $"new Affected.AttachedHost(Attachment.{Attachment})";
+            $"new Affected.AttachedHost(Attachment.{Attachment})" + (AnyPermanent ? " { AnyPermanent = true }" : "");
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.SourceView.Status.CurrentHost is { Zone: Zones.ZoneType.Battlefield } host ? [host] : [];

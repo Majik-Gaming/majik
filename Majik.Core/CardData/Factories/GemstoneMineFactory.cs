@@ -60,18 +60,11 @@ public static class GemstoneMineFactory
 {
     public const string CardName = "Gemstone Mine";
 
-    private const int EntersWithMiningCounters = 3;
-
-    /// <summary>
-    /// Construct Gemstone Mine with no live trigger-manager wiring. The
-    /// ETB mining-counter trigger is attached for shape inspection; tests
-    /// fire it by invoking the effect directly. Suitable for dispatcher /
-    /// shape tests.
-    /// </summary>
+    /// <summary>Construct Gemstone Mine with no live trigger-manager wiring.</summary>
     public static Land Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Gemstone Mine with optional trigger-manager wiring. When
+    /// Construct Gemstone Mine with optional trigger-manager wiring.
     /// #4050 — the counters it enters with are a replacement (CR 122.6,
     /// 614.1c) that EntersWithCountersBinder registers from the oracle text:
     /// it enters with them, and no player gets priority while it has none.

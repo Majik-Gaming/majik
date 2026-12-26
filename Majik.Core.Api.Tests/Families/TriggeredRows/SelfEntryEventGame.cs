@@ -1,3 +1,4 @@
+using Majik.Core.Services;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -11,6 +12,8 @@ internal sealed class SelfEntryEventGame : TriggerEventGame
 
     internal override IReadOnlyList<string> Heads => ["When this creature enters"];
 
+    internal override IReadOnlyList<string> HostedHeads => ["When this Aura enters"];
+
     internal override ZoneType SourceStartsIn => ZoneType.Hand;
 
     // Another creature enters first: it is no event of the source (CR 603.6a).
@@ -19,7 +22,11 @@ internal sealed class SelfEntryEventGame : TriggerEventGame
         var other = Creature(game, you, ZoneType.Hand);
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(other, ZoneType.Hand, ZoneType.Battlefield, you);
         await game.ResolveAsync();
-        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+        // CR 303.4f: the Aura enters attached to the host chosen for it.
+        var entry = head.Contains("this Aura", StringComparison.Ordinal)
+            ? AuraEntry.AttachedTo(Creature(game, game.Players.Last(seat => seat != you))) : null;
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you, auraEntry: entry);
         var happened = watch();
         await game.ResolveAsync();
 
