@@ -167,6 +167,7 @@ internal static partial class TriggeredLineGames
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         if (words.Pays is { } price) Fund(game, you, price);
+        if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
         var victims = Victims(game, words, you);
         words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).

@@ -163,7 +163,7 @@ public sealed class TezzeretsTouchFactory
             aura,
             targetDescription: "target artifact",
             battlefield: battlefield,
-            predicate: p => p != null && p.HasType(CardType.Artifact));
+            predicate: p => p != null && CurrentTypes.HasType(p, CardType.Artifact));
     }
 
     /// <summary>

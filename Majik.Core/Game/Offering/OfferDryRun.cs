@@ -68,7 +68,7 @@ internal sealed class OfferDryRun
     public CastOption? Offer(CastOption option)
     {
         if (WhyNotCast(option.Card, option.Alternative, option.Additional, out var proposal,
-            option.BackFace == true, libraryHaste: option.LibraryHaste) is not null) return null;
+            option.BackFace == true, libraryHaste: option.LibraryHaste, zonePermissionId: option.ZonePermissionId) is not null) return null;
         return proposal is null ? option : option.WithCosts(proposal);
     }
 
@@ -88,7 +88,8 @@ internal sealed class OfferDryRun
 
     private string? WhyNotCast(
         ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional,
-        out CastProposal? proposal, bool backFace, EffectCast? byEffect = null, bool? libraryHaste = null)
+        out CastProposal? proposal, bool backFace, EffectCast? byEffect = null, bool? libraryHaste = null,
+        string? zonePermissionId = null)
     {
         proposal = null;
         // #4156 — a face the engine does not implement is not offered.
@@ -131,6 +132,7 @@ internal sealed class OfferDryRun
                 Definition = definition,
                 Alternative = alternative,
                 LibraryHaste = libraryHaste,
+                ZonePermissionId = zonePermissionId,
                 Offered = additional ?? Array.Empty<IAdditionalCost>(),
                 WithPriority = byEffect is null,
                 WhileResolving = byEffect is not null,

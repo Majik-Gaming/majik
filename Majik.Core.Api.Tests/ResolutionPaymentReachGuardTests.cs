@@ -51,11 +51,10 @@ public sealed class ResolutionPaymentReachGuardTests
     };
 
     private static readonly System.Text.RegularExpressions.Regex SharedMayPay =
-        new(@"you may pay (?:\{[^}]+\})+\. If you do,");
+        new(@"you may (?:pay (?:\{[^}]+\})+|tap (?:an|another|[a-z]+(?: other)?) untapped [^.]+ you control)\. If you do,");
 
-    /// <summary>A card whose only payment is the shared "you may pay {cost}. If you do, ..." instruction (CR 118.12), with
-    /// every line read by a family: <see cref="WholeCards.WholeCards"/> plays it, and what follows "If you do" happens
-    /// there only once the cost is paid from lands.</summary>
+    /// <summary>A card whose only payment is the shared "you may [cost]. If you do, ..." instruction (CR 118.12), with
+    /// every line read by a family: <see cref="WholeCards.WholeCards"/> plays the payment and its result.</summary>
     private static bool PlayedWhole(string card, List<string> kinds) =>
         kinds is ["may-pay"] && SharedMayPay.IsMatch(Printed.GetByName(card)?.OracleText ?? "")
         && Majik.Core.CardData.CardRecords.All.TryGetValue(card, out var record)

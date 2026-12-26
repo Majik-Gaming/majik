@@ -1,0 +1,6 @@
+card	line	proved by	text
+Phyrexian Missionary	hash	9091f5de816f847d	
+Phyrexian Missionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Phyrexian Human Cleric 2/3
+Phyrexian Missionary	1	family:kicker-keyword({1}{B})	Kicker {1}{B}
+Phyrexian Missionary	2	family:combat-keyword(lifelink)	Lifelink
+Phyrexian Missionary	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target creature card from your graveyard to your hand.)	When this creature enters, if it was kicked, return target creature card from your graveyard to your hand.

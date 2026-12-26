@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nacre Talisman	hash	aa0c973512bfd9f9	
+Nacre Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Nacre Talisman	1	family:triggered(watched-event;Whenever a player casts a white spell^ you may pay {3}. If you do^ untap target permanent.)	Whenever a player casts a white spell, you may pay {3}. If you do, untap target permanent.

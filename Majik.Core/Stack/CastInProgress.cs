@@ -41,6 +41,8 @@ public sealed class CastInProgress
     internal Game.SpellDefinition? Definition { get; set; }
     internal IReadOnlyList<int> Modes { get; set; } = [];
     internal int? FixedX { get; set; }
+    /// <summary>CR 601.2e. The selected graveyard permission can limit the X the caster may announce.</summary>
+    internal GraveyardCastAlternativeCost? GraveyardTerms { get; set; }
 
     /// <summary>The current mana value after choices are announced (CR 601.2b, 202.3e, 903.3e).</summary>
     internal int? AnnouncedManaValue { get; set; }

@@ -1,8 +1,6 @@
-using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -37,54 +35,20 @@ public sealed class LegendRuleCheck : IStateBasedActionCheck
 {
     public string Name => "LegendRule";
 
-    public async ValueTask<bool> ExecuteAsync(SbaContext ctx)
+    public void Find(SbaContext ctx)
     {
-        // Rule 704.3: freeze every offer before any decision, then commit all departures in the SBA batch.
         var byController = ctx.Permanents.Where(p => p.Zone == ZoneType.Battlefield
             && p.HasEffectiveSupertype(CardSupertype.Legendary)).ToLookup(p => p.Controller);
         var controllers = Services.ApnapOrdering.PlayersThisTurn(ctx.Players).Cast<Player?>()
             .Concat(byController.Select(g => g.Key)).Distinct();
-        var offers = controllers
-            .Select(player => (player, offer: LegendConflictOffer.For(byController[player])))
-            .Where(pair => pair.offer.Pairs.Count != 0).ToList();
-        var losers = new List<(Permanent Permanent, Player? Controller)>();
-        foreach (var (controller, initial) in offers)
+        foreach (var controller in controllers)
         {
-            var offer = initial;
-            var decisions = controller is null ? null : PlayerDecisions.Of(controller);
-            IReadOnlyList<object>? answer;
-            if (controller is not null && decisions!.IsSeated(controller))
-            {
-                var question = DeclarativeChoice.Of(controller, null, offer.Choice());
-                if (controller.Game is { Players.Count: > 2 })
-                {
-                    question = question with
-                    {
-                        Context = question.Context with { Origin = ChoiceOrigin.Rule },
-                        RebuildAfterDeparture = _ =>
-                        {
-                            if (controller.HasLost) return null;
-                            offer = LegendConflictOffer.For(Primitives.SacrificeChoice.Controlled(controller)
-                                .Where(p => p.HasEffectiveSupertype(CardSupertype.Legendary)));
-                            return offer.Pairs.Count > 0 ? DeclarativeChoice.Of(controller, null, offer.Choice()) : null;
-                        },
-                    };
-                }
-                answer = await decisions.Ask(question).ConfigureAwait(false);
-            }
-            else answer = offer.RankedAnswer();
-            if (answer is not null)
-                losers.AddRange(offer.Candidates.Except(answer.OfType<Permanent>()).Select(p => (p, controller)));
+            var legends = byController[controller];
+            if (!legends.Skip(1).Any()) continue;
+            var offer = LegendConflictOffer.For(legends);
+            if (offer.Pairs.Count != 0)
+                ctx.Add(new ChooseLegend(controller, offer, offer.Candidates.Select(p => new SbaObject(p)).ToArray()));
         }
-
-        var moved = false;
-        foreach (var (perm, controller) in losers)
-        {
-            if (perm.HasLeftTheGame || perm.Zone != ZoneType.Battlefield || perm.Controller != controller) continue;
-            ctx.PutIntoGraveyard(perm, $"Legend rule: {perm.Name} put into graveyard (controlled by {perm.Controller?.Name})");
-            moved = true;
-        }
-        return moved;
     }
 
     /// <summary>The prompt's description, shown to the controller.</summary>

@@ -272,6 +272,8 @@ public sealed class PricedPermissionFacesInAGameTests
 
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(split, [],
             AlternativeCost: new ExileCastAlternativeCost("joined", split.ManaCostValue)))).Should().BeFalse();
+        ExilePlayPermission.Grant(giant, game.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(giant, [],
             AlternativeCost: new AdventureAlternativeCost(giant.AdventureSpec!)))).Should().BeFalse();
         split.Zone.Should().Be(ZoneType.Exile);
@@ -317,9 +319,10 @@ public sealed class PricedPermissionFacesInAGameTests
         var (giant, split) = await Impulse(game);
         Ready(game, game.Alice, "RRRWW");
 
-        OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>()
-            .Where(a => a.Card == split).Select(a => a.AlternativeCost!.AlternativeManaCost.ToBraceString())
-            .Should().BeEquivalentTo("{1}{R}", "{W}");
+        var actions = OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>().ToList();
+        actions.Where(a => a.Card == split).Select(a => a.PermissionOfferId)
+            .Should().BeEquivalentTo("exile-split-left", "exile-split-right");
+        Priced(game, game.Alice, split).Select(o => o.Cost).Should().BeEquivalentTo("{1}{R}", "{W}");
         OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>()
             .Where(a => a.Card == giant).Should().HaveCount(2);
 

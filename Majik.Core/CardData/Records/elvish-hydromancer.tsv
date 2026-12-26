@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elvish Hydromancer	hash	cf03f4e95ff2489b	
+Elvish Hydromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Wizard 3/2
+Elvish Hydromancer	1	family:kicker-keyword({3}{U})	Kicker {3}{U}
+Elvish Hydromancer	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ create a token that's a copy of target creature you control.)	When this creature enters, if it was kicked, create a token that's a copy of target creature you control.

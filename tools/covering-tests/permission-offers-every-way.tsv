@@ -1,0 +1,4 @@
+# Play permissions and costs across zones (Project 357422776).
+Majik.Core.Api.Tests/UnpricedPlayPermissionInAGameTests*.cs	Majik.Core.Api.Tests	class	UnpricedPlayPermissionInAGameTests	-	Offers, costs, land faces and replay under play permissions
+Majik.Core/Rules/PlayPermissions.cs	Majik.Core.Api.Tests	class	UnpricedPlayPermissionInAGameTests	-	Play permissions in exile, graveyard and library
+Majik.Core/Game/LandPlay.cs	Majik.Core.Api.Tests	class	UnpricedPlayPermissionInAGameTests	-	Back land faces use the shared land-play rules

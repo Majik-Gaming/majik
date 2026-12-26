@@ -1,0 +1,8 @@
+Majik.Core.Api.Tests/Families/OtherCasterTriggerRulesTests.cs	Majik.Core.Api.Tests	class	Families.OtherCasterTriggerRulesTests	-	Project 350947752: other casters, investigate, turn order, and saved and forked games
+Majik.Core/CardText/Families/TriggeredRows/YourCastRow.cs	Majik.Core.Api.Tests	class	Families.OtherCasterTriggerRulesTests	-	Project 350947752: these heads use the existing cast event
+Majik.Core.Tests/CardText/SpellCastTriggerFamilyTests.cs	Majik.Core.Tests	class	CardText.SpellCastTriggerFamilyTests	-	All three casters read and print the same kinds
+Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The cast frame permits filters that read the spell alone
+Majik.Core.Tests/CardText/MandatoryCastCounterReaderTests.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	Older counters keep their proof and the shared row claims new pairs
+Majik.Core.Tests/Multiplayer/OtherCasterThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.OtherCasterThreeSeatTests	-	Each opponent triggers the printed ability in a three-seat game
+Majik.Core.Api.Tests/Families/OtherCasterSecondEffectTests.cs	Majik.Core.Api.Tests	class	Families.OtherCasterSecondEffectTests	-	Project 350947752: each released card after a change of control, as a copy, and with bots in every seat
+Majik.Core/CardText/Families/TriggeredRows/YourCastRow.cs	Majik.Core.Api.Tests	class	Families.OtherCasterSecondEffectTests	-	Project 350947752: the caster and the controller stay right with a second effect in play

@@ -119,9 +119,7 @@ public sealed class FlareOfDenialAltCostProbe : Majik.Core.Players.Agents.IAlter
         foreach (var battlefield in caster.Zones.Battlefield.GetCards())
         {
             if (battlefield is not Permanent perm) continue;
-            if (!perm.HasType(CardType.Creature)) continue;
-            if (perm.IsToken) continue;
-            if (!CardColors.GetColors(perm).Contains(ManaColor.Blue)) continue;
+            if (!SacrificeRatherThanPayAlternativeCost.IsNontokenCreatureOf(perm, ManaColor.Blue)) continue;
             yield return new SacrificeNontokenBlueCreatureAlternativeCost(perm);
         }
     }

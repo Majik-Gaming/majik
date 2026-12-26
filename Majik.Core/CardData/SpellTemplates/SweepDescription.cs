@@ -168,7 +168,7 @@ public sealed class SweepDescription
         (new(@"^that\s+entered(?:\s+the\s+battlefield)?\s+this\s+turn\b", RegexOptions.IgnoreCase),
             _ => (c, _, turn) => turn?.PermanentsEnteredThisTurn.Contains(c) == true),
         (new(@"^\[?with\s+mana\s+value\s+(?<n>\d+)\s+or\s+less\]?", RegexOptions.IgnoreCase),
-            m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => c.ManaCostValue.TotalValue <= n; }),
+            m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => c.GetEffectiveManaValue() <= n; }),
     ];
 
     private static readonly Regex AfterAllOrEach = new(
@@ -273,7 +273,7 @@ public sealed class SweepDescription
                     _ => CardType.Planeswalker,
                 });
             }
-            tests.Add((c, _, _) => kinds.Any(c.HasType));
+            tests.Add((c, _, _) => kinds.Any(kind => CurrentTypes.HasType(c, kind)));
         }
 
         foreach (var word in shape.Groups["pre"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -316,17 +316,17 @@ public sealed class SweepDescription
             "black" => c => CardColors.GetColors(c).Contains(ManaColor.Black),
             "red" => c => CardColors.GetColors(c).Contains(ManaColor.Red),
             "green" => c => CardColors.GetColors(c).Contains(ManaColor.Green),
-            "artifact" => c => c.HasType(CardType.Artifact),
-            "enchantment" => c => c.HasType(CardType.Enchantment),
-            "land" => c => c.HasType(CardType.Land),
-            "creature" => c => c.HasType(CardType.Creature),
+            "artifact" => c => CurrentTypes.HasType(c, CardType.Artifact),
+            "enchantment" => c => CurrentTypes.HasType(c, CardType.Enchantment),
+            "land" => c => CurrentTypes.HasType(c, CardType.Land),
+            "creature" => c => CurrentTypes.HasType(c, CardType.Creature),
             "token" => c => c.IsToken,
             "tapped" when !negate => c => c.IsTapped,
             "untapped" when !negate => c => !c.IsTapped,
             "attacking" when !negate => static c => CombatStatus.IsAttacking(c as Permanent),
             _ => Enum.TryParse<CardSubtype>(stem.Replace("-", ""), ignoreCase: true, out var subtype)
                     && char.IsUpper(word[negate ? word.Length - stem.Length : 0])
-                ? c => c.HasSubtype(subtype)
+                ? c => CurrentTypes.HasSubtype(c, subtype)
                 : null,
         };
         if (test is null) return null;

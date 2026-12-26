@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -53,6 +54,11 @@ public sealed class KickerKeywordInAGameTests
             var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
             kicker.KickerCost.ToBraceString().Should().Be(kickerText, name);
             KickerAbilityDetector.HasKickerAbility(card).Should().BeTrue(name);
+            if (CurrentTypes.HasSubtype(card, CardSubtype.Aura))
+            {
+                var host = game.Place(game.Bob, "Grizzly Bears");
+                game.Script(game.Alice).OtherTargets = _ => [host];
+            }
             game.AddMana(game.Alice, card.ManaCost);
             if (kicked)
             {

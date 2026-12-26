@@ -19,5 +19,7 @@ public abstract partial record CostDef
         public string Cost { get; }
 
         internal override ICost Bind(CostContext context) => Primitives.Costs.Mana(Cost);
+
+        internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (true, ManaCost.Parse(Cost));
     }
 }

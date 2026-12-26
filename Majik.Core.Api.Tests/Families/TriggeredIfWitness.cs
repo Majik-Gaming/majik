@@ -38,7 +38,10 @@ internal static partial class TriggeredIfWitness
     private sealed record Thing(CardType Type, CardSubtype[] Subtypes, int Power = 1, bool Green = false, bool Blue = false,
         bool Token = false);
 
+    internal const string Kicked = "it was kicked";
+
     public static bool Knows(string condition) =>
+        condition == Kicked ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
         || TotalPower().IsMatch(condition) || Read(condition) is not null;
 

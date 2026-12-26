@@ -836,7 +836,7 @@ public static class LandActivatedAbilityBinder
 
     private static bool IsBoseijuTarget(ICard c) =>
         CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Enchantment)
-        || (CurrentTypes.HasType(c, CardType.Land) && !c.HasSupertype(CardSupertype.Basic));
+        || (CurrentTypes.HasType(c, CardType.Land) && !CurrentTypes.HasSupertype(c, CardSupertype.Basic));
 
     private static bool BindLine(
         Land land, Player controller, ContinuousEffectsService effects,
@@ -1855,7 +1855,7 @@ public static class LandActivatedAbilityBinder
                 if (FirstChosen(ability) is not Permanent target
                     || target.Zone != ZoneType.Battlefield
                     || !CurrentTypes.HasType(target, CardType.Land)
-                    || (nonbasicOnly && target.HasSupertype(CardSupertype.Basic))
+                    || (nonbasicOnly && CurrentTypes.HasSupertype(target, CardSupertype.Basic))
                     || (opponentOnly && ReferenceEquals(target.Controller, you)))
                 {
                     return; // CR 608.2b
@@ -2102,7 +2102,7 @@ public static class LandActivatedAbilityBinder
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
                 if (!CurrentTypes.HasType(c, CardType.Land)) continue;
-                if (nonbasicOnly && c.HasSupertype(CardSupertype.Basic)) continue;
+                if (nonbasicOnly && CurrentTypes.HasSupertype(c, CardSupertype.Basic)) continue;
                 result.Add(c);
             }
         }

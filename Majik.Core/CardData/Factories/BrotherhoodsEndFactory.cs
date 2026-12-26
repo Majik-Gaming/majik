@@ -244,11 +244,11 @@ public static class BrotherhoodsEndFactory
                     {
                         foreach (var perm in pl.Zones.Battlefield.GetCards()
                                      .OfType<Permanent>()
-                                     .Where(c => c.HasType(CardType.Artifact))
+                                     .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
                                      .ToList())
                         {
-                            // CR 202.3 — mana value is the total mana cost.
-                            if (perm.ManaCostValue.TotalValue > MaxArtifactManaValue) continue;
+                            // CR 202.3, 707.2 — read the current mana value of a copy.
+                            if (perm.GetEffectiveManaValue() > MaxArtifactManaValue) continue;
                             if (!seen.Add(perm)) continue;
                             // CR 701.7 — Destroy.
                             leaving.Add(perm);

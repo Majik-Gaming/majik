@@ -15,6 +15,9 @@ namespace Majik.Core.Rules;
 public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAlternativeCost? Cost)
 {
     internal bool GrantsCastHaste { get; init; }
+    internal bool SpendAsAnyColor { get; init; }
+    internal bool SpendAsAnyType { get; init; }
+    internal GraveyardCastAlternativeCost? GraveyardTerms { get; init; }
 
     /// <summary>CR 601.2f, 709.3, 716.3a — the price this permission names for
     /// the card as it reads now, so for whichever spell of it is being cast.
@@ -55,13 +58,14 @@ public static class PlayPermissions
 
     /// <summary>CR 305.1 — the lands outside their hand <paramref name="player"/>
     /// may play.</summary>
-    public static IEnumerable<ICard> Lands(Player player, IReadOnlyList<Player> players, Player activePlayer)
+    public static IEnumerable<ICard> Lands(
+        Player player, IReadOnlyList<Player> players, Player activePlayer, bool backFace = false)
     {
         ArgumentNullException.ThrowIfNull(player);
         var onTheirTurn = ReferenceEquals(player, activePlayer);
 
-        if (TopOfLibrary(player) is { } top && IsLand(top) && Holding(player, ZoneType.Library, onTheirTurn)
-                .Any(g => g.Permission.Lands?.Invoke(top) == true))
+        if (TopOfLibrary(player) is { } top && IsLand(top, backFace)
+            && AllowsLand(Holding(player, ZoneType.Library, onTheirTurn), top, player, backFace))
         {
             yield return top;
         }
@@ -69,18 +73,26 @@ public static class PlayPermissions
         var fromGraveyard = Holding(player, ZoneType.Graveyard, onTheirTurn);
         foreach (var card in player.Zones.Graveyard.GetCards().ToList())
         {
-            if (!IsLand(card)) continue;
-            if (card is Card { MayPlayFromGraveyard: true }
-                || fromGraveyard.Any(g => g.Permission.Lands?.Invoke(card) == true))
+            if (!IsLand(card, backFace)) continue;
+            if (card is Card { MayPlayFromGraveyard: true } || AllowsLand(fromGraveyard, card, player, backFace))
             {
                 yield return card;
             }
         }
 
-        foreach (var land in ExilePlayPermission.PlayableLandsFromExile(player, players).ToList())
-        {
+        foreach (var land in ExilePlayPermission.PlayableLandsFromExile(player, players, backFace))
             yield return land;
-        }
+    }
+
+    internal static bool IsLand(ICard card, bool backFace) => backFace
+        ? card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace.IsLand: true } }
+        : IsLand(card);
+
+    // CR 712.9 — any restriction on the land is read on the face being played.
+    private static bool AllowsLand(IEnumerable<ZonePlayPermissions.Grant> grants, ICard card, Player player, bool backFace)
+    {
+        using var chosen = backFace && card is Card modal ? modal.ReadAsFace(CastFaces.BackFace(card, player)) : null;
+        return grants.Any(g => g.Permission.Lands?.Invoke(card) == true);
     }
 
     /// <summary>CR 601.3 — each way a permission lets <paramref name="player"/>
@@ -126,7 +138,7 @@ public static class PlayPermissions
 
     private static IEnumerable<PermittedCast> FromLibraryTop(Player player, bool onTheirTurn, bool asCast)
     {
-        if (TopOfLibrary(player) is not { } top || !CanBeSpellForItsOwnCosts(top)) yield break;
+        if (TopOfLibrary(player) is not { } top || !CanBeSomeSpell(top)) yield break;
         var covering = Holding(player, ZoneType.Library, onTheirTurn)
             .Where(g => asCast
                 ? g.Permission.AllowsSpell(top, player)
@@ -161,21 +173,24 @@ public static class PlayPermissions
             var ways = new List<PermittedCast>();
             if (concrete.RuntimeGraveyardCastCost is not null)
             {
-                ways.Add(Way(GraveyardWayId, () => new GraveyardCastAlternativeCost(
-                    $"Cast {card.Name} from your graveyard", concrete.ManaCostValue)));
+                ways.Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardWayId, Cost: null));
             }
             else if (concrete.Abilities.Any(a => a is Definitions.GraveyardCastPermissionDef.GraveyardCastPermission))
             {
-                ways.Add(Way(GraveyardWayId, () => new GraveyardCastAlternativeCost(
-                    $"Cast {card.Name} from your graveyard", concrete.ManaCostValue, new PrintedPermissionUse())));
+                ways.Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardWayId, Cost: null)
+                {
+                    GraveyardTerms = new GraveyardCastAlternativeCost($"Cast {card.Name} from your graveyard",
+                        concrete.ManaCostValue, new PrintedPermissionUse()),
+                });
             }
             if (concrete.PrintedGraveyardCastCost is { } printed)
             {
-                ways.Add(Way(GraveyardPrintedWayId, () => new GraveyardCastAlternativeCost(
-                    $"Cast {card.Name} from your graveyard ({printed})", concrete.ManaCostValue)
+                ways.Add(new PermittedCast(card, ZoneType.Graveyard, GraveyardPrintedWayId, Cost: null)
                 {
-                    PaysPrintedCost = true,
-                }));
+                    GraveyardTerms = new GraveyardCastAlternativeCost(
+                        $"Cast {card.Name} from your graveyard ({printed})", concrete.ManaCostValue)
+                    { PaysPrintedCost = true },
+                });
             }
             foreach (var grant in standing.Where(g => asCast ? g.Permission.AllowsSpell(card, player)
                 : CastFaces.AnyFaceMeets(card, player, face => g.Permission.AllowsSpell(face, player))))
@@ -185,20 +200,21 @@ public static class PlayPermissions
                 var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (added is not null ? "-cost" : "")
                     + (grant.Permission.OnceEachTurn ? "-once" : "");
                 if (ways.Any(w => w.Id == id)) continue;
-                ways.Add(Way(id, () => new GraveyardCastAlternativeCost(
-                    $"Cast {card.Name} from your graveyard", concrete.ManaCostValue,
-                    new StandingPermissionUse(grant, turnNumber), life) { AdditionalCost = added }));
+                ways.Add(new PermittedCast(card, ZoneType.Graveyard, id, Cost: null)
+                {
+                    GraveyardTerms = new GraveyardCastAlternativeCost($"Cast {card.Name} from your graveyard",
+                        concrete.ManaCostValue, new StandingPermissionUse(grant, turnNumber), life) { AdditionalCost = added },
+                });
             }
             // A way with no life and no limit makes the limited ones pointless, but
             // not one that discards a card: the player may want it in the graveyard.
             var free = ways.Any(w => w.Id == GraveyardWayId);
             foreach (var way in ways)
             {
-                if (!free || way.Id == GraveyardWayId || way.Cost is GraveyardCastAlternativeCost { AdditionalCost: not null })
+                if (!free || way.Id is GraveyardWayId or GraveyardPrintedWayId || way.GraveyardTerms?.AdditionalCost is not null)
                     yield return way;
             }
 
-            PermittedCast Way(string id, Func<IAlternativeCost> price) => Priced(card, ZoneType.Graveyard, id, price);
         }
     }
 
@@ -210,9 +226,8 @@ public static class PlayPermissions
             if (card is not Card concrete || !CanBeSomeSpell(concrete)) continue;
             if (!ReferenceEquals(concrete.RuntimeGraveyardNonOwnerCastAllowedCaster, player)) continue;
             if (concrete.RuntimeGraveyardNonOwnerCastCost is null) continue;
-            yield return Priced(card, ZoneType.Graveyard, GraveyardGrantedWayId,
-                () => new GraveyardNonOwnerCastAlternativeCost($"Cast {card.Name} from a graveyard",
-                    concrete.NonOwnerGraveyardCastPrice()));
+            yield return new PermittedCast(card, ZoneType.Graveyard, GraveyardGrantedWayId, Cost: null)
+            { SpendAsAnyType = concrete.RuntimeGraveyardNonOwnerCastAnyTypeMana };
         }
     }
 
@@ -233,10 +248,14 @@ public static class PlayPermissions
     {
         if (!ReferenceEquals(card.RuntimeExileCastAllowedCaster, player)) return null;
         if (card.RuntimeExileCastCost is not { } stamped) return null;
-        return Priced(card, ZoneType.Exile, ExileWayId,
-            () => new ExileCastAlternativeCost($"Cast {card.Name} from exile",
-                card.RuntimeExileCastChargesItsManaCost ? card.ManaCostValue : stamped))
-            with { NotItsInset = card.RuntimeExileCastNotAsInset };
+        var way = card.RuntimeExileCastChargesItsManaCost
+            ? new PermittedCast(card, ZoneType.Exile, ExileWayId, Cost: null)
+            : Priced(card, ZoneType.Exile, ExileWayId, () => new ExileCastAlternativeCost($"Cast {card.Name} from exile", stamped));
+        return way with
+        {
+            NotItsInset = card.RuntimeExileCastNotAsInset,
+            SpendAsAnyColor = card.RuntimeExileCastSpendAsAnyColor,
+        };
     }
 
     private static PermittedCast Priced(ICard card, ZoneType zone, string id, Func<IAlternativeCost> price) =>
@@ -253,9 +272,9 @@ public static class PlayPermissions
     private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;
 
     // CR 709.3, 712.6, 716.3 — a land card may still be cast as another of its faces.
-    private static bool CanBeSomeSpell(Card card) =>
+    private static bool CanBeSomeSpell(ICard card) =>
         CanBeSpellForItsOwnCosts(card)
-        || card.MdfcState is { CanCastEitherFace: true, CastableBackFace.IsLand: false };
+        || card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace.IsLand: false } };
 
     // CR 716.3 — a permission also casts a land's inset.
     private static bool CanBeSpellForItsOwnCosts(ICard card) =>
@@ -279,6 +298,7 @@ public static class PlayPermissions
 
         public bool CanCast(ICard card, Player caster, int x) =>
             ZonePlayPermissions.StillGiven(grant)
+            && grant.Permission.While?.Invoke(caster) != false
             && grant.Permission.AllowsSpell(card, caster, x)
             && (!grant.Permission.OnceEachTurn || grant.Use.OnTurn != turnNumber);
 

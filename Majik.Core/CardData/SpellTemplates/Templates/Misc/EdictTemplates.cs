@@ -154,10 +154,9 @@ public static class Edict
     {
         "permanent" => true,
         "creature" => p.IsEffectivelyCreature(),
-        "planeswalker" => p.IsEffectivePlaneswalker(),
         _ when word.StartsWith("nonland ", StringComparison.Ordinal) =>
-            !p.HasType(CardType.Land) && IsOfType(p, word["nonland ".Length..]),
-        _ => Enum.TryParse<CardType>(word, ignoreCase: true, out var t) && p.HasType(t),
+            !CurrentTypes.HasType(p, CardType.Land) && IsOfType(p, word["nonland ".Length..]),
+        _ => Enum.TryParse<CardType>(word, ignoreCase: true, out var type) && CurrentTypes.HasType(p, type),
     };
 
     private static bool HasKeyword(Permanent p, string keyword)

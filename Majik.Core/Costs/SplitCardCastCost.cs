@@ -54,7 +54,7 @@ public sealed class SplitCardCastCost : IFaceCastCost
     // (CR 702.102a) to the hand.
     public bool CanCastFor(ICard card, Player caster) =>
         ConditionsHold(card, caster)
-        && (Permission?.CanCastFor(card, caster) ?? ReferenceEquals(card.Owner, caster));
+        && Permission?.CanCastFor(card, caster) != false;
 
     // An effect can cast a split card that another player owns (CR 608.2g, 709.3).
     public bool ConditionsHold(ICard card, Player caster) =>

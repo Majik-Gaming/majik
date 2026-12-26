@@ -70,8 +70,11 @@ public static class OfferedPriorityActions
             {
                 LibraryHaste = option.LibraryHaste,
                 OffspringOfferId = option.Kind == CastOptions.OffspringKind ? option.Id : null,
-                PermissionOfferId = option.Alternative is { } way and not FaceDownCastCost
-                    && (option.BackFace is not null || !ReferenceEquals(way.PermissionCost, way)) ? option.Id : null,
+                ZonePermissionId = option.ZonePermissionId,
+                PermissionLife = option.PermissionLife,
+                PricedPermission = option.PricedPermission,
+                PermissionOfferId = option.ZonePermissionId is not null && option.Alternative is not FaceDownCastCost
+                    ? option.Id : null,
             });
         }
 

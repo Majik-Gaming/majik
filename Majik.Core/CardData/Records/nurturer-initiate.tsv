@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nurturer Initiate	hash	eab2aa28ee7cb001	
+Nurturer Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Shaman 1/1
+Nurturer Initiate	1	family:triggered(watched-event;Whenever a player casts a green spell^ you may pay {1}. If you do^ target creature gets +1/+1 until end of turn.)	Whenever a player casts a green spell, you may pay {1}. If you do, target creature gets +1/+1 until end of turn.

@@ -308,8 +308,7 @@ public sealed partial class GameFacade
                     && o.ManaCost == choice.Cost && (o.FaceSelection is [var ordinal] ? (int?)ordinal : null) == choice.Ordinal)
                 .Where(o => GrantsLibraryHaste(o.Id) == GrantsLibraryHaste(c.CastOptionId))
                 .Where(o => choice.Kind != CastOptions.OffspringKind || o.Id == c.CastOptionId)
-                .Where(o => c.CastOptionId?.StartsWith(CastOptions.PitchIdPrefix, StringComparison.Ordinal) != true &&
-                            c.CastOptionId?.StartsWith(CastOptions.EvokeIdPrefix, StringComparison.Ordinal) != true || o.Id == c.CastOptionId).Select(o => o.Id).ToArray(),
+                .Where(o => CardOption(c.CastOptionId) is null || o.Id == c.CastOptionId).Select(o => o.Id).ToArray(),
             _ => [],
         };
         // CR 601.2b — two permissions can offer one spell for the same mana: the recorded way says which.
@@ -345,16 +344,19 @@ public sealed partial class GameFacade
 
     private static (string Prefix, Guid Id, string Suffix)? CardOption(string? option)
     {
-        foreach (var prefix in new[] { CastOptions.PitchIdPrefix, CastOptions.EvokeIdPrefix })
+        if (option is null) return null;
+        foreach (var kind in new[] { CastOptions.PitchIdPrefix, CastOptions.EvokeIdPrefix })
         {
-            if (option?.StartsWith(prefix, StringComparison.Ordinal) != true) continue;
-            var suffixAt = prefix.Length + 36; // CastOptions uses the default hyphenated Guid format.
-            if (option.Length < suffixAt || !Guid.TryParse(option.AsSpan(prefix.Length, 36), out var card))
+            var at = option.IndexOf(kind, StringComparison.Ordinal);
+            if (at < 0 || at > 0 && option[at - 1] != '-') continue;
+            var start = at + kind.Length;
+            var suffixAt = start + 36; // CastOptions uses the default hyphenated Guid format.
+            if (option.Length < suffixAt || !Guid.TryParse(option.AsSpan(start, 36), out var card))
                 continue;
             var suffix = option[suffixAt..];
             if (suffix.Length == 0 || suffix == PlayPermissions.TopHasteWaySuffix
                 || suffix.StartsWith(CastOptions.OffspringIdSuffix, StringComparison.Ordinal))
-                return (prefix, card, suffix);
+                return (option[..start], card, suffix);
         }
         return null;
     }

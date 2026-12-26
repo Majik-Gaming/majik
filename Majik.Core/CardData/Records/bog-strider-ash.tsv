@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog-Strider Ash	hash	44e0d852d3620434	
+Bog-Strider Ash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Treefolk Shaman 2/4
+Bog-Strider Ash	1	family:landwalk(swampwalk)	Swampwalk
+Bog-Strider Ash	2	family:triggered(watched-event;Whenever a player casts a Goblin spell^ you may pay {G}. If you do^ you gain 2 life.)	Whenever a player casts a Goblin spell, you may pay {G}. If you do, you gain 2 life.

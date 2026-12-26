@@ -1,0 +1,4 @@
+card	line	proved by	text
+Apothecary Initiate	hash	cff8bc0a4a9d9708	
+Apothecary Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kithkin Cleric 1/1
+Apothecary Initiate	1	family:triggered(watched-event;Whenever a player casts a white spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts a white spell, you may pay {1}. If you do, you gain 1 life.

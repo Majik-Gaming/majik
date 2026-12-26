@@ -107,6 +107,16 @@ public partial class ZoneService
         return true;
     }
 
+    // CR 400.7, 704.3: the pass has already grouped every cause for this object.
+    internal void MoveForStateCheck(ICard card, ZoneType from, ZoneType to, ObjectRef? expected, bool sacrificed = false)
+    {
+        if (IsCurrentMove(card, from, expected))
+            ApplyMove(new ZoneMove(Revealed(card), to) { Sacrificed = sacrificed, ExpectedObject = expected }, from);
+    }
+
+    // CR 704.5: the isolated rule harness has no game zone service to move through.
+    internal static void PutDetachedInGraveyard(ICard card) => card.SetZone(ZoneType.Graveyard);
+
     private void ApplyMove(ZoneMove move, ZoneType fromZone, Zone? libraryCastStack = null)
     {
         var intent = IntentFor(move, fromZone, completingLibraryCast: libraryCastStack is not null);
@@ -123,7 +133,7 @@ public partial class ZoneService
         }
 
         CommitMove(move.Card, fromZone, intent, requested: move.To,
-            direct: libraryCastStack is null ? null : (libraryCastStack, null));
+            direct: libraryCastStack is null ? null : (libraryCastStack, null), expected: move.ExpectedObject);
     }
 
     /// <summary>

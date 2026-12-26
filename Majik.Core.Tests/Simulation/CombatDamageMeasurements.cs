@@ -23,6 +23,23 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
 {
     [Fact]
     [Trait("Category", "Measurement")]
+    public async Task StateCheckBotGames_ReportCpuAllocationsAndFingerprints()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_SBA_MEASURE") != "1") return;
+        foreach (var seats in new[] { 2, 4 })
+        {
+            await Measure($"SBA seats={seats}", (seed, fingerprint) => Play(seats, seed, "ordinary", 0, 0, fingerprint));
+            for (var seed = 101; seed <= 120; seed++)
+            {
+                var sample = await Play(seats, seed, "ordinary", 0, 0, true);
+                var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sample.Fingerprint!)))[..16];
+                output.WriteLine($"[SBA-SEED] {seats}/{seed} {hash} steps={sample.Steps} rounds={sample.Rounds}");
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Measurement")]
     public async Task SeededBotGamesAndArmySizes_ReportCpuAllocationsAndRounds()
     {
         if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;

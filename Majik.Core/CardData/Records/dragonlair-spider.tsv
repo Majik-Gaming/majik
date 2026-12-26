@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonlair Spider	hash	e1da3c818a94720d	
+Dragonlair Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{G}{G} Creature — Spider 5/6
+Dragonlair Spider	1	family:combat-keyword(reach)	Reach
+Dragonlair Spider	2	family:triggered(watched-event;Whenever an opponent casts a spell^ create a 1/1 green Insect creature token.)	Whenever an opponent casts a spell, create a 1/1 green Insect creature token.
