@@ -56,9 +56,23 @@ public readonly record struct TargetEffect(
                 : Unknown);
 
     /// <summary>A defined spell's slot from its effect's data, any other from its text.</summary>
-    public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount) =>
-        OfSlot(request.Effect ?? (card is Card { Definition.Faces: [{ Spell.Effect: var printed }] } ? printed : null), slot)
-            is { Polarity: not TargetPolarity.Unknown } typed ? typed : Of(card, request, slot, slotCount);
+    public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount)
+    {
+        var (effect, own) = InstructionOf(
+            request.Effect ?? (card is Card { Definition.Faces: [{ Spell.Effect: var printed }] } ? printed : null), request, slot);
+        return OfSlot(effect, own) is { Polarity: not TargetPolarity.Unknown } typed ? typed : Of(card, request, slot, slotCount);
+    }
+
+    /// <summary>The instruction a target request belongs to and its slot there: a mode's targets are the mode's own (CR 700.2c),
+    /// so nothing another mode does is read for them. The slot is -1, which no instruction names, in a mode of several
+    /// targets: the request does not say which of them it is.</summary>
+    public static (EffectDef? Effect, int Slot) InstructionOf(EffectDef? effect, TargetRequest request, int slot)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return effect is EffectDef.Modal modal && request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count
+            ? (modal.Modes[mode].Effect, modal.Modes[mode].Targets.Count == 1 ? 0 : -1)
+            : (effect, slot);
+    }
 
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,

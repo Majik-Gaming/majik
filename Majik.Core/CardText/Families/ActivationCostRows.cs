@@ -30,6 +30,9 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    // CR 701.9a, 602.2b. The hand frame pays with the source itself.
+    internal static readonly ActivationCostRow DiscardSelf = new("discard-self", static cost => cost is CostDef.DiscardSelf);
+
     /// <summary>Putting markers on the source is a cost only in the frames proved for it (CR 118.11, 602.2b).</summary>
     internal static readonly ActivationCostRow Placement = new("put-counters", static cost =>
         cost is CostDef.PutCounters put && PutSourceCountersCostFamily.Counters(put) is not null);

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 
 namespace Majik.Core.Tests.Definitions.Cases;
@@ -34,7 +35,7 @@ internal static class FrameExpectations
                     expected.Add(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, keyword.Name));
                     // CR 603.1: a keyword that is a triggered ability is that ability too, once for each keyword line.
                     if (KeywordTriggers.Has(keyword.Name) || keyword is
-                        { Value: null, Name: EquipmentEntry.LivingWeapon or EquipmentEntry.ForMirrodin or EquipmentEntry.JobSelect })
+                        { Value: null, Name: StormHelper.Keyword or EquipmentEntry.LivingWeapon or EquipmentEntry.ForMirrodin or EquipmentEntry.JobSelect })
                         expected.Add(BuiltAbility.Of<TriggeredAbility>(t => t.KeywordName, keyword.Name));
                     break;
                 case AbilityDef.Static:

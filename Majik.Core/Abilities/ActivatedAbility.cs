@@ -596,6 +596,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             Label = Label,
             KeywordName = KeywordName,
             RaisedLoyaltyAsCost = RaisedLoyaltyAsCost,
+            Definition = Definition,
             _held = _held,
             _chosenDamageDivision = _chosenDamageDivision,
         };

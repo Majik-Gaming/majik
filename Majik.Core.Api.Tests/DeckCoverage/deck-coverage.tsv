@@ -115,7 +115,7 @@ AzoriusLotusBelcher	main	Waterlogged Teachings	2	cannot tell	line 1 (no oracle t
 AzoriusLotusBelcher	main	Whir of Invention	4	cannot tell	line 1 Improvise
 AzoriusLotusBelcher	sideboard	Boseiju, Who Endures	2	works	
 AzoriusLotusBelcher	sideboard	Dovin's Veto	2	works	
-AzoriusLotusBelcher	sideboard	Flusterstorm	1	cannot tell	line 2 Storm
+AzoriusLotusBelcher	sideboard	Flusterstorm	1	works	
 AzoriusLotusBelcher	sideboard	Hurkyl's Recall	2	works	
 AzoriusLotusBelcher	sideboard	Mystical Dispute	2	cannot tell	line 1 This spell costs {2} less to cast if it targets a blue sp...
 AzoriusLotusBelcher	sideboard	Rest in Peace	2	cannot tell	line 2 If a card or token would be put into a graveyard from any...
@@ -132,7 +132,7 @@ Belcher	main	Pinnacle Monk	4	cannot tell	line 1 (no oracle text in the card data
 Belcher	main	Pyretic Ritual	4	works	
 Belcher	main	Razorgrass Ambush	1	cannot tell	its spell face deals damage to target attacking or blocking creature, and the position has no combat (the card data has no face text)
 Belcher	main	Shatterskull Smashing	4	cannot tell	line 1 (no oracle text in the card data)
-Belcher	main	Stormscale Scion	4	cannot tell	line 3 Storm
+Belcher	main	Stormscale Scion	4	works	
 Belcher	main	Strike It Rich	4	works	
 Belcher	main	Sundering Eruption	4	cannot tell	line 1 (no oracle text in the card data)
 Belcher	main	Talisman of Conviction	4	works	
@@ -627,7 +627,7 @@ RubyStorm	main	Elegant Parlor	1	works
 RubyStorm	main	Flashback	2	works	
 RubyStorm	main	Gemstone Caverns	1	cannot tell	line 1 If this card is in your opening hand and you're not the s...
 RubyStorm	main	Glimpse the Impossible	2	cannot be cast	not playable: Glimpse the Impossible is not implemented in full: bound by a template that drops "Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then … for each card put into your graveyard this way. Those tokens have "Sacrifice this token: Add {C}."" (#3943).
-RubyStorm	main	Grapeshot	1	cannot tell	line 2 Storm
+RubyStorm	main	Grapeshot	1	works	
 RubyStorm	main	Manamorphose	4	cannot be cast	not playable: Manamorphose is not implemented in full: bound by a template that drops "Add two mana in any combination of colors." (#3945).
 RubyStorm	main	Mountain	4	works	
 RubyStorm	main	Past in Flames	3	cannot be cast	not playable: Past in Flames is not supported yet: the engine has no rules for this spell, so it can't be cast.
@@ -646,9 +646,9 @@ RubyStorm	sideboard	Abrade	2	works
 RubyStorm	sideboard	Blood Moon	2	works	
 RubyStorm	sideboard	Brotherhood's End	1	works	
 RubyStorm	sideboard	Echoing Truth	2	works	
-RubyStorm	sideboard	Empty the Warrens	1	cannot tell	line 2 Storm
+RubyStorm	sideboard	Empty the Warrens	1	works	
 RubyStorm	sideboard	Goblin Bombardment	1	works	
-RubyStorm	sideboard	Grapeshot	1	cannot tell	line 2 Storm
+RubyStorm	sideboard	Grapeshot	1	works	
 RubyStorm	sideboard	Pyroclasm	2	works	
 RubyStorm	sideboard	Pyromancer Ascension	1	works	
 RubyStorm	sideboard	Roiling Vortex	2	works	

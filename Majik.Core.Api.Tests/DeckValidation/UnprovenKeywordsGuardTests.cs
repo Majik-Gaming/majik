@@ -201,12 +201,10 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// <summary>
     /// Keywords the reviewer found listed as enforced although a real game
     /// does not act on them (#4020 review): each is listed as unproven.
-    /// Stormscale Scion's Storm makes no copy, Fertile Ground is an unproved Aura,
-    /// Ephemerate is never cast again from exile, and Amalia's
+    /// Fertile Ground is an unproved Aura, Ephemerate is never cast again from exile, and Amalia's
     /// ward does not trigger (#3967).
     /// </summary>
     [Theory]
-    [InlineData("Stormscale Scion", "Storm")]
     [InlineData("Fertile Ground", "Enchant")]
     [InlineData("Ephemerate", "Rebound")]
     [InlineData("Amalia Benavides Aguirre", "Ward")]
@@ -226,6 +224,14 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         var (enforced, unproven) = Split(card);
         enforced.Should().Contain(keyword);
         unproven.Should().NotContain(keyword);
+    }
+
+    [Fact]
+    public void DefinedStormIsListedAsEnforced()
+    {
+        var (enforced, unproven) = Split("Stormscale Scion");
+        enforced.Should().Contain("Storm");
+        unproven.Should().NotContain("Storm");
     }
 
     private static (IReadOnlyList<string> Enforced, IReadOnlyList<string> Unproven) Split(string name)

@@ -16,7 +16,7 @@ public sealed class LibraryTakeGuardTests
 {
     // Offered ("you may"), so judged when asked; or a gift to the opponent it was promised to.
     private static readonly HashSet<string> Unread =
-        ["OptionalDiscardDraw", "OptionalBehold", "GivePromisedCardGift"];
+        ["OptionalDiscardDraw", "OptionalHandRedraw", "OptionalBehold", "GivePromisedCardGift"];
 
     private static bool CarriesInstructions(Type type) =>
         type == typeof(EffectDef) || type.IsSubclassOf(typeof(EffectDef))

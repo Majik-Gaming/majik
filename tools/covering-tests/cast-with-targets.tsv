@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CastTargetCountReadingTests	-	U19: count-bearing cast syntax and incompatible operands
+Majik.Core/CardText/Families/TriggeredRows/DrawRow.cs	Majik.Core.Api.Tests	class	Families.CastTargetCountReadingTests	-	U19: the draw instruction consumes the amount of its own event
+Majik.Core/Abilities/Triggers.cs	Majik.Core.Api.Tests	class	Families.CastWithTargetsInAGameTests	-	U19: announced occurrences through cast, counter, copy, and replay
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CastWithTargetsInAGameTests	-	U19: the captured target count travels with its firing
+Majik.Core.Api.Tests/Families/CastWithTargetsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CastWithTargetsInAGameTests	-	U19: targeted casts through their second effects
+Majik.Core.Api.Tests/Families/CastTargetCountReadingTests.cs	Majik.Core.Api.Tests	class	Families.CastTargetCountReadingTests	-	U19: typed read, source, and line proof
+Majik.Core.Api.Tests/Families/CastTargetCountScaleTests.cs	Majik.Core.Api.Tests	class	Families.CastTargetCountScaleTests	-	U19: announcement count with one hundred listeners

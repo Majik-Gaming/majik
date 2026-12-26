@@ -171,6 +171,10 @@ internal static class SecondEffectReads
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
+                case QuantityDef.TriggeringCastTargetCount:
+                    Add("operand/cast target count", "target choices", ReadTime.Event);
+                    Add("operand/cast target count", "retargeting", ReadTime.Resolve);
+                    return;
                 case EnchantCreatureFamily.EnchantCreatureDef
                 {
                     Allowed: EnchantCreatureFamily.Host.CreatureYouControl
@@ -236,6 +240,12 @@ internal static class SecondEffectReads
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
                     return;
+                case CostDef.DiscardSelf:
+                    Add("source/discard", "zone identity", ReadTime.Pay);
+                    return;
+                case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
+                    Add("token recipient", "Controller", ReadTime.Resolve);
+                    return;
                 case CostDef.Discard { Filter: { } filter } when ReadsCharacteristics(filter):
                     Add("resource/Discard", "other faces", ReadTime.Pay);
                     return;
@@ -259,6 +269,11 @@ internal static class SecondEffectReads
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;
+                case EffectDef.CreatePredefinedTokens { Creator: not null }:
+                    Add("operand/token creator", "copy targets", ReadTime.Resolve);
+                    Add("operand/token creator", "player hexproof", ReadTime.Offer);
+                    Add("operand/token creator", "departed player", ReadTime.Resolve);
+                    break;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");
                     return;

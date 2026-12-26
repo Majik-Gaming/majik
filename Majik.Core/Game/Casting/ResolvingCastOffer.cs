@@ -17,14 +17,15 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
         OfferAsync(resolution, shown, Price.ForLibrarySelection(scope),
             revealed ? Pool.Revealed : Pool.LookedAt);
 
-    internal ValueTask<bool> FromExileAsync(ResolutionContext resolution, Card card, ObjectRef exiled, string sourceName) =>
-        OfferAsync(resolution, [card], Price.ForExiledObject(exiled), Pool.Exile, sourceName);
+    internal ValueTask<bool> FromExileAsync(ResolutionContext resolution, Card card, ObjectRef exiled, string sourceName,
+        string? question = null) =>
+        OfferAsync(resolution, [card], Price.ForExiledObject(exiled), Pool.Exile, sourceName, question);
 
     internal ValueTask<bool> FromHandAsync(ResolutionContext resolution) =>
         OfferAsync(resolution, Caster.Zones.Hand.CardsView, Price, Pool.Hand);
 
     private async ValueTask<bool> OfferAsync(ResolutionContext resolution, IReadOnlyList<ICard> cards,
-        EffectCast price, Pool pool, string? sourceName = null)
+        EffectCast price, Pool pool, string? sourceName = null, string? question = null)
     {
         var caster = Caster;
         if (caster.HasLost || resolution.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game)
@@ -61,7 +62,7 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
             Pool.LookedAt => await decisions.FromLookedAtAsync(caster, game, shown!, eligible, label, price, ct)
                 .ConfigureAwait(false),
             Pool.Exile => await decisions.MayCastAsync(caster, game, eligible[0], price,
-                price.WithoutPayingManaCost ? $"Cast {eligible[0].Name} without paying its mana cost?" : $"Cast {eligible[0].Name}?",
+                question ?? (price.WithoutPayingManaCost ? $"Cast {eligible[0].Name} without paying its mana cost?" : $"Cast {eligible[0].Name}?"),
                 BotIntent.CardAdvantage, sourceName, ct).ConfigureAwait(false) ? eligible[0] : null,
             _ => await decisions.MayCastFromHandAsync(caster, game, price, eligible, BotIntent.CardAdvantage, ct)
                 .ConfigureAwait(false),

@@ -2,5 +2,5 @@ card	line	proved by	text
 Stormscale Scion	hash	bce2a6a8d6c86bfb	
 Stormscale Scion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 4/4
 Stormscale Scion	1	family:combat-keyword(flying)	Flying
-Stormscale Scion	2	StormInAGameTests.StormscaleScion_AfterTwoSpells_TheCopiesBecomeTokenScions	Other Dragons you control get +1/+1.
-Stormscale Scion	3	StormInAGameTests.StormscaleScion_AfterTwoSpells_TheCopiesBecomeTokenScions	Storm
+Stormscale Scion	2	StormInAGameTests.StormscaleScion_AfterTwoSpells_TheCopiesBecomeTokenScions, family:static-bonus(group-pt-other Dragon +1/+1)	Other Dragons you control get +1/+1.
+Stormscale Scion	3	StormInAGameTests.StormscaleScion_AfterTwoSpells_TheCopiesBecomeTokenScions, family:storm(1)	Storm
