@@ -129,7 +129,7 @@ public sealed partial class SkarrganHellkiteInAGameTests
         game.Script(game.Alice).QueueYesNo(true);
         var walker = (Permanent)await game.EnterAsync(game.Alice, "Jace Beleren");
 
-        Assert.True(CurrentTypes.HasType(walker, CardType.Artifact));
+        Assert.True(CurrentCharacteristics.HasType(walker, CardType.Artifact));
         Assert.False(offered);
         Assert.Equal(0, walker.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Equal(0, walker.Counters.Count(CounterType.Loyalty));

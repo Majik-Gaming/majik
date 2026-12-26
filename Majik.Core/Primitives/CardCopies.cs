@@ -19,7 +19,7 @@ internal static class CardCopies
     {
         // Only instant and sorcery cards: a permanent spell copied this way
         // resolves as a token (CR 707.10f), which nothing here makes.
-        if (!CurrentTypes.HasType(original, CardType.Instant) && !CurrentTypes.HasType(original, CardType.Sorcery)) return;
+        if (!CurrentCharacteristics.HasType(original, CardType.Instant) && !CurrentCharacteristics.HasType(original, CardType.Sorcery)) return;
         if (ctx.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot }) return;
         if (player.Game is not { } game || game.Services.Cards?.GetByName(original.Name) is null) return;
 

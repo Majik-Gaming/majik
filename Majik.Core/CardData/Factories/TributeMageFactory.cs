@@ -111,7 +111,7 @@ public static class TributeMageFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    found => found is Card c && Majik.Core.Cards.CurrentTypes.HasType(found, CardType.Artifact) && c.ManaCostValue.TotalValue == TutorManaValue,
+                    found => found is Card c && Majik.Core.Cards.CurrentCharacteristics.HasType(found, CardType.Artifact) && c.ManaCostValue.TotalValue == TutorManaValue,
                     "artifact card with mana value 2", CardName, "tribute-mage").ConfigureAwait(false);
             });
 

@@ -73,7 +73,7 @@ public static class MoxOpalFactory
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
                 canActivateCheck: ManaRead.Battlefield(mox, cards =>
-                    cards.Count(c => CurrentTypes.HasType(c, CardType.Artifact)) >= 3)));
+                    cards.Count(c => CurrentCharacteristics.HasType(c, CardType.Artifact)) >= 3)));
         }
 
         return mox;

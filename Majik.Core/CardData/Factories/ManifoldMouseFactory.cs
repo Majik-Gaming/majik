@@ -121,7 +121,7 @@ public static class ManifoldMouseFactory
                 // must still be a Mouse the controller controls on the
                 // battlefield, with a live continuous-effects service.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.GetEffectiveSubtypes().Contains(CardSubtype.Mouse)) return;
+                if (!CurrentCharacteristics.Subtypes(target).Contains(CardSubtype.Mouse)) return;
                 if (target.ActiveEffects == null) return;
 
                 // CR 700.2 — "your choice of double strike or trample". Resolve

@@ -104,7 +104,7 @@ public static class GolgariGraveTrollFactory
             {
                 var controller = rc.You(abilitySource);
                 var creatureCount = controller.Zones.Graveyard.GetCards()
-                    .Count(c => c.HasType(CardType.Creature));
+                    .Count(c => CurrentCharacteristics.HasType(c, CardType.Creature));
                 if (creatureCount <= 0) return;
                 CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, creatureCount);
             });

@@ -499,24 +499,25 @@ internal sealed partial class PrintedModeOutcome
         var token = "";
         if (permanent.IsToken)
         {
-            var colors = CardColors.GetColors(card).Select(color => color.ToString().ToLowerInvariant()).ToList();
+            var colors = CurrentCharacteristics.Colors(card).Select(color => color.ToString().ToLowerInvariant()).ToList();
             var printed = _rows.FirstOrDefault(row => row.Token.Length > 0 && row.Name == card.Name)?.Facts.Color.Split(" and ") ?? [];
             // The printed order of two colours is no difference.
             var said = colors.Count == 0 ? "colorless" : string.Join(" and ", colors.OrderBy(color => Array.IndexOf(printed, color)));
+            var subtypes = CurrentCharacteristics.Subtypes(card);
             var kinds = (_rows.FirstOrDefault(row => row.Token.Length > 0 && row.Name == card.Name)?.Facts.Types
-                ?? card.Name.Split(' ')).Where(kind => card.Subtypes.Any(sub => sub.ToString() == kind));
-            var types = CurrentTypes.IsCreature(card)
-                ? $"{said} {(CurrentTypes.HasType(card, CardType.Artifact) ? "artifact " : "")}creature "
-                : CurrentTypes.HasType(card, CardType.Artifact) ? "artifact " : "";
+                ?? card.Name.Split(' ')).Where(kind => subtypes.Any(sub => sub.ToString() == kind));
+            var types = CurrentCharacteristics.IsCreature(card)
+                ? $"{said} {(CurrentCharacteristics.HasType(card, CardType.Artifact) ? "artifact " : "")}creature "
+                : CurrentCharacteristics.HasType(card, CardType.Artifact) ? "artifact " : "";
             token = $"[{types}{string.Join(' ', kinds)}]";
         }
         var strong = Gained.Where(keyword => permanent.HasEffectiveKeyword(char.ToUpperInvariant(keyword[0]) + keyword[1..]));
         return $"{owner.Name} {zone}: {card.Name}{token}"
-            + (CurrentTypes.IsCreature(card)
+            + (CurrentCharacteristics.IsCreature(card)
                 ? $" {permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()} damage {permanent.MarkedDamage}" : "")
             + $" +1/+1 {permanent.Counters.Count(CounterType.PlusOnePlusOne)} loyalty {permanent.Counters.Count(CounterType.Loyalty)}"
             + $" tapped {permanent.IsTapped}" + (permanent.HasRegenerationShield ? " shield" : "") + string.Concat(strong.Order(StringComparer.Ordinal).Select(keyword => $" {keyword}"))
-            + (CurrentTypes.IsCreature(card) && Unblockable(_game, permanent) ? " unblockable" : "");
+            + (CurrentCharacteristics.IsCreature(card) && Unblockable(_game, permanent) ? " unblockable" : "");
     }
 
     /// <summary>What was tapped to pay for the spell (convoke, CR 702.51a) is its cost, not what its words do.</summary>

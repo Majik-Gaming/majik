@@ -109,8 +109,8 @@ public static class NaturesClaimFactory
                         "target artifact or enchantment",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact)
-                                     || CurrentTypes.HasType(c, CardType.Enchantment))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact)
+                                     || CurrentCharacteristics.HasType(c, CardType.Enchantment))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -132,8 +132,8 @@ public static class NaturesClaimFactory
 
                             // Oracle constraint: target must be artifact or
                             // enchantment at resolution (CR 608.2b).
-                            if (!CurrentTypes.HasType(target, CardType.Artifact)
-                                && !CurrentTypes.HasType(target, CardType.Enchantment)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Artifact)
+                                && !CurrentCharacteristics.HasType(target, CardType.Enchantment)) return;
 
                             // "Its controller" — the controller of the
                             // destroyed permanent, captured BEFORE the destroy

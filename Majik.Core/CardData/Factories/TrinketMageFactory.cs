@@ -88,7 +88,7 @@ public static class TrinketMageFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    found => found is Card c && Majik.Core.Cards.CurrentTypes.HasType(found, CardType.Artifact) && c.ManaCostValue.TotalValue <= 1,
+                    found => found is Card c && Majik.Core.Cards.CurrentCharacteristics.HasType(found, CardType.Artifact) && c.ManaCostValue.TotalValue <= 1,
                     "artifact card with mana value 1 or less", "Trinket Mage", "trinket-mage").ConfigureAwait(false);
             });
 

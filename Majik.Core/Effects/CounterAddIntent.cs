@@ -85,7 +85,7 @@ public sealed record CounterAddIntent(
                     return entrant.Types;
                 if (entry.EntryFace is { } face) return face.Types;
             }
-            return CurrentTypes.Types(Target);
+            return CurrentCharacteristics.Types(Target);
         }
     }
 

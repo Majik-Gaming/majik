@@ -35,15 +35,15 @@ public sealed partial class FixedLandAnimationInAGameTests
         var source = (Permanent)game.Place(game.Alice, name);
         var inHand = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
         await Animate(game, source);
-        CurrentTypes.HasSubtype(inHand, CardSubtype.Goblin).Should().BeFalse("only changeling works in every zone (CR 702.73a)");
+        CurrentCharacteristics.HasSubtype(inHand, CardSubtype.Goblin).Should().BeFalse("only changeling works in every zone (CR 702.73a)");
 
         game.Script(game.Alice).QueueTargets([game.Bob]);
         CountersService.Add(source, CounterType.MinusOneMinusOne, 5);
         await game.ResolveAsync();
         source.Zone.Should().Be(ZoneType.Graveyard);
         game.Bob.LifeTotal.Should().Be(19, "a Goblin died");
-        CurrentTypes.HasSubtype(source, CardSubtype.Goblin).Should().BeFalse();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Goblin).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
     }
 
     /// <summary>CR 115.1, 205.1b: the pump lines take a creature of the type, the pumping land itself and a land of all types included, and no plain land.</summary>
@@ -101,7 +101,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         haven.Tap();
         (await game.ActivateAsync(game.Alice, AnimationOf(haven))).Should().Be(paid);
         await game.ResolveAsync();
-        CurrentTypes.HasType(haven, CardType.Creature).Should().Be(paid);
+        CurrentCharacteristics.HasType(haven, CardType.Creature).Should().Be(paid);
     }
 
     /// <summary>CR 305.7: Blood Moon leaves an animation that began before it, and the land that lost its abilities can't begin one.</summary>
@@ -119,7 +119,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         await Animate(game, source);
         game.Enter(game.Bob, "Blood Moon");
         AssertAnimated(game, source, expected);
-        CurrentTypes.HasSubtype(source, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Mountain).Should().BeTrue();
         ColorsMade(game, source).Should().Equal("R");
         source.Abilities.OfType<ActivatedAbility>().Where(ability => ability is not IManaAbility).Should().BeEmpty();
         await game.RunTurnAsync(game.Alice);

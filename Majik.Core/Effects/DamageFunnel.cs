@@ -534,7 +534,7 @@ public static class DamageFunnel
     // A spell's damage: an instant or sorcery card (its source while it
     // resolves, CR 608.2h); any other card's damage is from it or its ability.
     private static bool IsSpell(ICard? card) =>
-        card is not null && (CurrentTypes.HasType(card, Cards.Types.CardType.Instant) || CurrentTypes.HasType(card, Cards.Types.CardType.Sorcery));
+        card is not null && (CurrentCharacteristics.HasType(card, Cards.Types.CardType.Instant) || CurrentCharacteristics.HasType(card, Cards.Types.CardType.Sorcery));
 
     /// <summary>The intent for a target, or null for a shape the bus does not
     /// key on (a permanent that is not a creature, planeswalker or battle).</summary>
@@ -582,7 +582,7 @@ public static class DamageFunnel
     /// </summary>
     private static RecipientKinds RecipientKindsOf(Permanent p)
     {
-        var types = CurrentTypes.Types(p);
+        var types = CurrentCharacteristics.Types(p);
         var kinds = RecipientKinds.None;
         if (types.Contains(CardType.Creature)) kinds |= RecipientKinds.Creature;
         if (types.Contains(CardType.Planeswalker)) kinds |= RecipientKinds.Planeswalker;

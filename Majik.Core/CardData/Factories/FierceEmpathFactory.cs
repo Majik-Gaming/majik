@@ -125,7 +125,7 @@ public static class FierceEmpathFactory
     private static async ValueTask TutorOneBigCreatureToHandAsync(Player player, ResolutionContext ctx)
     {
         bool IsEligible(ICard c) =>
-            c.HasType(CardType.Creature)
+            CurrentCharacteristics.HasType(c, CardType.Creature)
             && ValueObjects.ManaCost.Parse(c.ManaCost).TotalValue >= MinManaValue;
 
         var candidates = player.Zones.Library.GetCards().Where(IsEligible).ToList();

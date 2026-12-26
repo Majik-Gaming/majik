@@ -166,12 +166,12 @@ public sealed record ReplayRecipe
         writer.Write(card.Name);
         writer.Write(card.ManaCost);
         writer.Write(card.GetType().FullName!);
-        var types = CurrentTypes.Types(card);
+        var types = CurrentCharacteristics.Types(card);
         writer.Write(types.Count);
         foreach (var type in types) writer.Write((int)type);
         writer.Write(card.Supertypes.Count);
         foreach (var type in card.Supertypes) writer.Write((int)type);
-        var subtypes = CurrentTypes.Subtypes(card);
+        var subtypes = CurrentCharacteristics.Subtypes(card);
         writer.Write(subtypes.Count);
         foreach (var type in subtypes) writer.Write((int)type);
         var body = (card as Permanent)?.PrintedPowerToughness;

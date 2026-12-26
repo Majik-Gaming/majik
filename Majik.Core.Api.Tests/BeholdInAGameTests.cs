@@ -235,7 +235,7 @@ public sealed class BeholdInAGameTests
             result.Should().Be(answer is "battlefield" or "creature only" ? new BeholdResult(borrowed.Ref, BeholdOrigin.Battlefield, quality) : null);
             events.Should().BeEmpty();
         }
-        CurrentTypes.HasSubtype(borrowed, CardSubtype.Dragon).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(borrowed, CardSubtype.Dragon).Should().BeFalse();
         seenDuring.Should().Be(answer == "hand");
         HandReveals.IsVisibleTo(hand, game.Carol).Should().BeFalse();
         hand.Zone.Should().Be(ZoneType.Hand);

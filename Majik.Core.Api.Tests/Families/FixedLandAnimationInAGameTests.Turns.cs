@@ -46,11 +46,11 @@ public sealed partial class FixedLandAnimationInAGameTests
             game.Services.Effects.Register(PtEffects.AnimatedBasePt(source, 1, 1, untilEndOfTurn: false));
             await Animate(game, source);
             AssertAnimated(game, source, expected);
-            CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().Be(
+            CurrentCharacteristics.HasSubtype(source, CardSubtype.Golem).Should().Be(
                 !expected.ReplacesTypes || expected.Subtypes.Contains(CardSubtype.Golem), expected.Name);
             await game.RunTurnAsync(game.Alice);
-            CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeTrue("the earlier effect has no end");
-            CurrentTypes.HasSubtype(source, expected.EveryType ? CardSubtype.Elf : expected.Subtype)
+            CurrentCharacteristics.HasSubtype(source, CardSubtype.Golem).Should().BeTrue("the earlier effect has no end");
+            CurrentCharacteristics.HasSubtype(source, expected.EveryType ? CardSubtype.Elf : expected.Subtype)
                 .Should().Be(expected.Subtype == CardSubtype.Golem && !expected.EveryType);
         }
     }
@@ -134,11 +134,11 @@ public sealed partial class FixedLandAnimationInAGameTests
         if (whilePending) await game.ResolveAsync();
 
         AssertAnimated(game, source, expected);
-        CurrentTypes.HasSubtype(source, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Mountain).Should().BeTrue();
         ColorsMade(game, source).Should().Equal("R");
         await game.RunTurnAsync(game.Alice);
         AssertReverted(game, source, expected);
-        CurrentTypes.HasSubtype(source, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Mountain).Should().BeTrue();
         source.Abilities.OfType<ActivatedAbility>().Should().BeEmpty("Blood Moon took the ability");
 
         game.Leave(moon, ZoneType.Graveyard);

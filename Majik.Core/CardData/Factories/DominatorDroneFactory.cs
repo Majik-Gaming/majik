@@ -163,7 +163,7 @@ public static class DominatorDroneFactory
             var controller = fired.Controller; // CR 603.4
             return controller.Zones.Battlefield.GetCards().Any(c =>
                 !ReferenceEquals(c, abilitySource)                          // "another"
-                && c.HasType(CardType.Creature)                    // colorless CREATURE
+                && CurrentCharacteristics.HasType(c, CardType.Creature)                    // colorless CREATURE
                 && CardColors.GetColors(c).Count == 0);            // colorless (CR 105.2c)
         }
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Howling Moon	hash	228815df42208e0a	
+Howling Moon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Howling Moon	1	family:triggered(your-step;At the beginning of combat on your turn^ target Wolf or Werewolf you control gets +2/+2 until end of turn.)	At the beginning of combat on your turn, target Wolf or Werewolf you control gets +2/+2 until end of turn.
+Howling Moon	2	family:triggered(watched-event;Whenever an opponent casts their second spell each turn^ create a 2/2 green Wolf creature token.)	Whenever an opponent casts their second spell each turn, create a 2/2 green Wolf creature token.

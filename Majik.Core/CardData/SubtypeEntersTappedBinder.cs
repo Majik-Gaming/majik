@@ -79,7 +79,7 @@ public static class SubtypeEntersTappedBinder
         ICard self,
         CardSubtype subtype) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, subtype));
+            .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, subtype));
 
     private static CardSubtype? ParseSubtype(string raw) =>
         Enum.TryParse<CardSubtype>(raw, ignoreCase: true, out var s) ? s : null;

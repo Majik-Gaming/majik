@@ -244,7 +244,7 @@ public static class BrotherhoodsEndFactory
                     {
                         foreach (var perm in pl.Zones.Battlefield.GetCards()
                                      .OfType<Permanent>()
-                                     .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
+                                     .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                                      .ToList())
                         {
                             // CR 202.3, 707.2 — read the current mana value of a copy.

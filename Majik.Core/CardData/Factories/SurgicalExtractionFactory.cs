@@ -157,7 +157,7 @@ public static class SurgicalExtractionFactory
             });
 
     private static bool IsBasicLand(ICard card) =>
-        card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic);
+        CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic);
 
     /// <summary>
     /// CR 701.20a — library shuffle via the shared primitive.

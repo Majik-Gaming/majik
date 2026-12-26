@@ -26,7 +26,7 @@ public abstract partial record Affected
             return defender switch
             {
                 Player { HasLost: false } player => [player],
-                Permanent permanent when CurrentTypes.HasType(permanent, CardType.Planeswalker) => [permanent],
+                Permanent permanent when CurrentCharacteristics.HasType(permanent, CardType.Planeswalker) => [permanent],
                 _ => [],
             };
         }

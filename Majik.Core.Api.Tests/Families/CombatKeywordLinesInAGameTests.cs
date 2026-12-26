@@ -492,7 +492,7 @@ public sealed class CombatKeywordLinesInAGameTests
             });
         }
         // Check the deliberate illegal attacker first, even when the reading under mutation also loses haste.
-        var fought = await Fight(g, you, [bears, card]);
+        var fought = await Fight(g, you, [bears, card], OrdinalCastGame.DamageToEachOpponentOnTheSecondCast(row));
         if (!SpreadsHaste(subject.Name)) fought.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
         subject.Check(g, () =>
         {
@@ -999,8 +999,12 @@ public sealed class CombatKeywordLinesInAGameTests
     /// declared as attackers and the blocks as blocks. A declaration the
     /// rules do not allow is refused by the game and reported
     /// (<see cref="Fought.Refused"/>; CR 508.1, 509.1).</summary>
-    internal static async Task<Fought> Fight(
-        TestGame g, Player attacker, IReadOnlyList<Permanent> attackers, params (Permanent Blocker, Permanent Attacker)[] blocks)
+    internal static Task<Fought> Fight(
+        TestGame g, Player attacker, IReadOnlyList<Permanent> attackers, params (Permanent Blocker, Permanent Attacker)[] blocks) =>
+        Fight(g, attacker, attackers, castDamageToEachOpponent: 0, blocks);
+
+    private static async Task<Fought> Fight(TestGame g, Player attacker, IReadOnlyList<Permanent> attackers,
+        int castDamageToEachOpponent, params (Permanent Blocker, Permanent Attacker)[] blocks)
     {
         var defender = attacker == You(g) ? Foe(g) : You(g);
         var attacks = g.Record<CreatureAttacksEvent>();
@@ -1044,6 +1048,8 @@ public sealed class CombatKeywordLinesInAGameTests
             {
                 var bystanderSeat = Array.IndexOf(g.Players.ToArray(), bystander);
                 outside.Add(bystanderSeat);
+                if (castDamageToEachOpponent > 0 && g.Game.AreOpponents(attacker.Id, bystander.Id))
+                    expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - castDamageToEachOpponent };
                 var bystanderDamage = damage.Where(d => ReferenceEquals(d.TargetPlayer, bystander)
                     || ReferenceEquals(d.TargetCard?.Controller, bystander));
                 if (attacks.Any(a => a.Attacker.Name == "Adeline, Resplendent Cathar"))

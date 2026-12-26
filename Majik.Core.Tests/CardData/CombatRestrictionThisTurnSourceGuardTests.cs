@@ -16,7 +16,6 @@ public sealed class CombatRestrictionThisTurnSourceGuardTests
     [
         "Factories/EarthshakerKhenraFactory.cs",
         "Factories/OrimSChantFactory.cs",
-        "Factories/RazzleDazzlerFactory.cs",
         "Factories/SunderingEruptionFactory.cs",
         "Factories/WeddingInvitationFactory.cs",
         "SpellTemplates/Templates/Misc/StubBindTemplates.cs",

@@ -137,7 +137,7 @@ public sealed class ConstructedEntryReplacementTests
         // CR 614.12, 707.2. Ask the installed condition with a qualifying source
         // in the set being scanned so that counting the source crosses the boundary.
         source.Zone.Should().Be(ZoneType.Battlefield);
-        CurrentTypes.HasSubtype(source, CardSubtype.Forest).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Forest).Should().BeTrue();
         condition.Holds(game.Alice, source).Should().BeFalse("there are two other Forests");
         game.Place(game.Alice, "Forest");
         condition.Holds(game.Alice, source).Should().BeTrue("there are three other Forests");

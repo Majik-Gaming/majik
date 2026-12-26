@@ -40,12 +40,12 @@ public sealed class LandAnimationProof : WholeLineProof<LandAnimationFamily>
     {
         var source = (Permanent)scene.Facts["source"]!;
         var animation = (EffectDef.AnimateSelf)((ActivatedAbilityDef)scene.Facts["original"]!).Effect;
-        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Artifact).Should().Be(animation.AddedTypes.Contains(CardType.Artifact));
+        CurrentCharacteristics.HasType(source, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().Be(animation.AddedTypes.Contains(CardType.Artifact));
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((animation.Power, animation.Toughness));
         scene.Game.Services.Effects.EffectiveColors(source).Should().BeEquivalentTo(animation.Colors);
-        CreatureTypes.AllSubtypes.Where(type => CurrentTypes.HasSubtype(source, type)).Should()
+        CreatureTypes.AllSubtypes.Where(type => CurrentCharacteristics.HasSubtype(source, type)).Should()
             .BeEquivalentTo(animation.AllCreatureTypes ? CreatureTypes.AllSubtypes : animation.Subtypes);
         foreach (var keyword in animation.Keywords) source.HasEffectiveKeyword(keyword).Should().BeTrue();
         scene.You.ManaPool.Total.Should().Be(0);

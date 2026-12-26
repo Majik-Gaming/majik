@@ -242,7 +242,7 @@ public class CardsBehindSharedMechanismsTests
         saga.Ref.Should().NotBe(source);
         saga.GetEffectiveName().Should().Be(back);
         saga.Controller.Should().BeSameAs(Alice);
-        CurrentTypes.HasType(saga, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(saga, CardType.Creature).Should().BeTrue();
 
         _game.Services.Zones.MoveCardTo(saga, ZoneType.Graveyard);
         Alice.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().BeSameAs(saga);

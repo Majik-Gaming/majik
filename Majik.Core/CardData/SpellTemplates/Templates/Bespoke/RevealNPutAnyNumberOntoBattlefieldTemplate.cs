@@ -98,5 +98,5 @@ public sealed class RevealNPutAnyNumberOntoBattlefieldTemplate : ISpellTemplate
                 }
         }) });
 
-    private static bool IsPermanent(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+    private static bool IsPermanent(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
 }

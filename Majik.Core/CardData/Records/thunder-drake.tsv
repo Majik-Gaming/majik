@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunder Drake	hash	25f2a7ab40662f4d	
+Thunder Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental Drake 2/3
+Thunder Drake	1	family:combat-keyword(flying)	Flying
+Thunder Drake	2	family:triggered(watched-event;Whenever you cast your second spell each turn^ put a +1/+1 counter on ~.)	Whenever you cast your second spell each turn, put a +1/+1 counter on this creature.

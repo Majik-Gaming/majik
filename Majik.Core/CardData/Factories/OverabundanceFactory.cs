@@ -4,19 +4,22 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Effects;
 using Majik.Core.Primitives;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
 [CardName("Overabundance")]
 public static class OverabundanceFactory
 {
+    private static readonly ObjectFilter Land = ObjectFilter.Is(CardType.Land);
+
     public static Enchantment Create(Player owner)
     {
         var card = new Enchantment("Overabundance", "{1}{R}{G}");
         card.SetOwner(owner);
         card.SetController(owner);
         card.AddAbility(new TappedForManaAbility(card, owner,
-            static (_, mana) => mana.Source is Permanent p && CurrentTypes.HasType(p, CardType.Land),
+            static (_, mana) => mana.Source is Permanent p && TapFacts.Matches(Land, p, mana.As),
             static (_, mana) => TriggeredManaAbility.OneOfProduced(mana),
             rider: static (trigger, mana) =>
             {

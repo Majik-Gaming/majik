@@ -122,7 +122,7 @@ public static class EngineeredExplosivesFactory
                     ?? (IReadOnlyList<Player>)new[] { owner };
 
                 var victims = ApnapOrdering.PlayersThisTurn(players).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-                    .Where(c => !CurrentTypes.HasType(c, CardType.Land) && c.GetEffectiveManaValue() == target).ToArray();
+                    .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land) && c.GetEffectiveManaValue() == target).ToArray();
                 await Fx.MoveToGraveyardAsync(victims, ctx).ConfigureAwait(false);
             });
 

@@ -290,17 +290,17 @@ public readonly struct ManaSpendContext
     /// (CR 608.2h). <c>false</c> when this isn't an ability spend or the source is null.</summary>
     public bool SourceHasType(CardType type) => DepartedSource is { } was
         ? was.Types.Contains(type)
-        : AbilitySource is not null && CurrentTypes.HasType(AbilitySource, type);
+        : AbilitySource is not null && CurrentCharacteristics.HasType(AbilitySource, type);
 
     /// <summary><see cref="SourceHasType"/> for a subtype.</summary>
     public bool SourceHasSubtype(CardSubtype subtype) => DepartedSource is { } was
         ? was.Subtypes.Contains(subtype)
-        : AbilitySource is not null && CurrentTypes.HasSubtype(AbilitySource, subtype);
+        : AbilitySource is not null && CurrentCharacteristics.HasSubtype(AbilitySource, subtype);
 
     /// <summary><see cref="SourceHasType"/> for a supertype.</summary>
     internal bool SourceHasSupertype(CardSupertype supertype) => DepartedSource is { } was
         ? was.Supertypes.Contains(supertype)
-        : AbilitySource is not null && CurrentTypes.HasSupertype(AbilitySource, supertype);
+        : AbilitySource is not null && CurrentCharacteristics.HasSupertype(AbilitySource, supertype);
 
     /// <summary>The number of colours of the ability source (CR 105.2), read as <see cref="SourceHasType"/>.</summary>
     internal int SourceColorCount => AbilitySource switch

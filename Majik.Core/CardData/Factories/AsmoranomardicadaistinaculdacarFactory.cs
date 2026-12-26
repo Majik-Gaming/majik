@@ -239,7 +239,7 @@ public static class AsmoranomardicadaistinaculdacarFactory
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(c => c.HasType(CardType.Artifact) && c.HasSubtype(CardSubtype.Food))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Food))
             .Take(2)
             .ToList();
     }

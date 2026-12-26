@@ -38,7 +38,7 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
         var token = Assert.Single(await Make(game, game.Alice, "Create a 1/1 colorless Myr artifact creature token."));
 
         token.GetEffectiveColors().Should().BeEmpty();
-        CurrentTypes.Types(token).Should().BeEquivalentTo([CardType.Artifact, CardType.Creature]);
+        CurrentCharacteristics.Types(token).Should().BeEquivalentTo([CardType.Artifact, CardType.Creature]);
         token.Name.Should().Be("Myr Token");
 
         await ScenarioKit.Cast(game, game.Bob, "Shatter", "1R", token);
@@ -235,7 +235,7 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
 
         foreach (var keyword in new[] { "Flying", "Vigilance", "Lifelink" }) token.HasEffectiveKeyword(keyword).Should().BeFalse();
         token.GetEffectiveColors().Should().BeEquivalentTo([ManaColor.White, ManaColor.Black]);
-        CurrentTypes.Types(token).Should().Contain(CardType.Artifact);
+        CurrentCharacteristics.Types(token).Should().Contain(CardType.Artifact);
     }
 
     // CR 702.4b, 702.2b, 702.15b, 702.19b, 702.20b: each keyword does its work in a combat of the token.
@@ -336,7 +336,7 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
         {
             token.Name.Should().Be("Myr Token");
             token.GetEffectiveColors().Should().BeEmpty();
-            CurrentTypes.Types(token).Should().BeEquivalentTo([CardType.Artifact, CardType.Creature]);
+            CurrentCharacteristics.Types(token).Should().BeEquivalentTo([CardType.Artifact, CardType.Creature]);
         }
     }
 
@@ -377,8 +377,8 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
     private static void Matches(Permanent token, ManaColor[] colors, CardType? extra)
     {
         token.GetEffectiveColors().Should().BeEquivalentTo(colors);
-        if (extra is { } type) CurrentTypes.Types(token).Should().BeEquivalentTo([type, CardType.Creature]);
-        else CurrentTypes.Types(token).Should().Equal(CardType.Creature);
+        if (extra is { } type) CurrentCharacteristics.Types(token).Should().BeEquivalentTo([type, CardType.Creature]);
+        else CurrentCharacteristics.Types(token).Should().Equal(CardType.Creature);
         token.HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 

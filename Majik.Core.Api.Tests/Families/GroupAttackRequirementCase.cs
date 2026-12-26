@@ -48,11 +48,11 @@ internal sealed record GroupAttackRequirementCase(string Subject)
         "All creatures" or "Creatures" => true,
         "Creatures your opponents control" => source.Controller is { } you && creature.Controller is { } other
             && you.Game!.AreOpponents(you.Id, other.Id),
-        "Goblin creatures" => CurrentTypes.HasSubtype(creature, CardSubtype.Goblin),
+        "Goblin creatures" => CurrentCharacteristics.HasSubtype(creature, CardSubtype.Goblin),
         "Other Goblin creatures you control" => creature != source && creature.Controller == source.Controller
-            && CurrentTypes.HasSubtype(creature, CardSubtype.Goblin),
+            && CurrentCharacteristics.HasSubtype(creature, CardSubtype.Goblin),
         "Juggernauts you control" => creature.Controller == source.Controller
-            && CurrentTypes.HasSubtype(creature, CardSubtype.Juggernaut),
+            && CurrentCharacteristics.HasSubtype(creature, CardSubtype.Juggernaut),
         "Enchanted creature" or "Equipped creature" => creature == source.AttachedTo,
         _ => throw new InvalidOperationException($"No group attack game for {Subject}."),
     };

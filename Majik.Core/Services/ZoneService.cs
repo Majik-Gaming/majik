@@ -244,7 +244,7 @@ public partial class ZoneService
     // stays where it is. A face-down entry is a creature whatever the card is (CR 708.2a).
     private static bool CannotBeOnTheBattlefield(ICard card) =>
         card is not ManifestedCreature
-        && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery));
+        && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery));
 
     private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null,
         (Zone Zone, int? Index)? direct = null)
@@ -471,7 +471,7 @@ public partial class ZoneService
             var chars = fx.Compute(perm);
             return (chars.Types.ToList(), chars.Subtypes.ToList());
         }
-        return (CurrentTypes.Types(card).ToList(), CurrentTypes.Subtypes(card).ToList());
+        return (CurrentCharacteristics.Types(card).ToList(), CurrentCharacteristics.Subtypes(card).ToList());
     }
 
     /// <summary>

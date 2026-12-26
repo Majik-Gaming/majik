@@ -89,14 +89,14 @@ public sealed class ModalSeveralInAGameTests
             Selector.Permanents(ObjectFilter.Is(CardSubtype.Swamp)),
             new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])), new LayerPart.PtSet(PtFormula.Of(2, 2))),
             Layer.Type, bell));
-        CurrentTypes.IsCreature(land).Should().BeTrue();
+        CurrentCharacteristics.IsCreature(land).Should().BeTrue();
 
         await Cast(game, Austere, "4WW", [Small, Artifacts]);
         await game.ResolveAsync();
 
         (bell.Zone, land.Zone, bears.Zone, enchantment.Zone).Should()
             .Be((ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Battlefield));
-        CurrentTypes.IsCreature(land).Should().BeFalse();
+        CurrentCharacteristics.IsCreature(land).Should().BeFalse();
     }
 
     // CR 601.2f, 701.8a: a tax is paid once for the complete spell, including both modes.

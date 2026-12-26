@@ -120,8 +120,8 @@ public sealed class RestrictedTapManaInAGameTests
         var land = (Permanent)game.Place(game.Alice, Haven);
         var inversion = game.Place(game.Alice, "Nameless Inversion", ZoneType.Hand);
         var target = game.Place(game.Bob, "Grizzly Bears");
-        CurrentTypes.HasSubtype(inversion, CardSubtype.Dragon).Should().BeTrue();
-        CurrentTypes.HasType(inversion, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(inversion, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasType(inversion, CardType.Creature).Should().BeFalse();
         await Tap(game, game.Alice, land, "B");
         game.AddMana(game.Alice, "1");
 

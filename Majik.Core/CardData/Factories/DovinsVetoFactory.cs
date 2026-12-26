@@ -88,7 +88,7 @@ public static class DovinsVetoFactory
 
                         // CR 608.2b — if the target has become a creature spell
                         // by resolution time, the effect does nothing for it.
-                        if (spell.Card.HasType(CardType.Creature)) return;
+                        if (CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
 
                         OracleSpellBinder.CounterSpell(stack, spell);
                     }),

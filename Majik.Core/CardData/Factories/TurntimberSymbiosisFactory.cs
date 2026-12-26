@@ -197,7 +197,7 @@ public static class TurntimberSymbiosisFactory
 
         // 2. Eligible pool: any creature card — no mana-value cap here
         //    (the mv ≤ 3 clause only gates the bonus counters, not eligibility).
-        bool IsEligible(ICard c) => c.HasType(CardType.Creature);
+        bool IsEligible(ICard c) => CurrentCharacteristics.HasType(c, CardType.Creature);
 
         var candidates = peeked.Where(IsEligible).ToList();
 

@@ -116,7 +116,7 @@ public static class GoblinMatronFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    card => card.HasSubtype(CardSubtype.Goblin),
+                    card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Goblin),
                     "Goblin card", CardName, "goblin-matron").ConfigureAwait(false);
             });
 

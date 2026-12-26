@@ -171,7 +171,7 @@ public static class PriestOfFellRitesFactory
                 // Still a creature card in the controller's graveyard.
                 if (pick.Zone != ZoneType.Graveyard) return ValueTask.CompletedTask;
                 if (!controller.Zones.Graveyard.ContainsCard(pick)) return ValueTask.CompletedTask;
-                if (!pick.HasType(CardType.Creature)) return ValueTask.CompletedTask;
+                if (!CurrentCharacteristics.HasType(pick, CardType.Creature)) return ValueTask.CompletedTask;
 
                 // CR 701.20 — reanimate to the controller's battlefield, routed
                 // through ZoneService when registered so ETB triggers fire.
@@ -214,7 +214,7 @@ public static class PriestOfFellRitesFactory
     /// </summary>
     private static IReadOnlyList<object> GraveyardCreatureCards(Player controller) =>
         controller.Zones.Graveyard.GetCards()
-            .Where(c => c.HasType(CardType.Creature))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
             .Cast<object>()
             .ToList();
 }

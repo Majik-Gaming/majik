@@ -878,7 +878,7 @@ public class Player
         if (!TryReplaceMana(ref mana, source)) return [];
         var units = DepositMana(mana, source, lasts, restriction, rider);
         if (!mana.IsZero)
-            Mana.TriggeredMana.ResolveNow(Mana.TriggeredMana.OnAdded(this, ManaProducer(source), mana));
+            Mana.TriggeredMana.ResolveNow(Mana.TriggeredMana.OnAdded(this, ManaProducer(source), mana, producingObject: source));
         return units;
     }
 
@@ -889,7 +889,7 @@ public class Player
         var copy = source.IsSpellCopy ? ManaProducer(source, context) : null;
         DepositMana(mana, source, lasts, snow: source.IsSpellCopy ? Mana.ManaUnit.IsSnowSource(copy) : null);
         await Mana.TriggeredMana.ResolveAddedAsync(this, source.IsSpellCopy ? copy : Game?.TryGet(source),
-            mana, view: context.Game, ct: context.Ct).ConfigureAwait(false);
+            mana, source, view: context.Game, ct: context.Ct).ConfigureAwait(false);
     }
 
     private object? ManaProducer(Cards.ObjectRef source, Abilities.ResolutionContext? context = null)
@@ -920,7 +920,7 @@ public class Player
     }
 
     /// <param name="snow">Whether a snow source made it (CR 107.4h); null:
-    /// read from <paramref name="source"/> as it is now.</param>
+    /// read from <paramref name="source"/> as it is now, or as it last existed.</param>
     /// <param name="treasure">Whether a Treasure made it; null: read from
     /// <paramref name="source"/> as it is now, or as it last existed.</param>
     internal IReadOnlyList<Mana.ManaUnit> DepositMana(ValueObjects.ManaCost mana, Cards.ObjectRef source,
@@ -939,7 +939,7 @@ public class Player
 
         var producer = snow is null || treasure is null ? ManaProducer(source) : null;
         var units = Mana.ManaUnit.Of(mana, source, lasts, restriction, rider,
-            snow ?? Mana.ManaUnit.IsSnowSource(producer),
+            snow ?? Mana.ManaUnit.IsSnowSource(producer, Game, source),
             treasure ?? Mana.ManaUnit.IsTreasureSource(producer, Game, source));
         _manaPool = _manaPool.Add(units);
         Game?.Services.Effects.PoolChanged();

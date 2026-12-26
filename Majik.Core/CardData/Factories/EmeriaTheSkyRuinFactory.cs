@@ -180,7 +180,7 @@ public static class EmeriaTheSkyRuinFactory
                 // card in the controller's graveyard.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (!you.Zones.Graveyard.ContainsCard(target)) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.20 — reanimate to the controller's battlefield, routed
                 // through the registered ZoneService so ETB triggers on the
@@ -220,5 +220,5 @@ public static class EmeriaTheSkyRuinFactory
     /// </summary>
     private static int CountPlains(Player controller) =>
         controller.Zones.Battlefield.GetCards()
-            .Count(c => c.HasSubtype(CardSubtype.Plains));
+            .Count(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains));
 }

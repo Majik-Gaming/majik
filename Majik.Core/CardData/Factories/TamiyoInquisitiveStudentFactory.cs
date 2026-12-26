@@ -166,7 +166,7 @@ public static class TamiyoInquisitiveStudentFactory
             LoyaltyTarget.CardInYourGraveyard(
                 "Return target instant or sorcery card from your graveyard to your hand",
                 BotIntent.CardAdvantage,
-                c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
+                c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery))
                 with { Min = 1 },
             async (rc, legal) =>
             {

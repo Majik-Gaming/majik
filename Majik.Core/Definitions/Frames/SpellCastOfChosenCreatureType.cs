@@ -27,7 +27,7 @@ public abstract partial record TriggerDef
                     || !ReferenceEquals(spell.Controller, Triggers.You(trigger, builtFor))
                     || source is not Card { Zone: ZoneType.Battlefield, ChoicesMade: { CreatureType: { } name } choice }
                     || choice.CreatureTypeCopyEffect != trigger.CopyEffect
-                    || CreatureTypes.ToSubtype(name) is not { } subtype || !CurrentTypes.HasSubtype(card, subtype))
+                    || CreatureTypes.ToSubtype(name) is not { } subtype || !CurrentCharacteristics.HasSubtype(card, subtype))
                     return false;
 
                 if (trigger.Program is TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })

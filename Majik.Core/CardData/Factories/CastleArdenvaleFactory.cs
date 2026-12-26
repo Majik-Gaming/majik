@@ -100,7 +100,7 @@ public static class CastleArdenvaleFactory
                 land,
                 entersUntappedIf: (controller, self) =>
                     BattlefieldGroupGatherer.ControlledBy(controller)
-                        .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Plains))));
+                        .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains))));
         }
 
         // ----------------------------------------------------------------

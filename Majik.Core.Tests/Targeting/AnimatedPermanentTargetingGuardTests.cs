@@ -156,7 +156,7 @@ public sealed class AnimatedPermanentTargetingGuardTests(ITestOutputHelper outpu
     /// planeswalker) target by class or printed type, with the site count.
     /// Shrink-only: lower or remove an entry when its file is fixed, never add
     /// one. Each needs its gatherer AND its resolution re-check moved to
-    /// <see cref="CurrentTypes"/>, and an effect that can act on a non-Creature
+    /// <see cref="CurrentCharacteristics"/>, and an effect that can act on a non-Creature
     /// permanent (#4352): filed as #4351.
     /// </summary>
     private static readonly IReadOnlyDictionary<string, int> Known =
@@ -178,7 +178,7 @@ public sealed class AnimatedPermanentTargetingGuardTests(ITestOutputHelper outpu
 
         byFile.Where(kv => !Known.TryGetValue(kv.Key, out var n) || kv.Value > n)
             .Select(kv => $"{kv.Key}: {kv.Value} ({string.Join(", ", sites.Where(s => s.File == kv.Key).Select(s => $"line {s.Line} {s.What}"))})")
-            .Should().BeEmpty("a creature target is a creature by its current types (CR 205.1b, 613.1d): use CurrentTypes / IsEffectivelyCreature");
+            .Should().BeEmpty("a creature target is a creature by its current types (CR 205.1b, 613.1d): use CurrentCharacteristics / IsEffectivelyCreature");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_ANIMATED_TARGETING") == "1")
             Ratchet.LowerCounts("Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv", byFile, countColumn: 1);
     }

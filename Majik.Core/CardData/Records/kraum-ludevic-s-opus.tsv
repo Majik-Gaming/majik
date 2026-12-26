@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kraum, Ludevic's Opus	hash	767a86550fe713b6	
+Kraum, Ludevic's Opus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Legendary Creature — Zombie Horror 4/4
+Kraum, Ludevic's Opus	1	family:combat-keyword(flying;haste)	Flying, haste
+Kraum, Ludevic's Opus	2	family:triggered(watched-event;Whenever an opponent casts their second spell each turn^ draw a card.)	Whenever an opponent casts their second spell each turn, draw a card.
+Kraum, Ludevic's Opus	3	family:partner(this)	Partner

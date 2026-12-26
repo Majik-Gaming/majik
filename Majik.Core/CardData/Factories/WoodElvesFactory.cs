@@ -129,7 +129,7 @@ public static class WoodElvesFactory
     private static async ValueTask TutorForestToBattlefieldAsync(Player player, ResolutionContext ctx)
     {
         var candidates = player.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Land) && c.HasSubtype(CardSubtype.Forest))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Forest))
             .ToList();
 
         // CR 701.19a — prompt the agent even on zero candidates so the human

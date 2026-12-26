@@ -273,7 +273,7 @@ public sealed class SweepDescription
                     _ => CardType.Planeswalker,
                 });
             }
-            tests.Add((c, _, _) => kinds.Any(kind => CurrentTypes.HasType(c, kind)));
+            tests.Add((c, _, _) => kinds.Any(kind => CurrentCharacteristics.HasType(c, kind)));
         }
 
         foreach (var word in shape.Groups["pre"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -316,17 +316,17 @@ public sealed class SweepDescription
             "black" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Black),
             "red" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Red),
             "green" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Green),
-            "artifact" => c => CurrentTypes.HasType(c, CardType.Artifact),
-            "enchantment" => c => CurrentTypes.HasType(c, CardType.Enchantment),
-            "land" => c => CurrentTypes.HasType(c, CardType.Land),
-            "creature" => c => CurrentTypes.HasType(c, CardType.Creature),
+            "artifact" => c => CurrentCharacteristics.HasType(c, CardType.Artifact),
+            "enchantment" => c => CurrentCharacteristics.HasType(c, CardType.Enchantment),
+            "land" => c => CurrentCharacteristics.HasType(c, CardType.Land),
+            "creature" => c => CurrentCharacteristics.HasType(c, CardType.Creature),
             "token" => c => c.IsToken,
             "tapped" when !negate => c => c.IsTapped,
             "untapped" when !negate => c => !c.IsTapped,
             "attacking" when !negate => static c => CombatStatus.IsAttacking(c as Permanent),
             _ => Enum.TryParse<CardSubtype>(stem.Replace("-", ""), ignoreCase: true, out var subtype)
                     && char.IsUpper(word[negate ? word.Length - stem.Length : 0])
-                ? c => CurrentTypes.HasSubtype(c, subtype)
+                ? c => CurrentCharacteristics.HasSubtype(c, subtype)
                 : null,
         };
         if (test is null) return null;

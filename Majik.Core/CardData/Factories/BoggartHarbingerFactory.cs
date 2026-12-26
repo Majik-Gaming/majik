@@ -107,7 +107,7 @@ public static class BoggartHarbingerFactory
             async ctx =>
             {
                 await LibrarySearch.RevealShuffleAndPutOnTopAsync(ctx, ctx.You(abilitySource),
-                    card => card.HasSubtype(CardSubtype.Goblin),
+                    card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Goblin),
                     "Goblin card", "boggart-harbinger").ConfigureAwait(false);
             });
 

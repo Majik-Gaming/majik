@@ -704,7 +704,7 @@ public sealed class CombatState
             // A planeswalker that left is another object, which Resolve already answers with nothing.
             var gone = target.IsBattle
                 ? Resolve(target) is null
-                : OnBattlefield(reference) is { } walker && !CurrentTypes.HasType(walker, CardType.Planeswalker);
+                : OnBattlefield(reference) is { } walker && !CurrentCharacteristics.HasType(walker, CardType.Planeswalker);
             if (gone) Current = _data with { Attacks = _data.Attacks.SetItem(i, Unattacking(attacks[i])) };
         }
     }

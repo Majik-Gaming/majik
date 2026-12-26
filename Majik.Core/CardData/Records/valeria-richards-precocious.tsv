@@ -1,0 +1,5 @@
+card	line	proved by	text
+Valeria Richards, Precocious	hash	8e172181a046ece7	
+Valeria Richards, Precocious	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Scientist Hero 3/3
+Valeria Richards, Precocious	1	family:spell-cost-reduction(1;noncreature)	Noncreature spells you cast cost {1} less to cast.
+Valeria Richards, Precocious	2	family:triggered(watched-event;Whenever you cast your first noncreature spell each turn^ draw a card.)	Whenever you cast your first noncreature spell each turn, draw a card.

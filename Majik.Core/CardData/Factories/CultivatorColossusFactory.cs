@@ -132,7 +132,7 @@ public static class CultivatorColossusFactory
     {
         ArgumentNullException.ThrowIfNull(colossus);
         return colossus.Controller?.Zones.Battlefield.GetCards()
-            .Count(c => c.HasType(CardType.Land)) ?? 0;
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Land)) ?? 0;
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ public static class CultivatorColossusFactory
         for (int iteration = 0; iteration < safetyCap; iteration++)
         {
             var candidates = controller.Zones.Hand.GetCards()
-                .Where(c => c.HasType(CardType.Land))
+                .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                 .ToList();
             if (candidates.Count == 0) return; // No land in hand → stop.
 

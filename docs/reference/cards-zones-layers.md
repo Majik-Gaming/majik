@@ -34,7 +34,7 @@ The current copy supplies the permanent's ordinary attached triggers, activated,
 
 Card hierarchy: `Card` -> `Permanent` -> `Creature` / `Artifact` / `Enchantment` / `Land` / `Planeswalker`; plus `Instant` / `Sorcery`. Types under `Majik.Core/Cards/Types/`. Zones (`Majik.Core/Zones/`) are managed by `ZoneManager` + `ZoneService`; movement always goes through these, so every move is offered to the `ReplacementBus` (`Majik.Core/Effects/`) and announced once by a `CardMovedEvent` carrying last-known information (Rule 603.10). Characteristics come from the Rule 613 layers in `ContinuousEffectsService` (`ActiveEffects` on cards).
 
-`CurrentCharacteristics` reads a battlefield permanent's mana value from its copy layer and its colours through layer 5. It reads cards in other zones using their own characteristics, including the announced X of a spell on the stack (CR 105.2, 202.3, 613.1a, 613.1e, 707.2). Pass a battlefield object's original reference when an effect still refers to it after it leaves. The departure snapshot supplies that object's mana value and colours (CR 608.2h). Devotion counts the symbols of `Permanent.CopiableManaCost`, the cost its mana value comes from (CR 700.5).
+`CurrentCharacteristics` reads a battlefield permanent's type line through layer 4, mana value from its copy layer and colours through layer 5. It reads cards in other zones using their own characteristics, including the announced X of a spell on the stack (CR 105.2, 202.3, 613.1, 707.2). When an ability needs a permanent's characteristics after it leaves, use the departure snapshot for that object's reference (CR 603.10a, 608.2h). Devotion counts the symbols of `Permanent.CopiableManaCost`, the cost its mana value comes from (CR 700.5).
 
 An Aura put onto the battlefield gets its host in the pending zone move (Rules 303.4f–i). After replacements settle, the incoming controller chooses among the legal hosts, including players and cards in graveyards. An instruction can pass `AuraEntry.AttachedTo(host)` (including an undefined host) or `AuraEntry.Restricted`. In a simultaneous move every choice uses the old battlefield in APNAP order, then all entries commit before move announcements. A refused card stays in place, a refused stack object goes to its owner's graveyard, and a refused token contributes nothing to the creation result. `Permanent.Enchanted` reads a host of any kind and `AttachedTo` reads a permanent host.
 
@@ -129,7 +129,7 @@ object does not qualify as a characteristic-defining ability.
 The entering controller chooses the protector in the shared entry preparation, after
 replacements settle what enters and before its counters, so every awaited producer
 asks. A synchronous entry (the MJKB13 list) throws in a game with two or more
-opponents. "Permanent card" is `CurrentTypes.IsPermanentCard`, which includes Battle
+opponents. "Permanent card" is `CurrentCharacteristics.IsPermanentCard`, which includes Battle
 (CR 110.4); a guard refuses a hand-written list.
 
 ## Durations tied to game state

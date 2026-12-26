@@ -161,7 +161,7 @@ public static class BladeOfTheBloodchiefFactory
                 if (rc.SourceView(abilitySource).Status.AttachedTo is not Creature equipped) return;
 
                 // "If equipped creature is a Vampire, put two instead."
-                var amount = equipped.HasSubtype(CardSubtype.Vampire)
+                var amount = CurrentCharacteristics.HasSubtype(equipped, CardSubtype.Vampire)
                     ? VampireCounters
                     : NonVampireCounters;
 

@@ -13,8 +13,8 @@ namespace Majik.Core.Primitives;
 /// <summary>The quality named by an ordinary single-object behold instruction (CR 701.4).</summary>
 public readonly record struct BeholdQuality(CardSubtype Subtype, bool CreatureOnly = false)
 {
-    internal bool Matches(ICard card) => CurrentTypes.HasSubtype(card, Subtype)
-        && (!CreatureOnly || CurrentTypes.HasType(card, CardType.Creature));
+    internal bool Matches(ICard card) => CurrentCharacteristics.HasSubtype(card, Subtype)
+        && (!CreatureOnly || CurrentCharacteristics.HasType(card, CardType.Creature));
 
     internal string Description
     {

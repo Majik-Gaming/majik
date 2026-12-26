@@ -264,7 +264,7 @@ public class StackResolver
             // Rule 608.3c. Only resolving as an Aura spell specifies its target.
             // A different effect moving a card from the stack follows Rule 303.4f/i.
             var attachment = destinationZone == ZoneType.Battlefield && card is Permanent aura
-                && CurrentTypes.HasSubtype(aura, Cards.Types.CardSubtype.Aura)
+                && CurrentCharacteristics.HasSubtype(aura, Cards.Types.CardSubtype.Aura)
                 ? AuraEntry.AttachedTo(spell is Spells.Spell targeted ? targeted.ChosenTargets.FirstOrDefault() : aura.Enchanted)
                 : null;
             await _zoneService.MoveResolvedSpellAsync(spell, destinationZone, ctx, attachment)
@@ -331,18 +331,18 @@ public class StackResolver
         }
 
         // Permanents go to battlefield
-        if (CurrentTypes.HasType(card, Cards.Types.CardType.Creature) ||
-            CurrentTypes.HasType(card, Cards.Types.CardType.Land) ||
-            CurrentTypes.HasType(card, Cards.Types.CardType.Enchantment) ||
-            CurrentTypes.HasType(card, Cards.Types.CardType.Artifact) ||
-            CurrentTypes.HasType(card, Cards.Types.CardType.Planeswalker) ||
-            CurrentTypes.HasType(card, Cards.Types.CardType.Battle))
+        if (CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature) ||
+            CurrentCharacteristics.HasType(card, Cards.Types.CardType.Land) ||
+            CurrentCharacteristics.HasType(card, Cards.Types.CardType.Enchantment) ||
+            CurrentCharacteristics.HasType(card, Cards.Types.CardType.Artifact) ||
+            CurrentCharacteristics.HasType(card, Cards.Types.CardType.Planeswalker) ||
+            CurrentCharacteristics.HasType(card, Cards.Types.CardType.Battle))
         {
             return ZoneType.Battlefield;
         }
 
         // Instants and sorceries go to graveyard
-        if (CurrentTypes.HasType(card, Cards.Types.CardType.Instant) || CurrentTypes.HasType(card, Cards.Types.CardType.Sorcery))
+        if (CurrentCharacteristics.HasType(card, Cards.Types.CardType.Instant) || CurrentCharacteristics.HasType(card, Cards.Types.CardType.Sorcery))
         {
             return ZoneType.Graveyard;
         }

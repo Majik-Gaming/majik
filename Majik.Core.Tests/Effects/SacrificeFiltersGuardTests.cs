@@ -14,7 +14,7 @@ namespace Majik.Core.Tests.Effects;
 /// (<c>p is Creature</c>, <c>OfType&lt;Creature&gt;()</c>,
 /// <c>HasType(CardType.Creature)</c>) drops them. The one predicate is
 /// <c>SacrificeChoice.IsCreature</c> (and <c>IsCreatureOrPlaneswalker</c>),
-/// or <c>CurrentTypes.IsCreature</c> for a re-check of a pick.
+/// or <c>CurrentCharacteristics.IsCreature</c> for a re-check of a pick.
 ///
 /// <para>The scan covers every filter handed to <c>SacrificeChoice</c> (a lambda,
 /// or a method or local function named there), every sacrifice cost class under
@@ -56,7 +56,7 @@ public sealed class SacrificeFiltersGuardTests
                     var e = SacrificeChoice.Eligible(p, c => c.GetCards().OfType<Creature>().Any());
                     var ok1 = SacrificeChoice.Eligible(p, SacrificeChoice.IsCreature);
                     var ok2 = SacrificeChoice.Eligible(p, c => c.HasType(CardType.Artifact));
-                    var ok3 = SacrificeChoice.Eligible(p, c => CurrentTypes.IsCreature(c));
+                    var ok3 = SacrificeChoice.Eligible(p, c => CurrentCharacteristics.IsCreature(c));
                     var elsewhere = graveyard.GetCards().OfType<Creature>().ToList();
                     if (card is Creature self) { }
                 }

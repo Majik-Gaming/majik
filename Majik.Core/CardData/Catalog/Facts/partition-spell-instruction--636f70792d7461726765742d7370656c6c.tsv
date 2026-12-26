@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	copy-target-spell	Baseline	passed	CopyTargetSpellProofTests.Baseline	-
+spell-instruction	copy-target-spell	ControlChange	passed	CopyTargetSpellProofTests.ControlChange	-
+spell-instruction	copy-target-spell	LastKnownInformation	passed	CopyTargetSpellProofTests.Countered	-
+spell-instruction	copy-target-spell	ThreeSeats	passed	CopyTargetSpellProofTests.ThreeSeats	-
+spell-instruction	copy-target-spell	Replacement	passed	CopyTargetSpellProofTests.Replacement	-
+spell-instruction	copy-target-spell	Copy	passed	CopyTargetSpellProofTests.Copy	-

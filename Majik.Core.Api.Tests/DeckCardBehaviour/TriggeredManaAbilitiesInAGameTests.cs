@@ -690,7 +690,7 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         layers.Register(TypeEffects.AddType(sun, CardType.Creature));
         layers.Register(PtEffects.AnimatedBasePt(sun, 6, 6, untilEndOfTurn: false));
         layers.Register(TypeEffects.AddType(sun, CardType.Land));
-        CurrentTypes.HasType(sun, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(sun, CardType.Land).Should().BeTrue();
     }
 
     [Theory]

@@ -163,7 +163,7 @@ public static class RatchetBombFactory
                     // loop. Mirror Blast Zone / Pernicious Deed's pattern.
                     var victims = p.Zones.Battlefield.GetCards()
                         .OfType<Permanent>()
-                        .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+                        .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                         .Where(c => c.GetEffectiveManaValue() == target)
                         .ToList();
 

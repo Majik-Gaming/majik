@@ -234,7 +234,7 @@ public static class OracleManaBinder
 
         if (TryBindBasicLand(card, controller, entity)) return;
         TryBindFromOracle(card, entity, controller);
-        if (card is Permanent land && CurrentTypes.HasType(card, CardType.Land))
+        if (card is Permanent land && CurrentCharacteristics.HasType(card, CardType.Land))
             Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller);
     }
 
@@ -329,8 +329,8 @@ public static class OracleManaBinder
 
     private static bool TryBindBasicLand(ICard card, Player controller, CardEntity? entity = null)
     {
-        if (card is not Permanent land || !CurrentTypes.HasType(card, CardType.Land)
-            || !card.HasSupertype(CardSupertype.Basic))
+        if (card is not Permanent land || !CurrentCharacteristics.HasType(card, CardType.Land)
+            || !CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic))
             return false;
 
         if (Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller)) return true;
@@ -358,7 +358,7 @@ public static class OracleManaBinder
         var text = StripWholeLineTapMana(StripLevelBands(StripQuotedGrants(entity.OracleText)));
         // CR 305.6 — typed lands' reminder text describes their intrinsic abilities.
         // Ordinary Oracle clauses, including a separate mana ability, still bind below.
-        if (CurrentTypes.HasType(card, CardType.Land) && BasicLandManaColors.Map.Keys.Any(type => CurrentTypes.HasSubtype(card, type)))
+        if (CurrentCharacteristics.HasType(card, CardType.Land) && BasicLandManaColors.Map.Keys.Any(type => CurrentCharacteristics.HasSubtype(card, type)))
             text = IntrinsicLandReminder.Replace(text, string.Empty);
 
         if (card is Card concrete && text.Contains(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal))
@@ -533,8 +533,8 @@ public static class OracleManaBinder
                 boseiju.Rider = new Mana.ManaRider(
                     "if that mana is spent on an instant or sorcery spell, that spell can't be countered",
                     MarkUncounterableIfInstantOrSorcery,
-                    static spell => CurrentTypes.HasType(spell, Majik.Core.Cards.Types.CardType.Instant)
-                        || CurrentTypes.HasType(spell, Majik.Core.Cards.Types.CardType.Sorcery));
+                    static spell => CurrentCharacteristics.HasType(spell, Majik.Core.Cards.Types.CardType.Instant)
+                        || CurrentCharacteristics.HasType(spell, Majik.Core.Cards.Types.CardType.Sorcery));
                 payLifeLand.AddAbility(boseiju);
                 return;
             }
@@ -562,7 +562,7 @@ public static class OracleManaBinder
                         source: payLifeLand,
                         controller: controller,
                         manaGenerated: ManaCost.Parse(color),
-                        canActivateCheck: ManaRead.Battlefield(payLifeLand, cards => cards.Any(c => CurrentTypes.HasType(c, CardType.Artifact))),
+                        canActivateCheck: ManaRead.Battlefield(payLifeLand, cards => cards.Any(c => CurrentCharacteristics.HasType(c, CardType.Artifact))),
                         additionalCostPayer: ManaAbilityCosts.PayLife(1)));
                 }
                 text = text.Replace(gated.Value, string.Empty, StringComparison.Ordinal);
@@ -838,7 +838,7 @@ public static class OracleManaBinder
     private static void MarkUncounterableIfInstantOrSorcery(ICard? spentOn)
     {
         if (spentOn is not Card card) return;
-        if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return;
+        if (!CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery)) return;
         card.MarkPendingCastUncounterable();
     }
 }

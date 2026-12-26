@@ -109,16 +109,16 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         effects.Register(ColorEffects.BecomesColors(source, [ManaColor.Green]));
         effects.Register(PtEffects.AnimatedBasePt(source, 5, 5));
         CountersService.Add(source, CounterType.PlusOnePlusOne, 1);
-        CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Golem).Should().BeTrue();
 
         for (var i = 0; i < 2; i++)
         {
             await Animate(game, source, "{1}{W}{W}");
             await game.ResolveAsync();
-            CurrentTypes.HasType(source, CardType.Enchantment).Should().BeTrue();
-            CurrentTypes.HasSubtype(source, CardSubtype.Equipment).Should().BeTrue();
-            CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeFalse();
-            CurrentTypes.HasSubtype(source, CardSubtype.Spirit).Should().BeTrue();
+            CurrentCharacteristics.HasType(source, CardType.Enchantment).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(source, CardSubtype.Equipment).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(source, CardSubtype.Golem).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(source, CardSubtype.Spirit).Should().BeTrue();
             effects.EffectiveColors(source).Should().BeEquivalentTo([ManaColor.White]);
             (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((3, 3));
             foreach (var keyword in new[] { "Trample", "Flying", "First strike" })
@@ -132,7 +132,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
 
         await game.RunTurnAsync(game.Alice);
         AssertReverted(game, source, ["Flying", "First strike", "Trample"]);
-        CurrentTypes.HasType(source, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Enchantment).Should().BeTrue();
         source.Abilities.OfType<IManaAbility>().Should().ContainSingle();
     }
 

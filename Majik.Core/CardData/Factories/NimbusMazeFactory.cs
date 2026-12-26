@@ -58,7 +58,7 @@ public static class NimbusMazeFactory
 
         foreach (var card in controller.Zones.Battlefield.GetCards())
         {
-            if (card.HasSubtype(subtype)) return true;
+            if (CurrentCharacteristics.HasSubtype(card, subtype)) return true;
         }
         return false;
     }

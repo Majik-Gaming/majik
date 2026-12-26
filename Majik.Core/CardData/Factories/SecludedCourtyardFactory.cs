@@ -98,7 +98,7 @@ public static class SecludedCourtyardFactory
 
     private static bool IsOfChosenType(ICard card, Permanent land) =>
         Majik.Core.Effects.CreatureTypes.WrittenOn(land) is { } written
-            ? card.HasSubtype(written)
+            ? CurrentCharacteristics.HasSubtype(card, written)
             : Majik.Core.Effects.CreatureTypes.IsOfChosenType(card, land);
 
     /// <summary>
@@ -160,8 +160,8 @@ public static class SecludedCourtyardFactory
         // activated ability of a creature source of that type.
         var restriction = new SpendRestriction(
             "creature spell of the chosen type, or an ability of a creature source of that type",
-            spell => spell.Card.HasType(CardType.Creature) && IsOfChosenType(spell.Card, abilitySource),
-            spend => spend.AbilitySource is { } source && source.HasType(CardType.Creature)
+            spell => CurrentCharacteristics.HasType(spell.Card, CardType.Creature) && IsOfChosenType(spell.Card, abilitySource),
+            spend => spend.AbilitySource is { } source && CurrentCharacteristics.HasType(source, CardType.Creature)
                      && IsOfChosenType(source, abilitySource));
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })

@@ -151,7 +151,7 @@ public static class WeaponsManufacturingFactory
         // ----------------------------------------------------------------
         var etbCondition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
-            && e.Card.HasType(CardType.Artifact)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Artifact)
             && !(e.Card is Permanent perm && perm.IsToken)
             && ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner));
 

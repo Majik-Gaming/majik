@@ -22,16 +22,27 @@ internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<M
 /// use the same firings. Only the live path asks players or applies effects.</summary>
 internal static class TriggeredMana
 {
-    internal static ManaAddedEvent Added(Player player, object? source, ManaCost mana) =>
-        new(player.Id, source is Card or Spells.ISpell ? ManaUnit.SourceOf(source) : default,
-            source is Spells.ISpell spell ? spell.Controller.Id : (source as ICard)?.Controller?.Id,
-            source is ICard c && CurrentTypes.HasType(c, Cards.Types.CardType.Land),
-            new ManaCounts(mana.White, mana.Blue, mana.Black, mana.Red, mana.Green, mana.Generic));
+    internal static ManaAddedEvent Added(Player player, object? source, ManaCost mana, ObjectRef? producingObject = null)
+    {
+        var reference = producingObject ?? ManaUnit.SourceOf(source);
+        var counts = new ManaCounts(mana.White, mana.Blue, mana.Black, mana.Red, mana.Green, mana.Generic);
+        // CR 608.2h. A land can sacrifice itself to make mana. The ability still
+        // belongs to the object that paid the cost, with its types as it left.
+        if (source is Card card && card.Ref != reference || source is null && reference != default)
+        {
+            var last = player.Game?.LastKnown(reference);
+            return new(player.Id, reference, last?.Controller?.Id,
+                last?.DamageCharacteristics?.Types.Contains(Cards.Types.CardType.Land) == true, counts);
+        }
+        return new(player.Id, reference, source is Spells.ISpell spell ? spell.Controller.Id : (source as ICard)?.Controller?.Id,
+            source is ICard c && CurrentCharacteristics.HasType(c, Cards.Types.CardType.Land), counts);
+    }
 
-    internal static IReadOnlyList<ManaFiring> OnAdded(Player player, object? source, ManaCost mana, TriggerManager? manager = null)
+    internal static IReadOnlyList<ManaFiring> OnAdded(Player player, object? source, ManaCost mana, TriggerManager? manager = null,
+        ObjectRef? producingObject = null)
     {
         manager ??= player.Game?.Services.Triggers;
-        return manager?.HasManaAdded == true && !mana.IsZero ? manager.ManaFirings(Added(player, source, mana)) : [];
+        return manager?.HasManaAdded == true && !mana.IsZero ? manager.ManaFirings(Added(player, source, mana, producingObject)) : [];
     }
 
     internal static IReadOnlyList<ManaFiring> ForProduction(IManaAbility ability, Player player, ManaCost mana, TriggerManager? manager = null,
@@ -40,7 +51,7 @@ internal static class TriggeredMana
         manager ??= player.Game?.Services.Triggers;
         if (mana.IsZero || manager == null) return [];
         var tap = ability.TapsAsCost ? manager.ManaFirings(new ManaProduction(player, ability.Source, mana, ability, tapped)) : [];
-        return manager.HasManaAdded ? [..OnAdded(player, ability.Source, mana, manager), ..tap] : tap;
+        return manager.HasManaAdded ? [..OnAdded(player, ability.Source, mana, manager, tapped), ..tap] : tap;
     }
 
     internal static int MaximumTotal(IManaAbility ability) =>
@@ -135,11 +146,11 @@ internal static class TriggeredMana
         && a.Restriction == b.Restriction && a.Duration == b.Duration && a.Options.SequenceEqual(b.Options);
 
     private static IReadOnlyList<ManaFiring> AfterAddition(ManaFiring firing, ManaCost output) =>
-        output.IsZero ? [] : OnAdded(firing.Recipient, firing.Card, output);
+        output.IsZero ? [] : OnAdded(firing.Recipient, firing.Card, output, producingObject: firing.Source);
 
-    internal static ValueTask ResolveAddedAsync(Player player, object? source, ManaCost mana,
+    internal static ValueTask ResolveAddedAsync(Player player, object? source, ManaCost mana, ObjectRef producingObject,
         Queue<ManaSelection>? choices = null, GameContext? view = null, CancellationToken ct = default) =>
-        mana.IsZero ? ValueTask.CompletedTask : ResolveAsync(OnAdded(player, source, mana), choices, view, ct);
+        mana.IsZero ? ValueTask.CompletedTask : ResolveAsync(OnAdded(player, source, mana, producingObject: producingObject), choices, view, ct);
 
     internal static async ValueTask ResolveAsync(IReadOnlyList<ManaFiring> firings, Queue<ManaSelection>? choices,
         GameContext? view, CancellationToken ct, Player? payer = null, Action? retain = null)
@@ -226,12 +237,12 @@ internal static class TriggeredMana
                 return;
             }
             var index = ManaEventGraph.ChooseOrder(firing.Recipient, orders, plan, firing.Source, graph != null,
-                e => e.Final.IsZero ? System.Numerics.BigInteger.Zero : graph!.Distance(e with { Next = Added(firing.Recipient, firing.Card, e.Final) }));
+                e => e.Final.IsZero ? System.Numerics.BigInteger.Zero : graph!.Distance(e with { Next = Added(firing.Recipient, firing.Card, e.Final, firing.Source) }));
             if (firing.Recipient.HasLost || firing.Controller.HasLost) return;
             output = ManaEventGraph.Commit(firing.Recipient, firing.Card, orders[index], firing.Controller);
             var children = Apply(firing, output, retain);
             if (children.Count == 0) return;
-            var addition = Added(firing.Recipient, firing.Card, output);
+            var addition = Added(firing.Recipient, firing.Card, output, firing.Source);
             Visit? prior = null;
             var seen = ancestors?.TryGetValue(addition, out prior) == true;
             var revision = game?.Services.Effects.ManaReaderRevision;
@@ -284,7 +295,7 @@ internal static class TriggeredMana
     private static IReadOnlyList<ManaFiring> Apply(ManaFiring firing, ManaCost output, Action? retain)
     {
         firing.Recipient.DepositMana(output, firing.Source, firing.Duration, firing.Restriction,
-            snow: ManaUnit.IsSnowSource(firing.Card),
+            snow: ManaUnit.IsSnowSource(firing.Card, firing.Recipient.Game, firing.Source),
             treasure: ManaUnit.IsTreasureSource(firing.Card, firing.Source));
         var added = AfterAddition(firing, output);
         if (firing.Rider?.Invoke() == false) retain?.Invoke();

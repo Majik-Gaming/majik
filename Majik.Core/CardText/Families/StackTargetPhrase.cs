@@ -22,7 +22,7 @@ internal static partial class StackTargetPhrase
     [GeneratedRegex("^target "
         + "(?:(?<quality>" + Color + "(?: or " + Color + ")?|multicolored|colorless|legendary|non(?:white|blue|black|red|green|artifact|enchantment)) )?"
         + "(?:(?<type>noncreature|" + Type + "(?: or " + Type + ")?|" + Type + ", " + Type + ", or " + Type + ") )?"
-        + @"spell(?: with mana value (?<value>\d+|X)(?: or (?<bound>less|greater))?)?(?<control> you don't control)?$",
+        + @"spell(?: with mana value (?<value>\d+|X)(?: or (?<bound>less|greater))?)?(?<control> you(?: don't)? control)?$",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -47,7 +47,8 @@ internal static partial class StackTargetPhrase
                 words.Groups["bound"].Value switch { "greater" => true, "less" => false, _ => null }));
         }
 
-        if (words.Groups["control"].Success) And(ObjectFilter.OpponentControls);
+        if (words.Groups["control"] is { Success: true, Value: var control })
+            And(control == " you control" ? ObjectFilter.YouControl : ObjectFilter.OpponentControls);
         var spec = Describe(new TargetSpec(Selector.Spells(filter ?? ObjectFilter.Any), 1, 1, new TargetRules()));
         return spec.Description == phrase ? spec : null;
 
@@ -72,6 +73,7 @@ internal static partial class StackTargetPhrase
                 after += $" with mana value {value.Value?.ToString(CultureInfo.InvariantCulture) ?? "X"}"
                     + value.AtLeast switch { true => " or greater", false => " or less", null => "" };
             else if (term == ObjectFilter.OpponentControls) after += " you don't control";
+            else if (term == ObjectFilter.YouControl) after += " you control";
             else if (WordsOf(term) is { } words) before.Add(words);
             else return null;
         }

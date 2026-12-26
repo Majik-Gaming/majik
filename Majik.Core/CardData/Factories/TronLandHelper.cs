@@ -62,7 +62,7 @@ public static class TronLandHelper
         var plant = self == CardSubtype.PowerPlant;
         foreach (var land in battlefield)
         {
-            var types = CurrentTypes.Subtypes(land);
+            var types = CurrentCharacteristics.Subtypes(land);
             if (!types.Contains(CardSubtype.Urzas)) continue;
             mine |= types.Contains(CardSubtype.Mine);
             tower |= types.Contains(CardSubtype.Tower);

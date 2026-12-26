@@ -120,7 +120,7 @@ public static class BakeIntoAPieFactory
                         "target creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -140,7 +140,7 @@ public static class BakeIntoAPieFactory
                             // stop the second sentence (the Food mint).
                             if (resolved is Permanent target
                                 && target.Zone == ZoneType.Battlefield
-                                && CurrentTypes.HasType(target, CardType.Creature))
+                                && CurrentCharacteristics.HasType(target, CardType.Creature))
                             {
                                 // CR 701.7 — Destroy. Indestructible
                                 // (CR 702.12) / regeneration (CR 701.15)

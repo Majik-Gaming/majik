@@ -353,7 +353,7 @@ public sealed class CarnelianOrbInAGameTests
             name == "Nameless Inversion" ? [(object)game.Place(game.Bob, "Hill Giant")] : []);
         var stacked = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle().Which;
         stacked.ManaSpent.Units.Should().Contain(unit => unit.Source == source.Ref);
-        CurrentTypes.HasSubtype(spell, CardSubtype.Dragon).Should().Be(name == "Nameless Inversion");
+        CurrentCharacteristics.HasSubtype(spell, CardSubtype.Dragon).Should().Be(name == "Nameless Inversion");
         await game.ResolveAsync();
         if (spell is Permanent permanent && permanent.Zone == ZoneType.Battlefield)
             permanent.HasEffectiveKeyword("Haste").Should().BeFalse();
@@ -376,7 +376,7 @@ public sealed class CarnelianOrbInAGameTests
             payment: CastPayment.InFlow(PaymentContext.For(game.Alice)));
 
         spell.ManaSpent.Units.Should().ContainSingle().Which.Source.Should().Be(source.Ref);
-        CurrentTypes.HasSubtype(spell.Card, CardSubtype.Dragon).Should().Be(!dragonAtSpend);
+        CurrentCharacteristics.HasSubtype(spell.Card, CardSubtype.Dragon).Should().Be(!dragonAtSpend);
         creature.HasEffectiveKeyword("Haste").Should().Be(dragonAtSpend);
         await game.ResolveAsync();
         creature.Zone.Should().Be(ZoneType.Battlefield);

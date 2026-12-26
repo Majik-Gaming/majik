@@ -53,7 +53,7 @@ public sealed class RevealUntilArtifactToBattlefieldTemplate : ISpellTemplate
             foreach (var card in you.Zones.Library.GetCards().ToList())
             {
                 revealed.Add(card);
-                if (card.HasType(CardType.Artifact))
+                if (CurrentCharacteristics.HasType(card, CardType.Artifact))
                 {
                     artifact = card;
                     break;

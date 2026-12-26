@@ -169,10 +169,10 @@ public static class PickYourPoisonFactory
         {
             ModeArtifact =>
                 ("artifact",
-                 (Func<ICard, bool>)(c => CurrentTypes.HasType(c, CardType.Artifact))),
+                 (Func<ICard, bool>)(c => CurrentCharacteristics.HasType(c, CardType.Artifact))),
             ModeEnchantment =>
                 ("enchantment",
-                 (Func<ICard, bool>)(c => CurrentTypes.HasType(c, CardType.Enchantment))),
+                 (Func<ICard, bool>)(c => CurrentCharacteristics.HasType(c, CardType.Enchantment))),
             ModeFlyer =>
                 ("creature with flying",
                  // CR 702.9 — only creatures can have flying; HasFlying takes a

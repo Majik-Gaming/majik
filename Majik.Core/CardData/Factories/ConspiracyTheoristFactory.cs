@@ -136,7 +136,7 @@ public static class ConspiracyTheoristFactory
         var discardTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: Triggers.YouDiscardOneOrMore(static card => !CurrentTypes.HasType(card, CardType.Land)),
+            condition: Triggers.YouDiscardOneOrMore(static card => !CurrentCharacteristics.HasType(card, CardType.Land)),
             effects: new IEffect[]
             {
                 new Effect(

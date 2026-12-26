@@ -51,7 +51,7 @@ public sealed class ExileLandCardFromGraveyardCost : ICost, IChooseCardsCost
         player == null
             ? Array.Empty<ICard>()
             : GraveyardExileCostPolicy.LeastValuableFirst(
-                player.Zones.Graveyard.GetCards().Where(c => CurrentTypes.HasType(c, CardType.Land)));
+                player.Zones.Graveyard.GetCards().Where(c => CurrentCharacteristics.HasType(c, CardType.Land)));
 
     public bool CanPay(Player player)
     {

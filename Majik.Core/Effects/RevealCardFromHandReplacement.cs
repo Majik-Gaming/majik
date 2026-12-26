@@ -127,7 +127,7 @@ public sealed class RevealCardFromHandReplacement : IReplacementEffect<ZoneMoveI
         // reveal is from the controller's hand; exclude this card, which is
         // mid-ETB and not in hand, defensively by reference equality).
         var matching = controller.Zones.Hand.GetCards()
-            .Where(c => !ReferenceEquals(c, _card) && _subtypes.Any(x => CurrentTypes.HasSubtype(c, x)))
+            .Where(c => !ReferenceEquals(c, _card) && _subtypes.Any(x => CurrentCharacteristics.HasSubtype(c, x)))
             .ToList();
         if (matching.Count == 0) return Finish(intent);
         var decisions = ctx.DecisionsOf(controller);

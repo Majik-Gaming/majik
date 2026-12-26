@@ -80,16 +80,16 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
 
         var harbinger = (Permanent)game.Enter(game.Alice, "Harbinger of the Seas");
 
-        CurrentTypes.HasSubtype(vents, CardSubtype.Island).Should().BeTrue();
-        CurrentTypes.HasSubtype(vents, CardSubtype.Forest).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(vents, CardSubtype.Island).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(vents, CardSubtype.Forest).Should().BeFalse();
         EffectiveManaAbilities.For(vents, game.Services.Effects, game.Bob)
             .Should().ContainSingle().Which.ManaGenerated.Blue.Should().Be(1, "an Island taps for blue (CR 305.6)");
-        CurrentTypes.HasSubtype(mountain, CardSubtype.Island).Should().BeFalse("a basic land is not nonbasic");
+        CurrentCharacteristics.HasSubtype(mountain, CardSubtype.Island).Should().BeFalse("a basic land is not nonbasic");
 
         Die(game, harbinger);
 
-        CurrentTypes.HasSubtype(vents, CardSubtype.Island).Should().BeFalse();
-        CurrentTypes.HasSubtype(vents, CardSubtype.Forest).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(vents, CardSubtype.Island).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(vents, CardSubtype.Forest).Should().BeTrue();
     }
 
     // ---------------------------------------------------------------- Heartfire Hero
@@ -144,14 +144,14 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         Lions(game, 3);
         Put(game, game.Bob, "Savannah Lions"); // an opponent's symbols do not count
 
-        CurrentTypes.HasType(heliod, CardType.Creature).Should().BeFalse("devotion 4");
-        CurrentTypes.HasSubtype(heliod, CardSubtype.God).Should().BeFalse("CR 205.3d");
-        CurrentTypes.HasType(heliod, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(heliod, CardType.Creature).Should().BeFalse("devotion 4");
+        CurrentCharacteristics.HasSubtype(heliod, CardSubtype.God).Should().BeFalse("CR 205.3d");
+        CurrentCharacteristics.HasType(heliod, CardType.Enchantment).Should().BeTrue();
 
         game.Enter(game.Alice, "Savannah Lions");
 
-        CurrentTypes.HasType(heliod, CardType.Creature).Should().BeTrue("devotion 5");
-        CurrentTypes.HasSubtype(heliod, CardSubtype.God).Should().BeTrue();
+        CurrentCharacteristics.HasType(heliod, CardType.Creature).Should().BeTrue("devotion 5");
+        CurrentCharacteristics.HasSubtype(heliod, CardSubtype.God).Should().BeTrue();
     }
 
     [Fact]
@@ -412,13 +412,13 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         var klothys = Put(game, game.Alice, "Klothys, God of Destiny");
         Emissaries(game, 2);
 
-        CurrentTypes.HasType(klothys, CardType.Creature).Should().BeFalse("devotion 6");
-        CurrentTypes.HasSubtype(klothys, CardSubtype.God).Should().BeFalse("CR 205.3d");
+        CurrentCharacteristics.HasType(klothys, CardType.Creature).Should().BeFalse("devotion 6");
+        CurrentCharacteristics.HasSubtype(klothys, CardSubtype.God).Should().BeFalse("CR 205.3d");
 
         game.Enter(game.Alice, "Burning-Tree Emissary");
 
-        CurrentTypes.HasType(klothys, CardType.Creature).Should().BeTrue("devotion 8");
-        CurrentTypes.HasSubtype(klothys, CardSubtype.God).Should().BeTrue();
+        CurrentCharacteristics.HasType(klothys, CardType.Creature).Should().BeTrue("devotion 8");
+        CurrentCharacteristics.HasSubtype(klothys, CardSubtype.God).Should().BeTrue();
     }
 
     [Fact]
@@ -670,8 +670,8 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         Put(game, game.Alice, "Leyline of the Guildpact");
 
         CardSubtype[] basics = [CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest];
-        basics.Should().OnlyContain(type => CurrentTypes.HasSubtype(land, type));
-        basics.Should().NotContain(type => CurrentTypes.HasSubtype(theirs, type));
+        basics.Should().OnlyContain(type => CurrentCharacteristics.HasSubtype(land, type));
+        basics.Should().NotContain(type => CurrentCharacteristics.HasSubtype(theirs, type));
 
         var red = EffectiveManaAbilities.For(land, game.Services.Effects, game.Alice)
             .Single(a => a.ManaGenerated.Red == 1);

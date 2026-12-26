@@ -172,13 +172,13 @@ public static class IntoTheFloodMawFactory
                 if (gifted)
                 {
                     // Nonland permanent — any permanent type other than Land.
-                    if (asCard.HasType(CardType.Land)) continue;
+                    if (CurrentCharacteristics.HasType(asCard, CardType.Land)) continue;
                     pool.Add(asCard);
                 }
                 else
                 {
                     // A creature by its current types (CR 205.1b).
-                    if (CurrentTypes.HasType(asCard, CardType.Creature)) pool.Add(asCard);
+                    if (CurrentCharacteristics.HasType(asCard, CardType.Creature)) pool.Add(asCard);
                 }
             }
         }
@@ -198,12 +198,12 @@ public static class IntoTheFloodMawFactory
         if (gifted)
         {
             // Gift mode: any nonland permanent.
-            if (target.HasType(CardType.Land)) return;
+            if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
         }
         else
         {
             // Base mode: must still be a creature.
-            if (!CurrentTypes.HasType(target, CardType.Creature)) return;
+            if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
         }
 
         var targetOwner = target.Owner;
