@@ -349,6 +349,13 @@ internal static class SecondEffectReads
                     Add("source/cast permission", "alternative price", ReadTime.Offer);
                     Add("source/cast permission", "zone identity", ReadTime.Offer);
                     return;
+                case EffectDef.GrantGraveyardFlashback:
+                    const string flashbackRole = "operand/graveyard flashback grant";
+                    Add(flashbackRole, "graveyard removal", ReadTime.Resolve);
+                    Add(flashbackRole, "cost increase", ReadTime.Pay);
+                    Add(flashbackRole, "live provider", ReadTime.Expiry);
+                    Add(flashbackRole, "cast restriction", ReadTime.Offer);
+                    return;
                 case StaticFlashPermissionDef:
                     role = "spell/flash permission"; time = ReadTime.Offer;
                     Add("source/flash permission", "Controller", time);

@@ -125,7 +125,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         ["Galvanic Iteration"] = "#4076",
         ["Light Up the Stage"] = "#3836",
         ["Memory Deluge"] = "#4076",
-        ["Past in Flames"] = "#4076",
     };
 
     /// <summary>
@@ -176,7 +175,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// keyword as unproven in the snapshot, not as a keyword.</summary>
     [Theory]
     [InlineData("Light Up the Stage", "Spectacle")]
-    [InlineData("Past in Flames", "Flashback")]
     [InlineData("Galvanic Iteration", "Flashback")]
     [InlineData("Memory Deluge", "Flashback")]
     public void ACastOptionOnASpellTheGameCannotCast_IsListedUnproven(string name, string keyword)

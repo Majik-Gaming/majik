@@ -1048,7 +1048,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
-                || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
+                || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
+                || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback
+                    && !CastJudge.OpensOwnManaFlashback(ctx, card, alternative)))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
         || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost),
             alternative: alternative)

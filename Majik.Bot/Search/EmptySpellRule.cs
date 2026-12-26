@@ -101,6 +101,8 @@ internal static class EmptySpellRule
                 ? (free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card))
                 : null;
             // Casting for the trigger is legitimate: prowess (CR 702.108a).
+            if (definition.Effect is EffectDef.GrantGraveyardFlashback)
+                return !CastJudge.OpensOwnManaFlashback(ctx, card, alternative, free && alternative is null);
             if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x) { Spell = card as Card })) return !HasProwess(self);
         }
 

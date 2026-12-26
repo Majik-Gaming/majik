@@ -1096,7 +1096,8 @@ public partial class Card : ICard
     /// </summary>
     public bool RuntimeFlashbackChargesItsManaCost
     {
-        get => _object?.Permissions?.RuntimeFlashbackChargesItsManaCost ?? false;
+        get => _object?.Permissions is { } permissions && (permissions.RuntimeFlashbackChargesItsManaCost
+            || StillBeforeCleanup(permissions.OwnManaFlashbackUntilCleanup));
         private set => PermissionWrite.RuntimeFlashbackChargesItsManaCost = value;
     }
 
@@ -1108,7 +1109,8 @@ public partial class Card : ICard
     /// </summary>
     public bool RuntimeFreeFlashback
     {
-        get => _object?.Permissions?.RuntimeFreeFlashback ?? false;
+        get => _object?.Permissions is { } permissions && (permissions.RuntimeFreeFlashback
+            || StillBeforeCleanup(permissions.FreeFlashbackUntilCleanup));
         private set => PermissionWrite.RuntimeFreeFlashback = value;
     }
 
@@ -1134,6 +1136,26 @@ public partial class Card : ICard
         }
     }
 
+    /// <summary>Price on this object until the next cleanup action (CR 400.7, 514.2).
+    /// Grants at an identical price and with the same expiry give one cast option.</summary>
+    internal void GrantRuntimeFlashback(Costs.PermittedCastPrice price, CleanupLifetime untilCleanup)
+    {
+        switch (price)
+        {
+            case Costs.PermittedCastPrice.ItsManaCost:
+                PermissionWrite.OwnManaFlashbackUntilCleanup = untilCleanup;
+                break;
+            case Costs.PermittedCastPrice.WithoutPayingItsManaCost:
+                PermissionWrite.FreeFlashbackUntilCleanup = untilCleanup;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(price), price, null);
+        }
+    }
+
+    private bool StillBeforeCleanup(CleanupLifetime? lifetime) =>
+        lifetime is { } end && Owner?.Game?.Services.TurnState.UntilCleanup == end;
+
     /// <summary>Whether <paramref name="cost"/> is a flashback cost this card
     /// was given (CR 702.34a), for the spell of it being cast.</summary>
     public bool IsGrantedFlashbackCost(ValueObjects.ManaCost? cost) =>
@@ -1141,7 +1163,7 @@ public partial class Card : ICard
         && RuntimeFlashbackCost is { } given
         && (cost.Equals(given) || (RuntimeFreeFlashback && cost.Equals(ValueObjects.ManaCost.Zero)));
 
-    /// <summary>Clear any runtime flashback grant on this card.</summary>
+    /// <summary>Clear the unscoped grants tracked by legacy granting effects.</summary>
     public void ClearRuntimeFlashback()
     {
         RuntimeFlashbackChargesItsManaCost = false;

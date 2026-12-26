@@ -146,7 +146,6 @@ public class UnsupportedSpellsTests
         ["Lead the Stampede"] = 4406,
         ["Light Up the Stage"] = 3836,
         ["Memory Deluge"] = 4076,
-        ["Past in Flames"] = 4076,
         ["Pelakka Predation"] = 3641,
         ["Punishment"] = 3730,
         ["Reanimate"] = 4795,
