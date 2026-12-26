@@ -158,6 +158,29 @@ public sealed class ReorderLibraryTopAdversarialTests
         you.Zones.Library.GetCards().Should().Equal(afterChange.Skip(1));
     }
 
+    [Fact]
+    public async Task ReorderedCardsBecomeNewObjectsAndARevealedTopShowsOnlyTheNewOne()
+    {
+        // CR 701.20d-e. Every card looked at took part in the reorder; the card below them did not.
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library), carol: new(), dave: new());
+        var you = game.Alice;
+        game.Place(you, "Courser of Kruphix");
+        var before = you.Zones.Library.GetCards().Cast<Card>().ToArray();
+        var refs = before.Select(card => card.Ref).ToArray();
+        bool SeenByAll(Card card) => game.Players.All(viewer => SeatCardView.Of(viewer, card).MayKnowFace);
+        SeenByAll(before[0]).Should().BeTrue("the library's top card is revealed");
+        game.Script(you).QueueChoice(cards => cards.Reverse().ToArray());
+
+        await ScenarioKit.Cast(game, you, "Index", "U");
+        await game.ResolveAsync();
+
+        var after = you.Zones.Library.GetCards().Cast<Card>().ToArray();
+        after.Should().Equal(before.Take(5).Reverse().Concat(before.Skip(5)));
+        before.Take(5).Select(card => card.Ref).Should().NotIntersectWith(refs.Take(5));
+        before[5].Ref.Should().Be(refs[5]);
+        after.Take(6).Select(SeenByAll).Should().Equal(true, false, false, false, false, false);
+    }
+
     public static TheoryData<string, int, bool, int> Copies()
     {
         var cases = new TheoryData<string, int, bool, int>();
