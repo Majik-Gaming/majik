@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -20,6 +21,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("When the bot pays for each kind of bonus until end of turn, which no line family plays")]
 public sealed class KickedEntryInAGameTests
 {
     private const string Champion = "Blood-Sport Champion";
