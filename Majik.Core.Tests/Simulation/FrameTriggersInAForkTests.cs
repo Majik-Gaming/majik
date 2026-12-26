@@ -12,6 +12,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -47,21 +48,24 @@ public sealed class FrameTriggersInAForkTests
 
     private static TestGame Game() => new(alice: Seat(), bob: Seat(), carol: Seat());
 
-    private static Permanent Bearer(Player owner, TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default)
+    private static Permanent Bearer(Player owner, TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default,
+        ZoneType functionsIn = ZoneType.Battlefield)
     {
         var definition = when is TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Equipped }
             ? CardDefinition.Artifact(Fixture, "").WithSubtype(CardSubtype.Equipment)
             : CardDefinition.Creature(Fixture, "", 2, 2);
         if (when is TriggerDef.SpellCastOfChosenCreatureType)
             definition.WithAbility(new AsEntersChoiceDef());
-        return (Permanent)DefinitionBuild.Build(definition.WithAbility(new TriggeredAbilityDef(when, effect, targets)), owner);
+        return (Permanent)DefinitionBuild.Build(
+            definition.WithAbility(new TriggeredAbilityDef(when, effect, targets) { FunctionsIn = functionsIn }), owner);
     }
 
     private static EffectDef Pump(int power, int toughness) => new EffectDef.ModifyPt(new Affected.ThisObject(),
         new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn);
 
     /// <summary>One shape of frame: how it is set up and made to trigger, leaving exactly one firing waiting.</summary>
-    private sealed record Shape(TriggerDef When, EffectDef Effect, Func<TestGame, Permanent, Task> Fire, bool Placed = true);
+    private sealed record Shape(TriggerDef When, EffectDef Effect, Func<TestGame, Permanent, Task> Fire,
+        bool Placed = true, ZoneType FunctionsIn = ZoneType.Battlefield);
 
     private static readonly Dictionary<string, Shape> Shapes = new(StringComparer.Ordinal)
     {
@@ -189,6 +193,14 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 702.62a: the firing names the exact object whose time counters drained in exile.
+        [nameof(TriggerDef.SuspendEvent)] = new(new TriggerDef.SuspendEvent(SuspendTrigger.LastCounter),
+            new EffectDef.GainLife(QuantityDef.Of(2)), async (game, bearer) =>
+            {
+                bearer.AddExileTimeCounters(1);
+                var context = ResolutionContext.For(game.Alice, game.Script(game.Alice), game.Context(), null);
+                (await bearer.RemoveExileTimeCountersAsync(1, context)).Should().Be(1);
+            }, FunctionsIn: ZoneType.Exile),
         // CR 603.8: the counters are there as state-based actions are checked; the firing exiles its own source.
         [nameof(TriggerDef.SelfCounterState)] = new(new TriggerDef.SelfCounterState(CounterType.Page, 4, "this creature"),
             new EffectDef.IfYouDo(new EffectDef.Exile(new Affected.ThisObject("it")), new EffectDef.GainLife(QuantityDef.Of(4))),
@@ -739,8 +751,8 @@ public sealed class FrameTriggersInAForkTests
     {
         using var live = Game();
         live.SetTurn(live.Alice);
-        var bearer = Bearer(live.Alice, shape.When, shape.Effect);
-        if (shape.Placed) live.Place(live.Alice, bearer);
+        var bearer = Bearer(live.Alice, shape.When, shape.Effect, functionsIn: shape.FunctionsIn);
+        if (shape.Placed) live.Place(live.Alice, bearer, shape.FunctionsIn);
         await shape.Fire(live, bearer);
         live.Services.Triggers.PendingCount.Should().Be(1, "one firing waits for the stack (CR 603.3)");
         var firing = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
@@ -787,9 +799,16 @@ public sealed class FrameTriggersInAForkTests
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             if (shape.When is TriggerDef.SpellCastFromHand)
                 carried.TriggeringAmount.Should().Be(firing.TriggeringAmount);
+            if (shape.When is TriggerDef.SuspendEvent)
+            {
+                carried.TriggeringObject!.Card.Should().BeSameAs(carried.Source);
+                carried.TriggeringObject.Object.Should().Be(bearer.Ref);
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[0]);
+            }
+            else carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
-            carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+            carried.Controller.Should().BeSameAs(copy.Game.Players[0]);
             ((Card)carried.Source).InstanceId.Should().Be(((Card)firing.Source).InstanceId);
             carried.Source.Should().NotBeSameAs(firing.Source, "the copy holds its own card");
             carried.Should().NotBeSameAs(firing);

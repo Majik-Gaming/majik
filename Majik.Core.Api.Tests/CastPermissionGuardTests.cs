@@ -38,13 +38,13 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Definitions/Effects/CastFromHandForFree.cs",
             "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
-            "Majik.Core/Game/TurnDriver.cs",
-            "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Primitives/CardCopies.cs",
+            "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Keywords/SuspendAbility.cs",
+            "Majik.Core/Primitives/CardCopies.cs",
             "Majik.Core/Primitives/FreeCast.cs");
 
         var driver = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Game", "TurnDriver.cs"));
         Regex.Matches(driver, @"\.CastAsync\(").Should().HaveCount(1);
-        Regex.Matches(driver, @"\bEffectCast\.").Should().HaveCount(1, "suspend's");
+        Regex.Matches(driver, @"\bEffectCast\.").Should().BeEmpty();
     }
 
     [Fact]
