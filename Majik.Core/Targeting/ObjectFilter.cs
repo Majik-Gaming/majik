@@ -40,6 +40,7 @@ public abstract record ObjectFilter
         Or(var first, var second) => first.CanProjectMana && second.CanProjectMana,
         Not(var inner) => inner.CanProjectMana,
         WithAttached(var filter) => filter.CanProjectMana,
+        ExiledWithIt(var filter) => filter.CanProjectMana,
         YouControlOne(var filter) => filter.CanProjectMana,
         YouControlSeveral(_, var filter) => filter.CanProjectMana,
         AnyOnTheBattlefield(var filter) => filter.CanProjectMana,
@@ -457,6 +458,15 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => !A.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads;
+    }
+
+    /// <summary>CR 607.2a — "a card exiled with it is a <paramref name="Card"/>".</summary>
+    internal sealed record ExiledWithIt(ObjectFilter Card) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            LinkedExileRead.Last(scope, obj, Card) is not null;
+
+        internal override CharacteristicSet Reads => Card.Reads;
     }
 
     internal sealed record IsAToken : ObjectFilter

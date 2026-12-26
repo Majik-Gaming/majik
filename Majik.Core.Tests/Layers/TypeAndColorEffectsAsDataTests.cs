@@ -91,7 +91,9 @@ public sealed class TypeAndColorEffectsAsDataTests
     {
         var seen = TypeChanges.Select(c => c.GetType()).Concat(ColorChanges.Select(c => c.GetType())).ToHashSet();
 
-        Kinds(typeof(TypeChange)).Concat(Kinds(typeof(ColorChange))).Should().BeSubsetOf(seen);
+        // CR 607.2a: this one reads the card its source exiled, not the row alone; its games are those of its family.
+        Kinds(typeof(TypeChange)).Where(t => t != typeof(TypeChange.LastExiledCreatureTypes))
+            .Concat(Kinds(typeof(ColorChange))).Should().BeSubsetOf(seen);
 
         static IEnumerable<Type> Kinds(Type closed) =>
             closed.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).Where(t => t.IsSubclassOf(closed));

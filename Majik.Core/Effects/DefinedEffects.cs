@@ -187,7 +187,7 @@ internal static class DefinedEffects
             }
             if (part is LayerPart.Type type)
             {
-                LiveDefinition.Apply(type.Change, row);
+                LiveDefinition.Apply(type.Change, row, effect.Anchor);
                 continue;
             }
             if (part is LayerPart.Color color)

@@ -27,6 +27,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         ObjectFilter.WithCounters f when f.AtLeast > 1 => Number(f.AtLeast),
         ObjectFilter.ReadAs f => Of(f.Condition),
         ObjectFilter.WithAttached f => Of(f.Attachment),
+        ObjectFilter.ExiledWithIt f => Of(f.Card),
         ObjectFilter.And f => Of(f.A) + Of(f.B),
         ObjectFilter.Or f => Of(f.A) + Of(f.B),
         ObjectFilter.Not f => Of(f.A),
@@ -55,6 +56,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         Quantity.Constant q => Number(q.Value),
         Quantity.BandedByCounters q => q.Bands.Aggregate(default(ManaPoolRead),
             (sum, b) => sum + Number(b.Min) + Upper(b.Max) + Number(b.Value)),
+        Quantity.OfLastExiled q => Of(q.Card),
         Quantity.UnspentMana => new(true, 0),
         _ => default
     };

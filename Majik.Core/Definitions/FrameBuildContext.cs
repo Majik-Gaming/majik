@@ -305,6 +305,12 @@ public sealed class FrameBuildContext
                 LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
                 LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
             return Layer.Type;
+        // "Has the power, toughness, and creature types of the card exiled with it" (CR 607.2a, 613.6): it reads cards in
+        // exile, which no effect on the battlefield changes (CR 613.8).
+        if (ability.Effect.Affects is SourceSelector { Filter: ObjectFilter.ExiledWithIt } && parts is
+            [LayerPart.Type { Change: TypeChange.LastExiledCreatureTypes },
+                LayerPart.PtSet { Formula: { Power: Quantity.OfLastExiled, Toughness: Quantity.OfLastExiled } }])
+            return Layer.Type;
         var changesPt = parts.Count(p => p is LayerPart.PtModify);
         var setsBase = parts.Count(p => p is LayerPart.PtSet);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);

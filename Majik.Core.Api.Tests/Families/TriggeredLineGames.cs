@@ -1182,7 +1182,14 @@ internal static partial class TriggeredLineGames
                 // CR 613.4c. Storm-Kiln Artist gets +1/+0 for each artifact you control, the Treasures it makes among them.
                 var artifacts = permanent.Name != "Storm-Kiln Artist" ? 0 : after.Keys.Count(p =>
                     !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && CurrentTypes.HasType(p, CardType.Artifact));
-                after[permanent].Should().Be(was with { Power = was.Power + grown + artifacts, Toughness = was.Toughness + grown }, label);
+                // CR 613.4b. Duplicant's size follows the creature card it exiled: what it is then belongs to the games of
+                // its other line, so these neither require nor refuse a change of it.
+                var now2 = after[permanent];
+                var takesASize = permanent.Name == "Duplicant"
+                    && permanent.ExiledBy(permanent.Ref).OfType<Permanent>().Any(card => card.HasType(CardType.Creature));
+                now2.Should().Be(takesASize
+                    ? was with { Power = now2.Power, Toughness = now2.Toughness }
+                    : was with { Power = was.Power + grown + artifacts, Toughness = was.Toughness + grown }, label);
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;
