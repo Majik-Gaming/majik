@@ -6,6 +6,8 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -59,5 +61,66 @@ public sealed class FiremindsResearchInAGameTests
         target.Zone.Should().Be(ZoneType.Battlefield);
         await game.ResolveAsync();
         target.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 602.1, 118.3, 113.7a, 115.4: at instant speed on another player's turn, five counters from this source alone, and the
+    // damage is still dealt by a source that left. The counters stay spent.
+    [Theory]
+    [InlineData("player", 2)]
+    [InlineData("planeswalker", 4)]
+    public async Task TheDamageIsActivatedOnAnotherPlayersTurnAndOutlivesItsSource(string kind, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var source = (Permanent)game.Place(game.Alice, Research);
+        var other = (Permanent)game.Place(game.Alice, Research);
+        var walker = (Permanent)await game.EnterAsync(game.Bob, "Jace, the Mind Sculptor");
+        using (game.Game.EnterScope())
+        {
+            source.Counters.Add(CounterType.Charge, 4);
+            other.Counters.Add(CounterType.Charge, 9);
+            walker.Counters.Add(CounterType.Loyalty, 4);
+        }
+        var loyalty = walker.Counters.Count(CounterType.Loyalty);
+        var life = game.Bob.LifeTotal;
+        var damage = source.Abilities.OfType<IActivatedAbility>().Last();
+        object target = kind == "player" ? game.Bob : walker;
+        game.SetTurn(game.Bob, StepStateType.Upkeep);
+
+        game.AddMana(game.Alice, "1R");
+        (await game.ActivateAsync(game.Alice, damage, target)).Should().BeFalse("four counters do not pay for five");
+        source.Counters.Count(CounterType.Charge).Should().Be(4);
+        using (game.Game.EnterScope()) source.Counters.Add(CounterType.Charge);
+        game.AddMana(game.Bob, "1R");
+        (await game.ActivateAsync(game.Bob, damage, game.Alice)).Should().BeFalse("only its controller activates it");
+        (await game.ActivateAsync(game.Alice, damage, target)).Should().BeTrue();
+        source.Counters.Count(CounterType.Charge).Should().Be(0);
+        ScenarioKit.Leave(game, source, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(kind == "player" ? life - 5 : life);
+        walker.Counters.Count(CounterType.Loyalty).Should().Be(kind == "player" ? loyalty : loyalty - 5);
+        other.Counters.Count(CounterType.Charge).Should().Be(9);
+    }
+
+    // CR 614.16, 707.2: an opponent's replacement halves the counter away on each source, and a token copy starts with none.
+    [Fact]
+    public async Task AnOpponentsReplacementStopsTheCounterAndACopyCountsItsOwn()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var source = (Permanent)game.Place(game.Alice, Research);
+        using (game.Game.EnterScope()) source.Counters.Add(CounterType.Charge, 3);
+        Permanent copy;
+        using (game.Game.EnterScope())
+            copy = TokenFactory.CreateCopies(source, game.Alice, zones: game.Services.Zones).Single();
+        copy.Counters.Count(CounterType.Charge).Should().Be(0);
+
+        await ScenarioKit.Cast(game, game.Alice, "Lightning Bolt", "R", game.Bob);
+        await game.ResolveAsync();
+        (source.Counters.Count(CounterType.Charge), copy.Counters.Count(CounterType.Charge)).Should().Be((4, 1));
+
+        await ScenarioKit.PutReplacement(game, game.Bob, Doubler);
+        await ScenarioKit.Cast(game, game.Alice, "Lightning Bolt", "R", game.Bob);
+        await game.ResolveAsync();
+        (source.Counters.Count(CounterType.Charge), copy.Counters.Count(CounterType.Charge)).Should().Be((4, 1));
     }
 }

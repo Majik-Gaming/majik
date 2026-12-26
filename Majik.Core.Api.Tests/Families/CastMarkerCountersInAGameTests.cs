@@ -11,6 +11,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Services;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -80,6 +81,31 @@ public sealed class CastMarkerCountersInAGameTests
         source.Counters.Remove(CounterType.Charge, 1);
         await game.ResolveAsync();
         source.Counters.Count(CounterType.Charge).Should().Be(2);
+    }
+
+    // CR 603.4, 707.2: three firings wait together, each asks again as it resolves, and only of its own source.
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 3)]
+    [InlineData(2, 3)]
+    [InlineData(3, 3)]
+    public async Task ThreeCastsInARowStopAtTheThresholdOnEachSource(int before, int after)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var source = InstallFirstLine(game, Post);
+        source.Counters.Add(CounterType.Charge, before);
+        Permanent copy;
+        using (game.Game.EnterScope())
+            copy = TokenFactory.CreateCopies(source, game.Alice, zones: game.Services.Zones).Single();
+        copy.Counters.Add(CounterType.Page, 5);
+
+        for (var cast = 0; cast < 3; cast++)
+            await ScenarioKit.Cast(game, game.Alice, "Lightning Bolt", "R", game.Bob);
+        source.Counters.Count(CounterType.Charge).Should().Be(before);
+        await game.ResolveAsync();
+
+        source.Counters.Count(CounterType.Charge).Should().Be(after);
+        copy.Counters.Count(CounterType.Charge).Should().Be(3);
     }
 
     [Theory]
