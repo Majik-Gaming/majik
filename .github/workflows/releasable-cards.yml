@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# One at a time: a run by hand waits for the scheduled one, and neither is cancelled.
+concurrency:
+  group: releasable-cards-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest

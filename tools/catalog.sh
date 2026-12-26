@@ -11,8 +11,8 @@
 # --releasable prints the refused cards that the definition generator would write today (card, class, the lines no family
 # claims yet, why the card is refused): what to release with `generate-definitions --card` (docs/reference/card-data.md).
 # With --check it fails when a card of class `generate` is not on Majik.Core.Api.Tests/Definitions/releasable-held.tsv
-# (card, reason), when a held row has no reason, and when the report cannot be read. Class `line not claimed` is listed and
-# passes. .github/workflows/releasable-cards.yml runs it daily on main.
+# (card, reason), when a held row has no reason, and when the report cannot be read or names no card. Class
+# `line not claimed` is listed and passes. .github/workflows/releasable-cards.yml runs it daily on main.
 #
 # The demand report writes Markdown to stdout. Use a local UTF-8 TSV of Commander-legal
 # cards (rank, name, optional type; optional header), or fetch one with
@@ -98,16 +98,19 @@ judge_releasable() {
             read = 1; next
         }
         NF != 4 || $1 == "" || ($2 != "generate" && $2 != "line not claimed") { fail("the report has a row that cannot be read: \"" $0 "\""); next }
+        { seen[$1] = 1; rows++ }
         $2 == "line not claimed" { unclaimed[++u] = $1; next }
         { generate[$1] = 1; if ($1 in held) kept[++k] = $1 ": " held[$1]; else waiting[++w] = $1 }
         END {
             if (!read && !unreadable) fail("the report is empty")
             if (!read) exit 1
+            # A report that found nothing looks the same as a pool with nothing left to release, so it is not a pass.
+            if (!rows) fail("the report names no card: the report found nothing, or nothing is left to release and this check can be deleted")
             if (u) print "Not claimed yet (listed, not a failure): " u + 0
             for (i = 1; i <= u; i++) print "  " unclaimed[i]
             if (k) print "Releasable and held: " k
             for (i = 1; i <= k; i++) print "  " kept[i]
-            for (card in held) if (!(card in generate)) print "Held but no longer releasable (delete the row): " card
+            for (card in held) if (!(card in seen)) print "Held but no longer releasable (delete the row): " card
             if (w) fail(w " releasable card(s) not held: release them (docs/reference/card-data.md) or hold them with the reason")
             for (i = 1; i <= w; i++) print "  " waiting[i]
             if (!failed) print "releasable check: passed"
