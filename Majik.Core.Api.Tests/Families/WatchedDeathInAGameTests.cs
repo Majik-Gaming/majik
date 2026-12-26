@@ -262,6 +262,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
                     .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
+                Regex.Replace(line, @"tap X untapped [^.]+ you control", "tap X untapped creatures you control"),
+                line.Replace("gets +X/+0", "gets +1/+0", StringComparison.Ordinal),
+                line.Replace("deals X damage to the player or planeswalker it's attacking", "deals X damage to defending player", StringComparison.Ordinal),
                 line.Replace(" dies,", " leaves the battlefield,", StringComparison.Ordinal),
                 line.Replace(" leaves the battlefield,", " dies,", StringComparison.Ordinal),
                 line.Replace(" is put into a graveyard from the battlefield,", " leaves the battlefield,", StringComparison.Ordinal),

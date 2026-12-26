@@ -5,8 +5,8 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// "You may pay {mana} / tap N untapped permanents. If you do, [instruction]" (CR 118.12): the payment in front of any instruction of another row. The
-/// instruction's targets are chosen as the ability is put on the stack (CR 603.3d) and it asks of the event what it asks
-/// alone. The cost is fixed. "When you do" is a reflexive trigger (CR 603.12).
+/// instruction's targets are chosen as the ability is put on the stack (CR 603.3d). A variable tap price binds X
+/// for the joined instructions (CR 107.3f). "When you do" is a reflexive trigger (CR 603.12).
 /// </summary>
 internal sealed class MayPayRow : TriggerInstructionRow
 {
@@ -24,13 +24,20 @@ internal sealed class MayPayRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPay paid
         && (paid.Price is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost)
             || paid.Price is CostDef.TapPermanents { PowerCounts: false })
-        && Inner(paid.Then) is not null;
+        && (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then) : Inner(paid.Then) is not null);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        Inner(((EffectDef.MayPay)effect).Then)!.Takes(((EffectDef.MayPay)effect).Then, targets);
+        effect is EffectDef.MayPay { ChoosesX: true } ? targets.Count == 0
+            : Inner(((EffectDef.MayPay)effect).Then)!.Takes(((EffectDef.MayPay)effect).Then, targets);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
-        Inner(((EffectDef.MayPay)effect).Then)!.Needs(((EffectDef.MayPay)effect).Then);
+        effect is EffectDef.MayPay { ChoosesX: true } ? TriggerOffer.Source | TriggerOffer.Attack
+            : Inner(((EffectDef.MayPay)effect).Then)!.Needs(((EffectDef.MayPay)effect).Then);
+
+    internal static bool MayBindX(string body) => body.Contains("you may tap X ", StringComparison.Ordinal);
+
+    internal static bool Binds(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.MayPay { ChoosesX: true } && WatchedEventPartition.Matches(frame);
 
     // The row of the instruction paid for; one payment is never in front of another, or of a choice of instructions.
     private static TriggerInstructionRow? Inner(EffectDef then) =>
@@ -45,9 +52,12 @@ internal sealed class MayPayRow : TriggerInstructionRow
             return null;
         var cost = text[Offer.Length..at];
         var words = text[(at + IfYouDo.Length)..];
-        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase, session) is not { } price)
+        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase) is not { } price)
             return null;
         var rest = phrase with { Text = words };
+        if (price is CostDef.TapPermanents { ChoosesX: true })
+            return OrderedSteps.Read(rest, session, BoundXSteps.Payment) is { } bound && BoundXSteps.IsAttackPayment(bound)
+                ? new EffectDef.MayPay(price, bound) : null;
         var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(words) });
@@ -58,7 +68,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
         && (text.AsSpan(Offer.Length).StartsWith(Pay, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal));
 
-    private static CostDef? ReadCost(string cost, Phrase phrase, Grammar.Session session)
+    private static CostDef? ReadCost(string cost, Phrase phrase)
     {
         if (cost.StartsWith(Pay, StringComparison.Ordinal))
         {
@@ -66,13 +76,16 @@ internal sealed class MayPayRow : TriggerInstructionRow
             return ManaCostFamily.IsFixedCost(mana) ? new CostDef.Mana(mana) : null;
         }
 
-        return session.Read<CostDef.TapPermanents>(NodeKind.Cost, phrase with { Text = SliceInfo.Sentence(cost) });
+        return TapPermanentsCostFamily.Read(phrase with { Text = SliceInfo.Sentence(cost) }, resolving: true);
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var paid = (EffectDef.MayPay)effect;
-        var then = TriggerProduct.RenderOwnWords(paid.Then, renderer) ?? renderer.Render(NodeKind.Effect, paid.Then);
+        var then = paid.ChoosesX
+            ? OrderedSteps.Render((EffectDef.Instructions)paid.Then, renderer, BoundXSteps.Payment)
+            : TriggerProduct.RenderOwnWords(paid.Then, renderer) ?? renderer.Render(NodeKind.Effect, paid.Then);
+        if (then is null) return null;
         // A family that reads a sentence of its own prints it capitalised; here it is the middle of one.
         if (then.StartsWith("Regenerate ", StringComparison.Ordinal)) then = SliceInfo.Lower(then);
         var cost = renderer.Render(NodeKind.Cost, paid.Price);

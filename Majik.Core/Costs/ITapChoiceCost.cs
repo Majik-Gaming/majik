@@ -29,8 +29,7 @@ public interface ITapChoiceCost
     void ChooseTapped(IReadOnlyList<Permanent>? chosen);
 }
 
-/// <summary>Either exactly <see cref="Count"/> permanents, or any number with
-/// total power <see cref="TotalPower"/> or more.</summary>
+/// <summary>A fixed count, any number, or a minimum total power.</summary>
 public sealed record TapRequirement
 {
     private TapRequirement(int count, int? totalPower)
@@ -45,8 +44,17 @@ public sealed record TapRequirement
     public static TapRequirement PowerAtLeast(int power) =>
         power >= 0 ? new(0, power) : throw new ArgumentOutOfRangeException(nameof(power));
 
+    public static TapRequirement AnyNumber { get; } = new(0, null);
+
     public int Count { get; }
     public int? TotalPower { get; }
+    internal bool IsAnyNumber => Count == 0 && TotalPower is null;
+    internal bool HasVariableCount => Count == 0;
+
+    /// <summary>If this many taps can win immediately, the bot can spend every eligible permanent.</summary>
+    internal int? WinningCount { get; init; }
+
+    internal bool NoBenefit { get; init; }
 
     /// <summary>The permanent that gets counters equal to the tapped creature's power (station, CR 702.184a), so which
     /// creature is tapped matters to a bot; null for every other cost.</summary>
@@ -62,7 +70,7 @@ public sealed record TapRequirement
         if (chosen.Distinct(ReferenceEqualityComparer.Instance).Count() != chosen.Count)
             return "The same permanent can't be tapped twice.";
         if (TotalPower is not { } needed)
-            return chosen.Count == Count ? null : $"Tap exactly {Count}.";
+            return IsAnyNumber || chosen.Count == Count ? null : $"Tap exactly {Count}.";
         var power = chosen.Sum(p => p.GetEffectivePower());
         return power >= needed ? null : $"The chosen creatures have total power {power}; {needed} or more is needed.";
     }
@@ -116,7 +124,7 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
     /// <summary>The recorded choice, if any.</summary>
     protected IReadOnlyList<Permanent>? Chosen => _chosen;
 
-    public bool CanPay(Player player) => player != null && Requirement.Fewest(EligibleToTap(player)) is not null;
+    public bool CanPay(Player player) => player != null && (Requirement.IsAnyNumber || Requirement.Fewest(EligibleToTap(player)) is not null);
 
     /// <summary>The permanents about to be tapped, for a cost that records them (CR 608.2h).</summary>
     private protected virtual void Paying(IReadOnlyList<Permanent> tapped)

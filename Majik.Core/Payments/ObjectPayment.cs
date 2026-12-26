@@ -57,7 +57,7 @@ internal static class ObjectPayment
 
         internal int? ExactCount { get; init; }
 
-        public int Maximum => ExactCount ?? (Cost is ITapChoiceCost { Requirement.TotalPower: not null } ? Eligible.Count : Selection?.MaximumCount ?? Count);
+        public int Maximum => ExactCount ?? (Cost is ITapChoiceCost { Requirement.HasVariableCount: true } ? Eligible.Count : Selection?.MaximumCount ?? Count);
 
         public bool Allows(Player payer, IReadOnlyList<ICard> chosen) =>
             (ExactCount is null || chosen.Count == ExactCount) && (Cost is ITapChoiceCost tap ? tap.Requirement.Refusal(chosen.Cast<Permanent>().ToArray()) is null
