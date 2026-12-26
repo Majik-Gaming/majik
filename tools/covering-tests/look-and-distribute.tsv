@@ -1,0 +1,9 @@
+Majik.Core/CardText/Families/SpellInstructionRows/LookAndDistributeSpellRow.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributeProofTests	-	Project 350981247: whole spell reading, source and play
+Majik.Core/Definitions/Effects/LookAndDistribute.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributeInAGameTests	-	Project 350981247: play each destination shape in a game
+Majik.Core/Definitions/Effects/LookAndDistribute.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributeEdgeTests	-	Project 350981247: short libraries, replacements, reorder and bots
+Majik.Core/Definitions/Effects/LookAndDistribute.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributePromptTests	-	Project 350981247: seat privacy, concession, fork and replay
+Majik.Core.Api.Tests/Families/LookAndDistributeSpellGame.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributeProofTests	-	Project 350981247: discovered game used by the spell row proof
+Majik.Core.Api.Tests/Families/SecondEffects/Games/LookAndDistributeSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 350981247: witness for reading a library after a copied spell resolves
+Majik.Bot/Heuristic/LibraryPickPolicy.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributeEdgeTests	-	Project 350981247: both bots choose from the offered cards
+Majik.Core.Api.Tests/Families/SecondEffects/SecondEffectReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 350981247: library order is read as the spell resolves
+Majik.Core.Tests/Definitions/Cases/LookAndDistributeCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Project 350981247: count and ordered destinations are structural data
