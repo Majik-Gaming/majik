@@ -23,7 +23,9 @@ public sealed partial class ContinuousEffectsService
             || ability is DelayedTriggeredAbility || source.Object != permanent.Ref
             || !ReferenceEquals(source.Controller, spell.Spell.Controller)) return default;
 
-        return effects.CountCastOrCopyFirings(spell);
+        var count = effects.CountCastOrCopyFirings(spell);
+        // CR 114.4, 114.5: an emblem's ability is not one of the permanent that made the emblem.
+        return count == default || permanent.HasAttachedAbility(ability) ? count : default;
     }
 
     private (bool Denied, int Additional) CountCastOrCopyFirings(SpellCastOrCopiedEvent cause)

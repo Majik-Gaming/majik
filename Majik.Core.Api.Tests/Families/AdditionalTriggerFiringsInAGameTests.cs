@@ -138,6 +138,7 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
         {
             OnceEachTurnLine = "Whenever a player casts a spell, this ability triggers only once each turn.",
         };
+        observer.AddAbility(limited);
         game.Services.Triggers.RegisterTriggeredAbility(limited);
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
 
@@ -223,6 +224,43 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
             : new[] { active, game.Alice, game.Alice, game.Alice, game.Alice, game.Alice, game.Bob, game.Carol };
         Assert.Equal(expected,
             game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(ability => ability.Controller));
+    }
+
+    // CR 114.4, 114.5: an emblem is not a permanent, whatever made it.
+    [Fact]
+    public async Task AnEmblemsAbilityFiresOnceWhileThePlaneswalkerThatMadeItStays()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Synthetic(game, game.Alice, RuleEffects.StaticCastOrCopyTriggerCount());
+        var walker = (Planeswalker)game.Place(game.Alice, "Chandra, Torch of Defiance");
+        walker.AddLoyalty(6);
+        Assert.True(await game.ActAsync(game.Alice,
+            new PriorityAction.ActivateLoyaltyAbility(walker.Abilities.OfType<LoyaltyAbility>().Last(), [])));
+        await game.ResolveAsync();
+        var emblem = Assert.Single(game.Alice.Emblems);
+        Assert.Equal(ZoneType.Battlefield, walker.Zone);
+
+        var fired = game.Record<TriggeredAbilityTriggeredEvent>();
+        await Cast(game, game.Alice, "Lightning Bolt", game.Bob);
+        Assert.Contains(Assert.Single(fired).Ability, emblem.Abilities);
+    }
+
+    // CR 601.2h–i, 603.10: the costs are paid before the spell becomes cast, and a cast trigger doesn't look back.
+    [Fact]
+    public async Task ASourceSacrificedToPayForTheSpellAddsNothing()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var veyran = game.Place(game.Alice, Veyran);
+        var prowess = game.Place(game.Alice, "Monastery Swiftspear");
+        var rites = game.Place(game.Alice, "Village Rites", ZoneType.Hand);
+        game.AddMana(game.Alice, "B");
+        game.Script(game.Alice).QueueChoice(_ => [veyran]);
+        var fired = game.Record<TriggeredAbilityTriggeredEvent>();
+        Assert.True(await game.CastAsync(game.Alice, rites));
+        Assert.Equal(ZoneType.Graveyard, veyran.Zone);
+        Assert.Same(prowess, ((TriggeredAbility)Assert.Single(fired).Ability).Source);
     }
 
     [Fact]
