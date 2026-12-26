@@ -37,6 +37,19 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void ReadRegistryRejectsDuplicateAndStaleDeclarations()
+    {
+        var read = SecondEffectReadRegistry.All[typeof(QuantityDef.X)];
+        var duplicate = Assert.Throws<InvalidOperationException>(() =>
+            SecondEffectReadRegistry.BuildIndex([read, read], typeof(QuantityDef).Assembly));
+        duplicate.Message.Should().Contain(typeof(QuantityDef.X).FullName).And.Contain("two second-effect readers");
+
+        var stale = Assert.Throws<InvalidOperationException>(() =>
+            SecondEffectReadRegistry.BuildIndex([read], typeof(SecondEffectGuardTests).Assembly));
+        stale.Message.Should().Contain(read.GetType().Name).And.Contain("is not a concrete engine type");
+    }
+
+    [Fact]
     public void NestedReadsKeepTheirRoleTimeAndSlot()
     {
         var filter = ObjectFilter.Is(CardType.Creature);

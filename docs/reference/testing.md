@@ -240,11 +240,16 @@ A card slice does not delete its cards' rows from `whole-card-not-played.tsv`
 | You add | Your file | Found by |
 | --- | --- | --- |
 | A new effect's words in the whole-card games of a triggered line | `Majik.Core.Api.Tests/Families/TriggeredEffects/<Name>EffectGame.cs`, a `TriggeredEffectGame` that reads the words and checks what they did (copy `SampleEffectGame`, and give `Example` a printed line: a test fails when the games read it some other way). Do not add a property, a regex and a clause to `TriggeredWords`; widening a wording it already reads is still an edit there | reflection; two that read the same words are refused |
+| A definition record's second-effect reads ([project item 358013513](https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=358013513)) | `Majik.Core.Api.Tests/Families/SecondEffects/Reads/<Record>Reads.cs`, a `SecondEffectRead<TRecord>` for the concrete engine type. Derive reads from the record's values in its file | reflection once per test process |
 | A second-effect game (the key it delivers) | `Majik.Core.Api.Tests/Families/SecondEffects/Games/<Name>SecondEffects.cs`, an `ISecondEffectGames` naming the key, the cited operation, the helpers and the test row; tag the test `[SecondEffectCase]`. Every declared key is required. Take the key from the `second-effect-gaps` artifact of the catalog leg | reflection |
 | An instruction or an event of the triggered product | `Majik.Core.Api.Tests/Families/TriggeredRows/<Name>Game.cs` | reflection |
 | Replaced hand-written cards | `Majik.Core.Api.Tests/Definitions/replaced-factory-cards/<first card>.txt`, written by `replace-factories --apply`. Do not append to `replaced-factory-cards.txt` | every file of the folder |
 | A record example, a frame case | [your own file](#test-rules) | reflection |
 | A covering-tests row | `tools/covering-tests/<your branch>.tsv` | every file of the folder |
+
+A second-effect reader returns `ReadFlow.Children` to walk the record's children or `ReadFlow.Stop` after handling the node.
+Missing classifications follow the walker's existing gap rules. Two readers for the same type fail discovery.
+Removing an engine record referenced by a reader fails the build.
 
 The lists of `PartialTemplateBinds` have no checked-in counts: remove a spell's line and nothing else. An entry is a verbatim string (`@"Name"`) on its own line.
 
