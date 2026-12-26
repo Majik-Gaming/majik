@@ -125,6 +125,45 @@ public sealed class EntryCountersOnceInAGameTests
     }
 
     [Theory]
+    [InlineData("Clone", "Triskelion")]
+    [InlineData("Vesuva", "Gemstone Mine")]
+    public async Task APermanentThatEntersAsACopy_HasThemOnce(string copier, string original)
+    {
+        // The copy has the original's "enters with" line as it enters (CR 707.5).
+        using var game = Seats(3);
+        var kind = original == "Triskelion" ? CounterType.PlusOnePlusOne : CounterType.Mining;
+        var copied = game.Enter(game.Alice, original);
+        await game.ResolveAsync();
+        var copy = (Card)game.Game.CreateCard(game.Bob, copier);
+        var announced = Announced(game, copy);
+        game.Script(game.Bob).QueueFromPile(copied);
+        game.Script(game.Bob).QueueYesNo(true);
+
+        await game.EnterAsync(game.Bob, copy);
+        await game.ResolveAsync();
+
+        ((Permanent)copy).Counters.Count(kind).Should().Be(3);
+        announced.Should().Equal(3);
+    }
+
+    [Fact]
+    public async Task ATokenCopyOfTriskelion_HasThemOnce()
+    {
+        using var game = Seats(2);
+        var trike = game.Enter(game.Alice, "Triskelion");
+        await game.ResolveAsync();
+        var counterpart = game.Place(game.Alice, "Cackling Counterpart", ZoneType.Hand);
+        game.AddMana(game.Alice, "1UU");
+
+        (await game.CastAsync(game.Alice, counterpart, trike)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken);
+        PlusOne(token).Should().Be(3);
+        PlusOne(trike).Should().Be(3);
+    }
+
+    [Theory]
     [InlineData("Doubling Season", 6, 2)]
     [InlineData("Doubling Season", 6, 4)]
     [InlineData("Hardened Scales", 4, 2)]

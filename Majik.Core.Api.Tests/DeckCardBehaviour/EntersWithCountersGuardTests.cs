@@ -284,13 +284,20 @@ public sealed class EntersWithCountersGuardTests
         {
             if (OtherPermanents.ContainsKey(name) || StillATrigger.ContainsKey(name)) continue;
             var e = ExpectedFor(name, m);
-            var (entry, after) = await CountersBeforeAndAfterEntryTriggers(e);
+            int entry, after;
+            try { (entry, after) = await CountersBeforeAndAfterEntryTriggers(e); }
+            catch (InvalidOperationException ex)
+            {
+                // The rest of the stack did not resolve, so nothing was proved about this card.
+                failures.Add($"{name}: an entry trigger asked what no answer is queued for (queue one in {nameof(CountersBeforeAndAfterEntryTriggers)}): {ex.Message}");
+                continue;
+            }
             if (after > entry) failures.Add($"{name}: entered with {entry} {e.Kind.Name} counter(s), had {after} once its entry triggers resolved");
         }
         failures.Should().BeEmpty("a printed \"enters with\" line has one implementation, the replacement (CR 122.6, 614.1c)");
     }
 
-    private async Task<(int Entry, int After)> CountersBeforeAndAfterEntryTriggers(Expected e)
+    private static async Task<(int Entry, int After)> CountersBeforeAndAfterEntryTriggers(Expected e)
     {
         using var game = new TestGame();
         var card = (Card)game.Game.CreateCard(game.Alice, e.Name);
@@ -301,15 +308,12 @@ public sealed class EntersWithCountersGuardTests
         // What an "as it enters" choice asks (Unleash, Riot, read ahead).
         game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Alice).QueueMode(0);
+        // The target of an enters trigger (Keldon Marauders, Overlord of the Boilerbilges).
+        game.Script(game.Alice).QueueTargets([game.Bob]);
         using (game.Game.EnterScope()) game.Services.Zones.EnterFromSpell(card, game.Alice, CastX);
         var permanent = (Permanent)card;
         var entry = permanent.Counters.Count(e.Kind);
-        try { await game.ResolveAsync(); }
-        catch (InvalidOperationException ex)
-        {
-            // Another of its triggers asks what no answer is queued for.
-            _out.WriteLine($"{e.Name}: {ex.Message}");
-        }
+        await game.ResolveAsync();
         return (entry, permanent.Counters.Count(e.Kind));
     }
 
