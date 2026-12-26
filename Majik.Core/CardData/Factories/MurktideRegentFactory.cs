@@ -131,7 +131,7 @@ public static class MurktideRegentFactory
                     && etb.ChosenTargets[0].Count > 0
                     && etb.ChosenTargets[0][0] is Card target
                     && target.Zone == ZoneType.Graveyard
-                    && (target.HasType(CardType.Instant) || target.HasType(CardType.Sorcery))
+                    && (CurrentCharacteristics.HasType(target, CardType.Instant) || CurrentCharacteristics.HasType(target, CardType.Sorcery))
                     && target.Owner != null)
                 {
                     target.Owner.Zones.Graveyard.RemoveCard(target);

@@ -101,7 +101,7 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
         await VerifyAttack(game, you, source, expectedPower: 10, respond: () =>
         {
             Assert.Equal(4, source.GetEffectivePower());
-            Assert.False(CurrentTypes.HasType(creature, CardType.Artifact));
+            Assert.False(CurrentCharacteristics.HasType(creature, CardType.Artifact));
             game.Services.Effects.Register(type);
             Assert.Equal(6, creature.GetEffectiveManaValue());
         }, after: () =>

@@ -95,7 +95,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
 
         game.Services.Effects.Register(ControlEffects.Gain(keyrune, game.Bob));
         keyrune.Untap();
-        CurrentTypes.HasType(keyrune, CardType.Creature).Should().BeTrue("the animation follows the object");
+        CurrentCharacteristics.HasType(keyrune, CardType.Creature).Should().BeTrue("the animation follows the object");
         CombatDeclarationRules.EligibleAttackers(game.Bob, game.Players, game.Services.Effects).Should()
             .NotContain(keyrune, "its new controller has not had it since their turn began");
     }
@@ -153,10 +153,10 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         effects.Register(PtEffects.AnimatedBasePt(keyrune, 0, 1));
         (keyrune.GetEffectivePower(), keyrune.GetEffectiveToughness()).Should().Be((0, 1));
         effects.EffectiveColors(keyrune).Should().Equal(ManaColor.Red);
-        CurrentTypes.HasSubtype(keyrune, CardSubtype.Bird).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(keyrune, CardSubtype.Bird).Should().BeFalse();
 
         var copy = TokenFactory.CreateCopies(keyrune, game.Alice, 1, game.Services.Zones).Single();
-        CurrentTypes.HasType(copy, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(copy, CardType.Creature).Should().BeFalse();
         effects.EffectiveColors(copy).Should().BeEmpty();
         copy.Abilities.OfType<IManaAbility>().Should().HaveCount(2);
         await Animate(game, copy, "{W}{U}");

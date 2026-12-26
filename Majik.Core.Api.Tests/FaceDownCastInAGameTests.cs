@@ -172,8 +172,8 @@ public sealed class FaceDownCastInAGameTests
             {
                 From = ZoneType.Library,
                 Spells = creatures
-                    ? static c => CurrentTypes.HasType(c, CardType.Creature)
-                    : static c => CurrentTypes.HasType(c, CardType.Artifact),
+                    ? static c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                    : static c => CurrentCharacteristics.HasType(c, CardType.Artifact),
                 RevealsTop = true,
             });
         var island = alice.Zones.Hand.GetCards().Single(c => c.Name == "Island");

@@ -93,7 +93,7 @@ public class GlimpseOfTomorrowFactoryTests
         result.RevealedHits.Should().AllSatisfy(c =>
         {
             c.Zone.Should().Be(ZoneType.Battlefield);
-            Majik.Core.Cards.CurrentTypes.IsPermanentCard(c).Should().BeTrue();
+            Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(c).Should().BeTrue();
         });
 
         // Battlefield count = 2 (the hits).

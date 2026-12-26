@@ -87,7 +87,7 @@ public static class GlorybringerFactory
             static view => view.Game.AllPlayers
                 .SelectMany(p => p.Zones.Battlefield.GetCards())
                 .Creatures()
-                .Where(c => !CurrentTypes.HasSubtype(c, CardSubtype.Dragon) && !ReferenceEquals(c.Controller, view.Viewer))
+                .Where(c => !CurrentCharacteristics.HasSubtype(c, CardSubtype.Dragon) && !ReferenceEquals(c.Controller, view.Viewer))
                 .Cast<object>()
                 .ToList()),
         BotIntent.Removal);

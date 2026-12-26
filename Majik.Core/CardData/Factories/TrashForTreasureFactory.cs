@@ -176,7 +176,7 @@ public static class TrashForTreasureFactory
         // Tokens never end up in the graveyard (CR 704.5d), so HasType
         // alone is sufficient — no extra "not a token" filter required.
         var pick = caster.Zones.Graveyard.GetCards()
-            .FirstOrDefault(c => c.HasType(CardType.Artifact));
+            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Artifact));
         if (pick == null) return;
 
         // CR 701.20 — graveyard → battlefield. Fx routes through

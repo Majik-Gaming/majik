@@ -162,7 +162,7 @@ public static class SylvanAdvocateFactory
         var count = 0;
         foreach (var c in controller.Zones.Battlefield.GetCards())
         {
-            if (c is Permanent p && p.HasType(CardType.Land)) count++;
+            if (c is Permanent p && CurrentCharacteristics.HasType(p, CardType.Land)) count++;
         }
         return count;
     }
@@ -234,7 +234,7 @@ public sealed class SylvanAdvocateAnthemEffect : StaticAbilityEffect
         // "land creatures you control" — CR 109.5 controller-scoped + the
         // Land card type (CR 305). An opponent's land creature is unaffected.
         if (!ReferenceEquals(creature.Controller, _source.Controller)) return false;
-        return creature.HasType(CardType.Land);
+        return CurrentCharacteristics.HasType(creature, CardType.Land);
     }
 
     public override void Apply(CreatureCharacteristics chars)

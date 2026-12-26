@@ -56,7 +56,7 @@ public static partial class TargetCandidateService
         IEnumerable<Permanent> Creatures() =>
             AllPermanents().Where(p => p.IsEffectivelyCreature());
         IEnumerable<Permanent> Walkers() =>
-            AllPermanents().Where(CurrentTypes.IsPlaneswalkerOnBattlefield);
+            AllPermanents().Where(CurrentCharacteristics.IsPlaneswalkerOnBattlefield);
         IEnumerable<Permanent> Battles() => AllPermanents().Where(p => p.IsBattle);
         IEnumerable<Player> Players() => ctx.AllPlayers;
         IEnumerable<Majik.Core.Spells.ISpell> Spells() =>
@@ -86,9 +86,9 @@ public static partial class TargetCandidateService
             TargetCategory.ArtifactOrEnchantment => AllPermanents()
                 .Where(p => HasCardType(p, CardType.Artifact) || HasCardType(p, CardType.Enchantment)),
             TargetCategory.Spell => SpellTypes(description) is { } types
-                ? Spells().Where(s => types.Any(t => s.Card is Card sc && CurrentTypes.HasType(sc, t)))
+                ? Spells().Where(s => types.Any(t => s.Card is Card sc && CurrentCharacteristics.HasType(sc, t)))
                 : NonSpellType(description) is { } not
-                    ? Spells().Where(s => !(s.Card is Card nc && CurrentTypes.HasType(nc, not)))
+                    ? Spells().Where(s => !(s.Card is Card nc && CurrentCharacteristics.HasType(nc, not)))
                     : Spells(),
             TargetCategory.SpellOrPermanent => Spells().Cast<object>()
                 .Concat(GatherCandidates(PermanentHalfOfSpellOrPermanent(description), ctx, caster, announcedX)),
@@ -238,7 +238,7 @@ public static partial class TargetCandidateService
     }
 
     private static bool SpellIsCreature(Majik.Core.Spells.ISpell s) =>
-        s.Card is { } card && CurrentTypes.HasType(card, CardType.Creature);
+        s.Card is { } card && CurrentCharacteristics.HasType(card, CardType.Creature);
 
     /// <summary>
     /// CR 115.2 / 702.11 / 702.16 / 702.18 — can a spell or ability

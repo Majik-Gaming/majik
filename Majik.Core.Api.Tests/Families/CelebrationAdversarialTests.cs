@@ -68,7 +68,7 @@ public sealed class CelebrationAdversarialTests
 
         game.Services.Zones.MoveCardsTo([.. cards.Select(c => new ZoneMove(c, ZoneType.Battlefield, game.Alice))]);
 
-        CurrentTypes.HasType(memnite, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(memnite, CardType.Land).Should().BeTrue();
         game.Services.TurnState.NonlandEntriesOf(game.Alice).Should().Be(1, "only the enchantment entered as a nonland permanent");
     }
 

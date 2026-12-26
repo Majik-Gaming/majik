@@ -116,7 +116,7 @@ public sealed class NextSpellCopyTemplate : ISpellTemplate
                     var card = spell.Card;
                     if (card is null) return false;
                     var isInstantOrSorcery =
-                        card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery);
+                        CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery);
                     if (!isInstantOrSorcery) return false;
                     capturedSpell = spell;
                     return true;

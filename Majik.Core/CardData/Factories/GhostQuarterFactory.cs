@@ -117,7 +117,7 @@ public static class GhostQuarterFactory
 
                 var chosen = destroyAbility.ChosenTargets[0][0];
                 if (chosen is not ICard card) return;
-                if (!card.HasType(CardType.Land)) return;
+                if (!CurrentCharacteristics.HasType(card, CardType.Land)) return;
                 if (card.Owner == null) return;
                 if (card.Zone != ZoneType.Battlefield) return;
 
@@ -202,7 +202,7 @@ public static class GhostQuarterFactory
     private static async ValueTask TutorBasicLandToBattlefieldAsync(Player player, ResolutionContext ctx)
     {
         var candidates = player.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic))
             .ToList();
 
         // CR 701.19a — prompt agent even on zero candidates so the human

@@ -112,7 +112,7 @@ public static class AuraEnchant
     // an in-memory definition or a Role with no printed card in the repository.
     internal static TargetSpec? Printed(Permanent aura)
     {
-        if (CurrentTypes.HasSubtype(aura, CardSubtype.Role)) return RoleEnchants;
+        if (CurrentCharacteristics.HasSubtype(aura, CardSubtype.Role)) return RoleEnchants;
         foreach (var ability in aura.Abilities.OfType<KeywordAbility>())
             if (ability.Keyword.StartsWith("Enchant ", StringComparison.OrdinalIgnoreCase))
                 return Spec(ability.Keyword);
@@ -148,7 +148,7 @@ public static class AuraEnchant
         if (host is not Permanent { Zone: ZoneType.Battlefield } permanent) return false;
         if (permanent.ActiveEffects?.ForbidsEnchanting(permanent, entering) == true) return false;
         if (phrase.Contains("with another Aura attached to it", StringComparison.OrdinalIgnoreCase)
-            && !permanent.Attachments.Any(other => other != aura && CurrentTypes.HasSubtype(other, CardSubtype.Aura))) return false;
+            && !permanent.Attachments.Any(other => other != aura && CurrentCharacteristics.HasSubtype(other, CardSubtype.Aura))) return false;
         return TargetCandidateService.MatchesPhrase(host, phrase, you);
     }
 

@@ -113,7 +113,7 @@ public static class PastInFlamesFactory
                         // Skip non-instant / non-sorcery cards — only
                         // instant/sorcery cards gain flashback per the
                         // printed effect.
-                        if (!target.HasType(CardType.Instant) && !target.HasType(CardType.Sorcery)) continue;
+                        if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) continue;
                         target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
                         granted.Add(target);
                     }

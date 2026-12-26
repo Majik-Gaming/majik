@@ -181,7 +181,7 @@ public static class BlockLegality
             return new("attacker has horsemanship; blocker doesn't (CR 702.31b)");
 
         var blockerIsArtifact = (fx ?? blocker.ActiveEffects)?.HasSettledType(blocker, CardType.Artifact)
-            ?? CurrentTypes.Types(blocker).Contains(CardType.Artifact);
+            ?? CurrentCharacteristics.Types(blocker).Contains(CardType.Artifact);
 
         // CR 702.36b — fear: only artifact creatures and/or black creatures.
         if (CombatAbilities.HasFear(attacker) && !blockerIsArtifact

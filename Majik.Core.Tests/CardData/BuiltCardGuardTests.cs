@@ -8,7 +8,7 @@ namespace Majik.Core.Tests.CardData;
 /// #4593 — <c>BuiltCard</c> asks which class a card was built as. That is a
 /// question for definition building only: during a game an object's types are
 /// its layer-computed ones (CR 205.1b, 613.1d), read through
-/// <c>CurrentTypes</c>. So every use stays under <c>Majik.Core/CardData</c>.
+/// <c>CurrentCharacteristics</c>. So every use stays under <c>Majik.Core/CardData</c>.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class BuiltCardGuardTests
@@ -28,7 +28,7 @@ public sealed class BuiltCardGuardTests
             .ToList();
 
         outside.Should().BeEmpty(
-            "an effect, a cost, a target filter or a rule reads CurrentTypes or IsEffectivelyCreature, never the class a card was built as");
+            "an effect, a cost, a target filter or a rule reads CurrentCharacteristics or IsEffectivelyCreature, never the class a card was built as");
     }
 
     private static string RepoRoot([CallerFilePath] string here = "") =>

@@ -82,9 +82,9 @@ public sealed class TargetTypeFilter
             matchesCreature ||
             matchesPlaneswalker ||
             (AcceptsBattles && card is Permanent { IsBattle: true }) ||
-            (AcceptsArtifacts && CurrentTypes.HasType(card, CardType.Artifact)) ||
-            (AcceptsEnchantments && CurrentTypes.HasType(card, CardType.Enchantment)) ||
-            (AcceptsLands && CurrentTypes.HasType(card, CardType.Land));
+            (AcceptsArtifacts && CurrentCharacteristics.HasType(card, CardType.Artifact)) ||
+            (AcceptsEnchantments && CurrentCharacteristics.HasType(card, CardType.Enchantment)) ||
+            (AcceptsLands && CurrentCharacteristics.HasType(card, CardType.Land));
         if (!typeOk) return false;
 
         if (RequiredController != null && !ReferenceEquals(card.Controller, RequiredController))
@@ -107,7 +107,7 @@ public sealed class TargetTypeFilter
     /// the printed <see cref="Card.HasType"/> flag.
     /// </summary>
     private static bool IsEffectivelyCreature(ICard card) =>
-        card is Permanent p ? p.IsEffectivelyCreature() : CurrentTypes.HasType(card, CardType.Creature);
+        card is Permanent p ? p.IsEffectivelyCreature() : CurrentCharacteristics.HasType(card, CardType.Creature);
 
     /// <summary>
     /// CR 306.5b / 711 — effective planeswalker classification. A
@@ -118,5 +118,5 @@ public sealed class TargetTypeFilter
     /// printed <see cref="Card.HasType"/> flag.
     /// </summary>
     private static bool IsEffectivelyPlaneswalker(ICard card) =>
-        card is Permanent p ? p.IsEffectivePlaneswalker() : CurrentTypes.HasType(card, CardType.Planeswalker);
+        card is Permanent p ? p.IsEffectivePlaneswalker() : CurrentCharacteristics.HasType(card, CardType.Planeswalker);
 }

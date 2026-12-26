@@ -37,10 +37,10 @@ public static partial class TargetCandidateService
             if (words.Contains("snow") && !p.GetEffectiveSupertypes().Contains(CardSupertype.Snow)) return false;
             if (words.Contains("noncommander") && p.Owner?.Game?.Commanders.IsCommander(p) == true) return false;
             if (words.Contains("modified") && !p.Counters.HasAny && !p.Attachments.Any(a =>
-                CurrentTypes.HasSubtype(a, CardSubtype.Equipment) || (CurrentTypes.HasSubtype(a, CardSubtype.Aura)
+                CurrentCharacteristics.HasSubtype(a, CardSubtype.Equipment) || (CurrentCharacteristics.HasSubtype(a, CardSubtype.Aura)
                     && ReferenceEquals(a.Controller, p.Controller)))) return false;
             if (description?.Contains("with another Aura attached to it", StringComparison.OrdinalIgnoreCase) == true
-                && !p.Attachments.Any(a => CurrentTypes.HasSubtype(a, CardSubtype.Aura))) return false;
+                && !p.Attachments.Any(a => CurrentCharacteristics.HasSubtype(a, CardSubtype.Aura))) return false;
             if (words.Contains("tapped") && !p.IsTapped) return false;
             if (words.Contains("untapped") && p.IsTapped) return false;
             if (words.Contains("face-down") && !p.IsFaceDown) return false;
@@ -56,10 +56,12 @@ public static partial class TargetCandidateService
         }
 
         if (words.Contains("historic")
-            && !(CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasSupertype(c, CardSupertype.Legendary) || HasSubtypeNow(c, CardSubtype.Saga)))
+            && !(CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary)
+                || CurrentCharacteristics.HasSubtype(c, CardSubtype.Saga)))
             return false;
-        if (words.Contains("outlaw") && !OutlawSubtypes.Any(st => HasSubtypeNow(c, st))) return false;
-        if ((words.Contains("non-outlaw") || words.Contains("nonoutlaw")) && OutlawSubtypes.Any(st => HasSubtypeNow(c, st)))
+        if (words.Contains("outlaw") && !OutlawSubtypes.Any(st => CurrentCharacteristics.HasSubtype(c, st))) return false;
+        if ((words.Contains("non-outlaw") || words.Contains("nonoutlaw"))
+            && OutlawSubtypes.Any(st => CurrentCharacteristics.HasSubtype(c, st)))
             return false;
 
         var d = (description ?? string.Empty).ToLowerInvariant();
@@ -67,9 +69,6 @@ public static partial class TargetCandidateService
             return false;
         return true;
     }
-
-    private static bool HasSubtypeNow(ICard c, CardSubtype st) =>
-        c is Permanent { ActiveEffects: { } fx } p ? fx.Compute(p).Subtypes.Contains(st) : CurrentTypes.HasSubtype(c, st);
 
     /// <summary>CR 115.9a. A single target means one announced position,
     /// including a target that is now illegal. Each target word counts.</summary>

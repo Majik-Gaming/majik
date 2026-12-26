@@ -227,7 +227,7 @@ public static class ToothAndNailFactory
 
     // --- Picker / mover helpers -------------------------------------------
 
-    private static bool IsCreature(ICard c) => c.HasType(CardType.Creature);
+    private static bool IsCreature(ICard c) => CurrentCharacteristics.HasType(c, CardType.Creature);
 
     private static async ValueTask<List<ICard>> PickUpToTwoCreaturesAsync(IZone zone, Player caster, string kindLabel, ResolutionContext ctx)
     {

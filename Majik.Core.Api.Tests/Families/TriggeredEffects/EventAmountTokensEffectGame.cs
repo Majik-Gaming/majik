@@ -85,7 +85,7 @@ internal sealed partial class EventAmountTokensEffectGame : TriggeredEffectGame
             if (evidence.Creature is null)
             {
                 Assert.Equal(evidence.Kind + " Token", token.Name);
-                Assert.Equal([CardType.Artifact], CurrentTypes.Types(token));
+                Assert.Equal([CardType.Artifact], CurrentCharacteristics.Types(token));
                 Assert.Equal([Enum.Parse<CardSubtype>(evidence.Kind)], token.GetEffectiveSubtypes());
             }
         });

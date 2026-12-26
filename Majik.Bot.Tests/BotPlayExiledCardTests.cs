@@ -38,7 +38,7 @@ public sealed class BotPlayExiledCardTests
         await game.ResolveAsync();
 
         game.Services.Stack.GetAll().Should().BeEmpty("no prompt is left open");
-        return (card.Zone.ToString(), Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Land));
+        return (card.Zone.ToString(), Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Land));
     }
 
     public static TheoryData<string> Hidden() => new() { "Grizzly Bears", "Mountain" };

@@ -88,7 +88,7 @@ public static class SmashToSmithereensFactory
                         "target artifact",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -109,7 +109,7 @@ public static class SmashToSmithereensFactory
                             if (target.Zone != ZoneType.Battlefield) return;
 
                             // Oracle constraint: target must be an artifact at resolution.
-                            if (!CurrentTypes.HasType(target, CardType.Artifact)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
 
                             // Capture controller BEFORE destroying: the permanent
                             // leaves the battlefield during destruction, after which

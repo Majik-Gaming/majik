@@ -453,7 +453,7 @@ public static class CastingRestrictions
                 && store.UncounterableControllers.Contains(spell.Controller.Id)) return true;
             if (store.UncounterableCasts.Count == 0 || spell.IsCopy || spell.Card is not Card card) return false;
             foreach (var (playerId, type) in store.UncounterableCasts)
-                if (CurrentTypes.HasType(card, type) && WasCastBy(spell.Controller, card, playerId)) return true;
+                if (CurrentCharacteristics.HasType(card, type) && WasCastBy(spell.Controller, card, playerId)) return true;
             return false;
         }
 

@@ -142,7 +142,7 @@ public static class AjaniNacatlPariahFactory
         {
             using var change = Fx.ChangeTogether(rc);
             foreach (var cat in PermanentsOf(rc.Controller)
-                .Where(p => CurrentTypes.HasSubtype(p, CardSubtype.Cat)))
+                .Where(p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Cat)))
             {
                 CountersService.Add(cat, CounterType.PlusOnePlusOne, 1,
                     ResolvingGame.Replacements(rc, null), ResolvingGame.EventBus(rc, null));
@@ -202,7 +202,7 @@ public static class AjaniNacatlPariahFactory
                 foreach (var opponent in EachPlayer.OpponentsOf(rc, rc.Controller))
                 {
                     var nonland = PermanentsOf(opponent)
-                        .Where(p => !CurrentTypes.HasType(p, CardType.Land)).ToList();
+                        .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land)).ToList();
                     var kept = await ChooseKeptAsync(rc, opponent, nonland).ConfigureAwait(false);
                     sacrificed.AddRange(nonland.Where(p => !kept.Contains(p)).Select(p => (p, opponent)));
                 }
@@ -219,7 +219,7 @@ public static class AjaniNacatlPariahFactory
         foreach (var type in KeptTypes)
         {
             // Most expensive first: the answer a seat with no preference gives.
-            var ofType = nonland.Where(p => CurrentTypes.HasType(p, type))
+            var ofType = nonland.Where(p => CurrentCharacteristics.HasType(p, type))
                 .OrderByDescending(p => ManaCost.Parse(p.ManaCost ?? "").TotalValue).ToList();
             if (ofType.Count == 0) continue;
             var pick = ofType[0];

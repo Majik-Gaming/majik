@@ -33,7 +33,7 @@ public abstract partial record ConditionDef
             for (var i = 0; i < cards.Count; i++)
                 // CR 108.2b, 111.7: a token can still exist in the graveyard when the entry is checked.
                 if (cards[i] is Card card && card.Ref != except && (!cardsOnly || card is not Permanent { IsToken: true })
-                    && CurrentTypes.HasType(card, CardType.Creature)
+                    && CurrentCharacteristics.HasType(card, CardType.Creature)
                     && names.Shares(CardNames.Current(card)))
                     return true;
             return false;

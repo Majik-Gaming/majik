@@ -183,8 +183,8 @@ public static class AbundantHarvestFactory
         var library = caster.Zones.Library;
         var (showing, revealed, hits) = RevealAndChoose.RevealUntil(caster,
             mode == ChooseLand
-                ? static card => CurrentTypes.HasType(card, CardType.Land)
-                : static card => !CurrentTypes.HasType(card, CardType.Land), CardName);
+                ? static card => CurrentCharacteristics.HasType(card, CardType.Land)
+                : static card => !CurrentCharacteristics.HasType(card, CardType.Land), CardName);
         using var shown = showing;
         var matched = hits.FirstOrDefault();
 

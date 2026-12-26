@@ -107,7 +107,7 @@ public class Permanent : Card
     /// The legend-rule SBA reads through this so a granted Legendary counts.
     /// </summary>
     public bool HasEffectiveSupertype(Types.CardSupertype supertype) =>
-        ActiveEffects?.ContainsSupertype(this, supertype) ?? GetEffectiveSupertypes().Contains(supertype);
+        CurrentCharacteristics.HasSupertype(this, supertype);
 
     /// <summary>
     /// CR 205.3 / CR 613.1d — this permanent's <em>effective</em> subtype set
@@ -188,14 +188,14 @@ public class Permanent : Card
         set => State.BattleProtectorId = value;
     }
 
-    internal bool IsBattle => CurrentTypes.HasType(this, CardType.Battle);
+    internal bool IsBattle => CurrentCharacteristics.HasType(this, CardType.Battle);
 
     /// <summary>Optional Saga-card tracker. SBA 704.5r consults this.
     /// Set via <see cref="AttachSagaState"/>.</summary>
     [field: NotCopied(CopyRule.Remade, "The tracker is rebuilt from chapters and lore counters (CR 715.2–3).", ReadBy = nameof(SagaState))]
     public Majik.Core.CardData.Sagas.SagaState? SagaState
     {
-        get => !IsFaceDown && CurrentTypes.HasSubtype(this, CardSubtype.Saga) ? field ?? new(this) : null;
+        get => !IsFaceDown && CurrentCharacteristics.HasSubtype(this, CardSubtype.Saga) ? field ?? new(this) : null;
         internal set;
     }
 
@@ -1007,16 +1007,7 @@ public class Permanent : Card
     /// types. Consulted by the creature-death SBA (CR 704.5f) so a flipped
     /// creature-front DFC is governed by the planeswalker-death SBA instead.
     /// </summary>
-    public bool IsEffectivelyCreature()
-    {
-        if (ActiveEffects == null)
-            return CardTypes.Contains(Types.CardType.Creature);
-        // #4352 — CR 613.8: card types are settled in layers 1-4, so the read
-        // stops there (ContinuousEffectsService.EffectiveTypes). An effect of a
-        // later layer that asks "is it a creature?" (an anthem, a pump, a group
-        // ability grant) then never re-enters the pass it is part of.
-        return ActiveEffects.EffectiveTypes(this).Contains(Types.CardType.Creature);
-    }
+    public bool IsEffectivelyCreature() => CurrentCharacteristics.HasType(this, Types.CardType.Creature);
 
     /// <summary>
     /// CR 613.1f / 613.8 — true iff this permanent currently has

@@ -224,7 +224,7 @@ public static class UroTitanFactory
         // deterministically and auto-accepts the "may" when a candidate
         // exists. No-land-in-hand resolves as a clean no-op.
         var land = controller.Zones.Hand.GetCards()
-            .FirstOrDefault(c => c.HasType(CardType.Land));
+            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land));
         if (land == null) return;
 
         // CR 603.6a — prefer the caller-supplied zoneService; fall back

@@ -59,7 +59,7 @@ public sealed class EzurisPredationInAGameTests
         game.Script(game.Alice).QueueFromPile(_ => throw new InvalidOperationException("The remaining pair is forced."));
         var spell = await Cast(game, game.Alice);
         Assert.Equal("{5}{G}{G}{G}", spell.ManaCost);
-        Assert.True(CurrentTypes.HasType(spell, CardType.Sorcery));
+        Assert.True(CurrentCharacteristics.HasType(spell, CardType.Sorcery));
         await game.ResolveAsync();
 
         var tokens = Entries(moves);

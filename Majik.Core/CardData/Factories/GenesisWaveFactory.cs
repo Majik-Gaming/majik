@@ -242,5 +242,5 @@ public static class GenesisWaveFactory
     /// <summary>
     /// CR 110.4a — a permanent card.
     /// </summary>
-    private static bool IsPermanentType(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+    private static bool IsPermanentType(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
 }

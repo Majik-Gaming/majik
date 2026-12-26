@@ -84,7 +84,7 @@ public sealed class EntryReplacementPrecedenceInAGameTests
         copies[1].Should().Be(ZoneType.Exile);
         metamorph.Zone.Should().Be(enters ? ZoneType.Battlefield : ZoneType.Exile);
         exileMoves.Should().ContainSingle().Which.FromZone.Should().Be(ZoneType.Battlefield);
-        if (enters) CurrentTypes.HasType(metamorph, CardType.Creature).Should().BeFalse();
+        if (enters) CurrentCharacteristics.HasType(metamorph, CardType.Creature).Should().BeFalse();
         table.Problems.Should().BeEmpty();
 
         if (returnCopy == "Whispersilk Cloak")

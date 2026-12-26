@@ -887,7 +887,7 @@ public static class TokenFactory
     /// </summary>
     public static readonly SpendRestriction PowerstoneSpendRestriction =
         new("artifact spell",
-            spell => spell?.Card != null && CurrentTypes.HasType(spell.Card, CardType.Artifact),
+            spell => spell?.Card != null && CurrentCharacteristics.HasType(spell.Card, CardType.Artifact),
             abilityPredicate: static _ => true);
 
     /// <summary>Eldrazi Spawn (CR 111.10): colorless creature token, 0/1, with

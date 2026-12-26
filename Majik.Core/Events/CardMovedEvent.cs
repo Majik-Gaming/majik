@@ -196,10 +196,10 @@ public class CardMovedEvent : GameEvent
     /// <summary>"Dies" and leaves-the-battlefield abilities (CR 603.6c, 700.4):
     /// was the object this type when it left the battlefield? Anything else, and a
     /// "from anywhere" trigger (CR 603.6c), reads <see cref="ArrivedCard"/> in its new zone.</summary>
-    public bool LkiHasType(CardType type) => LkiCardTypes?.Contains(type) ?? Card.HasType(type);
+    public bool LkiHasType(CardType type) => LkiCardTypes?.Contains(type) ?? CurrentCharacteristics.HasType(Card, type);
 
     /// <summary>Subtype companion to <see cref="LkiHasType"/>.</summary>
-    public bool LkiHasSubtype(CardSubtype subtype) => LkiSubtypes?.Contains(subtype) ?? Card.HasSubtype(subtype);
+    public bool LkiHasSubtype(CardSubtype subtype) => LkiSubtypes?.Contains(subtype) ?? CurrentCharacteristics.HasSubtype(Card, subtype);
 
     public CardMovedEvent(ICard card, ZoneType fromZone, ZoneType toZone)
         : this(card, fromZone, toZone, card.Controller)

@@ -104,7 +104,7 @@ internal sealed class ProposeTheSpell : ICastStage
     {
         using var asCast = alternativeCost is AdventureAlternativeCost && card is Card concrete
             ? concrete.ReadAsFace(CastFaces.For(card, alternativeCost)) : null;
-        return CurrentTypes.HasType(card, CardType.Land);
+        return CurrentCharacteristics.HasType(card, CardType.Land);
     }
 
     /// <summary>

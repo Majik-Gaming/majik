@@ -190,8 +190,8 @@ public static class HydroelectricSpecimenFactory
             // sorcery and which has EXACTLY one chosen target.
             if (raw is not Spell spell) return;
             if (!stack.GetAll().Contains(spell)) return;
-            if (!spell.Card.HasType(CardType.Instant)
-                && !spell.Card.HasType(CardType.Sorcery)) return;
+            if (!CurrentCharacteristics.HasType(spell.Card, CardType.Instant)
+                && !CurrentCharacteristics.HasType(spell.Card, CardType.Sorcery)) return;
             if (spell.ChosenTargets.Count != 1) return;
 
             // CR 115.7 — change the target to this creature. Same

@@ -85,7 +85,7 @@ public static class TargetedDamageActivationPolicy
         // sacrificing X ability is held until the source is leaving.
         if (givenUp is not null) return null;
         if (opponents is [var greatest, ..]) return greatest;
-        return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentTypes.HasType(p, CardType.Planeswalker));
+        return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentCharacteristics.HasType(p, CardType.Planeswalker));
     }
 
     // What the costs give up beside mana, a tap and counters, in SacrificeTradePolicy points; null for nothing: the source,
@@ -104,7 +104,7 @@ public static class TargetedDamageActivationPolicy
     // CR 704.5g, 704.5h, 704.5i: what that much damage from this source puts into a graveyard.
     private static bool Fells(Permanent permanent, int amount, bool deathtouch)
     {
-        if (CurrentTypes.HasType(permanent, CardType.Planeswalker))
+        if (CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))
             return permanent.Counters.Count(CounterType.Loyalty) <= amount;
         return permanent.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(permanent)
             && (deathtouch || permanent.GetEffectiveToughness() - permanent.MarkedDamage <= amount);

@@ -190,7 +190,7 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
         await game.ResolveAsync();
 
         changeling.Zone.Should().Be(ZoneType.Graveyard);
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Goblin).Should().BeTrue("the card in the graveyard is every type");
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Goblin).Should().BeTrue("the card in the graveyard is every type");
         bob.LifeTotal.Should().Be(life);
     }
 }

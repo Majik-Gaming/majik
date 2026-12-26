@@ -151,7 +151,7 @@ public sealed class TwoNounTriggersInAGameTests(ITestOutputHelper output)
         game.SetTurn(herTurn ? game.Alice : game.Bob);
         Put(game, game.Alice, Liliana);
         var kaito = Enter(game, game.Alice, "Kaito, Bane of Nightmares");
-        (CurrentTypes.HasType(kaito, CardType.Creature), CurrentTypes.HasType(kaito, CardType.Planeswalker)).Should().Be((herTurn, true));
+        (CurrentCharacteristics.HasType(kaito, CardType.Creature), CurrentCharacteristics.HasType(kaito, CardType.Planeswalker)).Should().Be((herTurn, true));
         Waiting(game).Should().Be(1);
     }
 

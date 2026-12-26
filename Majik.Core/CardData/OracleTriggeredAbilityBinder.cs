@@ -527,7 +527,7 @@ public static class OracleTriggeredAbilityBinder
                 // v1: reveal is event-only (no explicit CardRevealedEvent;
                 // a future iteration can emit one for log subscribers). The
                 // observable side-effect is the land move.
-                if (!CurrentTypes.HasType(top, CardType.Land)) return;
+                if (!CurrentCharacteristics.HasType(top, CardType.Land)) return;
                 def.Zones.Library.RemoveCard(top);
                 def.Zones.Hand.AddCard(top);
                 top.SetZone(ZoneType.Hand);
@@ -565,7 +565,7 @@ public static class OracleTriggeredAbilityBinder
                 return you.Zones.Battlefield.GetCards()
                     .Count(c => !ReferenceEquals(c, justEntered)
                                 && !ReferenceEquals(c, source)
-                                && CurrentTypes.HasSubtype(c, CardSubtype.Mountain)) >= threshold;
+                                && CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain)) >= threshold;
             }
 
             TriggeredAbility? valakutTrigger = null;
@@ -581,7 +581,7 @@ public static class OracleTriggeredAbilityBinder
                     // including the entering Mountain).
                     var you = rc.You(source);
                     var otherMountains = you.Zones.Battlefield.GetCards()
-                        .Count(c => !ReferenceEquals(c, source) && CurrentTypes.HasSubtype(c, CardSubtype.Mountain));
+                        .Count(c => !ReferenceEquals(c, source) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain));
                     if (otherMountains < threshold) return;
 
                     if (valakutTrigger == null) return;
@@ -596,7 +596,7 @@ public static class OracleTriggeredAbilityBinder
                 Triggers.AfterZoneChange((e, _) =>
                 {
                     if (e.ToZone != ZoneType.Battlefield) return false;
-                    if (!CurrentTypes.HasSubtype(e.Card, CardSubtype.Mountain)) return false;
+                    if (!CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Mountain)) return false;
                     var you = (source as Permanent)?.Controller ?? ctrl;
                     if (!ReferenceEquals(e.Card.Controller, you)) return false;
                     return ControllerHasEnoughOtherMountains(e.Card);
@@ -737,7 +737,7 @@ public static class OracleTriggeredAbilityBinder
 
                     // Rule 701.23b, 701.20a, 701.24a — search, reveal, put into hand, shuffle.
                     await Majik.Core.Zones.LibrarySearch.RevealToHandAndShuffleAsync(fxCtx, controller,
-                        c => CurrentTypes.HasType(c, CardType.Creature) && CardColors.GetColors(c).Count == 0,
+                        c => CurrentCharacteristics.HasType(c, CardType.Creature) && CardColors.GetColors(c).Count == 0,
                         "colorless creature card", self.Name, "sanctum-of-ugin").ConfigureAwait(false);
                 });
 
@@ -776,7 +776,7 @@ public static class OracleTriggeredAbilityBinder
             static bool HasNoArtifacts(Player you)
             {
                 foreach (var permanent in you.Zones.Battlefield.GetCards())
-                    if (CurrentTypes.HasType(permanent, CardType.Artifact)) return false;
+                    if (CurrentCharacteristics.HasType(permanent, CardType.Artifact)) return false;
                 return true;
             }
 
@@ -1242,7 +1242,7 @@ public static class OracleTriggeredAbilityBinder
             {
                 var you = ctx.YouOf(controller);
                 var lands = Majik.Core.Effects.BattlefieldGroupGatherer.ControlledBy(you)
-                    .Where(c => CurrentTypes.HasType(c, CardType.Land))
+                    .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                     .ToList();
                 if (lands.Count == 0) return;
 
@@ -1380,7 +1380,7 @@ public static class OracleTriggeredAbilityBinder
                 {
                     var you = ctx.YouOf(controller);
                     var candidates = you.Zones.Graveyard.GetCards()
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .ToList();
                     if (candidates.Count == 0) return;
 

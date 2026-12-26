@@ -353,7 +353,7 @@ public sealed class ForestCountCharacteristicInAGameTests
     private static void AssertNoncreatureElder(Permanent copy)
     {
         Assert.Equal(Elder, copy.GetEffectiveName());
-        Assert.Equal(new[] { CardType.Artifact }, CurrentTypes.Types(copy));
+        Assert.Equal(new[] { CardType.Artifact }, CurrentCharacteristics.Types(copy));
         Assert.True(copy.HasEffectiveKeyword("Hexproof"));
         var visible = StateSnapshotter.SnapshotCard(copy);
         Assert.Null(visible.Power);

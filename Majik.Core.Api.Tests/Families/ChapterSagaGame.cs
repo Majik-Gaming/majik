@@ -77,7 +77,7 @@ internal static class ChapterSagaGame
 
     internal static List<Permanent> Tokens(Player player, string subtype) =>
         [.. player.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(p => p.IsToken && CurrentTypes.HasSubtype(p, Enum.Parse<CardSubtype>(subtype)))];
+            .Where(p => p.IsToken && CurrentCharacteristics.HasSubtype(p, Enum.Parse<CardSubtype>(subtype)))];
 
     internal static (int Soldiers, int Wolves, int Dragons) Army(Player player) =>
         (Tokens(player, "Soldier").Count, Tokens(player, "Wolf").Count, Tokens(player, "Dragon").Count);

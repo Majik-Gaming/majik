@@ -38,7 +38,7 @@ public static class GiverOfRunesFactory
                     TargetSpec.Matching(
                         "another target creature you control",
                         static view => view.Viewer.Zones.Battlefield.GetCards()
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Protection),
@@ -60,7 +60,7 @@ public static class GiverOfRunesFactory
     internal static Permanent? Resolve(object? rawTarget, string quality, Permanent? source = null)
     {
         if (rawTarget is not Permanent { Zone: ZoneType.Battlefield } target ||
-            !CurrentTypes.HasType(target, CardType.Creature) || ReferenceEquals(target, source))
+            !CurrentCharacteristics.HasType(target, CardType.Creature) || ReferenceEquals(target, source))
             return null;
 
         ChosenProtection.GrantUntilEndOfTurn(target, quality);

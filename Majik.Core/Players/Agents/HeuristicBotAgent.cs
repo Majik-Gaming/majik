@@ -184,7 +184,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // is the engine's live LandDropTracker truth (handles extra-drop caps).
         if (!ctx.LandPlayAvailable) return null;
         var land = ctx.Self.Zones.Hand.GetCards()
-            .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Land)
+            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land)
                 && !_failedThisTurn.Contains(c.InstanceId));
 
         // CR 601.3e / CR 305.6 — Courser of Kruphix / Augur of Autumn / Oracle
@@ -234,7 +234,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(c => c is Card concrete
                 && ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, ctx.Self));
         var pool = hand.Concat(graveyard).Concat(exile)
-            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
             .Where(c => sorceryWindow || IsInstantSpeed(c))
             .Where(c => !ownCombat || TurnChangePolicy.IsForCombat(c, ctx))
@@ -436,7 +436,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             | BotIntent.CombatTrick | BotIntent.Protection | BotIntent.Bounce;
 
         var instants = ctx.Self.Zones.Hand.GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Instant))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Instant))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c =>
                 _cardRepository == null
@@ -492,15 +492,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var ourCreatures = ctx.Self.Zones.Battlefield.GetCards()
             .Creatures().Count();
         var ourLands = ctx.Self.Zones.Battlefield.GetCards()
-            .Count(c => CurrentTypes.HasType(c, CardType.Land));
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
         var oppHasFinisher = OpponentThreat.Others(ctx, ctx.Self)
             .Any(o => o.Zones.Battlefield.GetCards().Creatures().Any(c => c.CombatDamagePower() >= 5));
 
-        if (CurrentTypes.HasType(card, CardType.Creature) && ourCreatures < 2) bonus += 3;
+        if (CurrentCharacteristics.HasType(card, CardType.Creature) && ourCreatures < 2) bonus += 3;
         if (sorceryWindow)
         {
-            if (CurrentTypes.HasType(card, CardType.Sorcery)) bonus += 1;
-            if (CurrentTypes.HasType(card, CardType.Instant)) bonus -= 1;
+            if (CurrentCharacteristics.HasType(card, CardType.Sorcery)) bonus += 1;
+            if (CurrentCharacteristics.HasType(card, CardType.Instant)) bonus -= 1;
         }
 
         // Intent bias. No-ops when intent is None — legacy bonus shape preserved
@@ -598,20 +598,20 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private static bool IsCastableSpell(ICard c) =>
-        CurrentTypes.HasType(c, CardType.Creature)
-        || CurrentTypes.HasType(c, CardType.Artifact)
-        || CurrentTypes.HasType(c, CardType.Enchantment)
-        || CurrentTypes.HasType(c, CardType.Planeswalker)
-        || CurrentTypes.HasType(c, CardType.Battle)
-        || CurrentTypes.HasType(c, CardType.Instant)
-        || CurrentTypes.HasType(c, CardType.Sorcery);
+        CurrentCharacteristics.HasType(c, CardType.Creature)
+        || CurrentCharacteristics.HasType(c, CardType.Artifact)
+        || CurrentCharacteristics.HasType(c, CardType.Enchantment)
+        || CurrentCharacteristics.HasType(c, CardType.Planeswalker)
+        || CurrentCharacteristics.HasType(c, CardType.Battle)
+        || CurrentCharacteristics.HasType(c, CardType.Instant)
+        || CurrentCharacteristics.HasType(c, CardType.Sorcery);
 
     /// <summary>Castable at instant speed: Instants, or permanents with the
     /// Flash keyword (CR 702.8). Sorcery-speed cards (sorceries, vanilla
     /// creatures, etc.) are filtered out during instant windows.</summary>
     private static bool IsInstantSpeed(ICard c)
     {
-        if (CurrentTypes.HasType(c, CardType.Instant)) return true;
+        if (CurrentCharacteristics.HasType(c, CardType.Instant)) return true;
         return c.Abilities.OfType<KeywordAbility>().Any(k =>
             string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase));
     }
@@ -736,7 +736,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // 60-card decks want 2–4 lands in their opening seven). Below
         // 2 = mana-screwed; above 5 = mana-flooded. Always keep after
         // 3 mulligans to avoid digging into a one-card hand.
-        var landCount = hand.Count(c => CurrentTypes.HasType(c, CardType.Land));
+        var landCount = hand.Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
         var keep = mulligansTaken >= 3 || (landCount >= 2 && landCount <= 5);
         return Task.FromResult(keep ? MulliganDecision.Keep : MulliganDecision.Mulligan);
     }
@@ -744,6 +744,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
+        if (SpellCopyPolicy.Largest(request) is { } spell) return Task.FromResult(spell);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
             _aim = null;
@@ -766,7 +767,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
-            && CurrentTypes.HasType(aura, CardType.Enchantment) && CurrentTypes.HasSubtype(aura, CardSubtype.Aura))
+            && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
             preferSelf = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity
                 != TargetPolarity.Harmful;
 
@@ -1001,7 +1002,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var alternative = _lastProposed == source.InstanceId ? _lastProposedAlternative : null;
         // A spell whose definition reads no X (#4000) gains nothing from X.
         if (definition is { HasVariableX: false }
-            && (CurrentTypes.HasType(source, CardType.Instant) || CurrentTypes.HasType(source, CardType.Sorcery)))
+            && (CurrentCharacteristics.HasType(source, CardType.Instant) || CurrentCharacteristics.HasType(source, CardType.Sorcery)))
             return Task.FromResult(0);
         var available = LargestX(ctx, source, alternative);
 
@@ -1052,7 +1053,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
     private static Game.SpellDefinition? SpellOf(GameContext ctx, ICard card) =>
-        CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)
+        CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery)
             ? ctx.SpellDefinitions?.Invoke(card, ctx.Self)
             : null;
 
@@ -1269,10 +1270,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // kept apart (it has no mana value the trade math keys off) and goes
         // through the simple tail at the end.
         var eligibleAttackers = eligibleAttackersAll
-            .Where(p => !CurrentTypes.HasType(p, CardType.Land) && p.IsEffectivelyCreature())
+            .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land) && p.IsEffectivelyCreature())
             .ToList();
         var animatedLandAttackers = eligibleAttackersAll
-            .Where(p => CurrentTypes.HasType(p, CardType.Land) && p.IsEffectivelyCreature())
+            .Where(p => CurrentCharacteristics.HasType(p, CardType.Land) && p.IsEffectivelyCreature())
             .ToList();
         // CR 508.1b, 802.3 — each attacker is declared against one of its own
         // legal defenders. The one the board is weighed against is the biggest
@@ -1430,7 +1431,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // before it became one. An animated land is not chosen as a blocker.
         var attackers = attackersAll.Where(p => p.IsEffectivelyCreature()).ToList();
         var assignments = new List<BlockerDeclaration>();
-        var available = eligibleBlockersAll.Where(p => !CurrentTypes.HasType(p, CardType.Land) && p.IsEffectivelyCreature()).ToList();
+        var available = eligibleBlockersAll.Where(p => !CurrentCharacteristics.HasType(p, CardType.Land) && p.IsEffectivelyCreature()).ToList();
 
         // Sort attackers biggest-threat-first so best blockers get used on
         // the most dangerous creatures. Trample, lifelink and assignment size

@@ -423,7 +423,7 @@ public abstract partial record TriggerDef : IDefinitionData
             {
                 if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged
                     || !ReferenceEquals(hit.Source.Controller, Triggers.You(ability, builtFor))
-                    || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
+                    || !hit.Source.IsEffectivelyCreature() || !CurrentCharacteristics.HasSubtype(hit.Source, Subtype))
                     return false;
                 if (ability is TriggeredAbility firing)
                 {
@@ -643,7 +643,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect is EffectDef.CopyTriggeringSpell && when is not TriggerDef.SpellCastOfChosenCreatureType)
+        if (effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast } && when is not TriggerDef.SpellCastOfChosenCreatureType)
             throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
         DefinitionTargets.RefuseRuntimeBound(targets);
         When = when;
@@ -720,7 +720,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
 
-    internal bool CopiesTriggeringCast => Effect is EffectDef.CopyTriggeringSpell;
+    internal bool CopiesTriggeringCast => Effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast };
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
     /// only the object the ability triggered from (CR 400.7, 611.2c, 613.4c, 514.2).</summary>

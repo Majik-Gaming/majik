@@ -77,7 +77,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer)
     {
         if (!TriggerProduct.HasCompatibleAmount(frame) || Trigger(frame.When, writer) is not { } when) return null;
-        var effect = frame.CopiesTriggeringCast ? "new EffectDef.CopyTriggeringSpell()"
+        var effect = frame.CopiesTriggeringCast && frame.Effect is EffectDef.CopySpell copy
+            ? copy.SourceIn(writer, capturesCast: true)
             : frame is { EachModeOncePerTurn: true, Effect: EffectDef.Modal modal }
                 ? modal.TargetedSourceIn(writer) : frame.Effect.SourceIn(writer);
         if (effect is null) return null;

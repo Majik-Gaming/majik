@@ -190,7 +190,7 @@ public sealed class FrameBuildContext
         // Layer 1 carries the bound characteristic onto copies without replacing the receiver's printed ability.
         if (_host is null)
         {
-            if (_card is not Permanent body || !CurrentTypes.HasType(body, CardType.Creature))
+            if (_card is not Permanent body || !CurrentCharacteristics.HasType(body, CardType.Creature))
                 throw new NotSupportedException($"{_card.Name}: this characteristic-defining ability needs a creature.");
             body.DefinePowerToughness(bind());
         }

@@ -202,7 +202,7 @@ public static class UginEyeOfTheStormsFactory
 
             // CR 701.23d — the player finds as many as they want. CR 105.2c — colorless is no color.
             var left = controller.Zones.Library.GetCards()
-                .Where(c => c is Card && !CurrentTypes.HasType(c, CardType.Land) && CardColors.GetColors(c).Count == 0)
+                .Where(c => c is Card && !CurrentCharacteristics.HasType(c, CardType.Land) && CardColors.GetColors(c).Count == 0)
                 .ToList();
             var picks = new List<Card>();
             do

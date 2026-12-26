@@ -139,7 +139,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 card = game.Place(game.Alice, name, ZoneType.Battlefield);
                 subject = game.Place(scenario.Theirs ? game.Bob : game.Alice, watched, scenario.Start);
                 if (card is Permanent attachment && subject is Permanent { Zone: ZoneType.Battlefield } host
-                    && (CurrentTypes.HasSubtype(card, CardSubtype.Aura) || CurrentTypes.HasSubtype(card, CardSubtype.Equipment)))
+                    && (CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura) || CurrentCharacteristics.HasSubtype(card, CardSubtype.Equipment)))
                     attachment.AttachTo(host);
             }
             else
@@ -148,7 +148,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
             }
             // An Aura put back with nothing to enchant is put into the graveyard
             // again (CR 704.5m) and its "put into a graveyard" ability triggers anew.
-            if (scenario.Back && ReferenceEquals(card, subject) && CurrentTypes.HasSubtype(card, CardSubtype.Aura)) return null;
+            if (scenario.Back && ReferenceEquals(card, subject) && CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura)) return null;
             responder = new Responder(game, subject, scenario);
             game.SetAgent(game.Alice, responder);
             game.SetAgent(game.Bob, new Responder(game, card: null));
@@ -215,7 +215,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
             SetTheTable(game);
             var card = game.Place(game.Alice, name, how.From);
             // See the scenarios above: an Aura put back unattached leaves again.
-            if (how.Back && CurrentTypes.HasSubtype(card, CardSubtype.Aura) && how.From == ZoneType.Battlefield && !how.Died)
+            if (how.Back && CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura) && how.From == ZoneType.Battlefield && !how.Died)
                 return (null, false);
 
             var abilities = card.Abilities.Where(a => a is TriggeredAbility or ActivatedAbility).ToList();

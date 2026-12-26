@@ -207,7 +207,7 @@ public static class PyromancerAscensionFactory
         if (!ReferenceEquals(s.Controller, card.Controller ?? owner)) return false;
         var sc = s.Card;
         if (sc is null) return false;
-        if (!sc.HasType(CardType.Instant) && !sc.HasType(CardType.Sorcery)) return false;
+        if (!CurrentCharacteristics.HasType(sc, CardType.Instant) && !CurrentCharacteristics.HasType(sc, CardType.Sorcery)) return false;
         spellCard = sc;
         return true;
     }

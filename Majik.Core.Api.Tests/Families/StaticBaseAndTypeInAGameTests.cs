@@ -59,10 +59,10 @@ public sealed class StaticBaseAndTypeInAGameTests
         var definition = CardDefinition.Creature("Fixture", "{2}", 4, 7).WithAbility(ability);
         var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
         Stats(elf).Should().Be((6, 4));
-        CurrentTypes.HasSubtype(elf, CardSubtype.Elf).Should().BeTrue();
-        CurrentTypes.HasSubtype(elf, CardSubtype.Juggernaut).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(elf, CardSubtype.Elf).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(elf, CardSubtype.Juggernaut).Should().BeTrue();
         Stats(source).Should().Be((4, 7));
-        CurrentTypes.HasSubtype(source, CardSubtype.Juggernaut).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Juggernaut).Should().BeFalse();
         Read(Both).Should().Be(ability);
     }
 
@@ -89,7 +89,7 @@ public sealed class StaticBaseAndTypeInAGameTests
         Stats(goyf).Should().Be((10, 8));
         game.Services.Effects.Register(AbilityEffects.LoseAll(source));
         source.Abilities.Should().BeEmpty();
-        CurrentTypes.HasSubtype(goyf, CardSubtype.Juggernaut).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goyf, CardSubtype.Juggernaut).Should().BeTrue();
         Stats(goyf).Should().Be((10, 8), "the effect already started in layer 4 (CR 613.6)");
         game.Services.Effects.ExpireEndOfTurn();
         Stats(goyf).Should().Be((7, 5));
@@ -114,7 +114,7 @@ public sealed class StaticBaseAndTypeInAGameTests
         Stats(elf).Should().Be((3, 3));
         game.Leave(first, ZoneType.Exile);
         Stats(elf).Should().Be((3, 3));
-        CurrentTypes.HasSubtype(elf, CardSubtype.Juggernaut).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(elf, CardSubtype.Juggernaut).Should().BeFalse();
         game.Leave(second, ZoneType.Exile);
         Stats(elf).Should().Be((0, 1));
     }
@@ -129,15 +129,15 @@ public sealed class StaticBaseAndTypeInAGameTests
         if (typeFirst) game.Place(game.Alice, "Hivestone");
         TypeEffects.RegisterLandAnimation(game.Services.Effects, land, CardSubtype.Elemental, 4, 4, false, true);
         if (!typeFirst) game.Place(game.Alice, "Hivestone");
-        CurrentTypes.HasSubtype(land, CardSubtype.Sliver).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Sliver).Should().BeTrue();
         game.Place(game.Bob, "Kudo, King Among Bears");
         Stats(land).Should().Be((2, 2));
-        CurrentTypes.HasSubtype(land, CardSubtype.Bear).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Bear).Should().BeTrue();
         game.Services.Effects.ExpireEndOfTurn();
-        CurrentTypes.IsCreature(land).Should().BeFalse();
-        CurrentTypes.HasSubtype(land, CardSubtype.Bear).Should().BeFalse();
-        CurrentTypes.HasSubtype(land, CardSubtype.Sliver).Should().BeFalse();
-        CurrentTypes.HasSubtype(land, CardSubtype.Forest).Should().BeTrue();
+        CurrentCharacteristics.IsCreature(land).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Bear).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Sliver).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Forest).Should().BeTrue();
     }
 
     [Theory]
@@ -151,9 +151,9 @@ public sealed class StaticBaseAndTypeInAGameTests
         if (readsFirst) Source(game, grant);
         var stone = game.Place(game.Alice, "Hivestone");
         if (!readsFirst) Source(game, grant);
-        CurrentTypes.HasSubtype(elf, CardSubtype.Bear).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(elf, CardSubtype.Bear).Should().BeTrue();
         game.Leave(stone, ZoneType.Exile);
-        CurrentTypes.HasSubtype(elf, CardSubtype.Bear).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(elf, CardSubtype.Bear).Should().BeFalse();
     }
 
     [Fact]
@@ -169,16 +169,16 @@ public sealed class StaticBaseAndTypeInAGameTests
         foreach (var creature in new[] { changeling, faceDown, elf })
         {
             Stats(creature).Should().Be((5, 3));
-            CurrentTypes.HasSubtype(creature, CardSubtype.Juggernaut).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(creature, CardSubtype.Juggernaut).Should().BeTrue();
         }
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Dragon).Should().BeTrue();
         var copy = Assert.Single(TokenFactory.CreateCopies(elf, game.Bob, zones: game.Services.Zones));
         Stats(copy).Should().Be((1, 1));
-        CurrentTypes.HasSubtype(copy, CardSubtype.Elf).Should().BeTrue();
-        CurrentTypes.HasSubtype(copy, CardSubtype.Juggernaut).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Elf).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Juggernaut).Should().BeFalse();
         game.Leave(source, ZoneType.Exile);
         Stats(faceDown).Should().Be((2, 2));
-        CurrentTypes.HasSubtype(faceDown, CardSubtype.Juggernaut).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(faceDown, CardSubtype.Juggernaut).Should().BeFalse();
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public sealed class StaticBaseAndTypeInAGameTests
         using var scope = fork.Driver.Open();
         var copy = (Permanent)fork.State.CardMap[elf.InstanceId];
         Stats(copy).Should().Be((2, 2));
-        CurrentTypes.HasSubtype(copy, CardSubtype.Bear).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Bear).Should().BeTrue();
     }
 
     [Theory]
@@ -310,7 +310,7 @@ public sealed class StaticBaseAndTypeInAGameTests
         {
             var elf = (Permanent)game.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Llanowar Elves");
             Stats(elf).Should().Be((2, 2));
-            CurrentTypes.HasSubtype(elf, CardSubtype.Bear).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(elf, CardSubtype.Bear).Should().BeTrue();
         }
     }
 
@@ -324,7 +324,7 @@ public sealed class StaticBaseAndTypeInAGameTests
         var elf = (Permanent)game.Place(game.Bob, "Llanowar Elves");
         var archon = (Permanent)game.Place(game.Alice, "Harmonious Archon");
         var source = Source(game, "Non-Archon creatures have base power and toughness 5/3 and are Archons in addition to their other types.");
-        CurrentTypes.HasSubtype(elf, CardSubtype.Archon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(elf, CardSubtype.Archon).Should().BeTrue();
         Stats(elf).Should().Be((5, 3), "the new Archon was in the group at layer 4");
         Stats(archon).Should().Be((4, 5), "the original Archon never joined the group");
         game.Leave(source, ZoneType.Exile);

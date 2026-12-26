@@ -188,5 +188,5 @@ public static class SpellstutterSpriteFactory
     private static int CountFaeriesControlled(Player controller) =>
         controller.Zones.Battlefield.GetCards()
             .Creatures()
-            .Count(c => c.HasSubtype(CardSubtype.Faerie));
+            .Count(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Faerie));
 }

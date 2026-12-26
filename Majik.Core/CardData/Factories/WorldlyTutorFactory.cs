@@ -80,7 +80,7 @@ public static class WorldlyTutorFactory
             {
                 new Effect("tutor creature -> top of library", async ctx =>
                 {
-                    static bool Pred(ICard c) => c.HasType(CardType.Creature);
+                    static bool Pred(ICard c) => CurrentCharacteristics.HasType(c, CardType.Creature);
 
                     var candidates = caster.Zones.Library.GetCards().Where(Pred).ToList();
 

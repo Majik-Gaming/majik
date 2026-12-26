@@ -165,9 +165,18 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var missing = new List<string>();
         if (IsSpell(row) || card is not Card built) return missing;
         var abilities = built.AbilitiesOfEveryFace.ToList();
-        HashSet<int> stationTriggers = [];
-        StationTriggerInstallations.Check(row, built, abilities, null, null, missing, stationTriggers);
-        var lines = PrintedRules(row, stationTriggers);
+        HashSet<int> stationLines = [];
+        StationTriggerInstallations.Check(row, built, abilities, null, null, missing, stationLines);
+        if (StationActivationInstallations.Open(row, built) is { } station)
+        {
+            foreach (var number in station.LineNumbers)
+            {
+                stationLines.Add(number);
+                station.Check(number, null, null, missing);
+            }
+            station.CheckUnmatched(missing);
+        }
+        var lines = PrintedRules(row, stationLines);
         int activated = 0, triggered = 0, mana = 0;
         foreach (var line in lines)
         {

@@ -171,7 +171,7 @@ public static class DeckCardBuilder
         var name = BuildName(shell);
         if (routeFactories)
         {
-            var land = CurrentTypes.HasType(shell, Cards.Types.CardType.Land);
+            var land = CurrentCharacteristics.HasType(shell, Cards.Types.CardType.Land);
             if (withServices && !(land && landsFromText.Contains(name)) && ContextFactories.Contains(name))
                 return new PoolBuild(Route.ContextFactory, name, entity);
 

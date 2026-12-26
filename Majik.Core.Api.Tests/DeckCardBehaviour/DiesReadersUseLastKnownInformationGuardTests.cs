@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Cards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -14,7 +15,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// types and subtypes through <c>e.LkiHasType</c> / <c>e.LkiHasSubtype</c>, never
 /// <c>e.Card.HasType</c> / <c>HasSubtype</c> / <c>CardTypes</c> / <c>Subtypes</c>. A trigger
 /// that fires for a card put into a zone "from anywhere" (CR 603.6c) reads the new-zone card
-/// and is not a leaves-the-battlefield reader: list it below with its reason.
+/// and is not a leaves-the-battlefield reader: list it below with its reason. A sacrifice
+/// trigger looks back too: it reads <c>PermanentSacrificedEvent.LkiHasType</c> / <c>LkiHasSubtype</c>.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class DiesReadersUseLastKnownInformationGuardTests
@@ -24,11 +26,29 @@ public sealed class DiesReadersUseLastKnownInformationGuardTests
     {
     };
 
-    private static readonly Regex PostMoveRead = new(
-        @"\b(?<v>e|ev|evt|moved|cm|move)\.Card\.(HasType|HasSubtype|CardTypes|Subtypes)\b" +
-        @"|\bCurrentTypes\.Has(Type|Subtype)\(\s*(?<v>e|ev|evt|moved|cm|move)\.Card\b", RegexOptions.Compiled);
+    // The reader is named with nameof, so renaming it cannot leave the guard looking for a name nobody writes.
+    private static readonly Regex PostMoveRead = Reads(@"\b(e|ev|evt|moved|cm|move)\.Card");
+    private static readonly Regex PostSacrificeRead = Reads(@"\.SacrificedCard");
     private static readonly Regex Battlefield = new(
         @"FromZone\s*(==|is)\s*(ZoneType\.)?Battlefield|FromZone\s*!=\s*(ZoneType\.)?Battlefield|\bdies\b|\bDies\b", RegexOptions.Compiled);
+
+    private static Regex Reads(string card) => new(
+        $@"{card}\.(HasType|HasSubtype|HasSupertype|CardTypes|Subtypes)\b" +
+        $@"|\b{nameof(CurrentCharacteristics)}\.(Has(Type|Subtype|Supertype)|Types|Subtypes)\([^,()]*{card}\b", RegexOptions.Compiled);
+
+    [Theory]
+    [InlineData("return CurrentCharacteristics.HasType(e.Card, CardType.Creature);", true, false)]
+    [InlineData("return CurrentCharacteristics.Subtypes(moved.Card).Contains(CardSubtype.Elf);", true, false)]
+    [InlineData("return e.Card.HasSubtype(CardSubtype.Elf);", true, false)]
+    [InlineData("&& CurrentCharacteristics.HasType(e.SacrificedCard, CardType.Artifact)", false, true)]
+    [InlineData("&& e.SacrificedCard.HasSubtype(CardSubtype.Clue)", false, true)]
+    [InlineData("return e.LkiHasType(CardType.Creature);", false, false)]
+    [InlineData("return CurrentCharacteristics.HasType(e.Spell.Card, CardType.Creature);", false, false)]
+    public void TheGuardSeesTheReadsItForbids(string line, bool move, bool sacrifice)
+    {
+        PostMoveRead.IsMatch(line).Should().Be(move);
+        PostSacrificeRead.IsMatch(line).Should().Be(sacrifice);
+    }
 
     private static string Here([CallerFilePath] string path = "") => path;
 
@@ -45,9 +65,13 @@ public sealed class DiesReadersUseLastKnownInformationGuardTests
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
             {
-                if (!PostMoveRead.IsMatch(lines[i]) || lines[i].TrimStart().StartsWith("//")) continue;
-                var context = string.Join("\n", lines[Math.Max(0, i - 14)..(i + 1)]);
-                if (!Battlefield.IsMatch(context)) continue;
+                if (lines[i].TrimStart().StartsWith("//")) continue;
+                if (!PostSacrificeRead.IsMatch(lines[i]))
+                {
+                    if (!PostMoveRead.IsMatch(lines[i])) continue;
+                    var context = string.Join("\n", lines[Math.Max(0, i - 14)..(i + 1)]);
+                    if (!Battlefield.IsMatch(context)) continue;
+                }
                 var key = $"{rel}: {lines[i].Trim()}";
                 if (Exceptions.Keys.Any(k => key.Contains(k, StringComparison.Ordinal))) continue;
                 offenders.Add(key);

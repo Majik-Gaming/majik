@@ -154,8 +154,8 @@ public static class LilianasTriumphFactory
                         // planeswalker, each opponent also discards a card."
                         // CR 608.2 — checked as the spell resolves. ---
                         var controlsLiliana = caster.Zones.Battlefield.GetCards()
-                            .Any(c => c.HasType(CardType.Planeswalker)
-                                      && c.HasSubtype(CardSubtype.Liliana));
+                            .Any(c => CurrentCharacteristics.HasType(c, CardType.Planeswalker)
+                                      && CurrentCharacteristics.HasSubtype(c, CardSubtype.Liliana));
                         if (!controlsLiliana) return;
 
                         // CR 701.8a — the discarding player chooses; CR 101.4 —

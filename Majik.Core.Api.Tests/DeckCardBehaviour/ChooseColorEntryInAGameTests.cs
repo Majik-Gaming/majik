@@ -49,13 +49,13 @@ public sealed class ChooseColorEntryInAGameTests
         var asks = 0;
         QueueColor(game, game.Alice, ManaColor.Blue, () => asks++);
         QueueColor(game, game.Alice, ManaColor.Blue, () => asks++);
-        if (CurrentTypes.HasType(permanent, CardType.Land))
+        if (CurrentCharacteristics.HasType(permanent, CardType.Land))
             await Play(game, game.Alice, permanent);
         else
         {
             var forest = game.Place(game.Alice, "Forest");
             game.AddMana(game.Alice, "5G");
-            var cast = CurrentTypes.HasSubtype(permanent, CardSubtype.Aura)
+            var cast = CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Aura)
                 ? await game.CastAsync(game.Alice, permanent, forest)
                 : await game.CastAsync(game.Alice, permanent);
             cast.Should().BeTrue();
@@ -277,7 +277,7 @@ public sealed class ChooseColorEntryInAGameTests
 
         asks.Should().Be(0);
         land.IsTapped.Should().BeFalse();
-        CurrentTypes.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue();
         game.Leave(moon, ZoneType.Exile);
         var abilities = land.Abilities.OfType<ManaAbility>().ToArray();
         abilities.Should().HaveCount(name == Citadel ? 2 : 1);

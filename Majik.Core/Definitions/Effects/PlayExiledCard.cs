@@ -130,7 +130,7 @@ public abstract partial record EffectDef
         private static Face LandFaces(ICard card, Player you, GameContext game)
         {
             if (game.WhyNotPlayLandWhileResolving is not { } whyNot || game.PlayLandWhileResolving is null) return Face.None;
-            var front = CurrentTypes.HasType(card, CardType.Land) && whyNot(you, card, false) is null;
+            var front = CurrentCharacteristics.HasType(card, CardType.Land) && whyNot(you, card, false) is null;
             var back = card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace.IsLand: true } } && whyNot(you, card, true) is null;
             return front && back ? Face.Both : front ? Face.Front : back ? Face.Back : Face.None;
         }
