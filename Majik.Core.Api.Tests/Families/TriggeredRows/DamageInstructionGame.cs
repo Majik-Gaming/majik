@@ -41,6 +41,8 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
         ["this creature deals 1 damage to you"] = (1, Hit.You),
         ["this creature deals 1 damage to that player"] = (1, Hit.ThatPlayer),
         ["this creature deals 1 damage to defending player"] = (1, Hit.ThatPlayer),
+        ["it deals 1 damage to the player or planeswalker it's attacking"] = (1, Hit.ThatPlayer),
+        ["this creature deals 2 damage to the player or planeswalker it's attacking"] = (2, Hit.ThatPlayer),
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
