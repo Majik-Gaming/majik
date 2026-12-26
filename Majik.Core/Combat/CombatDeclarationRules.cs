@@ -185,9 +185,10 @@ public static class CombatDeclarationRules
 
     /// <summary>CR 508.1d — the creatures among <paramref name="eligible"/>
     /// that have an attack requirement they can obey: not under a "can't
-    /// attack" effect, and able to attack a defender that obeys it without
+    /// attack" effect, able to attack a defender that obeys it without
     /// paying a cost (a creature that could attack only by paying a cost is not
-    /// required to, CR 508.1d).</summary>
+    /// required to, CR 508.1d), and not kept home because it can't attack alone
+    /// and no other creature can attack beside it without a cost (CR 506.5).</summary>
     public static IReadOnlyList<Permanent> MustAttack(
         IReadOnlyList<Permanent> eligible, Player active, IEnumerable<Player> players,
         ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions) =>
@@ -211,6 +212,9 @@ public static class CombatDeclarationRules
                 || BestFreeDefender(creature, defenders, effects, restrictions, undirected).Obeyed == 0) continue;
             if ((seen ??= new(ReferenceEqualityComparer.Instance)).Add(creature)) required.Add(creature);
         }
+        // CR 506.5 — with nothing to attack beside it, a lone creature that can't attack alone is not able to.
+        if (required.Count == 1 && HasMarker(required[0], CantAttackAloneKeyword)
+            && Companion(required[0], eligible, defenders, effects, restrictions) is null) return [];
         return required;
     }
 
@@ -227,18 +231,13 @@ public static class CombatDeclarationRules
     {
         var defenders = LegalDefenders(active, players);
         var must = MustAttack(eligible, defenders, effects, restrictions);
-        return MaxAttackRequirements(eligible, defenders, must, effects, restrictions);
+        return MaxAttackRequirements(defenders, must, effects, restrictions);
     }
 
     internal static int MaxAttackRequirements(
-        IReadOnlyList<Permanent> eligible, IReadOnlyList<object> defenders, IReadOnlyList<Permanent> must,
+        IReadOnlyList<object> defenders, IReadOnlyList<Permanent> must,
         ContinuousEffectsService? effects, AttackRestrictionRegistry? restrictions)
     {
-        if (must.Count == 1 && HasMarker(must[0], CantAttackAloneKeyword)
-            && Companion(must[0], eligible, defenders, effects, restrictions) is null)
-        {
-            return 0;
-        }
         var total = 0;
         foreach (var creature in must)
             total = checked(total + BestFreeDefender(creature, defenders, effects, restrictions).Obeyed);
@@ -287,7 +286,7 @@ public static class CombatDeclarationRules
             obeyed += obeys;
         }
         var must = MustAttack(eligible, defenders, effects, restrictions);
-        var max = MaxAttackRequirements(eligible, defenders, must, effects, restrictions);
+        var max = MaxAttackRequirements(defenders, must, effects, restrictions);
         if (obeyed >= max) return null;
 
         if (must.Count == 1 && HasMarker(must[0], CantAttackAloneKeyword))

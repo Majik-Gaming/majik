@@ -228,7 +228,7 @@ public partial class CombatDeclarationInAGameTests
         run.Problems.Should().BeEmpty("staying home is legal: the requirement can't be obeyed without breaking the restriction");
         run.Refusals.Should().ContainSingle().Which.Should().Contain("Illegal attack").And.Contain("alone");
         var option = run.AttackPrompt!.AttackOptions.Should().ContainSingle().Subject;
-        option.MustAttack.Should().BeTrue();
+        option.MustAttack.Should().BeFalse("nothing can attack beside it, so it can't obey its requirement (CR 506.5)");
         option.CantAttackAlone.Should().BeTrue();
         run.AttackPrompt.RequirementsToObey.Should().Be(0, "no legal declaration can obey the requirement (CR 508.1d)");
         t.Bob.LifeTotal.Should().Be(20);

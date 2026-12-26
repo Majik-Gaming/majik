@@ -82,7 +82,7 @@ public sealed class AttackRequest
         CombatDeclarationRules.MaxAttackRequirements(Eligible, Attacker, Players, Effects, _costs);
 
     internal int RequirementsToObeyFor(IReadOnlyList<object> defenders, IReadOnlyList<Permanent> must) =>
-        CombatDeclarationRules.MaxAttackRequirements(Eligible, defenders, must, Effects, _costs);
+        CombatDeclarationRules.MaxAttackRequirements(defenders, must, Effects, _costs);
 
     /// <summary>CR 508.1h — the total cost to attack with
     /// <paramref name="plan"/>: every declared creature's, added up. Null when
