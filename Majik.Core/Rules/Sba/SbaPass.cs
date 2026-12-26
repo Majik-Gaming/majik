@@ -1,0 +1,319 @@
+using Majik.Core.Cards;
+using Majik.Core.Dungeons;
+using Majik.Core.Decisions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Game.Proposals;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Rules.Sba.Checks;
+using Majik.Core.Services;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Rules.Sba;
+
+// CR 400.7: offers and instructions name an object of this pass, not a later incarnation of its card.
+internal readonly record struct SbaObject(ICard Card)
+{
+    public ObjectRef? Reference { get; } = (Card as Card)?.Ref;
+    public ZoneType Zone { get; } = Card.Zone;
+    public string Name { get; } = Card.Name;
+    public Player? Controller { get; } = Card.Controller;
+    public Player? Owner { get; } = Card.Owner;
+    public Permanent Permanent => (Permanent)Card;
+    public bool IsCurrent => Card.Zone == Zone && Card.Controller == Controller && Card.Owner == Owner
+        && (Card is not Card concrete || concrete.Ref == Reference && !concrete.HasLeftTheGame);
+}
+
+[Flags]
+internal enum LossCause { None = 0, Life = 1, Draw = 2, Poison = 4, CommanderDamage = 8 }
+
+internal abstract record SbaAction;
+internal sealed record LoseSeat(Player Player, LossCause Causes) : SbaAction;
+internal sealed record SendToGraveyard(SbaObject Object, string Report, bool Destroy = false, bool Sacrifice = false) : SbaAction;
+internal sealed record ReturnCommander(SbaObject Object, Player Owner, CommanderState Commanders) : SbaAction;
+internal sealed record ChooseProtector(SbaObject Battle, Player Controller, IReadOnlyList<Player> Candidates) : SbaAction;
+internal sealed record ChooseLegend(Player? Controller, LegendConflictOffer Offer, IReadOnlyList<SbaObject> Candidates) : SbaAction;
+internal sealed record CancelCounters(SbaObject Object, int Plus, int Minus) : SbaAction;
+internal sealed record CeaseObject(SbaObject Object, IZone Zone, string Report) : SbaAction;
+internal sealed record DetachPermanent(SbaObject Object, string? Report = null) : SbaAction;
+internal sealed record CompleteDungeon(Player Owner, Dungeon Dungeon) : SbaAction;
+internal sealed record StartSpeed(Player Player) : SbaAction;
+
+/// <summary>CR 704.3: gather the choices, then commit everything found in discovery as one event.</summary>
+internal sealed class SbaPass(SbaContext context)
+{
+    internal enum Result { Quiet, Performed, Rediscover }
+
+    private readonly Dictionary<ICard, List<SendToGraveyard>> _graveyard = new(ReferenceEqualityComparer.Instance);
+    private readonly List<ReturnCommander> _returns = [];
+    private readonly List<ReturnCommander> _declined = [];
+    private readonly List<(ChooseProtector Offer, Player Protector)> _protectors = [];
+    private readonly Dictionary<Player, LossCause> _losses = new();
+    private readonly List<(SbaObject Object, bool Stored, bool Regenerates)> _regeneration = [];
+    private readonly List<(SbaObject Object, string Report)> _moveReports = [];
+    private readonly List<Action> _finish = [];
+    private readonly List<Action> _notify = [];
+    private bool _performed;
+
+    public async ValueTask<Result> ResolveAsync(CancellationToken ct)
+    {
+        // Keep today's rule ordering for choices. No move scope is open during these awaits:
+        // CR 104.3a makes a concession a separate event.
+        foreach (var action in context.Actions!)
+            if (action is ReturnCommander arrival && !await AnswerCommander(arrival, ct).ConfigureAwait(false))
+                return Result.Rediscover;
+        foreach (var action in context.Actions!)
+            if (action is ChooseProtector protector && !await AnswerProtector(protector, ct).ConfigureAwait(false))
+                return Result.Rediscover;
+        foreach (var action in context.Actions!)
+            if (action is ChooseLegend legends && !await AnswerLegends(legends, ct).ConfigureAwait(false))
+                return Result.Rediscover;
+
+        foreach (var action in context.Actions!)
+        {
+            if (action is SendToGraveyard graveyard) AddMove(graveyard);
+            else if (action is LoseSeat loss)
+                _losses[loss.Player] = _losses.GetValueOrDefault(loss.Player) | loss.Causes;
+        }
+        ct.ThrowIfCancellationRequested();
+        if (context.Zones is { } zones)
+        {
+            using (zones.SimultaneouslyWith(CommitWrites)) SubmitMoves();
+        }
+        else
+        {
+            SubmitMoves();
+            CommitWrites(false);
+        }
+
+        foreach (var notify in _notify) notify();
+        foreach (var finish in _finish) finish();
+        foreach (var (seat, causes) in _losses) context.EventBus?.Publish(new StateBasedActionExecutedEvent(LossReport(seat, causes)));
+        return _performed ? Result.Performed : Result.Quiet;
+    }
+
+    private void AddMove(SendToGraveyard action)
+    {
+        var card = action.Object.Card;
+        if (!_graveyard.TryGetValue(card, out var instructions)) _graveyard.Add(card, instructions = []);
+        instructions.Add(action);
+    }
+
+    private async ValueTask<bool> AnswerCommander(ReturnCommander arrival, CancellationToken ct)
+    {
+        if (!arrival.Object.IsCurrent || arrival.Owner.HasLost) return false;
+        var card = arrival.Object.Card;
+        var answer = false;
+        var answered = await Ask(arrival.Owner, async () =>
+            answer = await CommandZoneReturn.AskOwnerAsync(arrival.Owner, card,
+                CommandZoneReturn.QuestionFrom(card.Name, arrival.Object.Zone), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+        if (!answered || !arrival.Object.IsCurrent || arrival.Owner.HasLost) return false;
+        (answer ? _returns : _declined).Add(arrival);
+        return true;
+    }
+
+    private async ValueTask<bool> AnswerProtector(ChooseProtector offer, CancellationToken ct)
+    {
+        if (!offer.Battle.IsCurrent || offer.Controller.HasLost) return false;
+        Player? answer = null;
+        var answered = await Ask(offer.Controller, async () =>
+            answer = await PlayerDecisions.Of(offer.Controller).ChooseOpponent(offer.Controller, offer.Candidates,
+                BattleProtection.Question(offer.Battle.Card), source: offer.Battle.Card, ct: ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+        if (!answered || !offer.Battle.IsCurrent || offer.Controller.HasLost || answer?.HasLost == true) return false;
+        if (answer is null)
+            AddMove(new(offer.Battle, $"Battle {offer.Battle.Card.Name} put into graveyard (no legal protector)"));
+        else _protectors.Add((offer, answer));
+        return true;
+    }
+
+    private async ValueTask<bool> AnswerLegends(ChooseLegend legends, CancellationToken ct)
+    {
+        if (legends.Controller?.HasLost == true || legends.Candidates.Any(candidate => !candidate.IsCurrent)) return false;
+        IReadOnlyList<object> answer = legends.Offer.RankedAnswer();
+        if (legends.Controller is { } controller && PlayerDecisions.Of(controller) is { } decisions && decisions.IsSeated(controller))
+        {
+            var answered = await Ask(controller, async () => answer = await decisions.Ask(
+                DeclarativeChoice.Of(controller, null, legends.Offer.Choice()), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            if (!answered || controller.HasLost || legends.Candidates.Any(candidate => !candidate.IsCurrent)) return false;
+        }
+        foreach (var candidate in legends.Candidates)
+            if (!answer.Contains(candidate.Card))
+                AddMove(new(candidate,
+                    $"Legend rule: {candidate.Card.Name} put into graveyard (controlled by {legends.Controller?.Name})"));
+        return true;
+    }
+
+    private static async ValueTask<bool> Ask(Player chooser, Func<ValueTask> ask, CancellationToken ct)
+    {
+        var departures = chooser.Game?.DepartureCount;
+        var answered = false;
+        try
+        {
+            using var scope = new ProposalPipeline.ChoiceScope(chooser, DepartureBoundary.StateCheck);
+            await ask().ConfigureAwait(false);
+            answered = true;
+        }
+        catch (DecisionInterrupted) { }
+
+        if (chooser.Game is { Players.Count: > 2 } game
+            && game.PendingCheckpoint(DepartureBoundary.StateCheck, answered) is { } checkpoint)
+        {
+            await game.DrainDeparturesAsync(checkpoint, ct).ConfigureAwait(false);
+            return false;
+        }
+        return answered && departures == chooser.Game?.DepartureCount;
+    }
+
+    private void SubmitMoves()
+    {
+        foreach (var arrival in _returns)
+        {
+            var card = arrival.Object.Card;
+            context.Zones!.MoveForStateCheck(card, arrival.Object.Zone, ZoneType.Command, arrival.Object.Reference);
+            _moveReports.Add((arrival.Object,
+                $"{card.Name} put into the command zone from {arrival.Object.Zone.ToString().ToLowerInvariant()} by its owner (CR 903.9a)"));
+        }
+
+        foreach (var (_, instructions) in _graveyard)
+        {
+            var target = instructions[0].Object;
+            if (!target.IsCurrent) continue;
+            var destroyed = instructions.Any(instruction => instruction.Destroy) && PrepareDestruction(target);
+            var direct = instructions.Any(instruction => !instruction.Destroy && !instruction.Sacrifice);
+            var sacrificed = instructions.Any(instruction => instruction.Sacrifice)
+                && Primitives.SacrificeChoice.CanSacrifice(target.Controller ?? target.Owner, target.Card, default);
+            if (!destroyed && !direct && !sacrificed) continue;
+            if (context.Zones is { } zones)
+                zones.MoveForStateCheck(target.Card, target.Zone, ZoneType.Graveyard, target.Reference, sacrificed);
+            else ZoneService.PutDetachedInGraveyard(target.Card);
+
+            var reports = instructions.Where(instruction => instruction.Destroy ? destroyed : !instruction.Sacrifice || sacrificed)
+                .Select(instruction => instruction.Report).Distinct();
+            _moveReports.Add((target, string.Join("; ", reports)));
+        }
+    }
+
+    private bool PrepareDestruction(SbaObject target)
+    {
+        var permanent = target.Permanent;
+        // CR 701.19a, 704.7: a shield replaces only the destruction, once.
+        if (permanent.HasRegenerationShield)
+        {
+            _regeneration.Add((target, Stored: true, Regenerates: true));
+            return false;
+        }
+        if (context.Replacements is not { } replacements || !replacements.Has<DestroyIntent>()) return true;
+        var regenerated = false;
+        if (replacements.Apply(new DestroyIntent(permanent) { StageRegeneration = () => regenerated = true }) is not null)
+            return true;
+        _regeneration.Add((target, Stored: false, Regenerates: regenerated));
+        return false;
+    }
+
+    private void CommitWrites(bool movesCommitted)
+    {
+        _performed |= movesCommitted;
+        // CR 704.8: departure matching and LKI have already read the old board.
+        foreach (var action in context.Actions!)
+        {
+            switch (action)
+            {
+                case CancelCounters cancellation:
+                    Cancel(cancellation);
+                    break;
+                case CeaseObject cease when cease.Object.IsCurrent:
+                    cease.Zone.RemoveCard(cease.Object.Card);
+                    if (cease.Object.Card is Card ended) ended.EndZoneRegistrations();
+                    Record(cease.Report);
+                    break;
+                case DetachPermanent detach when detach.Object.IsCurrent:
+                    detach.Object.Permanent.Unattach();
+                    if (detach.Report is { } report) Record(report);
+                    _performed = true;
+                    break;
+                case CompleteDungeon complete when complete.Owner.Venture.Current == complete.Dungeon:
+                    Announce(complete.Owner.Game!.CompleteDungeon(complete.Owner, complete.Dungeon));
+                    Record($"{complete.Owner.Name} completed {complete.Dungeon.Definition.Name}");
+                    break;
+                case StartSpeed speed when speed.Player.Speed == 0:
+                    SpeedRules.Change(speed.Player, 1);
+                    Record($"{speed.Player.Name}'s speed becomes 1.");
+                    break;
+            }
+        }
+        foreach (var (offer, protector) in _protectors)
+        {
+            if (!offer.Battle.IsCurrent) continue;
+            if (offer.Battle.Permanent.BattleProtectorId == protector.Id) continue;
+            offer.Battle.Permanent.BattleProtectorId = protector.Id;
+            _performed = true;
+        }
+        foreach (var arrival in _declined)
+            if (arrival.Object.IsCurrent) arrival.Commanders.NoteOwnerLeftItThere(arrival.Object.Card);
+
+        foreach (var (target, stored, regenerates) in _regeneration)
+        {
+            if (!target.IsCurrent) continue;
+            var permanent = target.Permanent;
+            if (regenerates)
+            {
+                permanent.RegenerateForStateCheck(stored, _notify);
+                _performed = true;
+            }
+            if (permanent.MarkedForDestructionByDeathtouch)
+            {
+                permanent.MarkedForDestructionByDeathtouch = false;
+                _performed = true;
+            }
+        }
+
+        foreach (var (source, report) in _moveReports)
+        {
+            if (source.Card.Zone == source.Zone) continue;
+            _performed = true;
+            if ((source.Card.Zone == ZoneType.Graveyard || source.Zone != ZoneType.Battlefield)
+                && context.EventBus is not null && report.Length != 0)
+                Announce(new StateBasedActionExecutedEvent(report));
+        }
+
+        if (_losses.Count == 0) return;
+        // CR 104.4a, 704.3: one loss cohort. Leave cleanup follows announcement of the captured moves.
+        Game.Game.LeaveTheirGame(_losses.Keys.ToArray(), LeaveReason.Lost, context.EventBus, _finish);
+        _performed = true;
+    }
+
+    private void Cancel(CancelCounters cancellation)
+    {
+        var (objectAtCheck, plus, minus) = cancellation;
+        var permanent = objectAtCheck.Permanent;
+        var paired = Math.Min(plus, minus);
+        CountersService.CancelOpposed(permanent, objectAtCheck.Reference!.Value, objectAtCheck.IsCurrent,
+            plus, minus, context.EventBus, _notify);
+        Record($"{objectAtCheck.Name}: {paired} +1/+1 cancelled with {paired} -1/-1");
+    }
+
+    private void Record(string report)
+    {
+        _performed = true;
+        Announce(new StateBasedActionExecutedEvent(report));
+    }
+
+    private void Announce<T>(T e) where T : GameEvent
+    {
+        if (context.EventBus is { } bus) _notify.Add(() => bus.Publish(e));
+    }
+
+    private static string LossReport(Player seat, LossCause causes)
+    {
+        var reasons = new List<string>(4);
+        if (causes.HasFlag(LossCause.Life)) reasons.Add("0 or less life (CR 704.5a)");
+        if (causes.HasFlag(LossCause.Draw)) reasons.Add("tried to draw from empty library (CR 704.5b)");
+        if (causes.HasFlag(LossCause.Poison)) reasons.Add("10+ poison counters (CR 704.5c)");
+        if (causes.HasFlag(LossCause.CommanderDamage))
+            reasons.Add($"{CommanderState.LethalCombatDamage}+ combat damage from one commander (CR 704.6c)");
+        return $"{seat.Name} lost: {string.Join(", ", reasons)}";
+    }
+}

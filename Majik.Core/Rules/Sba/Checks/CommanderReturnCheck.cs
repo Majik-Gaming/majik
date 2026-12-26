@@ -1,5 +1,4 @@
 using Majik.Core.Cards;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -32,35 +31,13 @@ public sealed class CommanderReturnCheck : IStateBasedActionCheck
 {
     public string Name => "CommanderReturn";
 
-    public async ValueTask<bool> ExecuteAsync(SbaContext ctx)
+    public void Find(SbaContext ctx)
     {
         var commanders = ctx.Players.Select(p => p.Game).FirstOrDefault(g => g is not null)?.Commanders;
-        if (commanders is null || commanders.Commanders.Count == 0 || ctx.ZoneService is not { } zones) return false;
+        if (commanders is null || commanders.Commanders.Count == 0 || ctx.Zones is null) return;
 
-        var arrivals = Arrivals(ctx.Players, commanders);
-        if (arrivals.Count == 0) return false;
-
-        // CR 704.3 — every answer is given, then the commanders move together.
-        var returning = new List<(Card Commander, ZoneType From)>();
-        foreach (var (owner, commander) in arrivals)
-        {
-            var question = CommandZoneReturn.QuestionFrom(commander.Name, commander.Zone);
-            if (await CommandZoneReturn.AskOwnerAsync(owner, commander, question).ConfigureAwait(false))
-                returning.Add((commander, commander.Zone));
-            else
-                commanders.NoteOwnerLeftItThere(commander);
-        }
-
-        // CR 704.3 — part of the pass's one event (the scope joins the pass's).
-        using var together = zones.Simultaneously();
-        foreach (var (commander, from) in returning)
-        {
-            zones.MoveCard(commander, from, ZoneType.Command);
-            ctx.Report(
-                $"{commander.Name} put into the command zone from {from.ToString().ToLowerInvariant()} by its owner (CR 903.9a)");
-        }
-
-        return returning.Count > 0;
+        foreach (var (owner, commander) in Arrivals(ctx.Players, commanders))
+            ctx.Add(new ReturnCommander(new(commander), owner, commanders));
     }
 
     /// <summary>The commanders in a graveyard or in exile whose owner has not

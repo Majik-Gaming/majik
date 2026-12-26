@@ -63,24 +63,9 @@ public sealed class ZoneFunnelScanTests
             "a move goes through the zone funnel: add the card to its new zone and set no zone by hand; " +
             "hand adds are funnelled next (#3932)");
 
-        // #4039 — every remaining unpaired set has its verdict: each runs only
-        // with no zone service (a shape test's game), where the zone service's
-        // move it falls back from is the live one.
-        var unpaired = found.Keys.Where(k => k.Kind == "set-unpaired").Select(k => k.File).ToList();
-        unpaired.Where(f => !UnpairedOnlyWithoutAZoneService.ContainsKey(f)).Should().BeEmpty(
-            "a set-unpaired site is live: route it through the zone service, or say why it runs only with none");
-        // A verdict is code, not an allowance: the scheduled job cannot trim it,
-        // and one left behind would justify a later site in the same file.
-        UnpairedOnlyWithoutAZoneService.Keys.Where(f => !unpaired.Contains(f)).Should().BeEmpty(
-            "a justified site is gone: remove its verdict");
+        found.Keys.Where(k => k.Kind == "set-unpaired").Select(k => k.File).Should().BeEmpty(
+            "#4039: the zone pipeline owns unpaired zone writes");
     }
-
-    /// <summary>#4039 — the set-unpaired sites, each the fallback branch of a
-    /// zone-service move (<c>if (zones != null) … else …</c>).</summary>
-    private static readonly Dictionary<string, string> UnpairedOnlyWithoutAZoneService = new(StringComparer.Ordinal)
-    {
-        ["Rules/Sba/SbaContext.cs"] = "CR 704.5 state-based actions put into a graveyard; live: ZoneService.MoveCardTo, inside the pass's simultaneous move (#5293)",
-    };
 
     [Fact]
     public void OnlyTheZoneServiceCommitsAChangeOfZone()

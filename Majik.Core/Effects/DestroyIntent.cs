@@ -12,6 +12,9 @@ namespace Majik.Core.Effects;
 /// </summary>
 public sealed record DestroyIntent(Permanent Target) : IReplaceableEvent
 {
+    // The synchronous SBA move prepares the shield here and performs its writes at the batch boundary.
+    internal Action? StageRegeneration { get; init; }
+
     Majik.Core.Players.Player? IReplaceableEvent.AffectedPlayer => Target.Controller ?? Target.Owner;
 
     string IReplaceableEvent.Outcome => $"{Target.Name} is destroyed";

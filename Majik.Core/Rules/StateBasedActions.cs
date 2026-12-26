@@ -45,8 +45,7 @@ public class StateBasedActions
 
     /// <summary>
     /// The standard CR 704.5 ordering used when no custom list is passed.
-    /// Order matters: e.g. counter cancellation must precede creature
-    /// death so a -1/-1 + +1/+1 pair clears before lethal-damage check.
+    /// Discovery only collects proposals. Every rule reads the same board (CR 704.3).
     /// </summary>
     public static IEnumerable<IStateBasedActionCheck> DefaultChecks()
     {
@@ -96,69 +95,47 @@ public class StateBasedActions
             Keywords.DayboundNightbound.Reconcile(game);
         }
 
+        if (IsOver(played)) return false;
         if (_triggerManager is not null)
             await _triggerManager.SettleReturnsAsync("a pass of state-based actions", ct).ConfigureAwait(false);
 
-        // CR 101.4, 616.1 — state-based actions are performed at once (CR
-        // 704.3): where that leaves several players something to choose (the
-        // order of two replacement effects on their own creature, which of two
-        // legends to keep), they choose in APNAP order. So the checks see the
-        // players, and each player's cards, in that order.
-        var active = ApnapOrdering.ActiveAmong(seated);
-        var playerList = ApnapOrdering.Players(seated, active);
-        IReadOnlyList<ICard> Snapshot() =>
-            // Where APNAP order is the seating as it stands (the first seat's
-            // turn, or before the first turn), a list made seat by seat is
-            // already in it.
-            ReferenceEquals(playerList, seated)
-                ? Battlefield().ToList()
-                : ApnapOrdering.By(Battlefield().ToList(), static c => c.Controller, seated, active);
-        IEnumerable<ICard> Battlefield() => seated.SelectMany(p => p.Zones.Battlefield.GetCards());
-
-        var ctx = new SbaContext(
-            playerList,
-            Snapshot(),
-            _eventBus,
-            _zoneService,
-            _triggerManager,
-            _replacements);
-
-        bool anyExecuted;
         var performed = false;
-        do
+        SbaContext? ctx = null;
+        while (true)
         {
-            anyExecuted = false;
-            // CR 506.4 — before each pass: what the last one did (a source of devotion dying)
-            // can take creature status from an attacker or blocker.
+            // CR 506.4: reconcile combat before discovering actions in the new position.
             played?.Combat?.ReconcileCombatants();
-            // CR 704.3 — one pass: every check looks at the game as it is, then
-            // what they found is performed at once, as one event (#5293). The
-            // cards they move move together when the scope ends: each is
-            // offered to the replacement effects first, all move, and every
-            // leaves-the-battlefield ability looks back at the game before the
-            // pass (CR 603.10a). Then the checks are made again (CR 704.3).
-            using (_zoneService?.Simultaneously())
-            {
-                foreach (var check in _checks)
-                {
-                    if (await check.ExecuteAsync(ctx).ConfigureAwait(false)) anyExecuted = true;
-                }
-            }
+            var active = ApnapOrdering.ActiveAmong(seated);
+            var playerList = ApnapOrdering.Players(seated, active);
+            var cards = new List<ICard>();
+            foreach (var player in seated) cards.AddRange(player.Zones.Battlefield.CardsView);
+            var ordered = ReferenceEquals(playerList, seated)
+                ? cards : ApnapOrdering.By(cards, static c => c.Controller, seated, active);
+            if (ctx is null)
+                ctx = new SbaContext(playerList, ordered, _eventBus, _zoneService, _triggerManager, _replacements);
+            else ctx.Reset(playerList, ordered);
+
+            foreach (var check in _checks) check.Find(ctx);
+            var result = ctx.Actions is { Count: > 0 }
+                ? await new SbaPass(ctx).ResolveAsync(ct).ConfigureAwait(false)
+                : SbaPass.Result.Quiet;
+            performed |= result == SbaPass.Result.Performed;
+            if (IsOver(played)) return performed;
             if (_triggerManager is not null)
                 await _triggerManager.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
-            performed |= anyExecuted;
-            // Only re-materialize the world (and invalidate the shared
-            // Permanents/Creatures projections) when a check actually moved a
-            // card this pass — i.e. when the fixed-point loop is still making
-            // progress. A quiescent pass changes nothing, so the snapshot is
-            // already current and the rebuild is skipped.
-            if (anyExecuted)
-            {
-                ctx.SetCards(Snapshot());
-            }
-        } while (anyExecuted);
+            if (result == SbaPass.Result.Quiet) break;
+        }
 
         _triggerManager?.EvaluateStateChangeTriggers();
         return performed;
+    }
+
+    private static bool IsOver(Game.Game? game)
+    {
+        if (game is null || !game.HasDepartures) return false;
+        var alive = 0;
+        foreach (var player in game.Players)
+            if (!player.HasLost && ++alive == 2) return false;
+        return true;
     }
 }

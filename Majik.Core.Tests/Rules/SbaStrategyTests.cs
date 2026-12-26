@@ -1,9 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Rules.Sba;
 using Majik.Core.Rules.Sba.Checks;
+using Majik.Core.Services;
+using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 
@@ -45,7 +48,7 @@ public class SbaStrategyTests
     public void CustomChecks_AreUsed_WhenSupplied()
     {
         var marker = new MarkerCheck();
-        var sba = new StateBasedActions(checks: new IStateBasedActionCheck[] { marker });
+        var sba = Coordinator(_game, [marker]);
 
         sba.CheckStateBasedActions(new[] { _game.Alice }, Array.Empty<ICard>());
 
@@ -53,10 +56,35 @@ public class SbaStrategyTests
         sba.Checks.Should().ContainSingle().Which.Should().BeSameAs(marker);
     }
 
+    // CR 704.8: reversing the collectors cannot alter the outcome or the departed object's counters.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DiscoveryOrderDoesNotAffectDeathOrCancellation(bool reverse)
+    {
+        using var game = new TestGame(carol: new TestSeat(), dave: new TestSeat());
+        game.SetTurn(game.Bob);
+        var wolf = (Permanent)game.Place(game.Alice, "Young Wolf");
+        var original = wolf.Ref;
+        CountersService.Add(wolf, CounterType.PlusOnePlusOne);
+        CountersService.Add(wolf, CounterType.MinusOneMinusOne, 3);
+        var checks = StateBasedActions.DefaultChecks();
+        var actions = Coordinator(game, reverse ? checks.Reverse() : checks);
+
+        (await actions.CheckStateBasedActionsAsync(game.Players)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        wolf.Zone.Should().Be(ZoneType.Graveyard);
+        game.Game.LastKnown(original)!.Status.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+    }
+
+    private static StateBasedActions Coordinator(TestGame game, IEnumerable<IStateBasedActionCheck> checks) =>
+        new(game.Services.EventBus, game.Services.Zones, game.Services.Triggers, game.Services.Replacements, checks);
+
     private sealed class MarkerCheck : IStateBasedActionCheck
     {
         public string Name => "Marker";
         public int Invocations { get; private set; }
-        public ValueTask<bool> ExecuteAsync(SbaContext ctx) { Invocations++; return ValueTask.FromResult(false); }
+        public void Find(SbaContext ctx) => Invocations++;
     }
 }
