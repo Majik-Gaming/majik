@@ -190,6 +190,37 @@ public sealed class SbaPassInAGameTests
         game.Game.LastKnown(auraRef)!.Status.AttachedTo.Should().Be(bear);
     }
 
+    // CR 603.10a, 704.3, 704.5j: both legends leave with their owner, who loses in the same check. Their controller
+    // still chooses, because the one that dies decides whether the controller's own ability triggers.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASurvivorChoosesWhichOfTheLosersLegendsDies(bool counterDies)
+    {
+        var seat = new TestSeat();
+        using var game = new TestGame(carol: seat, dave: seat);
+        game.SetTurn(game.Bob);
+        game.Place(game.Alice, "Alharu, Solemn Ritualist");
+        var plain = (Permanent)game.Place(game.Bob, "Isamaru, Hound of Konda");
+        var grown = (Permanent)game.Place(game.Bob, "Isamaru, Hound of Konda");
+        foreach (var legend in new[] { plain, grown }) game.Services.Effects.Register(ControlEffects.Gain(legend, game.Alice));
+        CountersService.Add(grown, CounterType.PlusOnePlusOne);
+        Fx.LoseLife(game.Bob, game.Bob.LifeTotal);
+        var asked = 0;
+        game.Script(game.Alice).QueueChoice(_ =>
+        {
+            asked++;
+            return [counterDies ? plain : grown];
+        });
+
+        await game.ResolveAsync();
+
+        asked.Should().Be(1);
+        game.Bob.HasLost.Should().BeTrue();
+        new[] { plain, grown }.Should().OnlyContain(legend => legend.HasLeftTheGame);
+        game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Count(p => p.IsToken).Should().Be(counterDies ? 1 : 0);
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

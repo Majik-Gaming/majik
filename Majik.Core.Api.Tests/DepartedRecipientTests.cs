@@ -322,8 +322,8 @@ public sealed class DepartedRecipientTests
         (await table.FullGameTask!).TurnsPlayed.Should().Be(2);
     }
 
-    // CR 104.1, 104.3a, 704.3, 704.5j, 800.4a: ask only about choices that
-    // can affect the continuing game. A concession is a separate event.
+    // CR 104.1, 104.3a, 704.3, 704.5j, 800.4a: the legend choice is asked while the
+    // game goes on, also of the seat that loses. A concession is a separate event.
     [Theory]
     [InlineData(2, "terminal")]
     [InlineData(3, "terminal")]
@@ -412,11 +412,16 @@ public sealed class DepartedRecipientTests
 
         if (concession is not null) await concession.WaitAsync(HangGuard.Bound);
         loser.HasLost.Should().BeTrue();
-        if (mode is "terminal" or "owned") offered.Should().BeEmpty();
+        if (mode == "terminal") offered.Should().BeEmpty();
         else if (mode == "retry") offered.Should().Equal((loser.Id, false), (owner.Id, false));
         else if (mode == "conceded") offered.Should().Equal((loser.Id, false), (owner.Id, true));
         else offered.Should().Equal((loser.Id, false));
 
+        if (mode == "owned")
+        {
+            deaths.Should().ContainSingle().Which.Move.Card.Should().NotBeSameAs(kept);
+            legends.Should().OnlyContain(card => card.HasLeftTheGame);
+        }
         if (mode is "answered" or "disconnected" or "retry")
         {
             deaths.Should().ContainSingle().Which.LoserFlagged.Should().BeTrue();

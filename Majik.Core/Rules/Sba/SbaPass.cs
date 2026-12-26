@@ -140,8 +140,9 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
     {
         if (legends.Controller?.HasLost == true || legends.Candidates.Any(candidate => !candidate.IsCurrent)) return false;
         IReadOnlyList<object> answer;
+        // CR 603.10a, 704.3, 704.5j: the choice stands even when the controller or the owner of every candidate
+        // loses in this check. An ability of a player who stays can read which of the legends died.
         if (legends.Controller is { } controller && !EndsGame(controller)
-            && legends.Candidates.Any(candidate => !WillLeave(candidate.Owner))
             && PlayerDecisions.Of(controller) is { } decisions && decisions.IsSeated(controller))
         {
             var (current, chosen) = await Ask<IReadOnlyList<object>>(legends, controller, async () => await decisions.Ask(
@@ -157,8 +158,8 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         return true;
     }
 
-    // CR 104.1, 104.2a, 104.4a and 800.4a: an optional return or choice among
-    // objects that cannot stay does not need a response. The pass still commits as one event.
+    // CR 104.1, 104.2a, 104.4a and 800.4a: nobody answers once the losses end the game. A commander
+    // or battle that leaves with its owner needs no answer either: nothing can read what was chosen.
     private bool WillLeave(Player? player) => player is not null && _losses.ContainsKey(player);
     private bool EndsGame(Player player) => _losses.Count != 0 && player.Game is { } game
         && game.Players.Count(p => !p.HasLost && !WillLeave(p)) < 2;
