@@ -2032,7 +2032,6 @@ public static partial class PartialTemplateBinds
         @"Winged Words",
         @"Wings of the Cosmos",
         @"Winterthorn Blessing",
-        @"Wistful Thinking",
         @"Witch's Mark",
         @"Witch's Web",
         @"Wither and Bloom",
