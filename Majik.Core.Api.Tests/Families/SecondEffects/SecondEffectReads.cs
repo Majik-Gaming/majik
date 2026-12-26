@@ -262,12 +262,12 @@ internal static class SecondEffectReads
                 case CostZoneAmount { Zone: not ZoneType.Battlefield }:
                     Exclude(OffBattlefield);
                     return;
-                // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
                 case QuantityDef.SourceCounters:
                     Add("source/counter count", "counter replacement", ReadTime.Resolve);
                     Add("source/counter count", "last known counters", ReadTime.Resolve);
                     Add("source/counter count", "trigger copy", ReadTime.Resolve);
                     return;
+                // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
                     return;

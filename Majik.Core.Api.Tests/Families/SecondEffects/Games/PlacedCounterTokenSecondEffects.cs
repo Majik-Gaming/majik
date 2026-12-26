@@ -11,11 +11,11 @@ internal sealed class PlacedCounterTokenSecondEffects : ISecondEffectGames
     public IEnumerable<SecondEffectGame> Games =>
     [
         Witness("counter replacement", nameof(TokensPerPlacedCounterInAGameTests.ReplacementChangesTheCountBeforeOneTokenBatch),
-            [2, TokensPerPlacedCounterInAGameTests.Heart, "Doubling Season", 3, 6], "Doubling Season"),
+            [TokensPerPlacedCounterInAGameTests.Heart, 2, "Doubling Season", 3, 6], "Doubling Season"),
         Witness("last known counters", nameof(TokensPerPlacedCounterInAGameTests.ADepartedHeartCountsTheOldObjectEvenIfTheCardReturns),
             [4, true], "Flicker of Fate"),
         Witness("trigger copy", nameof(TokensPerPlacedCounterInAGameTests.ACopyCountsItsOwnPlacementAndCreatesForItsController),
-            [4], "Parallel Lives"),
+            [TokensPerPlacedCounterInAGameTests.Heart, 4], "Parallel Lives"),
     ];
 
     private static SecondEffectGame Witness(string property, string test, object[] row, string helper) =>

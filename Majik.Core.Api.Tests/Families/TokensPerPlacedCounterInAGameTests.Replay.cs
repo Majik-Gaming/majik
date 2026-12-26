@@ -31,7 +31,7 @@ public sealed partial class TokensPerPlacedCounterInAGameTests
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
 
         var at = await Next(prompts);
-        while (!live.LiveStack.GetAll().OfType<TriggeredAbility>().Any(firing => firing.Source?.Name == Heart))
+        while (!live.LiveStack.GetAll().OfType<TriggeredAbility>().Any(firing => firing.Source is Permanent { Name: Heart }))
         {
             var cast = at.PlayerId == live.Alice.Id ? at.LegalActions?.CastOptions?.FirstOrDefault() : null;
             var command = cast is not null ? new CastSpellCommand(cast.CardInstanceId, [], null, null, cast.Id)

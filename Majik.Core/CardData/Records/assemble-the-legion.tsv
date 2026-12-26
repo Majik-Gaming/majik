@@ -1,0 +1,4 @@
+card	line	proved by	text
+Assemble the Legion	hash	e0ff0625b5ae31a7	
+Assemble the Legion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Enchantment
+Assemble the Legion	1	family:triggered(watched-event;At the beginning of your upkeep^ put a muster counter on ~. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on ~.)	At the beginning of your upkeep, put a muster counter on this enchantment. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on this enchantment.
