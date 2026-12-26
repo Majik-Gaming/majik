@@ -66,6 +66,14 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6a
         ["EntersSelf"] = new(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 603.2: the step is part of the event
+        ["EntersSelfDuringStep"] = new(new TriggerDef.EntersSelfDuringStep(StepStateType.DeclareAttackers),
+            new EffectDef.GainLife(new QuantityDef.Fixed(3)), (game, bearer) =>
+            {
+                game.Game.CurrentStep = StepStateType.DeclareAttackers;
+                game.Enter(game.Alice, bearer);
+                return Task.CompletedTask;
+            }, Placed: false),
         // CR 603.6c, 603.10a, 700.4
         ["DiesSelf"] = new(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),

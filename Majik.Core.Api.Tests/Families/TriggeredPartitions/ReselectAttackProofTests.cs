@@ -18,6 +18,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The declare-attackers entry that moves one attack (CR 508.7), in the six scenarios.</summary>
+[Trait("NotAGuard", "the proof games of one trigger partition")]
 public sealed class ReselectAttackProofTests(ITestOutputHelper output)
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;

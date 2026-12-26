@@ -72,7 +72,7 @@ public sealed record Attack(ObjectRef Attacker, AttackTarget Target, bool Declar
 {
     /// <summary>What it attacked as it was declared or put attacking. A reselection changes <see cref="Target"/> and
     /// never this: the creature still attacked what was declared (CR 508.7a).</summary>
-    internal AttackTarget DeclaredTarget { get; init; }
+    internal AttackTarget DeclaredTarget { get; init; } = Target;
 
     internal bool FirstDeclarationOfTurn { get; init; }
 }
@@ -571,7 +571,6 @@ public sealed class CombatState
         if (data.EverAttacking.ContainsKey(self) && data.Attacks.Any(a => a.Attacker == self)) return false;
         var attack = new Attack(self, target, declared)
         {
-            DeclaredTarget = target,
             FirstDeclarationOfTurn = declared && !creature.AttackedOnTurn(Game.TurnNumber),
         };
         Current = data with
