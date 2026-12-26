@@ -197,6 +197,10 @@ jobs:
         # check fails on a planted analyzer error. Small projects of its own.
         run: tools/full-check.tests.sh
 
+      - name: Release cohort tooling
+        if: matrix.leg == 'other'
+        run: tools/test-slot.sh --light -- tools/release-cohort.tests.sh
+
       - name: Document links and paths
         if: matrix.leg == 'other'
         # Every relative link and anchor in a tracked .md, and the repository

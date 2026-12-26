@@ -33,6 +33,7 @@ public sealed class LibraryTakeGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void AnInstructionThatCarriesOutAnother_SaysWhatItTakes()
     {
         var silent = typeof(EffectDef).Assembly.GetTypes()

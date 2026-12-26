@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #3998 — an enters ability triggers at the event and resolves even if its
+/// #3998 â€” an enters ability triggers at the event and resolves even if its
 /// source has left the battlefield by then (CR 603.6a, 603.10; the ability
 /// exists independently of its source, CR 113.7a). Every implemented
 /// permanent with a "When this ... enters" ability is cast in a real game
@@ -205,12 +205,14 @@ public sealed class EntersTriggerLookBackInventoryTests
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_ENTERS_INVENTORY")]
     public async Task EveryEntersAbility_ResolvesTheSame_WhenItsPermanentHasLeft()
     {
+        var filter = CardFilter.ForReleaseInventory();
         var rows = new List<string>();
         var lost = new List<string>();
         var exiledForGood = new List<string>();
-        var played = await GuardSweep.SelectAsync(Candidates(), name => name, async name =>
+        var played = await GuardSweep.SelectAsync(filter.Of(Candidates(), name => name), async name =>
             (name, stays: await Play(name, leaveAtOnce: false), leaves: await Play(name, leaveAtOnce: true)));
         foreach (var (name, stays, leaves) in played)
         {
@@ -218,7 +220,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 !stays.Cast || !leaves.Cast ? "unmeasured"
                 : stays.After == stays.Before ? "no-effect"
                 : leaves.After == stays.After ? "kept"
-                // CR 610.3c — an "until this leaves" exile whose source has
+                // CR 610.3c â€” an "until this leaves" exile whose source has
                 // left exiles nothing: the board is as it was (#4120).
                 : IsDuration(name) ? (leaves.After == leaves.Before ? "duration" : "duration-exiled")
                 : leaves.After == leaves.Before ? "lost"
@@ -234,12 +236,12 @@ public sealed class EntersTriggerLookBackInventoryTests
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
         lost.Except(LostAllowed.Keys).Should().BeEmpty(
             "an enters ability resolves even if its source has left the battlefield (CR 603.6a, 603.10)");
-        LostAllowed.Keys.Where(CardFilter.Current.Lists).Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
+        LostAllowed.Keys.Where(filter.Lists).Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
         exiledForGood.Should().BeEmpty(
             "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3c, #4120)");
         ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 560,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_ENTERS_INVENTORY") == "1",
-            $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}");
+            $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}", filter, preserveOtherCards: true);
     }
 
     private static string TestsRoot()

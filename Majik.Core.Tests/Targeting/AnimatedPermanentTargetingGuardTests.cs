@@ -165,6 +165,7 @@ public sealed class AnimatedPermanentTargetingGuardTests(ITestOutputHelper outpu
     internal sealed record Site(string File, int Line, string What);
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_ANIMATED_TARGETING")]
     public void NoCustomFilter_ClassifiesACreatureByClassOrPrintedType_BeyondTheKnownList()
     {
         var sites = ScanRepo();
