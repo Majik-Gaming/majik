@@ -47,7 +47,7 @@ public sealed partial class StaticBonusFamily
                 : null;
     }
 
-    private static (int Power, int Toughness)? ParseBonus(ReadOnlySpan<char> bonus)
+    internal static (int Power, int Toughness)? ParseBonus(ReadOnlySpan<char> bonus)
     {
         var slash = bonus.IndexOf('/');
         if (slash < 2 || slash + 2 >= bonus.Length || bonus[0] != '+' || bonus[slash + 1] != '+') return null;

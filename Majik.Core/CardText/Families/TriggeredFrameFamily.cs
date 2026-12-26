@@ -79,7 +79,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
-                && !MayPayRow.Binds(read.Node)) continue;
+                && !MayPayRow.Binds(read.Node)
+                && !(read.Targets.Any(target => target.MaximumQuantity is not null) && WatchedEventPartition.Matches(read.Node)))
+                continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
             found = read;

@@ -54,7 +54,7 @@ const acceptanceFor = (rows, revision = head) => ({
 
 /** A world: what main publishes, what the engine now measures, and what the commands were asked. */
 function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n', fail = {}, audit = 1, state,
-  main = current, data = [], during = () => {}, raced = 0, notAncestor } = {}) {
+  main = current, data = [], during = () => {}, raced = 0, notAncestor, missingCards } = {}) {
   for (const name of Object.keys(fail)) assert.ok(name in failures, name);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'refresh-commander-'));
   const stateDir = path.join(root, 'state');
@@ -120,7 +120,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     }
     assert.equal(command, 'pwsh');
     if (pwshCall(args, unknown) === 'build') return ok();
-    fs.writeFileSync(value('-Out'), JSON.stringify(rows));
+    fs.writeFileSync(value('-Out'), JSON.stringify({ rows, missingCards }));
     return ok();
   };
   const api = {
@@ -457,6 +457,25 @@ const published18 = () => {
   progress.priority.games = { outcome: 'Verified', observedGames: 18 };
   return progress;
 };
+
+test('a newly measured count of different cards is a change even with the same deck totals', () => {
+  const current = published18();
+  const rows = measuredRows(current);
+  const next = assemble({ rows, missingCards: 1000, current, acceptance: null, revision: head, measured: '2030-01-02' });
+  assert.equal(next.missingCards, 1000);
+  assert.deepEqual(changes(current, next), { priority: [], other: ['Different missing cards: unmeasured to 1000'] });
+  assert.deepEqual(changes({ ...current, missingCards: 1000 }, next), { priority: [], other: [] });
+});
+
+test('merging the changed measurement script publishes the new count once', () => {
+  const w = world({ main: published18, data: [format(published18())], audit: 0, missingCards: 1000,
+    diff: 'tools/status-page/commander-measure.ps1\n' });
+  assert.equal(w.run(), 0, w.text());
+  assert.equal(w.published().missingCards, 1000);
+  assert.equal(w.ran('git', 'push'), 1);
+  assert.equal(w.run(['--force']), 0, w.text());
+  assert.equal(w.ran('git', 'push'), 1);
+});
 const health = w => fs.readFileSync(path.join(w.stateDir, 'health'), 'utf8');
 
 test('admitted decks without recorded games still publish the other 36 and ask for the games', () => {

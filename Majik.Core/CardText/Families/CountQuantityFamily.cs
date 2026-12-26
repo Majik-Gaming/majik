@@ -63,7 +63,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     /// <summary>Whether <paramref name="amount"/> is a counted one this family writes.</summary>
     internal static bool IsCounted(QuantityDef amount) => CountedWords(amount) is not null;
 
-    private static string? CountedWords(QuantityDef amount)
+    internal static string? CountedWords(QuantityDef amount)
     {
         var (counted, each) = amount is QuantityDef.Scaled scaled ? (scaled.Inner, (int?)scaled.Multiplier) : (amount, null);
         if (each is < 1 or > Largest) return null;

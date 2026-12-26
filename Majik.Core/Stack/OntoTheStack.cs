@@ -76,7 +76,7 @@ internal static class OntoTheStack
         ArgumentNullException.ThrowIfNull(controller);
         if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
             throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
-        return trigger.CopyModeOnStack(original.EntryId, controller);
+        return trigger.CopyAnnouncedOnStack(original.EntryId, controller);
     }
 
     private static TriggeredAbility PutTriggeredModeCopy(Stack stack, TriggeredAbility copy, IEventBus? events)

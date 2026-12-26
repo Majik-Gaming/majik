@@ -744,7 +744,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
-        if (SpellCopyPolicy.Largest(request) is { } spell) return Task.FromResult(spell);
+        if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
             _aim = null;
@@ -839,7 +839,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static IReadOnlyList<object>? SeveralTargets(IEnumerable<object> ordered, TargetRequest request, GameContext ctx)
     {
         var self = ctx.Self;
-        if (request.MaxTargets <= 1 || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
+        if (request.MaxTargets < (request.HasBoundCeiling ? 1 : 2)
+            || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
         // A change until end of turn is read from its numbers, one with keywords and numbers among them; a trade of
         // toughness for power is neither a help nor a harm and is left to the ranking.
         var turn = CardText.Families.TurnChangeRows.Of(effect);
@@ -1049,7 +1050,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
-        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
+        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost),
+            alternative: alternative)
         || DiesAtZero(ctx, card, alternative);
 
     // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.

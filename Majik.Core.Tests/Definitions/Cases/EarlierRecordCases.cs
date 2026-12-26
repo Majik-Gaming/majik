@@ -382,6 +382,11 @@ internal static class EarlierRecordCases
             Abilities = Seq.Of<FrameDef>(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this token"),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))),
         };
+        internal override IEnumerable<object> Different() =>
+        [
+            Make() with { EachPlayer = true, Abilities = default },
+            Make() with { EachPlayer = true, CannotBlock = true, Abilities = default },
+        ];
     }
 
     internal sealed class EffectDefReturnToBattlefieldCase : RecordCase<EffectDef.ReturnToBattlefield>

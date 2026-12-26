@@ -8,10 +8,13 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 {
     internal override string Id => "creature-tokens";
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.CreateCreatureTokens;
+    internal override bool Records(EffectDef effect) => effect is EffectDef.CreateCreatureTokens { EachPlayer: false };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
-        { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage, Abilities.Count: 0 } tokens
+        {
+            EachPlayer: false, Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage,
+            Abilities.Count: 0,
+        } tokens
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds;

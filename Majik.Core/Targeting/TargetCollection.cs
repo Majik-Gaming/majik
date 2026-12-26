@@ -138,15 +138,15 @@ public static class TargetCollection
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
         DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
         IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true, int? triggeringSpellManaValue = null,
-        Player? defendingPlayer = null) =>
+        Player? defendingPlayer = null, TargetCeilings? ceilings = null) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
             payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision, triggeringSpellManaValue,
-            defendingPlayer);
+            defendingPlayer, ceilings);
 
     internal readonly record struct Announcement(
-        List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible);
+        List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible, TargetCeilings? Ceilings = null);
 
     private static async Task<Announcement> CollectCoreAsync(
         IReadOnlyList<TargetRequest?> requests,
@@ -173,7 +173,8 @@ public static class TargetCollection
         IReadOnlyList<IReadOnlyList<object>>? prior = null,
         bool announceDivision = true,
         int? triggeringSpellManaValue = null,
-        Majik.Core.Players.Player? defendingPlayer = null)
+        Majik.Core.Players.Player? defendingPlayer = null,
+        TargetCeilings? ceilings = null)
     {
         var count = requests?.Count ?? 0;
         var collected = prior as List<IReadOnlyList<object>>
@@ -200,6 +201,9 @@ public static class TargetCollection
             SourceObject = sourceObject ?? proposedSource,
             TriggeringSpellManaValue = triggeringSpellManaValue,
         };
+
+        if (requests is not null && (ceilings ??= TargetCeilings.Bind(requests, ctx, who)) is { } boundCeilings)
+            requests = boundCeilings.Apply(requests);
 
         IReadOnlyList<DamageAllocation>? division = null;
         LiveTargets? current = null;
@@ -239,7 +243,7 @@ public static class TargetCollection
                     finished = false;
                 }
             }
-            if (finished) return new(collected, division, possible);
+            if (finished) return new(collected, division, possible, ceilings);
             answered = false;
 
             var index = collected.Count;
@@ -269,13 +273,15 @@ public static class TargetCollection
                     }
                     catch (DecisionInterrupted) { continue; }
                 }
-                if (game is null || !answered) return new(collected, division, possible);
+                if (game is null || !answered) return new(collected, division, possible, ceilings);
                 finished = true;
                 continue;
             }
 
-            if (requests![index] is not { } req)
+            if (requests![index] is not { } req || req.MinTargets == 0 && ceilings?.At(index) == 0)
             {
+                // A requirement whose ceiling is zero is announced without a question and keeps its position (CR 601.2c).
+                if (requests[index] is not null) promptIndex++;
                 collected.Add([]);
                 legalCounts?.Add(-1);
                 continue;
@@ -327,7 +333,7 @@ public static class TargetCollection
                 && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
             var legalCount = poolUnknown ? -1 : req.MinTargets > 1
                 ? ChooseTargets.TogetherLegal(live, req.Description).Count : live.Count;
-            var cannotBeMet = legalCount >= 0 && legalCount < req.MinTargets;
+            var cannotBeMet = req.MaxTargets < req.MinTargets || legalCount >= 0 && legalCount < req.MinTargets;
             if (throwOnInsufficient && offeredOnly && cannotBeMet)
                 throw new InvalidOperationException(
                     $"Cannot {verb} {SourceName(card, labelSource)}: target request '{req.Description}' " +
