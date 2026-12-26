@@ -15,26 +15,37 @@ public static class SpellCopyPolicy
     // CR 115.5, 707.10: the copy does not exist yet, and it may target the spell it copies.
     private static readonly object NotYetMade = new();
 
-    internal static StackTargetOperations? Of(EffectDef? effect, TargetSpec spec, int slot) =>
-        spec.Filter is (SpellSelector or SpellOrPermanentSelector)
-        && effect?.StackOperationsAt(slot) is { } operations and not StackTargetOperations.None ? operations : null;
+    /// <summary>Read from the instruction alone: the prompt carries the evaluated pool in place of the slot's selector.</summary>
+    internal static StackTargetOperations? Of(EffectDef? effect, int slot) =>
+        effect?.StackOperationsAt(slot) is { } operations and not StackTargetOperations.None ? operations : null;
 
     /// <summary>Rank a spell through the same forecast that judged the cast's aim.</summary>
     public static IReadOnlyList<object>? Choose(GameContext game, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || Of(request.Effect, request.Spec, request.RequirementIndex) is not { } operation)
+        if (request.CopyRetarget is not null || Of(request.Effect, request.RequirementIndex) is not { } operation)
             return null;
         return request.LegalCandidates.MaxBy(candidate =>
         {
             if (candidate is Permanent permanent && operation == StackTargetOperations.Return)
-                return ReferenceEquals(permanent.Controller, game.Self) ? -1 : CurrentCharacteristics.ManaValue(permanent);
+                return Returned(permanent.Controller, LostToHand(permanent));
             if (StackEntry.Unwrap(candidate) is not Spell spell) return -1L;
             var value = Rules.SpellManaValue.Of(spell);
             if (operation == StackTargetOperations.Copy) return value;
-            if (ReferenceEquals(spell.Controller, game.Self)) return operation == StackTargetOperations.Return ? -1 : value;
+            if (ReferenceEquals(spell.Controller, game.Self))
+                return operation == StackTargetOperations.Return ? Returned(spell.Controller, value) : value;
             // Denying a spell aimed at this seat wins a tie against a spell it could reuse.
             return (long)value + (spell.ChosenTargets.Any(target => IsOurs(target, game)) ? 1 : 0);
         }) is { } target ? [target] : [];
+
+        // A trigger that must name something (CR 603.3d) takes the least of the bot's own when nobody else has anything.
+        long Returned(Player? controller, int worth) => ReferenceEquals(controller, game.Self) ? -1L - worth : worth;
+    }
+
+    // A returned token ceases to exist (CR 111.7), which its mana value of 0 does not say.
+    private static int LostToHand(Permanent permanent)
+    {
+        var value = CurrentCharacteristics.ManaValue(permanent);
+        return permanent.IsToken ? Math.Max(value, Math.Max(1, CurrentTypes.IsCreature(permanent) ? permanent.GetEffectivePower() : 0)) : value;
     }
 
     /// <summary>Whether every spell the instruction must name has a worthwhile choice.</summary>
@@ -43,7 +54,7 @@ public static class SpellCopyPolicy
         for (var slot = 0; slot < definition.TargetRequests.Count; slot++)
         {
             var request = definition.TargetRequests[slot];
-            if (request.MinTargets == 0 || Of(definition.Effect, request.Spec, slot) is not { } operation) continue;
+            if (request.MinTargets == 0 || Of(definition.Effect, slot) is not { } operation) continue;
             var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
             if (!TargetEvaluator.Candidates(request.Spec, game, chooser).Any(candidate => Worthwhile(candidate, operation, game)))
                 return false;

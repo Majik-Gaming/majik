@@ -76,7 +76,7 @@ public static class TargetPoolDefaults
         for (var slot = 0; slot < definition.TargetRequests.Count; slot++)
         {
             var request = definition.TargetRequests[slot];
-            if (request.MinTargets > 0 && SpellCopyPolicy.Of(definition.Effect, request.Spec, slot) is null)
+            if (request.MinTargets > 0 && SpellCopyPolicy.Of(definition.Effect, slot) is null)
                 yield return Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
         }
     }

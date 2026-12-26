@@ -24,6 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("NotAGuard", "Exercises the ordered stack interaction with fixed cards; the instruction proof sweeps the partition.")]
+[WholeCards.OwnCardRows("Which spell on the stack each bot names for a copy or a return.")]
 public sealed class ReturnTargetSpellInAGameTests
 {
     internal const string Reversal = "Narset's Reversal";
@@ -262,6 +263,100 @@ public sealed class ReturnTargetSpellInAGameTests
         original.Card.Zone.Should().Be(ZoneType.Hand);
         bear.Zone.Should().Be(own ? ZoneType.Graveyard : ZoneType.Battlefield);
         if (!own) game.Bob.Zones.Graveyard.GetCards().Should().Contain(card => card.Name == "Hill Giant");
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task ACopiedReversalReturnsTheSpellAndTheOtherFindsNoTarget(int seats, bool returnTheReversal)
+    {
+        using var game = WithCard(seats, Reversal);
+        game.SetTurn(game.Bob);
+        foreach (var player in game.Players) game.Script(player).OtherTargets = _ => [];
+        var shock = await CannotBeCounteredGames.Cast(game, game.Bob,
+            game.Place(game.Bob, "Shock", ZoneType.Hand), "R", game.Alice);
+        var reversal = await CannotBeCounteredGames.Cast(game, game.Alice,
+            game.Place(game.Alice, Reversal, ZoneType.Hand), "UU", shock);
+        await ScenarioKit.Cast(game, game.Players[^1], returnTheReversal ? Reversal : "Twincast", "UU", reversal);
+
+        await game.ResolveAsync();
+
+        // One copy of Shock: the copied Reversal made it, and the first is in a hand or resolves with no target (CR 608.2b).
+        game.Alice.LifeTotal.Should().Be(18);
+        shock.Card.Zone.Should().Be(ZoneType.Hand);
+        reversal.Card.Zone.Should().Be(returnTheReversal ? ZoneType.Hand : ZoneType.Graveyard);
+    }
+
+    // CR 400.7, 707.10: the copy is its own spell, whatever becomes of the card it was copied from.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheReturnedCardIsCastAgainWhileTheCopyWaits(int seats)
+    {
+        using var game = WithCard(seats, Reversal);
+        game.SetTurn(game.Bob);
+        var card = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        var original = await CannotBeCounteredGames.Cast(game, game.Bob, card, "R", game.Alice);
+        await ScenarioKit.Cast(game, game.Alice, Reversal, "UU", original);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        using (game.Game.EnterScope())
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Alice));
+        await CannotBeCounteredGames.Cast(game, game.Bob, card, "R", game.Alice);
+        game.Services.Stack.Count.Should().Be(2);
+
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(18);
+        game.Bob.LifeTotal.Should().Be(18);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyThatShufflesItselfAwayLeavesTheReturnedCardInHand(int seats)
+    {
+        using var game = WithCard(seats, Reversal);
+        game.SetTurn(game.Bob);
+        var card = game.Place(game.Bob, "Green Sun's Zenith", ZoneType.Hand);
+        var original = await ScenarioKit.CastForX(game, game.Bob, card, 1, "1G");
+        await ScenarioKit.Cast(game, game.Alice, Reversal, "UU", original);
+
+        await game.ResolveAsync();
+
+        game.Bob.Zones.Hand.GetCards().Should().Equal(card);
+        game.Bob.Zones.Library.Count.Should().Be(10);
+        game.Alice.Zones.Library.Count.Should().Be(10);
+    }
+
+    // The prompt holds the pool and no selector; the policy must still know the instruction and rank the spells.
+    [Theory]
+    [InlineData("Twincast", "UU", "heuristic", 2)]
+    [InlineData("Twincast", "UU", "mcts", 4)]
+    [InlineData(Reversal, "UU", "heuristic", 4)]
+    [InlineData(Reversal, "UU", "mcts", 2)]
+    [InlineData(Reprieve, "1W", "heuristic", 2)]
+    [InlineData(Reprieve, "1W", "mcts", 4)]
+    public async Task TheBotNamesTheSpellWorthMostWhereverItIsOnTheStack(string name, string mana, string engine, int seats)
+    {
+        using var game = WithCard(seats, name);
+        game.SetTurn(game.Bob);
+        var below = await CannotBeCounteredGames.Cast(game, game.Bob, game.Place(game.Bob, "Dark Ritual", ZoneType.Hand), "B");
+        var large = await CannotBeCounteredGames.Cast(game, game.Bob, game.Place(game.Bob, "Jace's Ingenuity", ZoneType.Hand), "3UU");
+        var above = await CannotBeCounteredGames.Cast(game, game.Bob, game.Place(game.Bob, "Dark Ritual", ZoneType.Hand), "B");
+        game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        var copied = game.Record<SpellCopiedEvent>();
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1, engine));
+
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        copied.Select(copy => ((Spell)copy.Spell).Card.Name).Should().Equal(name == Reprieve ? [] : [large.Card.Name]);
+        large.Card.Zone.Should().Be(name == "Twincast" ? ZoneType.Graveyard : ZoneType.Hand);
+        below.Card.Zone.Should().Be(ZoneType.Graveyard);
+        above.Card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Theory]
