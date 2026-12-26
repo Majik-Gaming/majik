@@ -146,7 +146,7 @@ public static class VendilionCliqueFactory
                 // agent picks while looking and may decline (CR 608.2d); a
                 // missing agent takes the first nonland card.
                 var nonland = target.Zones.Hand.GetCards()
-                    .Where(c => !c.HasType(CardType.Land))
+                    .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                     .ToList();
                 var pick = await Majik.Core.CardData.SpellTemplates.Templates.Bespoke.HandChoice
                     .ChooseAmongAsync(ctx, target, nonland, optional: true).ConfigureAwait(false);

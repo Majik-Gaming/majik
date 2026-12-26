@@ -107,10 +107,12 @@ public static partial class CommanderAcceptanceEvidence
 
 public sealed record CommanderEvidenceIdentity(string SourceRevision, string ManifestSetId, string RunId)
 {
-    internal void RequireValid(StockCommanderLists stock)
+    internal void RequireValid(StockCommanderLists stock) => RequireValid(stock.ManifestSetId);
+
+    internal void RequireValid(string manifestSetId)
     {
         if (SourceRevision is not { Length: 40 } || !SourceRevision.All(Uri.IsHexDigit)
-            || ManifestSetId != stock.ManifestSetId || !Guid.TryParseExact(RunId, "N", out var run) || run == Guid.Empty)
+            || ManifestSetId != manifestSetId || !Guid.TryParseExact(RunId, "N", out var run) || run == Guid.Empty)
             throw new InvalidDataException("A full source revision, verified manifest, and unique run identifier are required.");
     }
 }

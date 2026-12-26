@@ -15,7 +15,7 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
     private static readonly Affected.Each OpponentsGroup = ReadGroup(Opponents);
 
     private static Affected.Each ReadGroup(string words) =>
-        AffectedGroupFamily.ReadSweepGroup(words, distinguishOpponents: true)
+        AffectedGroupFamily.ReadSweepGroup(words)
         ?? throw new InvalidOperationException($"The group '{words}' is not read.");
 
     public string Id => "effect.targeted-goad";

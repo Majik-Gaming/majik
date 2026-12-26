@@ -1,6 +1,7 @@
 using Majik.Core.Players;
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -53,6 +54,9 @@ public abstract partial record EffectDef
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Count is QuantityDef.Fixed cards ? cards.Value : 1;
 
         internal override QuantityDef? PlayerAmount => Count;
+
+        internal override TriggerOffer EventAmountNeeds => Count is QuantityDef.TriggeringCombatDamage
+            ? TriggerOffer.CombatDamageAmount : TriggerOffer.None;
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
         {

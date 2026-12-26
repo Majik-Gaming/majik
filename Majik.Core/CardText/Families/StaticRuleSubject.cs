@@ -28,7 +28,7 @@ internal static class StaticRuleSubject
     internal static ZoneSelector? Group(string subject, bool modifiers = false, bool attackGroup = false)
     {
         if (attackGroup && subject == "All creatures") subject = "Creatures";
-        if (AffectedGroupFamily.ReadDeclarationGroup(subject, modifiers, opposingSides: attackGroup) is not { } selector
+        if (AffectedGroupFamily.ReadDeclarationGroup(subject, modifiers) is not { } selector
             || AffectedGroupFamily.PrintDeclarationGroup(selector.Filter, modifiers) is not { Length: > 0 } printed
             || char.ToUpperInvariant(printed[0]) + printed[1..] != subject
             || WriteGroupFilter(selector.Filter) is null) return null;
@@ -41,14 +41,14 @@ internal static class StaticRuleSubject
             ? new DefinitionSourceWriter(string.Empty).Filter(filter)
             : TargetSpecSource.WriteFilter(filter);
 
-    internal static string? Write(Selector selector, bool modifiers = false, bool attackGroup = false) => selector switch
+    internal static string? Write(Selector selector, bool modifiers = false) => selector switch
     {
         AttachedToSelector host when host == Selector.AttachedTo => "Selector.AttachedTo",
         AttachedToSelector { Filter: ObjectFilter.HasCardType { Type: CardType.Creature or CardType.Artifact or CardType.Land } type }
             => $"Selector.AttachedToMatching({TargetSpecSource.WriteFilter(type)})",
         ZoneSelector { Zone: ZoneType.Battlefield } zone
             when AffectedGroupFamily.PrintDeclarationGroup(zone.Filter, modifiers) is { } group
-                && AffectedGroupFamily.ReadDeclarationGroup(group, modifiers, opposingSides: attackGroup) == zone
+                && AffectedGroupFamily.ReadDeclarationGroup(group, modifiers) == zone
                 && WriteGroupFilter(zone.Filter) is { } filter => $"Selector.Permanents({filter})",
         _ => null,
     };

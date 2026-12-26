@@ -145,7 +145,7 @@ public static class TrespassersCurseFactory
         var condition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!e.Card.HasType(CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
 
             var enchanted = GetEnchantedPlayer(abilitySource);
             if (enchanted == null) return false;

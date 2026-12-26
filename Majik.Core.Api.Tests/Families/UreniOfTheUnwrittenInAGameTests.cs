@@ -52,8 +52,8 @@ public sealed partial class UreniOfTheUnwrittenInAGameTests
         var source = (Permanent)game.Place(you, Ureni, ZoneType.Hand);
         var cards = Library(game, you, "Nameless Inversion", "Forest", Changeling, "Grizzly Bears", Terror,
             "Lightning Bolt", HighDragon, "Island", "Lathliss, Dragon Queen", "Mountain");
-        CurrentTypes.HasSubtype(cards[0], CardSubtype.Dragon).Should().BeTrue();
-        CurrentTypes.HasType(cards[0], CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(cards[0], CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasType(cards[0], CardType.Creature).Should().BeFalse();
         SpellManaValue.Of(cards[6]).Should().BeGreaterThan(8);
         var casts = game.Record<SpellCastEvent>();
         var reveals = game.Record<CardRevealedEvent>();

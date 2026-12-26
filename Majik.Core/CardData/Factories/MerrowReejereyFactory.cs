@@ -167,7 +167,7 @@ public static class MerrowReejereyFactory
             }
 
             // CR 205.3g — the cast spell must be a Merfolk spell.
-            return e.Spell.Card.HasSubtype(CardSubtype.Merfolk);
+            return CurrentCharacteristics.HasSubtype(e.Spell.Card, CardSubtype.Merfolk);
         });
 
         var tapOrUntapEffect = Effect.WithContext(

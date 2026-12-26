@@ -1,0 +1,24 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
+{
+    internal const string Equipped = "Whenever equipped creature deals combat damage to a player";
+    internal const string Enchanted = "Whenever enchanted creature deals combat damage to a player";
+
+    internal override string Id => "attached-combat-damage";
+    internal override IReadOnlyList<string> Heads => [Equipped, Enchanted];
+
+    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    {
+        var host = Creature(game, you);
+        var other = Creature(game, you);
+        host.ClearSummoningSickness();
+        other.ClearSummoningSickness();
+        source.AttachTo(host);
+        return CombatDamageHits.Attack(game, you, [host, other], 1, watch);
+    }
+}

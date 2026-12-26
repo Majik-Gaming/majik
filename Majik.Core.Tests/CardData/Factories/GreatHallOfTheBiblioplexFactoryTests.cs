@@ -84,5 +84,6 @@ public class GreatHallOfTheBiblioplexFactoryTests
         // creature.
         foreach (var e in animate.Effects) e.Execute();
         effects.Compute((Permanent)land).Types.Should().Contain(CardType.Creature);
+        land.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
     }
 }

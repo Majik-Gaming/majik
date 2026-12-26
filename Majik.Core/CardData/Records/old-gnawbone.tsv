@@ -1,0 +1,5 @@
+card	line	proved by	text
+Old Gnawbone	hash	5ee600f4c0b318e3	
+Old Gnawbone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Legendary Creature — Dragon 7/7
+Old Gnawbone	1	family:combat-keyword(flying)	Flying
+Old Gnawbone	2	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ create that many Treasure tokens.)	Whenever a creature you control deals combat damage to a player, create that many Treasure tokens.

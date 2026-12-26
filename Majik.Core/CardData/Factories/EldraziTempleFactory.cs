@@ -91,7 +91,7 @@ public static class EldraziTempleFactory
         // context.
         var eldraziRestriction = new SpendRestriction(
             "Eldrazi spell or ability",
-            spell => spell.Card.HasSubtype(CardSubtype.Eldrazi),
+            spell => CurrentCharacteristics.HasSubtype(spell.Card, CardSubtype.Eldrazi),
             ctx => ctx.AbilitySourceIsPermanent && ctx.SourceHasSubtype(CardSubtype.Eldrazi));
 
         land.AddAbility(new ManaAbility(

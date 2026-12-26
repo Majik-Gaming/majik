@@ -5,6 +5,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.SpellTemplates;
@@ -114,7 +115,7 @@ public sealed class SweepDescription
             foreach (var player in EveryBattlefield.Players(caster, chosen))
             {
                 if (player.HasLost) continue; // CR 800.4a
-                if (AlsoPlayers == DamagedPlayers.Opponents && ReferenceEquals(player, caster)) continue;
+                if (AlsoPlayers == DamagedPlayers.Opponents && !ContextOpponents.AreOpposed(caster, player)) continue;
                 damaged.Add(player);
             }
         }
@@ -158,9 +159,11 @@ public sealed class SweepDescription
     private static readonly (Regex Clause, Func<Match, Func<Permanent, Player, TurnState?, bool>> Test)[] Clauses =
     [
         (new(@"^you\s+control\b", RegexOptions.IgnoreCase),
-            _ => (c, you, _) => ReferenceEquals(c.Controller, you)),
-        (new(@"^(?:your\s+opponents\s+control|an\s+opponent\s+controls|you\s+don't\s+control)\b", RegexOptions.IgnoreCase),
-            _ => (c, you, _) => !ReferenceEquals(c.Controller, you)),
+            _ => WithController(ObjectFilter.YouControl)),
+        (new(@"^(?:your\s+opponents\s+control|an\s+opponent\s+controls)\b", RegexOptions.IgnoreCase),
+            _ => WithController(ObjectFilter.AnOpponentControls)),
+        (new(@"^you\s+don't\s+control\b", RegexOptions.IgnoreCase),
+            _ => WithController(ObjectFilter.OpponentControls)),
         (new(@"^without\s+flying\b", RegexOptions.IgnoreCase),
             _ => (c, _, _) => !CombatAbilities.HasFlying(c)),
         (new(@"^with\s+flying\b", RegexOptions.IgnoreCase),
@@ -170,6 +173,9 @@ public sealed class SweepDescription
         (new(@"^\[?with\s+mana\s+value\s+(?<n>\d+)\s+or\s+less\]?", RegexOptions.IgnoreCase),
             m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => CurrentCharacteristics.ManaValue(c) <= n; }),
     ];
+
+    private static Func<Permanent, Player, TurnState?, bool> WithController(ObjectFilter filter) =>
+        (permanent, you, _) => ObjectFilter.MatchesController(filter, you, permanent.Controller);
 
     private static readonly Regex AfterAllOrEach = new(
         @"\b(?:each|all)\s+(?<desc>[^.\n]*?)(?=\s+and\s+each\b|\s+gets?\s+[+-]\d|\s*,\s*where\b|\s*[.\n]|$)",
@@ -273,7 +279,7 @@ public sealed class SweepDescription
                     _ => CardType.Planeswalker,
                 });
             }
-            tests.Add((c, _, _) => kinds.Any(kind => CurrentTypes.HasType(c, kind)));
+            tests.Add((c, _, _) => kinds.Any(kind => CurrentCharacteristics.HasType(c, kind)));
         }
 
         foreach (var word in shape.Groups["pre"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -316,17 +322,17 @@ public sealed class SweepDescription
             "black" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Black),
             "red" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Red),
             "green" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Green),
-            "artifact" => c => CurrentTypes.HasType(c, CardType.Artifact),
-            "enchantment" => c => CurrentTypes.HasType(c, CardType.Enchantment),
-            "land" => c => CurrentTypes.HasType(c, CardType.Land),
-            "creature" => c => CurrentTypes.HasType(c, CardType.Creature),
+            "artifact" => c => CurrentCharacteristics.HasType(c, CardType.Artifact),
+            "enchantment" => c => CurrentCharacteristics.HasType(c, CardType.Enchantment),
+            "land" => c => CurrentCharacteristics.HasType(c, CardType.Land),
+            "creature" => c => CurrentCharacteristics.HasType(c, CardType.Creature),
             "token" => c => c.IsToken,
             "tapped" when !negate => c => c.IsTapped,
             "untapped" when !negate => c => !c.IsTapped,
             "attacking" when !negate => static c => CombatStatus.IsAttacking(c as Permanent),
             _ => Enum.TryParse<CardSubtype>(stem.Replace("-", ""), ignoreCase: true, out var subtype)
                     && char.IsUpper(word[negate ? word.Length - stem.Length : 0])
-                ? c => CurrentTypes.HasSubtype(c, subtype)
+                ? c => CurrentCharacteristics.HasSubtype(c, subtype)
                 : null,
         };
         if (test is null) return null;

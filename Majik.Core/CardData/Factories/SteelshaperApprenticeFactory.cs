@@ -112,7 +112,7 @@ public static class SteelshaperApprenticeFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    found => found.HasSubtype(CardSubtype.Equipment),
+                    found => CurrentCharacteristics.HasSubtype(found, CardSubtype.Equipment),
                     "Equipment card", CardName, Slug).ConfigureAwait(false);
             });
 

@@ -162,7 +162,7 @@ public static class BonehoardDracosaurFactory
                 // CR 614 — the two payoff clauses are INDEPENDENT. A land/nonland
                 // split mints BOTH tokens; each clause makes at most ONE token
                 // ("a … token", not "for each"). CR 111.4 token characteristics.
-                if (exiled.Any(c => c.HasType(CardType.Land)))
+                if (exiled.Any(c => CurrentCharacteristics.HasType(c, CardType.Land)))
                 {
                     var dinoSpec = new TokenFactory.TokenSpec(
                         Power: DinoTokenPower,
@@ -173,7 +173,7 @@ public static class BonehoardDracosaurFactory
                     TokenFactory.CreateOnBattlefield(dinoSpec, controller, 1, ResolvingGame.Zones(rc, zones), ResolvingGame.Replacements(rc, replacements));
                 }
 
-                if (exiled.Any(c => !c.HasType(CardType.Land)))
+                if (exiled.Any(c => !CurrentCharacteristics.HasType(c, CardType.Land)))
                 {
                     // CR 111.4 — a Treasure token (the standard predefined token;
                     // routed through TokenFactory so its mana ability + ETB are

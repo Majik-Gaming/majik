@@ -162,7 +162,7 @@ public static class WrathOfTheSkiesFactory
                         // Pernicious Deed / Engineered Explosives use).
                         foreach (var c in pl.Zones.Battlefield.GetCards().OfType<Card>().ToList())
                         {
-                            if (c.HasType(CardType.Land)) continue;
+                            if (CurrentCharacteristics.HasType(c, CardType.Land)) continue;
                             if (c.ManaCostValue.TotalValue > x) continue;
                             victims.Add(c);
                         }
@@ -225,7 +225,7 @@ public static class WrathOfTheSkiesFactory
                         if (paid > 0 && !caster.PayEnergy(paid)) paid = 0;
                         var victims = ApnapOrdering.PlayersThisTurn(players)
                             .SelectMany(pl => pl.Zones.Battlefield.GetCards().OfType<Card>())
-                            .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Creature) || c.HasType(CardType.Enchantment))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Enchantment))
                             .Where(c => c.ManaCostValue.TotalValue <= paid)
                             .Distinct()
                             .ToList();
@@ -242,7 +242,7 @@ public static class WrathOfTheSkiesFactory
                 var ceiling = probe.Caster.EnergyCounters + (probe.X ?? 0);
                 return probe.Ctx.AllPlayers
                     .SelectMany(pl => pl.Zones.Battlefield.GetCards().OfType<Card>())
-                    .Any(c => (c.HasType(CardType.Artifact) || c.HasType(CardType.Creature) || c.HasType(CardType.Enchantment))
+                    .Any(c => (CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Enchantment))
                               && c.ManaCostValue.TotalValue <= ceiling);
             },
         };

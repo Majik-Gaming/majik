@@ -142,7 +142,7 @@ public static class StockpilingCelebrantFactory
                                 .FirstOrDefault(p => ReferenceEquals(p, view.Viewer))
                                 ?.Zones.Battlefield.GetCards() ?? Enumerable.Empty<Card>())
                             .OfType<Permanent>()
-                            .Where(p => !p.HasType(CardType.Land))
+                            .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land))
                             .Where(p => !ReferenceEquals(p, view.SourceCard))
                             .Cast<object>()
                             .ToList(),
@@ -178,7 +178,7 @@ public static class StockpilingCelebrantFactory
 
         // CR 601.2c / CR 305 — "another" + "nonland" re-checked at resolution.
         if (ReferenceEquals(target, source)) return false;
-        if (target.HasType(CardType.Land)) return false;
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return false;
 
         // CR 608.2b — target must still be on the battlefield.
         if (target.Zone != ZoneType.Battlefield) return false;

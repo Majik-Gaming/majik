@@ -109,7 +109,7 @@ public static class ClingToDustFactory
 
             // CR 608.2h — "if it was a creature card": as it last was in the
             // graveyard, read before the move.
-            var wasCreature = CurrentTypes.HasType(card, CardType.Creature);
+            var wasCreature = CurrentCharacteristics.HasType(card, CardType.Creature);
 
             await OracleSpellBinder.MoveToExileAsync(card, rc).ConfigureAwait(false);
 

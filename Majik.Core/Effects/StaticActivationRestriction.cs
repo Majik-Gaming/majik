@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -138,20 +139,18 @@ public class StaticActivationRestriction
 
     /// <summary>"…of creatures" (Cursed Totem): by current type (CR 613.1d), so an animated artifact counts.</summary>
     public static bool IsCreature(ICard card, Permanent? _) =>
-        card is Permanent p ? p.IsEffectivelyCreature() : CurrentTypes.HasType(card, CardType.Creature);
+        card is Permanent p ? p.IsEffectivelyCreature() : CurrentCharacteristics.HasType(card, CardType.Creature);
 
     /// <summary>"…of artifacts" (Stony Silence, Null Rod): by current type.</summary>
     public static bool IsArtifact(ICard card, Permanent? _) =>
         card is Permanent p && p.ActiveEffects != null
             ? p.ActiveEffects.EffectiveTypes(p).Contains(CardType.Artifact)
-            : CurrentTypes.HasType(card, CardType.Artifact);
+            : CurrentCharacteristics.HasType(card, CardType.Artifact);
 
     /// <summary>"…of artifacts your opponents control" (Karn): the restricting permanent's current opponents.</summary>
     public static bool IsOpponentsArtifact(ICard card, Permanent? restrictor)
     {
         if (!IsArtifact(card, restrictor)) return false;
-        var mine = restrictor?.Controller;
-        var theirs = card.Controller;
-        return theirs is not null && !ReferenceEquals(theirs, mine);
+        return ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, restrictor?.Controller, card.Controller);
     }
 }

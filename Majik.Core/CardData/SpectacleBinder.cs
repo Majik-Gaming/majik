@@ -68,7 +68,7 @@ public static class SpectacleBinder
         var opponents = new List<Player>(allPlayers.Count);
         foreach (var p in allPlayers)
         {
-            if (!ReferenceEquals(p, caster)) opponents.Add(p);
+            if (ContextOpponents.AreOpposed(caster, p)) opponents.Add(p);
         }
 
         // CR 702.118a — gate at bind time too so we don't hand the caller

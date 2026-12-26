@@ -117,12 +117,12 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
             var island = (Permanent)game.Place(game.Bob, "Island");
             island.Tap();
             game.Services.Effects.Register(TypeEffects.AddSubtype(island, CardSubtype.Swamp));
-            CurrentTypes.HasSubtype(island, CardSubtype.Swamp).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(island, CardSubtype.Swamp).Should().BeTrue();
         }
         else
         {
             GiveOpponentLandGrant(game, dryad: effect == "dryad");
-            CurrentTypes.HasSubtype(verge, CardSubtype.Plains).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(verge, CardSubtype.Plains).Should().BeFalse();
         }
 
         var (payment, _) = Select(game, $"{{{forests}}}{{W}}");
@@ -287,7 +287,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
                 game.AddMana(you, "{3}{G}");
                 (await game.ActivateAsync(you, wolf.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
                 await game.ResolveAsync();
-                CurrentTypes.HasSubtype(wolf, CardSubtype.Human).Should().BeFalse();
+                CurrentCharacteristics.HasSubtype(wolf, CardSubtype.Human).Should().BeFalse();
                 you.ManaPool.IsEmpty.Should().BeTrue();
             }
         }
@@ -1810,7 +1810,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         game.AddMana(game.Bob, "U");
         (await game.CastAsync(game.Bob, aura, mountain)).Should().BeTrue();
         await game.ResolveAsync();
-        CurrentTypes.HasSubtype(mountain, CardSubtype.Island).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(mountain, CardSubtype.Island).Should().BeTrue();
         game.SetTurn(game.Alice);
         return mountain;
     }
@@ -1856,13 +1856,13 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         {
             game.Enter(game.Bob,
                 DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
-            CurrentTypes.HasSubtype(island, CardSubtype.Plains).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(island, CardSubtype.Plains).Should().BeTrue();
         }
         else
         {
             game.Enter(game.Bob,
                 YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
-            CurrentTypes.HasSubtype(island, CardSubtype.Forest).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(island, CardSubtype.Forest).Should().BeTrue();
         }
     }
 

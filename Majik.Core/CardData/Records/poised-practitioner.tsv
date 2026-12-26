@@ -1,0 +1,4 @@
+card	line	proved by	text
+Poised Practitioner	hash	8db0f883800f9c1e	
+Poised Practitioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk 2/3
+Poised Practitioner	1	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ put a +1/+1 counter on ~. Scry 1.)	Flurry — Whenever you cast your second spell each turn, put a +1/+1 counter on this creature. Scry 1.

@@ -29,7 +29,12 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
 
     internal EffectContext Context() => new(ResolutionContext.For(Controller, agent: null, Game,
         [.. Enumerable.Range(0, Slots).Select(IReadOnlyList<object> (_) => [.. Targeted])],
-        chosenX: X, sourceCard: Source) with { SourceIsEntering = Entering, TriggeringAmount = TriggeringAmount }, Source);
+        chosenX: X, sourceCard: Source) with
+        {
+            SourceIsEntering = Entering,
+            TriggeringAmount = TriggeringAmount,
+            TriggeringPlayer = TriggeringPlayer,
+        }, Source);
 }
 
 public abstract partial record EffectDef

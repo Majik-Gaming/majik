@@ -231,7 +231,7 @@ public static class BlastZoneFactory
                     // the loop. Mirror Pernicious Deed's pattern.
                     var victims = p.Zones.Battlefield.GetCards()
                         .OfType<Card>()
-                        .Where(c => !c.HasType(CardType.Land))
+                        .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                         .Where(c => c.ManaCostValue.TotalValue == target)
                         .ToList();
 

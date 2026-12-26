@@ -132,7 +132,7 @@ public static class GoblinRingleaderFactory
             $"{CardName}: reveal top {RevealCount}, Goblins to hand, rest on the bottom in any order",
             // CR 701.20a, 401.4 — every card is revealed, all the Goblins move together, the player orders the rest.
             async rc => await RevealAndChoose.LookRevealAndTakeAsync(rc, rc.You(abilitySource), RevealCount,
-                static seen => CurrentTypes.HasSubtype(seen, CardSubtype.Goblin), "Goblin card", CardName,
+                static seen => CurrentCharacteristics.HasSubtype(seen, CardSubtype.Goblin), "Goblin card", CardName,
                 max: int.MaxValue, anyOrder: true, mustTake: true, revealAll: true).ConfigureAwait(false));
 
         var etbTrigger = new TriggeredAbility(

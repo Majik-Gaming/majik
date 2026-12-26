@@ -41,13 +41,13 @@ public static class CastJudge
         var definition = game.SpellDefinitions?.Invoke(card, self);
         if (LifeLossRule.RefusesCast(game, self, card, definition, free: true)) return false;
         if (definition is null)
-            return !CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery);
+            return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (!HasPayableAim(game, card, definition, fixedX: 0)) return false;
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && !AimedByXPolicy.Applies(definition)
-            && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
+            && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
         if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
@@ -56,17 +56,19 @@ public static class CastJudge
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
 
-    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay.</summary>
+    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, and a copy
+    /// instruction a spell worth copying (CR 707.10c).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
-        !AimedByXPolicy.Applies(definition)
+        definition.Effect is EffectDef.CopySpell ? SpellCopyPolicy.HasAim(game, card, definition)
+        : !AimedByXPolicy.Applies(definition)
         || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null;
 
     /// <summary>CR 107.3b, 704.5f: a creature cast for X = 0 with no toughness of its own dies.</summary>
     public static bool WastedAtZero(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card is Permanent permanent && CurrentTypes.IsCreature(card) && permanent.GetEffectiveToughness() <= 0
+        return card is Permanent permanent && CurrentCharacteristics.IsCreature(card) && permanent.GetEffectiveToughness() <= 0
             && ManaCost.Parse(card.ManaCost ?? "").HasX;
     }
 

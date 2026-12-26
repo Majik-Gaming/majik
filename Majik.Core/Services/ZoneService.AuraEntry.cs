@@ -85,12 +85,12 @@ public partial class ZoneService
         // Rules 614.12, 616.1 and 707.5. The winning copy determines the entering face.
         var winner = aura.ActiveEffects is { } effects ? CopyGifts.Latest(effects, aura, asEntering: true) : null;
         var copy = (winner?.Def.Parts[0] as LayerPart.Copy)?.Spec;
-        if (!(copy?.Values.Subtypes.Contains(CardSubtype.Aura) ?? CurrentTypes.HasSubtype(aura, CardSubtype.Aura)))
+        if (!(copy?.Values.Subtypes.Contains(CardSubtype.Aura) ?? CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura)))
             return new(move, null);
 
         var you = move.Intent.Controller ?? aura.Owner;
         var spec = AuraEnchant.Reading(aura, copy);
-        var creature = copy?.Values.Types.Contains(CardType.Creature) ?? CurrentTypes.HasType(aura, CardType.Creature);
+        var creature = copy?.Values.Types.Contains(CardType.Creature) ?? CurrentCharacteristics.HasType(aura, CardType.Creature);
         if (you is not null && spec is not null && !creature)
         {
             var source = new ProtectionQuality.Entering(aura, you, copy);
@@ -137,7 +137,7 @@ public partial class ZoneService
     {
         if (outgoing.Zone != ZoneType.Battlefield || outgoing.Controller != you || outgoing.Owner != you
             || incoming.Zone != ZoneType.Hand || incoming.Owner != you || incoming.IsToken
-            || !CurrentTypes.HasSubtype(outgoing, CardSubtype.Aura) || !CurrentTypes.HasSubtype(incoming, CardSubtype.Aura)) return;
+            || !CurrentCharacteristics.HasSubtype(outgoing, CardSubtype.Aura) || !CurrentCharacteristics.HasSubtype(incoming, CardSubtype.Aura)) return;
         using var together = Simultaneously();
         _simultaneous!.RequireExchange(outgoing, incoming);
         MoveCard(incoming, ZoneType.Hand, ZoneType.Battlefield, you, auraEntry: AuraEntry.AttachedTo(outgoing.Enchanted));

@@ -223,7 +223,7 @@ public static class AtarkasCommandFactory
             // land in hand (shared no-agent posture with Growth Spiral /
             // Sakura-Tribe Scout). No land in hand → clean no-op.
             var land = caster.Zones.Hand.GetCards()
-                .FirstOrDefault(c => c.HasType(CardType.Land));
+                .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land));
             if (land == null) return;
 
             // CR 603.6a — prefer ZoneService.MoveCardAsync so ETB triggers /

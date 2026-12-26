@@ -133,7 +133,7 @@ public static class CartoucheOfSolidarityFactory
     public static bool IsCreatureYouControl(Permanent candidate, Player caster)
     {
         if (candidate == null || caster == null) return false;
-        if (!CurrentTypes.HasType(candidate, CardType.Creature)) return false;
+        if (!CurrentCharacteristics.HasType(candidate, CardType.Creature)) return false;
         return ReferenceEquals(candidate.Controller, caster);
     }
 }

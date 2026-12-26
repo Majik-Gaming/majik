@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///    the copy."
 ///
 /// The red sibling of <see cref="FlareOfDenialFactory"/> (alt cost) crossed
-/// with the Twincast / <see cref="ReverberateFactory"/> copy body.
+/// with the Twincast / Reverberate copy body.
 ///
 /// ## Implemented (v1)
 ///

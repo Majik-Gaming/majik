@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   detection surface Vengeful Tracker (opponent-scoped) and Mortician Beetle
 ///   (any-player) subscribe to. The "you" scope (CR 109.5) is the predicate
 ///   <c>SacrificingPlayer == controller</c>; the "an artifact" gate (CR 205.2)
-///   is <c>SacrificedCard.HasType(Artifact)</c>. No nontoken restriction — a
+///   is <c>LkiHasType(Artifact)</c> (CR 603.10a). No nontoken restriction — a
 ///   sacrificed Treasure/Clue token artifact fires it too.
 /// - <b>"Put a +1/+1 counter on this creature" (CR 122.1 / CR 614)</b>: one
 ///   <see cref="CounterType.PlusOnePlusOne"/> via <see cref="CountersService.Add"/>
@@ -129,7 +129,7 @@ public static class CrimeNovelistFactory
             // nontoken restriction).
             condition: Triggers.OnSacrifice(
                 (e, a) => ReferenceEquals(e.SacrificingPlayer, a.Controller)
-                          && e.SacrificedCard.HasType(CardType.Artifact)),
+                          && e.LkiHasType(CardType.Artifact)),
             effects: new IEffect[] { payoff },
             interveningIf: null,
             activeZones: new[] { ZoneType.Battlefield });

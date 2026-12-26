@@ -181,7 +181,7 @@ public static class VivienChampionOfTheWildsFactory
             // CR 601.3e — "you may cast it if it's a creature spell." Stamp a
             // runtime exile-cast grant for the printed cost on a creature pick;
             // a noncreature pick stays exiled with no cast permission.
-            if (picked is Card { } pickedCard && pickedCard.HasType(CardType.Creature))
+            if (picked is Card { } pickedCard && CurrentCharacteristics.HasType(pickedCard, CardType.Creature))
             {
                 pickedCard.GrantRuntimeExileCast(
                     controller, PermittedCastPrice.ItsManaCost);

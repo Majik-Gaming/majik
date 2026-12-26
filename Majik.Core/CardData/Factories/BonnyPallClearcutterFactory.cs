@@ -181,7 +181,7 @@ public static class BonnyPallClearcutterFactory
     {
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
-            .Count(c => c.HasType(CardType.Land));
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
     }
 
     /// <summary>
@@ -235,10 +235,10 @@ public static class BonnyPallClearcutterFactory
         // "then you may put a land card from your hand or graveyard onto the
         // battlefield." Candidates: land cards in hand OR graveyard.
         var handLands = controller.Zones.Hand.GetCards()
-            .Where(c => c.HasType(CardType.Land))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
             .ToList();
         var graveyardLands = controller.Zones.Graveyard.GetCards()
-            .Where(c => c.HasType(CardType.Land))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
             .ToList();
 
         if (handLands.Count == 0 && graveyardLands.Count == 0) return;

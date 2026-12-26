@@ -166,7 +166,7 @@ public static class IdyllicGrangeFactory
                 // CR 608.2b — illegal-on-resolution rechecks.
                 if (target.Zone != ZoneType.Battlefield) return;
                 if (!ReferenceEquals(target.Controller, rc.You(abilitySource))) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
             });
@@ -203,5 +203,5 @@ public static class IdyllicGrangeFactory
     /// </summary>
     private static int CountOtherPlains(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Plains));
+            .Count(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains));
 }

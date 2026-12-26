@@ -25,5 +25,5 @@ public sealed class TapSpiritsYouControlCost : TapPermanentsCost
     public override string Description => $"tap {Count} untapped Spirits you control";
 
     protected override bool Matches(Permanent permanent) =>
-        permanent.IsEffectivelyCreature() && CurrentTypes.HasSubtype(permanent, CardSubtype.Spirit);
+        permanent.IsEffectivelyCreature() && CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Spirit);
 }

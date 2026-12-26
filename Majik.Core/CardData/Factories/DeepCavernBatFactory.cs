@@ -135,7 +135,7 @@ public static class DeepCavernBatFactory
                 // "You may exile a nonland card from it": the controller
                 // chooses while looking and may decline (CR 608.2d).
                 var nonland = targetOpponent.Zones.Hand.GetCards()
-                    .Where(c => !c.HasType(CardType.Land))
+                    .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                     .ToList();
                 var pick = await Majik.Core.CardData.SpellTemplates.Templates.Bespoke.HandChoice
                     .ChooseAmongAsync(ctx, targetOpponent, nonland, optional: true).ConfigureAwait(false);

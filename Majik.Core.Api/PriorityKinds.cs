@@ -61,7 +61,7 @@ public static class PriorityKinds
         // propose a land the loop only rejects — flooding logs every round.
         // A land an effect permits from elsewhere counts as one in hand.
         if (sorceryWindow && ctx.LandPlayAvailable
-            && (hand.Any(c => c.HasType(CardType.Land))
+            && (hand.Any(c => CurrentCharacteristics.HasType(c, CardType.Land))
                 || PlayPermissions.Lands(ctx.Self, ctx.AllPlayers, ctx.ActivePlayer).Any()))
         {
             kinds.Add(typeof(PlayLandCommand));
@@ -74,7 +74,7 @@ public static class PriorityKinds
         // to float mana / activate a ritual first.
         var hasCastable = hand.Any(c => sorceryWindow
             // CR 716.3, 721.3 — an inset is a spell of its own, on a land too.
-            ? !c.HasType(CardType.Land) || c is Card { AdventureSpec: not null }
+            ? !CurrentCharacteristics.HasType(c, CardType.Land) || c is Card { AdventureSpec: not null }
             : AnySpellAtInstantSpeed(c, ctx.Self));
         // So does a cast an effect permits from outside the hand (CR 601.3),
         // unless its cost can't be paid at all (CR 118.6): a standing
@@ -251,5 +251,5 @@ public static class PriorityKinds
     }
 
     private static bool AtInstantSpeed(ICard spell, Player caster) =>
-        !spell.HasType(CardType.Land) && TimingRules.CanCastAtInstantSpeed(spell, caster);
+        !CurrentCharacteristics.HasType(spell, CardType.Land) && TimingRules.CanCastAtInstantSpeed(spell, caster);
 }

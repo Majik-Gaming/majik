@@ -81,8 +81,10 @@ internal static partial class RouteComparison
     /// <summary>Plays both builds and compares them step by step.</summary>
     public static async Task<Result> CompareAsync(string card, CardDefinition? before, CardDefinition after)
     {
-        var first = await PlayAsync(card, before);
-        var second = await PlayAsync(card, after);
+        var prepareCopyTarget = after.Faces.Any(face =>
+            face.Spell?.Effect is EffectDef.CopySpell { Subject: SpellCopySubject.Target });
+        var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget);
+        var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -104,7 +106,7 @@ internal static partial class RouteComparison
     }
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
-        Func<TestGame, Action>? watch = null)
+        Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -214,6 +216,11 @@ internal static partial class RouteComparison
                 string outcome;
                 try
                 {
+                    if (prepareCopyTarget && zone == ZoneType.Hand)
+                    {
+                        await Casts(table.Game, table.Game.Bob, "Lightning Bolt", table.Game.Alice);
+                        await Casts(table.Game, table.Game.Bob, "Opt");
+                    }
                     var done = await act(table, table.Subject);
                     await table.Game.ResolveAsync();
                     outcome = done ? "done" : "refused";
@@ -281,13 +288,19 @@ internal static partial class RouteComparison
             var game = table.Game;
             if (!await game.CastAsync(game.Alice, subject)) return false;
             if (game.Services.Stack.Top is Majik.Core.Spells.Spell onStack)
-                foreach (var target in (onStack.AnnouncedTargets?.SelectMany(slot => slot) ?? onStack.ChosenTargets).OfType<ICard>().ToList())
+                foreach (var target in (onStack.AnnouncedTargets?.SelectMany(slot => slot) ?? onStack.ChosenTargets).ToList())
                 {
-                    if (target.Zone == ZoneType.Battlefield) game.Leave(target, ZoneType.Exile);
+                    if (target is Majik.Core.Spells.ISpell stackTarget)
+                    {
+                        await Casts(game, game.Bob, "Counterspell", stackTarget);
+                        continue;
+                    }
+                    if (target is not ICard card) continue;
+                    if (card.Zone == ZoneType.Battlefield) game.Leave(card, ZoneType.Exile);
                     // A card targeted in a graveyard leaves from there.
                     else
                         using (game.Game.EnterScope())
-                            game.Services.Zones.MoveCard(target, target.Zone, ZoneType.Exile, (Player)target.Owner!);
+                            game.Services.Zones.MoveCard(card, card.Zone, ZoneType.Exile, (Player)card.Owner!);
                 }
             return true;
         }),
@@ -478,7 +491,7 @@ internal static partial class RouteComparison
                 text.Append("\noffered to cast: ").AppendJoin(", ", CastOptions.Candidates(Game.Alice, Game.Context(Game.Alice))
                     .Where(o => ReferenceEquals(o.Card, Subject)).Select(o => $"{o.Kind} {o.ManaCost} {o.Label}").Order(StringComparer.Ordinal));
             text.Append("\ncard: ").Append(Subject.Name).Append(' ').Append(Subject.ManaCost).Append(' ')
-                .AppendJoin(' ', CurrentTypes.Types(Subject).Order()).Append(' ').AppendJoin(' ', CardColors.GetColors(Subject).Order());
+                .AppendJoin(' ', CurrentCharacteristics.Types(Subject).Order()).Append(' ').AppendJoin(' ', CardColors.GetColors(Subject).Order());
             return text.ToString();
         }
 

@@ -68,7 +68,7 @@ public sealed class DampingSphereCappedManaAbility : IManaAbility
     internal static ManaCost ApplyReplacement(IManaAbility ability, ManaCost produced)
     {
         if (!MakesMultiple(produced) || !ability.TapsAsCost || ability.Source is not Permanent land
-            || land.Controller?.Game is not { } game || !CurrentTypes.HasType(land, CardType.Land)
+            || land.Controller?.Game is not { } game || !CurrentCharacteristics.HasType(land, CardType.Land)
             || !AnyDampingSphereOnBattlefield(game.Players)) return produced;
         return Cap(produced);
     }
@@ -99,7 +99,7 @@ public sealed class DampingSphereCappedManaAbility : IManaAbility
         var wrapped = new List<IManaAbility>(abilities.Count);
         foreach (var a in abilities)
         {
-            wrapped.Add(a.Source is ICard source && CurrentTypes.HasType(source, CardType.Land) ? new DampingSphereCappedManaAbility(a) : a);
+            wrapped.Add(a.Source is ICard source && CurrentCharacteristics.HasType(source, CardType.Land) ? new DampingSphereCappedManaAbility(a) : a);
         }
         return wrapped;
     }

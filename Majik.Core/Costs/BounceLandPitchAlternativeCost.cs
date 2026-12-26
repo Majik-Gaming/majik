@@ -63,7 +63,7 @@ public sealed class BounceLandPitchAlternativeCost : IAlternativeCost
         if (BouncedPermanent.Zone != ZoneType.Battlefield) return false;
         if (!ReferenceEquals(BouncedPermanent.Controller, caster)) return false;
         if (ReferenceEquals(BouncedPermanent, card)) return false;
-        if (!CurrentTypes.HasSubtype(BouncedPermanent, RequiredSubtype)) return false;
+        if (!CurrentCharacteristics.HasSubtype(BouncedPermanent, RequiredSubtype)) return false;
         return true;
     }
 

@@ -27,5 +27,5 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
     } && frame.When is TriggerDef.EntersSelf or TriggerDef.EntersOrAttacksSelf or TriggerDef.AttacksSelf { While: null }
         or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer } or TriggerDef.YourStep or TriggerDef.Expend
         or TriggerDef.ObjectEnters { OneOrMore: false }
-        or TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreature: false, IsInstantOrSorcery: false };
+        or TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreature: false, IsInstantOrSorcery: false, Nth: null };
 }

@@ -26,7 +26,7 @@ internal sealed class ManaEventGraph
             var result = group.Select(f => new Firing(f, f.Options.SelectMany(raw =>
                 Outcomes(f.Recipient, f.Card, raw, f.Controller).Select(outcome => outcome with
                 {
-                    Next = outcome.Final.IsZero ? null : TriggeredMana.Added(f.Recipient, f.Card, outcome.Final)
+                    Next = outcome.Final.IsZero ? null : TriggeredMana.Added(f.Recipient, f.Card, outcome.Final, f.Source)
                 })).ToList())).ToList();
             foreach (var edge in result.SelectMany(f => f.Edges))
                 if (edge.Next is { } next && nodes.TryAdd(next, [])) work.Enqueue(next);

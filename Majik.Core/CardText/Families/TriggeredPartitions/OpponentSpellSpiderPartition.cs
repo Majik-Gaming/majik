@@ -14,7 +14,7 @@ internal sealed class OpponentSpellSpiderPartition : TriggeredLinePartition
     // CR 603.2, 603.3a: either spell type qualifies. The firing's controller creates the token.
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {
-        When: TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent, IsInstantOrSorcery: true },
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent, IsInstantOrSorcery: true, Nth: null },
         Effect: EffectDef.CreateCreatureTokens spider, Targets.Count: 0, If: null, Optional: false, Word: null,
     } && CreatureTokenEffectFamily.IsFixedReachSpider(spider);
 }

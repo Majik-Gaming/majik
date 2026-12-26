@@ -173,7 +173,7 @@ public static class WickerfolkThresherFactory
         LookAt.TopOfLibrary(ResolvingGame.EventBus(ctx, null), player, player, CardName);
 
         var putOntoBattlefield = false;
-        if (top.HasType(CardType.Land))
+        if (CurrentCharacteristics.HasType(top, CardType.Land))
         {
             // "you may put it onto the battlefield." Beneficial ramp →
             // BotIntent.CheatIntoPlay (default heuristic accepts).

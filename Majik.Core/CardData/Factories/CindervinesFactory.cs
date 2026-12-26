@@ -144,8 +144,8 @@ public static class CindervinesFactory
 
                 // CR 608.2b — illegal-target check at resolution.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Artifact)
-                    && !target.HasType(CardType.Enchantment))
+                if (!CurrentCharacteristics.HasType(target, CardType.Artifact)
+                    && !CurrentCharacteristics.HasType(target, CardType.Enchantment))
                 {
                     return;
                 }

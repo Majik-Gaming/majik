@@ -54,7 +54,7 @@ public sealed class KickerKeywordInAGameTests
             var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
             kicker.KickerCost.ToBraceString().Should().Be(kickerText, name);
             KickerAbilityDetector.HasKickerAbility(card).Should().BeTrue(name);
-            if (CurrentTypes.HasSubtype(card, CardSubtype.Aura))
+            if (CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura))
             {
                 var host = game.Place(game.Bob, "Grizzly Bears");
                 game.Script(game.Alice).OtherTargets = _ => [host];

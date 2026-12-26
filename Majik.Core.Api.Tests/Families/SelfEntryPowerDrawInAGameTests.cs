@@ -171,14 +171,14 @@ public sealed class SelfEntryPowerDrawInAGameTests
             game.AddMana(you, "1");
             (await game.ActivateAsync(you, vault.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
             await game.ResolveAsync();
-            CurrentTypes.IsCreatureOnBattlefield(vault).Should().BeTrue();
+            CurrentCharacteristics.IsCreatureOnBattlefield(vault).Should().BeTrue();
             vault.GetEffectivePower().Should().Be(4);
         }
         else
         {
             var witness = TriggeredUpkeepIf.CreatureWithPower(game, you, 4);
             game.Services.Effects.Register(TypeEffects.NotACreature(witness));
-            CurrentTypes.IsCreatureOnBattlefield(witness).Should().BeFalse();
+            CurrentCharacteristics.IsCreatureOnBattlefield(witness).Should().BeFalse();
         }
 
         var source = (Permanent)game.Enter(you, name);

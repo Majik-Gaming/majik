@@ -75,20 +75,15 @@ public static class GlorybringerFactory
                     Majik.Core.Primitives.Fx.DealDamageFrom(source, target, ExertDamage);
                 }),
             },
-            whenYouDoTargets: static (_, player) => new[] { NonDragonOpponentCreatureRequest(player) }));
+            whenYouDoTargets: static (_, _) => [NonDragonOpponentCreatureRequest()]));
 
         return card;
     }
 
     /// <summary>CR 115.1 — "target non-Dragon creature an opponent controls".</summary>
-    private static TargetRequest NonDragonOpponentCreatureRequest(Player controller) => TargetRequest.For(
-        TargetSpec.Matching(
-            WhenYouDo,
-            static view => view.Game.AllPlayers
-                .SelectMany(p => p.Zones.Battlefield.GetCards())
-                .Creatures()
-                .Where(c => !CurrentTypes.HasSubtype(c, CardSubtype.Dragon) && !ReferenceEquals(c.Controller, view.Viewer))
-                .Cast<object>()
-                .ToList()),
+    private static TargetRequest NonDragonOpponentCreatureRequest() => TargetRequest.For(
+        new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)
+            & !ObjectFilter.Is(CardSubtype.Dragon) & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None)
+        { Description = WhenYouDo },
         BotIntent.Removal);
 }

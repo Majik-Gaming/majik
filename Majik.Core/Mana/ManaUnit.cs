@@ -53,17 +53,30 @@ public sealed record ManaUnit(
 
     /// <summary>CR 106.3, 107.4h, 205.4g — whether mana <paramref name="producer"/>
     /// makes is snow mana: it is a snow permanent, or a snow card (a spell that
-    /// adds mana), or an ability of one. Read as the mana is produced, before a
-    /// cost can move the source (CR 400.7).</summary>
+    /// adds mana), or an ability of one.</summary>
     public static bool IsSnowSource(object? producer) => producer switch
     {
         Spells.Spell { IsCopy: true } copy => copy.CopiedSnowSource,
         Spells.Spell spell => IsSnowSource(spell.Card),
-        Permanent { Zone: Zones.ZoneType.Battlefield } permanent => permanent.HasEffectiveSupertype(CardSupertype.Snow),
-        Card card => card.HasSupertype(CardSupertype.Snow),
+        Card card => CurrentCharacteristics.HasSupertype(card, CardSupertype.Snow),
         Abilities.IManaAbility ability => IsSnowSource(ability.Source),
         _ => false,
     };
+
+    /// <summary>CR 400.7, 608.2h — read the source that actually made the mana.
+    /// When that object has moved, neither the current card nor a later permanent
+    /// it represents supplies the snow supertype.</summary>
+    internal static bool IsSnowSource(object? producer, Majik.Core.Game.Game? game, ObjectRef source) => producer switch
+    {
+        Card card when card.Ref != source => WasSnow(card.Memory?.Of(source) ?? game?.LastKnown(source)),
+        Abilities.IManaAbility ability => IsSnowSource(ability.Source, game, source),
+        null => WasSnow(game?.LastKnown(source)),
+        _ => IsSnowSource(producer),
+    };
+
+    private static bool WasSnow(ObjectSnapshot? last) =>
+        last is { Zone: Zones.ZoneType.Battlefield, DamageCharacteristics: { } was }
+        && was.Supertypes.Contains(CardSupertype.Snow);
 
     /// <summary>CR 106.3, 205.3, 613.1d — whether <paramref name="producer"/>
     /// is a Treasure as it makes mana now.</summary>
@@ -77,7 +90,7 @@ public sealed record ManaUnit(
     internal static bool IsTreasureSource(object? producer, ObjectRef source) => producer switch
     {
         Permanent { Zone: Zones.ZoneType.Battlefield } permanent when permanent.Ref == source =>
-            CurrentTypes.HasSubtype(permanent, CardSubtype.Treasure),
+            CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Treasure),
         Card card => WasTreasure(card.Memory?.Of(source)),
         Abilities.IManaAbility ability => IsTreasureSource(ability.Source, source),
         _ => false,

@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
 
@@ -14,7 +15,7 @@ internal sealed class DrawLimitReplacement(Permanent source, int maximum, bool o
     public bool Applies(DrawCardIntent intent, IReadOnlyList<object> history) =>
         intent.Player.CardsDrawnThisTurn >= maximum && !intent.Player.HasLost &&
         source.Zone == ZoneType.Battlefield && !source.IsFaceDown &&
-        (!opponentsOnly || (source.Controller is { } controller && controller != intent.Player));
+        (!opponentsOnly || (source.Controller is { } controller && ContextOpponents.AreOpposed(controller, intent.Player)));
 
     public DrawCardIntent? Replace(DrawCardIntent intent, IReadOnlyList<object> history) => null;
 }

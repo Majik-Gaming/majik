@@ -176,7 +176,7 @@ public sealed class StaticBonusLinesInAGameTests
         Expect(second, parts, false, "the controller's other creature lacks the subtype");
         Expect(theirs, parts, false, "an opponent controls this creature with the subtype");
         foreach (var bystander in bystanders) Expect(bystander, parts, false, "the other seats get no bonus either");
-        if (source is Creature creature && CurrentTypes.HasSubtype(source, subtype) && parts.Change is { } bonus)
+        if (source is Creature creature && CurrentCharacteristics.HasSubtype(source, subtype) && parts.Change is { } bonus)
         {
             var (power, toughness) = parts.ExcludesSource ? (0, 0) : bonus;
             StaticBonusProof.Stats(source).Should().Be((creature.BasePower + power, creature.BaseToughness + toughness));

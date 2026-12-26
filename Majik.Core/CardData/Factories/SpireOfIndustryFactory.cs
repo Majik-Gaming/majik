@@ -111,7 +111,7 @@ public static class SpireOfIndustryFactory
                 source: land,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Battlefield(land, cards => cards.Any(c => CurrentTypes.HasType(c, CardType.Artifact))),
+                canActivateCheck: ManaRead.Battlefield(land, cards => cards.Any(c => CurrentCharacteristics.HasType(c, CardType.Artifact))),
                 additionalCostPayer: ManaAbilityCosts.PayLife(1)));
         }
 

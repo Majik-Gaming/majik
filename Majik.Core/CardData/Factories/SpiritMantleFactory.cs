@@ -107,6 +107,6 @@ public static class SpiritMantleFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: p => CurrentTypes.HasType(p, CardType.Creature));
+            predicate: p => CurrentCharacteristics.HasType(p, CardType.Creature));
     }
 }

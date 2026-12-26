@@ -168,15 +168,15 @@ public static class SheoldredsEdictFactory
         {
             ModeNontokenCreature =>
                 ("nontoken creature",
-                 (Func<ICard, bool>)(c => CurrentTypes.IsCreature(c)
+                 (Func<ICard, bool>)(c => CurrentCharacteristics.IsCreature(c)
                                           && c is Permanent { IsToken: false })),
             ModeCreatureToken =>
                 ("creature token",
-                 (Func<ICard, bool>)(c => CurrentTypes.IsCreature(c)
+                 (Func<ICard, bool>)(c => CurrentCharacteristics.IsCreature(c)
                                           && c is Permanent { IsToken: true })),
             ModePlaneswalker =>
                 ("planeswalker",
-                 (Func<ICard, bool>)(c => CurrentTypes.HasType(c, CardType.Planeswalker))),
+                 (Func<ICard, bool>)(c => CurrentCharacteristics.HasType(c, CardType.Planeswalker))),
             _ => ("(unknown)", (Func<ICard, bool>)(_ => false)),
         };
 

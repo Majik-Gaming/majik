@@ -16,9 +16,9 @@ public sealed class UrzasSagaFactoryTests
         using var game = new TestGame();
         var saga = UrzasSagaFactory.Create(game.Alice);
 
-        CurrentTypes.HasType(saga, CardType.Enchantment).Should().BeTrue();
-        CurrentTypes.HasType(saga, CardType.Land).Should().BeTrue();
-        CurrentTypes.HasSubtype(saga, CardSubtype.Saga).Should().BeTrue();
+        CurrentCharacteristics.HasType(saga, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(saga, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(saga, CardSubtype.Saga).Should().BeTrue();
         saga.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
         saga.Abilities.OfType<ManaAbility>().Should().BeEmpty();
         saga.SagaState!.FinalChapter.Should().Be(3);

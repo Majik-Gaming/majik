@@ -179,7 +179,7 @@ public sealed partial class ManaPaymentResolver
     }
 
     private static bool OnlyMakesMana(object source) =>
-        source is Permanent permanent && !CurrentTypes.HasType(permanent, CardType.Land)
+        source is Permanent permanent && !CurrentCharacteristics.HasType(permanent, CardType.Land)
         && permanent.Abilities.All(ability => ability is IManaAbility);
 
     /// <summary>Whether an activation takes life, damage or energy.</summary>

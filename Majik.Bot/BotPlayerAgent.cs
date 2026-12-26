@@ -381,7 +381,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     // like any creature (CR 301.7). The strategies do not yet swing or block with
     // animated lands (the live engine allows it).
     private static List<Permanent> Fighters(IReadOnlyList<Permanent> eligible) =>
-        eligible.Where(p => p.IsEffectivelyCreature() && !CurrentTypes.HasType(p, Majik.Core.Cards.Types.CardType.Land)).ToList();
+        eligible.Where(p => p.IsEffectivelyCreature() && !CurrentCharacteristics.HasType(p, Majik.Core.Cards.Types.CardType.Land)).ToList();
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackers, CancellationToken ct = default)
         => WrapAsync(() => Majik.Bot.Combat.LegalAttacks.Ensure(
@@ -425,7 +425,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     /// <see cref="ChoosePaymentAsync"/> as for any payment.
     /// </summary>
     public Task<bool> ChooseToPayAsync(GameContext? ctx, PaymentOffer offer, CancellationToken ct = default)
-        => WrapAsync(() => PaymentOfferPolicy.ShouldPay(offer), ct);
+        => WrapAsync(() => DrawRule.AnswerDrawPayment(ctx, offer) ?? PaymentOfferPolicy.ShouldPay(offer), ct);
 
     /// <summary>
     /// PLAN 01 (Slice C) — declarative choice sink. Yes/No is answered by

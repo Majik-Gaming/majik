@@ -102,8 +102,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.ObjectAttacks attack) return attack.Host is null && IsAttackingSubtypeToken(frame);
         // CR 707.10: only the trigger product's pairs play a copy.
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
-        // Only the trigger product's pairs play a draw.
-        if (frame.When is TriggerDef.PlayerDraws) return false;
+        // Draw events and ordinal casts use the trigger product.
+        if (frame.When is TriggerDef.PlayerDraws or TriggerDef.SpellCast { Nth: not null }) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -185,8 +185,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         }.ToImmutableDictionary(StringComparer.Ordinal);
 
     private static bool IsFrozenPair(TriggeredAbilityDef frame) =>
+        // An event its row reserves has no pairs in the older proof.
+        TriggerProduct.EventOf(frame.When) is not { ReservesRecords: true }
         // The one sequence these games play is a pump then a keyword.
-        (frame.Effect is not EffectDef.Sequence sequence
+        && (frame.Effect is not EffectDef.Sequence sequence
             || sequence is { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] })
         && FrozenPairs.TryGetValue(PartitionOf(frame.When), out var effects) && effects.Contains(frame.Effect.GetType());
 

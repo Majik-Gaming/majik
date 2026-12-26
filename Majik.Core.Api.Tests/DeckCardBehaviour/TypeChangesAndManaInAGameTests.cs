@@ -46,8 +46,8 @@ public sealed class TypeChangesAndManaInAGameTests
                 Assert.Single(preliminary.Abilities.OfType<ActivatedAbility>()).Id),
             () =>
             {
-                Assert.True(CurrentTypes.IsCreatureOnBattlefield(changed));
-                if (!aura) Assert.False(CurrentTypes.HasSubtype(changed, CardSubtype.Human));
+                Assert.True(CurrentCharacteristics.IsCreatureOnBattlefield(changed));
+                if (!aura) Assert.False(CurrentCharacteristics.HasSubtype(changed, CardSubtype.Human));
                 remaining = table.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
                     .Where(c => c.Name == "Forest" && !c.IsTapped).Select(c => c.InstanceId).ToArray();
                 Assert.Equal(2, remaining.Length);

@@ -38,7 +38,7 @@ public sealed partial class PrintedLandTypeManaGuardTests(ITestOutputHelper outp
             foreach (var (name, built) in CopiedTriggersGuardTests.Faces(game, row))
             {
                 var printed = built.Subtypes.Where(BasicLandManaColors.IsBasicLandSubtype).ToList();
-                if (!CurrentTypes.HasType(built, CardType.Land) || printed.Count == 0) continue;
+                if (!CurrentCharacteristics.HasType(built, CardType.Land) || printed.Count == 0) continue;
                 var land = game.Place(game.Bob, built);
                 var effective = EffectiveManaAbilities.For(land, game.Services.Effects).Cast<ManaAbility>().ToList();
                 var marked = effective.Where(a => a.GivenBy is not null).ToList();

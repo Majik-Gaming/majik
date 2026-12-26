@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -73,7 +74,7 @@ public static class Targetability
                 // CR 702.18a — no exception for the player's own spells.
                 if (PlayerStaticAbilities.HasShroud(player))
                     return new Refusal("702.18a", $"{player.Name} has shroud");
-                var opponent = !ReferenceEquals(player, controller);
+                var opponent = ContextOpponents.AreOpposed(controller, player);
                 if (opponent && PlayerStaticAbilities.HasHexproof(player))
                     return new Refusal("702.11c", $"{player.Name} has hexproof");
                 if (opponent && PlayerStaticAbilities.HexproofFromQualities(player).Any(q => q.Matches(knownSource)))
@@ -87,7 +88,7 @@ public static class Targetability
                 var keywords = KeywordsOf(permanent);
                 if (keywords.Contains(Shroud))
                     return new Refusal("702.18a", $"{permanent.Name} has shroud");
-                var opponent = !ReferenceEquals(permanent.Controller, controller);
+                var opponent = ContextOpponents.AreOpposed(controller, permanent.Controller);
                 if (opponent && keywords.Contains(Hexproof))
                     return new Refusal("702.11b", $"{permanent.Name} has hexproof");
                 if (opponent && HexproofFrom(keywords).Any(q => q.Matches(knownSource)))

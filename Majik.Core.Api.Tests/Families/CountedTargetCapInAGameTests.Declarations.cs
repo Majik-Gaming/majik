@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -18,7 +19,7 @@ public sealed partial class CountedTargetCapInAGameTests
 {
     private static readonly EffectDef HelpThenDestroy = new EffectDef.Sequence(Seq.Of<EffectDef>(
         new EffectDef.PutCounters(new Affected.Target(0, Distributive: true), CounterType.PlusOnePlusOne, 1),
-        new EffectDef.Destroy(new Affected.Target(1))));
+        new EffectDef.Destroy(new Affected.Target(1, Distributive: true))));
 
     /// <summary>CR 601.2c, 603.3d: a ceiling of zero asks nothing, and the next requirement keeps its own position. The bot
     /// reads the instruction of that position, so it destroys the opponent's creature and not its own.</summary>
@@ -32,7 +33,7 @@ public sealed partial class CountedTargetCapInAGameTests
         var foe = (Permanent)table.Place(table.Bob, "Grizzly Bears");
         var definition = CardDefinition.Instant("Fixture Help and Harm", "{W}").Spell(slots =>
             slots.Target(TargetSpec.CreaturePermanent.UpTo(new QuantityDef.OpponentsAttackedThisTurn()))
-                .Target(TargetSpec.CreaturePermanent), HelpThenDestroy);
+                .Target(TargetSpec.CreaturePermanent.UpTo(2)), HelpThenDestroy);
         var card = (Card)table.Place(table.Alice, (Card)DefinitionBuild.Build(definition, table.Alice), ZoneType.Hand);
         table.SetTurn(table.Alice);
         table.AddMana(table.Alice, "W");
@@ -115,5 +116,25 @@ public sealed partial class CountedTargetCapInAGameTests
         Assert.Equal(opponents, request.MaxTargets);
         Assert.DoesNotContain(martok, request.LegalCandidates);
         Assert.Equal(opponents, Counters(first) + Counters(second));
+    }
+
+    /// <summary>CR 102.2-3, 508.6: an attacked player on Martok's controller's own team is no opponent.</summary>
+    [Fact]
+    public async Task ATeammateNeverCounts()
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 12)]);
+        using var table = new TestGame(deck, deck, deck, dave: deck,
+            seatTeams: ImmutableDictionary<int, int>.Empty.Add(0, 0).Add(1, 0).Add(2, 1).Add(3, 1));
+        table.Place(table.Alice, Martok);
+        var first = Attacker(table);
+        var second = Attacker(table);
+        Declare(table, (first, table.Bob), (second, table.Players[2]));
+        var agent = table.Script(table.Alice);
+        agent.QueueTargets([second]);
+
+        await table.PlayOnAsync(table.Alice, turn: 2, lastTurn: 2);
+
+        Assert.Equal(1, Assert.Single(agent.TargetRequestsSeen).MaxTargets);
+        Assert.Equal((0, 1), (Counters(first), Counters(second)));
     }
 }

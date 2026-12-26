@@ -146,7 +146,7 @@ public static class VandalblastFactory
                                 if (ReferenceEquals(pl, controller)) continue;
                                 foreach (var p in pl.Zones.Battlefield.GetCards()
                                              .OfType<Permanent>()
-                                             .Where(c => c.HasType(CardType.Artifact))
+                                             .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                                              .ToList())
                                 {
                                     // CR 109.5 — only artifacts the controller
@@ -175,7 +175,7 @@ public static class VandalblastFactory
                         "target artifact you don't control",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Artifact))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                             .OfType<Permanent>()
                             .Where(c => !ReferenceEquals(c.Controller, view.Viewer))
                             .Cast<object>()
@@ -196,7 +196,7 @@ public static class VandalblastFactory
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
                             // Oracle constraint: must be an artifact (CR 608.2b).
-                            if (!target.HasType(CardType.Artifact)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
                             // CR 109.5 — must not be controlled by the spell's
                             // controller ("you don't control").
                             if (ReferenceEquals(target.Controller, controller)) return;

@@ -47,7 +47,7 @@ internal static class LoyaltyLineGame
     {
         var token = (EffectDef.CreateCreatureTokens)node.Effect;
         return [.. player.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(p => p.IsToken && CurrentTypes.HasSubtype(p, token.Subtypes[0]))];
+            .Where(p => p.IsToken && CurrentCharacteristics.HasSubtype(p, token.Subtypes[0]))];
     }
 
     /// <summary>The token is the printed one, whatever a static of the card adds to it with counters.</summary>

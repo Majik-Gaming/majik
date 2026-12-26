@@ -165,7 +165,7 @@ public static class ValakutTheMoltenPinnacleFactory
             condition: Triggers.AfterZoneChange((e, _) =>
             {
                 if (e.ToZone != ZoneType.Battlefield) return false;
-                if (!e.Card.HasSubtype(CardSubtype.Mountain)) return false;
+                if (!CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Mountain)) return false;
                 if (!ReferenceEquals(e.Card.Controller, owner)) return false;
                 // "if you control at least five other Mountains" —
                 // intervening-if (CR 603.4). The just-entered Mountain
@@ -193,5 +193,5 @@ public static class ValakutTheMoltenPinnacleFactory
     /// </summary>
     private static int CountOtherMountains(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Mountain));
+            .Count(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain));
 }

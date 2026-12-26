@@ -264,7 +264,7 @@ public sealed class SiegeBattlesTests
 
         var context = new ResolutionContext(game.Alice, null, game.Context(), []);
         Transforming.Transform(context, siege).Should().BeTrue();
-        CurrentTypes.HasType(siege, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(siege, CardType.Enchantment).Should().BeTrue();
         var sacrifice = siege.EffectiveAbilities.OfType<IActivatedAbility>().Single();
         (await game.ActivateAsync(game.Alice, sacrifice)).Should().BeTrue();
         siege.Zone.Should().Be(ZoneType.Graveyard);

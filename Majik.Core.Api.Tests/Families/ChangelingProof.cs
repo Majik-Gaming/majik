@@ -69,7 +69,7 @@ public sealed class ChangelingProof : WholeLineProof<ChangelingFamily>
     }
 
     private static int CreatureTypes(ICard card) =>
-        Effects.CreatureTypes.AllSubtypes.Count(type => CurrentTypes.HasSubtype(card, type));
+        Effects.CreatureTypes.AllSubtypes.Count(type => CurrentCharacteristics.HasSubtype(card, type));
 
     private CardDefinition DefinitionOf(LineReading node)
     {

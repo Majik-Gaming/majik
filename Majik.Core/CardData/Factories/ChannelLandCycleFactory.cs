@@ -221,7 +221,7 @@ public static class ChannelLandCycleFactory
                 var ability = abilityAccessor();
                 if (ability.ChosenTargets.Count == 0 || ability.ChosenTargets[0].Count == 0) return;
                 if (ability.ChosenTargets[0][0] is not ICard target) return;
-                if (target.HasType(CardType.Land)) return; // nonland gate (CR 608.2b — illegal target → no effect)
+                if (CurrentCharacteristics.HasType(target, CardType.Land)) return; // nonland gate (CR 608.2b — illegal target → no effect)
                 await Primitives.Fx.BounceToHandAsync(target, rc).ConfigureAwait(false);
             });
 
@@ -279,7 +279,7 @@ public static class ChannelLandCycleFactory
                 if (top4.Count == 0) return;
 
                 var eligible = top4.Where(c =>
-                    c.HasType(CardType.Creature) || c.HasType(CardType.Planeswalker)).ToList();
+                    CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Planeswalker)).ToList();
 
                 ICard? pick = null;
                 if (eligible.Count > 0)

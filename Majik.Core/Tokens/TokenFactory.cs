@@ -139,12 +139,17 @@ public static class TokenFactory
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false) =>
         CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped, onCommittedEntry: null);
 
+    /// <summary>One awaited batch of ordinary predefined tokens (CR 111.10, 614.16, 616.1).</summary>
+    internal static ValueTask CreatePredefinedAsync(
+        PredefinedToken token, Player controller, int count, ResolutionContext ctx, bool entersTapped) =>
+        CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry: null, predefined: token);
+
     private static async ValueTask CreateOnBattlefieldAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped,
-        Action<Permanent, ObjectRef>? onCommittedEntry)
+        Action<Permanent, ObjectRef>? onCommittedEntry, PredefinedToken? predefined = null)
     {
-        // CR 614.7. Creating zero tokens is no event for a replacement to change.
-        if (count <= 0) return;
+        // CR 614.7, 800.4a: there is no creation of zero tokens or for a player who has left.
+        if (count <= 0 || controller.HasLost) return;
         // A contribution returns after preparation, before its enclosing batch can commit.
         if (onCommittedEntry is not null
             && (ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(controller))?.IsMovingSimultaneously == true)
@@ -160,7 +165,12 @@ public static class TokenFactory
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
         var entries = new ZoneService.NewEntry[intent.Count];
         for (var i = 0; i < entries.Length; i++)
-            entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
+        {
+            var token = predefined is not null && intent.Spec == spec
+                ? BuildPredefined(predefined, intent.Controller)
+                : BuildToken(intent.Spec, intent.Controller);
+            entries[i] = new ZoneService.NewEntry(token, intent.Controller);
+        }
         await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped, auraEntry: null,
             onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
@@ -622,10 +632,7 @@ public static class TokenFactory
         ArgumentNullException.ThrowIfNull(controller);
         if (count <= 0) return Array.Empty<Permanent>();
 
-        var intent = new TokenCreationIntent(
-            controller,
-            new TokenSpec(token.Size?.Power ?? 0, token.Size?.Toughness ?? 0, token.Subtypes, Colors: token.Colors, Named: token.StatedName),
-            count);
+        var intent = new TokenCreationIntent(controller, PredefinedSpec(token), count);
         var proposed = intent.Spec;
         if (controller.Replacements is { } bus)
         {
@@ -647,6 +654,9 @@ public static class TokenFactory
         }
         return made;
     }
+
+    private static TokenSpec PredefinedSpec(PredefinedToken token) =>
+        new(token.Size?.Power ?? 0, token.Size?.Toughness ?? 0, token.Subtypes, Colors: token.Colors, Named: token.StatedName);
 
     // ── Role tokens (CR 111.10j-r, 303.7) ───────────────────────────────
 
@@ -877,7 +887,7 @@ public static class TokenFactory
     /// </summary>
     public static readonly SpendRestriction PowerstoneSpendRestriction =
         new("artifact spell",
-            spell => spell?.Card != null && CurrentTypes.HasType(spell.Card, CardType.Artifact),
+            spell => spell?.Card != null && CurrentCharacteristics.HasType(spell.Card, CardType.Artifact),
             abilityPredicate: static _ => true);
 
     /// <summary>Eldrazi Spawn (CR 111.10): colorless creature token, 0/1, with

@@ -25,7 +25,7 @@ public sealed class ClassTypeTestAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "Card type read from the C# class",
-        messageFormat: "The symbol 'class test: {0}' is banned in this project: the class is the printed type, not the current one (CR 613.1d). Use CurrentTypes.IsCreature / Permanent.IsEffectivelyCreature() / IsEffectivePlaneswalker() / CurrentTypes.HasType(card, CardType.{0}).",
+        messageFormat: "The symbol 'class test: {0}' is banned in this project: the class is the printed type, not the current one (CR 613.1d). Use CurrentCharacteristics.IsCreature / Permanent.IsEffectivelyCreature() / IsEffectivePlaneswalker() / CurrentCharacteristics.HasType(card, CardType.{0}).",
         category: "ApiDesign",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

@@ -32,10 +32,10 @@ public sealed partial class CombatRestrictionProof
         var source = (Permanent)scene.Facts["subject"]!;
         var bystander = (Permanent)scene.Facts["bystander"]!;
         var effects = scene.Game.Services.Effects;
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
-        var land = CurrentTypes.HasType(source, CardType.Land);
-        CurrentTypes.HasType(source, CardType.Artifact).Should().Be(!land);
-        CurrentTypes.HasSubtype(source, land ? CardSubtype.Elemental : CardSubtype.Horror).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
+        var land = CurrentCharacteristics.HasType(source, CardType.Land);
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().Be(!land);
+        CurrentCharacteristics.HasSubtype(source, land ? CardSubtype.Elemental : CardSubtype.Horror).Should().BeTrue();
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((land ? 3 : 2, 2));
         effects.EffectiveColors(source).Should().BeEquivalentTo([ManaColor.Blue, ManaColor.Black]);
         effects.HasRestriction(source, CombatRestriction.CannotBeBlocked).Should().BeTrue();

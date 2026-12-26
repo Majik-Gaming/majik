@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
@@ -56,7 +57,7 @@ public static partial class TargetCandidateService
         IEnumerable<Permanent> Creatures() =>
             AllPermanents().Where(p => p.IsEffectivelyCreature());
         IEnumerable<Permanent> Walkers() =>
-            AllPermanents().Where(CurrentTypes.IsPlaneswalkerOnBattlefield);
+            AllPermanents().Where(CurrentCharacteristics.IsPlaneswalkerOnBattlefield);
         IEnumerable<Permanent> Battles() => AllPermanents().Where(p => p.IsBattle);
         IEnumerable<Player> Players() => ctx.AllPlayers;
         IEnumerable<Majik.Core.Spells.ISpell> Spells() =>
@@ -67,12 +68,11 @@ public static partial class TargetCandidateService
             TargetCategory.AnyTarget =>
                 AllPermanents().Where(DamageTargeting.IsAnyDamageTarget).Cast<object>().Concat(Players()),
             TargetCategory.Battle => Battles(),
-            TargetCategory.BattleOrPlayer => Battles().Cast<object>().Concat(Players()
-                .Where(p => !NamesOpponent(description ?? "") || p != caster)),
+            TargetCategory.BattleOrPlayer => Battles().Cast<object>().Concat(Players()),
             TargetCategory.Creature => Creatures(),
             TargetCategory.Planeswalker => Walkers(),
             TargetCategory.Player => Players(),
-            TargetCategory.Opponent => Players().Where(p => !ReferenceEquals(p, caster)),
+            TargetCategory.Opponent => Players(),
             TargetCategory.CreatureOrPlayer => Creatures().Cast<object>().Concat(Players()),
             TargetCategory.CreatureOrPlaneswalker => Creatures().Cast<object>().Concat(Walkers()),
             TargetCategory.PlayerOrPlaneswalker => Walkers().Cast<object>().Concat(Players()),
@@ -86,9 +86,9 @@ public static partial class TargetCandidateService
             TargetCategory.ArtifactOrEnchantment => AllPermanents()
                 .Where(p => HasCardType(p, CardType.Artifact) || HasCardType(p, CardType.Enchantment)),
             TargetCategory.Spell => SpellTypes(description) is { } types
-                ? Spells().Where(s => types.Any(t => s.Card is Card sc && CurrentTypes.HasType(sc, t)))
+                ? Spells().Where(s => types.Any(t => s.Card is Card sc && CurrentCharacteristics.HasType(sc, t)))
                 : NonSpellType(description) is { } not
-                    ? Spells().Where(s => !(s.Card is Card nc && CurrentTypes.HasType(nc, not)))
+                    ? Spells().Where(s => !(s.Card is Card nc && CurrentCharacteristics.HasType(nc, not)))
                     : Spells(),
             TargetCategory.SpellOrPermanent => Spells().Cast<object>()
                 .Concat(GatherCandidates(PermanentHalfOfSpellOrPermanent(description), ctx, caster, announcedX)),
@@ -107,7 +107,9 @@ public static partial class TargetCandidateService
         // ("target creature you control", "... an opponent controls",
         // "... you don't control") restricts the permanents in the pool. The
         // category alone ignored it and offered every controller's.
-        var controlledBy = ControllerQualifier(d0: description);
+        var noun = TargetNounPhrase(description);
+        var controlledBy = ControllerFilter(noun);
+        var namesOpponent = NamesOnlyAnOpponent(noun);
         var x = announcedX;
         var rider = SpellRider(description, x);
 
@@ -116,8 +118,8 @@ public static partial class TargetCandidateService
         foreach (var o in raw)
         {
             if (!seen.Add(o)) continue;
-            if (controlledBy != 0 && o is Permanent perm
-                && (controlledBy > 0) != ReferenceEquals(perm.Controller, caster)) continue;
+            if (o is Player player && namesOpponent && !ContextOpponents.AreOpposed(caster, player)) continue;
+            if (o is Permanent perm && !ObjectFilter.MatchesController(controlledBy, caster, perm.Controller)) continue;
             // The same qualifier on a spell or ability ("target activated or
             // triggered ability you don't control").
             if (o is Majik.Core.Stack.IStackObject so
@@ -175,9 +177,7 @@ public static partial class TargetCandidateService
                 return StackKinds(d) is { Triggered: true } && ControllerAllows(triggered.Controller, d, chooser);
             case Majik.Core.Players.Player player:
                 if (!(d.Contains("player") || d.Contains("opponent") || NamesAnyTarget(d))) return false;
-                if (d.Contains("opponent") && !d.Contains("player") && !NamesAnyTarget(d)
-                    && !d.Contains("opponent controls") && !d.Contains("opponents control")
-                    && ReferenceEquals(player, chooser)) return false;
+                if (NamesOnlyAnOpponent(TargetNounPhrase(d)) && !ContextOpponents.AreOpposed(chooser, player)) return false;
                 return IsTargetableBy(player, chooser, null);
             default:
                 if (!NamesPermanentOrCard(d) && SubtypeRider(description) is null) return false;
@@ -187,25 +187,13 @@ public static partial class TargetCandidateService
 
     private static bool ControllerAllows(Majik.Core.Players.Player controller, string d, Majik.Core.Players.Player chooser)
     {
-        var q = StackControllerQualifier(d);
-        return q == 0 || (q > 0) == ReferenceEquals(controller, chooser);
+        var words = StackController.Match(d).Groups[1].Value;
+        return ObjectFilter.MatchesController(ControllerFilter(words), chooser, controller);
     }
 
     private static readonly System.Text.RegularExpressions.Regex StackController = new(
         @"(?:spell|ability)\s+(you don't control|you do not control|an opponent controls|your opponents control|you control)",
         System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
-    /// <summary>A controller rider attached to the spell or ability itself
-    /// ("ability you don't control", "spell an opponent controls"): +1 for
-    /// the chooser's, −1 for another player's, 0 for none. A rider elsewhere
-    /// in the description ("mana value ≤ the number of Faeries you control")
-    /// is not the target's.</summary>
-    private static int StackControllerQualifier(string d)
-    {
-        var m = StackController.Match(d);
-        if (!m.Success) return 0;
-        return m.Groups[1].Value == "you control" ? +1 : -1;
-    }
 
     private static readonly string[] PermanentOrCardNouns =
     {
@@ -224,21 +212,21 @@ public static partial class TargetCandidateService
 
     /// <summary>CR 109.5 / 115.1 — the controller words of the target's own
     /// noun phrase ("target creature you control", "... an opponent
-    /// controls"): +1 for the caster's permanents only, -1 for other
-    /// players' only, 0 for none. "Lands you control" in a later clause
+    /// controls"). "Lands you control" in a later clause
     /// ("with mana value less than or equal to the number of lands you
     /// control") qualifies the lands, not the target.</summary>
-    private static int ControllerQualifier(string? d0)
+    private static ObjectFilter? ControllerQualifier(string? description) =>
+        ControllerFilter(TargetNounPhrase(description));
+
+    private static ObjectFilter? ControllerFilter(string words)
     {
-        var d = TargetNounPhrase(d0);
-        if (d.Contains("you don't control") || d.Contains("you do not control")
-            || d.Contains("an opponent controls") || d.Contains("opponents control")) return -1;
-        if (d.Contains("you control")) return +1;
-        return 0;
+        if (words.Contains("an opponent controls") || words.Contains("opponents control")) return ObjectFilter.AnOpponentControls;
+        if (words.Contains("you don't control") || words.Contains("you do not control")) return ObjectFilter.OpponentControls;
+        return words.Contains("you control") ? ObjectFilter.YouControl : null;
     }
 
     private static bool SpellIsCreature(Majik.Core.Spells.ISpell s) =>
-        s.Card is { } card && CurrentTypes.HasType(card, CardType.Creature);
+        s.Card is { } card && CurrentCharacteristics.HasType(card, CardType.Creature);
 
     /// <summary>
     /// CR 115.2 / 702.11 / 702.16 / 702.18 — can a spell or ability

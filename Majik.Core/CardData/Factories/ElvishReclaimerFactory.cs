@@ -39,7 +39,7 @@ public static class ElvishReclaimerFactory
 
     private static async ValueTask SearchAsync(Player player, ResolutionContext ctx)
     {
-        var candidates = player.Zones.Library.GetCards().Where(static card => card.HasType(CardType.Land)).ToList();
+        var candidates = player.Zones.Library.GetCards().Where(static card => CurrentCharacteristics.HasType(card, CardType.Land)).ToList();
         var pick = await LibrarySearch.PromptOnlyAsync(ctx, player, candidates, "land card").ConfigureAwait(false);
         if (pick is not null)
             await ZoneService.PutOntoBattlefieldAsync(pick, player, ctx, tapped: true).ConfigureAwait(false);
@@ -52,7 +52,7 @@ public static class ElvishReclaimerFactory
         int n = 0;
         foreach (var c in controller.Zones.Graveyard.GetCards())
         {
-            if (c.HasType(CardType.Land)) n++;
+            if (CurrentCharacteristics.HasType(c, CardType.Land)) n++;
         }
         return n;
     }

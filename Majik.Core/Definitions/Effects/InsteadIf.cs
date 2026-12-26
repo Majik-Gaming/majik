@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 
@@ -20,6 +21,8 @@ public abstract partial record EffectDef
         public override bool DrawsAnnouncedX() => Usually.DrawsAnnouncedX() || Instead.DrawsAnnouncedX();
 
         internal override bool ReadsCastSpellPower => Usually.ReadsCastSpellPower || Instead.ReadsCastSpellPower;
+
+        internal override TriggerOffer EventAmountNeeds => Usually.EventAmountNeeds | Instead.EventAmountNeeds;
 
         internal override bool ContainsModalChoice => Usually.ContainsModalChoice || Instead.ContainsModalChoice;
 

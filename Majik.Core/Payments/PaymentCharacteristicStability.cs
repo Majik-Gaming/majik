@@ -233,10 +233,10 @@ internal static class PaymentCharacteristicStability
             ObjectFilter.PermanentManaValue value when (writes & value.Reads) == 0 && card is Permanent permanent =>
                 value.Includes(permanent.GetEffectiveManaValue()),
             ObjectFilter.HasCardType type when (writes & type.Reads) == 0 =>
-                CurrentTypes.HasType(card, type.Type),
+                CurrentCharacteristics.HasType(card, type.Type),
             ObjectFilter.HasCardSubtype subtype when (writes
                 & (subtype.Reads | CharacteristicSet.Types | CharacteristicSet.Abilities)) == 0 =>
-                CurrentTypes.HasSubtype(card, subtype.Subtype),
+                CurrentCharacteristics.HasSubtype(card, subtype.Subtype),
             _ => true,
         };
 

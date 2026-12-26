@@ -203,7 +203,7 @@ public static class ThrabenCharmFactory
 
             // CR 608.2b — target must still be an enchantment on the battlefield.
             if (resolved is not ICard card) return;
-            if (!card.HasType(CardType.Enchantment)) return;
+            if (!CurrentCharacteristics.HasType(card, CardType.Enchantment)) return;
             if (card.Zone != ZoneType.Battlefield) return;
 
             // CR 701.7 — destroy. Indestructible (CR 702.12b) and regeneration

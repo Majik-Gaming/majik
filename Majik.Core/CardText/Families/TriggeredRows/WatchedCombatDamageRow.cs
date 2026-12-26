@@ -13,6 +13,7 @@ internal sealed class WatchedCombatDamageRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source
         | TriggerOffer.SourcePermanent | TriggerOffer.Player | TriggerOffer.Once
         | (trigger is TriggerDef.ObjectHitsAPlayer { What: ObjectFilter.HasCardType { Type: CardType.Creature } }
+            or TriggerDef.YourCreatureSubtypeHitsAPlayer
             ? TriggerOffer.CombatDamageAmount : TriggerOffer.None);
 
     internal override bool Matches(TriggerDef trigger) =>

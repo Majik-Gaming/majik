@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jori En, Ruin Diver	hash	e5517a6df7a5ff50	
+Jori En, Ruin Diver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Merfolk Wizard 2/3
+Jori En, Ruin Diver	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ draw a card.)	Whenever you cast your second spell each turn, draw a card.

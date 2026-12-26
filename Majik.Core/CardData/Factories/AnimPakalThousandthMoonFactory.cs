@@ -123,8 +123,8 @@ public static class AnimPakalThousandthMoonFactory
     {
         ArgumentNullException.ThrowIfNull(combat);
         return combat.AttackingCreatures().Any(a =>
-            a.HasType(CardType.Creature) &&
-            !a.HasSubtype(CardSubtype.Gnome));
+            CurrentCharacteristics.HasType(a, CardType.Creature) &&
+            !CurrentCharacteristics.HasSubtype(a, CardSubtype.Gnome));
     }
 
     // -----------------------------------------------------------------------

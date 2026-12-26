@@ -157,7 +157,7 @@ public static class SanctumWeaverFactory
         if (controller == null) return 0;
         return controller.Zones.Battlefield.GetCards()
             .OfType<Card>()
-            .Count(c => c.HasType(CardType.Enchantment));
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Enchantment));
     }
 
     /// <summary>
@@ -199,7 +199,7 @@ public sealed class SanctumWeaverManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerator: ManaRead.Battlefield(source, cards => SanctumWeaverFactory.BuildColorMana(
-                colorPip, cards.Count(c => CurrentTypes.HasType(c, CardType.Enchantment)))),
+                colorPip, cards.Count(c => CurrentCharacteristics.HasType(c, CardType.Enchantment)))),
             canActivateCheck: ManaRead.Cost(() => !source.IsTapped))
     {
         Source = source;

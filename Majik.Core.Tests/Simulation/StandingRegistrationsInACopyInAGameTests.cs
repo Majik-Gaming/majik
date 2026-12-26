@@ -34,7 +34,7 @@ public sealed class StandingRegistrationsInACopyInAGameTests
     private Player Bob => _game.Bob;
     private Player Carol => _game.Carol;
 
-    private static bool Is(Card land, CardSubtype subtype) => CurrentTypes.HasSubtype((Permanent)land, subtype);
+    private static bool Is(Card land, CardSubtype subtype) => CurrentCharacteristics.HasSubtype((Permanent)land, subtype);
 
     // Regression guard: passes without #5822.
     [Fact]

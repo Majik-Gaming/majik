@@ -204,6 +204,8 @@ A cast trigger's "if mana from a Treasure was spent to cast it" is `ConditionDef
 
 Typed spell-cast triggers keep the announced mana value from `SpellCastEvent` in each firing (CR 202.3, 601.2i, 603.2). The value includes the announced face and each X. It survives the spell leaving the stack, later casts of the same card, and simulation copies. The cast-specific read distinguishes a zero mana value from a firing for another event. A controller cast trigger can listen from any legal origin, or use `SpellCastFromHand` when its frame requires a hand cast. The `cast-mana-value-bounce` trigger partition pairs that unfiltered cast with an optional opposing nonland permanent target capped at the value, returned to its owner's hand (CR 400.3, 608.2b).
 
+An ordinal cast trigger counts the named caster's spells since the turn began (CR 601.2i, 603.2). The existing turn ledgers count all spells, noncreature spells, or instants and sorceries using their characteristics as cast. The cast event is recorded before the trigger manager reads it. The current spell must match the filter and bring the count to the exact ordinal. A copied spell put directly onto the stack is not a cast (CR 707.10).
+
 A target bounded by that value compares the permanent's current mana value with the firing's captured value (CR 202.3, 603.3d, 608.2b). Mode availability, the target prompt, retargeting and resolution make the same comparison. A permanent that changes type, control or mana value is checked again against the announced requirement.
 
 An "as though it had flash" permission is checked for the actual caster and the proposed spell's characteristics (CR 109.5, 601.2a, 601.3, 609.4, 702.8a). `TimingRules` consults the game's flash grant registry. A typed battlefield permission follows its source's effective ability and current controller (CR 611.3a, 613.1f). A cast still requires its own zone permission, payment and priority.
@@ -568,7 +570,7 @@ The subtype trigger saves that player and the sum of the matching creatures' dam
 “an opponent” form checks the damaged player's relationship to the trigger's controller before adding the hits
 (CR 102.3, 109.5, 510.2, 603.2c).
 
-The product of the triggered rows has both heads (`WatchedCombatDamageRow`, `GroupCombatDamageRow`). `TriggerDef.ObjectHitsAPlayer` fires once for each creature the noun names as it deals combat damage to a player or to an opponent; `TriggerDef.YourCreaturesHitAPlayer` fires once for each player hit at one time. Both name "that player"; neither offers "that creature" or "that much", which have no games yet (CR 102.3, 109.5, 510.2, 603.2c, 608.2h).
+The product of the triggered rows has both heads (`WatchedCombatDamageRow`, `GroupCombatDamageRow`). `TriggerDef.ObjectHitsAPlayer` fires once for each creature the noun names as it deals combat damage to a player or to an opponent; `TriggerDef.YourCreaturesHitAPlayer` fires once for each player hit at one time. Both name "that player". A singular hit can also supply the amount of its damage to an instruction in the product (CR 102.3, 109.5, 510.2, 603.2c, 608.2h).
 
 A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
 the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
@@ -670,12 +672,18 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 716.3).
 
-### Treasures counted from a combat hit
+### Tokens counted from a combat hit
 
-A self combat hit that creates "that many" Treasures reads `QuantityDef.TriggeringCombatDamage` from that firing's
-post-prevention receipt (CR 120.4, 510.2, 603.2, 615.6). Each firing creates one batch for its controller through
-`EffectDef.CreatePredefinedTokens`, with the printed tapped state (CR 111.2, 111.10a, 603.3a, 614.16).
-The reader binds "that many" only inside this self-hit frame.
+The triggered product binds "create that many" when its event supplies the actual damage dealt to a player in one
+hit and can make a new token batch. This covers the source's own hit, a single matching creature's hit, and the
+hit by a creature the source enchants or equips (CR 120.4, 301.5f, 303.4m, 510.2, 603.2c). The attachment's
+controller owns its firing. First-strike and regular combat damage each supply their own amount (CR 510.4, 603.3a).
+
+`EffectDef.CreateCreatureTokens` and `EffectDef.CreatePredefinedTokens` each evaluate
+`QuantityDef.TriggeringCombatDamage` once and use the normal token creation path. The controller receives one batch
+with the printed characteristics, abilities and tapped state. Token replacements act on that batch before entry
+(CR 111.2–4, 111.10, 614.16). Both kinds of batch use an awaited replacement order. A departure withdraws
+the offer and the order is rebuilt for a surviving creator (CR 616.1, 800.4a).
 
 ### Damage received by a permanent
 

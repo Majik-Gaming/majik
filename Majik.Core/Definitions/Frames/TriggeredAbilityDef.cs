@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
@@ -197,7 +198,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 // CR 109.5, 603.3a: the attachment's controller is "you".
                 var you = Triggers.You(ability, builtFor);
                 if (Whose == TriggerPlayer.You && !ReferenceEquals(attacker.Controller, you)) return false;
-                if (Whose == TriggerPlayer.AnOpponent && ReferenceEquals(attacker.Controller, you)) return false;
+                if (Whose == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, attacker.Controller)) return false;
                 // CR 603.2, 701.15: asked of this declaration only. A later designation or its end changes nothing.
                 if (Goaded && Game.Game.GoadersOf(attacker) == 0) return false;
 
@@ -322,7 +323,7 @@ public abstract partial record TriggerDef : IDefinitionData
         private bool WhoseIsMet(Player? controller, Player you) => controller is not null && Whose switch
         {
             TriggerPlayer.You => ReferenceEquals(controller, you),
-            TriggerPlayer.AnOpponent => !ReferenceEquals(controller, you) && you.Game?.AreOpponents(you.Id, controller.Id) != false,
+            TriggerPlayer.AnOpponent => ContextOpponents.AreOpposed(you, controller),
             _ => true,
         };
     }
@@ -423,12 +424,13 @@ public abstract partial record TriggerDef : IDefinitionData
             {
                 if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged
                     || !ReferenceEquals(hit.Source.Controller, Triggers.You(ability, builtFor))
-                    || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
+                    || !hit.Source.IsEffectivelyCreature() || !CurrentCharacteristics.HasSubtype(hit.Source, Subtype))
                     return false;
                 if (ability is TriggeredAbility firing)
                 {
                     firing.SetTriggeringObject(hit.Source);
                     firing.SetTriggeringPlayer(damaged);
+                    firing.SetTriggeringAmount(hit.Amount);
                 }
                 return true;
             });
@@ -486,18 +488,32 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record SpellCast : TriggerDef
     {
         /// <summary>CR 601.2i, 603.2: the spell as cast and the controller who cast it.</summary>
-        public SpellCast(TriggerPlayer who, CostSpellFilter? spell)
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell) : this(who, spell, null) { }
+
+        /// <summary>CR 603.2: fire at the exact ordinal of qualifying spells cast by this player in the turn.</summary>
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth)
         {
             if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (spell is not null && !ReadsTheSpellAlone(spell))
                 throw new ArgumentOutOfRangeException(nameof(spell));
+            if (nth is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(nth));
+            if (nth is not null && !HasOrdinalTally(spell))
+                throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
+            Nth = nth;
         }
 
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
+
+        /// <summary>The caster's exact ordinal this turn, or null to match every qualifying spell (CR 603.2).</summary>
+        public int? Nth { get; }
+
+        // Only filters with a cast-time tally can serve as the basis of an ordinal.
+        internal static bool HasOrdinalTally(CostSpellFilter? filter) =>
+            filter is null || IsInstantOrSorceryFilter(filter) || IsNoncreatureFilter(filter);
 
         internal static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
         {
@@ -540,12 +556,21 @@ public abstract partial record TriggerDef : IDefinitionData
 
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Who switch
+        internal override ITriggerCondition Bind(ICard source, Player builtFor)
         {
-            TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell),
-            TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell),
-            _ => Triggers.OnSpellCast(Spell),
-        };
+            // CR 601.2i: the typed event handler records the current cast before the trigger manager reads it.
+            // The turn's cast record keeps each spell's types as cast, including spells that have left the stack.
+            Func<Player, bool>? atOrdinal = Nth is not { } nth ? null
+                : IsInstantOrSorcery ? caster => caster.Game?.Services.TurnState.InstantOrSorcerySpellsCastByPlayer(caster) == nth
+                : IsNoncreature ? caster => caster.Game?.Services.TurnState.NoncreatureSpellsCastByPlayer(caster) == nth
+                : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
+            return Who switch
+            {
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal),
+                TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal),
+                _ => Triggers.OnSpellCast(Spell, atOrdinal),
+            };
+        }
     }
 
     /// <summary>CR 601.2a, 603.2. A spell its source's controller actually cast from their hand.</summary>
@@ -619,7 +644,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect is EffectDef.CopyTriggeringSpell && when is not TriggerDef.SpellCastOfChosenCreatureType)
+        if (effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast } && when is not TriggerDef.SpellCastOfChosenCreatureType)
             throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
         DefinitionTargets.RefuseRuntimeBound(targets);
         When = when;
@@ -696,7 +721,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
 
-    internal bool CopiesTriggeringCast => Effect is EffectDef.CopyTriggeringSpell;
+    internal bool CopiesTriggeringCast => Effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast };
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
     /// only the object the ability triggered from (CR 400.7, 611.2c, 613.4c, 514.2).</summary>
@@ -710,7 +735,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         var trigger = When switch
         {
             TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
-            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null } =>
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null } =>
                 writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
             _ => null,
         };

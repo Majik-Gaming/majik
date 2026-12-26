@@ -216,7 +216,7 @@ public sealed class ValgavothExileReplacement : IReplacementEffect<ZoneMoveInten
         // graveyard" therefore ≡ the card's owner is an opponent of Valgavoth's
         // controller.
         var cardOwner = intent.Card.Owner;
-        if (cardOwner == null || ReferenceEquals(cardOwner, controller)) return false;
+        if (!ContextOpponents.AreOpposed(controller, cardOwner)) return false;
 
         // "A card you didn't control" — exclude anything Valgavoth's controller
         // controls (e.g. a stolen permanent of the opponent's heading to the

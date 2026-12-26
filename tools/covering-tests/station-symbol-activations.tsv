@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Api.Tests	class	Families.StationActivationCardsInAGameTests	-	Play both readable station activations and the whole released card
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Bot.Tests	class	BotStationActivationGamesTests	-	Use the stationed Crusher pump for lethal combat damage
+Majik.Core.Api.Tests/DoneRecords/StationActivationInstallations.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedStationActivationTests	-	Both installed guards reject a damaged station activation

@@ -201,7 +201,7 @@ public sealed class SupertypeReadsInAGameTests : IDisposable
         var land = _game.Place(Alice, new Land("Snow Dual", [CardSupertype.Snow]));
         _game.Enter(Bob, "Blood Moon");
 
-        CurrentTypes.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue();
         Is(bear, 4);
     }
 
@@ -428,7 +428,7 @@ public sealed class SupertypeReadsInAGameTests : IDisposable
         Each(3);
         Effects.Register(TypeEffects.SetLandTypes(Source(), Selector.Permanents(ObjectFilter.Is(CardSubtype.Mountain)),
             [CardSubtype.Forest]));
-        CurrentTypes.HasSubtype(mountain, CardSubtype.Mountain).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(mountain, CardSubtype.Mountain).Should().BeFalse();
         Each(2);
 
         Effects.NestedFullPasses.Should().Be(before);

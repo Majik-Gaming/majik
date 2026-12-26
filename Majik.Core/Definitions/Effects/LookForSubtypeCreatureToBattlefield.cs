@@ -26,7 +26,7 @@ public abstract partial record EffectDef
 
             using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
             var eligible = cards.Where(card =>
-                CurrentTypes.HasType(card, CardType.Creature) && CurrentTypes.HasSubtype(card, Subtype)
+                CurrentCharacteristics.HasType(card, CardType.Creature) && CurrentCharacteristics.HasSubtype(card, Subtype)
                 && !ZoneService.EntryIsProhibited(card, player)).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
                 $"Put a {Subtype} creature card onto the battlefield").ConfigureAwait(false);

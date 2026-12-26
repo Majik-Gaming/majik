@@ -63,11 +63,11 @@ public static class Domain
         var battlefield = controller.Zones.Battlefield.CardsView;
         for (var i = 0; i < battlefield.Count; i++)
         {
-            if (battlefield[i] is not Permanent land || !CurrentTypes.HasType(land, CardType.Land)) continue;
+            if (battlefield[i] is not Permanent land || !CurrentCharacteristics.HasType(land, CardType.Land)) continue;
 
             var subtypes = effects is not null
                 ? effects.EffectiveSubtypes(land)
-                : CurrentTypes.Subtypes(land);
+                : CurrentCharacteristics.Subtypes(land);
 
             foreach (var st in subtypes)
                 seen |= BasicLandManaColors.Bit(st);

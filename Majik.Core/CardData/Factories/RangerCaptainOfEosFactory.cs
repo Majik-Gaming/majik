@@ -145,7 +145,7 @@ public static class RangerCaptainOfEosFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    card => card is Card c && Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Creature) && c.ManaCostValue.TotalValue <= TutorMaxManaValue,
+                    card => card is Card c && Majik.Core.Cards.CurrentCharacteristics.HasType(card, CardType.Creature) && c.ManaCostValue.TotalValue <= TutorMaxManaValue,
                     "creature card with mana value 1 or less", CardName, "ranger-captain-of-eos").ConfigureAwait(false);
             });
 

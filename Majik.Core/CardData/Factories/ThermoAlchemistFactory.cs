@@ -170,8 +170,8 @@ public static class ThermoAlchemistFactory
             controller: owner,
             condition: new EventTriggerCondition<SpellCastEvent>((e, _) =>
                 ReferenceEquals(e.Spell.Controller, abilitySource.Controller ?? owner)
-                && (e.Spell.Card.HasType(CardType.Instant)
-                    || e.Spell.Card.HasType(CardType.Sorcery))),
+                && (CurrentCharacteristics.HasType(e.Spell.Card, CardType.Instant)
+                    || CurrentCharacteristics.HasType(e.Spell.Card, CardType.Sorcery))),
             effects: new IEffect[] { untapEffect },
             activeZones: new[] { ZoneType.Battlefield });
 
