@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Abilities;
@@ -15,14 +16,16 @@ using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 using StackSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class OrdinalSpellCastInAGameTests
+public sealed class OrdinalSpellCastInAGameTests(ITestOutputHelper output)
 {
     private const string Second = "Whenever you cast your second spell each turn";
     private const string Third = "Whenever you cast your third spell each turn";
@@ -202,6 +205,7 @@ public sealed class OrdinalSpellCastInAGameTests
         game.SetTurn(game.Alice);
         var source = Source(game, game.Alice, Second);
         await Cast(game, game.Alice, "Fog");
+        await Cast(game, game.Bob, "Fog");
         await Cast(game, game.Alice, "Fog");
         using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
         game.Services.Effects.Register(ControlEffects.Gain(source, game.Bob));
@@ -211,7 +215,6 @@ public sealed class OrdinalSpellCastInAGameTests
         game.Alice.LifeTotal.Should().Be(22);
 
         await Cast(game, game.Alice, "Fog");
-        await Cast(game, game.Bob, "Fog");
         await game.ResolveAsync();
         game.Bob.LifeTotal.Should().Be(20);
         await Cast(game, game.Bob, "Fog");
@@ -290,14 +293,22 @@ public sealed class OrdinalSpellCastInAGameTests
             caster.LifeTotal.Should().Be(19);
         }
         game.Bob.LifeTotal.Should().Be(24);
+
+        // "A player" includes the listener's controller as well as the other seats.
+        await Cast(game, game.Bob, "Fog");
+        await Cast(game, game.Bob, "Fog");
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(25);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ForkAndNestedForkKeepTheWaitingOrdinalFiring(bool stacked)
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ForkAndNestedForkKeepTheWaitingOrdinalFiring(int seats, bool stacked)
     {
-        using var game = Table(4);
+        using var game = Table(seats);
         var caster = game.Players[^1];
         game.SetTurn(caster);
         Source(game, game.Alice, AnySecond, "this creature deals 1 damage to that player");
@@ -316,6 +327,35 @@ public sealed class OrdinalSpellCastInAGameTests
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
         fork.State.Players[^1].LifeTotal.Should().Be(19);
         caster.LifeTotal.Should().Be(20);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASecondCastInANestedForkUsesTheCopiedFirstCast(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        Source(game, game.Alice, SecondNoncreature);
+        await Cast(game, game.Alice, "Fog");
+        await game.ResolveAsync();
+        var held = game.Place(game.Alice, "Fog", ZoneType.Hand);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        var nested = SandboxGame.From(fork.State.Players, new GameRandom(2), _ => new ScriptedAgent { PlainAnswers = true },
+            fork.Game.Services.Stack, fork.Game.Services.TurnState, fork.Game.Services.Cards);
+        using (nested.Driver.Open())
+        {
+            var you = nested.State.Players[0];
+            StartingMana.AddManaToPool(you, ManaCost.Parse("G"));
+            Assert.True(await nested.Driver.ActAsync(you, new PriorityAction.CastSpell(nested.State.CardMap[held.InstanceId], [])));
+            await nested.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+        }
+
+        nested.State.Players[0].LifeTotal.Should().Be(22);
+        fork.State.Players[0].LifeTotal.Should().Be(20);
+        game.Alice.LifeTotal.Should().Be(20);
     }
 
     [Theory]
@@ -343,6 +383,51 @@ public sealed class OrdinalSpellCastInAGameTests
         choice.Origin.Should().Be(AnswerOrigin.Decider);
         game.Alice.Zones.Library.Count.Should().Be(choice.Answer is true ? 1 : 2);
         game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheFourthNoncreatureCastSkipsCreatureSpells(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        Source(game, game.Alice, "Whenever you cast your fourth noncreature spell each turn");
+        for (var n = 1; n <= 5; n++)
+        {
+            await Cast(game, game.Alice, "Ornithopter");
+            await game.ResolveAsync();
+            game.Alice.LifeTotal.Should().Be(n > 4 ? 22 : 20);
+            await Cast(game, game.Alice, "Fog");
+            await game.ResolveAsync();
+            game.Alice.LifeTotal.Should().Be(n >= 4 ? 22 : 20);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(20)]
+    public async Task ALongTurnStillFiresEachRegistrationExactlyOnce(int listeners)
+    {
+        using var game = Table(4);
+        game.SetTurn(game.Alice);
+        for (var i = 0; i < listeners; i++)
+            Source(game, game.Alice, i % 2 == 0 ? Second : SecondNoncreature);
+
+        using var process = Process.GetCurrentProcess();
+        var cpu = process.TotalProcessorTime;
+        var bytes = GC.GetTotalAllocatedBytes(precise: true);
+        var spell = CastSpells.Kinds["a"].Match;
+        for (var cast = 0; cast < 100; cast++)
+        {
+            await CastSpells.Cast(game, game.Alice, CastSpells.Hold(game, game.Alice, spell));
+            await game.ResolveAsync();
+        }
+
+        output.WriteLine($"{listeners} listeners, 100 casts: {process.TotalProcessorTime - cpu:g} CPU, "
+            + $"{GC.GetTotalAllocatedBytes(precise: true) - bytes:N0} bytes allocated process-wide");
+        game.Alice.LifeTotal.Should().Be(20 + 2 * listeners);
     }
 
     private static TestGame Table(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());

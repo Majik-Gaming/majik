@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Players;
 using Majik.TestSupport;
 
@@ -20,6 +22,14 @@ internal static partial class OrdinalCastGame
         "Whenever a player casts their third spell each turn",
         "Whenever you cast your fourth noncreature spell each turn",
     ];
+
+    // The haste game casts its subject, then another creature. Read the subject's separate damage in that scene.
+    [GeneratedRegex(@"^(?:[^—]+ — )?Whenever you cast your second spell each turn, [^,.]+ deals (?<amount>\d+) damage to each opponent\.$")]
+    private static partial Regex SecondCastDamage();
+
+    internal static int DamageToEachOpponentOnTheSecondCast(CardEntity? card) => card is null ? 0
+        : PrintedLines.Of(card).Select(line => SecondCastDamage().Match(line.Text)).Where(match => match.Success)
+            .Sum(match => int.Parse(match.Groups["amount"].Value, System.Globalization.CultureInfo.InvariantCulture));
 
     internal static bool IsOrdinal(string head) => head.EndsWith(" spell each turn", StringComparison.Ordinal);
 

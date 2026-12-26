@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hearthborn Battler	hash	8fd37054936ece66	
+Hearthborn Battler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard Warlock 2/3
+Hearthborn Battler	1	family:combat-keyword(haste)	Haste
+Hearthborn Battler	2	family:triggered(watched-event;Whenever a player casts their second spell each turn^ ~ deals 2 damage to target opponent.)	Whenever a player casts their second spell each turn, this creature deals 2 damage to target opponent.

@@ -552,8 +552,6 @@ Ranger of Eos	TriggerManager	Factory:owner/name/args	-	-
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
-Razzle-Dazzler	ReplacementBus	Factory:owner/name/args	-	handler:TurnStartedEvent
-Razzle-Dazzler	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
 Reality Smasher	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
