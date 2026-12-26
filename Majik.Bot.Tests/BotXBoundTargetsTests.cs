@@ -1,0 +1,109 @@
+using Majik.Bot.Search;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
+using Majik.Core.Spells;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Bot.Tests;
+
+/// <summary>CR 601.2b-c: the chosen X and a worthwhile legal target must fit the same cast.</summary>
+public sealed class BotXBoundTargetsTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SpellBlast_OnlyOffersAnXThatReachesAnOpposingSpell(bool payable)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        game.Place(game.Alice, "Monastery Swiftspear");
+        var blast = game.Place(game.Alice, "Spell Blast", ZoneType.Hand);
+        game.AddMana(game.Alice, "UUU");
+        var cheap = payable ? game.PushSpell(game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand)) : null;
+        game.PushSpell(game.Bob, game.Place(game.Bob, "Inspiration", ZoneType.Hand));
+
+        var offered = LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.CastSpell>().Where(cast => ReferenceEquals(cast.Card, blast));
+        if (!payable)
+        {
+            Assert.Empty(offered);
+            return;
+        }
+
+        Assert.True(await game.ActAsync(game.Alice, Assert.Single(offered)));
+        var counter = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.Equal(1, counter.ChosenX);
+        Assert.Same(cheap, Assert.Single(counter.ChosenTargets));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KozileksCommand_OffersItsBoundedModeOnlyWithAWorthwhileTarget(bool enemyWithinReach)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Forest", "Forest"]));
+        game.SetTurn(game.Alice);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        game.AddMana(game.Alice, "CCC");
+        game.Place(game.Alice, "Raging Goblin");
+        var enemy = game.Place(game.Bob, enemyWithinReach ? "Llanowar Elves" : "Grizzly Bears");
+        var command = game.Place(game.Alice, "Kozilek's Command", ZoneType.Hand);
+
+        Assert.True(await game.CastAsync(game.Alice, command));
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.Equal(1, spell.ChosenX);
+        Assert.Equal(enemyWithinReach, spell.ChosenTargets.Contains(enemy));
+    }
+
+    [Fact]
+    public async Task GreaterBound_FromTheTypedFilter_EvenWhenItsLabelOmitsTheBound()
+    {
+        // The pool has no spell with this bound. Give Counterspell's test definition the typed rider.
+        const string name = "Counterspell";
+        var target = new TargetSpec(Selector.Spells(ObjectFilter.SpellManaValueAtLeastX), 1, 1, TargetRules.None)
+        {
+            Description = "target spell",
+        };
+        var definition = CardDefinition.Instant(name, "{X}{U}")
+            .WithSpell(new SpellDef(Seq.Of(target), new EffectDef.CounterSpell(0))).Build();
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = definition });
+        game.SetTurn(game.Bob);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        game.AddMana(game.Alice, "UUUUU");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var theirs = game.PushSpell(game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand));
+        game.PushSpell(game.Alice, game.Place(game.Alice, "Inspiration", ZoneType.Hand));
+
+        Assert.True(await game.CastAsync(game.Alice, card));
+        var counter = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.Equal(1, counter.ChosenX);
+        Assert.Same(theirs, Assert.Single(counter.ChosenTargets));
+    }
+
+    [Fact]
+    public async Task GraveyardTarget_CanRequireSpendingLessThanAllAvailableMana()
+    {
+        const string name = "Raise Dead";
+        var target = new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Is(CardType.Creature))
+            .WithAnnouncedManaValue(atLeast: true), 1, 1, TargetRules.None) { Description = "target creature card in a graveyard" };
+        var definition = CardDefinition.Sorcery(name, "{X}{B}")
+            .WithSpell(new SpellDef(Seq.Of(target),
+                new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()))).Build();
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = definition });
+        game.SetTurn(game.Alice);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        game.AddMana(game.Alice, "BBBBB");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var bears = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+
+        Assert.True(await game.CastAsync(game.Alice, card));
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.Equal(2, spell.ChosenX);
+        Assert.Same(bears, Assert.Single(spell.ChosenTargets));
+    }
+}

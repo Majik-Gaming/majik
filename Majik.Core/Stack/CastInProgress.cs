@@ -38,6 +38,10 @@ public sealed class CastInProgress
     /// can raise the total, lower it, or tap a creature that then makes no mana.</summary>
     public IReadOnlyList<IAdditionalCost> Additional { get; internal set; } = [];
 
+    internal Game.SpellDefinition? Definition { get; set; }
+    internal IReadOnlyList<int> Modes { get; set; } = [];
+    internal int? FixedX { get; set; }
+
     /// <summary>The current mana value after choices are announced (CR 601.2b, 202.3e, 903.3e).</summary>
     internal int? AnnouncedManaValue { get; set; }
 

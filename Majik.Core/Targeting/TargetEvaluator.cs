@@ -107,6 +107,8 @@ public static class TargetEvaluator
     public static IReadOnlyList<object> Pool(TargetSpec spec, GameContext game, TargetChooser chooser)
     {
         ArgumentNullException.ThrowIfNull(spec);
+        if (spec.Filter is AnnouncedXSelector bounded)
+            return bounded.Comparison.Restrict(Pool(spec with { Filter = bounded.Basis }, game, chooser with { X = null }), chooser.X);
         var view = new SelectorView(game, chooser.Controller, chooser.X)
         {
             Source = chooser.Source,
@@ -115,8 +117,13 @@ public static class TargetEvaluator
             DefendingPlayer = chooser.DefendingPlayer,
             TriggeringSpellManaValue = chooser.TriggeringSpellManaValue,
         };
-        if (spec.Filter is ZoneSelector { IsOwnedGraveyard: true } graveyard)
-            return [.. chooser.Controller.Zones.Graveyard.GetCards().Where(card => MatchesGraveyard(graveyard, card, chooser))];
+        if (spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard } graveyard)
+        {
+            var cards = graveyard.IsOwnedGraveyard
+                ? chooser.Controller.Zones.Graveyard.CardsView
+                : game.AllPlayers.SelectMany(player => player.Zones.Graveyard.CardsView);
+            return [.. cards.Where(card => MatchesGraveyard(graveyard, card, chooser))];
+        }
         if (spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield } battlefield) return spec.Filter.Select(view);
         var scope = new Effects.LiveScope(view.SourceCard as Cards.Permanent, chooser.Controller, chooser.Controller.Game?.Services.Effects)
             { TargetSource = chooser.SourceObject };
@@ -146,6 +153,11 @@ public static class TargetEvaluator
     {
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(o);
+        if (spec.Filter is AnnouncedXSelector bounded)
+            return (chooser.X is not { } x || bounded.Comparison.Includes(o, x))
+                && Admits(spec with { Filter = bounded.Basis }, o, chooser with { X = null });
+        if (chooser.X is { } announced && spec.Filter is DescribedSelector { Comparison: { } comparison }
+            && !comparison.Includes(o, announced)) return false;
         if (chooser.Self is not null ? ReferenceEquals(o, chooser.Self)
             : chooser.SourceIsSpell && chooser.Source is not null
               // CR 601.2a — nor its card, which has left its graveyard for the stack when targets are chosen: the
@@ -166,7 +178,7 @@ public static class TargetEvaluator
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.
-        return spec.Filter is ZoneSelector { Zone: ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
+        return spec.Filter is ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard }
             or CustomSelector or ObjectsSelector or DefendingPlayerSelector
             || TargetCandidateService.IsLegalChoice(o, spec.Description, chooser.Controller);
     }
@@ -228,8 +240,9 @@ public static class TargetEvaluator
         ArgumentNullException.ThrowIfNull(target);
         if (target is Majik.Core.Spells.IllegalTarget) return false;
         if (game is not null) return IsCandidate(spec, target, game, chooser);
+        var filter = spec.Filter is AnnouncedXSelector bounded ? bounded.Basis : spec.Filter;
         return Admits(spec, target, chooser)
-            && (spec.Filter is not ZoneSelector { IsOwnedGraveyard: true } graveyard || MatchesGraveyard(graveyard, target, chooser));
+            && (filter is not ZoneSelector { Zone: ZoneType.Graveyard } graveyard || MatchesGraveyard(graveyard, target, chooser));
     }
 
     /// <summary>
