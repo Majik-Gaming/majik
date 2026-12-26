@@ -20,6 +20,9 @@ internal sealed class CastManaDrawSpellGame : SpellRowGame
     internal const string Truths = "Painful Truths";
     internal const string Spectrum = "Brilliant Spectrum";
     internal const string Words = "converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast this spell";
+    internal const string DiscardWords = "converge — Draw X cards, where X is the number of colors of mana spent to cast this spell. Then discard two cards";
+    private const string Fixture = "Instruction Fixture";
+    private const int PaidColors = 3;
 
     internal override string Row => Partition;
 
@@ -28,24 +31,40 @@ internal sealed class CastManaDrawSpellGame : SpellRowGame
         Words.Replace("this spell", "that spell", StringComparison.Ordinal),
         Words.Replace("number of colors of mana", "amount of mana", StringComparison.Ordinal),
         Words.Replace("lose X life", "gain X life", StringComparison.Ordinal),
-        "converge — Draw X cards, where X is the number of colors of mana spent to cast this spell. Then discard two cards at random",
+        DiscardWords + " at random",
     ];
+
+    // Use the printed reading even when the effect is omitted from the fixture or is wrong.
+    private static int DiscardCount(Scene scene) => (string)scene.Facts["words"]! switch
+    {
+        Words => 0,
+        DiscardWords => 2,
+        var words => throw new InvalidOperationException($"No fixture expectations for '{words}'."),
+    };
 
     internal override async Task PlaySpell(SpellDef? spell, Scene scene)
     {
-        var builder = CardDefinition.Instant("Instruction Fixture", "{2}{B}");
+        var builder = CardDefinition.Instant(Fixture, "{2}{B}");
         if (spell is not null) builder.Spell(_ => { }, spell.Effect);
         var card = scene.Game.Place(scene.You, DefinitionBuild.Build(builder.Build(), scene.You), ZoneType.Hand);
+        // The only cards available to discard are drawn by the first instruction (CR 608.2c).
+        foreach (var name in ScenarioKit.Library.Take(DiscardCount(scene)))
+            scene.Game.Script(scene.You).QueueFromHand(options => options.Single(choice => choice.Name == name));
         scene.Game.AddMana(scene.You, "BGU");
         (await scene.Game.CastAsync(scene.You, card)).Should().BeTrue();
         await scene.Game.ResolveAsync();
     }
 
-    internal override void Check(Snapshot before, Snapshot after)
+    internal override void Check(Snapshot before, Snapshot after) =>
+        throw new InvalidOperationException("A cast mana draw game is checked against the scene's printed reading.");
+
+    internal void Check(Scene scene, Snapshot before, Snapshot after)
     {
-        after[0].Library.Should().Be(before[0].Library - 3);
-        after[0].Hand.Should().Equal(ScenarioKit.Library.Take(3));
-        after[0].Life.Should().Be(before[0].Life - 3);
+        var discarded = DiscardCount(scene);
+        after[0].Library.Should().Be(before[0].Library - PaidColors);
+        after[0].Hand.Should().Equal(ScenarioKit.Library.Take(PaidColors).Skip(discarded));
+        after[0].Graveyard.Should().BeEquivalentTo(ScenarioKit.Library.Take(discarded).Append(Fixture));
+        after[0].Life.Should().Be(before[0].Life - (discarded == 0 ? PaidColors : 0));
         ScenarioKit.Unchanged(before, after, Enumerable.Range(1, after.Seats.Count - 1).ToArray());
     }
 
