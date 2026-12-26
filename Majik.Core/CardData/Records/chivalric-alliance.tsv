@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chivalric Alliance	hash	34c4887388ea11a3	
+Chivalric Alliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Chivalric Alliance	1	family:triggered(watched-event;Whenever you attack with two or more creatures^ draw a card.)	Whenever you attack with two or more creatures, draw a card.
+Chivalric Alliance	2	family:simple-activation(creature-token;{2}%2C Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.)	{2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.

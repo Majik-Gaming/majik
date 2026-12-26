@@ -1,0 +1,4 @@
+card	line	proved by	text
+Preposterous Proportions	hash	20f47767649e0b50	
+Preposterous Proportions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Sorcery
+Preposterous Proportions	1	family:spell-instruction(turn-change;creatures you control get +10/+10 and gain vigilance until end of turn)	Creatures you control get +10/+10 and gain vigilance until end of turn.

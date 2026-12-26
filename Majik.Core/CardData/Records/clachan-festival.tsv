@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clachan Festival	hash	0e8400b02e7c53aa	
+Clachan Festival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Kindred Enchantment — Kithkin
+Clachan Festival	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 green and white Kithkin creature tokens.)	When this enchantment enters, create two 1/1 green and white Kithkin creature tokens.
+Clachan Festival	2	family:simple-activation(creature-token;{4}{W}: Create a 1/1 green and white Kithkin creature token.)	{4}{W}: Create a 1/1 green and white Kithkin creature token.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vessel of Ephemera	hash	a745baa3ba7ce1b7	
+Vessel of Ephemera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Vessel of Ephemera	1	family:simple-activation(creature-token;{2}{W}%2C Sacrifice this enchantment: Create two 1/1 white Spirit creature tokens with flying.)	{2}{W}, Sacrifice this enchantment: Create two 1/1 white Spirit creature tokens with flying.

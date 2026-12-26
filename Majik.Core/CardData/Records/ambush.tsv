@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ambush	hash	eadf418995cfcbbb	
+Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Ambush	1	family:spell-instruction(turn-change;blocking creatures gain first strike until end of turn)	Blocking creatures gain first strike until end of turn.

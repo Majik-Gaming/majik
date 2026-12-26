@@ -15,6 +15,9 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
     /// for entering: a count of the battlefield has it, unless it is of others (CR 603.6a, 608.2h).</summary>
     public bool Entering { get; init; }
 
+    /// <summary>The payment being considered now (CR 118.12). Other offers can still be declined.</summary>
+    internal EffectDef.MayPay? PayingFor { get; init; }
+
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 

@@ -91,6 +91,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == SimpleInstructionRows.CreatureToken)
+        {
+            // Flying added to or taken from the printed keywords.
+            var sentence = effect[..(effect.IndexOf('.') + 1)];
+            var with = sentence.IndexOf(" with ", StringComparison.Ordinal);
+            var changed = with >= 0 ? sentence[..with] + "." : sentence[..^1] + " with flying.";
+            yield return With(costs + effect.Replace(sentence, changed, StringComparison.Ordinal));
+        }
         else if (effect.Contains(" becomes a copy of ", StringComparison.Ordinal))
         {
             // Another noun, and the exceptions dropped or one added.
@@ -110,6 +118,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);
             yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),
                 taps ? SimpleInstructionRows.UntapTarget : SimpleInstructionRows.TapTarget);
+        }
+        else if (effect.StartsWith(": Target ", StringComparison.Ordinal))
+        {
+            var target = effect[": Target ".Length..effect.IndexOf(" doesn't", StringComparison.Ordinal)];
+            yield return With(costs + $": Tap target {target}.", SimpleInstructionRows.TapTarget);
         }
         else if (effect.StartsWith(": You may put ", StringComparison.Ordinal))
         {

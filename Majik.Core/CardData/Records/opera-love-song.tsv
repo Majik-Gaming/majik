@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opera Love Song	hash	244684c585300a2d	
+Opera Love Song	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Opera Love Song	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;exile-top-for-play-spell~Exile the top two cards of your library. You may play those cards until your next end step|spell-instruction~One or two target creatures each get +2/+0 until end of turn)	Choose one — • Exile the top two cards of your library. You may play those cards until your next end step. • One or two target creatures each get +2/+0 until end of turn.

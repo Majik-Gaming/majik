@@ -16,11 +16,9 @@ Barbarian Ring: line 2
 Beast Within: line 1
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
-Boros Charm: line 1
 Bound in Gold: line 2
 Bridge from Below: line 1
 Bridge from Below: line 2
-Buccaneer's Bravado: line 1
 Burning Wish: line 1
 Cackling Witch: line 1
 Caged Sun: line 1
@@ -86,7 +84,6 @@ Fatal Push: line 2
 Field of the Dead: line 3
 Flare of Duplication: line 2
 Fledgling Imp: line 1
-Frost Lynx: line 1
 Fury: line 2
 Get Lost: line 1
 Ghitu Lavarunner: line 1

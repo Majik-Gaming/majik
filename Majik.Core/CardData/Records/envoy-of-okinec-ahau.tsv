@@ -1,0 +1,4 @@
+card	line	proved by	text
+Envoy of Okinec Ahau	hash	544a2ebebfa005fe	
+Envoy of Okinec Ahau	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat Advisor 3/3
+Envoy of Okinec Ahau	1	family:simple-activation(creature-token;{4}{W}: Create a 1/1 colorless Gnome artifact creature token.)	{4}{W}: Create a 1/1 colorless Gnome artifact creature token.

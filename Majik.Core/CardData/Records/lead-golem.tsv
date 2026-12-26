@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lead Golem	hash	e7ed9f7b1b889e2e	
+Lead Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/5
+Lead Golem	1	family:triggered(watched-event;Whenever ~ attacks^ it doesn't untap during its controller's next untap step.)	Whenever this creature attacks, it doesn't untap during its controller's next untap step.

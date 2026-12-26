@@ -340,11 +340,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 if (ability is not TriggeredAbility firing || e.Amount <= 0 || !ReferenceEquals(e.SourceCard, source)
                     || e.TargetPlayer is not { } damaged)
                     return false;
-                if (To == TriggerPlayer.AnOpponent)
-                {
-                    var you = Triggers.You(ability, builtFor);
-                    if (you.Id == damaged.Id || you.Game?.AreOpponents(you.Id, damaged.Id) == false) return false;
-                }
+                if (!Triggers.IsDamagedSeat(To, Triggers.You(ability, builtFor), damaged)) return false;
                 firing.SetTriggeringPlayer(damaged);
                 firing.SetTriggeringAmount(e.Amount);
                 return true;
@@ -354,18 +350,55 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>"Whenever one or more creatures you control [that match] deal combat damage to a
     /// player" (CR 510.2, 603.2c): once for each player hit at one time, matched as the damage has
     /// been dealt.</summary>
-    public sealed record YourCreaturesHitAPlayer(ObjectFilter Creatures) : TriggerDef
+    public sealed record YourCreaturesHitAPlayer(ObjectFilter Creatures, TriggerPlayer To = TriggerPlayer.APlayer) : TriggerDef
     {
-        internal override string Words => "your creatures deal combat damage to a player";
+        public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
+            ? To : throw new ArgumentOutOfRangeException(nameof(To));
+
+        internal override string Words => "your creatures deal combat damage to "
+            + (To == TriggerPlayer.AnOpponent ? "an opponent" : "a player");
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CreaturesHitPlayer>((e, ability) =>
             {
                 var you = Triggers.You(ability, builtFor);
-                if (!ReferenceEquals(e.Controller, you)) return false;
+                if (!ReferenceEquals(e.Controller, you) || !Triggers.IsDamagedSeat(To, you, e.Damaged)) return false;
                 var bearer = ability.Source as Permanent;
                 var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? e.Creatures[0].ActiveEffects);
-                return e.Creatures.Any(creature => Effects.LiveDefinition.Matches(Creatures, scope, creature));
+                if (!e.Creatures.Any(creature => Effects.LiveDefinition.Matches(Creatures, scope, creature))) return false;
+                if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(e.Damaged);
+                return true;
+            });
+    }
+
+    /// <summary>"Whenever a [noun] you control deals combat damage to a player" or "to an opponent" (CR 510.2,
+    /// 603.2c): each creature that matches as it deals the damage gives its own firing. The creature is this firing's
+    /// "it", the damaged player its "that player".</summary>
+    public sealed record ObjectHitsAPlayer(ObjectFilter What, TriggerPlayer To = TriggerPlayer.APlayer) : TriggerDef
+    {
+        public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
+            ? To : throw new ArgumentOutOfRangeException(nameof(To));
+
+        internal override string Words => CardText.Families.ObjectHitsAPlayerTriggerFamily.Subject(What)
+            + CardText.Families.ObjectHitsAPlayerTriggerFamily.DamageTo(To);
+
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) =>
+            {
+                if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged || ability is not TriggeredAbility firing)
+                    return false;
+                var you = Triggers.You(ability, builtFor);
+                if (!ReferenceEquals(hit.Source.Controller, you) || !Triggers.IsDamagedSeat(To, you, damaged)
+                    || !hit.Source.IsEffectivelyCreature()) return false;
+                var bearer = ability.Source as Permanent;
+                var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? hit.Source.ActiveEffects);
+                if (!Effects.LiveDefinition.Matches(What, scope, hit.Source)) return false;
+                firing.SetTriggeringObject(hit.Source);
+                firing.SetTriggeringPlayer(damaged);
+                firing.SetTriggeringAmount(hit.Amount);
+                return true;
             });
     }
 
@@ -382,11 +415,15 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) =>
             {
-                if (hit.Amount <= 0 || hit.TargetPlayer is null
+                if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged
                     || !ReferenceEquals(hit.Source.Controller, Triggers.You(ability, builtFor))
                     || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
                     return false;
-                if (ability is TriggeredAbility firing) firing.SetTriggeringObject(hit.Source);
+                if (ability is TriggeredAbility firing)
+                {
+                    firing.SetTriggeringObject(hit.Source);
+                    firing.SetTriggeringPlayer(damaged);
+                }
                 return true;
             });
     }
@@ -410,9 +447,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 if (ability is not TriggeredAbility firing) return false;
                 var you = Triggers.You(ability, builtFor);
                 if (!ReferenceEquals(hit.Controller, you)) return false;
-                // CR 102.2–4: the controller and their teammates are outside "an opponent".
-                if (To == TriggerPlayer.AnOpponent
-                    && (you.Id == hit.Damaged.Id || you.Game?.AreOpponents(you.Id, hit.Damaged.Id) == false)) return false;
+                if (!Triggers.IsDamagedSeat(To, you, hit.Damaged)) return false;
 
                 var damage = 0;
                 for (var i = 0; i < hit.Hits.Count; i++)

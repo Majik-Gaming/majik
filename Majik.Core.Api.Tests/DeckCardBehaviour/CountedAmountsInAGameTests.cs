@@ -46,6 +46,7 @@ public sealed class CountedAmountsInAGameTests
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
+        ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
         ["Beast of Burden"] = (12, 12),            // all creatures: seven, four and itself
         ["Boneclub Berserker"] = (4, 4),         // the Goblin Guide
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
@@ -99,6 +100,7 @@ public sealed class CountedAmountsInAGameTests
         ["Heedless One"] = (3, 3),                  // both Llanowar Elves and itself
         ["Kavu Scout"] = (3, 2),                    // Forest, Swamp, Mountain
         ["Keldon Warlord"] = (7, 7),                // all but the Wall of Omens, and itself
+        ["Ironroot Warlord"] = (8, 5),              // eight creatures with itself
         ["Living Lies of Loki"] = (2, 3),           // the Phantasmal Bear, not itself
         ["Mirkwood Pathmaker"] = (3, 3),
         ["Mogg Squad"] = (-8, -8),                  // eleven other creatures

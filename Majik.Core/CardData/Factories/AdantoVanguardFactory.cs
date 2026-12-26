@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   don't have; gates activation). Resolution registers a
 ///   <see cref="AbilityEffects.GrantUntilEndOfTurn"/> granting "Indestructible"
 ///   (CR 702.12 / 613.1f Layer 6, expiring at cleanup CR 514.2) — same
-///   grant primitive as <see cref="BorosCharmFactory"/> /
+///   grant primitive as the BorosCharm spell /
 ///   <see cref="SelflessSpiritFactory"/>. The ability has no mana
 ///   component and may be activated any number of times (CR 602.2a) while
 ///   the controller has ≥4 life.

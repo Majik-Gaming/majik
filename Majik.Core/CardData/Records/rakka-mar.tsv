@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakka Mar	hash	42cc990ab3a542b2	
+Rakka Mar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Human Shaman 2/2
+Rakka Mar	1	family:combat-keyword(haste)	Haste
+Rakka Mar	2	family:simple-activation(creature-token;{R}%2C {T}: Create a 3/1 red Elemental creature token with haste.)	{R}, {T}: Create a 3/1 red Elemental creature token with haste.

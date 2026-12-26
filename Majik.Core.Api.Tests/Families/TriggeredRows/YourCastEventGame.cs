@@ -101,6 +101,7 @@ internal static class CastSpells
         ["a Cat"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
         ["a Dog"] = Of("{1}{W}", CardType.Creature, CardSubtype.Dog),
         ["a Knight"] = Of("{1}{W}", CardType.Creature, CardSubtype.Knight),
+        ["a Kobold"] = Of("{R}", CardType.Creature, CardSubtype.Kobold),
         ["a Merfolk"] = Of("{1}{U}", CardType.Creature, CardSubtype.Merfolk),
         ["a Myr"] = Of("{2}", CardType.Creature, CardSubtype.Myr),
         ["a Villain"] = Of("{1}{B}", CardType.Creature, CardSubtype.Villain),

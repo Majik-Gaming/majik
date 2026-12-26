@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cradle of the Accursed	hash	80813a7d5f848bce	
+Cradle of the Accursed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Desert
+Cradle of the Accursed	1	family:tap-for-mana(C)	{T}: Add {C}.
+Cradle of the Accursed	2	family:simple-activation(creature-token;{3}%2C {T}%2C Sacrifice this land: Create a 2/2 black Zombie creature token. Activate only as a sorcery.)	{3}, {T}, Sacrifice this land: Create a 2/2 black Zombie creature token. Activate only as a sorcery.

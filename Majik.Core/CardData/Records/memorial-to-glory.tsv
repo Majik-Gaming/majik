@@ -1,0 +1,6 @@
+card	line	proved by	text
+Memorial to Glory	hash	a5d72359b8e82d18	
+Memorial to Glory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Memorial to Glory	1	family:enters-tapped(this)	This land enters tapped.
+Memorial to Glory	2	family:tap-for-mana(W)	{T}: Add {W}.
+Memorial to Glory	3	family:simple-activation(creature-token;{3}{W}%2C {T}%2C Sacrifice this land: Create two 1/1 white Soldier creature tokens.)	{3}{W}, {T}, Sacrifice this land: Create two 1/1 white Soldier creature tokens.

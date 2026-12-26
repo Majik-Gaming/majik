@@ -105,7 +105,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && ctx.Stack.IsEmpty;
         var instantWindow = !sorceryWindow && IsReactiveWindow(ctx);
 
-        if (!sorceryWindow && !instantWindow) return Task.FromResult(PriorityAction.Pass);
+        // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
+        if (!sorceryWindow && !instantWindow)
+            return Task.FromResult<PriorityAction>(
+                ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
+                    or Majik.Core.StateMachine.StepStateType.DeclareBlockers
+                && PickHighestPriorityCast(ctx, sorceryWindow: false, ownCombat: true) is { } trick
+                && !BotLifePolicy.Refuses(trick, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer) ? trick : PriorityAction.Pass);
 
         // 1. Land drop (sorcery-speed only) — CR 305.2 cap is enforced by
         //    PriorityLoop's LandDropTracker; we rely on the failed-proposal
@@ -216,7 +222,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// <summary>Score every castable spell across hand + graveyard, pick
     /// the highest-priority bid, and return the corresponding CastSpell
     /// action. Returns null when no spell is affordable.</summary>
-    private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow)
+    private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false)
     {
         var hand = ctx.Self.Zones.Hand.GetCards();
         var graveyard = ctx.Self.Zones.Graveyard.GetCards();
@@ -231,6 +237,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(c => !CurrentTypes.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
             .Where(c => sorceryWindow || IsInstantSpeed(c))
+            .Where(c => !ownCombat || TurnChangePolicy.IsForCombat(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -245,6 +252,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var topCast = Rules.LibraryTopPlayPermissions.CastableSpellFromTop(ctx.Self);
         if (topCast != null
             && IsCastableSpell(topCast)
+            && (!ownCombat || TurnChangePolicy.IsForCombat(topCast, ctx))
             && (sorceryWindow || IsInstantSpeed(topCast))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
@@ -788,7 +796,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList());
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect);
+            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
             return Task.FromResult<IReadOnlyList<object>>(SeveralTargets(ordered, request, ctx)
                 ?? ordered.Take(request.MinTargets).ToList());
         }
@@ -860,7 +868,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// damage opponent.</summary>
     private static IEnumerable<object> RankCandidates(
         IReadOnlyList<object> candidates, GameContext ctx, Player? opponent,
-        bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null)
+        bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null,
+        TargetRequest? request = null)
     {
         var self = ctx.Self;
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
@@ -870,6 +879,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent);
             if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
+            if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });
     }
@@ -1030,7 +1040,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
-            && (CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition))
+            && (CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition)
+                || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
         || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
         || DiesAtZero(ctx, card, alternative);

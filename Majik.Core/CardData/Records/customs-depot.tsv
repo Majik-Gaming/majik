@@ -1,0 +1,4 @@
+card	line	proved by	text
+Customs Depot	hash	61197a56548245e3	
+Customs Depot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Customs Depot	1	family:triggered(watched-event;Whenever you cast a creature spell^ you may pay {1}. If you do^ draw a card^ then discard a card.)	Whenever you cast a creature spell, you may pay {1}. If you do, draw a card, then discard a card.

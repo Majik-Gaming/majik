@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voice of the Woods	hash	bb0b2818c2effe0c	
+Voice of the Woods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elf 2/2
+Voice of the Woods	1	family:simple-activation(creature-token;Tap five untapped Elves you control: Create a 7/7 green Elemental creature token with trample.)	Tap five untapped Elves you control: Create a 7/7 green Elemental creature token with trample.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quiet Contemplation	hash	6722417fd693d298	
+Quiet Contemplation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Quiet Contemplation	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ you may pay {1}. If you do^ tap target creature an opponent controls and it doesn't untap during its controller's next untap step.)	Whenever you cast a noncreature spell, you may pay {1}. If you do, tap target creature an opponent controls and it doesn't untap during its controller's next untap step.

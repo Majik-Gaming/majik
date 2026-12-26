@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tortoise Formation	hash	bd0bbfe769888277	
+Tortoise Formation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Tortoise Formation	1	family:spell-instruction(turn-change;creatures you control gain shroud until end of turn)	Creatures you control gain shroud until end of turn.

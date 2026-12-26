@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hearts on Fire	hash	b5e16d273d92b64e	
+Hearts on Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Hearts on Fire	1	family:spell-instruction(turn-change;one or two target creatures each get +2/+1 until end of turn)	One or two target creatures each get +2/+1 until end of turn.

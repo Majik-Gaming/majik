@@ -1,5 +1,6 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
 A.I.M. Synthoids	no-effect
+Abominable Treefolk	no-effect
 Acid Web Spider	unmeasured
 Aegis Angel	no-effect
 Ampryn Tactician	no-effect
@@ -44,6 +45,7 @@ Cavalry Drillmaster	no-effect
 Champion of Dusk	lost
 Charmed Sleep	no-effect
 Charming Prince	no-effect
+Chillbringer	no-effect
 Chrome Prowler	no-effect
 Civic Stalwart	no-effect
 Claustrophobia	no-effect
@@ -98,6 +100,7 @@ Free Borg Revolutionaries	no-effect
 Friendly Ghost	no-effect
 Frilled Mystic	no-effect
 Frost Lynx	no-effect
+Frost Trickster	no-effect
 Gale Swooper	no-effect
 Garruk's Uprising	unmeasured
 Giant's Boulder	no-effect
@@ -140,6 +143,7 @@ Kitesail Freebooter	duration
 Kitsune Dawnblade	no-effect
 Knight of Autumn	no-effect
 Knight of the White Orchid	no-effect
+Kor Hookmaster	no-effect
 Kor Outfitter	no-effect
 Krang, Master Mind	unmeasured
 Kraul Whipcracker	unmeasured
@@ -218,11 +222,14 @@ Spellstutter Sprite	unmeasured
 Spider-Man, Hometown Hero	no-effect
 Spiderwig Boggart	no-effect
 Spire Mangler	no-effect
+Spire Patrol	no-effect
 Spirit of the Hunt	no-effect
 Starlight Snare	no-effect
 Starling, Aerial Ally	no-effect
 Static Prison	duration
+Stensia Innkeeper	no-effect
 Stingerfling Spider	unmeasured
+Stitched Mangler	no-effect
 Stoneforge Mystic	no-effect
 Stormwing Entity	no-effect
 Stratosoarer	no-effect
@@ -269,6 +276,7 @@ Wakandan Drone Flock	no-effect
 Wary Thespian	no-effect
 Wary Watchdog	no-effect
 Waterknot	no-effect
+Watertrap Weaver	no-effect
 Welkin Guide	no-effect
 Werefox Bodyguard	duration
 Whiptongue Hydra	no-effect

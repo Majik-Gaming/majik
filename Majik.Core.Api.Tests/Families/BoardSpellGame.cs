@@ -169,8 +169,12 @@ internal abstract class BoardSpellGame : SpellRowGame
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
             (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
             if (board.Named is { } named)
-                game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should()
-                    .BeEquivalentTo(named, $"these are what \"{words}\" names");
+            {
+                var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
+                // The very objects: BeEquivalentTo compares every pair of permanents member by member.
+                offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
+                named.Except(offered, ReferenceEqualityComparer.Instance).Should().BeEmpty($"\"{words}\" names them");
+            }
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
@@ -192,7 +196,12 @@ internal abstract class BoardSpellGame : SpellRowGame
         await game.ResolveAsync();
         await board.Then();
         originalAsked.Should().BeFalse("an original with no legal target does not resolve");
-        board.Observe().Should().Be(board.Expected, $"{name}: {words}");
+        var expected = board.Expected;
+        // CR 704.5f: the copy resolves first, so a 3/3 it lets its controller cast is there for the original's -3/-3.
+        if (variant == Variant.Copy && words.StartsWith("all creatures get -3/-3 until end of turn. you may cast", StringComparison.Ordinal))
+            expected = expected.Replace($"Centaur Courser:Battlefield:{you.Name}", $"Centaur Courser:Graveyard:{you.Name}",
+                StringComparison.Ordinal);
+        board.Observe().Should().Be(expected, $"{name}: {words}");
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
 }

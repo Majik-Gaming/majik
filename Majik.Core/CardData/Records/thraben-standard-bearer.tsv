@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thraben Standard Bearer	hash	4712575c327e1c8a	
+Thraben Standard Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/1
+Thraben Standard Bearer	1	family:simple-activation(creature-token;{1}{W}%2C {T}%2C Discard a card: Create a 1/1 white Human Soldier creature token.)	{1}{W}, {T}, Discard a card: Create a 1/1 white Human Soldier creature token.

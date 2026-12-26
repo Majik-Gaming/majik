@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thallid Devourer	hash	3e1064507a65992f	
+Thallid Devourer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Fungus 2/2
+Thallid Devourer	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Thallid Devourer	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Thallid Devourer	3	family:pump-activation(self;Sacrifice a Saproling: This creature gets +1/+2 until end of turn.)	Sacrifice a Saproling: This creature gets +1/+2 until end of turn.

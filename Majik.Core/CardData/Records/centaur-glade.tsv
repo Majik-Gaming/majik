@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Glade	hash	3bef3b0ba6f52a9d	
+Centaur Glade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment
+Centaur Glade	1	family:simple-activation(creature-token;{2}{G}{G}: Create a 3/3 green Centaur creature token.)	{2}{G}{G}: Create a 3/3 green Centaur creature token.

@@ -37,10 +37,12 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string Exile = SimpleInstructionRows.ExileGroup;
     private const string TapTarget = SimpleInstructionRows.TapTarget;
     private const string UntapTarget = SimpleInstructionRows.UntapTarget;
+    private const string HoldTarget = SimpleInstructionRows.HoldTarget;
     private const string CountedGainLife = SimpleInstructionRows.CountedGainLife;
     private const string Graveyard = SimpleInstructionRows.GraveyardReturn;
     private const string HandEntry = SimpleInstructionRows.HandEntry;
     private const string BecomeCopy = SimpleInstructionRows.BecomeCopy;
+    private const string Token = SimpleInstructionRows.CreatureToken;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
 
@@ -51,7 +53,11 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     // A card with its own definition is this family's only where that definition holds the frame the line reads as; the
     // others keep the proofs of their own ability.
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        !EmbeddedCardRepository.HasFactory(card.Name)
+        // A token line of a card with no definition is not built by that card: the card stays refused.
+        Family.Read(card, line) is { } token && Family.PartitionOf(token) == Token
+            && NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
+        ? false
+        : !EmbeddedCardRepository.HasFactory(card.Name)
         || Family.Read(card, line) is { } reading && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
             && definition.Faces[0].Abilities.Contains(Family.From(reading)!);
 
@@ -93,11 +99,13 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Destroy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Exile)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = TapTarget)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Graveyard)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Token)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -188,12 +196,24 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EachPlayerMillsAsATokenCopy() => Sweep(EachMills, Variant.Copy);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = HoldTarget)]
+    public Task HoldTargetUnderAnotherControllersControl() => Sweep(HoldTarget, Variant.ControlChange);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TapTarget)]
     public Task TapTargetUnderAnotherControllersControl() => Sweep(TapTarget, Variant.ControlChange);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = HoldTarget)]
+    public Task HoldTargetAtThreeSeats() => Sweep(HoldTarget, Variant.ThreeSeats);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = TapTarget)]
     public Task TapTargetAtThreeSeats() => Sweep(TapTarget, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = HoldTarget)]
+    public Task HoldTargetAsATokenCopy() => Sweep(HoldTarget, Variant.Copy);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = TapTarget)]
@@ -355,6 +375,22 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = BecomeCopy)]
     public Task BecomeCopyAsATokenCopy() => Sweep(BecomeCopy, Variant.Copy);
 
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Token)]
+    public Task CreatureTokenUnderAnotherControllersControl() => Sweep(Token, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Token)]
+    public Task CreatureTokenAtThreeSeats() => Sweep(Token, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Token)]
+    public Task CreatureTokenAsATokenCopy() => Sweep(Token, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Token)]
+    public Task EveryCreatureTokenCardWithTheCreationDoubled() => Proof.Sweep(Token, Variant.Plain, Replaced, output);
+
     /// <summary>CR 614.6, 616.1: a draw, a life gain, a scry or a surveil that is replaced is replaced once, and a milled card
     /// that goes to exile instead is exiled.</summary>
     [Fact]
@@ -381,12 +417,14 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Destroy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = TapTarget)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HoldTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = UntapTarget)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Graveyard)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeCopy)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Token)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -459,7 +497,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
             else if (printed.Life > 0 || printed.Counted is not null)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
-            else if (printed.ReturnsSelf || printed.Returns is not null) { }
+            else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null) { }
             else if (printed.Graveyard is not null)
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                     (intent, _) => intent.FromZone == ZoneType.Graveyard,
@@ -482,7 +520,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                     (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
-            // Placed after the costs, so that only the instruction meets it.
+            // CR 614.16: twice as many tokens. Placed after the costs, so that only the instruction meets it.
+            if (printed.Tokens is not null) game.Place(table.You, "Parallel Lives");
             if (mills) game.Place(table.You, "Rest in Peace");
             // A destroyed permanent is exiled instead, and an exiled one goes to the graveyard (CR 614.6).
             if (printed.Removal is { } removal)
@@ -495,6 +534,11 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             await game.ResolveAsync();
             var returns = printed.ReturnsSelf || printed.Returns is not null;
             var fromHand = printed.FromHand is not null;
+            if (printed.Tokens is not null)
+            {
+                run.Check(tokens: 2);
+                continue;
+            }
             replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand ? 1 : 0);
             run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
                 redirected: removes || fromHand || printed.Graveyard is not null,

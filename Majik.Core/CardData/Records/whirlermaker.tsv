@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whirlermaker	hash	36c2f3e937a05664	
+Whirlermaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Whirlermaker	1	family:simple-activation(creature-token;{4}%2C {T}: Create a 1/1 colorless Thopter artifact creature token with flying.)	{4}, {T}: Create a 1/1 colorless Thopter artifact creature token with flying.

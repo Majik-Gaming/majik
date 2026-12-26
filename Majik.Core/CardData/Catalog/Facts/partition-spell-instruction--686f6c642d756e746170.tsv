@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	hold-untap	Baseline	passed	InstructionRowProofTests.HoldUntap_Baseline	-
+spell-instruction	hold-untap	ControlChange	passed	InstructionRowProofTests.HoldUntap_ControlChange	-
+spell-instruction	hold-untap	LastKnownInformation	passed	InstructionRowProofTests.HoldUntap_Countered	-
+spell-instruction	hold-untap	ThreeSeats	passed	InstructionRowProofTests.HoldUntap_ThreeSeats	-
+spell-instruction	hold-untap	Replacement	passed	InstructionRowProofTests.HoldUntap_RestInPeace	-
+spell-instruction	hold-untap	Copy	passed	InstructionRowProofTests.HoldUntap_Copy	-

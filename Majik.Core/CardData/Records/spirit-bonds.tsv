@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit Bonds	hash	6b441826b44e3683	
+Spirit Bonds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Spirit Bonds	1	family:triggered(watched-event;Whenever a nontoken creature you control enters^ you may pay {W}. If you do^ create a 1/1 white Spirit creature token with flying.)	Whenever a nontoken creature you control enters, you may pay {W}. If you do, create a 1/1 white Spirit creature token with flying.
+Spirit Bonds	2	family:pump-activation(target;{1}{W}%2C Sacrifice a Spirit: Target non-Spirit creature gains indestructible until end of turn.)	{1}{W}, Sacrifice a Spirit: Target non-Spirit creature gains indestructible until end of turn.

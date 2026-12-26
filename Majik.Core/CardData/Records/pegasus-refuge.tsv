@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pegasus Refuge	hash	8e18940cc9c00da5	
+Pegasus Refuge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Pegasus Refuge	1	family:simple-activation(creature-token;{2}%2C Discard a card: Create a 1/1 white Pegasus creature token with flying.)	{2}, Discard a card: Create a 1/1 white Pegasus creature token with flying.

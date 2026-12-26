@@ -1,0 +1,4 @@
+card	line	proved by	text
+Apes of Rath	hash	e61b5feea7a07211	
+Apes of Rath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Ape 5/4
+Apes of Rath	1	family:triggered(watched-event;Whenever ~ attacks^ it doesn't untap during its controller's next untap step.)	Whenever this creature attacks, it doesn't untap during its controller's next untap step.

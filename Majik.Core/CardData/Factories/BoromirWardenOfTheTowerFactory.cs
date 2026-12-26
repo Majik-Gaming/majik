@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SacrificeSelfCost"/>. On resolution it grants every creature
 ///   the controller controls Indestructible until end of turn via
 ///   <see cref="AbilityEffects.GrantUntilEndOfTurn"/> (reuses
-///   <see cref="BorosCharmFactory"/> mode-1's pattern) and then tempts the
+///   the BorosCharm spell mode-1's pattern) and then tempts the
 ///   controller (CR 701.54a) — incrementing the tempt count and designating
 ///   a Ring-bearer through <see cref="Player.TheRingTemptsYou"/>.
 ///

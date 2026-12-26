@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Target requests are emitted for every mode regardless of whether it was
 /// chosen (MinTargets = 0 so unchosen modes don't gate the cast — same shape
-/// as <see cref="CrypticCommandFactory"/> / <see cref="SimicCharmFactory"/>).
+/// as <see cref="CrypticCommandFactory"/> / the SimicCharm spell).
 /// Each chosen mode reads its own slot by index.
 /// </summary>
 [CardName("Collective Brutality")]

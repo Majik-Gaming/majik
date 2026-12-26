@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infest	hash	eee9d1bc2de662e4	
+Infest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Infest	1	family:spell-instruction(turn-change;all creatures get -2/-2 until end of turn)	All creatures get -2/-2 until end of turn.

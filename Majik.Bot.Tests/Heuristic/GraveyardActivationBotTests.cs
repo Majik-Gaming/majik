@@ -108,7 +108,7 @@ public sealed class GraveyardActivationBotTests
         other.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    private static TestGame Table(bool engine, int seats)
+    internal static TestGame Table(bool engine, int seats)
     {
         var deck = Enumerable.Repeat("Wastes", 10).ToArray();
         var game = new TestGame(new(Deck: deck), new(Deck: deck), carol: seats > 2 ? new(Deck: deck) : null,

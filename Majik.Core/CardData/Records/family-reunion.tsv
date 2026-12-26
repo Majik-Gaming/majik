@@ -1,0 +1,4 @@
+card	line	proved by	text
+Family Reunion	hash	d2ff07f0758a69f7	
+Family Reunion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Family Reunion	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +1/+1 until end of turn|spell-instruction~Creatures you control gain hexproof until end of turn)	Choose one — • Creatures you control get +1/+1 until end of turn. • Creatures you control gain hexproof until end of turn.

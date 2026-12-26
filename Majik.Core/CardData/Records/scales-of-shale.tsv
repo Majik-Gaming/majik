@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scales of Shale	hash	c47c9e133db96b99	
+Scales of Shale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Scales of Shale	1	family:self-cost-reduction(affinity;Lizard)	Affinity for Lizards
+Scales of Shale	2	family:spell-instruction(turn-change;target creature gets +2/+0 and gains lifelink and indestructible until end of turn)	Target creature gets +2/+0 and gains lifelink and indestructible until end of turn.

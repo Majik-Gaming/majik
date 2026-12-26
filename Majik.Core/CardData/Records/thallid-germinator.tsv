@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thallid Germinator	hash	a6ac680764e369b7	
+Thallid Germinator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Fungus 2/2
+Thallid Germinator	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Thallid Germinator	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Thallid Germinator	3	family:pump-activation(target;Sacrifice a Saproling: Target creature gets +1/+1 until end of turn.)	Sacrifice a Saproling: Target creature gets +1/+1 until end of turn.

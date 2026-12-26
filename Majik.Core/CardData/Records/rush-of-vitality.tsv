@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rush of Vitality	hash	08726a81861c4ac9	
+Rush of Vitality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Rush of Vitality	1	family:spell-instruction(turn-change;target creature gets +1/+0 and gains lifelink and indestructible until end of turn)	Target creature gets +1/+0 and gains lifelink and indestructible until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burning Sun's Fury	hash	961fee1946d7e367	
+Burning Sun's Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Burning Sun's Fury	1	family:convoke(convoke)	Convoke
+Burning Sun's Fury	2	family:spell-instruction(turn-change;up to two target creatures each get +2/+0 and gain haste until end of turn)	Up to two target creatures each get +2/+0 and gain haste until end of turn.

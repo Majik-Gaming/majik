@@ -20,6 +20,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string ReturnGroup = "return-group";
     private const string Tap = "tap";
     private const string Untap = "untap";
+    private const string HoldUntap = "hold-untap";
     private const string Regenerate = "regenerate";
     private const string Fog = "prevent-combat-damage";
     private const string TargetDraws = "target-draws";
@@ -28,6 +29,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string HandEntry = "hand-entry";
     private const string DrawDiscardUnless = "draw-discard-unless";
     private const string TargetDiscards = "target-discards";
+    private const string TurnChange = "turn-change";
     private const string EndTurn = "end-turn";
     private const string UntapGroup = "untap-group";
 
@@ -44,6 +46,18 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private Task RestInPeace(string row) => new InstructionSpellProof().Sweep(row, Variant.Plain,
         (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output);
 
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TurnChange)]
+    public Task TurnChange_Baseline() => Baseline(TurnChange);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = TurnChange)]
+    public Task TurnChange_ControlChange() => Sweep(TurnChange, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = TurnChange)]
+    public Task TurnChange_ThreeSeats() => Sweep(TurnChange, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = TurnChange)]
+    public Task TurnChange_Copy() => Sweep(TurnChange, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = TurnChange)]
+    public Task TurnChange_Countered() => Countered(TurnChange);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TurnChange)]
+    public Task TurnChange_RestInPeace() => RestInPeace(TurnChange);
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Counter)]
     public Task Counter_Baseline() => Baseline(Counter);
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Counter)]
@@ -134,6 +148,19 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task Tap_Countered() => Countered(Tap);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Tap)]
     public Task Tap_RestInPeace() => RestInPeace(Tap);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = HoldUntap)]
+    public Task HoldUntap_Baseline() => Baseline(HoldUntap);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = HoldUntap)]
+    public Task HoldUntap_ControlChange() => Sweep(HoldUntap, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = HoldUntap)]
+    public Task HoldUntap_ThreeSeats() => Sweep(HoldUntap, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = HoldUntap)]
+    public Task HoldUntap_Copy() => Sweep(HoldUntap, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = HoldUntap)]
+    public Task HoldUntap_Countered() => Countered(HoldUntap);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = HoldUntap)]
+    public Task HoldUntap_RestInPeace() => RestInPeace(HoldUntap);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Untap)]
     public Task Untap_Baseline() => Baseline(Untap);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblinslide	hash	d9bc21588d0eb0c2	
+Goblinslide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Goblinslide	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ you may pay {1}. If you do^ create a 1/1 red Goblin creature token with haste.)	Whenever you cast a noncreature spell, you may pay {1}. If you do, create a 1/1 red Goblin creature token with haste.

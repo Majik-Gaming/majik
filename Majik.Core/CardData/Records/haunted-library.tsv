@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haunted Library	hash	329c4a35e8ad46ef	
+Haunted Library	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Haunted Library	1	family:triggered(watched-event;Whenever a creature an opponent controls dies^ you may pay {1}. If you do^ create a 1/1 white Spirit creature token with flying.)	Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.

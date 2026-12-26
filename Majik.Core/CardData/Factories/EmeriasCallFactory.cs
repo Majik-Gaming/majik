@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///         (CR 205.3 subtype check), and register a
 ///         <see cref="AbilityEffects.GrantUntilEndOfTurn"/> granting
 ///         "Indestructible" (CR 613.1f Layer 6) on each. Same indestructible-
-///         grant body as <see cref="BorosCharmFactory"/>'s mode 1.</item>
+///         grant body as the BorosCharm spell's mode 1.</item>
 ///     </list>
 ///   The non-Angel grant is computed from the battlefield state BEFORE the
 ///   two Angel tokens are minted, so the freshly-created Angels are never
@@ -82,14 +82,14 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Indestructible grant scope</b>: requires a live
 ///   <see cref="ContinuousEffectsService"/>; the single-arg shape-only path
 ///   creates the tokens but performs no layer registration (mirrors
-///   <see cref="BorosCharmFactory"/>).
+///   the BorosCharm spell).
 ///
 /// ## References
 ///
 /// - <see cref="AgadeemsAwakeningFactory"/> — companion ZNR MDFC front face
 ///   with the same MdfcState shape.
 /// - <see cref="KrenkosCommandFactory"/> — "create N tokens" resolve body.
-/// - <see cref="BorosCharmFactory"/> — indestructible-grant body.
+/// - the BorosCharm spell — indestructible-grant body.
 /// </summary>
 [CardName("Emeria's Call")]
 public static class EmeriasCallFactory

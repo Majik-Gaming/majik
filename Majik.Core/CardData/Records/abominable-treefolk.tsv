@@ -1,0 +1,6 @@
+card	line	proved by	text
+Abominable Treefolk	hash	8e0931d65562f94a	
+Abominable Treefolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Snow Creature — Treefolk */*
+Abominable Treefolk	1	family:combat-keyword(trample)	Trample
+Abominable Treefolk	2	family:counted-size(each the number of snow permanents you control)	Abominable Treefolk's power and toughness are each equal to the number of snow permanents you control.
+Abominable Treefolk	3	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

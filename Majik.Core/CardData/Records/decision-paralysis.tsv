@@ -1,0 +1,4 @@
+card	line	proved by	text
+Decision Paralysis	hash	8087514e245a815c	
+Decision Paralysis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Decision Paralysis	1	family:spell-instruction(hold-untap;tap up to two target creatures. Those creatures don't untap during their controller's next untap step)	Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.

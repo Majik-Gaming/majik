@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wind Sail	hash	301d957d4c79dce6	
+Wind Sail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Wind Sail	1	family:spell-instruction(turn-change;one or two target creatures gain flying until end of turn)	One or two target creatures gain flying until end of turn.

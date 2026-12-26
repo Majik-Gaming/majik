@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thopter Spy Network	hash	dc6d344a4c66d2f8	
+Thopter Spy Network	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment
+Thopter Spy Network	1	family:triggered(watched-event;At the beginning of your upkeep^ if you control an artifact^ create a 1/1 colorless Thopter artifact creature token with flying.)	At the beginning of your upkeep, if you control an artifact, create a 1/1 colorless Thopter artifact creature token with flying.
+Thopter Spy Network	2	family:triggered(watched-event;Whenever one or more artifact creatures you control deal combat damage to a player^ draw a card.)	Whenever one or more artifact creatures you control deal combat damage to a player, draw a card.

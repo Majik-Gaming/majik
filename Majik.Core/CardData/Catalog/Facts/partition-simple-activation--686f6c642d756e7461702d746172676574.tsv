@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	hold-untap-target	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	hold-untap-target	ControlChange	passed	SimpleActivationProofTests.HoldTargetUnderAnotherControllersControl	-
+simple-activation	hold-untap-target	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	hold-untap-target	ThreeSeats	passed	SimpleActivationProofTests.HoldTargetAtThreeSeats	-
+simple-activation	hold-untap-target	Replacement	excluded	-	CR 614.1: no rule or counter replaces a restriction on an untap step
+simple-activation	hold-untap-target	Copy	passed	SimpleActivationProofTests.HoldTargetAsATokenCopy	-

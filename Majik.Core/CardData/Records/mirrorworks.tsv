@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirrorworks	hash	a5330443e3bf1b4c	
+Mirrorworks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Mirrorworks	1	family:triggered(watched-event;Whenever another nontoken artifact you control enters^ you may pay {2}. If you do^ create a token that's a copy of that artifact.)	Whenever another nontoken artifact you control enters, you may pay {2}. If you do, create a token that's a copy of that artifact.
