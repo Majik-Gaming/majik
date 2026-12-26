@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -22,7 +23,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(FamilyName)]
 public sealed class SpellCannotBeCopiedInAGameTests
 {
-    private const string FamilyName = "this-spell-cant-be-copied";
+    private const string FamilyName = SpellCannotBeCopiedFamily.FamilyName;
+    private const string FixtureName = "Copy Prohibition Fixture";
     private const string Line = "This spell can't be copied.";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -126,6 +128,23 @@ public sealed class SpellCannotBeCopiedInAGameTests
                 game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
     }
 
+    internal static async Task FixtureRejectsRemoval()
+    {
+        await Play("{R}", 2, Line);
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != FixtureName) return definition;
+            var face = definition.Faces[0];
+            var abilities = new Seq<Majik.Core.Layers.AbilityDef>(face.Abilities.Where(
+                ability => ability is not Majik.Core.Layers.AbilityDef.Keyword { Name: KeywordMarkers.Uncopiable }));
+            abilities.Count.Should().Be(face.Abilities.Count - 1);
+            return new CardDefinition(definition.Name, definition.Layout, Seq.Of(new FaceDef(face.Printed, abilities, face.Spell)));
+        });
+        Func<Task> game = () => Play("{R}", 2, Line);
+        (await game.Should().ThrowAsync<Xunit.Sdk.XunitException>()).Which.Message.Should()
+            .Contain("the cast's prohibition blocks a copy");
+    }
+
     private static async Task Play(string cost, int seats, string? prohibition)
     {
         var canCopy = prohibition is null;
@@ -139,7 +158,7 @@ public sealed class SpellCannotBeCopiedInAGameTests
         if (!canCopy)
         {
             SpellCopier.PushCopyOfTopSpell(stack, original, game.Alice);
-            stack.GetAll().Should().Equal(original);
+            stack.GetAll().Should().Equal([original], "the cast's prohibition blocks a copy");
         }
 
         await ScenarioKit.Cast(game, game.Alice, "Twincast", "UU", original);
@@ -165,11 +184,10 @@ public sealed class SpellCannotBeCopiedInAGameTests
     private static async Task<Spell> CastFixture(TestGame game, string cost, string? prohibition)
     {
         // Generate a single-line prohibition on a spell with a target that could be changed.
-        const string name = "Copy Prohibition Fixture";
-        var damage = $"{name} deals 2 damage to any target.";
+        var damage = $"{FixtureName} deals 2 damage to any target.";
         var generated = DefinitionGenerator.Generate(new CardEntity
         {
-            Name = name,
+            Name = FixtureName,
             Layout = "normal",
             TypeLine = "Instant",
             ManaCost = cost,
