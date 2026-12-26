@@ -30,6 +30,13 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The links this reads (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
 
+    /// <summary>CR 607.2a: this effect with every exile it makes recorded, or not, for a face whose other line reads them
+    /// (<see cref="CardText.ExileLinkage"/>); null for an effect that exiles nothing that way.</summary>
+    internal virtual EffectDef? WithExileRecorded(bool recorded) => null;
+
+    /// <summary>Whether this effect records what it exiles (CR 607.2a).</summary>
+    internal virtual bool RecordsExile => false;
+
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
 
