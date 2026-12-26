@@ -108,6 +108,17 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("The first spell you cast each turn costs {1} less to cast.")]
     public void NeighboringLinesAreRefused(string line) => Family.Read(Row("Zz Fixture", text: line), line).Should().BeNull();
 
+    // The frame does not carry the repeated noun, so only the whole-line reading can print such a line back.
+    [Theory]
+    [InlineData("Klingon spells and Warrior spells you cast cost {1} less to cast.")]
+    [InlineData("Red spells and white spells you cast cost {1} less to cast.")]
+    public void TheNodeReaderClaimsNoLineItCannotPrintBack(string line)
+    {
+        var node = new CostModifierFamily();
+        var read = node.Read(new Phrase(line), null!);
+        (read is null ? line : node.Render(read, null!)).Should().Be(line);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("1")]

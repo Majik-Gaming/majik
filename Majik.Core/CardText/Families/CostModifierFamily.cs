@@ -62,7 +62,9 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     /// cast." (CR 601.2f, 118.7): the whole line, read as the one reduction it prints; the reader the spell-cost-reduction
     /// family reads its lines with, so the words have one parser.
     /// </summary>
-    private static CostModifierDef? ReadSpellsYouCast(string line) => ReadSpellsYouCast(line, out _);
+    // The frame does not carry a repeated spell noun, so a reader of frames alone could not print the line back.
+    private static CostModifierDef? ReadSpellsYouCast(string line) =>
+        ReadSpellsYouCast(line, out var repeatsNoun) is { } read && !repeatsNoun ? read : null;
 
     internal static CostModifierDef? ReadSpellsYouCast(string line, out bool repeatsNoun)
     {
