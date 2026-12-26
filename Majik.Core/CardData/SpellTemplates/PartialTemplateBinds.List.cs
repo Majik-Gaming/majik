@@ -553,7 +553,6 @@ public static partial class PartialTemplateBinds
         @"Efflorescence",
         @"Ego Drain",
         @"Eiganjo Uprising",
-        @"Electrodominance",
         @"Electroduplicate",
         @"Electrostatic Bolt",
         @"Elemental Appeal",

@@ -30,6 +30,13 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
+        // The joined proof for announced X covers one damage target followed by the independent hand offer.
+        if (steps.ReadsAnnouncedX)
+            return spell.Targets is [_] && steps is
+            {
+                Steps: [EffectDef.DealDamage { Amount: QuantityDef.X }, EffectDef.CastFromHandForFree { Maximum: QuantityDef.X }],
+                Joins: [EffectDef.StepJoin.Sentence],
+            };
         // Listed steps may name a target each; a family's step only the one target of the spell.
         if (steps.Steps.All(OrderedSteps.Independent)) return true;
         return spell.Targets.Count <= 1;
