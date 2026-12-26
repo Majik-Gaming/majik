@@ -12,8 +12,10 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -245,6 +247,117 @@ public sealed class CopyTargetSpellInAGameTests
         }
         twincast.Zone.Should().Be(hasEligible ? ZoneType.Graveyard : ZoneType.Hand);
         game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
+    /// <summary>CR 707.10c. A copy that could only take the bot's own creatures, or the one creature the bot's spell takes
+    /// already, is not worth the card.</summary>
+    [Theory]
+    [InlineData(2, false, false, false)]
+    [InlineData(2, false, true, true)]
+    [InlineData(4, false, true, true)]
+    [InlineData(2, true, true, false)]
+    public async Task TheBotCopiesARemovalSpellOnlyForATargetItWants(int seats, bool botsOwn, bool opposing, bool copies)
+    {
+        using var game = WithCopier(seats, "Twincast");
+        var caster = botsOwn ? game.Alice : game.Bob;
+        game.SetTurn(game.Bob);
+        var twincast = game.Place(game.Alice, "Twincast", ZoneType.Hand);
+        game.AddMana(game.Alice, "UU");
+        var own = game.Place(game.Alice, "Grizzly Bears");
+        var larger = game.Place(game.Alice, "Craw Wurm");
+        var theirs = opposing ? game.Place(game.Bob, "Grizzly Bears") : null;
+        await CannotBeCounteredGames.Cast(game, caster, game.Place(caster, "Murder", ZoneType.Hand), "1BB",
+            botsOwn ? theirs! : own);
+        var copied = game.Record<SpellCopiedEvent>();
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+
+        await game.ResolveAsync();
+
+        copied.Should().HaveCount(copies ? 1 : 0);
+        twincast.Zone.Should().Be(copies ? ZoneType.Graveyard : ZoneType.Hand);
+        larger.Zone.Should().Be(ZoneType.Battlefield);
+        own.Zone.Should().Be(botsOwn ? ZoneType.Battlefield : ZoneType.Graveyard);
+        theirs?.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    /// <summary>CR 707.10c. A copied copy instruction may name its own original again, without end: a bot does not.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ABotsCopyOfItsCopySpellEnds(int seats)
+    {
+        using var game = WithCopier(seats, "Twincast");
+        game.SetTurn(game.Bob);
+        var shock = await CannotBeCounteredGames.Cast(game, game.Bob,
+            game.Place(game.Bob, "Shock", ZoneType.Hand), "R", game.Alice);
+        var twincast = await CannotBeCounteredGames.Cast(game, game.Alice,
+            game.Place(game.Alice, "Twincast", ZoneType.Hand), "UU", shock);
+        await ScenarioKit.Cast(game, game.Alice, "Reverberate", "RR", twincast);
+        var copied = game.Record<SpellCopiedEvent>();
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        copied.Select(copy => copy.Spell.Card.Name).Should().Equal("Twincast", "Shock", "Shock");
+        game.Alice.LifeTotal.Should().Be(18, "only the original keeps its target");
+        game.Players.Skip(1).Sum(player => 20 - player.LifeTotal).Should().Be(4);
+    }
+
+    /// <summary>CR 109.5, 608.2b, 707.10. "You" on the copy is its own controller, for the offer and as it resolves.</summary>
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ATargetYouControlIsReadForTheCopysController(int seats, bool retarget)
+    {
+        using var game = WithCopier(seats, "Twincast");
+        game.SetTurn(game.Bob);
+        var theirs = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        var own = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var guile = await CannotBeCounteredGames.Cast(game, game.Bob,
+            game.Place(game.Bob, "Ranger's Guile", ZoneType.Hand), "G", theirs);
+        await CastCopier(game, "Twincast", guile);
+        game.Script(game.Alice).QueueTargets(retarget ? [own] : []);
+        var copied = game.Record<SpellCopiedEvent>();
+
+        await game.ResolveAsync();
+
+        copied.Should().ContainSingle();
+        game.Script(game.Alice).TargetRequestsSeen[^1].LegalCandidates.Should().Equal(own);
+        own.Power.Should().Be(retarget ? 3 : 2);
+        theirs.Power.Should().Be(3, "the kept target is illegal for the copy, and the original still resolves");
+    }
+
+    /// <summary>CR 707.10. A pending copy instruction in a simulated game, and in one made from that, copies that game's spell.</summary>
+    [Theory]
+    [InlineData("Twincast")]
+    [InlineData("Reverberate")]
+    public async Task APendingCopyInstructionResolvesInAForkAndANestedFork(string name)
+    {
+        using var game = WithCopier(2, name);
+        game.SetTurn(game.Bob);
+        var shock = await CannotBeCounteredGames.Cast(game, game.Bob,
+            game.Place(game.Bob, "Shock", ZoneType.Hand), "R", game.Alice);
+        await CannotBeCounteredGames.Cast(game, game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand), "U");
+        await CastCopier(game, name, shock);
+        var fork = Fork(game.Game);
+        foreach (var copy in new[] { Fork(fork.Game), fork })
+        {
+            using var run = copy.Driver.Open();
+            await copy.Driver.PriorityRoundAsync();
+            copy.Game.Players.Select(player => player.LifeTotal).Should().Equal(16, 20);
+        }
+
+        game.Alice.LifeTotal.Should().Be(20);
+        game.Services.Stack.Count.Should().Be(3);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        await game.ResolveAsync();
+        game.Players.Select(player => player.LifeTotal).Should().Equal(18, 18);
+
+        static SandboxGame Fork(Majik.Core.Game.Game from) => SandboxGame.From(from.Players, new GameRandom(1),
+            _ => new ScriptedAgent { PlainAnswers = true, OtherTargets = _ => [] }, from.Services.Stack,
+            from.Services.TurnState, EmbeddedCardRepository.Shared);
     }
 
     [Fact]

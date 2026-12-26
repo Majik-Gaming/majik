@@ -2,3 +2,4 @@ Majik.Core/CardText/Families/SpellInstructionRows/CopyTargetSpellRow.cs	Majik.Co
 Majik.Core/CardText/Families/SpellInstructionRows/CopyTargetSpellRow.cs	Majik.Core.Api.Tests	class	Families.CopyTargetSpellProofTests	-	U57: copy-target row proof scenarios
 Majik.Core/Definitions/Effects/CopySpell.cs	Majik.Core.Api.Tests	class	Families.CopyTargetSpellInAGameTests	-	U57: exact spell, copy of a copy, announcement and target division
 Majik.Core/Definitions/Effects/CopySpell.cs	Majik.Core.Api.Tests	class	ChosenSubtypeSpellCopyReplayTests	-	U57: retained triggering-cast operand
+Majik.Core/Players/Agents/SpellCopyPolicy.cs	Majik.Core.Api.Tests	class	Families.CopyTargetSpellInAGameTests	-	U57: which spell a bot copies, and when it holds the card

@@ -1,7 +1,5 @@
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
-using Majik.Core.Game;
-using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Players;
 using Majik.Core.Stack;
 
@@ -63,7 +61,7 @@ public static class TargetPoolDefaults
         ArgumentNullException.ThrowIfNull(ctx);
         if (definition.Modes.Count > 0) return true;
         if (definition.Effect is EffectDef.CopySpell)
-            return RequiredPools(definition, ctx).All(pool => pool.Any(candidate => CanCopy(candidate, ctx)));
+            return RequiredPools(definition, ctx).All(pool => pool.Any(candidate => SpellCopyPolicy.WorthCopying(candidate, ctx)));
         foreach (var pool in RequiredPools(definition, ctx))
         {
             if (pool.Count == 0 || !pool.All(o => o is IStackObject)) continue;
@@ -73,20 +71,6 @@ public static class TargetPoolDefaults
         }
         return true;
     }
-
-    /// <summary>A spell to copy from the public target pool. A forced cast can still pick any legal target.</summary>
-    public static IReadOnlyList<object>? PickSpellToCopy(TargetRequest request, GameContext game)
-    {
-        if (request is not { Effect: EffectDef.CopySpell, CopyRetarget: null }) return null;
-        var target = request.LegalCandidates.Where(candidate => CanCopy(candidate, game))
-            .MaxBy(candidate => Rules.SpellManaValue.Of((Spell)StackEntry.Unwrap(candidate)))
-            ?? request.LegalCandidates.FirstOrDefault();
-        return target is null ? [] : [target];
-    }
-
-    private static bool CanCopy(object candidate, GameContext game) =>
-        StackEntry.Unwrap(candidate) is Spell { CannotBeCopied: false } spell
-        && !game.Stack.IsResolving(spell);
 
     private static IEnumerable<IReadOnlyList<object>> RequiredPools(
         Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx) =>
