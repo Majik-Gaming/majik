@@ -23,6 +23,9 @@ public abstract partial record EffectDef
     public sealed record CreatePredefinedTokens(
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
+        internal override Cards.BotIntent Intent =>
+            Creator is null ? base.Intent : base.Intent | Cards.BotIntent.BenefitsTarget;
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Creator is null ? 1
             : (view.Recipients(this) ?? 0) * (Count is QuantityDef.Fixed amount ? amount.Value : 1);
 

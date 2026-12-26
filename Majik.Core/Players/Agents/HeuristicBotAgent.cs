@@ -762,7 +762,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var preferSelf = request.Intent.HasAny(
                              BotIntent.Buff | BotIntent.Heal
                              | BotIntent.Protection | BotIntent.Draw
-                             | BotIntent.Cantrip)
+                             | BotIntent.Cantrip | BotIntent.BenefitsTarget)
                          || (request.Intent == BotIntent.None && LabelIsBuff(label));
 
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
