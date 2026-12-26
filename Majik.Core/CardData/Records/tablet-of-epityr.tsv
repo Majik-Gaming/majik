@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tablet of Epityr	hash	ae598353c514e4a6	
+Tablet of Epityr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Tablet of Epityr	1	family:triggered(watched-event;Whenever an artifact you control is put into a graveyard from the battlefield^ you may pay {1}. If you do^ you gain 1 life.)	Whenever an artifact you control is put into a graveyard from the battlefield, you may pay {1}. If you do, you gain 1 life.

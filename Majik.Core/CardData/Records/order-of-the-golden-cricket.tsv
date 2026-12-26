@@ -1,0 +1,4 @@
+card	line	proved by	text
+Order of the Golden Cricket	hash	329e8a44773e03a0	
+Order of the Golden Cricket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kithkin Knight 2/2
+Order of the Golden Cricket	1	family:triggered(watched-event;Whenever ~ attacks^ you may pay {W}. If you do^ it gains flying until end of turn.)	Whenever this creature attacks, you may pay {W}. If you do, it gains flying until end of turn.

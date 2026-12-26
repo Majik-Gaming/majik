@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skywise Teachings	hash	5805c3055c683f09	
+Skywise Teachings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Skywise Teachings	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ you may pay {1}{U}. If you do^ create a 2/2 blue Djinn Monk creature token with flying.)	Whenever you cast a noncreature spell, you may pay {1}{U}. If you do, create a 2/2 blue Djinn Monk creature token with flying.

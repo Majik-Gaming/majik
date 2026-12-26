@@ -1,0 +1,5 @@
+card	line	proved by	text
+Numot, the Devastator	hash	aebecd9f1378d149	
+Numot, the Devastator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R}{W} Legendary Creature — Dragon 6/6
+Numot, the Devastator	1	family:combat-keyword(flying)	Flying
+Numot, the Devastator	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may pay {2}{R}. If you do^ destroy up to two target lands.)	Whenever Numot deals combat damage to a player, you may pay {2}{R}. If you do, destroy up to two target lands.

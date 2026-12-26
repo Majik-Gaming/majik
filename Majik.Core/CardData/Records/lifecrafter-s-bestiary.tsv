@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lifecrafter's Bestiary	hash	e57a182b43ea4650	
+Lifecrafter's Bestiary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Lifecrafter's Bestiary	1	family:triggered(watched-event;At the beginning of your upkeep^ scry 1.)	At the beginning of your upkeep, scry 1.
+Lifecrafter's Bestiary	2	family:triggered(watched-event;Whenever you cast a creature spell^ you may pay {G}. If you do^ draw a card.)	Whenever you cast a creature spell, you may pay {G}. If you do, draw a card.

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Horizon Spellbomb	hash	10740493d692ad68	
-Horizon Spellbomb	0	-	{1} Artifact
-Horizon Spellbomb	1	-	{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
-Horizon Spellbomb	2	-	When this artifact is put into a graveyard from the battlefield, you may pay {G}. If you do, draw a card.
+Horizon Spellbomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Horizon Spellbomb	1	family:land-search-activation(hand;{2}+{T}+Sacrifice this artifact;basic land;it)	{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Horizon Spellbomb	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ you may pay {G}. If you do^ draw a card.)	When this artifact is put into a graveyard from the battlefield, you may pay {G}. If you do, draw a card.

@@ -216,6 +216,7 @@ public sealed class BlockersAtDeclareBlockersInAGameTests
         await t.RunAsync(_ => null);
 
         t.Problems.Should().BeEmpty();
+        t.Prompts.Should().Contain(p => p.YesNoView != null && p.YesNoView.Question.Contains("unable to block"));
         ask.Prompt!.EligibleBlockerIds.Should().BeEmpty("the trigger resolved before blocks: it can't block this turn");
         t.Bob.LifeTotal.Should().Be(19);
     }

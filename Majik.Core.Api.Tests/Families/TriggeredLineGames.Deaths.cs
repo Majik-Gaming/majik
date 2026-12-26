@@ -166,6 +166,7 @@ internal static partial class TriggeredLineGames
     {
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
+        if (words.Pays is { } price) Fund(game, you, price);
         var victims = Victims(game, words, you);
         words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
@@ -254,6 +255,13 @@ internal static partial class TriggeredLineGames
                     Investigated = words.Investigated is var (clue, _, down) ? (clue, 0, down) : null,
                     Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null, Token = words.Token is { } token ? token with { Count = 0 } : null,
                 }, before with { Named = [] }, after);
+            // A payment may have returned the source to its owner's hand: it enters again, so that each later departure
+            // is still asked of the same words.
+            if (words.Pays is not null && source.Zone == ZoneType.Hand)
+            {
+                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield);
+                await game.ResolveAsync();
+            }
         }
 
         fired.Should().BeGreaterThan(0, $"some departure on this board is '{words.Trigger}'");
