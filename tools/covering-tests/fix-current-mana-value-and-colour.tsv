@@ -1,3 +1,5 @@
 # Copied or colour-changed battlefield objects read by removal, exile and targeting.
 Majik.Core.Api.Tests/DeckCardBehaviour/CurrentManaValueAndColourInAGameTests.cs	Majik.Core.Api.Tests	touched	-	-	357530492
 Majik.Core/Cards/CurrentCharacteristics.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CurrentManaValueAndColourInAGameTests	-	357530492
+Majik.Core/Game/Devotion.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CurrentManaValueAndColourInAGameTests	-	357530492
+Majik.Core/Definitions/Frames/CostZoneAmount.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CurrentManaValueAndColourInAGameTests	-	357530492

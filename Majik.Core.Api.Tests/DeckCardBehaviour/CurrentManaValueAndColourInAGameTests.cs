@@ -364,6 +364,153 @@ public sealed class CurrentManaValueAndColourInAGameTests
         (target.Ref != oldTarget).Should().Be(!changedColour);
     }
 
+    // CR 608.2b, 608.2h: the target is another object's copy by the time the spell resolves.
+    [Theory]
+    [InlineData(2, "Snuff Out", "3B", "Child of Night", ZoneType.Battlefield)]
+    [InlineData(4, "Snuff Out", "3B", "Memnite", ZoneType.Graveyard)]
+    [InlineData(2, "Fatal Push", "B", "Memnite", ZoneType.Graveyard)]
+    [InlineData(4, "Fatal Push", "B", "Hill Giant", ZoneType.Battlefield)]
+    [InlineData(2, "Pyroblast", "R", "Grizzly Bears", ZoneType.Battlefield)]
+    [InlineData(4, "Pyroblast", "R", "Lord of Atlantis", ZoneType.Graveyard)]
+    [InlineData(2, "Devourer of Destiny", "5CC", "Memnite", ZoneType.Battlefield)]
+    [InlineData(4, "Devourer of Destiny", "5CC", "Grizzly Bears", ZoneType.Exile)]
+    public async Task ATargetThatBecomesACopyInResponseIsReadAsItIsThen(
+        int seats, string name, string mana, string becomes, ZoneType expectedZone)
+    {
+        using var seatCount = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: true);
+        var target = (Permanent)game.Place(game.Bob, "Impossible Man");
+        var model = game.Place(game.Alice, becomes);
+        if (name == "Pyroblast") game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).OtherTargets = _ => [target];
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+
+        game.AddMana(game.Bob, "2U");
+        (await game.ActivateAsync(game.Bob, target.Abilities.OfType<IActivatedAbility>().Single(), model)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        target.Zone.Should().Be(expectedZone);
+    }
+
+    // CR 202.3e: a spell's announced X counts.
+    [Theory]
+    [InlineData(2, 4, ZoneType.Graveyard)]
+    [InlineData(4, 4, ZoneType.Graveyard)]
+    [InlineData(2, 3, ZoneType.Battlefield)]
+    public async Task SanctumOfUginCountsTheAnnouncedXOfTheSpell(int seats, int x, ZoneType expectedZone)
+    {
+        using var seatCount = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Reality Smasher"]), playersGame: true);
+        var sanctum = game.Place(game.Alice, "Sanctum of Ugin");
+        game.Script(game.Alice).QueueX(x);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await CastAndResolve(game, game.Alice, "Walking Ballista", (2 * x).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        sanctum.Zone.Should().Be(expectedZone);
+    }
+
+    // CR 700.5, 707.2: the copied mana cost has the symbols, and the copying card's own has none here.
+    [Theory]
+    [InlineData(2, "Heliod, Sun-Crowned", "Kor Firewalker")]
+    [InlineData(4, "Heliod, Sun-Crowned", "Kor Firewalker")]
+    [InlineData(2, "Klothys, God of Destiny", "Boggart Ram-Gang")]
+    [InlineData(4, "Klothys, God of Destiny", "Boggart Ram-Gang")]
+    public async Task DevotionCountsTheSymbolsOfTheCopiedManaCost(int seats, string god, string modelName)
+    {
+        using var seatCount = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: true);
+        var devoted = (Permanent)game.Place(game.Alice, god);
+        var model = game.Place(game.Alice, modelName);
+        devoted.IsEffectivelyCreature().Should().BeFalse();
+
+        var copy = await CopyCreature(game, game.Alice, model);
+        devoted.IsEffectivelyCreature().Should().BeTrue();
+
+        game.Leave(copy, ZoneType.Graveyard);
+        devoted.IsEffectivelyCreature().Should().BeFalse();
+    }
+
+    // CR 601.2f, 707.2.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task NyxbornBehemothCountsTheManaValueOfACopiedEnchantment(int seats)
+    {
+        using var seatCount = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: true);
+        await CopyWithMirror(game, "Leyline of the Guildpact");
+        var behemoth = await CastAndResolve(game, game.Bob, "Nyxborn Behemoth", "6GG");
+        behemoth.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACostNamesACopyByItsCurrentColour(int seats)
+    {
+        using var seatCount = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(playersGame: true);
+        var clone = await CopyCreature(game, game.Bob, game.Place(game.Bob, "Silvercoat Lion"));
+
+        Majik.Core.Costs.PermanentNoun.Parse("white creature")!.Matches(clone).Should().BeTrue();
+        Majik.Core.Costs.PermanentNoun.Parse("blue creature")!.Matches(clone).Should().BeFalse();
+        new Majik.Core.Costs.TapWhiteCreaturesAdditionalCost(1).EligibleToTap(game.Bob).Should().Contain((Permanent)clone);
+    }
+
+    // CR 202.3b: the copy of a back face has mana value 0, the back face itself its front's.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfABackFaceHasManaValueZero(int seats)
+    {
+        using var seatCount = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var delver = (Permanent)game.Place(game.Bob, "Delver of Secrets");
+        game.Place(game.Bob, "Lightning Bolt", ZoneType.Library);
+        game.SetTurn(game.Bob);
+        game.Script(game.Bob).QueueYesNo(true);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        game.SetTurn(game.Bob);
+        game.Script(game.Bob).QueueFromPile(delver);
+        var clone = await CastAndResolve(game, game.Bob, "Clone", "3U");
+        ((Permanent)clone).GetEffectiveName().Should().Be("Insectile Aberration");
+
+        CurrentCharacteristics.ManaValue(delver).Should().Be(1);
+        CurrentCharacteristics.ManaValue(clone).Should().Be(0);
+        Majik.Core.Api.StateSnapshotter.CharacteristicsOf(clone).ManaValue.Should().Be(0);
+    }
+
+    // CR 202.3d-e: outside the battlefield a card answers for itself.
+    [Fact]
+    public async Task ACardOutsideTheBattlefieldKeepsItsOwnManaValueAndColours()
+    {
+        using var game = new TestGame(playersGame: true);
+        foreach (var (name, manaValue, colours) in new (string, int, ManaColor[])[]
+            {
+                ("Fire // Ice", 4, [ManaColor.Red, ManaColor.Blue]), ("Bonecrusher Giant", 3, [ManaColor.Red]),
+                ("Malakir Rebirth", 1, [ManaColor.Black]), ("Walking Ballista", 0, []), ("Dryad Arbor", 0, [ManaColor.Green]),
+            })
+        {
+            foreach (var zone in new[] { ZoneType.Hand, ZoneType.Library, ZoneType.Graveyard, ZoneType.Exile })
+            {
+                var card = game.Place(game.Alice, name, zone);
+                CurrentCharacteristics.ManaValue(card).Should().Be(manaValue, $"{name} in {zone}");
+                CurrentCharacteristics.Colors(card).Should().BeEquivalentTo(colours, $"{name} in {zone}");
+            }
+        }
+
+        var ballista = game.Place(game.Alice, "Walking Ballista", ZoneType.Hand);
+        game.AddMana(game.Alice, "6");
+        game.Script(game.Alice).QueueX(3);
+        (await game.CastAsync(game.Alice, ballista)).Should().BeTrue();
+        CurrentCharacteristics.ManaValue(ballista).Should().Be(6);
+        await game.ResolveAsync();
+        CurrentCharacteristics.ManaValue(ballista).Should().Be(0);
+    }
+
     private static async Task<ICard> GiveAllColours(TestGame game, string targetName)
     {
         game.SetTurn(game.Bob);

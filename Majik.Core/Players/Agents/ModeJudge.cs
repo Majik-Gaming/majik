@@ -159,6 +159,4 @@ public static class ModeJudge
             return permanent.GetEffectiveToughness() - permanent.MarkedDamage > (change.Damage ?? 0) + change.Shrink ? 0.1 : 1;
         return change.Temporary ? 0.3 : 1;
     }
-
-    private static int SpellManaValueOf(Permanent permanent) => Majik.Core.Rules.SpellManaValue.Of(permanent);
 }

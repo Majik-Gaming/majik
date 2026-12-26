@@ -44,7 +44,6 @@ namespace Majik.Core.CardData.Factories;
 /// template. This named factory exists specifically to wire the Revolt
 /// upgrade so production casts of Fatal Push see the full printed effect
 /// (and the bot's removal range expands appropriately when Revolt is live).
-
 /// </summary>
 [CardName("Fatal Push")]
 public static class FatalPushFactory
