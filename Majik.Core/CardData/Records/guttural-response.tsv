@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guttural Response	hash	16f085e9106cd168	
+Guttural Response	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/G} Instant
+Guttural Response	1	family:spell-instruction(counter;counter target blue instant spell)	Counter target blue instant spell.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Refute	hash	5281cf863b2a81f6	
 Refute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
-Refute	1	ChosenAndRandomDiscardsInAGameTests.Refute_ThePlayerChoosesAmongOldAndNewCards	Counter target spell. Draw a card, then discard a card.
+Refute	1	ChosenAndRandomDiscardsInAGameTests.Refute_ThePlayerChoosesAmongOldAndNewCards, family:ordered-steps-spell(counter target spell. Draw a card; then discard a card)	Counter target spell. Draw a card, then discard a card.

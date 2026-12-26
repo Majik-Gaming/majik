@@ -1,0 +1,4 @@
+card	line	proved by	text
+Artifact Blast	hash	35ca3ff70446020f	
+Artifact Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Artifact Blast	1	family:spell-instruction(counter;counter target artifact spell)	Counter target artifact spell.

@@ -5,7 +5,7 @@ namespace Majik.Core.Definitions;
 internal static class DefinitionTargets
 {
     /// <summary>A definition is data shared by every game: a target requirement is the
-    /// structured battlefield or owned-graveyard selector of a read line, or the printed phrase read by the engine
+    /// structured battlefield, stack or owned-graveyard selector of a read line, or the printed phrase read by the engine
     /// (<see cref="TargetSpec.Target"/>). One built from objects already chosen or from a function is refused.</summary>
     public static void RefuseRuntimeBound(Seq<TargetSpec> targets)
     {
@@ -13,7 +13,7 @@ internal static class DefinitionTargets
         {
             if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
                     or CountedSelector or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
-                    or CastManaValuePermanentSelector)
+                    or CastManaValuePermanentSelector or SpellSelector)
                 && !spec.Filter.Equals(Selector.Described(spec.Description)))
                 throw new ArgumentException(
                     $"Target requirement \"{spec.Description}\" holds an unsupported selector: a definition needs a typed selector or TargetSpec.Target.",

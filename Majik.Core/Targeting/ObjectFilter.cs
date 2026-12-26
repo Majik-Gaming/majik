@@ -79,6 +79,25 @@ public abstract record ObjectFilter
     /// <summary>"Monocolored": exactly one colour as it is now (CR 105.2a).</summary>
     public static ObjectFilter Monocolored { get; } = new ColorsCounted(Several: false);
 
+    /// <summary>"With mana value 2 or less" of a spell on the stack (CR 202.3, 202.3e).</summary>
+    public static ObjectFilter SpellManaValueAtMost(int value) => new SpellManaValue(value, AtLeast: false);
+
+    /// <summary>"With mana value 4 or greater" of a spell on the stack.</summary>
+    public static ObjectFilter SpellManaValueAtLeast(int value) => new SpellManaValue(value, AtLeast: true);
+
+    /// <summary>"With mana value 1" of a spell on the stack.</summary>
+    public static ObjectFilter SpellManaValueExactly(int value) => new SpellManaValue(value, AtLeast: null);
+
+    /// <summary>"With mana value X" of a spell on the stack, X being the one announced for the spell or ability that targets it
+    /// (CR 107.3a, 601.2b).</summary>
+    public static ObjectFilter SpellManaValueIsX { get; } = new SpellManaValue(null, AtLeast: null);
+
+    /// <summary>"With mana value X or less" of a spell on the stack.</summary>
+    public static ObjectFilter SpellManaValueAtMostX { get; } = new SpellManaValue(null, AtLeast: false);
+
+    /// <summary>"With mana value X or greater" of a spell on the stack.</summary>
+    public static ObjectFilter SpellManaValueAtLeastX { get; } = new SpellManaValue(null, AtLeast: true);
+
     /// <summary>"With power 5 or greater" (CR 208.1): the object's power, through the layers, is at least <paramref name="value"/>.</summary>
     public static ObjectFilter PowerAtLeast(int value) => new PowerCompared(value, AtLeast: true);
 
@@ -432,6 +451,18 @@ public abstract record ObjectFilter
     }
 
     internal sealed record ControlledByAnOpponent : LiveOnly;
+
+    /// <summary>The mana value of a spell on the stack against a number, or against the announced X when it is null
+    /// (<see cref="SpellSelector"/>). A spell is no object of a characteristics view.</summary>
+    internal sealed record SpellManaValue(int? Value, bool? AtLeast) : LiveOnly
+    {
+        internal bool Includes(int manaValue, int bound) => AtLeast switch
+        {
+            true => manaValue >= bound,
+            false => manaValue <= bound,
+            null => manaValue == bound,
+        };
+    }
 
     internal sealed record NotTheSource : ObjectFilter
     {

@@ -241,7 +241,7 @@ public sealed class SimRebinderTests
             if (t == typeof(Majik.Core.Mana.ManaSpent) && AllReadonly(t)) continue;
             // #6296. A readonly field can still hold a live player, card, collection or closure.
             // Check the entire closed filter tree, including any future branches.
-            if (t == typeof(ZoneSelector) && IsSelectorData(t)
+            if ((t == typeof(ZoneSelector) || t == typeof(SpellSelector)) && IsSelectorData(t)
                 && typeof(ObjectFilter).Assembly.GetTypes().Where(f => f.IsSubclassOf(typeof(ObjectFilter))).All(IsSelectorData))
                 continue;
             wrong.Add(t.FullName!);

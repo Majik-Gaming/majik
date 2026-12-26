@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scatter Arc	hash	c61df98b0282be97	
+Scatter Arc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Scatter Arc	1	family:spell-instruction(counter;counter target noncreature spell)	Counter target noncreature spell.
+Scatter Arc	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Envelop	hash	cb3368003f5f1f3c	
+Envelop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Envelop	1	family:spell-instruction(counter;counter target sorcery spell)	Counter target sorcery spell.

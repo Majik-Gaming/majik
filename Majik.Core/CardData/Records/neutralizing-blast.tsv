@@ -1,0 +1,4 @@
+card	line	proved by	text
+Neutralizing Blast	hash	fc141f3083bdda2b	
+Neutralizing Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Neutralizing Blast	1	family:spell-instruction(counter;counter target multicolored spell)	Counter target multicolored spell.

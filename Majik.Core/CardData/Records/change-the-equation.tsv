@@ -1,0 +1,4 @@
+card	line	proved by	text
+Change the Equation	hash	188336cd691f53c4	
+Change the Equation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Change the Equation	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell with mana value 2 or less|spell-instruction~Counter target red or green spell with mana value 6 or less)	Choose one — • Counter target spell with mana value 2 or less. • Counter target red or green spell with mana value 6 or less.
