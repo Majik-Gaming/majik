@@ -8,7 +8,8 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record Affected
 {
-    /// <summary>The player or planeswalker the creature named by the attack firing is attacking (CR 506.4c, 508.7a).</summary>
+    /// <summary>The player or planeswalker the creature named by the attack firing is attacking (CR 506.4c, 508.7a). A battle is
+    /// one only while it is also a planeswalker (CR 506.4e).</summary>
     public sealed record AttackedByIt : Affected
     {
         internal override bool OnlyWhileACreature => false;
@@ -25,7 +26,7 @@ public abstract partial record Affected
             return defender switch
             {
                 Player { HasLost: false } player => [player],
-                Permanent { IsBattle: false } permanent when CurrentTypes.HasType(permanent, CardType.Planeswalker) => [permanent],
+                Permanent permanent when CurrentTypes.HasType(permanent, CardType.Planeswalker) => [permanent],
                 _ => [],
             };
         }

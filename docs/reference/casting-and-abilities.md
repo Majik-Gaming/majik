@@ -739,8 +739,9 @@ The self-attack event offers the attack to the damage row for “the player or p
 The recipient is read as damage resolves, using the exact attacker's current assignment, including a reselection
 (CR 508.7a, 608.2h). If that object left the battlefield, the combat record retains its last attack
 (CR 400.7, 608.2h). Removal from combat while it is still on the battlefield clears the assignment
-(CR 506.4). An attacked planeswalker removed from combat, a departed player, and a battle receive no
-damage from this instruction (CR 506.4c, 609.3, 800.4a).
+(CR 506.4); the official ruling of 2020-11-10 on Fathom Fleet Swordjack says the same of both cases. An
+attacked planeswalker removed from combat, a departed player, and a battle that is not also a planeswalker
+receive no damage from this instruction (CR 506.4c, 506.4e, 609.3, 800.4a).
 
 `TriggeredAbilityDef.FunctionsIn` gives a typed trigger its active zone (CR 113.6m). A graveyard ability that offers mana to return its own card asks through `ResolutionPayment` as the ability resolves (CR 118.12, 605.3a). On payment it moves that exact source object from the payer's graveyard to hand through `ZoneService` (CR 109.5, 400.3, 400.7). The payment instruction still resolves after the source moves (CR 113.7a, 608.2c).
 

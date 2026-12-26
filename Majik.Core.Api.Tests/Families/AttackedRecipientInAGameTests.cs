@@ -82,6 +82,7 @@ public sealed class AttackedRecipientInAGameTests
 
     [Theory]
     [InlineData("removed")]
+    [InlineData("removed, then left")]
     [InlineData("stolen")]
     [InlineData("stops being a creature")]
     [InlineData("left")]
@@ -99,6 +100,10 @@ public sealed class AttackedRecipientInAGameTests
             switch (response)
             {
                 case "removed": source.RemoveFromCombat(); break;
+                case "removed, then left":
+                    source.RemoveFromCombat();
+                    game.Leave(source, ZoneType.Graveyard);
+                    break;
                 case "stolen": source.ChangeController(game.Carol); break;
                 case "stops being a creature":
                     game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Artifact));
@@ -166,6 +171,30 @@ public sealed class AttackedRecipientInAGameTests
         await Attack(game, source, walker);
 
         Assert.Empty(hits);
+    }
+
+    // CR 506.4e: a planeswalker that is also a battle is still the planeswalker the creature is attacking.
+    [Theory]
+    [InlineData("Karn, the Great Creator", CardType.Battle)]
+    [InlineData("Invasion of Gobakhan // Lightshield Array", CardType.Planeswalker)]
+    public async Task AnAttackedPermanentThatIsBothAPlaneswalkerAndABattleTakesTheDamage(string name, CardType gained)
+    {
+        using var game = Table(4);
+        var source = (Permanent)game.Place(game.Alice, Name);
+        var defender = gained == CardType.Battle
+            ? (Permanent)game.Place(game.Bob, name)
+            : await Battle(game, game.Bob);
+        var hits = game.Record<DamageDealtEvent>();
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            defender.Counters.Add(gained == CardType.Battle ? CounterType.Defense : CounterType.Loyalty, 3);
+            game.Services.Effects.Register(TypeEffects.AddType(defender, gained));
+            return PriorityAction.Pass;
+        });
+
+        await Attack(game, source, defender);
+
+        Hit(hits, source, defender);
     }
 
     [Fact]
