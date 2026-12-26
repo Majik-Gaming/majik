@@ -31,8 +31,9 @@ internal sealed record SecondEffectCheck(IReadOnlyList<string> Errors, IReadOnly
         var playable = slots.Where(slot => slot.Playable).Select(slot => slot.Line.Card).Distinct(StringComparer.Ordinal).Count();
         yield return $"{slots.Count} read slots, {playable} playable cards, {Covered.Count} covered keys, "
             + $"{missing.Count} missing keys across {readers} readers/routes.";
-        yield return "Derived keys by playable cards at the largest gap (top 10 readers)";
-        foreach (var line in Rank(missing.Where(gap => gap.Key.Time != ReadTime.Unknown), 10)) yield return line;
+        yield return "Ten largest derived gaps by playable cards";
+        foreach (var gap in missing.Where(gap => gap.Key.Time != ReadTime.Unknown).Take(10))
+            yield return $"- {gap.Cards} cards — {gap.Key.Reader} / {gap.Key}.";
         yield return "Uncovered slots by playable cards at the largest gap (top 4 readers)";
         foreach (var line in Rank(missing.Where(gap => gap.Key.Time == ReadTime.Unknown), 4)) yield return line;
         yield return "Classified exclusions (read slots)";

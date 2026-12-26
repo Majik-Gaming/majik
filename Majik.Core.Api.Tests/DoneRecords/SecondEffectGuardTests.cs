@@ -15,19 +15,17 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheCitedOperationsHaveTheirRequiredSecondEffectGames()
     {
-        var time = System.Diagnostics.Stopwatch.StartNew();
         var slots = SecondEffectReads.Catalog();
         var evidence = SecondEffectEvidence.Discover();
         var check = SecondEffectEvidence.Check(slots, evidence, SecondEffectEvidence.Required,
             SecondEffectEvidence.IsPlayableArrangement);
         var missing = check.Missing(slots);
         var report = check.Report(slots, missing).ToArray();
-        var timing = FormattableString.Invariant($"Second-effect join and report: {time.Elapsed.TotalMinutes:F4} min.");
-        foreach (var line in report.Append(timing)) output.WriteLine(line);
+        foreach (var line in report) output.WriteLine(line);
         if (Environment.GetEnvironmentVariable("MAJIK_CATALOG_EVIDENCE") is { Length: > 0 } folder)
         {
             Directory.CreateDirectory(folder);
-            File.WriteAllLines(Path.Combine(folder, "second-effects.md"), report.Append(timing));
+            File.WriteAllLines(Path.Combine(folder, "second-effects.md"), report);
             File.WriteAllLines(Path.Combine(folder, "second-effects.tsv"),
                 new[] { "playable cards\treader\trole\tproperty\ttime\tfirst card\tline\tface\tsection\tslot" }
                     .Concat(missing.Select(gap => $"{gap.Cards}\t{gap.Key.Reader}\t{gap.Key.Role}\t{gap.Key.Property}\t{gap.Key.Time}\t"
@@ -95,5 +93,23 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
         SecondEffectEvidence.Check([slot], [witness], [slot.Key], _ => true).Errors.Should().BeEmpty();
         SecondEffectEvidence.Check([slot], cases, [slot.Key], _ => true).Errors
             .Should().Contain(error => error.Contains(change, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGapIsReportedUntilItsKeyIsRequired()
+    {
+        var line = new LineSlot("Fixture", 1, 0, default, "family:fixture(read)", "spell.effect");
+        var filter = ObjectFilter.Is(CardType.Creature);
+        var slots = SecondEffectReads.Walk(filter, line, "fixture", true);
+        var copy = slots.Single(slot => slot.Key.Property == "copy");
+        var type = slots.Single(slot => slot.Key.Property == "Types");
+        var witness = new CaseEvidence(copy.Key, line, filter, "Example.Game", ["Helper"], 2, true, true);
+
+        var reportOnly = SecondEffectEvidence.Check(slots, [witness], [copy.Key], _ => true);
+        reportOnly.Errors.Should().BeEmpty();
+        reportOnly.Missing(slots).Should().ContainSingle().Which.Key.Should().Be(type.Key);
+
+        var enforced = SecondEffectEvidence.Check(slots, [witness], [copy.Key, type.Key], _ => true);
+        enforced.Errors.Should().ContainSingle().Which.Should().Contain($"{type.Key}: missing second-effect game");
     }
 }
