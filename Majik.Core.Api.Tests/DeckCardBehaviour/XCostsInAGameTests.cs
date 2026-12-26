@@ -333,18 +333,19 @@ public sealed class XCostsInAGameTests
 
     // Repeal {X}{U}: "Return target nonland permanent with mana value X to
     // its owner's hand. Draw a card." X is asked and paid; a target whose
-    // mana value is not X is illegal at resolution and nothing happens.
+    // mana value is not X is not offered in the target prompt (CR 601.2b-c).
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(1, false)]
-    public async Task Repeal_AsksX_AndReturnsOnlyAPermanentWithManaValueX(int x, bool returned)
+    [InlineData(2, "Grizzly Bears")]
+    [InlineData(1, "Llanowar Elves")]
+    public async Task Repeal_AsksX_AndReturnsOnlyAPermanentWithManaValueX(int x, string returned)
     {
-        var bob = new Seat(Battlefield: ["Grizzly Bears"]);
+        var bob = new Seat(Battlefield: ["Llanowar Elves", "Grizzly Bears"]);
         var t = LiveTable.Create(new Seat(Hand: ["Repeal"], Battlefield: Lands("Island", 3)), bob);
         t.XAnswer = x;
         var repeal = t.In(t.Alice, ZoneType.Hand, "Repeal");
         var bears = t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears");
-        t.PreferTargets.Add(bears.InstanceId);
+        var elves = t.In(t.Bob, ZoneType.Battlefield, "Llanowar Elves");
+        t.PreferTargets.Add((x == 1 ? bears : elves).InstanceId);
         CastOptionDto? option = null;
         var handBefore = 0;
         await t.RunAsync(t.InMain(() =>
@@ -359,16 +360,9 @@ public sealed class XCostsInAGameTests
         XPrompt(t).Should().NotBeNull("Repeal asks X (CR 601.2b)");
         TappedLands(t.Alice).Should().Be(x + 1, "X and {U}");
         repeal.Zone.Should().Be(ZoneType.Graveyard);
-        if (returned)
-        {
-            bears.Zone.Should().Be(ZoneType.Hand, "Grizzly Bears has mana value 2 = X");
-            t.Alice.Zones.Hand.GetCards().Count().Should().Be(handBefore, "Repeal left the hand and a card was drawn");
-        }
-        else
-        {
-            bears.Zone.Should().Be(ZoneType.Battlefield, "mana value 2 is not X = 1: the target is illegal (CR 608.2b)");
-            t.Alice.Zones.Hand.GetCards().Count().Should().Be(handBefore - 1, "a spell with no legal target does nothing, so no card is drawn");
-        }
+        (returned == bears.Name ? bears : elves).Zone.Should().Be(ZoneType.Hand);
+        (returned == bears.Name ? elves : bears).Zone.Should().Be(ZoneType.Battlefield);
+        t.Alice.Zones.Hand.GetCards().Count().Should().Be(handBefore, "Repeal left the hand and a card was drawn");
     }
 
     // "Counter target spell unless its controller pays {X}" (Spectral Denial,

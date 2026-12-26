@@ -96,11 +96,12 @@ public sealed class ReversedProposalInvariant : IInvariant
 
     public IEnumerable<Finding> Check(InvariantContext game)
     {
-        if (game.CompletedAction is not { StateBefore: { } before } taken
-            || taken.Happened || taken.EnteredBattlefield || taken.Kept.Count > 0) yield break;
-        var after = game.Fingerprint(game.Stack);
-        if (after == before) yield break;
-        var differences = after.Split('\n').Except(before.Split('\n')).Select(line => line.Trim());
+        if (game.CompletedAction is not { StateBefore: { } before, StateAfterReversal: { } after } taken
+            || taken.Kept.Count > 0 || after == before) yield break;
+        var oldLines = before.Split('\n');
+        var newLines = after.Split('\n');
+        var differences = oldLines.Except(newLines).Select(line => $"- {line.Trim()}")
+            .Concat(newLines.Except(oldLines).Select(line => $"+ {line.Trim()}"));
         var kind = taken.Action is PriorityAction.CastSpell ? "cast" : "activation";
         yield return new Finding($"refused {kind} left a change", $"{taken.Card?.InstanceId} turn {taken.Turn}",
             $"{taken.Card?.Name}: {string.Join(" / ", differences)}");
