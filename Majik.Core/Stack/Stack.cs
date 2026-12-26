@@ -300,6 +300,14 @@ public class Stack
         return top;
     }
 
+    /// <summary>CR 112.2. Who controls the spell cast as <paramref name="card"/>; null when it is no spell here.</summary>
+    internal Player? ControllerOfCast(ICard card)
+    {
+        foreach (var entry in _objects)
+            if (entry is Spell { IsCopy: false } spell && ReferenceEquals(spell.Card, card)) return spell.Controller;
+        return null;
+    }
+
     /// <summary>The objects, top first, walked in place: for a read that
     /// copies nothing.</summary>
     internal System.Collections.Generic.Stack<IStackObject> ObjectsTopFirst => _objects;

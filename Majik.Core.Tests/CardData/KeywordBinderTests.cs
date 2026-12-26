@@ -64,6 +64,7 @@ public class KeywordBinderTests
         KeywordBinder.Bind(card, entity, _alice);
 
         card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).Should().Equal("Storm", "Suspend");
+        card.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(ability => ability.KeywordName == "Storm");
     }
 
     [Fact]

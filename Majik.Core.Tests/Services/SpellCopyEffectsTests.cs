@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -17,45 +16,35 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.Services;
 
 /// <summary>
 /// #4435 — CR 707.10 / 707.10c / 702.40a: a copy of a spell has its own
 /// effects, built for its own targets. A copy may choose new targets, also for a
-/// spell whose target request is read from its description (Grapeshot's "any
-/// target"). The real-game cases are <c>StormInAGameTests</c> and
+/// spell with a generated target spec (Grapeshot's "any target"). The real-game cases are <c>StormInAGameTests</c> and
 /// <c>FactorySpellsInAGameTests.SpellCopies</c>.
 /// </summary>
 [Trait("Category", "Guard")]
 public class SpellCopyEffectsTests
 {
     private readonly TestGame _game = new();
-    private readonly SpellCastFlow _flow;
     private Majik.Core.Stack.Stack _stack => _game.Services.Stack;
     private StackResolver _resolver => _game.Services.Resolver;
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
 
-    public SpellCopyEffectsTests()
-    {
-        _flow = new SpellCastFlow(_stack, _game.Services.Zones, _game.Services.EventBus);
-    }
-
     private GameContext Ctx() => _game.Context();
 
     [Fact]
-    public async Task Copy_OfATextReadTargetSpell_IsOfferedTheLivePool_AndHitsTheNewTarget()
+    public async Task Copy_OfACompiledTargetSpell_IsOfferedTheLivePool_AndHitsTheNewTarget()
     {
         var bear = _game.Place(_bob, new Creature("Bear", "1G", 1, 1));
 
         var grapeshot = _game.Place(_alice, "Grapeshot", ZoneType.Hand);
 
-        var caster = new ScriptedAgent();
-        caster.QueueTargets(new object[] { _bob });
-        caster.QueueMana(PaymentAnswer.Proposed);
-        await _flow.CastAsync(_alice, grapeshot, GrapeshotFactory.BuildSpellDefinition(x => x), caster, Ctx(), alternativeCost: null);
+        _game.AddMana(_alice, "1R");
+        (await _game.CastAsync(_alice, grapeshot, _bob)).Should().BeTrue();
         var original = _stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single();
 
         // A copy source resolves: the copy's controller is asked for new targets.
@@ -79,10 +68,8 @@ public class SpellCopyEffectsTests
     public async Task CopyThatKeepsItsTarget_ActsOnIt_AndHasItsOwnEffects()
     {
         var grapeshot = _game.Place(_alice, "Grapeshot", ZoneType.Hand);
-        var caster = new ScriptedAgent();
-        caster.QueueTargets(new object[] { _bob });
-        caster.QueueMana(PaymentAnswer.Proposed);
-        await _flow.CastAsync(_alice, grapeshot, GrapeshotFactory.BuildSpellDefinition(x => x), caster, Ctx(), alternativeCost: null);
+        _game.AddMana(_alice, "1R");
+        (await _game.CastAsync(_alice, grapeshot, _bob)).Should().BeTrue();
         var original = _stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single();
 
         var keeps = new ScriptedAgent();
@@ -131,10 +118,8 @@ public class SpellCopyEffectsTests
     public async Task CopyRetarget_ThatChangesTheNumberOfTargets_KeepsTheSlot()
     {
         var grapeshot = _game.Place(_alice, "Grapeshot", ZoneType.Hand);
-        var caster = new ScriptedAgent();
-        caster.QueueTargets(new object[] { _bob });
-        caster.QueueMana(PaymentAnswer.Proposed);
-        await _flow.CastAsync(_alice, grapeshot, GrapeshotFactory.BuildSpellDefinition(x => x), caster, Ctx(), alternativeCost: null);
+        _game.AddMana(_alice, "1R");
+        (await _game.CastAsync(_alice, grapeshot, _bob)).Should().BeTrue();
         var original = _stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single();
 
         // CR 707.10 / 115.7 — the number of targets is copied; two picks for a
