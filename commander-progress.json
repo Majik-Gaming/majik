@@ -14,15 +14,15 @@
     }
   },
   "other": {
-    "revision": "05e74c7ef8f84a41b9f06c550d2bbf9d718cd023",
-    "measured": "2026-12-26T00:25Z",
+    "revision": "c6f0fcf84bda4100d94b0cf1d4fc86c18aa8623e",
+    "measured": "2026-12-26T01:37Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":12,"deckProblems":0},"fourSeats":{"refusedCards":12,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":29,"deckProblems":0},"fourSeats":{"refusedCards":29,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":33,"deckProblems":0},"fourSeats":{"refusedCards":33,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
-      {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
+      {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":38,"deckProblems":0},"fourSeats":{"refusedCards":38,"deckProblems":0}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
