@@ -13,6 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class InstructionRowProofTests(ITestOutputHelper output)
 {
     private const string F = "line." + InstructionSpellFamily.FamilyName;
+    private const string Counter = "counter";
     private const string GainLife = "gain-life";
     private const string DrawDiscard = "draw-discard";
     private const string ReturnToHand = "return-to-hand";
@@ -54,6 +55,18 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task TurnChange_Countered() => Countered(TurnChange);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TurnChange)]
     public Task TurnChange_RestInPeace() => RestInPeace(TurnChange);
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Counter)]
+    public Task Counter_Baseline() => Baseline(Counter);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Counter)]
+    public Task Counter_ControlChange() => Sweep(Counter, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = Counter)]
+    public Task Counter_ThreeSeats() => Sweep(Counter, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = Counter)]
+    public Task Counter_Copy() => Sweep(Counter, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = Counter)]
+    public Task Counter_Countered() => Countered(Counter);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Counter)]
+    public Task Counter_RestInPeace() => RestInPeace(Counter);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = HandEntry)]
     public Task HandEntry_Baseline() => Baseline(HandEntry);

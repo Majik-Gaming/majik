@@ -1,0 +1,6 @@
+card	line	proved by	text
+So Shiny	hash	177a98f891e4bf68	
+So Shiny	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+So Shiny	1	family:enchant-creature(creature)	Enchant creature
+So Shiny	2	family:triggered(watched-event;When ~ enters^ if you control a token^ tap enchanted creature^ then scry 2.)	When this Aura enters, if you control a token, tap enchanted creature, then scry 2.
+So Shiny	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

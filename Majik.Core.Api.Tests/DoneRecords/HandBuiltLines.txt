@@ -28,7 +28,6 @@ Cartouche of Solidarity: line 3
 Cavern of Souls: line 1
 Cavern of Souls: line 3
 Cenn's Tactician: line 1
-Ceremonious Rejection: line 1
 Chalice of the Void: line 2
 Channel: line 1
 Char-Rumbler: line 2
@@ -83,11 +82,8 @@ False Dawn: line 1
 Fatal Push: line 1
 Fatal Push: line 2
 Field of the Dead: line 3
-Flare of Denial: line 2
 Flare of Duplication: line 2
 Fledgling Imp: line 1
-Foil: line 2
-Force of Will: line 2
 Frost Lynx: line 1
 Fury: line 2
 Get Lost: line 1
@@ -206,7 +202,6 @@ Ratchet Bomb: line 1
 Ratchet Bomb: line 2
 Reality Smasher: line 2
 Reckless Lackey: line 2
-Red Elemental Blast: line 1
 Relentless Hunter: line 1
 Relic of Progenitus: line 1
 Relic of Progenitus: line 2

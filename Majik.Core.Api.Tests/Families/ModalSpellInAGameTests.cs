@@ -91,6 +91,20 @@ public sealed class ModalSpellInAGameTests
         return builder.Build();
     }
 
+    // A spell of another player's for a counter mode to name (CR 701.6a): one of the kind its words say, so it is countered
+    // and resolves nothing of its own. An artifact is cast on its caster's turn.
+    private static async Task CastSpellToCounter(TestGame game, string words)
+    {
+        var (name, mana) = words.Contains("artifact", StringComparison.Ordinal) ? ("Howling Mine", "2")
+            : words.Contains("multicolored", StringComparison.Ordinal) ? ("Lightning Helix", "RW")
+            : words.Contains("blue", StringComparison.Ordinal) ? ("Opt", "U") : ("Shock", "R");
+        game.SetTurn(game.Bob);
+        var spell = game.Place(game.Bob, name, ZoneType.Hand);
+        game.AddMana(game.Bob, mana);
+        (await game.CastAsync(game.Bob, spell, name is "Howling Mine" or "Opt" ? [] : [game.Alice])).Should().BeTrue($"{name} is cast");
+        game.SetTurn(game.Alice);
+    }
+
     private static object[] Picks(TestGame game, Card spell, ModeDef mode)
     {
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
@@ -155,6 +169,9 @@ public sealed class ModalSpellInAGameTests
             LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice,
                 [.. game.Bob.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Grizzly Bears")]));
         }
+        // Only a mode that asks for one has a permanent of two colours to name.
+        if (chosen.Text.Contains("multicolored permanent", StringComparison.Ordinal)) game.Place(game.Bob, "Watchwolf");
+        if (chosen.Text.StartsWith("Counter target ", StringComparison.Ordinal)) await CastSpellToCounter(game, chosen.Text);
         var before = Snapshot(game, spell);
         if (mode is { } index) game.Script(game.Alice).QueueMode(index);
         // X is announced for the whole spell (CR 601.2b); only a mode that uses it reads it.

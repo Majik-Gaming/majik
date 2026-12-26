@@ -289,7 +289,7 @@ public sealed class SpellParagraphsInAGameTests
 
         if (copy)
         {
-            var original = game.Services.Stack.GetAll().Single();
+            var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
             game.Script(you).QueueTargets([original]);
@@ -323,7 +323,7 @@ public sealed class SpellParagraphsInAGameTests
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue();
-        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
         await game.ResolveAsync();
 
         // CR 101.2: a spell that can't be countered resolves through the counterspell, so there is no new object to cast.
@@ -340,6 +340,9 @@ public sealed class SpellParagraphsInAGameTests
         spell.Zone.Should().Be(ZoneType.Graveyard);
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        // What the first cast had to counter has resolved since: the new object needs a new spell to counter.
+        if (Lines(name)[0].Text.StartsWith("Counter target ", StringComparison.Ordinal))
+            done = await Arrange(game, row, Lines(name)[0].Text, you);
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
@@ -403,7 +406,9 @@ public sealed class SpellParagraphsInAGameTests
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
                 TargetsAreTheCasters: ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
-                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction))
+                // A countered spell has left the stack: the other of a copy and its original has no legal target.
+                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction)
+                    && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {
                 Then = async () =>
                 {

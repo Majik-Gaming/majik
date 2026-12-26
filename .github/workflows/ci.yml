@@ -813,6 +813,15 @@ jobs:
         # #4512 — as in core-tests, over the bot and all the test projects.
         run: python3 scripts/banned-api-baseline.py --check
 
+      # The one guard that asks for or refuses [OwnCardRows], some 5 minutes into the
+      # run; its own guards leg reports near the end. The same test runs there too.
+      - name: Per-card tables ([OwnCardRows])
+        if: matrix.leg == 'tests'
+        run: |
+          dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
+            --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads" \
+            -- RunConfiguration.TreatNoTestsAsError=true
+
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'
         run: |

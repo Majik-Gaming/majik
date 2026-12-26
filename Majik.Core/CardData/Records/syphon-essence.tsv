@@ -1,0 +1,4 @@
+card	line	proved by	text
+Syphon Essence	hash	b4e92116b65e20da	
+Syphon Essence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Syphon Essence	1	family:ordered-steps-spell(counter target creature or planeswalker spell. Create a Blood token)	Counter target creature or planeswalker spell. Create a Blood token.

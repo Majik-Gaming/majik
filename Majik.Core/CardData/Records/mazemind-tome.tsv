@@ -1,6 +1,6 @@
 card	line	proved by	text
 Mazemind Tome	hash	4aba12dbc35a3b17	
-Mazemind Tome	0	-	{2} Artifact — Book
-Mazemind Tome	1	-	{T}, Put a page counter on this artifact: Scry 1.
-Mazemind Tome	2	-	{2}, {T}, Put a page counter on this artifact: Draw a card.
-Mazemind Tome	3	-	When there are four or more page counters on this artifact, exile it. If you do, you gain 4 life.
+Mazemind Tome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Book
+Mazemind Tome	1	family:simple-activation(scry;{T}%2C Put a page counter on this artifact: Scry 1.)	{T}, Put a page counter on this artifact: Scry 1.
+Mazemind Tome	2	family:simple-activation(draw;{2}%2C {T}%2C Put a page counter on this artifact: Draw a card.)	{2}, {T}, Put a page counter on this artifact: Draw a card.
+Mazemind Tome	3	family:triggered(self-counter-state-exile-life;When there are four or more page counters on ~^ exile it. If you do^ you gain 4 life.)	When there are four or more page counters on this artifact, exile it. If you do, you gain 4 life.

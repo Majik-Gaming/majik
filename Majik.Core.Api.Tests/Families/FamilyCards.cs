@@ -60,6 +60,35 @@ public static class FamilyCards
         return read;
     }
 
+    /// <summary>Whether <see cref="Rows"/> has this card, judged for this card alone until the whole pool has been divided:
+    /// that takes many seconds.</summary>
+    public static bool IsRow(CardEntity row) => Split.IsValueCreated ? Names.Value.Contains(row.Name) : Judged.GetOrAdd(row.Name, _ =>
+        OutsideAnyTest.Run(() => Judge(row, Majik.Core.Api.CardPlayability.RefusedIn([row.Name], EmbeddedCardRepository.Shared)
+            .Select(r => r.Reason).FirstOrDefault(), Attributed.Value) == Verdict.Read));
+
+    private static readonly Lazy<HashSet<string>> Names = new(() => Rows().Select(r => r.Name).ToHashSet(StringComparer.Ordinal));
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Judged = new(StringComparer.Ordinal);
+
+    private static readonly Lazy<HashSet<(string, int)>> Attributed = new(() => Records.Attributed().Select(a => a.Item1).ToHashSet());
+
+    private enum Verdict { Reprint, Read, Refused, Partly }
+
+    // Where one card falls, given why a player's game refuses it (null: it does not).
+    private static Verdict Judge(CardEntity row, string? reason, HashSet<(string, int)> attributed)
+    {
+        // A reversible printing is built as the card it prints twice and judged by that card's record.
+        if (row.Layout == "reversible_card" && row.Faces.Count >= 2) return Verdict.Reprint;
+        if (EmbeddedCardRepository.HasFactory(row.Name)) return Verdict.Read;
+        // A verdict from either proof table must not hide lines from the families that prove them.
+        if (reason is not null
+            && reason != CardImplementation.NotProved(row.Name)?.Reason
+            && reason != UnresolvedManaLines.RefusalOf(row.Name)?.Reason) return Verdict.Refused;
+        var lines = LinesRead(row);
+        return Records.Lines(row).Where(l => l.Line > 0).All(l => lines.Contains(l.Line) || attributed.Contains((row.Name, l.Line)))
+            ? Verdict.Read : Verdict.Partly;
+    }
+
     private sealed record Pool(IReadOnlyList<CardEntity> Read, IReadOnlyDictionary<string, string> Refused, IReadOnlyList<CardEntity> Partly,
         IReadOnlyDictionary<string, string> Gate);
 
@@ -68,7 +97,6 @@ public static class FamilyCards
     private static Pool Divide() => OutsideAnyTest.Run(() =>
     {
         var repo = EmbeddedCardRepository.Shared;
-        var attributed = Records.Attributed().Select(a => a.Item1).ToHashSet();
         var read = new List<CardEntity>();
         var partly = new List<CardEntity>();
         var refused = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -80,19 +108,12 @@ public static class FamilyCards
             foreach (var (name, reason) in why) gate[name] = reason;
             foreach (var row in chunk)
             {
-                // A reversible printing is built as the card it prints twice and judged by that card's record.
-                if (row.Layout == "reversible_card" && row.Faces.Count >= 2) continue;
-                if (EmbeddedCardRepository.HasFactory(row.Name)) read.Add(row);
-                // A verdict from either proof table must not hide lines from the families that prove them.
-                else if (why.GetValueOrDefault(row.Name) is { } reason
-                    && reason != CardImplementation.NotProved(row.Name)?.Reason
-                    && reason != UnresolvedManaLines.RefusalOf(row.Name)?.Reason)
-                    refused[row.Name] = reason;
-                else
+                var reason = why.GetValueOrDefault(row.Name);
+                switch (Judge(row, reason, Attributed.Value))
                 {
-                    var lines = LinesRead(row);
-                    if (Records.Lines(row).Where(l => l.Line > 0).All(l => lines.Contains(l.Line) || attributed.Contains((row.Name, l.Line)))) read.Add(row);
-                    else partly.Add(row);
+                    case Verdict.Read: read.Add(row); break;
+                    case Verdict.Refused: refused[row.Name] = reason!; break;
+                    case Verdict.Partly: partly.Add(row); break;
                 }
             }
         }

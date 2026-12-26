@@ -1,4 +1,4 @@
 card	line	proved by	text
 Absorb	hash	11fb104f1ef0ee91	
-Absorb	0	-	{W}{U}{U} Instant
-Absorb	1	-	Counter target spell. You gain 3 life.
+Absorb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{U} Instant
+Absorb	1	family:ordered-steps-spell(counter target spell. You gain 3 life)	Counter target spell. You gain 3 life.

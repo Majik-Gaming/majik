@@ -80,6 +80,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     // for nothing (GeneratedSourceReviewGuardTests).
     private static bool NamesAClaimedVerb(string words) =>
         ChangesACreature(words)
+        || words.StartsWith("counter ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("exile ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("return ", StringComparison.OrdinalIgnoreCase)
@@ -102,6 +103,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         or EffectDef.GrantKeywords
         or EffectDef.PutCounters
         or EffectDef.Tap
+        or EffectDef.CounterSpell
         // A pump and a grant of one sentence about one subject.
         || effect is EffectDef.Sequence { Steps: var steps } && steps.All(HasJoinedGames);
 

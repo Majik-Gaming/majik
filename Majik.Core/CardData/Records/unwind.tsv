@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unwind	hash	573d0967a86a06f3	
+Unwind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Unwind	1	family:ordered-steps-spell(counter target noncreature spell. Untap up to three lands)	Counter target noncreature spell. Untap up to three lands.

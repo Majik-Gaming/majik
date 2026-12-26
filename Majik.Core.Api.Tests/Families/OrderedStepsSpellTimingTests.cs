@@ -40,7 +40,16 @@ public sealed class OrderedStepsSpellTimingTests
     private static CardDefinition Printing(string words)
     {
         var session = Grammar.Engine.Start();
-        var steps = OrderedSteps.Read(new Phrase(words), session)!;
+        var steps = OrderedSteps.Read(new Phrase(words), session);
+        if (steps is null)
+        {
+            // A counter step is read by the family's own step reader, in a session with nothing left of the first try.
+            session = Grammar.Engine.Start();
+            // A family's claim is read for a card.
+            var face = new Majik.Core.CardData.CardEntity { Name = "Fixture", TypeLine = "Instant", ManaCost = "{0}", OracleText = words };
+            steps = OrderedSteps.Read(new Phrase(words) with { Card = face }, session, new SpellStepReader("Fixture", session.Targets))!;
+        }
+
         return CardDefinition.Instant("Fixture", "{0}").Spell(targets =>
         {
             foreach (var target in session.Targets) targets.Target(target);
