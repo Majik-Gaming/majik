@@ -225,7 +225,9 @@ public sealed partial class TokensPerPlacedCounterInAGameTests
         using var game = NewGame(seats);
         game.SetTurn(game.Alice);
         var source = Install(game, name);
-        await ScenarioKit.PutReplacement(game, game.Bob, "Parallel Lives");
+        source.Counters.Add(CounterOf(name));
+        // CR 122.1: Vorinclex halves the copy's placement and doubles the original's.
+        await ScenarioKit.PutReplacement(game, game.Alice, "Vorinclex, Monstrous Raider");
 
         await RespondToTrigger(game, name, () =>
         {
@@ -235,9 +237,9 @@ public sealed partial class TokensPerPlacedCounterInAGameTests
             OntoTheStack.CopyTriggeredMode(stack, entry, game.Bob, game.Services.EventBus);
         });
 
-        Assert.Equal(2, source.Counters.Count(CounterOf(name)));
-        Assert.Equal(2, Tokens(game.Bob).Length);
-        Assert.Equal(2, Tokens(game.Alice).Length);
+        Assert.Equal(3, source.Counters.Count(CounterOf(name)));
+        Assert.Single(Tokens(game.Bob));
+        Assert.Equal(3, Tokens(game.Alice).Length);
     }
 
     [Theory]
