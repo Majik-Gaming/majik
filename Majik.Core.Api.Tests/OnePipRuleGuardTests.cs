@@ -82,7 +82,6 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Payments/Payment.cs"] = (1, "units counted against one hybrid resolution of the cost, not a bound"),
         ["Majik.Core/Costs/CostReductionAbility.cs"] = (2, "the Trinisphere minimum on the unresolved cost: a known gap with hybrid, Majik-Gaming-LLC/majik#3951"),
         ["Majik.Core/Costs/ReturnAPermanentAdditionalCost.cs"] = (1, "mana value to order which permanent a bot returns, not a payment bound"),
-        ["Majik.Core/Costs/HarmonizeTapCost.cs"] = (1, "mana value to order which creature a bot taps, not a payment bound"),
         ["Majik.Core/Costs/ExileGreenMVXAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Costs/ManaPaymentOptions.cs"] = (2, "a mana ability's output, not a cost: zero means known only when activated (#3916)"),
         ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (1, "announced mana, which has no hybrid pip, to order the announcements (#3923)"),
