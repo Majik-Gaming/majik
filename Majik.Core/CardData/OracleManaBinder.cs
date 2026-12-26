@@ -155,20 +155,11 @@ public static class OracleManaBinder
     // free any-colour ability slipping in. Binds five counter-cost ManaAbility
     // options (one per WUBRG); each removes a mining counter as part of the
     // activation cost (CR 119.4 — the cost must be payable) and, when the last
-    // counter is gone, sacrifices the land (CR 701.16). The "enters with three
-    // mining counters" rider is wired as an ETB trigger (see BindGemstoneMine)
-    // because EntersWithCountersReplacement only models +1/+1 counters today.
+    // counter is gone, sacrifices the land (CR 701.16). The counters it enters
+    // with are EntersWithCountersBinder's replacement (CR 122.6, 614.1c).
     private static readonly Regex GemstoneMineCounterManaRegex = new(
         @"\{T\}\s*,\s*Remove\s+a\s+mining\s+counter\s+from\s+this\s+land\s*:\s*"
         + @"Add\s+one\s+mana\s+of\s+any\s+color",
-        RegexOptions.IgnoreCase);
-
-    // "This land enters with three mining counters on it." — Gemstone Mine's
-    // ETB rider. Parameterised on the count word so a future variant reads
-    // cleanly; today only "three" ships.
-    private static readonly Regex EntersWithMiningCountersRegex = new(
-        @"enters\s+with\s+(?<n>a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)"
-        + @"\s+mining\s+counters?\s+on\s+it",
         RegexOptions.IgnoreCase);
 
     // "{T}: Add {A} or {B}. Each opponent gains 1 life." — Grove of the
@@ -579,11 +570,10 @@ public static class OracleManaBinder
 
             // Gemstone Mine: "{T}, Remove a mining counter from this land: Add
             // one mana of any color. If there are no mining counters on this
-            // land, sacrifice it." Five counter-cost ManaAbility options + the
-            // "enters with three mining counters" ETB trigger.
+            // land, sacrifice it." Five counter-cost ManaAbility options.
             if (GemstoneMineCounterManaRegex.IsMatch(text))
             {
-                BindGemstoneMine(payLifeLand, text, controller);
+                BindGemstoneMine(payLifeLand, controller);
                 return;
             }
         }
@@ -749,8 +739,10 @@ public static class OracleManaBinder
     }
 
     /// <summary>
-    /// Wire Gemstone Mine's counter-cost any-colour mana abilities plus its
-    /// "enters with three mining counters" ETB trigger.
+    /// Wire Gemstone Mine's counter-cost any-colour mana abilities. The line
+    /// "enters with three mining counters" is not bound here:
+    /// <see cref="EntersWithCountersBinder"/> registers its replacement
+    /// (CR 122.6, 614.1c).
     ///
     /// <para>Mana: five <see cref="ManaAbility"/> options (one per WUBRG). Each
     /// is gated on the land being untapped, on the battlefield, and carrying at
@@ -761,39 +753,9 @@ public static class OracleManaBinder
     /// atomically in the mana ability's activation (CR 605.1, no stack). This
     /// mirrors <c>GemstoneMineFactory</c>'s shape exactly (the factory is
     /// test-only; lands bind through this binder in prod).</para>
-    ///
-    /// <para>ETB: a self-<see cref="TriggeredAbility"/> over
-    /// <see cref="Triggers.OnEnterBattlefieldSelf"/> that adds N mining
-    /// counters. A true CR 614.1d "enters with N counters" replacement only
-    /// models +1/+1 counters today, so non-+1/+1 counter loads use the
-    /// trigger-shape (same posture as Blast Zone / Aether Hub).</para>
     /// </summary>
-    private static void BindGemstoneMine(Permanent land, string text, Player controller)
+    private static void BindGemstoneMine(Permanent land, Player controller)
     {
-        // ETB: "This land enters with three mining counters on it."
-        var etbMatch = EntersWithMiningCountersRegex.Match(text);
-        if (etbMatch.Success)
-        {
-            var n = WordToInt(etbMatch.Groups["n"].Value);
-            if (n > 0)
-            {
-                var etbEffect = new Effect(
-                    $"{land.Name}: enters with {n} mining counters",
-                    () =>
-                    {
-                        if (land.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
-                        CountersService.Add(land, Majik.Core.Counters.CounterType.Mining, n);
-                    });
-
-                land.AddAbility(new TriggeredAbility(
-                    source: land,
-                    controller: controller,
-                    condition: Triggers.OnEnterBattlefieldSelf(land),
-                    effects: new IEffect[] { etbEffect },
-                    activeZones: new[] { Majik.Core.Zones.ZoneType.Battlefield }));
-            }
-        }
-
         // {T}, Remove a mining counter from this land: Add one mana of any
         // color. If there are no mining counters on this land, sacrifice it.
         foreach (var color in new[] { "W", "U", "B", "R", "G" })

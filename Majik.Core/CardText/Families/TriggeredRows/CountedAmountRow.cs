@@ -24,7 +24,7 @@ internal sealed class CountedAmountRow : TriggerInstructionRow
             ? session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true })
             : null;
 
-    private static bool ReadsTheSource(QuantityDef amount) =>
+    internal static bool ReadsTheSource(QuantityDef amount) =>
         amount.AsCounted?.Expression is Layers.Quantity.CountOf { Selector: Targeting.ZoneSelector { Filter: var filter } }
         && !LiveDefinition.NeedsNoSource(filter);
 }

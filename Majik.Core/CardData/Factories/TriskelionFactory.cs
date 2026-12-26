@@ -15,20 +15,11 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Thin wrapper that loads
 /// <c>Majik.Core/CardData/Cards/triskelion.json</c> and lets
-/// <see cref="CardDefinitionFactory"/> build the runtime card. Both clauses
-/// are JSON-driven:
+/// <see cref="CardDefinitionFactory"/> build the runtime card.
 /// <list type="bullet">
-///   <item><b>Enters with three +1/+1 counters</b> — modelled as an
-///     <c>etb_self</c> triggered ability whose effect puts three +1/+1
-///     counters on Triskelion (<c>put_counter amount:3 target:self</c>).
-///     CR 614.1d describes the printed "enters with" clause as a replacement
-///     effect; the engine's <c>etb_self</c> trigger reaches the same
-///     observable battlefield state (three counters present once it has
-///     entered). Routed through <see cref="Services.CountersService.Add"/> so
-///     +1/+1 replacements (Hardened Scales / Doubling Season — CR 614) can
-///     rewrite the count. Because the count is a fixed literal 3 (not X),
-///     this sidesteps the still-deferred ChosenSpellParams.X ETB plumbing
-///     called out on <see cref="WalkingBallistaFactory"/>.</item>
+///   <item><b>Enters with three +1/+1 counters</b> — not in the JSON:
+///     <see cref="EntersWithCountersBinder"/> registers the replacement from
+///     the oracle text (CR 122.6, 614.1c).</item>
 ///   <item><b>Ping</b> — "Remove a +1/+1 counter from this creature: It deals
 ///     1 damage to any target." A remove-+1/+1-counter activated ability whose
 ///     <c>deal_damage</c> effect declares a 1..1 "any target"
@@ -53,19 +44,12 @@ public static class TriskelionFactory
     /// Construct a Triskelion for the given owner. The returned
     /// <see cref="Creature"/> also carries
     /// <see cref="Cards.Types.CardType.Artifact"/> (multi-type — CR 301.1 /
-    /// 302.1), the enters-with-counters ETB trigger, and the ping ability
-    /// described in the class xmldoc.
+    /// 302.1) and the ping ability described in the class xmldoc.
     /// </summary>
     public static Creature Create(Player owner) =>
         Create(owner, replacements: null);
 
-    /// <summary>
-    /// Construct Triskelion with optional replacement-bus wiring. When
-    /// <paramref name="replacements"/> is supplied, the JSON-driven
-    /// enters-with-three-+1/+1-counters effect is routed through
-    /// <see cref="Services.CountersService.Add"/> so +1/+1 replacements
-    /// (Hardened Scales / Doubling Season) can rewrite the count (CR 614).
-    /// </summary>
+    /// <summary>Construct Triskelion with optional replacement-bus wiring.</summary>
     public static Creature Create(Player owner, ReplacementBus? replacements) =>
         (Creature)CardDefinitionFactory.Build(Definition, owner, replacements);
 }

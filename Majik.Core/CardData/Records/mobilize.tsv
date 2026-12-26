@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mobilize	hash	531413131b0207ac	
+Mobilize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Mobilize	1	family:spell-instruction(untap-group;untap all creatures you control)	Untap all creatures you control.
