@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -20,32 +21,38 @@ internal static class AttackReselection
         CombatDeclarationRules.LegalDefenders(combat.AttackingPlayer, combat.Game.Players);
 
     /// <summary>Asks <paramref name="chooser"/>, who need not be the attacking player, and moves the attack. Declining,
-    /// and choosing what it attacks already, change nothing; with nothing else to choose nobody is asked.</summary>
+    /// and choosing what it attacks already, change nothing; with nothing else to choose nobody is asked. A player who
+    /// leaves while the question is open leaves at once (CR 104.3a): it is asked again of what is left, or not at all when
+    /// the ability went with its controller (CR 800.4a).</summary>
     internal static async ValueTask OfferAsync(ResolutionContext ctx, Player chooser, Permanent creature)
     {
-        if (CombatStatus.Of(chooser) is not { } combat || combat.AttackOf(creature) is null) return;
+        if (CombatStatus.Of(chooser) is not { } combat) return;
         var attacker = creature.Ref;
-        var current = combat.DefenderOf(creature);
-        var choices = Choices(combat);
-        if (choices.All(choice => ReferenceEquals(choice, current))) return;
-        if (ctx.DecisionsOf(chooser) is not { } decisions) return;
+        if (Question() is not { } request || ctx.DecisionsOf(chooser) is not { } decisions) return;
 
-        var name = creature.IsFaceDown ? "the face-down creature" : creature.Name;
-        var chosen = await decisions.Ask(
-            Decisions.DeclarativeChoice.Of(
-                chooser,
-                ctx.Game?.AsSeenBy(chooser),
-                new ChoiceRequest(
-                    ChoiceKind.PickOne,
-                    $"Choose what {name} is attacking",
-                    Min: 0, Max: 1, Candidates: choices)
-                { Reselects = new AttackReselectionHint(creature, current) }),
-            ctx.Ct).ConfigureAwait(false);
+        var question = DeclarativeChoice.Of(chooser, ctx.Game?.AsSeenBy(chooser), request);
+        var chosen = await decisions.Ask(question with
+        {
+            Context = ctx.ForObject(question.Context),
+            RebuildAfterDeparture = original =>
+                Question() is { } left ? (DeclarativeChoice)original with { Request = left } : null,
+        }, ctx.Ct).ConfigureAwait(false);
 
-        // CR 800.4a — a player may have left while the question was open.
-        if (chosen.Count == 0 || !ReferenceEquals(CombatStatus.Of(chooser), combat) || creature.Ref != attacker
-            || !Choices(combat).Contains(chosen[0]) || AttackTarget.From(chosen[0]) is not { } target
-            || !combat.Reselect(attacker, target)) return;
-        combat.Game.Services.EventBus.Publish(new AttackTargetChangedEvent(creature, chosen[0]));
+        if (chosen is not [var to] || Question()?.Candidates?.Contains(to) != true
+            || AttackTarget.From(to) is not { } target || !combat.Reselect(attacker, target)) return;
+        combat.Game.Services.EventBus.Publish(new AttackTargetChangedEvent(creature, to));
+
+        // Null when nothing can be chosen, now or since the question was put.
+        ChoiceRequest? Question()
+        {
+            if (chooser.HasLost || !ReferenceEquals(CombatStatus.Of(chooser), combat) || creature.Ref != attacker
+                || !combat.IsAttacking(creature)) return null;
+            var current = combat.DefenderOf(creature);
+            var choices = Choices(combat);
+            if (choices.All(choice => ReferenceEquals(choice, current))) return null;
+            var name = creature.IsFaceDown ? "the face-down creature" : creature.Name;
+            return new ChoiceRequest(ChoiceKind.PickOne, $"Choose what {name} is attacking",
+                Min: 0, Max: 1, Candidates: choices) { Reselects = new AttackReselectionHint(creature, current) };
+        }
     }
 }

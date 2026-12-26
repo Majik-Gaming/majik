@@ -54,6 +54,7 @@ public class EventPayloadCoverageTests
         nameof(AbilityActivatedEvent),
         // Long-tail log / animation payloads.
         "AttackersDeclaredEvent",
+        nameof(AttackTargetChangedEvent),
         "BlockersDeclaredEvent",
         "CardCycledEvent",
         "CombatEndedEvent",
@@ -93,7 +94,6 @@ public class EventPayloadCoverageTests
         nameof(CreaturesHitPlayer),
         // CR 726.3, 726.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),
-        nameof(AttackTargetChangedEvent),
         // CR 727. As above, for the initiative.
         nameof(InitiativeTakenEvent),
         // CR 309, 701.49. The client has no view of dungeons yet.

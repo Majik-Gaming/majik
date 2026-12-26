@@ -22,7 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class ReselectAttackProofTests(ITestOutputHelper output)
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = ReselectAttackPartition.Name;
+    private const string Partition = ReselectAttackRow.Name;
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 

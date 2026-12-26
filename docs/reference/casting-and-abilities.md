@@ -493,7 +493,9 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 record keeps the player or permanent chosen at the declaration (`DeclaredTarget`, CR 508.7a): questions about
 who was attacked read it, questions about the defending player now read `Target` (CR 508.5). No attack trigger,
 cost, restriction or requirement applies to the new choice (508.7b). An entry that only triggers in one step is
-`TriggerDef.EntersSelfDuringStep`. A bot aims and answers through `AttackReselectionPolicy`.
+`TriggerDef.EntersSelfDuringStep`; with this instruction it is a row of its own events in the trigger product
+(`ReselectAttackRow`). A player who leaves while the question is open leaves at once (CR 104.3a, 800.4a): the
+question is asked again of what is left, or dropped when the chooser left. A bot aims and answers through `AttackReselectionPolicy`.
 
 ## Abilities + effects
 
