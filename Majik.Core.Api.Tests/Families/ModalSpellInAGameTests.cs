@@ -262,6 +262,10 @@ public sealed class ModalSpellInAGameTests
                 if (modes[i].Effect is not EffectDef.ExileThenReturn)
                     modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");
             }
+            // The most modes the header allows, announced last first and still done in the order printed (CR 608.2c).
+            if (shape.Max > 1)
+                await Play(card, seats, [.. Enumerable.Range(0, shape.Max).Reverse()], null, [.. modes.Take(shape.Max)],
+                    [.. printed.Take(shape.Max)], several: true);
         }
     }
 

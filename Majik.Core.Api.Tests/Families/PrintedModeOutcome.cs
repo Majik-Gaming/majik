@@ -64,6 +64,8 @@ internal sealed partial class PrintedModeOutcome
         public Player Owner => owner;
         public object? Live => live;
         public ZoneType Zone = zone;
+        // Where it was as the spell was cast: every target is chosen before the first instruction (CR 601.2c).
+        public readonly ZoneType Announced = zone;
         public int Power, Toughness, Damage, Plus, Loyalty;
         public bool Tapped, Attacking, Shielded;
         public List<string> Keywords = [];
@@ -403,8 +405,8 @@ internal sealed partial class PrintedModeOutcome
         const string Grave = " card in your graveyard";
         var inGraveyard = phrase.EndsWith(Grave, StringComparison.Ordinal);
         var named = inGraveyard
-            ? [.. _rows.Where(row => row.Zone == ZoneType.Graveyard && row.Owner == You && Names(phrase[..^Grave.Length], row))]
-            : Battlefield(phrase);
+            ? [.. _rows.Where(row => row is { Announced: ZoneType.Graveyard, Live: not null } && row.Owner == You && Names(phrase[..^Grave.Length], row))]
+            : _rows.Where(row => row is { Announced: ZoneType.Battlefield, Live: not null } && Names(phrase, row)).ToList();
         var expected = named.Select(row => row.Live!).ToList();
         if (phrase.Contains("player", StringComparison.Ordinal)) expected.AddRange(_game.Players);
         offered[slot].Should().BeEquivalentTo(expected, options => options.ComparingByValue<object>(),

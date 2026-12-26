@@ -57,6 +57,25 @@ public sealed class ModalSpellFamilyReaderTests
         LineText.Prints(family.TryRender(reading!)!, line.Text, card).Should().BeTrue();
     }
 
+    // CR 601.2b: a choice that depends on the game is never read as one that does not, whatever the family's headers grow to.
+    [Theory]
+    [InlineData("you may choose both instead", 10)]
+    [InlineData("choose any number instead", 1)]
+    public void AHeaderWithAConditionIsNeverReadAsAPlainChoice(string condition, int least)
+    {
+        var cards = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(card => card.OracleText?.Contains(condition, StringComparison.OrdinalIgnoreCase) == true).ToList();
+
+        cards.Should().HaveCountGreaterThanOrEqualTo(least);
+        foreach (var card in cards)
+        {
+            PrintedLines.Of(card).Any(line => DefinitionGenerator.Readers.Single(f => f.Name == "modal-spell")
+                .Read(card, line) is not null).Should().BeFalse(card.Name);
+            if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [{ Spell.Effect: EffectDef.Modal modal }] })
+                modal.Limit.Should().NotBeNull(card.Name);
+        }
+    }
+
     [Fact]
     public void ALineWithOneUnreadModeIsRefused_AndTheModeIsNamed()
     {
