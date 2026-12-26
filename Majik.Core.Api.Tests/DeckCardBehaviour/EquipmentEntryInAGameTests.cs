@@ -228,8 +228,8 @@ public sealed class EquipmentEntryInAGameTests
 
         // CR 613.4c. A permanent that's both types contributes only once.
         var both = (Permanent)await game.EnterAsync(game.Alice, "Whip of Erebos");
-        Assert.True(CurrentTypes.HasType(both, CardType.Artifact));
-        Assert.True(CurrentTypes.HasType(both, CardType.Enchantment));
+        Assert.True(CurrentCharacteristics.HasType(both, CardType.Artifact));
+        Assert.True(CurrentCharacteristics.HasType(both, CardType.Enchantment));
         await game.ResolveAsync();
         Assert.Equal((2, 2), (germ.GetPower(), germ.GetToughness()));
         await game.Services.Zones.MoveCardAsync(both, ZoneType.Battlefield, ZoneType.Exile, Context(game));

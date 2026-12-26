@@ -149,7 +149,7 @@ public abstract partial record EffectDef
             {
                 DamagedPlayers.Each => true,
                 DamagedPlayers.You => own,
-                DamagedPlayers.Opponents => !own,
+                DamagedPlayers.Opponents => ContextOpponents.AreOpposed(probe.Controller, player),
                 _ => false,
             };
             var times = (named ? 1 : 0) + (grouped ? 1 : 0);
@@ -174,7 +174,7 @@ public abstract partial record EffectDef
                     {
                         // CR 120.4a: greatest excess across current types means the least applicable threshold.
                         var threshold = CombatDamageAssignment.Lethal(source, creature);
-                        if (CurrentTypes.HasType(creature, CardType.Planeswalker))
+                        if (CurrentCharacteristics.HasType(creature, CardType.Planeswalker))
                             threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Loyalty));
                         if (creature.IsBattle)
                             threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Defense));

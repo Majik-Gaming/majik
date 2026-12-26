@@ -37,7 +37,7 @@ public abstract partial record EffectDef
                     BotIntent.None, context.Source?.Name).ConfigureAwait(false)) return;
             using var showing = HiddenZoneReveals.Show([top], ZoneType.Library);
             ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(top, controller, ZoneType.Library, context.Source?.Name ?? "Reveal"));
-            if (Types.Any(type => CurrentTypes.HasType(top, type)) && SpellManaValue.With(top, x: 0) >= MinimumManaValue)
+            if (Types.Any(type => CurrentCharacteristics.HasType(top, type)) && SpellManaValue.With(top, x: 0) >= MinimumManaValue)
                 await Then.Resolve(context).ConfigureAwait(false);
         }
     }

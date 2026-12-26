@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
@@ -197,7 +198,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 // CR 109.5, 603.3a: the attachment's controller is "you".
                 var you = Triggers.You(ability, builtFor);
                 if (Whose == TriggerPlayer.You && !ReferenceEquals(attacker.Controller, you)) return false;
-                if (Whose == TriggerPlayer.AnOpponent && ReferenceEquals(attacker.Controller, you)) return false;
+                if (Whose == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, attacker.Controller)) return false;
                 // CR 603.2, 701.15: asked of this declaration only. A later designation or its end changes nothing.
                 if (Goaded && Game.Game.GoadersOf(attacker) == 0) return false;
 
@@ -322,7 +323,7 @@ public abstract partial record TriggerDef : IDefinitionData
         private bool WhoseIsMet(Player? controller, Player you) => controller is not null && Whose switch
         {
             TriggerPlayer.You => ReferenceEquals(controller, you),
-            TriggerPlayer.AnOpponent => !ReferenceEquals(controller, you) && you.Game?.AreOpponents(you.Id, controller.Id) != false,
+            TriggerPlayer.AnOpponent => ContextOpponents.AreOpposed(you, controller),
             _ => true,
         };
     }
@@ -423,12 +424,13 @@ public abstract partial record TriggerDef : IDefinitionData
             {
                 if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged
                     || !ReferenceEquals(hit.Source.Controller, Triggers.You(ability, builtFor))
-                    || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
+                    || !hit.Source.IsEffectivelyCreature() || !CurrentCharacteristics.HasSubtype(hit.Source, Subtype))
                     return false;
                 if (ability is TriggeredAbility firing)
                 {
                     firing.SetTriggeringObject(hit.Source);
                     firing.SetTriggeringPlayer(damaged);
+                    firing.SetTriggeringAmount(hit.Amount);
                 }
                 return true;
             });

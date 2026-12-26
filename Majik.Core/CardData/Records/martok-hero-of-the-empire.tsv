@@ -1,0 +1,4 @@
+card	line	proved by	text
+Martok, Hero of the Empire	hash	24a94983fd260885	
+Martok, Hero of the Empire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Klingon Warrior 2/2
+Martok, Hero of the Empire	1	family:triggered(watched-event;Battlefront — Whenever you attack^ put a +1/+1 counter on each of up to X target creatures you control^ where X is the number of opponents you attacked this turn.)	Battlefront — Whenever you attack, put a +1/+1 counter on each of up to X target creatures you control, where X is the number of opponents you attacked this turn.

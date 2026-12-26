@@ -14,6 +14,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
@@ -140,7 +141,9 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     [SlicedTheory(CardRows = true)]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryCard_HasItsPrintedCharacteristics_AndCost(string name)
     {
         // A reversible printing is played as the card it prints twice.
@@ -762,7 +765,56 @@ public sealed partial class CharacteristicsInAGameTests
         // A Leyline is declined before the game (CR 103.6), to be cast from hand.
         if (text.Contains("in your opening hand, you may begin the game with", StringComparison.Ordinal))
             t.YesNoAnswer = false;
+        ArrangeModalTargets(t, printed.Faces?[0].Name ?? printed.Name);
         return t;
+    }
+
+    // A stock of target shapes for the line-zero game. Only put a card into play when a typed requirement needs it,
+    // so a modal card with enough legal modes keeps the existing board and price (CR 601.2c, 700.2a).
+    private static readonly string[] ModalTargetStock =
+        ["Memnite", "Elite Vanguard", "Grizzly Bears", "Forest", "Glorious Anthem", "Jace Beleren",
+            "A.I.M. Bot", "Agent Maria Hill", "Shock", "Divination"];
+
+    private static void ArrangeModalTargets(LiveTable t, string name)
+    {
+        if (NamedCardFactory.DeclaredDefinitionOf(name) is not { Faces: [{ Spell.Effect: EffectDef.Modal modal }] }) return;
+        var source = t.In(t.Alice, ZoneType.Hand, name);
+        using var gameScope = t.Facade.Game.EnterScope();
+        var context = new GameContext(t.Alice, t.Facade.Seats, t.Alice, 1, StepStateType.PreCombatMain, t.Facade.LiveStack);
+        var chooser = new TargetChooser(t.Alice, source, SourceIsSpell: true, X: 1);
+        var scope = new LiveScope(null, t.Alice, t.Facade.Services.Effects);
+
+        int Shortage(TargetSpec spec) => spec.Min - TargetEvaluator.Candidates(spec, context, chooser).Count;
+        bool IsReady(ModeDef mode) => mode.Targets.All(spec => Shortage(spec) <= 0);
+        foreach (var mode in modal.Modes)
+        {
+            if (modal.Modes.Count(IsReady) >= modal.Min) return;
+            if (mode.Targets.Any(spec => Shortage(spec) > 0
+                && spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard or ZoneType.Battlefield })) continue;
+            foreach (var spec in mode.Targets)
+            {
+                if (Shortage(spec) is > 0 and var missing && spec.Filter is ZoneSelector zone)
+                    AddTargets(spec, zone, missing);
+            }
+        }
+
+        void AddTargets(TargetSpec spec, ZoneSelector zone, int missing)
+        {
+            foreach (var player in new[] { t.Bob, t.Alice })
+            foreach (var fixture in ModalTargetStock)
+            {
+                var row = Repo.GetByName(fixture)!;
+                var candidate = (Card)DeckCardShellBuilder.Build(row);
+                candidate.SetOwner(player);
+                candidate.SetController(player);
+                if (!LiveDefinition.Matches(zone.Filter, scope, candidate)
+                    || !TargetEvaluator.Admits(spec, candidate, chooser)) continue;
+                StartingPosition.Put(t.Facade, player, candidate, zone.Zone);
+                for (var i = 1; i < missing; i++)
+                    StartingPosition.Put(t.Facade, player, DeckCardShellBuilder.Build(row), zone.Zone);
+                return;
+            }
+        }
     }
 
     private sealed record SpellAnswer(string Name, string[] Lands, ZoneType Destination);
@@ -972,6 +1024,7 @@ public sealed partial class CharacteristicsInAGameTests
         ObjectFilter.Or(var a, var b) => Holds(a, printed) || Holds(b, printed),
         ObjectFilter.Not(var a) => !Holds(a, printed),
         ObjectFilter.ControlledByYou => true,
+        ObjectFilter.ControlledByAnOpponent => false,
         ObjectFilter.HasCardType { Type: var type } => printed.Types.Contains(type.ToString()),
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => printed.Supertypes.Contains(supertype.ToString()),
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => printed.Subtypes.Contains(SubtypeNames.Printed(subtype)),

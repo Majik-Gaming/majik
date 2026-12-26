@@ -41,7 +41,7 @@ internal static class LandwalkEvasion
         {
             if (cards[i] is not Permanent land || !ReferenceEquals(land.Controller ?? land.Owner, defender)) continue;
             matches = (effects ?? land.ActiveEffects)?.MatchingLandwalksOf(land, matches)
-                ?? Landwalk.Matching(CurrentTypes.Types(land), CurrentTypes.Subtypes(land), land.GetEffectiveSupertypes(), matches);
+                ?? Landwalk.Matching(CurrentCharacteristics.Types(land), CurrentCharacteristics.Subtypes(land), land.GetEffectiveSupertypes(), matches);
         }
         return matches;
     }

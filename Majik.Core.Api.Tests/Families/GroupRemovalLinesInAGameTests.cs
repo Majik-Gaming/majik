@@ -121,7 +121,8 @@ public sealed class GroupRemovalLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryGroupRemovalLine_TakesExactlyThePrintedGroup_FromEverySeat(string name)
     {
@@ -134,6 +135,7 @@ public sealed class GroupRemovalLinesInAGameTests
 
         // A card may go on to draw (CR 704.5b: from an empty library its controller would lose).
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new());
+        NodePilot.Table.Count();
         var board = new List<(Player Seat, Member Member, Permanent Permanent)>();
         foreach (var seat in game.Players)
         {

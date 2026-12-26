@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winterflame	hash	a5b4424e8bbbcb9f	
+Winterflame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Instant
+Winterflame	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Tap target creature|targeted-damage~Winterflame deals 2 damage to target creature)	Choose one or both — • Tap target creature. • Winterflame deals 2 damage to target creature.

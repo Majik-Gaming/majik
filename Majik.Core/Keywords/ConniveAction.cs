@@ -44,7 +44,7 @@ public static class ConniveAction
 
         // CR 701.9a, 614.6. A redirected discard still counts. A prevented one stays in hand.
         DiscardChoice.Together(chosen);
-        var nonlands = chosen.Count(pick => pick.Zone != ZoneType.Hand && !CurrentTypes.HasType(pick, CardType.Land));
+        var nonlands = chosen.Count(pick => pick.Zone != ZoneType.Hand && !CurrentCharacteristics.HasType(pick, CardType.Land));
         if (nonlands > 0 && TrackedObject.OnBattlefield(target, subject) is { } permanent)
             CountersService.Add(permanent, CounterType.PlusOnePlusOne, nonlands, replacements: null, putBy: controller);
 

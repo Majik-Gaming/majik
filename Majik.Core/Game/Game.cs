@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -37,14 +38,11 @@ public sealed partial class Game
     /// <summary>The seated players, in seat order (not turn order).</summary>
     public IReadOnlyList<Player> Players { get; }
 
-    internal IReadOnlyDictionary<Guid, int>? TeamsByPlayer { get; init; }
+    internal ImmutableDictionary<Guid, int>? TeamsByPlayer { get; init; }
 
     // CR 102.2–4. The relationship also applies to historical damage to a seat
     // that has left the game (CR 608.2i, 800.4i).
-    internal bool AreOpponents(Guid first, Guid second) =>
-        first != second && (TeamsByPlayer is not { } teams
-            || !teams.TryGetValue(first, out var team)
-            || !teams.TryGetValue(second, out var other) || team != other);
+    internal bool AreOpponents(Guid first, Guid second) => PlayerRef.AreOpposed(first, second, TeamsByPlayer);
 
     public DayNightState DayNight { get; } = new();
 

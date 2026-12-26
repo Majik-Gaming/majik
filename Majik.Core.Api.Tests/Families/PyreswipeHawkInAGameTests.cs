@@ -58,6 +58,7 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
     private Task Sweep(string partition, Variant variant) =>
         new TriggeredLineProof().Sweep(partition, variant, TriggeredLineProofTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = AttackPartition)]
     [ProvesFamily(Family, Scenario.Copy, Partition = ExpendPartition)]
@@ -67,6 +68,7 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
         await Sweep(ExpendPartition, Variant.Copy);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = AttackPartition)]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = ExpendPartition)]
@@ -76,6 +78,7 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
         await Sweep(ExpendPartition, Variant.ThreeSeats);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = AttackPartition)]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = ExpendPartition)]
@@ -101,7 +104,7 @@ public sealed partial class PyreswipeHawkInAGameTests(ITestOutputHelper output)
         await VerifyAttack(game, you, source, expectedPower: 10, respond: () =>
         {
             Assert.Equal(4, source.GetEffectivePower());
-            Assert.False(CurrentTypes.HasType(creature, CardType.Artifact));
+            Assert.False(CurrentCharacteristics.HasType(creature, CardType.Artifact));
             game.Services.Effects.Register(type);
             Assert.Equal(6, creature.GetEffectiveManaValue());
         }, after: () =>

@@ -121,7 +121,7 @@ public static class SatyrWayfinderFactory
                     ctx: ctx,
                     caster: controller,
                     count: RevealCount,
-                    eligiblePredicate: c => c.HasType(CardType.Land),
+                    eligiblePredicate: c => CurrentCharacteristics.HasType(c, CardType.Land),
                     optional: true,
                     label: "Land to put into hand",
                     pickedDestination: ZoneType.Hand,

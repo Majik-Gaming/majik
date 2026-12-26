@@ -1485,7 +1485,7 @@ public partial class Card : ICard
         using (ReadAsFace(null))
         {
             itsOwn = ManaCostValue;
-            isLand = CurrentTypes.HasType(this, CardType.Land);
+            isLand = CurrentCharacteristics.HasType(this, CardType.Land);
         }
         SpellWrite.PermissionOnceExiled = new CastPermissions
         {

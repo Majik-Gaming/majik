@@ -74,7 +74,7 @@ public static class OpponentThreat
             }
             else
             {
-                score += CurrentTypes.HasType(permanent, Cards.Types.CardType.Land) ? PerLand : PerOtherPermanent;
+                score += CurrentCharacteristics.HasType(permanent, Cards.Types.CardType.Land) ? PerLand : PerOtherPermanent;
             }
         }
 

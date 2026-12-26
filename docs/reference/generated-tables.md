@@ -27,7 +27,8 @@ The unresolved mana-line inventory (CR 605.1a) keys each entry by canonical card
 
 After generating a cohort's definitions and records, run `tools/release-cohort.sh [<base>]` before `tools/full-check.sh`.
 It compares the working tree with its merge base with `origin/main` (or `<base>`) and builds and runs the declared
-inventory tests. Editing an inventory writer's test source runs that writer over its full inventory,
+inventory tests and the per-card checks over the changed cards ([testing](testing.md)).
+Editing an inventory writer's test source runs that writer over its full inventory,
 even when the diff names no cards. The command prints the proposed table diffs and fails on new
 exceptions or missing cases. A table with a new exception keeps its previous contents while you
 investigate the named card and verdict; if the row is right, write the table with its writer (the

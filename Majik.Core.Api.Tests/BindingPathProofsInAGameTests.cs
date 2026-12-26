@@ -126,7 +126,7 @@ public partial class FactorySpellsInAGameTests
         (await game.ActivateAsync(game.Alice, ability, land)).Should().BeTrue();
         await game.ResolveAsync();
         land.HasType(CardType.Artifact).Should().BeFalse();
-        CurrentTypes.HasType(land, CardType.Artifact).Should().BeTrue("CR 613.1d: Coating changes its current types");
+        CurrentCharacteristics.HasType(land, CardType.Artifact).Should().BeTrue("CR 613.1d: Coating changes its current types");
 
         game.AddMana(game.Alice, "1R");
         game.Script(game.Alice).QueueMode(1);

@@ -35,7 +35,7 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
             var sum = 0;
             foreach (var creature in creatures)
                 sum += creature.GetEffectivePower() + creature.GetEffectiveToughness()
-                    + (CurrentTypes.HasSubtype(creature, CardSubtype.Bear) ? 1 : 0);
+                    + (CurrentCharacteristics.HasSubtype(creature, CardSubtype.Bear) ? 1 : 0);
             return sum;
         }
 
@@ -48,7 +48,7 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
             bytes = GC.GetAllocatedBytesForCurrentThread() - start;
         }, time => output.WriteLine($"{name}: {time.TotalMilliseconds:F2} ms, {bytes} bytes for 50 passes"));
         creatures[1].GetEffectivePower().Should().Be(2);
-        CurrentTypes.HasSubtype(creatures[1], CardSubtype.Bear).Should().Be(name != "Glorious Anthem");
+        CurrentCharacteristics.HasSubtype(creatures[1], CardSubtype.Bear).Should().Be(name != "Glorious Anthem");
         return bytes;
     }
 }

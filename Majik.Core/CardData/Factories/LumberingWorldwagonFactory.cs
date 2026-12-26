@@ -131,7 +131,7 @@ public static class LumberingWorldwagonFactory
     public static int CountLands(IEnumerable<ICard> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        return cards.Count(c => c.HasType(CardType.Land));
+        return cards.Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public static class LumberingWorldwagonFactory
     private static async ValueTask TutorOneBasicToBattlefieldTappedAsync(Player player, ResolutionContext ctx)
     {
         bool IsBasicLand(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic);
+            CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic);
 
         var candidates = player.Zones.Library.GetCards().Where(IsBasicLand).ToList();
         ICard? pick = null;

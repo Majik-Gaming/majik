@@ -51,9 +51,9 @@ public sealed class GoddricInAGameTests
 
     private static void ExpectDragon(Permanent card, bool dragon, string because = "")
     {
-        CurrentTypes.HasSubtype(card, CardSubtype.Dragon).Should().Be(dragon, because);
-        CurrentTypes.HasSubtype(card, CardSubtype.Human).Should().Be(!dragon, because);
-        CurrentTypes.HasSubtype(card, CardSubtype.Noble).Should().Be(!dragon, because);
+        CurrentCharacteristics.HasSubtype(card, CardSubtype.Dragon).Should().Be(dragon, because);
+        CurrentCharacteristics.HasSubtype(card, CardSubtype.Human).Should().Be(!dragon, because);
+        CurrentCharacteristics.HasSubtype(card, CardSubtype.Noble).Should().Be(!dragon, because);
         StaticBonusProof.Stats(card).Should().Be(dragon ? (4, 4) : (3, 3), because);
         card.HasEffectiveKeyword("Flying").Should().Be(dragon, because);
         card.HasEffectiveKeyword("Haste").Should().BeTrue("haste is printed and stays (CR 613.1f)");
@@ -111,9 +111,9 @@ public sealed class GoddricInAGameTests
         Celebrate(game, game.Alice);
 
         ExpectDragon(goddric, true);
-        CurrentTypes.HasType(goddric, CardType.Artifact).Should().BeTrue("CR 205.1b");
-        CurrentTypes.HasType(goddric, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Vehicle).Should().BeTrue("an artifact type is kept (CR 205.1a)");
+        CurrentCharacteristics.HasType(goddric, CardType.Artifact).Should().BeTrue("CR 205.1b");
+        CurrentCharacteristics.HasType(goddric, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Vehicle).Should().BeTrue("an artifact type is kept (CR 205.1a)");
         await Task.CompletedTask;
     }
 
@@ -214,8 +214,8 @@ public sealed class GoddricInAGameTests
 
         using (game.Game.EnterScope()) game.Services.Effects.Register(AbilityEffects.LoseAll(goddric));
 
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue("the effect began in layer 4 (CR 613.6)");
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Human).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue("the effect began in layer 4 (CR 613.6)");
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Human).Should().BeFalse();
         StaticBonusProof.Stats(goddric).Should().Be((4, 4));
         goddric.HasEffectiveKeyword("Flying").Should().BeFalse("the later effect wins in layer 6 (CR 613.7)");
         goddric.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
@@ -233,7 +233,7 @@ public sealed class GoddricInAGameTests
 
         Celebrate(game, game.Alice);
 
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue();
         goddric.HasEffectiveKeyword("Flying").Should().BeTrue("given by the later effect (CR 613.7)");
         goddric.HasEffectiveKeyword("Haste").Should().BeFalse("the printed one is removed");
         await Activate(game, game.Alice, goddric);
@@ -264,7 +264,7 @@ public sealed class GoddricInAGameTests
 
         Celebrate(game, game.Alice);
 
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue();
         StaticBonusProof.Stats(goddric).Should().Be(later ? (2, 2) : (5, 5),
             "the later timestamp sets the base and the counter adds (CR 613.4b, 613.4c, 613.7a)");
     }
@@ -294,8 +294,8 @@ public sealed class GoddricInAGameTests
 
         Celebrate(game, game.Alice);
 
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue();
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Human).Should().Be(later, "the later effect decides (CR 613.7)");
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Human).Should().Be(later, "the later effect decides (CR 613.7)");
     }
 
     [Fact]
@@ -552,8 +552,8 @@ public sealed class GoddricInAGameTests
         using (game.Game.EnterScope()) aura.AttachTo(goddric);
         if (!celebrateFirst) Celebrate(game, game.Alice);
 
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Elk).Should().BeTrue();
-        CurrentTypes.HasSubtype(goddric, CardSubtype.Dragon).Should().BeFalse("the static has the permanent's timestamp (CR 613.7a)");
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Elk).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goddric, CardSubtype.Dragon).Should().BeFalse("the static has the permanent's timestamp (CR 613.7a)");
         StaticBonusProof.Stats(goddric).Should().Be((3, 3));
         goddric.HasEffectiveKeyword("Flying").Should().BeFalse();
         goddric.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
@@ -594,7 +594,7 @@ public sealed class GoddricInAGameTests
 
         Celebrate(game, game.Alice);
 
-        CreatureTypes.AllSubtypes.Where(type => CurrentTypes.HasSubtype(goddric, type)).Should().Equal(CardSubtype.Dragon);
+        CreatureTypes.AllSubtypes.Where(type => CurrentCharacteristics.HasSubtype(goddric, type)).Should().Equal(CardSubtype.Dragon);
     }
 
     // The condition and the animation are asked of each permanent alone: a repeated read allocates nothing, and a layer pass

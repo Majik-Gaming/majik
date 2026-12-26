@@ -18,6 +18,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Discard;
 
+        // One card of the kind may do instead (CR 608.2d), so only that one is sure to go.
+        public override int HandOfTargetAfter(int cards) =>
+            Who is Drawers.Target ? Math.Max(0, cards - (UnlessKind is null ? Count : 1)) : cards;
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who.SourceIn(writer) is not { } who) return null;

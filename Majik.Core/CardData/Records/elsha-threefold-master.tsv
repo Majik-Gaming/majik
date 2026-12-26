@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elsha, Threefold Master	hash	9b9af5d419ef20ee	
+Elsha, Threefold Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R}{W} Legendary Creature — Djinn Monk 1/1
+Elsha, Threefold Master	1	family:combat-keyword(trample)	Trample
+Elsha, Threefold Master	2	family:prowess(prowess)	Prowess
+Elsha, Threefold Master	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create that many 1/1 white Monk creature tokens with prowess.)	Whenever Elsha deals combat damage to a player, create that many 1/1 white Monk creature tokens with prowess.

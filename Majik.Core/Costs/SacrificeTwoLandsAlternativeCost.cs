@@ -39,5 +39,5 @@ public sealed class SacrificeTwoLandsAlternativeCost : SacrificeRatherThanPayAlt
 
     /// <inheritdoc/>
     protected override bool IsOfKind(Permanent permanent) =>
-        CurrentTypes.HasType(permanent, CardType.Land) && CurrentTypes.HasSubtype(permanent, RequiredSubtype);
+        CurrentCharacteristics.HasType(permanent, CardType.Land) && CurrentCharacteristics.HasSubtype(permanent, RequiredSubtype);
 }

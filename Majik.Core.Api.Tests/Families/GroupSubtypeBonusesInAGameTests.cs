@@ -57,7 +57,7 @@ public sealed class GroupSubtypeBonusesInAGameTests
         var vault = (Permanent)game.Place(game.Alice, "Mutavault");
         var dragon = (Permanent)game.Place(game.Bob, Dragon);
         var effects = game.Services.Effects;
-        CurrentTypes.IsCreatureOnBattlefield(vault).Should().BeFalse();
+        CurrentCharacteristics.IsCreatureOnBattlefield(vault).Should().BeFalse();
         game.AddMana(game.Alice, "1");
         (await game.ActivateAsync(game.Alice, vault.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
         await game.ResolveAsync();
@@ -68,7 +68,7 @@ public sealed class GroupSubtypeBonusesInAGameTests
         StaticBonusProof.Stats(vault).Should().Be((2, 2));
         effects.Unregister(subtypeRemoval);
         effects.Register(TypeEffects.NotACreature(vault));
-        CurrentTypes.IsCreatureOnBattlefield(vault).Should().BeFalse();
+        CurrentCharacteristics.IsCreatureOnBattlefield(vault).Should().BeFalse();
         StaticBonusProof.Stats(vault).Should().Be((0, 0));
 
         var takeSource = ControlEffects.Gain(source, game.Bob);

@@ -31,8 +31,8 @@ public sealed class TypeAndColorEffectsInAGameTests : IDisposable
 
         _game.Enter(_game.Alice, "Urborg, Tomb of Yawgmoth");
 
-        CurrentTypes.HasSubtype(arbor, CardSubtype.Swamp).Should().BeTrue();
-        CurrentTypes.HasSubtype(arbor, CardSubtype.Forest).Should().BeTrue("in addition to its other types");
+        CurrentCharacteristics.HasSubtype(arbor, CardSubtype.Swamp).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(arbor, CardSubtype.Forest).Should().BeTrue("in addition to its other types");
     }
 
     /// <summary>CR 305.7 — a nonbasic land creature is a Mountain under Blood Moon and keeps its creature type.</summary>
@@ -43,9 +43,9 @@ public sealed class TypeAndColorEffectsInAGameTests : IDisposable
 
         _game.Enter(_game.Bob, "Blood Moon");
 
-        CurrentTypes.HasSubtype(arbor, CardSubtype.Mountain).Should().BeTrue();
-        CurrentTypes.HasSubtype(arbor, CardSubtype.Forest).Should().BeFalse();
-        CurrentTypes.HasSubtype(arbor, CardSubtype.Dryad).Should().BeTrue("a creature type is not a land type");
+        CurrentCharacteristics.HasSubtype(arbor, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(arbor, CardSubtype.Forest).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(arbor, CardSubtype.Dryad).Should().BeTrue("a creature type is not a land type");
         var mana = EffectiveManaAbilities.For(arbor, _game.Services.Effects).Should().ContainSingle().Subject;
         mana.ManaGenerated.Red.Should().Be(1, "CR 305.6: it taps for the Mountain's mana");
         mana.ManaGenerated.Green.Should().Be(0);
@@ -79,7 +79,7 @@ public sealed class TypeAndColorEffectsInAGameTests : IDisposable
 
         _game.Services.Effects.ExpireEndOfTurn();
 
-        CurrentTypes.HasType(mountain, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(mountain, CardType.Creature).Should().BeFalse();
         mountain.GetEffectiveColors().Should().BeEmpty();
     }
 
@@ -93,12 +93,12 @@ public sealed class TypeAndColorEffectsInAGameTests : IDisposable
         _game.Services.Zones.MoveCard(tenacity, ZoneType.Battlefield, ZoneType.Graveyard);
         await _game.ResolveAsync();
         tenacity.Zone.Should().Be(ZoneType.Battlefield, "it returns");
-        CurrentTypes.HasType(tenacity, CardType.Creature).Should().BeFalse("it's an enchantment");
+        CurrentCharacteristics.HasType(tenacity, CardType.Creature).Should().BeFalse("it's an enchantment");
 
         _game.Services.Zones.MoveCard(tenacity, ZoneType.Battlefield, ZoneType.Hand);
         _game.Services.Zones.MoveCard(tenacity, ZoneType.Hand, ZoneType.Battlefield);
 
-        CurrentTypes.HasType(tenacity, CardType.Creature).Should().BeTrue("a new object (CR 400.7)");
+        CurrentCharacteristics.HasType(tenacity, CardType.Creature).Should().BeTrue("a new object (CR 400.7)");
     }
 
     /// <summary>CR 603.4 — "if it was a creature": dying as an enchantment, it stays dead.</summary>

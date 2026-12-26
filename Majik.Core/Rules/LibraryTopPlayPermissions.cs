@@ -119,7 +119,7 @@ public static class LibraryTopPlayPermissions
         if (controller == null || card == null) return false;
         if (!ReferenceEquals(TopOfLibrary(controller), card)) return false;
         return ZonePlayPermissions.Holding(controller, ZoneType.Library).Any(g =>
-            CurrentTypes.HasType(card, CardType.Land)
+            CurrentCharacteristics.HasType(card, CardType.Land)
                 ? g.Permission.Lands?.Invoke(card) == true
                 : g.Permission.AllowsSpell(card, controller)
                     && g.Filter is TopPlayFilter.Creatures or TopPlayFilter.Any);
@@ -131,7 +131,7 @@ public static class LibraryTopPlayPermissions
         if (controller == null) return null;
         var top = TopOfLibrary(controller);
         if (top == null) return null;
-        return MayPlayTopCard(controller, top) && CurrentTypes.HasType(top, CardType.Land) ? top : null;
+        return MayPlayTopCard(controller, top) && CurrentCharacteristics.HasType(top, CardType.Land) ? top : null;
     }
 
     /// <summary>
@@ -142,7 +142,7 @@ public static class LibraryTopPlayPermissions
     public static bool MayCastTopCard(Player controller, ICard card)
     {
         if (controller == null || card == null) return false;
-        if (CurrentTypes.HasType(card, CardType.Land)) return false;
+        if (CurrentCharacteristics.HasType(card, CardType.Land)) return false;
         if (!ReferenceEquals(TopOfLibrary(controller), card)) return false;
         return ZonePlayPermissions.Holding(controller, ZoneType.Library)
             .Any(g => g.Permission.AllowsSpell(card, controller));
@@ -210,9 +210,9 @@ public static class LibraryTopPlayPermissions
     // card's types and colours (CR 105.2c).
     private static bool MatchesCast(TopPlayFilter filter, ICard card) => filter switch
     {
-        TopPlayFilter.Artifacts => CurrentTypes.HasType(card, CardType.Artifact),
+        TopPlayFilter.Artifacts => CurrentCharacteristics.HasType(card, CardType.Artifact),
         TopPlayFilter.Colorless => Cards.CardColors.GetColors(card).Count == 0,
-        TopPlayFilter.Creatures => CurrentTypes.HasType(card, CardType.Creature),
+        TopPlayFilter.Creatures => CurrentCharacteristics.HasType(card, CardType.Creature),
         TopPlayFilter.Any => true,
         _ => false,
     };

@@ -36,7 +36,7 @@ public abstract partial record EffectDef
             while (!you.HasLost && library.Count > 0 && library[0] is Card top)
             {
                 await zones.MoveCardAsync(top, ZoneType.Library, ZoneType.Exile, resolution).ConfigureAwait(false);
-                if (top.Zone == ZoneType.Exile && !CurrentTypes.HasType(top, CardType.Land))
+                if (top.Zone == ZoneType.Exile && !CurrentCharacteristics.HasType(top, CardType.Land))
                 {
                     found = top;
                     break;

@@ -128,7 +128,7 @@ public sealed class AnnouncedXInAGameTests
         var animated = game.Services.Effects.Compute(land).Should().BeOfType<CreatureCharacteristics>().Subject;
         (animated.Power, animated.Toughness).Should().Be((2, 2));
         game.Alice.ManaPool.Total.Should().Be(2);
-        CurrentTypes.HasType(land, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(land, CardType.Land).Should().BeTrue();
         land.GetEffectiveSubtypes().Should().Contain(CardSubtype.Elemental);
         land.GetEffectiveColors().Should().BeEquivalentTo([ManaColor.Black, ManaColor.Red]);
         var pump = land.EffectiveAbilities.OfType<ActivatedAbility>().Should()

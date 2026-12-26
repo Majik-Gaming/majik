@@ -31,7 +31,7 @@ public static class DiscardForDrawPolicy
         return candidates.Count(IsLand) > Math.Max(0, LandsWanted - lands) ? candidates.First(IsLand) : null;
     }
 
-    private static bool IsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land);
+    private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
 
     private static int ManaValue(ICard card) => ValueObjects.ManaCost.Parse(card.ManaCost ?? "").CheapestTotal;
 }

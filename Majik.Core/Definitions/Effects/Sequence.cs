@@ -1,5 +1,6 @@
 using Majik.Core.Players;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -47,6 +48,9 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Steps.Sum(step => step.CardsTakenFromLibrary(probe, player));
 
+        public override int HandOfTargetAfter(int cards) =>
+            Steps.Aggregate(cards, static (hand, step) => step.HandOfTargetAfter(hand));
+
         public override bool TakesLife() => Steps.Any(step => step.TakesLife());
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
@@ -66,6 +70,9 @@ public abstract partial record EffectDef
         }
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
+
+        internal override TriggerOffer EventAmountNeeds =>
+            Steps.Aggregate(TriggerOffer.None, (needs, step) => needs | step.EventAmountNeeds);
 
         internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 

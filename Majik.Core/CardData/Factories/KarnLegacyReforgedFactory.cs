@@ -60,7 +60,7 @@ public static class KarnLegacyReforgedFactory
     // such as an ability-activation cost) is rejected — SatisfiedBy treats a
     // null spell as "no permission".
     private static readonly SpendRestriction ArtifactSpellsOnly =
-        new("artifact spell", spell => spell.Card.HasType(CardType.Artifact));
+        new("artifact spell", spell => CurrentCharacteristics.HasType(spell.Card, CardType.Artifact));
 
     /// <summary>
     /// Greatest mana value among the artifacts <paramref name="controller"/>
@@ -71,7 +71,7 @@ public static class KarnLegacyReforgedFactory
     public static int GreatestArtifactManaValue(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        return GreatestManaValue(controller.Zones.Battlefield.GetCards().Where(c => c.HasType(CardType.Artifact)));
+        return GreatestManaValue(controller.Zones.Battlefield.GetCards().Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact)));
     }
 
     /// <summary>CR 202.3 — the greatest mana value among the given permanents; 0 with none.</summary>
@@ -91,7 +91,7 @@ public static class KarnLegacyReforgedFactory
         var count = 0;
         foreach (var card in controller.Zones.Battlefield.GetCards())
         {
-            if (card.HasType(CardType.Artifact)) count++;
+            if (CurrentCharacteristics.HasType(card, CardType.Artifact)) count++;
         }
         return count;
     }

@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -120,7 +121,7 @@ internal static class CastCosts
         {
             // CR 702.34a — only if the resulting spell is an instant or sorcery.
             FlashbackAlternativeCost flashback =>
-                (CurrentTypes.HasType(concrete, CardType.Instant) || CurrentTypes.HasType(concrete, CardType.Sorcery))
+                (CurrentCharacteristics.HasType(concrete, CardType.Instant) || CurrentCharacteristics.HasType(concrete, CardType.Sorcery))
                 && (flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
                     || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)),
             HarmonizeAlternativeCost harmonize =>
@@ -206,7 +207,7 @@ internal static class CastCosts
                 && ReferenceEquals(own.ExiledCard, evoke.ExiledCard)),
             // CR 702.118a — and "an opponent lost life" read of real opponents.
             SpectacleAlternativeCost spectacle => spectacle.AlternativeManaCost.Equals(PrintedCastCosts.SpectacleCost(card))
-                && spectacle.Opponents.All(o => !ReferenceEquals(o, caster) && game.AllPlayers.Contains(o)),
+                && spectacle.Opponents.All(o => ContextOpponents.AreOpposed(caster, o) && game.AllPlayers.Contains(o)),
             PrintedAlternativeCost printed => printed.Spec.Equals(concrete.PrintedAlternativeCost),
             PitchAlternativeCost pitch => PitchAltCostProbe.DefaultLookup(card) is { } own
                 && own.RequiredColor == pitch.RequiredColor

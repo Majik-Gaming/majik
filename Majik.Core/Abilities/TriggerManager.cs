@@ -36,6 +36,29 @@ namespace Majik.Core.Abilities;
 public class TriggerManager
 {
     private readonly HashSet<ITriggeredAbility> _abilities = new();
+    private List<TriggeredAbility>? _combatForecastTriggers;
+
+    // The bot reads only battlefield registrations. Copies, grants, and zone changes use
+    // the normal registration lifecycle (CR 603.2, 603.6, 707.2).
+    public IReadOnlyList<TriggeredAbility> CombatForecastTriggers =>
+        (IReadOnlyList<TriggeredAbility>?)_combatForecastTriggers ?? Array.Empty<TriggeredAbility>();
+
+    private static bool ForCombatForecast(TriggeredAbility ability) =>
+        ability.Definition is { Optional: false, Targets.Count: 0, FunctionsIn: ZoneType.Battlefield }
+        && ability.OptionalPrompt is null
+        && WatchesCombat(ability.Condition.EventType);
+
+    // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).
+    private static bool WatchesCombat(Type watched) =>
+        watched.IsAssignableFrom(typeof(CreatureAttacksEvent)) || watched.IsAssignableFrom(typeof(AttackersDeclaredEvent))
+        || watched.IsAssignableFrom(typeof(CombatDamageDealtEvent)) || watched.IsAssignableFrom(typeof(CreaturesHitPlayer));
+
+    /// <summary>Read the ordinary combat condition without publishing a firing (CR 603.2).</summary>
+    public (Player? Player, int? Amount)? PreviewCombatTrigger(TriggeredAbility ability, GameEvent occurrence)
+    {
+        if (!ability.Condition.EventType.IsInstanceOfType(occurrence) || !ForCombatForecast(ability)) return null;
+        return Match(ability, occurrence, null) is { } match ? (match.Values.Player, match.Values.Amount) : null;
+    }
     private readonly HashSet<ITriggeredAbility> _lookBack = new();
     private ITriggeredAbility[]? _lookBackSnapshot;
 
@@ -385,6 +408,8 @@ public class TriggerManager
     {
         var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
+        if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
+            (_combatForecastTriggers ??= []).Add(trigger);
         _abilitiesDirty = true;
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
@@ -399,6 +424,7 @@ public class TriggerManager
         if (_abilities.Remove(ability))
         {
             _abilitiesDirty = true;
+            if (ability is TriggeredAbility trigger && ForCombatForecast(trigger)) _combatForecastTriggers?.Remove(trigger);
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
@@ -1044,7 +1070,7 @@ public class TriggerManager
             if (!(trigger?.IsTriggered(occurrence, before, out occurrences) ?? ability.IsTriggered(occurrence))) return null;
             if (before is null && CreatureEtbTriggerSuppressionCount > 0
                 && occurrence is CardMovedEvent { ToZone: ZoneType.Battlefield } moved
-                && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
+                && CurrentCharacteristics.HasType(moved.Card, CardType.Creature)) return null;
             trigger?.NameSourceObject(occurrence, before);
             var source = MatchSource(ability, before);
             if (!(trigger?.CanBePutOnStack(source) ?? ability.CanBePutOnStack())) return null;
@@ -1428,6 +1454,7 @@ public class TriggerManager
                         if (ta.IsReflexive && requests.Where((r, i) =>
                                 r is not null && targets.Targets[i].Count < r.MinTargets).Any()) continue;
                         ta.SetChosenTargets(targets.Targets);
+                        ta.AnnouncedTargetCeilings = targets.Ceilings;
                         ta.SetChosenDamageDivision(targets.Division);
                     }
                     else
@@ -1552,6 +1579,7 @@ public class TriggerManager
     {
         if (_abilities.Count > 0) _abilitiesDirty = true;
         _abilities.Clear();
+        _combatForecastTriggers?.Clear();
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;

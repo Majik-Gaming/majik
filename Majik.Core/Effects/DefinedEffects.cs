@@ -80,7 +80,7 @@ internal static class LiveRead
     public static bool HasType(Card card, CardType type) =>
         type == CardType.Creature && card is Permanent { Zone: ZoneType.Battlefield } permanent
             ? ContinuousEffect.IsCreatureForLaterLayer(permanent)
-            : CurrentTypes.HasType(card, type);
+            : CurrentCharacteristics.HasType(card, type);
 
     public static bool HasSupertype(Card card, CardSupertype supertype) =>
         card is Permanent { ActiveEffects: { } effects } permanent

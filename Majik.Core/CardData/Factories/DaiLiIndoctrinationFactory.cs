@@ -231,7 +231,7 @@ public static class DaiLiIndoctrinationFactory
     /// CR 110.4 / 300.1 — a "nonland permanent card" is a card whose types
     /// include at least one permanent type and is NOT a land.
     /// </summary>
-    private static bool IsNonlandPermanentCard(ICard card) => Majik.Core.Cards.CurrentTypes.IsNonlandPermanentCard(card);
+    private static bool IsNonlandPermanentCard(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsNonlandPermanentCard(card);
 
     // -----------------------------------------------------------------------
     // Mode 1: Earthbend 2 (CR 701.59)

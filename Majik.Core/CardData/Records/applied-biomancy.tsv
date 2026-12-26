@@ -1,0 +1,4 @@
+card	line	proved by	text
+Applied Biomancy	hash	4390104d5c1242fc	
+Applied Biomancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Instant
+Applied Biomancy	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;target-creature-gets~Target creature gets +1/+1 until end of turn|spell-instruction~Return target creature to its owner's hand)	Choose one or both — • Target creature gets +1/+1 until end of turn. • Return target creature to its owner's hand.

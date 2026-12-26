@@ -224,7 +224,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         var germ = Germ(game);
         germ.Name.Should().Be("Phyrexian Germ Token");
         kaldra.AttachedTo.Should().BeSameAs(germ);
-        CurrentTypes.HasSubtype(germ, CardSubtype.Phyrexian).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(germ, CardSubtype.Phyrexian).Should().BeTrue();
         LiveRead.Colors(germ).Should().Equal(ManaColor.Black);
         Pt(germ).Should().Be((5, 5), "a 0/0 with Kaldra's +5/+5");
         germ.Zone.Should().Be(ZoneType.Battlefield, "it lives on the +5/+5 (CR 704.5f)");

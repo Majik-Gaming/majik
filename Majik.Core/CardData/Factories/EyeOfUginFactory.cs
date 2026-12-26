@@ -93,7 +93,7 @@ public static class EyeOfUginFactory
             async ctx => await Majik.Core.Zones.LibrarySearch.RevealToHandAndShuffleAsync(
                 // "Your library" is the activating player's (CR 109.5, 113.8).
                 ctx, ctx.YouOf(owner),
-                c => c.HasType(CardType.Creature) && CardColors.GetColors(c).Count == 0,
+                c => CurrentCharacteristics.HasType(c, CardType.Creature) && CardColors.GetColors(c).Count == 0,
                 "colorless creature card", revealReason: CardName, shuffleReason: "eye-of-ugin").ConfigureAwait(false));
 
         var tutorAbility = new ActivatedAbility(

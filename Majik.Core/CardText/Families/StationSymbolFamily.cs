@@ -12,8 +12,8 @@ namespace Majik.Core.CardText;
 /// The words are read by the ordinary whole-line families, on the card as it is when it has them: with that line alone,
 /// and a creature from the creature symbol's number on (CR 722.2b). So a line any family learns to read makes its
 /// station card available with no change here. A card whose sections do not fit (<see cref="StationSections"/>), and a
-/// line no family reads and defines, is not read. Triggered frames need a proved inner reading and a source writer.
-/// Activations and keywords that need extra materialization have their own proof requirements.
+/// line no family reads and defines, is not read. Nonmana trigger and activation frames need a proved inner reading
+/// and a source writer.
 /// The parameters are the number, the creature box the symbol's own line holds ("-" for none), 1 on that
 /// line and 0 on the others, and the citation of the words. The definition is one symbol for each number (the generator
 /// joins the lines' records).
@@ -35,9 +35,9 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (StationSections.Of(card, out _) is not { } sections
             || sections.Lines.FirstOrDefault(l => l.Line.Number == printed.Number) is not { } under) return null;
-        if (ReadInner(card, sections, under) is not { } inner || !Admitted(inner.Abilities)) return null;
+        if (ReadInner(card, sections, under) is not { } inner || !Admitted(inner.Abilities, under.Body)) return null;
         var reading = UnderSymbol(sections, under, inner.Family, inner.Reading);
-        if (inner.Abilities.Any(ability => ability is TriggeredAbilityDef)
+        if (inner.Abilities.Any(ability => ability is TriggeredAbilityDef or ActivatedAbilityDef)
             && !WritesAndReadsBack(card, reading, inner.Abilities)) return null;
         return reading;
     }
@@ -69,11 +69,13 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
             box is null ? "-" : $"{box.Power}/{box.Toughness}", under.IsSymbol ? "1" : "0", inner.Cite(words)), words.Self);
     }
 
-    // CR 605, 722.2a: accept ordinary typed triggers. A marker for prowess or changeling does not build its ability.
-    private static bool Admitted(Seq<AbilityDef> abilities) =>
+    // CR 605, 722.2a: typed nonmana abilities have installed comparisons. Some keyword markers need more materialization.
+    private static bool Admitted(Seq<AbilityDef> abilities, string body) =>
         abilities.All(ability => ability is AbilityDef.Static
             || ability is AbilityDef.Keyword keyword && keyword.Name != Changeling.Keyword && !KeywordTriggers.Has(keyword.Name))
-        || abilities.All(ability => ability is TriggeredAbilityDef);
+        || abilities.All(ability => ability is TriggeredAbilityDef)
+        || abilities.All(ability => ability is ActivatedAbilityDef { MaxSpeed: false })
+            && OracleLines.Classify(body, isInstantOrSorcery: false)[0].Kind == LineKind.Activated;
 
     private bool WritesAndReadsBack(CardEntity card, LineReading reading, Seq<AbilityDef> inner)
     {
@@ -107,20 +109,31 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
     }
 
     // The family that prints the words' citation, and the reading it stands for.
-    private (WholeLineFamily Family, LineReading Reading)? Words(string citation, string? self)
+    private (WholeLineFamily Family, LineReading Reading, string Text)? Words(string citation, string? self)
     {
         var head = CardRecords.FamilyProofPrefix;
         var open = citation.IndexOf('(');
         if (!citation.StartsWith(head, StringComparison.Ordinal) || open < head.Length || !citation.EndsWith(')')) return null;
-        var reading = new LineReading(citation[head.Length..open], citation[(open + 1)..^1], self);
-        var family = DefinitionGenerator.Readers.FirstOrDefault(f => !ReferenceEquals(f, this) && f.TryRender(reading) is not null);
-        return family is null ? null : (family, reading);
+        var raw = new LineReading(citation[head.Length..open], citation[(open + 1)..^1], self);
+        foreach (var family in DefinitionGenerator.Readers)
+        {
+            if (family is StationSymbolFamily || !family.CitationNames.Contains(raw.Family)) continue;
+            if (family.TryRender(raw) is { } text && family.Cite(raw) == citation)
+                return (family, raw, text);
+            // Some families escape commas in their citations, including commas between activation costs.
+            if (family.Uncite(citation) is { } decoded)
+            {
+                var reading = decoded with { Self = self };
+                if (family.TryRender(reading) is { } printed && family.Cite(reading) == citation)
+                    return (family, reading, printed);
+            }
+        }
+        return null;
     }
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (Parse(reading.Parameters) is not { } parsed || Words(parsed.Inner, reading.Self) is not var (family, words)) return null;
-        var printed = family.TryRender(words)!;
+        if (Parse(reading.Parameters) is not { } parsed || Words(parsed.Inner, reading.Self) is not var (_, _, printed)) return null;
         return parsed.IsSymbol ? $"{parsed.Counters}+{Head}{printed}" : printed;
     }
 
@@ -130,9 +143,9 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
 
     private Seq<AbilityDef>? Define(LineReading reading, CardEntity? card)
     {
-        if (Parse(reading.Parameters) is not { } parsed || Words(parsed.Inner, reading.Self) is not var (family, words)) return null;
+        if (Parse(reading.Parameters) is not { } parsed || Words(parsed.Inner, reading.Self) is not var (family, words, body)) return null;
         var abilities = card is null ? family.Define(words) : family.DefineOn(card, words);
-        return abilities is { Count: > 0 } defined && Admitted(defined)
+        return abilities is { Count: > 0 } defined && Admitted(defined, body)
             ? Seq.Of<AbilityDef>(new StationSymbolDef(parsed.Counters, defined, parsed.Box))
             : null;
     }

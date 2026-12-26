@@ -189,7 +189,7 @@ public static class GoblinRabblemasterFactory
                 {
                     if (atk == null) continue;
                     if (!ReferenceEquals(atk.Controller, controller)) continue;
-                    if (!atk.HasSubtype(CardSubtype.Goblin)) continue;
+                    if (!CurrentCharacteristics.HasSubtype(atk, CardSubtype.Goblin)) continue;
                     attackingGoblins++;
                 }
 

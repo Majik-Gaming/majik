@@ -12,5 +12,5 @@ public static partial class BlazingVolley
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{R}")
         .Spell(static _ => { },
-            new EffectDef.DealDamage(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & !ObjectFilter.YouControl)), distributive: true), new QuantityDef.Fixed(1)));
+            new EffectDef.DealDamage(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls)), distributive: true), new QuantityDef.Fixed(1)));
 }

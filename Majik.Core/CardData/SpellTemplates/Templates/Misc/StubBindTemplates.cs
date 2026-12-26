@@ -602,7 +602,7 @@ public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
         return Majik.Core.CardData.SpellTemplates.Templates.Destroy.DestroySpellFactory
             .DestroyAllPermanentsSpell(
                 ctx.Caster,
-                card => CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSubtype(card, subtype),
+                card => CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSubtype(card, subtype),
                 $"all {basic}");
     }
 }
@@ -706,11 +706,7 @@ public sealed class MultiTargetCreaturesEachGetPumpTemplate : ISpellTemplate
 
 /// <summary>
 /// "Creatures your opponents control get -N/-N until end of turn" —
-/// Cower in Fear, Drag to the Bottom (X variant routed elsewhere),
-/// Lethal Vapors (lossy). Symmetric mirror of AllCreaturesPump but
-/// scoped to opponents. v1 stub: applies the debuff to every creature
-/// on the caster's view of the battlefield (lossy — should be
-/// opponents only, but reaches all creatures the spell can see).
+/// Cower in Fear, Hampering Snare, and Suffocating Fumes.
 /// </summary>
 public sealed class CreaturesYourOpponentsControlDebuffTemplate : ISpellTemplate
 {
@@ -738,7 +734,7 @@ public sealed class CreaturesYourOpponentsControlDebuffTemplate : ISpellTemplate
             int.Parse(@params["p"]),
             int.Parse(@params["t"]),
             ctx.Caster,
-            Majik.Core.Targeting.ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature) & Majik.Core.Targeting.ObjectFilter.OpponentControls,
+            Majik.Core.Targeting.ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature) & Majik.Core.Targeting.ObjectFilter.AnOpponentControls,
             SweepDescription.Parse("creatures your opponents control"));
 }
 
@@ -934,10 +930,10 @@ public sealed class ReturnAllPermanentsTemplate : ISpellTemplate
                 "black" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Black),
                 "red" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Red),
                 "green" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Green),
-                "land" => c => c.HasType(Majik.Core.Cards.Types.CardType.Land),
-                "creature" => c => c.HasType(Majik.Core.Cards.Types.CardType.Creature),
-                "artifact" => c => c.HasType(Majik.Core.Cards.Types.CardType.Artifact),
-                "enchantment" => c => c.HasType(Majik.Core.Cards.Types.CardType.Enchantment),
+                "land" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Land),
+                "creature" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Creature),
+                "artifact" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Artifact),
+                "enchantment" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Enchantment),
                 _ => null,
             };
             if (test is null) return null;

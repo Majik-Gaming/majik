@@ -71,7 +71,7 @@ public static class DespiseFactory
 
                         // CR 700.2 — "You choose a creature or planeswalker card."
                         var legal = victim.Zones.Hand.GetCards()
-                            .Where(c => c.HasType(CardType.Creature) || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .ToList();
 
                         // Agent pick (intent HandHate) with deterministic

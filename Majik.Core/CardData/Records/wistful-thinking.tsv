@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wistful Thinking	hash	66f6cd46daadc5b9	
+Wistful Thinking	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Wistful Thinking	1	family:spell-instruction(draw-discard;target player draws two cards%2C then discards four cards)	Target player draws two cards, then discards four cards.

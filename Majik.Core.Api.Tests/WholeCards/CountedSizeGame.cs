@@ -210,7 +210,7 @@ internal static class CountedSizeGame
             {
                 var affected = members is null
                     ? attachedTo.Contains(host)
-                    : Matches(members.Filter, counted.First(c => ReferenceEquals(c.Card, host)));
+                    : Matches(members.Filter, counted.First(c => ReferenceEquals(c.Card, host)), you);
                 var times = !affected ? 0 : members is null ? 1 : sources;
                 $"{why}: {host.GetEffectivePower()}/{host.GetEffectiveToughness()}".Should().Be(
                     $"{why}: {3 + p * times}/{5 + t * times}", $"{name} counts what it prints at {seats} seats");
@@ -308,7 +308,7 @@ internal static class CountedSizeGame
             var types = Types(printed).Types;
             if (types.Contains(CardType.Instant) || types.Contains(CardType.Sorcery)) continue;
             var put = new Put(null!, printed, true, ZoneType.Battlefield, false);
-            if (leaves.Any(leaf => Count(leaf, [put], null!) > 0)) return (fixture, ZoneType.Battlefield);
+            if (leaves.Any(leaf => Count(leaf, [put], null) > 0)) return (fixture, ZoneType.Battlefield);
         }
         return null;
     }
@@ -350,13 +350,13 @@ internal static class CountedSizeGame
     };
 
     // CR 109.3, 205: what is counted, from the printed card.
-    private static int Count(Quantity quantity, IReadOnlyList<Put> puts, Player you)
+    private static int Count(Quantity quantity, IReadOnlyList<Put> puts, Player? you)
     {
         IEnumerable<Put> Among(Selector selector) => selector is ZoneSelector zone
-            ? puts.Where(p => p.Zone == zone.Zone && Matches(zone.Filter, p))
+            ? puts.Where(p => p.Zone == zone.Zone && Matches(zone.Filter, p, you))
             : throw new NotSupportedException($"no counted game is made for {selector}");
 
-        if (quantity == Quantity.YourLife) return you.LifeTotal;
+        if (quantity == Quantity.YourLife) return you!.LifeTotal;
         return quantity switch
         {
             Quantity.Constant number => number.Value,
@@ -371,11 +371,11 @@ internal static class CountedSizeGame
         };
     }
 
-    internal static bool Matches(ObjectFilter filter, Put put) => filter switch
+    internal static bool Matches(ObjectFilter filter, Put put, Player? you) => filter switch
     {
-        ObjectFilter.And(var a, var b) => Matches(a, put) && Matches(b, put),
-        ObjectFilter.Or(var a, var b) => Matches(a, put) || Matches(b, put),
-        ObjectFilter.Not(var inner) => !Matches(inner, put),
+        ObjectFilter.And(var a, var b) => Matches(a, put, you) && Matches(b, put, you),
+        ObjectFilter.Or(var a, var b) => Matches(a, put, you) || Matches(b, put, you),
+        ObjectFilter.Not(var inner) => !Matches(inner, put, you),
         ObjectFilter.AnyObject => true,
         ObjectFilter.HasCardType(var type) => Types(put.Row).Types.Contains(type),
         // CR 702.73a: a changeling has every creature type, and no fixture here is one.
@@ -383,6 +383,8 @@ internal static class CountedSizeGame
         ObjectFilter.HasCardSupertype(var supertype) => Types(put.Row).Supertypes.Contains(supertype),
         ObjectFilter.HasColor(var color) => (put.Row.ManaCost ?? "").Contains($"{{{Letter(color)}}}", StringComparison.Ordinal),
         ObjectFilter.ControlledByYou or ObjectFilter.OwnedByTheController => put.Yours,
+        ObjectFilter.ControlledByAnOpponent => you is not null && put.Card?.Controller is { IsInGame: true } controller
+            && ContextOpponents.AreOpposed(you, controller),
         ObjectFilter.NotTheSource => !put.IsSource,
         ObjectFilter.IsAToken => false,
         ObjectFilter.IsTappedNow => false,

@@ -74,18 +74,22 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
     public static WholeCards.IPlaysLine LineGame =>
         WholeCards.CardLineGame.OfCard(name => Plays(name, Variant.Plain));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task ThePrintedCardRequiresTheAttack(string name) => Plays(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy() => Sweep(Variant.Copy);

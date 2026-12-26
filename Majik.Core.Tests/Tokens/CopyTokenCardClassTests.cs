@@ -30,7 +30,7 @@ public sealed class CopyTokenCardClassTests
         copy.IsEffectivelyCreature().Should().BeTrue();
         copy.GetEffectivePower().Should().Be(3);
         copy.Name.Should().Be(PredefinedToken.Treasure.TokenName);
-        CurrentTypes.HasSubtype(copy, CardSubtype.Treasure).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Treasure).Should().BeTrue();
     }
 
     [Fact]

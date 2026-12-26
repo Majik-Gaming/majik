@@ -135,7 +135,7 @@ public static class FloodpitsDrownerFactory
 
                 // CR 608.2b — illegal target at resolution = no effect.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.20 — tap. CR 122.1c — put one stun counter on it.
                 Fx.Tap(target, rc.You(card));
@@ -194,7 +194,7 @@ public static class FloodpitsDrownerFactory
                 // CR 608.2b — re-check legality: target must still be a creature
                 // on the battlefield with a stun counter on it.
                 var targetLegal = target.Zone == ZoneType.Battlefield
-                                  && target.HasType(CardType.Creature)
+                                  && CurrentCharacteristics.HasType(target, CardType.Creature)
                                   && target.Counters.Count(CounterType.Stun) > 0;
                 if (!targetLegal) return;
 

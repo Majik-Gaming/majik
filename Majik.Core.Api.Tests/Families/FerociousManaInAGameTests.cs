@@ -581,7 +581,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         // Klothys starts at six devotion apart from the artifact (CR 700.5).
         // Bello grants haste to the animated artifact, which just entered (CR 302.6, 702.10).
         var witness = writer == "Klothys, God of Destiny" ? effectSource : departing;
-        Assert.Equal(ferocious, CurrentTypes.HasType(witness, CardType.Creature));
+        Assert.Equal(ferocious, CurrentCharacteristics.HasType(witness, CardType.Creature));
         Assert.Equal(!ferocious, PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.Types,
             PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana, departures: new HashSet<ICard> { departing }));
 
@@ -608,7 +608,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
             .Should().BeEquivalentTo([departing.Ref, whisperer.Ref, whisperer.Ref]);
         Assert.True((await Payment.ExecuteAsync(request.Cost, replayed, request.Context, context)).Paid);
         Assert.Equal(ZoneType.Graveyard, departing.Zone);
-        Assert.False(CurrentTypes.HasType(witness, CardType.Creature));
+        Assert.False(CurrentCharacteristics.HasType(witness, CardType.Creature));
     }
 
     [Fact]
@@ -799,7 +799,8 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) =>
         OnlyLiveControlledCreaturePowerEnablesThePrintedActivation(name, Family.LinesOf(name).Single().Reading.Parameters);

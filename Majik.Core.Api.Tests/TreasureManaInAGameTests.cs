@@ -95,7 +95,7 @@ public sealed class TreasureManaInAGameTests
         Treasure(game, game.Alice);
         game.Script(game.Alice).QueueFromPile(options => options.Single(c => c.Name == "Treasure Token"));
         var copy = (Permanent)await game.EnterAsync(game.Alice, "Phyrexian Metamorph");
-        CurrentTypes.HasSubtype(copy, CardSubtype.Treasure).Should().BeTrue("it entered as a copy of the Treasure");
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Treasure).Should().BeTrue("it entered as a copy of the Treasure");
         await Tap(game, game.Alice, copy, ManaColor.Red);
 
         (await CastBolt(game)).Treasure.Should().Be(1);
@@ -112,7 +112,7 @@ public sealed class TreasureManaInAGameTests
         MakeTreasures(game, maker, ObjectFilter.Is(CardType.Land));
         await Tap(game, game.Alice, mountain, ManaColor.Red);
         game.Leave(maker, ZoneType.Graveyard);
-        CurrentTypes.HasSubtype(mountain, CardSubtype.Treasure).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(mountain, CardSubtype.Treasure).Should().BeFalse();
 
         (await CastBolt(game)).Treasure.Should().Be(1);
     }
@@ -422,7 +422,7 @@ public sealed class TreasureManaInAGameTests
         await game.ResolveAsync();
         elves.Zone.Should().Be(ZoneType.Battlefield);
         elves.Ref.Should().NotBe(before);
-        CurrentTypes.HasSubtype(elves, CardSubtype.Treasure).Should().Be(!wasTreasure);
+        CurrentCharacteristics.HasSubtype(elves, CardSubtype.Treasure).Should().Be(!wasTreasure);
         var other = game.Place(game.Alice, "Elvish Mystic", ZoneType.Hand);
 
         (await game.CastAsync(game.Alice, other)).Should().BeTrue();

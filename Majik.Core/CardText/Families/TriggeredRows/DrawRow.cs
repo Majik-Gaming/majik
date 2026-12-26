@@ -18,8 +18,7 @@ internal sealed class DrawRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) => base.Joins(effect) || ReadsCombatDamage(effect);
 
-    internal override TriggerOffer Needs(EffectDef effect) =>
-        ReadsCombatDamage(effect) ? TriggerOffer.CombatDamageAmount : TriggerOffer.None;
+    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase is { EventAmount: TriggerAmountKind.CombatDamage, Text: EventWords }

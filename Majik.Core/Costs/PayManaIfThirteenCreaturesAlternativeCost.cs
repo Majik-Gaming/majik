@@ -92,7 +92,7 @@ public sealed class PayManaIfThirteenCreaturesAlternativeCost : IAlternativeCost
             if (pl == null) continue;
             foreach (var c in pl.Zones.Battlefield.GetCards())
             {
-                if (CurrentTypes.HasType(c, CardType.Creature)) creatures++;
+                if (CurrentCharacteristics.HasType(c, CardType.Creature)) creatures++;
             }
         }
         return creatures >= RequiredCreatures;

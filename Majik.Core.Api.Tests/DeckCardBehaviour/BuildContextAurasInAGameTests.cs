@@ -63,8 +63,8 @@ public sealed class BuildContextAurasInAGameTests
         }
         else
         {
-            CurrentTypes.HasSubtype(host, CardSubtype.Island).Should().BeTrue($"{host.Name} is an Island");
-            CurrentTypes.HasSubtype(host, CardSubtype.Mountain).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(host, CardSubtype.Island).Should().BeTrue($"{host.Name} is an Island");
+            CurrentCharacteristics.HasSubtype(host, CardSubtype.Mountain).Should().BeFalse();
             Mana(game, host).Should().Be("U");
         }
     }
@@ -79,8 +79,8 @@ public sealed class BuildContextAurasInAGameTests
         }
         else
         {
-            CurrentTypes.HasSubtype(host, CardSubtype.Island).Should().BeFalse($"{host.Name} is no Island");
-            CurrentTypes.HasSubtype(host, CardSubtype.Mountain).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(host, CardSubtype.Island).Should().BeFalse($"{host.Name} is no Island");
+            CurrentCharacteristics.HasSubtype(host, CardSubtype.Mountain).Should().BeTrue();
             Mana(game, host).Should().Be("R");
         }
     }
@@ -335,7 +335,7 @@ public sealed class BuildContextAurasInAGameTests
         game.CheckStateBasedActions();
 
         aura.Zone.Should().Be(ZoneType.Graveyard);
-        CurrentTypes.HasSubtype(host, CardSubtype.Island).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(host, CardSubtype.Island).Should().BeFalse();
     }
 
     // ---- X5, X6: control changes (CR 109.5, 613.7) ----
@@ -379,7 +379,7 @@ public sealed class BuildContextAurasInAGameTests
 
         var aura = await Cast(game, Seas, vault);
 
-        CurrentTypes.HasSubtype(vault, CardSubtype.Island).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(vault, CardSubtype.Island).Should().BeTrue();
         vault.Name.Should().Be("Mutavault");
         Mana(game, vault).Should().Be("U");
         game.AddMana(game.Bob, "1");
@@ -387,7 +387,7 @@ public sealed class BuildContextAurasInAGameTests
 
         game.Leave(aura, ZoneType.Exile);
 
-        CurrentTypes.HasSubtype(vault, CardSubtype.Island).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(vault, CardSubtype.Island).Should().BeFalse();
         Mana(game, vault).Should().Be(printedMana).And.NotBe("U");
         (await game.ActivateAsync(game.Bob, animate)).Should().BeTrue();
     }
@@ -558,8 +558,8 @@ public sealed class BuildContextAurasInAGameTests
             }
             else
             {
-                CurrentTypes.HasSubtype(forkHost, CardSubtype.Island).Should().Be(expected);
-                CurrentTypes.HasSubtype(forkHost, CardSubtype.Mountain).Should().Be(!expected);
+                CurrentCharacteristics.HasSubtype(forkHost, CardSubtype.Island).Should().Be(expected);
+                CurrentCharacteristics.HasSubtype(forkHost, CardSubtype.Mountain).Should().Be(!expected);
             }
         }
     }
@@ -614,7 +614,7 @@ public sealed class BuildContextAurasInAGameTests
             aura.AttachedTo.Should().BeNull();
             table.Alice.Zones.Battlefield.GetCards().Should().NotContain(aura);
             using var scope = table.Facade.Game.EnterScope();
-            CurrentTypes.HasSubtype(host, CardSubtype.Island).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(host, CardSubtype.Island).Should().BeFalse();
             if (name == Blight) host.GetEffectivePower().Should().Be(2);
         }
     }

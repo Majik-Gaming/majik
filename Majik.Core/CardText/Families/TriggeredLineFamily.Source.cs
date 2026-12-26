@@ -186,6 +186,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
             + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
+        TriggerDef.AttachedCreatureHitsAPlayer t => $"new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.{t.Attachment})",
         TriggerDef.YourCreatureSubtypeHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
             $"new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.{t.Subtype})"),
         TriggerDef.YourCreatureSubtypeGroupHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",

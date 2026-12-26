@@ -233,13 +233,16 @@ internal sealed class ChooseActivationTargets : IActivationStage
             action: "activate", source: proposal.What.Source, x: proposal.X ?? 0,
             payable: ActivationTotal.PayableTargets(proposal, pricing),
             division: divide ? proposal.What.DamageDivision : null, pricing: pricing,
-            prior: divide ? proposal.Targets : null).ConfigureAwait(false);
+            prior: divide ? proposal.Targets : null, ceilings: proposal.TargetCeilings).ConfigureAwait(false);
         proposal.What.Chose(announced.Targets);
         if (announced.Division is { } division) proposal.What.Divided(division);
         var chosen = earlier is not null && earlier.SequenceEqual(announced.Targets, ReferenceEqualityComparer.Instance)
             ? proposal.Targeting
             : Stack.OntoTheStack.CaptureTargets(proposal.Activator, spell: null, announced.Targets);
-        return proposal with { Targets = announced.Targets, Division = announced.Division, Targeting = chosen };
+        return proposal with
+        {
+            Targets = announced.Targets, Division = announced.Division, Targeting = chosen, TargetCeilings = announced.Ceilings,
+        };
     }
 
     public DryStep<ActivationProposal> DryRun(ActivationProposal proposal, ActivationDryContext context) =>

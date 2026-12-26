@@ -38,7 +38,8 @@ public sealed partial class FabricateLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachNamedCardResolvesBothChoices(string name)
     {
@@ -188,7 +189,7 @@ public sealed partial class FabricateLinesInAGameTests
         game.Services.EventBus.Subscribe<CardMovedEvent>(entry =>
         {
             if (entry.ToZone == ZoneType.Battlefield && entry.Card is Permanent { IsToken: true })
-                CurrentTypes.HasType(entry.Card, CardType.Artifact).Should().BeTrue();
+                CurrentCharacteristics.HasType(entry.Card, CardType.Artifact).Should().BeTrue();
         });
         game.Enter(game.Alice, Augmenter);
         await game.ResolveAsync();
@@ -231,7 +232,7 @@ public sealed partial class FabricateLinesInAGameTests
 
         await game.ResolveAsync();
 
-        CurrentTypes.HasType(bearer, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(bearer, CardType.Creature).Should().BeFalse();
         bearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
         game.Script(game.Alice).YesNoAsked.Should().ContainSingle();
         Servos(game.Alice).Should().BeEmpty();
@@ -310,8 +311,8 @@ public sealed partial class FabricateLinesInAGameTests
             token.Controller.Should().Be(controller);
             (token.BasePower, token.BaseToughness).Should().Be((1, 1));
             CardColors.GetColors(token).Should().BeEmpty();
-            CurrentTypes.HasSubtype(token, CardSubtype.Servo).Should().BeTrue();
-            CurrentTypes.HasType(entry.Card, CardType.Artifact).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(token, CardSubtype.Servo).Should().BeTrue();
+            CurrentCharacteristics.HasType(entry.Card, CardType.Artifact).Should().BeTrue();
         }
         entries.Select(e => ((Permanent)e.Card).Ref).Should().OnlyHaveUniqueItems();
         Servos(controller).Should().HaveCount(count);

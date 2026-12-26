@@ -37,12 +37,13 @@ internal static partial class DrawRule
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
-        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false, int? TriggeringAmount = null)
+        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false, int? TriggeringAmount = null,
+        Player? TriggeringPlayer = null)
     {
         public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x, bool drawsOnly = false)
         {
             var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly)
-                { Entering = Entering, TriggeringAmount = TriggeringAmount };
+                { Entering = Entering, TriggeringAmount = TriggeringAmount, TriggeringPlayer = TriggeringPlayer };
             var taken = ReferenceEquals(player, Controller) ? Printed : 0;
             foreach (var effect in Effects) taken += effect.CardsTakenFromLibrary(probe, player);
             return taken;
@@ -57,7 +58,7 @@ internal static partial class DrawRule
     {
         var action = OfCard(self, card, definition);
         var forecast = Library(self) < UpkeepForecastLimit && !Saved(self);
-        UpkeepDraw[] added = forecast && CurrentTypes.IsNonlandPermanentCard(card)
+        UpkeepDraw[] added = forecast && CurrentCharacteristics.IsNonlandPermanentCard(card)
             ? NewUpkeepDraws(ctx, self, card)
             : [];
         if (action is null) return HoldsForUpkeep();
@@ -107,16 +108,17 @@ internal static partial class DrawRule
         var spare = Spare(ctx, self, action.Source);
         var gains = false;
         var allowed = false;
+        var costsCards = CostsCards(action.Effects);
         foreach (var targeted in Choices(ctx, self, action))
         {
             var mine = action.Takes(ctx, self, targeted, x);
             var finishes = Finishes(ctx, self, action, targeted, x);
-            gains |= mine > 0 || finishes;
+            gains |= finishes || (costsCards ? WorthNaming(ctx, self, action, targeted, x, mine) : mine > 0);
             allowed |= finishes || (added is null ? mine == 0 || mine <= spare
                 : mine == 0 && added.Count == 0
                     || !CostsTheNextDraw(ctx, self, action.Source, added, spare + NextDrawStep, mine));
         }
-        return !allowed || (nothingElse && !gains);
+        return !allowed || ((nothingElse || costsCards) && !gains);
     }
 
     // Every opponent still in the game loses to it: they draw more than they hold, or it takes their last life, while the
@@ -194,7 +196,8 @@ internal static partial class DrawRule
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { DefinedEffect: { } effect, Source: ICard source } trigger => (
                     new Action(trigger.Controller, source, [effect], [],
-                        TriggeringAmount: trigger.OptionalPrompt is null ? trigger.TriggeringAmount : null),
+                        TriggeringAmount: trigger.OptionalPrompt is null ? trigger.TriggeringAmount : null,
+                        TriggeringPlayer: trigger.OptionalPrompt is null ? trigger.TriggeringPlayer : null),
                     trigger.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
                 ActivatedAbility activated => (
                     OfAbility(activated.Controller, activated.AsPrinted()),
@@ -261,6 +264,7 @@ internal static partial class DrawRule
         // What else it does to the player named decides otherwise (a card and the life it costs).
         if (TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
 
+        if (CostsCards(action.Effects) && MostCostly(self, action, ranked) is { } loser) return [loser];
         if (players.Contains(self) && drawn[self] <= Spare(ctx, self, casting?.Card)) return [self];
         if (request.MinTargets == 0) return [];
         // The card is a gift: the opponent who can use it least.

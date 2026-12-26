@@ -324,7 +324,8 @@ public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
         Assert.Equal(lands + treasures + 1, maxX);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimPlaysItsPrintedLine(string name)
     {

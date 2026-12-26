@@ -81,7 +81,8 @@ public sealed class LandCountEntersTappedLinesInAGameTests
         ControlledNotOwned.Put(game, owner: game.Alice, controller: game.Bob, land);
     };
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(SlowLands))]
     public async Task EverySlowLandLine_EntersTapped_UnlessItsControllerHasThatManyOtherLands(string name)
     {
@@ -107,7 +108,8 @@ public sealed class LandCountEntersTappedLinesInAGameTests
         (await Entered(name, Lands(n))).Should().BeFalse($"{name} put onto the battlefield beside {n} other lands enters untapped");
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(FastLands))]
     public async Task EveryFastLandLine_EntersTapped_UnlessItsControllerHasThatFewOtherLands(string name)
     {
@@ -133,7 +135,8 @@ public sealed class LandCountEntersTappedLinesInAGameTests
         (await Entered(name, Lands(n))).Should().BeFalse($"{name} put onto the battlefield beside {n} other lands enters untapped");
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(BattleLands))]
     public async Task EveryBattleLandLine_EntersTapped_UnlessItsControllerHasThatManyBasicLands(string name)
     {

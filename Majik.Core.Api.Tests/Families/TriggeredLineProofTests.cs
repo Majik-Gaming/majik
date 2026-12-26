@@ -255,6 +255,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With("Landfall — " + line);
             yield return With(line.Replace("^ exile", "^ if you control a creature with power 4 or greater^ exile"));
         }
+        if (line.Contains("create that many ", StringComparison.Ordinal))
+        {
+            yield return With(line.Replace("create that many ", "create two ", StringComparison.Ordinal));
+            yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            if (line.Contains("Blood tokens", StringComparison.Ordinal))
+                yield return With(line.Replace("Blood tokens", "Treasure tokens", StringComparison.Ordinal));
+            if (line.Contains("Treasure tokens", StringComparison.Ordinal))
+                yield return With(line.Replace("Treasure tokens", "Blood tokens", StringComparison.Ordinal));
+            if (line.Contains("with prowess", StringComparison.Ordinal))
+                yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
+        }
         var mutated = OrdinalCastGame.ChangeOrdinal(line);
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
@@ -326,9 +337,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("your upkeep", "your end step", StringComparison.Ordinal));
             yield return With(line.Replace($"if you control {count} or more lands^ ", "", StringComparison.Ordinal));
         }
-        mutated = Regex.Replace(line, @"\bcreate (a|two) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 1}/{m.Groups[3].Value} ");
+        mutated = Regex.Replace(line, @"\bcreate (a|two|that many) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 1}/{m.Groups[3].Value} ");
         if (mutated != line) yield return With(mutated);
-        mutated = Regex.Replace(line, @"\bcreate (a|two) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {m.Groups[2].Value}/{int.Parse(m.Groups[3].Value) + 1} ");
+        mutated = Regex.Replace(line, @"\bcreate (a|two|that many) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {m.Groups[2].Value}/{int.Parse(m.Groups[3].Value) + 1} ");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"(\bcreate (?:a|two) \d+/\d+) (\w+) (\w+) creature token", m =>
             $"{m.Groups[1].Value} {(m.Groups[2].Value == "red" ? "blue" : "red")} {m.Groups[3].Value} creature token");
@@ -439,6 +450,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat. Every game of every
     // line has the four seats, whoever opens it; WholeCardInAGame plays the same cards whole at two.
     [SlicedTheory(CardRows = true)]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]
     public Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name) =>
@@ -742,6 +754,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         return card;
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -785,9 +798,10 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
     [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
-        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ControlChange)
+        partition == PlayerCastCounter ? SweepAncient(Variant.ControlChange)
             : Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -832,9 +846,10 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(TriggeredLineFamily.CreatureCastPump)]
     [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
-        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
+        partition == PlayerCastCounter ? SweepAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -878,19 +893,22 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
     [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
-        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
+        partition == PlayerCastCounter ? SweepAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = BecomesTargetDamage)]
     public Task TargetDamage_UsesTheTakersController() =>
         Proof().Sweep(BecomesTargetDamage, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = BecomesTargetDamage)]
     public Task TargetDamage_FindsTheOpposingControllerAtThreeSeats() =>
         Proof().Sweep(BecomesTargetDamage, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = BecomesTargetDamage)]
     public Task TargetDamage_IsCopiedWithTheSource() =>
@@ -946,6 +964,10 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         "OpeningHandLeyline" => "If this card is in your opening hand",
         _ => keyword,
     };
+
+    private Task SweepAncient(Variant variant) => ScenarioSweep.Run(PlayerCastCounter,
+        [OptionalCastCountersInAGameTests.Ancient], variant,
+        (_, cell) => OptionalCastCountersInAGameTests.PlayAncient(cell), output);
 
     private static readonly Regex PrintedTrigger = new(@"^(?:[^—]+ — )?(?:When|Whenever|At) ");
 

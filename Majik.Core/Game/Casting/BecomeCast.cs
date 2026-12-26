@@ -66,7 +66,7 @@ internal sealed class BecomeCast : ICastStage
         }
 
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes);
+            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes, proposal.TargetCeilings);
 
         spell.Program = SpellProgram.Capture(proposal);
         spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,
@@ -122,7 +122,7 @@ internal sealed class BecomeCast : ICastStage
         // CR 601.3 — the per-turn ledgers of what has been cast.
         Majik.Core.Rules.CastingRestrictions.ConsumeAdditionalSpellAllowance(caster);
         Majik.Core.Rules.CastingRestrictions.RecordSpellCast(caster);
-        if (!CurrentTypes.HasType(card, Cards.Types.CardType.Artifact))
+        if (!CurrentCharacteristics.HasType(card, Cards.Types.CardType.Artifact))
         {
             Majik.Core.Rules.CastingRestrictions.RecordNonartifactSpellCast(caster);
         }

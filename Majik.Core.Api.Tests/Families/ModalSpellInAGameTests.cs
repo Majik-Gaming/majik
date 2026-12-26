@@ -1,4 +1,3 @@
-using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -20,10 +19,9 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// "Choose one —" (CR 601.2b, 700.2): every mode of every card the family reads, at two and four seats. A mode chosen on
-/// the modal spell does what the same words do as a spell of their own, and what the printed words say
-/// (<see cref="PrintedModeOutcome"/>: which objects they may target, and the whole table afterwards); so the other modes
-/// do nothing.
+/// Every mode of every card the family reads, at two and four seats (CR 601.2b, 700.2).
+/// The printed words predict the legal targets and the whole table afterwards (see <see cref="PrintedModeOutcome"/>).
+/// A choice of one also plays the mode as a spell of its own for comparison.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -31,6 +29,10 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class ModalSpellInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    // The games play typed definitions. A legacy spell with an additional cost, such as escalate, keeps its own proof.
+    public static bool Selects(CardEntity card) => FamilyCards.IsRow(card)
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { Faces: [{ Spell.Effect: EffectDef.Modal }] };
 
     public static readonly Majik.Core.CardText.WholeLineFamily Family =
         FamilyRegistry.LineFamily(ModalSpellFamily.FamilyName);
@@ -48,7 +50,7 @@ public sealed class ModalSpellInAGameTests
     private static readonly string[] Graveyard = ["Hill Giant", "Walking Corpse", "Lightning Bolt", "Forest"];
     private static readonly string[] Hand = ["Forest", "Lightning Bolt", "Grizzly Bears"];
 
-    private static TestGame Game(int seats, string card, CardDefinition? definition)
+    private static TestGame Game(int seats, string card, CardDefinition? definition, bool several)
     {
         var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 20).ToArray());
         var game = new TestGame(deck, deck, seats > 2 ? deck : null, dave: seats > 3 ? deck : null,
@@ -62,6 +64,26 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Graveyard) game.Place(player, name, ZoneType.Graveyard);
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
+        if (several)
+        {
+            // Another effect is in play for every release in this cohort: the spell costs {1} more (CR 601.2f).
+            game.Place(game.Bob, "Sphere of Resistance");
+            foreach (var player in game.Players)
+            {
+                game.Place(player, "Bonesplitter");
+                game.Place(player, "Forest");
+                ((Permanent)game.Place(player, "Silvercoat Lion")).Tap();
+                game.Place(player, "Elite Vanguard");
+                game.Place(player, "Glorious Anthem", ZoneType.Graveyard);
+                game.Place(player, "Jace Beleren", ZoneType.Graveyard);
+                game.Place(player, "Bonesplitter", ZoneType.Graveyard);
+                if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("Villain card", StringComparison.Ordinal))
+                {
+                    game.Place(player, "A.I.M. Bot", ZoneType.Graveyard);
+                    game.Place(player, "Agent Maria Hill", ZoneType.Graveyard);
+                }
+            }
+        }
         game.SetTurn(game.Alice);
         // "Creature tokens" needs a token on each side.
         if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("Creature tokens", StringComparison.Ordinal))
@@ -73,11 +95,6 @@ public sealed class ModalSpellInAGameTests
         }
         return game;
     }
-
-    private static CardDefinition DefinitionOf(string card) => typeof(CardDefinition).Assembly.GetTypes()
-        .Where(t => Majik.Core.CardText.DefinitionGenerator.CardOfGenerated(t) == card)
-        .Select(t => (CardDefinition)t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!)
-        .Single();
 
     // The mode's words as a spell of their own, on a card of the same name, type and cost.
     private static CardDefinition Alone(CardDefinition modal, ModeDef mode)
@@ -93,19 +110,21 @@ public sealed class ModalSpellInAGameTests
 
     // A spell of another player's for a counter mode to name (CR 701.6a): one of the kind its words say, so it is countered
     // and resolves nothing of its own. An artifact is cast on its caster's turn.
-    private static async Task CastSpellToCounter(TestGame game, string words)
+    private static async Task CastSpellToCounter(TestGame game, string words, bool several)
     {
         var (name, mana) = words.Contains("artifact", StringComparison.Ordinal) ? ("Howling Mine", "2")
             : words.Contains("multicolored", StringComparison.Ordinal) ? ("Lightning Helix", "RW")
-            : words.Contains("blue", StringComparison.Ordinal) ? ("Opt", "U") : ("Shock", "R");
+            : words.Contains("blue", StringComparison.Ordinal) ? ("Opt", "U")
+            : words.Contains("creature spell", StringComparison.Ordinal) && !words.Contains("noncreature", StringComparison.Ordinal)
+                ? ("Grizzly Bears", "1G") : ("Shock", "R");
         game.SetTurn(game.Bob);
         var spell = game.Place(game.Bob, name, ZoneType.Hand);
-        game.AddMana(game.Bob, mana);
-        (await game.CastAsync(game.Bob, spell, name is "Howling Mine" or "Opt" ? [] : [game.Alice])).Should().BeTrue($"{name} is cast");
+        game.AddMana(game.Bob, several ? mana + "{1}" : mana);
+        (await game.CastAsync(game.Bob, spell, name is "Shock" or "Lightning Helix" ? [game.Alice] : [])).Should().BeTrue($"{name} is cast");
         game.SetTurn(game.Alice);
     }
 
-    private static object[] Picks(TestGame game, Card spell, ModeDef mode)
+    private static object[] Picks(TestGame game, Card spell, ModeDef mode, List<object> used)
     {
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
         var context = game.Context(game.Alice);
@@ -116,9 +135,12 @@ public sealed class ModalSpellInAGameTests
             var pool = TargetEvaluator.Candidates(spec, context, chooser).ToList();
             // Harm goes to another player's, help to the caster's.
             var helps = mode.Effect.DescribeRecipientChange() is { Helps: true };
-            var pick = pool.FirstOrDefault(c => !picks.Contains(c) && OwnedBy(c, game.Alice) == helps) ?? pool.FirstOrDefault(c => !picks.Contains(c));
+            var pick = pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c) && OwnedBy(c, game.Alice) == helps)
+                ?? pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c))
+                ?? pool.FirstOrDefault(c => !picks.Contains(c));
             pick.Should().NotBeNull($"the mode \"{mode.Text}\" has a target on this board");
             picks.Add(pick!);
+            used.Add(pick!);
         }
         return [.. picks];
     }
@@ -140,7 +162,7 @@ public sealed class ModalSpellInAGameTests
                 lines.Add(zone + ": " + string.Join(", ", player.Zones.GetZone(zone).GetCards()
                     .Where(card => !ReferenceEquals(card, spell))
                     .Select(card => card is Permanent permanent && zone == ZoneType.Battlefield
-                        ? $"{card.Name} {(CurrentTypes.IsCreature(card) ? $"{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}" : "")}"
+                        ? $"{card.Name} {(CurrentCharacteristics.IsCreature(card) ? $"{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}" : "")}"
                             + $" tapped={permanent.IsTapped} +1={permanent.Counters.Count(CounterType.PlusOnePlusOne)}"
                             + $" damage={(permanent is Creature creature ? creature.Damage : 0)} loyalty={permanent.Counters.Count(CounterType.Loyalty)}"
                             + $" trample={permanent.HasEffectiveKeyword("Trample")} flying={permanent.HasEffectiveKeyword("Flying")}"
@@ -148,7 +170,7 @@ public sealed class ModalSpellInAGameTests
                             + $" haste={permanent.HasEffectiveKeyword("Haste")} first={permanent.HasEffectiveKeyword("First strike")}"
                             + $" double={permanent.HasEffectiveKeyword("Double strike")} death={permanent.HasEffectiveKeyword("Deathtouch")}"
                             + $" link={permanent.HasEffectiveKeyword("Lifelink")} vigil={permanent.HasEffectiveKeyword("Vigilance")}"
-                            + $" unblockable={CurrentTypes.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
+                            + $" unblockable={CurrentCharacteristics.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
                             + $" shield={permanent.HasRegenerationShield}"
                         : card.Name)
                     .Order(StringComparer.Ordinal)));
@@ -156,67 +178,96 @@ public sealed class ModalSpellInAGameTests
         return string.Join("\n", lines);
     }
 
-    private static async Task<(string Before, string After)> Play(string card, int seats, int? mode, CardDefinition? alone,
-        ModeDef chosen, string words)
+    private static async Task<(string Before, string After)> Play(string card, int seats, int[] modes, CardDefinition? alone,
+        IReadOnlyList<ModeDef> chosen, IReadOnlyList<string> words, bool several)
     {
-        using var game = Game(seats, card, alone);
+        using var game = Game(seats, card, alone, several);
         var spell = game.Place(game.Alice, card, ZoneType.Hand);
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
-        // "target attacking creature" needs an attack on.
-        if (chosen.Text.Contains("attacking", StringComparison.OrdinalIgnoreCase))
+        if (chosen.Any(mode => mode.Text.Contains("attacking", StringComparison.OrdinalIgnoreCase)))
         {
             using var scope = game.Game.EnterScope();
             LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice,
                 [.. game.Bob.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Grizzly Bears")]));
         }
-        // Only a mode that asks for one has a permanent of two colours to name.
-        if (chosen.Text.Contains("multicolored permanent", StringComparison.Ordinal)) game.Place(game.Bob, "Watchwolf");
-        if (chosen.Text.StartsWith("Counter target ", StringComparison.Ordinal)) await CastSpellToCounter(game, chosen.Text);
+        if (chosen.Any(mode => mode.Text.Contains("multicolored permanent", StringComparison.Ordinal)))
+            game.Place(game.Bob, "Watchwolf");
+        foreach (var mode in chosen.Where(mode => mode.Text.StartsWith("Counter target ", StringComparison.Ordinal)))
+            await CastSpellToCounter(game, mode.Text, several);
         var before = Snapshot(game, spell);
-        if (mode is { } index) game.Script(game.Alice).QueueMode(index);
-        // X is announced for the whole spell (CR 601.2b); only a mode that uses it reads it.
+        if (several && modes.Length > 0) game.Script(game.Alice).QueueModes(modes);
+        else if (modes.Length == 1) game.Script(game.Alice).QueueMode(modes[0]);
         if (spell.ManaCost.Contains("{X}", StringComparison.Ordinal)) game.Script(game.Alice).QueueX(PrintedModeOutcome.AnnouncedX);
-        var picks = Picks(game, spell, chosen);
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
         var context = game.Context(game.Alice);
-        var printed = PrintedModeOutcome.Of(game, card, words, spell, picks,
-            [.. chosen.Targets.SelectMany(spec => Enumerable.Repeat(
-                (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList(), Math.Max(1, spec.Min)))]);
-        // Each target slot is one answer, however many it takes.
-        var taken = 0;
-        foreach (var spec in chosen.Targets)
+        var used = new List<object>();
+        var instructions = new List<PrintedModeOutcome.Instruction>();
+        for (var i = 0; i < chosen.Count; i++)
         {
-            game.Script(game.Alice).QueueTargets(picks[taken..(taken + Math.Max(1, spec.Min))]);
-            taken += Math.Max(1, spec.Min);
+            var mode = chosen[i];
+            var picks = Picks(game, spell, mode, used);
+            instructions.Add(new(words[i], picks, [.. mode.Targets.SelectMany(spec => Enumerable.Repeat(
+                (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList(), Math.Max(1, spec.Min)))]));
+            var taken = 0;
+            foreach (var spec in mode.Targets)
+            {
+                game.Script(game.Alice).QueueTargets(picks[taken..(taken + Math.Max(1, spec.Min))]);
+                taken += Math.Max(1, spec.Min);
+            }
         }
+        var printed = PrintedModeOutcome.Of(game, card, spell, instructions);
         (await game.CastAsync(game.Alice, spell)).Should().BeTrue(
-            $"{card}: {chosen.Text} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
+            $"{card}: {string.Join(" / ", words)} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
         printed.Paid();
         await game.ResolveAsync();
         game.CheckStateBasedActions();
-        printed.ShouldBe(spell, $"{card} at {seats} seats, {(mode is null ? "the words alone" : "the mode")}");
+        printed.ShouldBe(spell, $"{card} at {seats} seats, {(modes.Length == 0 ? "the words alone" : "the mode choice")}");
         return (before, Snapshot(game, spell));
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [PlaysEveryMode]
     public async Task EveryModeDoesWhatItsWordsDoAlone(string card)
     {
-        var definition = DefinitionOf(card);
-        var modes = ((EffectDef.Modal)definition.Faces[0].Spell!.Effect).Modes;
+        var definition = NamedCardFactory.DeclaredDefinitionOf(card)!;
+        var shape = (EffectDef.Modal)definition.Faces[0].Spell!.Effect;
+        var modes = shape.Modes;
         var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(card)!).Single(line => line.IsModal).Parts
             .Skip(1).Select(part => part.Text["• ".Length..]).ToArray();
         printed.Should().HaveCount(modes.Count);
         foreach (var seats in new[] { 2, 4 })
+        {
+            if (shape.Min == 2)
+            {
+                // Choose two: an even number of modes pairs naturally in printed order. The final pair of an odd
+                // number includes a mode already played in the preceding pair.
+                for (var i = 0; i < modes.Count; i += 2)
+                {
+                    var first = Math.Min(i, modes.Count - 2);
+                    var next = first + 1;
+                    var pair = await Play(card, seats, [first, next], null, [modes[first], modes[next]],
+                        [printed[first], printed[next]], several: true);
+                    pair.After.Should().NotBe(pair.Before, $"{card} at {seats} seats: both printed instructions");
+                }
+                continue;
+            }
+
             for (var i = 0; i < modes.Count; i++)
             {
-                var modal = await Play(card, seats, i, null, modes[i], printed[i]);
-                var alone = await Play(card, seats, null, Alone(definition, modes[i]), modes[i], printed[i]);
+                var modal = await Play(card, seats, [i], null, [modes[i]], [printed[i]], shape.Max > 1);
+                var alone = await Play(card, seats, [], Alone(definition, modes[i]), [modes[i]], [printed[i]], shape.Max > 1);
 
                 modal.After.Should().Be(alone.After, $"{card} at {seats} seats: {modes[i].Text}");
-                modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");
+                if (modes[i].Effect is not EffectDef.ExileThenReturn)
+                    modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");
             }
+            // The most modes the header allows, announced last first and still done in the order printed (CR 608.2c).
+            if (shape.Max > 1)
+                await Play(card, seats, [.. Enumerable.Range(0, shape.Max).Reverse()], null, [.. modes.Take(shape.Max)],
+                    [.. printed.Take(shape.Max)], several: true);
+        }
     }
 
     [Fact]

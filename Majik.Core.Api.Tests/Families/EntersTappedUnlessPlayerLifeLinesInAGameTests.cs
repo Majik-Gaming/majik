@@ -41,7 +41,8 @@ public sealed class EntersTappedUnlessPlayerLifeLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public void EachClaimedLand_EntersUntappedOnlyWhileAPlayerIsAtItsNumberOrLess(string name)
     {

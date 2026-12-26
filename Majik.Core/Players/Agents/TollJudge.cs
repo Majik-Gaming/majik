@@ -157,6 +157,6 @@ public static class TollJudge
 
     // CR 702.8 — an instant, or a card with flash.
     private static bool IsInstantSpeed(ICard card) =>
-        CurrentTypes.HasType(card, CardType.Instant)
+        CurrentCharacteristics.HasType(card, CardType.Instant)
         || card.Abilities.OfType<KeywordAbility>().Any(k => string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase));
 }

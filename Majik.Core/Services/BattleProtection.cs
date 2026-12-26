@@ -50,9 +50,9 @@ internal static class BattleProtection
             (intent.Controller ?? permanent.Controller ?? permanent.Owner) is not { } controller) return [];
         var values = EntryCounters.EnteringCopy(permanent)?.ActiveValues?.Spec.Values;
         var printed = permanent.PrintedDefinition?.Faces[intent.EnteringFaceOrdinal].Printed;
-        var types = values?.Types.AsEnumerable() ?? printed?.Types.AsEnumerable() ?? CurrentTypes.Types(permanent);
+        var types = values?.Types.AsEnumerable() ?? printed?.Types.AsEnumerable() ?? CurrentCharacteristics.Types(permanent);
         if (!types.Contains(CardType.Battle)) return [];
-        var subtypes = values?.Subtypes.AsEnumerable() ?? printed?.Subtypes.AsEnumerable() ?? CurrentTypes.Subtypes(permanent);
+        var subtypes = values?.Subtypes.AsEnumerable() ?? printed?.Subtypes.AsEnumerable() ?? CurrentCharacteristics.Subtypes(permanent);
         return Candidates(controller, subtypes.Contains(CardSubtype.Siege), controller.Game?.Players ?? []);
     }
 }

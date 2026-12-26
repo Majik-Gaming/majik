@@ -11,7 +11,8 @@ param(
     [Parameter(Mandatory)][string]$Revision,
     [Parameter(Mandatory)][string]$Four,
     [Parameter(Mandatory)][string]$Selected,
-    [Parameter(Mandatory)][string]$Out
+    [Parameter(Mandatory)][string]$Out,
+    [string]$AcceptanceDecks
 )
 $ErrorActionPreference = 'Stop'
 
@@ -36,6 +37,11 @@ try {
     }
 
     $cards = [Majik.Core.CardData.EmbeddedCardRepository]::Shared
+    if ($AcceptanceDecks) {
+        # A named report is for the published lists only: refuse a list that changed since its games. The figures
+        # are measured the same way with or without one.
+        $null = [Majik.Bot.Probes.NamedCommanderAcceptance]::ReadAsync($Selected, $AcceptanceDecks).GetAwaiter().GetResult()
+    }
     $all = [System.Text.Json.JsonSerializer]::Deserialize(
         [IO.File]::ReadAllText($Selected),
         [Majik.Bot.Probes.CommanderGateDeck[]],

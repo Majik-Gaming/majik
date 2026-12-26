@@ -77,7 +77,8 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryLine_HoldsOnlyWhileItsConditionDoes(string name) => Play(name, Variant.Plain);
 

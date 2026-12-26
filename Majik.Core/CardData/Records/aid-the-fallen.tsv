@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aid the Fallen	hash	bbb8ccb153969e92	
+Aid the Fallen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Aid the Fallen	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;graveyard-return-spell~Return target creature card from your graveyard to your hand|graveyard-return-spell~Return target planeswalker card from your graveyard to your hand)	Choose one or both — • Return target creature card from your graveyard to your hand. • Return target planeswalker card from your graveyard to your hand.

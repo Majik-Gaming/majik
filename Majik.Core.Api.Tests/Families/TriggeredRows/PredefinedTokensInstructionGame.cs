@@ -9,18 +9,29 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "predefined-tokens";
 
-    internal override IReadOnlyList<string> Words => ["create a Treasure token", "create two Food tokens", "investigate"];
+    internal override IReadOnlyList<string> Words =>
+        ["create a Treasure token", "you create a Treasure token", "create two Food tokens", "investigate",
+            "create that many Treasure tokens", "create that many tapped Treasure tokens", "create that many Blood tokens"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var name = words.Contains("Treasure", StringComparison.Ordinal) ? "Treasure Token"
-            : words.Contains("Food", StringComparison.Ordinal) ? "Food Token" : "Clue Token";
-        int Count(Player seat) => seat.Zones.Battlefield.CardsView.Count(card => card.Name == name);
-        var before = game.Players.Select(seat => (seat, Count(seat))).ToArray();
-        var each = Number(words);
+            : words.Contains("Food", StringComparison.Ordinal) ? "Food Token"
+            : words.Contains("Blood", StringComparison.Ordinal) ? "Blood Token" : "Clue Token";
+        var tapped = words.Contains(" tapped ", StringComparison.Ordinal);
+        var eventAmount = words.StartsWith("create that many ", StringComparison.Ordinal);
+        IEnumerable<Permanent> Tokens(Player seat) =>
+            seat.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken && card.Name == name);
+        var before = game.Players.SelectMany(Tokens).ToHashSet();
+        var amount = eventAmount ? HitDamage(game, source) : Number(words);
         return times =>
         {
-            foreach (var (seat, had) in before) Assert.Equal(had + (seat == you ? times * each : 0), Count(seat));
+            foreach (var seat in game.Players)
+            {
+                var created = Tokens(seat).Where(token => !before.Contains(token)).ToArray();
+                Assert.Equal(seat == you ? eventAmount ? amount : times * amount : 0, created.Length);
+                Assert.All(created, token => Assert.Equal(tapped, token.IsTapped));
+            }
         };
     }
 }

@@ -81,6 +81,12 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 
 A family's own text (what it reads, its rules, its games) is in the doc comments of its reader and proof classes, not in this file: [where a family's text goes](proofs.md#whole-line-family-proofs-l10-5380).
 
+Controller words use the terms shared by targets and groups (CR 102.2–4, 109.5).
+“An opponent controls” and “your opponents control” select objects controlled by the opposing side.
+“You don't control” selects any object with a different controller, including a teammate's.
+The live rules read the object's current controller when selecting recipients or rechecking a target (CR 608.2b–c).
+Layer evaluation applies the same controller relationship to the team assignments held by its board snapshot (CR 613).
+
 Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. `ChooseColorPermanentBinder` registers each declared as-enters color choice on the game's replacement bus for both lands and other permanents (CR 614.12). The entering controller chooses, independently of any reveal or tapped-entry replacement. The choice stays with the same permanent when control changes and ends when it leaves the battlefield (CR 400.7).
 
 An accepted color stays with the entry when a concession causes the entry to retry (CR 614.12a, 800.4a). A land's linked mana abilities use the color chosen for their own pair of abilities (CR 607.2d, 607.5a). An undefined choice produces no mana (CR 106.5).

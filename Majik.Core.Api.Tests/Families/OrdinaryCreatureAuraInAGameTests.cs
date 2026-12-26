@@ -30,6 +30,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     private static readonly EmbeddedCardRepository Repository = EmbeddedCardRepository.Shared;
     private static readonly EnchantCreatureFamily Enchant = new();
     private static readonly StaticBonusFamily Bonus = new();
+    private static readonly TriggeredLineFamily Trigger = new();
     private static readonly Lazy<IReadOnlySet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
         .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
 
@@ -37,15 +38,23 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     {
         if (!Generated.Value.Contains(card.Name)) return false;
         var printed = PrintedLines.Of(card);
-        var enchantIndex = printed is [_, { Face: null, Text: "Flash" }, _, _] ? 2 : 1;
-        return printed.Count == enchantIndex + 2
-            && printed[enchantIndex] is { Face: null } enchant
+        var enchantIndex = printed.Count > 1 && printed[1] is { Face: null, Text: "Flash" } ? 2 : 1;
+        if (printed.Count < enchantIndex + 2 || printed.Count > enchantIndex + 3) return false;
+        return printed[enchantIndex] is { Face: null } enchant
             && printed[enchantIndex + 1] is { Face: null } bonus
             && Enchant.Read(card, enchant) is not null
             && Bonus.Read(card, bonus) is { } reading
             && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
-            && !parts.Keywords.Contains("flash");
+            && !parts.Keywords.Contains("flash")
+            && (printed.Count == enchantIndex + 2 || EnchantedCreatureMakesTokens(card, printed[^1]));
     }
+
+    private static bool EnchantedCreatureMakesTokens(CardEntity card, PrintedLine printed) =>
+        Trigger.Read(card, printed) is { } read && TriggeredLineFamily.Frame(read) is
+        {
+            When: TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Enchanted },
+            Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCombatDamage },
+        };
 
     private static IEnumerable<CardEntity> Selected() =>
         Repository.Search(null, implementedOnly: false, limit: int.MaxValue).Where(Selects);
@@ -81,7 +90,8 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     public void TheOrdinaryAuraGamesDoNotClaimDifferentPrintedShapes(string name) =>
         Assert.False(Selects(Repository.GetByName(name)!));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheDeckBuiltAuraCastsAndChangesOnlyItsCurrentBearer(string name, int seats)
     {
@@ -92,7 +102,8 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         game.Place(game.Bob, "Forest");
         var row = Repository.GetByName(name)!;
         var printed = PrintedLines.Of(row);
-        var expected = ReadPrintedChange(printed[^1].Text);
+        var flash = printed[1].Text == "Flash";
+        var expected = ReadPrintedChange(printed[flash ? 3 : 2].Text);
         Permanent? bearerAtEntry = null;
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -100,7 +111,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         });
 
         KeywordLines.Give(game, game.Alice, KeywordLines.Mana(row.ManaCost));
-        if (printed.Count == 4)
+        if (flash)
         {
             game.SetTurn(game.Bob, StepStateType.Upkeep);
             var offered = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);

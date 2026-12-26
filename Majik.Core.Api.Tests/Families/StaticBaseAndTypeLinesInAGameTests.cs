@@ -34,7 +34,8 @@ public sealed class StaticBaseAndTypeLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task TheGroupChangesOnlyWhileTheSourceIsPresent(string name) => Play(name, Family.LinesOf(name).Single());
 
@@ -91,7 +92,7 @@ public sealed class StaticBaseAndTypeLinesInAGameTests
                 tokens.Should().HaveCount(2);
                 foreach (var token in tokens)
                 {
-                    CurrentTypes.HasSubtype(token, CardSubtype.Human).Should().BeTrue();
+                    CurrentCharacteristics.HasSubtype(token, CardSubtype.Human).Should().BeTrue();
                     Size(token).Should().Be((3, 3));
                 }
             }
@@ -118,7 +119,7 @@ public sealed class StaticBaseAndTypeLinesInAGameTests
         Check(otherCommander, ordinary || stolen, 2, 2);
         Check(villain, ordinary || tribal);
         Check(archon, ordinary && !text.StartsWith("Non-Archon", StringComparison.Ordinal));
-        if (type is { } subtype) CurrentTypes.HasSubtype(land, subtype).Should().BeFalse();
+        if (type is { } subtype) CurrentCharacteristics.HasSubtype(land, subtype).Should().BeFalse();
         if (text.StartsWith("Other ", StringComparison.Ordinal) && name is null) Check(source, false, 4, 7);
 
         game.Leave(source, ZoneType.Exile);
@@ -137,7 +138,7 @@ public sealed class StaticBaseAndTypeLinesInAGameTests
             var expected = included && changes is not null
                 ? (changes.Formula.Power!.Fixed!.Value, changes.Formula.Toughness!.Fixed!.Value) : (power, toughness);
             Size(p).Should().Be(expected, $"{line.Card} on {p.Name}");
-            if (type is { } kind) CurrentTypes.HasSubtype(p, kind).Should().Be(included, $"{line.Card} on {p.Name}");
+            if (type is { } kind) CurrentCharacteristics.HasSubtype(p, kind).Should().Be(included, $"{line.Card} on {p.Name}");
         }
 
         static (int, int) Size(Permanent p) => (p.GetEffectivePower(), p.GetEffectiveToughness());

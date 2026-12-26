@@ -40,26 +40,35 @@ public static class AimedByXPolicy
                 >= Math.Max(1, definition.MinModes));
     }
 
-    /// <summary>From the modes the engine offers, keep a set with enough choices for one payable X.</summary>
-    public static IReadOnlyList<int> Modes(GameContext game, IReadOnlyList<string> labels, IReadOnlyList<int> offered, int count)
+    /// <summary>From the modes the engine offers, keep a set with enough choices for one payable X and report that X.</summary>
+    public static (IReadOnlyList<int> Offered, int? X) ForecastModes(
+        GameContext game, IReadOnlyList<string> labels, IReadOnlyList<int> offered, int count)
     {
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
-        if (cast?.Definition is not { } definition || !Applies(definition)
-            || !definition.Modes.SequenceEqual(labels)) return offered;
+        return cast?.Definition is { } definition && definition.Modes.SequenceEqual(labels)
+            ? ForecastModes(game, cast.Card, definition, offered, count, cast.Alternative)
+            : (offered, null);
+    }
+
+    internal static (IReadOnlyList<int> Offered, int? X) ForecastModes(GameContext game, ICard card,
+        SpellDefinition definition, IReadOnlyList<int> offered, int count, IAlternativeCost? alternative = null,
+        IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
+    {
+        if (!Applies(definition)) return (offered, null);
 
         var bounded = offered.Where(mode => RequestsFor(definition, mode).Any(request => request.ReadsAnnouncedX)).ToHashSet();
-        if (bounded.Count == 0) return offered;
+        if (bounded.Count == 0) return (offered, null);
         var picks = new List<int>(offered.Count);
-        var found = FindX(game, cast.Card, definition, cast.Alternative, offered: null, fixedX: null, x =>
+        var found = FindX(game, card, definition, alternative, additional, fixedX, x =>
         {
             picks.Clear();
             foreach (var mode in offered)
-                if (FitsMode(game, cast.Card, definition, mode, x)) picks.Add(mode);
+                if (FitsMode(game, card, definition, mode, x)) picks.Add(mode);
             return picks.Count >= Math.Max(1, count) && picks.Any(bounded.Contains);
         });
-        if (found.HasValue) return picks;
+        if (found.HasValue) return (picks, found);
         var others = offered.Where(mode => !bounded.Contains(mode)).ToArray();
-        return others.Length >= Math.Max(1, count) ? others : offered;
+        return (others.Length >= Math.Max(1, count) ? others : offered, null);
     }
 
     /// <summary>Rank only worthwhile members of the engine's target pool: for the X that has been announced, or to copy.</summary>
@@ -161,7 +170,8 @@ public static class AimedByXPolicy
             var change = TargetEffect.OfSlot(effect, slot) ?? TargetEffect.OfSpell(card, request, slot, requests.Count);
             var worthwhile = candidates.Count(target => Worthwhile(target, request, change, effect, game));
             if (worthwhile < minimum) return false;
-            foundTarget |= worthwhile > 0 && request.MaxTargets > 0;
+            var maximum = request.MaximumQuantity == QuantityDef.AnnouncedX ? x : request.MaxTargets;
+            foundTarget |= worthwhile > 0 && maximum > 0;
         }
         if (foundBound && !foundTarget && !otherRequired) return false;
         return !requests.Any(request => request.DistinctFromRequest.HasValue || request.ControlledByRequest.HasValue)

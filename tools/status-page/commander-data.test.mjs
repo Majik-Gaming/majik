@@ -9,14 +9,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { dataFile, effective, readFigures, strict } from './commander-data.mjs';
 import { format } from './commander-progress.mjs';
+import { figures as published } from './test-stubs.mjs';
 
-const checkedIn = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
 const now = Date.parse('2030-01-02T12:00:00Z');
 const at = (revision, measured = '2030-01-02T11:00Z') => {
-  const progress = checkedIn();
+  const progress = published();
   progress.priority.revision = progress.other.revision = revision;
   progress.priority.measured = progress.other.measured = measured;
-  // No recorded result, whatever main's copy holds now.
+  // No recorded result.
   progress.priority.decks[1].twoSeats = { refusedCards: 1, deckProblems: 0 };
   progress.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
   return progress;
@@ -26,6 +26,12 @@ const [a, b, c] = ['a', 'b', 'c'].map(letter => letter.repeat(40));
 const order = [a, b, c];
 const isAncestor = (x, y) => order.includes(x) && order.includes(y) && order.indexOf(x) <= order.indexOf(y);
 const check = (text, more) => strict(text, { checkedIn: at(a), isMerged: r => order.includes(r), now, ...more });
+
+test('the checked-in figures pass the check', () => {
+  const text = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
+  const figures = JSON.parse(text);
+  assert.deepEqual(strict(text, { checkedIn: figures, isMerged: () => true, now: Date.now() }), figures);
+});
 
 test('the published form of valid figures is accepted', () => {
   assert.deepEqual(check(format(at(b))), at(b));
@@ -140,9 +146,9 @@ function repository(contents) {
     const blob = git(['rev-parse', `refs/heads/status-data:${dataFile}`]);
     fs.rmSync(path.join(root, '.git', 'objects', blob.slice(0, 2), blob.slice(2)), { force: true });
   };
-  const read = (ref = 'refs/heads/status-data') => readFigures({
+  const read = (ref = 'refs/heads/status-data', more) => readFigures({
     git: (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }),
-    ref, checkedIn: at(commits[0]), mainRef: 'refs/heads/main', now,
+    ref, checkedIn: at(commits[0]), mainRef: 'refs/heads/main', now, ...more,
   });
   return { commits, read, lose };
 }
@@ -167,4 +173,22 @@ test('a missing branch, or one with nothing good on it, leaves the checked-in fi
   const { commits, read } = repository(() => ['broken\n']);
   assert.deepEqual(read(), { progress: at(commits[0]), bad: true });
   assert.deepEqual(read('refs/heads/absent'), { progress: at(commits[0]), bad: false });
+});
+
+test('a refusal older than the history window still voids the proof of its deck', () => {
+  const deck = 'Jump Scare!';
+  const figures = (revision, refusedCards) => {
+    const progress = at(revision);
+    progress.other.decks.find(row => row.name === deck).twoSeats = { refusedCards, deckProblems: 0 };
+    progress.other.decks.find(row => row.name === deck).fourSeats = { refusedCards, deckProblems: 0 };
+    return progress;
+  };
+  const proved = (refused) => {
+    const { commits, read } = repository(([, two, three]) =>
+      [format(figures(two, refused)), format(figures(two, 0)), format(figures(three, 0))]);
+    const checkedInWithProof = { ...figures(commits[0], 0), verifiedDecks: [{ deck, revision: commits[0] }] };
+    return read(undefined, { window: 2, checkedIn: checkedInWithProof }).progress.verifiedDecks;
+  };
+  assert.equal(proved(1), undefined);
+  assert.equal(proved(0)?.length, 1);
 });

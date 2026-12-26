@@ -100,8 +100,8 @@ public static class BitterTriumphFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -119,8 +119,8 @@ public static class BitterTriumphFactory
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!target.HasType(CardType.Creature)
-                                && !target.HasType(CardType.Planeswalker)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Creature)
+                                && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12)
                             // and regeneration (CR 701.15) handled via the

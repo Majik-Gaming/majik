@@ -87,7 +87,7 @@ public static class PyromancersGogglesFactory
         {
             if (!ReferenceEquals(e.Spell.Controller, abilitySource.Controller)) return false;
             var spellCard = e.Spell.Card;
-            return spellCard.HasType(CardType.Instant) || spellCard.HasType(CardType.Sorcery);
+            return CurrentCharacteristics.HasType(spellCard, CardType.Instant) || CurrentCharacteristics.HasType(spellCard, CardType.Sorcery);
         });
 
         var copyEffect = new Effect(

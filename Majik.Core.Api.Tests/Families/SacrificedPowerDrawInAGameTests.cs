@@ -170,7 +170,7 @@ public sealed class SacrificedPowerDrawInAGameTests
         game.AddMana(payer, "GG");
         (await game.ActivateAsync(payer, Assert.Single(village.Abilities.OfType<ActivatedAbility>()))).Should().BeTrue();
         await game.ResolveAsync();
-        CurrentTypes.HasType(village, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(village, CardType.Creature).Should().BeTrue();
         village.GetEffectivePower().Should().Be(3);
 
         game.Script(payer).QueueChoice(legal => [legal.Single(candidate => ReferenceEquals(candidate, body))]);

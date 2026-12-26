@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.ValueObjects;
@@ -58,7 +59,7 @@ public sealed record GraveyardExileClause(string Object, GraveyardScope Scope, F
             case "card": return i => !IsToken(i.Card);                                 // a token is not a card (CR 108.2b)
             case "permanent": return i => i.FromZone == ZoneType.Battlefield;           // CR 110.1
             case "instant or sorcery card":
-                return i => !IsToken(i.Card) && (CurrentTypes.HasType(i.Card, CardType.Instant) || CurrentTypes.HasType(i.Card, CardType.Sorcery));
+                return i => !IsToken(i.Card) && (CurrentCharacteristics.HasType(i.Card, CardType.Instant) || CurrentCharacteristics.HasType(i.Card, CardType.Sorcery));
         }
         // "black or red permanent, spell, or card not on the battlefield"
         // (Sanctifier en-Vec): any object of one of the colours.
@@ -107,7 +108,7 @@ public sealed class GraveyardExileReplacement(Permanent source, GraveyardExileCl
         return Clause.Scope switch
         {
             GraveyardScope.Yours => owner is not null && ReferenceEquals(owner, controller),
-            GraveyardScope.Opponents => owner is not null && !ReferenceEquals(owner, controller),
+            GraveyardScope.Opponents => controller is not null && ContextOpponents.AreOpposed(controller, owner),
             _ => true,
         };
     }

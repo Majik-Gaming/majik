@@ -51,7 +51,8 @@ public sealed class ChangelingInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryChangelingLine_MakesItsCardEveryCreatureType(string name) => Plays(name, Variant.Plain);
 
@@ -120,7 +121,7 @@ public sealed class ChangelingInAGameTests
     }
 
     private static List<CardSubtype> Missing(ICard card) =>
-        [.. CreatureTypes.AllSubtypes.Where(type => !CurrentTypes.HasSubtype(card, type))];
+        [.. CreatureTypes.AllSubtypes.Where(type => !CurrentCharacteristics.HasSubtype(card, type))];
 
     internal static void IsEveryCreatureType(ICard card, string because) =>
         Missing(card).Should().BeEmpty($"{because}: it is every creature type");
@@ -262,8 +263,8 @@ public sealed class ChangelingInAGameTests
         (await game.CastAsync(alice, inversion, changeling)).Should().BeTrue();
         await game.ResolveAsync();
 
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Elf).Should().BeFalse();
-        CurrentTypes.Subtypes(changeling).Where(CreatureTypes.IsCreatureType).Should().BeEmpty();
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Elf).Should().BeFalse();
+        CurrentCharacteristics.Subtypes(changeling).Where(CreatureTypes.IsCreatureType).Should().BeEmpty();
         // 2/2, +3/+3 and +3/-3, and no Archdruid bonus.
         (changeling.Power, changeling.Toughness).Should().Be((8, 2));
         (other.Power, other.Toughness).Should().Be((3, 3), "the other changeling is untouched");
@@ -285,7 +286,7 @@ public sealed class ChangelingInAGameTests
             game.Services.Effects.Register(TypeEffects.AddSubtype(changeling, CardSubtype.Frog));
         }
 
-        CurrentTypes.Subtypes(changeling).Should().Equal(CardSubtype.Frog);
+        CurrentCharacteristics.Subtypes(changeling).Should().Equal(CardSubtype.Frog);
     }
 
     [Fact]
@@ -412,7 +413,7 @@ public sealed class ChangelingInAGameTests
         var image = (Permanent)await game.EnterAsync(bob, "Phantasmal Image");
 
         IsEveryCreatureType(image, "Phantasmal Image copying a changeling");
-        CurrentTypes.HasSubtype(image, CardSubtype.Illusion).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(image, CardSubtype.Illusion).Should().BeTrue();
         var snapshot = StateSnapshotter.SnapshotCard(image, bob);
         snapshot.Subtypes.Should().HaveCount(CreatureTypes.AllSubtypes.Count);
         snapshot.FaceStatus!.SelectionSource.Faces!.Single().TypeLine.Split(' ').Should()
@@ -435,7 +436,7 @@ public sealed class ChangelingInAGameTests
         using (game.Game.EnterScope())
             CopyEffects.RegisterCopy(game.Services.Effects, changeling, bear, expiresAtEndOfTurn: true);
 
-        CurrentTypes.Subtypes(changeling).Should().Equal(CardSubtype.Bear);
+        CurrentCharacteristics.Subtypes(changeling).Should().Equal(CardSubtype.Bear);
         await game.RunTurnAsync(alice);
         IsEveryCreatureType(changeling, "once the copy effect ends");
     }
@@ -449,7 +450,7 @@ public sealed class ChangelingInAGameTests
         var changeling = (Permanent)game.Place(alice, "Woodland Changeling");
         using (game.Game.EnterScope())
             game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(changeling));
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Elf).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Elf).Should().BeFalse();
 
         var token = TokenFactory.CreateCopies(changeling, alice, 1, game.Services.Zones).Single();
 
@@ -471,7 +472,7 @@ public sealed class ChangelingInAGameTests
         await game.ResolveAsync();
         var manifested = alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
 
-        CurrentTypes.Subtypes(manifested).Should().BeEmpty("a face-down permanent has no subtypes (CR 708.2a)");
+        CurrentCharacteristics.Subtypes(manifested).Should().BeEmpty("a face-down permanent has no subtypes (CR 708.2a)");
         game.AddMana(alice, "1G");
         (await game.ActAsync(alice, new PriorityAction.TurnFaceUp(manifested))).Should().BeTrue("CR 116.2b: a special action");
         var up = (Permanent)alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Woodland Changeling");
@@ -593,7 +594,7 @@ public sealed class ChangelingInAGameTests
         (copied.Power, copied.Toughness).Should().Be((3, 3));
         using (fork.Game.EnterScope())
             fork.Game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(copied));
-        CurrentTypes.HasSubtype(copied, CardSubtype.Elf).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(copied, CardSubtype.Elf).Should().BeFalse();
         IsEveryCreatureType(changeling, "the live game is not the fork");
         (changeling.Power, changeling.Toughness).Should().Be((3, 3));
     }
@@ -610,7 +611,7 @@ public sealed class ChangelingInAGameTests
             return (changeling.Power, changeling.Toughness, changeling.HasEffectiveKeyword("Mountainwalk"));
         }
         static List<CardSubtype> TypesIn(GameFacade facade, ZoneType zone) =>
-            [.. CurrentTypes.Subtypes(facade.Seats[0].Zones.GetZone(zone).GetCards().Single(c => c.Name == "Woodland Changeling")).Order()];
+            [.. CurrentCharacteristics.Subtypes(facade.Seats[0].Zones.GetZone(zone).GetCards().Single(c => c.Name == "Woodland Changeling")).Order()];
 
         // A replayed game mints new ids, which the fingerprint prints after each name.
         static string Fingerprint(GameFacade facade) =>

@@ -312,6 +312,7 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
         Snapshot.Of(game)[seat].Hand.Should().Equal(ScenarioKit.Library.Take(cards), $"{name}: a firing exists independently of its source");
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -320,6 +321,7 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_DiesUnderThePlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -328,6 +330,7 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_DiesForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -336,6 +339,7 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_DiesAsATokenCopy(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]

@@ -26,7 +26,7 @@ internal static class DestroySpellFactory
             return new IEffect[] { new Effect("destroy creature", async rc =>
             {
                 // CR 205.1b / 613.1d — a creature by current type (#4348).
-                if (CurrentTypes.IsCreature(target)) await OracleSpellBinder.MoveToGraveyardAsync((Permanent)target, Majik.Core.Zones.ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
+                if (CurrentCharacteristics.IsCreature(target)) await OracleSpellBinder.MoveToGraveyardAsync((Permanent)target, Majik.Core.Zones.ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
             }) };
         });
 
@@ -102,8 +102,8 @@ internal static class DestroySpellFactory
             _ => "target artifact or enchantment",
         };
         bool Fits(ICard c) =>
-            (artifact && CurrentTypes.HasType(c, CardType.Artifact))
-            || (enchantment && CurrentTypes.HasType(c, CardType.Enchantment));
+            (artifact && CurrentCharacteristics.HasType(c, CardType.Artifact))
+            || (enchantment && CurrentCharacteristics.HasType(c, CardType.Enchantment));
         return new(
             Modes: Array.Empty<string>(), HasVariableX: false,
             TargetRequests: new[] { TargetRequest.For(TargetSpec.Target(label, 1, 1)) },
@@ -140,8 +140,8 @@ internal static class DestroySpellFactory
                 // CR 701.8a, 603.10a — the targets are destroyed at the same time (#5293).
                 OracleSpellBinder.MoveToGraveyardAsync(
                     targets.OfType<ICard>()
-                        .Where(card => CurrentTypes.HasType(card, CardType.Artifact)
-                            || CurrentTypes.HasType(card, CardType.Enchantment)).ToList(),
+                        .Where(card => CurrentCharacteristics.HasType(card, CardType.Artifact)
+                            || CurrentCharacteristics.HasType(card, CardType.Enchantment)).ToList(),
                     Majik.Core.Zones.ZoneMoveReason.Destroy, rc)) };
         });
 

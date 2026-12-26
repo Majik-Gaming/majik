@@ -102,7 +102,8 @@ public sealed partial class FixedLandAnimationInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ProvesFamily(LandFamily, Scenario.ThreeSeats)]
     [ProvesFamily(CombatFamily, Scenario.ThreeSeats, Partition = LandCombat)]
@@ -139,7 +140,7 @@ public sealed partial class FixedLandAnimationInAGameTests
 
         await Activate(game, source, expected.Cost);
         game.Services.Stack.Count.Should().Be(1);
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
         await game.ResolveAsync();
         AssertAnimated(game, source, expected);
         source.Abilities.OfType<ManaAbility>().Should().BeEquivalentTo(mana);
@@ -201,11 +202,11 @@ public sealed partial class FixedLandAnimationInAGameTests
 
     private static void AssertAnimated(TestGame game, Permanent source, LandCase expected)
     {
-        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Artifact).Should().Be(expected.Artifact);
+        CurrentCharacteristics.HasType(source, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().Be(expected.Artifact);
         foreach (var type in expected.EveryType ? CreatureTypes.AllSubtypes : expected.Subtypes)
-            CurrentTypes.HasSubtype(source, type).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(source, type).Should().BeTrue();
         game.Services.Effects.Compute(source).Supertypes.Contains(CardSupertype.Snow).Should().Be(expected.Snow);
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((expected.Power, expected.Toughness));
         game.Services.Effects.EffectiveColors(source).Select(color => color.ToString()).Should().BeEquivalentTo(expected.Colors);
@@ -216,9 +217,9 @@ public sealed partial class FixedLandAnimationInAGameTests
 
     private static void AssertReverted(TestGame game, Permanent source, LandCase expected)
     {
-        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
-        CurrentTypes.HasType(source, CardType.Artifact).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().BeFalse();
         game.Services.Effects.EffectiveColors(source).Should().BeEmpty();
         foreach (var keyword in expected.Keywords) source.HasEffectiveKeyword(keyword).Should().BeFalse();
         game.Services.Effects.HasRestriction(source, CombatRestriction.CannotBeBlocked).Should().BeFalse();

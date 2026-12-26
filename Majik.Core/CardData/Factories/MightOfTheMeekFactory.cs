@@ -114,7 +114,7 @@ public static class MightOfTheMeekFactory
                         "target creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Buff | BotIntent.CombatTrick),
@@ -155,7 +155,7 @@ public static class MightOfTheMeekFactory
         // type-changing effects). CR 613.1g Layer 7c +1/+0; CR 514.2 EOT expiry.
         var controlsMouse = caster.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Any(p => p.GetEffectiveSubtypes().Contains(CardSubtype.Mouse));
+            .Any(p => CurrentCharacteristics.Subtypes(p).Contains(CardSubtype.Mouse));
         if (controlsMouse)
         {
             target.ActiveEffects.Register(

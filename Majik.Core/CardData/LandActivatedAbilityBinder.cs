@@ -583,7 +583,7 @@ public static class LandActivatedAbilityBinder
                 or CardType.Land or CardType.Planeswalker or CardType.Battle)
         {
             typedSac = new SacrificeFilteredCost(
-                p => CurrentTypes.HasType(p, cardType),
+                p => CurrentCharacteristics.HasType(p, cardType),
                 $"sacrifice a {cardType.ToString().ToLowerInvariant()}",
                 eventBus);
             return true;
@@ -658,7 +658,7 @@ public static class LandActivatedAbilityBinder
         {
             if (card is Permanent c
                 && c.IsEffectivelyCreature()
-                && c.HasSupertype(CardSupertype.Legendary))
+                && CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary))
             {
                 count++;
             }
@@ -781,7 +781,7 @@ public static class LandActivatedAbilityBinder
                     Fx.Mill(ctrl, 3);
 
                     var eligible = ctrl.Zones.Graveyard.GetCards()
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Planeswalker))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                         .ToList();
                     if (eligible.Count == 0) return;
 
@@ -835,8 +835,8 @@ public static class LandActivatedAbilityBinder
     }
 
     private static bool IsBoseijuTarget(ICard c) =>
-        CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Enchantment)
-        || (CurrentTypes.HasType(c, CardType.Land) && !CurrentTypes.HasSupertype(c, CardSupertype.Basic));
+        CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Enchantment)
+        || (CurrentCharacteristics.HasType(c, CardType.Land) && !CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic));
 
     private static bool BindLine(
         Land land, Player controller, ContinuousEffectsService effects,
@@ -1059,7 +1059,7 @@ public static class LandActivatedAbilityBinder
                 for (var i = 0; i < battlefield.Count; i++)
                 {
                     if (battlefield[i] is Permanent permanent
-                        && CurrentTypes.HasType(permanent, CardType.Creature)
+                        && CurrentCharacteristics.HasType(permanent, CardType.Creature)
                         && permanent.GetEffectivePower() >= minimumPower)
                         return true;
                 }
@@ -1180,7 +1180,7 @@ public static class LandActivatedAbilityBinder
             {
                 if (FirstChosen(ability) is not Permanent target) return;
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 CountersService.Add(target, CounterType.PlusOnePlusOne, n);
             });
 
@@ -1243,7 +1243,7 @@ public static class LandActivatedAbilityBinder
                 // still be on the battlefield and still controlled by the
                 // activator ("target land you control").
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Land)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 var you = rc.You(land);
                 if (!ReferenceEquals(target.Controller, you)) return;
 
@@ -1478,7 +1478,7 @@ public static class LandActivatedAbilityBinder
             {
                 if (FirstChosen(ability) is not ICard card) return;
                 if (!ctx.SourceIsStillThatCard(card, ZoneType.Graveyard)) return;
-                if (!CurrentTypes.HasType(card, CardType.Artifact)) return;
+                if (!CurrentCharacteristics.HasType(card, CardType.Artifact)) return;
                 Fx.ReturnFromGraveyardToHand(card, ZoneServiceRegistry.Get(ctx.You(land)));
             });
 
@@ -1513,7 +1513,7 @@ public static class LandActivatedAbilityBinder
             {
                 if (FirstChosen(ability) is not Permanent perm) return;
                 if (perm.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasSubtype(perm, subtype)) return;
+                if (!CurrentCharacteristics.HasSubtype(perm, subtype)) return;
                 var you = rc.You(land);
                 if (!ReferenceEquals(perm.Controller, you)) return;
                 await Fx.BounceToHandAsync(perm, rc, ZoneServiceRegistry.Get(you)).ConfigureAwait(false);
@@ -1796,7 +1796,7 @@ public static class LandActivatedAbilityBinder
             foreach (var opponent in ctx.Opponents)
             {
                 var lands = opponent.Zones.Battlefield.GetCards()
-                    .Count(c => CurrentTypes.HasType(c, CardType.Land));
+                    .Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
                 if (lands >= threshold) return true;
             }
             return false;
@@ -1854,9 +1854,9 @@ public static class LandActivatedAbilityBinder
                 var you = ctx.You(land); // CR 113.8: who activated it, not who the ability was built for
                 if (FirstChosen(ability) is not Permanent target
                     || target.Zone != ZoneType.Battlefield
-                    || !CurrentTypes.HasType(target, CardType.Land)
-                    || (nonbasicOnly && CurrentTypes.HasSupertype(target, CardSupertype.Basic))
-                    || (opponentOnly && ReferenceEquals(target.Controller, you)))
+                    || !CurrentCharacteristics.HasType(target, CardType.Land)
+                    || (nonbasicOnly && CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic))
+                    || (opponentOnly && !ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, target.Controller)))
                 {
                     return; // CR 608.2b
                 }
@@ -1924,9 +1924,9 @@ public static class LandActivatedAbilityBinder
                 await SacrificeToOwnersGraveyardAsync(land, ctx).ConfigureAwait(false);
 
                 var candidates = ctrl.Zones.Library.GetCards()
-                    .Where(c => CurrentTypes.HasType(c, CardType.Land)
-                             && c.HasSupertype(CardSupertype.Basic)
-                             && subtypes.Any(x => CurrentTypes.HasSubtype(c, x)))
+                    .Where(c => CurrentCharacteristics.HasType(c, CardType.Land)
+                             && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)
+                             && subtypes.Any(x => CurrentCharacteristics.HasSubtype(c, x)))
                     .ToList();
 
                 var pick = await LibrarySearch.PromptOnlyAsync(
@@ -2086,7 +2086,7 @@ public static class LandActivatedAbilityBinder
     {
         return you.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(c => CurrentTypes.HasSubtype(c, subtype))
+            .Where(c => CurrentCharacteristics.HasSubtype(c, subtype))
             .Cast<object>().ToList();
     }
 
@@ -2098,11 +2098,11 @@ public static class LandActivatedAbilityBinder
         var result = new List<object>();
         foreach (var p in ctx.AllPlayers)
         {
-            if (opponentOnly && ReferenceEquals(p, you)) continue;
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
-                if (!CurrentTypes.HasType(c, CardType.Land)) continue;
-                if (nonbasicOnly && CurrentTypes.HasSupertype(c, CardSupertype.Basic)) continue;
+                if (!CurrentCharacteristics.HasType(c, CardType.Land)) continue;
+                if (nonbasicOnly && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)) continue;
+                if (opponentOnly && !ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, c.Controller)) continue;
                 result.Add(c);
             }
         }

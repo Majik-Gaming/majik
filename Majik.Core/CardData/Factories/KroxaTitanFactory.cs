@@ -257,7 +257,7 @@ public static class KroxaTitanFactory
         {
             if (pick is null || pick.Zone != ZoneType.Hand) continue;
             Fx.DiscardCard(opponent, pick, wasCost: false);
-            discardedNonland[opponent] = !pick.HasType(CardType.Land);
+            discardedNonland[opponent] = !CurrentCharacteristics.HasType(pick, CardType.Land);
         }
 
         // Pass 2 — each opponent who didn't discard a nonland card this way

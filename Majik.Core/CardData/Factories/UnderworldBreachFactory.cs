@@ -194,7 +194,7 @@ public static class UnderworldBreachFactory
     // CR 702.143 only grants escape to nonland cards.
     private static void GrantEscape(ICard card)
     {
-        if (card is not Card concrete || concrete.HasType(CardType.Land)) return;
+        if (card is not Card concrete || CurrentCharacteristics.HasType(concrete, CardType.Land)) return;
         concrete.GrantRuntimeEscape(EscapeExileCount);
     }
 

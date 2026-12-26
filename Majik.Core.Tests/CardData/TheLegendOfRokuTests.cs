@@ -204,7 +204,7 @@ public class TheLegendOfRokuTests
         game.Alice.Zones.Battlefield.GetCards().Should().Contain(avatar);
         avatar.GetEffectivePower().Should().Be(4);
         avatar.GetEffectiveToughness().Should().Be(4);
-        CurrentTypes.HasType(avatar, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(avatar, CardType.Creature).Should().BeTrue();
         avatar.GetEffectiveSubtypes().Should().Contain(CardSubtype.Avatar).And.NotContain(CardSubtype.Saga);
         avatar.GetEffectiveSupertypes().Should().Contain(CardSupertype.Legendary);
         avatar.SagaState.Should().BeNull();

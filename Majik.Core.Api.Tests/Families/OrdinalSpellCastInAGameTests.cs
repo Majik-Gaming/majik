@@ -176,9 +176,9 @@ public sealed class OrdinalSpellCastInAGameTests(ITestOutputHelper output)
         game.SetTurn(game.Alice);
         Source(game, game.Alice, SecondNoncreature);
         var grist = await Cast(game, game.Alice, "Grist, the Hunger Tide");
-        CurrentTypes.HasType(grist, CardType.Creature).Should().BeTrue("Grist's static ability applies on the stack");
+        CurrentCharacteristics.HasType(grist, CardType.Creature).Should().BeTrue("Grist's static ability applies on the stack");
         await game.ResolveAsync();
-        CurrentTypes.HasType(grist, CardType.Creature).Should().BeFalse("Grist is a planeswalker on the battlefield");
+        CurrentCharacteristics.HasType(grist, CardType.Creature).Should().BeFalse("Grist is a planeswalker on the battlefield");
 
         var relic = (Permanent)await Cast(game, game.Alice, "Guardian Idol");
         await game.ResolveAsync();
@@ -186,7 +186,7 @@ public sealed class OrdinalSpellCastInAGameTests(ITestOutputHelper output)
         game.AddMana(game.Alice, "2");
         Assert.True(await game.ActivateAsync(game.Alice, animate));
         await game.ResolveAsync();
-        CurrentTypes.HasType(relic, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(relic, CardType.Creature).Should().BeTrue();
 
         await Cast(game, game.Alice, "Ornithopter");
         await game.ResolveAsync();

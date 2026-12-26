@@ -85,7 +85,8 @@ public sealed class WitchsClinicInAGameTests
             (await proof.Kills(reading, mutant)).Should().BeTrue();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ARealActivationGivesAnOpposingCommanderLifelink(string name)
     {
@@ -221,8 +222,8 @@ public sealed class WitchsClinicInAGameTests
 
         commander.GetEffectiveName().Should().Be("Forest");
         commander.GetEffectiveColors().Should().BeEmpty();
-        CurrentTypes.HasType(commander, CardType.Creature).Should().BeFalse();
-        CurrentTypes.HasType(commander, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(commander, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(commander, CardType.Land).Should().BeTrue();
         Candidates(game, game.Carol, clinic).Should().Equal(commander);
         game.AddMana(game.Carol, "2");
         (await game.ActivateAsync(game.Carol, ActivationOf(clinic), commander)).Should().BeTrue();

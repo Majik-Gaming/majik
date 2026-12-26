@@ -67,7 +67,7 @@ public abstract record CostAmount
             uint seen = 0;
             for (var i = 0; i < cards.Count; i++)
                 if (cards[i].InstanceId != spell.InstanceId)
-                    seen |= CardTypeRules.Mask(CurrentTypes.Types(cards[i]));
+                    seen |= CardTypeRules.Mask(CurrentCharacteristics.Types(cards[i]));
             return BitOperations.PopCount(seen);
         }
     }

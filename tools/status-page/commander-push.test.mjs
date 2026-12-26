@@ -9,10 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { format, priorityNames } from './commander-progress.mjs';
 import { refresh, runner } from './refresh-commander.mjs';
-import { pwshCall, unfinished } from './test-stubs.mjs';
+import { figures as published, pwshCall } from './test-stubs.mjs';
 
 const branch = 'refs/heads/status-data';
-const published = () => unfinished(JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8')));
 
 /** pwsh calls the stub did not know. */
 const unknown = [];

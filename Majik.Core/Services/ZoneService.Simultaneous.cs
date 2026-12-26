@@ -565,7 +565,7 @@ public partial class ZoneService
             var move = announcement.Moved;
             if (move.ToZone != ZoneType.Battlefield || move.FromZone == ZoneType.Battlefield
                 || move.ArrivedCard is not Permanent { Controller: { Game: { } seated } controller } permanent
-                || CurrentTypes.HasType(permanent, CardType.Land)) continue;
+                || CurrentCharacteristics.HasType(permanent, CardType.Land)) continue;
             game = seated;
             (entered ??= new(announcements.Count)).Add(controller);
         }

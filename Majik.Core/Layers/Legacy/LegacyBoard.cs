@@ -629,9 +629,10 @@ internal static class LegacyBoard
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
                 p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p), p.HasCitysBlessing,
-                game.Services.TurnState.NonlandEntriesOf(p))))
+                game.Services.TurnState.NonlandEntriesOf(p)) { IsInGame = p.IsInGame }))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
+            TeamsByPlayer = game.TeamsByPlayer,
             IsManaProjection = payment is not null,
             HasUnprojectedManaMoves = payment?.Unavailable.IsEmpty == false,
             HasUnprojectedCommanderMoves = hasUnprojectedCommanderMoves,
@@ -832,8 +833,8 @@ internal static class LegacyBoard
                     Names = CardNames.Printed(card),
                     ManaCost = card.ManaCost,
                     Colors = CardColors.GetColors(card).ToImmutableHashSet(),
-                    Types = CurrentTypes.Types(card).ToImmutableHashSet(),
-                    Subtypes = CurrentTypes.Subtypes(card).ToImmutableHashSet(),
+                    Types = CurrentCharacteristics.Types(card).ToImmutableHashSet(),
+                    Subtypes = CurrentCharacteristics.Subtypes(card).ToImmutableHashSet(),
                     Supertypes = card.Supertypes.ToImmutableHashSet(),
                     Abilities = card.Abilities.OfType<KeywordAbility>()
                         .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Keyword))).ToImmutableArray(),

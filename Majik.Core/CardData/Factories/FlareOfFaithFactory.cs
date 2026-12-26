@@ -108,7 +108,7 @@ public static class FlareOfFaithFactory
         // CR 613 — read effective subtypes so a creature whose type was changed
         // to/from Human is judged by its current type, not its printed one. The
         // "instead" clause makes the two branches mutually exclusive.
-        var isHuman = target.GetEffectiveSubtypes().Contains(CardSubtype.Human);
+        var isHuman = CurrentCharacteristics.Subtypes(target).Contains(CardSubtype.Human);
 
         if (isHuman)
         {

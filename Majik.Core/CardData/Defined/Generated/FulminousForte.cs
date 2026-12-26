@@ -13,6 +13,6 @@ public static partial class FulminousForte
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{R}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(default, new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & !ObjectFilter.YouControl)), distributive: true), new QuantityDef.Fixed(1)), CardName),
+                EffectDef.Modal.CreateMode(default, new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.AnOpponentControls)), distributive: true), new QuantityDef.Fixed(1)), CardName),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker))), 1, 1, new TargetRules()))), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(5)), CardName))));
 }

@@ -150,7 +150,7 @@ public static class UntapStepRestrictions
             // The types it has now, in this step (CR 613.1d).
             foreach (var type in Types)
             {
-                if (CurrentTypes.HasType(permanent, type)) return true;
+                if (CurrentCharacteristics.HasType(permanent, type)) return true;
             }
             return false;
         }
@@ -377,7 +377,7 @@ public static class UntapStepRestrictions
             if (HeldByNextUntap(store, permanent, untappingPlayer, step)) return true;
             foreach (var entry in store.SubtypeSkips)
             {
-                if (!StandingSource.IsLost(entry.Source) && CurrentTypes.HasSubtype(permanent, entry.Subtype)) return true;
+                if (!StandingSource.IsLost(entry.Source) && CurrentCharacteristics.HasSubtype(permanent, entry.Subtype)) return true;
             }
             return false;
         }

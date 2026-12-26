@@ -12,6 +12,17 @@ namespace Majik.TestSupport;
 public sealed class CardFilter
 {
     public const string Variable = "MAJIK_GUARD_CARDS";
+    private const string ReleaseChecks = "MAJIK_RELEASE_COHORT_CHECKS";
+    public const string NoMatchingCard = "release-cohort: no matching card";
+
+    public static bool IsReleaseCheck => Environment.GetEnvironmentVariable(ReleaseChecks) == "1";
+
+    public static CardFilter ForReleaseChecks()
+    {
+        if (!IsReleaseCheck) return Unfiltered;
+        var filter = Current;
+        return filter.IsActive ? filter : throw Refused($"{ReleaseChecks} requires the cohort's card list");
+    }
 
     /// <summary>The suffix of the file <c>tools/card-guards.sh</c> writes beside its list.</summary>
     public const string ScriptMark = ".card-guards";

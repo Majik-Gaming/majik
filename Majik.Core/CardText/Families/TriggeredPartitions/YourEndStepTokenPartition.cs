@@ -22,6 +22,7 @@ internal sealed class YourEndStepTokenPartition : TriggeredLinePartition
         When: TriggerDef.YourStep { Step: StepStateType.End },
         Effect: EffectDef.CreateCreatureTokens
         {
+            EachPlayer: false, CannotBlock: false,
             Count: QuantityDef.Fixed { Value: 1 }, Colors.Count: 1, ExtraTypes.Count: 0, Keywords: [], Abilities.Count: 0,
         },
         FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 0,

@@ -63,9 +63,15 @@ internal static class TargetSpecSource
         var min = DefinitionLiterals.Number(spec.Min);
         var max = DefinitionLiterals.Number(spec.Max);
         var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
-        var describe = spec.Max > 1 && spec.Description.EndsWith(" your opponents control", StringComparison.Ordinal)
+        var ceiling = "";
+        if (spec.MaximumQuantity is { } quantity)
+        {
+            if (filters is null || quantity.SourceIn(filters) is not { } amount) return null;
+            ceiling = $".UpTo({amount})";
+        }
+        var describe = spec.Max > 1 && TargetPhraseFamily.TargetWords(spec.Description).EndsWith(" your opponents control", StringComparison.Ordinal)
             ? "DescribeOpponents" : "Describe";
-        return $"TargetPhraseFamily.{describe}(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}))";
+        return $"TargetPhraseFamily.{describe}(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}){ceiling})";
     }
 
     private static string? WriteAnnouncedX(TargetSpec spec, AnnouncedXSelector bounded, DefinitionSourceWriter? writer)

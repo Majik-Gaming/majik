@@ -111,7 +111,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         PlayedCards.Should().HaveCountGreaterThan(40);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedZoneAbility_WorksForItsPrintedCost_AndDoesWhatItSays(string name)
     {
@@ -496,8 +497,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                             .Should().Be((int.Parse(shape.Groups["p"].Value), int.Parse(shape.Groups["t"].Value)), because);
                         CardColors.GetColors(token).Should().BeEquivalentTo(colors, because);
                         foreach (var type in shape.Groups["types"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                            CurrentTypes.HasSubtype(token, Enum.Parse<CardSubtype>(type)).Should().BeTrue(because);
-                        CurrentTypes.HasType(token, CardType.Artifact).Should().Be(shape.Groups["artifact"].Success, because);
+                            CurrentCharacteristics.HasSubtype(token, Enum.Parse<CardSubtype>(type)).Should().BeTrue(because);
+                        CurrentCharacteristics.HasType(token, CardType.Artifact).Should().Be(shape.Groups["artifact"].Success, because);
                         CombatAbilities.HasFlying(token).Should().Be(shape.Groups["flying"].Success, because);
                     }
                 });
@@ -595,11 +596,11 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                 return new Outcome([bears], async (_, because) =>
                 {
                     (bears.GetEffectivePower(), bears.GetEffectiveToughness()).Should().Be((2 + power, 2 + toughness), because);
-                    CurrentTypes.HasSubtype(bears, type).Should().BeTrue(because);
-                    CurrentTypes.HasSubtype(bears, CardSubtype.Bear).Should().BeTrue($"in addition to its other types: {because}");
+                    CurrentCharacteristics.HasSubtype(bears, type).Should().BeTrue(because);
+                    CurrentCharacteristics.HasSubtype(bears, CardSubtype.Bear).Should().BeTrue($"in addition to its other types: {because}");
                     await game.RunTurnAsync(bob);
                     (bears.GetEffectivePower(), bears.GetEffectiveToughness()).Should().Be((2, 2), $"until end of turn: {because}");
-                    CurrentTypes.HasSubtype(bears, type).Should().BeFalse($"until end of turn: {because}");
+                    CurrentCharacteristics.HasSubtype(bears, type).Should().BeFalse($"until end of turn: {because}");
                 });
             }
             if (Is(Pump))

@@ -97,7 +97,7 @@ public static class CleansingWildfireFactory
                         "target land",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Land))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -121,7 +121,7 @@ public static class CleansingWildfireFactory
         // basic land card, put it onto the battlefield tapped, then shuffle.
         if (resolved is Permanent target
             && target.Zone == ZoneType.Battlefield
-            && target.HasType(CardType.Land))
+            && CurrentCharacteristics.HasType(target, CardType.Land))
         {
             await (LandSearchRider.BasicLandCard with { EntersTapped = true })
                 .DestroyThenSearchAsync(ctx, target, CardName)

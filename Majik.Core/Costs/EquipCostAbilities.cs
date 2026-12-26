@@ -43,7 +43,7 @@ public sealed class ZeroEquipCostAbility(int artifactsNeeded) : IAbility
         var controlled = player.Zones.Battlefield.GetCards().ToList();
         var abilities = controlled.SelectMany(c => c.Abilities.OfType<ZeroEquipCostAbility>()).ToList();
         if (abilities.Count == 0) return false;
-        var artifacts = controlled.Count(c => CurrentTypes.HasType(c, CardType.Artifact));
+        var artifacts = controlled.Count(c => CurrentCharacteristics.HasType(c, CardType.Artifact));
         return abilities.Any(a => artifacts >= a.ArtifactsNeeded);
     }
 }

@@ -19,7 +19,7 @@ public static class CardCounts
         var count = 0;
         foreach (var c in controller.Zones.Battlefield.GetCards())
         {
-            if (CurrentTypes.HasType(c, CardType.Artifact)) count++;
+            if (CurrentCharacteristics.HasType(c, CardType.Artifact)) count++;
         }
         return count;
     }
@@ -36,7 +36,7 @@ public static class CardCounts
         var count = 0;
         foreach (var card in graveyardCards)
         {
-            if (CurrentTypes.HasType(card, CardType.Creature)) count++;
+            if (CurrentCharacteristics.HasType(card, CardType.Creature)) count++;
         }
         return count;
     }

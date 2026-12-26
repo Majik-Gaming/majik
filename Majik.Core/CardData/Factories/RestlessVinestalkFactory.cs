@@ -247,7 +247,7 @@ public static class RestlessVinestalkFactory
 
         // CR 205.1b — a creature by its current types (an animated land too).
         if (trigger.ChosenTargets[0][0] is not Permanent chosen
-            || !CurrentTypes.HasType(chosen, CardType.Creature)
+            || !CurrentCharacteristics.HasType(chosen, CardType.Creature)
             || ReferenceEquals(chosen, self)) return null;
         return chosen;
     }

@@ -183,7 +183,7 @@ public static class SoaringThoughtThiefFactory
         foreach (var atk in e.Combat.AttackingCreatures())
         {
             if (atk == null) continue;
-            if (atk.HasSubtype(CardSubtype.Rogue)) return true;
+            if (CurrentCharacteristics.HasSubtype(atk, CardSubtype.Rogue)) return true;
         }
         return false;
     }

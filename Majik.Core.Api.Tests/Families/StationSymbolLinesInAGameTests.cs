@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
@@ -16,7 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The lines under the station symbols (CR 722.2) of every station card that has a definition, each played at two and
 /// four seats. With one charge counter fewer than the number the permanent has none of what the symbol gives it; with the
 /// number it has each ability the line prints, and at the creature symbol it is a creature of the printed size (CR
-/// 722.2b). A triggered child also plays its printed event and effect.
+/// 722.2b). A triggered or activated child also plays its printed event or cost and its effect.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -43,7 +44,8 @@ public sealed class StationSymbolLinesInAGameTests
         return data;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
     public async Task TheLinesUnderEachSymbolComeWithItsNumber(string name, int seats) => await Play(name, seats);
 
@@ -107,5 +109,7 @@ public sealed class StationSymbolLinesInAGameTests
         }
         if (symbols.SelectMany(symbol => symbol.Abilities).Any(ability => ability is TriggeredAbilityDef))
             await StationTriggerCardsInAGameTests.PlayPrintedTrigger(name, seats);
+        if (symbols.SelectMany(symbol => symbol.Abilities).Any(ability => ability is ActivatedAbilityDef))
+            await StationActivationCardsInAGameTests.PlayPrintedActivation(name, seats);
     }
 }

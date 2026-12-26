@@ -106,8 +106,8 @@ public static class DefibrillatingCurrentFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -128,8 +128,8 @@ public static class DefibrillatingCurrentFactory
                             // only skips this clause; the lifegain still resolves.
                             if (resolved is Permanent target
                                 && target.Zone == Majik.Core.Zones.ZoneType.Battlefield
-                                && (target.HasType(CardType.Creature)
-                                    || target.HasType(CardType.Planeswalker)))
+                                && (CurrentCharacteristics.HasType(target, CardType.Creature)
+                                    || CurrentCharacteristics.HasType(target, CardType.Planeswalker)))
                             {
                                 // CR 120.1a (creature) / CR 306.7 (planeswalker
                                 // → loyalty removal) — Fx.DealDamageAny routes both.

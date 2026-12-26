@@ -47,6 +47,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.YouControl,
         ObjectFilter.For(otherPlayer, ObjectFilter.YouControl),
         ObjectFilter.OpponentControls,
+        ObjectFilter.AnOpponentControls,
         ObjectFilter.Other,
         ObjectFilter.Token,
         ObjectFilter.Tapped,

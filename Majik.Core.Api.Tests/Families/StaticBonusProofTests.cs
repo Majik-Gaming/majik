@@ -79,66 +79,79 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         (await runner.Kills(original, inclusive)).Should().BeTrue();
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Pt)]
     public Task ControlChange_EveryCardOfAChange() =>
         Proof().Sweep(Pt, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Lowers)]
     public Task ControlChange_EveryCardThatLowersToughness() =>
         Proof().Sweep(Lowers, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Keywords)]
     public Task ControlChange_EveryCardOfKeywords() =>
         Proof().Sweep(Keywords, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Both)]
     public Task ControlChange_EveryCardOfAChangeAndKeywords() =>
         Proof().Sweep(Both, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Pt)]
     public Task ThreeSeats_EveryCardOfAChange() =>
         Proof().Sweep(Pt, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Lowers)]
     public Task ThreeSeats_EveryCardThatLowersToughness() =>
         Proof().Sweep(Lowers, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Keywords)]
     public Task ThreeSeats_EveryCardOfKeywords() =>
         Proof().Sweep(Keywords, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Both)]
     public Task ThreeSeats_EveryCardOfAChangeAndKeywords() =>
         Proof().Sweep(Both, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Pt)]
     public Task Copy_EveryCardOfAChange() =>
         Proof().Sweep(Pt, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Lowers)]
     public Task Copy_EveryCardThatLowersToughness() =>
         Proof().Sweep(Lowers, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Keywords)]
     public Task Copy_EveryCardOfKeywords() =>
         Proof().Sweep(Keywords, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Both)]
     public Task Copy_EveryCardOfAChangeAndKeywords() =>
         Proof().Sweep(Both, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Group)]
     [InlineData(GroupPt)]
@@ -159,6 +172,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Group)]
     [InlineData(GroupPt)]
@@ -179,6 +193,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Group)]
     [InlineData(GroupPt)]

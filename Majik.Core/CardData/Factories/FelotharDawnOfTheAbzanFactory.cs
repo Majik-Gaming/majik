@@ -188,7 +188,7 @@ public static class FelotharDawnOfTheAbzanFactory
             //    (CR 109.5 — "you control"), including Felothar itself.
             //    CR 701.21a — every nonland permanent the controller controls,
             //    whoever owns it.
-            var fodder = SacrificeChoice.Eligible(controller, c => !c.HasType(CardType.Land));
+            var fodder = SacrificeChoice.Eligible(controller, c => !CurrentCharacteristics.HasType(c, CardType.Land));
             if (fodder.Count == 0) return; // nothing to sacrifice → the "may" can't be taken.
 
             var wantsTo = await ctx.Decisions
@@ -201,7 +201,7 @@ public static class FelotharDawnOfTheAbzanFactory
                 action: async () =>
                 {
                     var sacrificed = await SacrificeChoice.ChooseAsync(ctx, controller,
-                        c => !c.HasType(CardType.Land),
+                        c => !CurrentCharacteristics.HasType(c, CardType.Land),
                         "Choose a nonland permanent to sacrifice").ConfigureAwait(false);
                     if (sacrificed is null || sacrificed.Zone != ZoneType.Battlefield) return false;
 

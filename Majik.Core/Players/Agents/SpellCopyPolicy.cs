@@ -45,7 +45,7 @@ public static class SpellCopyPolicy
     private static int LostToHand(Permanent permanent)
     {
         var value = CurrentCharacteristics.ManaValue(permanent);
-        return permanent.IsToken ? Math.Max(value, Math.Max(1, CurrentTypes.IsCreature(permanent) ? permanent.GetEffectivePower() : 0)) : value;
+        return permanent.IsToken ? Math.Max(value, Math.Max(1, CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() : 0)) : value;
     }
 
     /// <summary>Whether every spell the instruction must name has a worthwhile choice.</summary>

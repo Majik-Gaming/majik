@@ -1,0 +1,4 @@
+card	line	proved by	text
+Molten Rebuke	hash	1dfa45b160c34dfc	
+Molten Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Molten Rebuke	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;targeted-damage~Molten Rebuke deals 5 damage to target creature or planeswalker|targeted-removal-spell~Destroy target Equipment)	Choose one or both — • Molten Rebuke deals 5 damage to target creature or planeswalker. • Destroy target Equipment.

@@ -158,8 +158,11 @@ internal static class SecondEffectReads
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
                 case TargetSpec target:
+                    var targetRole = reader == "triggered" && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield }
+                        ? TriggerTargetRole(target)
+                        : "target";
                     if (target.Filter is ZoneSelector { Zone: ZoneType.Battlefield })
-                        Add("target", "zone identity", ReadTime.Resolve);
+                        Add(targetRole, "zone identity", ReadTime.Resolve);
                     if (target.Rules.ControlledByRequest is not null)
                     {
                         Add("target/earlier target's controller", "Controller", ReadTime.Offer);
@@ -167,8 +170,21 @@ internal static class SecondEffectReads
                     }
                     if (target.Rules.DistinctFromRequest is not null)
                         Add("target/earlier target", "zone identity", ReadTime.Offer);
+                    var firstFilterRead = slots.Count;
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Offer);
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Resolve);
+                    if (targetRole != "target")
+                    {
+                        // Split the typed card-type reads as well as identity. Other properties keep their own keys.
+                        for (var i = firstFilterRead; i < slots.Count; i++)
+                        {
+                            var filterRead = slots[i];
+                            if (filterRead.Key.Role == "target/HasCardType")
+                                slots[i] = filterRead with { Key = filterRead.Key with { Role = targetRole + "/HasCardType" } };
+                        }
+                    }
+                    if (target.MaximumQuantity is { } ceiling)
+                        Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
                 case SourceSelector:
                     role = "source/selector";
@@ -197,6 +213,9 @@ internal static class SecondEffectReads
                 // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
+                    return;
+                case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
+                    Add(role, "departed opponent", time);
                     return;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");
@@ -374,6 +393,17 @@ internal static class SecondEffectReads
             void Exclude(string reason) =>
                 slots.Add(new(location, new(reader, role + "/" + type.Name, "none", time), node, playable, reason));
         }
+    }
+
+    // CR 115.1d, 115.3, 603.3d, 608.2b: the source exclusion, optional number, and partial resolution
+    // of a group need evidence beyond a required single target.
+    private static string TriggerTargetRole(TargetSpec target)
+    {
+        var role = target.Rules.NotItsSource ? "target/another" : "target";
+        if (target.Min == 0) role += target.Max > 1 ? "/up to several" : "/up to one";
+        else if (target.Max > target.Min) role += "/one or several";
+        else if (target.Max > 1) role += "/required group";
+        return role;
     }
 
     private static bool ReadsCharacteristics(ObjectFilter filter) =>

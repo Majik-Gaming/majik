@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -14,7 +15,10 @@ namespace Majik.Core.Api.Tests.Families;
 /// from the filter's terms, so a game needs no card name for each condition. A term it does not know throws.</summary>
 internal static class ConditionArrangement
 {
-    private sealed record Wanted(List<CardType> Types, List<CardSubtype> Subtypes, List<CardSupertype> Supertypes, List<string> Colors);
+    private sealed record Wanted(List<CardType> Types, List<CardSubtype> Subtypes, List<CardSupertype> Supertypes, List<string> Colors)
+    {
+        public bool OpposingController { get; set; }
+    }
 
     /// <summary>The permanents that make the condition true for <paramref name="player"/> about <paramref name="bearer"/>,
     /// and how to take one away again so that it is false.</summary>
@@ -26,7 +30,7 @@ internal static class ConditionArrangement
                 return Commander(game, player);
             case ObjectFilter.NonlandEntriesForYou entries:
                 // CR 400.7: real entries. An entry cannot be taken back, so only the next turn makes it false again.
-                for (var i = 0; i < entries.AtLeast; i++) game.Enter(player, Build(player, ObjectFilter.Any));
+                for (var i = 0; i < entries.AtLeast; i++) game.Enter(player, Build(player, new([], [], [], []), token: false));
                 return () =>
                 {
                     using var scope = game.Game.EnterScope();
@@ -78,12 +82,18 @@ internal static class ConditionArrangement
 
     private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Graveyard);
 
-    private static Permanent Make(TestGame game, Player player, ObjectFilter filter) => game.Place(player, Build(player, filter));
-
-    private static Permanent Build(Player player, ObjectFilter filter)
+    private static Permanent Make(TestGame game, Player player, ObjectFilter filter)
     {
         var wanted = new Wanted([], [], [], []);
         var token = Collect(filter, wanted);
+        var controller = wanted.OpposingController
+            ? game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p))
+            : player;
+        return game.Place(controller, Build(controller, wanted, token));
+    }
+
+    private static Permanent Build(Player player, Wanted wanted, bool token)
+    {
         var name = $"Fixture Enabler {Guid.NewGuid():N}";
         var cost = wanted.Colors.Count == 0 ? "{1}" : string.Concat(wanted.Colors.Select(c => "{" + c + "}"));
         var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(LandSubtypes.All.Contains) ? CardDefinition.Land(name)
@@ -132,6 +142,9 @@ internal static class ConditionArrangement
                 });
                 return false;
             case ObjectFilter.NotTheSource or ObjectFilter.AnyObject:
+                return false;
+            case ObjectFilter.ControlledByAnOpponent:
+                wanted.OpposingController = true;
                 return false;
             case ObjectFilter.IsAToken:
                 return true;

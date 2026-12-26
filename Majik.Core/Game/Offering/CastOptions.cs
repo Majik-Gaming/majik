@@ -487,7 +487,7 @@ internal static class CastOptions
             $"Cast {inset.Name} ({(inset.Kind == InsetKind.Omen ? "omen" : "adventure")})",
             new AdventureAlternativeCost(inset), Additional: null);
 
-    private static bool OnlyPlaysAsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land)
+    private static bool OnlyPlaysAsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land)
         && card is not Card { MdfcState.CanCastEitherFace: true }
         // CR 716.3 — a land with an inset is also cast, as that inset.
         && card is not Card { AdventureSpec: not null };
@@ -521,7 +521,7 @@ internal static class CastOptions
         // cost. The choice travels with the option, so no face prompt follows.
         if (card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace: { } back } })
         {
-            if (!CurrentTypes.HasType(card, CardType.Land))
+            if (!CurrentCharacteristics.HasType(card, CardType.Land))
                 yield return new CastOption(NormalId, card, ZoneType.Hand, NormalKind, printed,
                     $"Cast {card.Name}", Alternative: null, Additional: null, BackFace: false);
             yield return back.IsLand
@@ -532,7 +532,7 @@ internal static class CastOptions
         }
 
         // CR 305.9, 716.3 — a land is played, never cast: only its inset is.
-        if (card is Card { AdventureSpec: { } landInset } && CurrentTypes.HasType(card, CardType.Land))
+        if (card is Card { AdventureSpec: { } landInset } && CurrentCharacteristics.HasType(card, CardType.Land))
         {
             yield return InsetWay(card, landInset);
             yield break;

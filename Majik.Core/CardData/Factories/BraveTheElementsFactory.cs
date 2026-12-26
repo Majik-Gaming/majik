@@ -53,7 +53,7 @@ public static class BraveTheElementsFactory
                     {
                         var controller = context.Controller ?? caster;
                         var white = controller.Zones.Battlefield.GetCards().OfType<Permanent>()
-                            .Where(c => CurrentTypes.HasType(c, Cards.Types.CardType.Creature)
+                            .Where(c => CurrentCharacteristics.HasType(c, Cards.Types.CardType.Creature)
                                 && CardColors.GetColors(c).Contains(ManaColor.White));
                         return ChosenProtection.GrantChosenAsync(
                             context, controller, CardName, white, ChosenProtection.Colors);

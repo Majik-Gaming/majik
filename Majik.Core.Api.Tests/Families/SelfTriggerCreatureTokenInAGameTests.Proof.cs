@@ -243,7 +243,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             ? (token.GetEffectivePower(), token.GetEffectiveToughness()) : (made.BasePower, made.BaseToughness));
         Assert.Equal(expected.Colors.Order(), token.GetEffectiveColors().Order());
         var types = expected.Extra is { } extra ? new[] { CardType.Creature, extra } : [CardType.Creature];
-        Assert.Equal(types.Order(), CurrentTypes.Types(token).Order());
+        Assert.Equal(types.Order(), CurrentCharacteristics.Types(token).Order());
         if (expected.Keywords.Contains("changeling"))
             Assert.All(expected.Subtypes, subtype => Assert.Contains(subtype, token.GetEffectiveSubtypes()));
         else

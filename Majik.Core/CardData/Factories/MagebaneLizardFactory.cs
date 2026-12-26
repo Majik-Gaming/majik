@@ -110,7 +110,7 @@ public static class MagebaneLizardFactory
         {
             var caster = e.Spell?.Controller;
             if (caster is null) return false;
-            if (e.Spell!.Card.HasType(CardType.Creature)) return false;
+            if (CurrentCharacteristics.HasType(e.Spell!.Card, CardType.Creature)) return false;
 
             if (ability is TriggeredAbility ta)
             {

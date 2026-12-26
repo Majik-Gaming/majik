@@ -116,7 +116,7 @@ public static class CreatureTypes
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(source);
         if (ChosenFor(source) is not { } name) return true;
-        return ToSubtype(name) is { } subtype && CurrentTypes.HasSubtype(card, subtype);
+        return ToSubtype(name) is { } subtype && CurrentCharacteristics.HasSubtype(card, subtype);
     }
 
     /// <summary>CR 205.3m, 702.73a — whether the two objects share a creature type, as each has them now: a
@@ -125,8 +125,8 @@ public static class CreatureTypes
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
-        foreach (var subtype in CurrentTypes.Subtypes(first))
-            if (IsCreatureType(subtype) && CurrentTypes.HasSubtype(second, subtype)) return true;
+        foreach (var subtype in CurrentCharacteristics.Subtypes(first))
+            if (IsCreatureType(subtype) && CurrentCharacteristics.HasSubtype(second, subtype)) return true;
         return false;
     }
 
@@ -184,7 +184,7 @@ public static class CreatureTypes
     public static IReadOnlyList<string> Ranked(Player chooser, IReadOnlyList<Player> players, bool againstOpponents)
     {
         IEnumerable<ICard> pool = againstOpponents
-            ? players.Where(p => !ReferenceEquals(p, chooser)).SelectMany(p => p.Zones.Battlefield.GetCards())
+            ? ContextOpponents.Of(players, chooser).SelectMany(p => p.Zones.Battlefield.GetCards())
             // The chooser's own deck: what they control and every card of
             // theirs in hand, library and graveyard. A player knows their own
             // decklist, so the library's contents (never its order) are fair
@@ -193,9 +193,9 @@ public static class CreatureTypes
             : chooser.Zones.Battlefield.GetCards().Concat(chooser.Zones.Hand.GetCards())
                 .Concat(chooser.Zones.Library.GetCards()).Concat(chooser.Zones.Graveyard.GetCards());
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var c in pool.Where(c => CurrentTypes.HasType(c, CardType.Creature)))
+        foreach (var c in pool.Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)))
             foreach (var name in All)
-                if (ToSubtype(name) is { } st && CurrentTypes.HasSubtype(c, st))
+                if (ToSubtype(name) is { } st && CurrentCharacteristics.HasSubtype(c, st))
                     counts[name] = counts.GetValueOrDefault(name) + 1;
         var top = counts.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key).ToList();
         return top.Concat(All.Where(n => !counts.ContainsKey(n))).ToList();

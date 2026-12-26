@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -54,17 +55,16 @@ public static partial class TargetCandidateService
         if (Classify(description) == TargetCategory.PermanentTypes)
             return PermanentAlternatives(description)!.Any(a => MatchesPhrase(o, a, you));
         if (CategoryPredicate(description) is not { } category || !category(o)) return false;
-        var controlledBy = ControllerQualifier(d0: description);
-        if (controlledBy != 0 && o is Permanent perm
-            && (controlledBy > 0) != ReferenceEquals(perm.Controller, you)) return false;
+        if (o is Player player && NamesOnlyAnOpponent(TargetNounPhrase(description)) && !ContextOpponents.AreOpposed(you, player)) return false;
+        if (o is Permanent perm && !ObjectFilter.MatchesController(ControllerQualifier(description), you, perm.Controller)) return false;
         return MeetsCharacteristicRiders(o, description);
     }
 
     // CR 205.1b / 613.1d — a target's types are its current ones: an animated
     // land is still a legal "target creature" as the spell resolves, a
     // permanent whose creature type was removed is not (#4348).
-    private static bool IsCreature(object o) => CurrentTypes.IsCreature(o);
-    private static bool IsPlaneswalker(object o) => CurrentTypes.IsPlaneswalkerOnBattlefield(o);
+    private static bool IsCreature(object o) => CurrentCharacteristics.IsCreature(o);
+    private static bool IsPlaneswalker(object o) => CurrentCharacteristics.IsPlaneswalkerOnBattlefield(o);
 
     private static Func<object, bool> AnyAlternative(IReadOnlyList<string> alternatives)
     {

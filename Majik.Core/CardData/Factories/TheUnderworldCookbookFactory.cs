@@ -247,7 +247,7 @@ public static class TheUnderworldCookbookFactory
         //    controller's graveyard (no-agent / single-arg dispatcher
         //    posture, matches the MH2 Cookbook's fallback).
         picked ??= controller.Zones.Graveyard.GetCards()
-            .FirstOrDefault(c => c.HasType(CardType.Creature));
+            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Creature));
 
         // Empty graveyard / no creature card — clean no-op (CR 608.2b).
         if (picked == null) return;
@@ -255,7 +255,7 @@ public static class TheUnderworldCookbookFactory
         // CR 608.2b — target must still be a legal creature card in the
         // controller's graveyard at resolve time.
         if (picked.Zone != ZoneType.Graveyard) return;
-        if (!picked.HasType(CardType.Creature)) return;
+        if (!CurrentCharacteristics.HasType(picked, CardType.Creature)) return;
         if (!controller.Zones.Graveyard.GetCards().Contains(picked)) return;
 
         // Move Graveyard → Hand (direct-zone mutation; no ZoneService wired

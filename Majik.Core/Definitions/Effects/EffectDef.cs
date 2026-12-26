@@ -1,5 +1,6 @@
 using Majik.Core.Layers;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -60,6 +61,9 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
+
+    /// <summary>What the triggering event must supply when this instruction reads its amount (CR 608.2h).</summary>
+    internal virtual TriggerOffer EventAmountNeeds => TriggerOffer.None;
 
     /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
     /// opponents; null for any other instruction.</summary>

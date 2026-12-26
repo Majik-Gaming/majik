@@ -13,6 +13,7 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
         "Whenever an artifact creature you control deals combat damage to a player",
         "Whenever a creature you control deals combat damage to an opponent",
         "Whenever a creature you control with flying deals combat damage to a player",
+        "Whenever a Saproling you control deals combat damage to a player",
     ];
 
     // Two creatures the words name hit one player: one firing for each (CR 510.2, 603.2c). A third, which the words

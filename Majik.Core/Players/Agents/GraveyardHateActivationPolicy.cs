@@ -104,7 +104,7 @@ public static class GraveyardHateActivationPolicy
                 if (ability is TriggeredAbility triggered && triggered.ActiveZones.Contains(ZoneType.Graveyard)) return true;
             }
         }
-        if (Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Creature)
+        if (Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Creature)
             && (Majik.Core.Rules.SpellManaValue.Of(card) >= ReanimationTargetSize
                 || (card is Permanent printed && printed.CardPowerAndToughness()?.Power >= ReanimationTargetSize)))
             return true;

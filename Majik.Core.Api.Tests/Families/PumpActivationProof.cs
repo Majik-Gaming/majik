@@ -195,7 +195,7 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
         foreach (var (permanent, before) in _atStack)
         {
             var times = _affected.Contains(permanent) ? _uses : 0;
-            var creature = CurrentTypes.HasType(permanent, CardType.Creature);
+            var creature = CurrentCharacteristics.HasType(permanent, CardType.Creature);
             if (times > 0 && creature && before.Toughness + times * change.Toughness <= 0)
             {
                 permanent.Zone.Should().NotBe(ZoneType.Battlefield, "toughness 0 or less is checked after the whole effect (CR 704.5f)");

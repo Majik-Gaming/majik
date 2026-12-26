@@ -141,7 +141,7 @@ public static class ElvishWarmasterFactory
             if (e.ToZone != ZoneType.Battlefield) return false;
             if (ReferenceEquals(e.Card, card)) return false; // "other"
             if (e.Card is not Creature entered) return false;
-            if (!entered.HasSubtype(CardSubtype.Elf)) return false;
+            if (!CurrentCharacteristics.HasSubtype(entered, CardSubtype.Elf)) return false;
 
             var controller = card.Controller ?? owner;
             return ReferenceEquals(entered.Controller, controller);
@@ -203,7 +203,7 @@ public static class ElvishWarmasterFactory
         // enumeration (mirrors CraterhoofBehemothFactory.ApplyTrampleAndPump).
         var elves = controller.Zones.Battlefield.GetCards()
             .Creatures()
-            .Where(c => c.HasSubtype(CardSubtype.Elf))
+            .Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Elf))
             .ToList();
 
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(controller);

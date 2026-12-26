@@ -113,7 +113,7 @@ public sealed partial class PyreswipeHawkInAGameTests
 
         using (child.UncheckedDriver.Open()) await child.UncheckedDriver.PriorityRoundAsync();
         Assert.Equal(10, childSource.GetEffectivePower());
-        Assert.False(CurrentTypes.HasType(creature, CardType.Artifact));
+        Assert.False(CurrentCharacteristics.HasType(creature, CardType.Artifact));
         Assert.Equal(4, source.GetEffectivePower());
         Assert.IsType<TriggeredAbility>(fork.Game.Services.Stack.Top);
 
