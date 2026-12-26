@@ -60,8 +60,6 @@ public sealed class ApnapOrderGuardTests(ITestOutputHelper output)
             (1, "each player shuffles before the game (CR 103.3): nobody chooses, and a replay draws its random numbers seat by seat"),
         [("GameStateCloner.cs", LoopThatActs)] =
             (1, "a copy of the game gets each zone as it is, seat by seat: nothing happens to a player (CR 101.4 orders choices and actions)"),
-        [("TokensCeaseToExistCheck.cs", LoopThatActs)] =
-            (1, "a token ceasing to exist is no zone change anything replaces or a player chooses about (CR 704.5d)"),
         [("GameDriver.cs", SeatArithmetic)] =
             (2, "the turn passes to the next player in turn order (CR 500.1, 103.8); not an order of choices"),
         [("PriorityManager.cs", SeatArithmetic)] =

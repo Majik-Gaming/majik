@@ -1,5 +1,7 @@
 using FluentAssertions;
+using Majik.Core.Primitives;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -8,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
+using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -98,6 +101,47 @@ public sealed class WatchedDeathLastKnownInAGameTests
         FiringsOf(game, countered, plain, charged, theirs).Should().Be(1, "one trigger, whatever the number of counters");
         await game.ResolveAsync();
         game.Alice.LifeTotal.Should().Be(22);
+    }
+
+    // CR 603.10a, 704.8: these watchers see the counter and the controller before the check.
+    [Theory]
+    [InlineData(2, "Alharu, Solemn Ritualist")]
+    [InlineData(4, "Alharu, Solemn Ritualist")]
+    [InlineData(2, "Laid to Rest")]
+    [InlineData(4, "Laid to Rest")]
+    [InlineData(2, "Meltstrider Eulogist")]
+    [InlineData(4, "Meltstrider Eulogist")]
+    [InlineData(2, "Skyclave Shadowcat")]
+    [InlineData(4, "Skyclave Shadowcat")]
+    public async Task TheCountersAreThoseItHadBeforeCancellation(int seats, string name)
+    {
+        CardPlayability.RefusedIn([name], EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
+        var seat = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(new TestSeat(Deck: ["Forest"]), carol: seat, dave: seat);
+        game.SetTurn(game.Bob);
+        var watcher = Put(game, game.Alice, name);
+        var stolen = Put(game, game.Bob, Bear);
+        stolen.ChangeController(game.Alice);
+        CountersService.Add(stolen, CounterType.PlusOnePlusOne);
+        CountersService.Add(stolen, CounterType.MinusOneMinusOne);
+        Fx.DealDamage(stolen, 2);
+        var hand = game.Alice.Zones.Hand.CardsView.Count;
+        var moves = game.Record<Majik.Core.Events.CardMovedEvent>();
+
+        await game.ResolveAsync();
+
+        var death = moves.Single(move => move.Card == stolen && move.ToZone == ZoneType.Graveyard);
+        death.LkiController.Should().Be(game.Alice);
+        death.LastKnown!.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        death.LastKnown.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(1);
+        if (name == "Alharu, Solemn Ritualist")
+            game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Should().ContainSingle(p =>
+                p.IsToken && p.HasSubtype(CardSubtype.Spirit));
+        else if (name == "Laid to Rest")
+            game.Alice.LifeTotal.Should().Be(22);
+        else
+            game.Alice.Zones.Hand.CardsView.Count.Should().Be(hand + 1);
+        watcher.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     // CR 707.2, 708.2: a copy has the copied types, and a face-down creature no creature type.

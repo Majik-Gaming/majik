@@ -1,0 +1,5 @@
+Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaDiscoveryGuardTests	-	CR 704.3: discovery reads and collects without changing the game
+Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaPassInAGameTests	-	CR 704.3 and 704.8: the pass commits one event
+Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaPassInAGameTests	-	CR 704.3: one pass commits one event
+Majik.Core.Tests/Rules/SbaPassInAGameTests.cs	Majik.Core.Tests	class	Rules.SbaPassInAGameTests	-	real games for simultaneous state-based actions
+Majik.Core.Tests/Rules/SbaDiscoveryGuardTests.cs	Majik.Core.Tests	class	Rules.SbaDiscoveryGuardTests	-	CR 704.3 discovery boundary

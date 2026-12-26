@@ -58,8 +58,12 @@ public static class BlockingCalls
         return actions.CheckStateBasedActionsAsync(seated!).Sync();
     }
 
-    public static bool Execute(this IStateBasedActionCheck check, SbaContext context) =>
-        check.ExecuteAsync(context).Sync();
+    public static bool Execute(this IStateBasedActionCheck check, SbaContext context)
+    {
+        check.Find(context);
+        return context.Actions is { Count: > 0 }
+            && new SbaPass(context).ResolveAsync(default).Sync() == SbaPass.Result.Performed;
+    }
 
     /// <summary>Pay a loyalty ability's cost and run its effects, without the stack.</summary>
     public static void Activate(this LoyaltyAbility ability)
