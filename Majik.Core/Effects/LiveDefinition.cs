@@ -78,6 +78,7 @@ internal static class LiveDefinition
         null or Quantity.Constant or Quantity.LifeOfYou => true,
         Quantity.CountOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.DistinctOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.Sum q => NeedsNoSource(q.A) && NeedsNoSource(q.B),
         Quantity.Product q => NeedsNoSource(q.A),
@@ -319,6 +320,8 @@ internal static class LiveDefinition
         Quantity.Product q => Evaluate(q.A, scope) * q.Times,
         Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => CardTypesAmong(zone, scope),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
+        Quantity.DistinctOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone, Measure: Quantity.DistinctMeasure.Name } =>
+            DistinctNamesAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
         Quantity.OfLastExiled q => scope.Source is { } holder && LastExiled(holder, q.Card, scope) is Permanent last
@@ -332,6 +335,7 @@ internal static class LiveDefinition
     {
         Quantity.CountOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.DistinctOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.Sum q => EvaluateInPass(q.A, scope) + EvaluateInPass(q.B, scope),
         Quantity.Product q => EvaluateInPass(q.A, scope) * q.Times,
@@ -537,6 +541,23 @@ internal static class LiveDefinition
                     && Matches(selector.Filter, scope, card)) count++;
         }
         return count;
+    }
+
+    // CR 201.2a, 201.2b: how many of the selected permanents have different current names.
+    private static int DistinctNamesAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        var names = new ObjectNames.DistinctCount();
+        if (scope.Entering is { } entering && Matches(selector.Filter, scope, entering))
+            names.Include(CardNames.Current(entering));
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Card card && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
+                    && Matches(selector.Filter, scope, card))
+                    names.Include(CardNames.Current(card));
+        }
+        return names.Value;
     }
 
     // CR 205.2a: the different card types of the objects picked.
