@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -30,6 +31,32 @@ public sealed class CastMarkerCountersInAGameTests
         var line = PrintedLines.Of(card)[1].RecordText;
         DefinitionGenerator.Readers.Select(reader => reader.Read(card, line)).OfType<LineReading>()
             .Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("it")]
+    [InlineData("this artifact")]
+    public void TheThresholdTriggerRoundTripsThroughItsSourceWriter(string recipient)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(Post)!;
+        var printed = PrintedLines.Of(card)[1].RecordText;
+        var line = printed[..^"it.".Length] + recipient + ".";
+        var host = recipient == "it" ? card
+            : new CardEntity { Name = card.Name, TypeLine = card.TypeLine, OracleText = line };
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(host, line);
+        Assert.NotNull(reading);
+
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        frame.If.Should().Be(new ConditionDef.SelfHasFewerCounters(CounterType.Charge, 3, "this artifact"));
+        frame.Effect.Should().Be(new EffectDef.PutCounters(new Affected.ThisObject(recipient), CounterType.Charge, 1));
+
+        var printedAgain = family.TryRender(reading);
+        printedAgain.Should().Be(line);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(printedAgain!, host, out _).Should().Be(frame);
+        var source = AbilitySource.Write(card.Name, 0, frame, AbilitySource.Writers).Call;
+        source.Should().Contain($"new Affected.ThisObject(\"{recipient}\")")
+            .And.Contain("new ConditionDef.SelfHasFewerCounters(CounterType.Charge, 3, \"this artifact\")");
     }
 
     [Fact]
