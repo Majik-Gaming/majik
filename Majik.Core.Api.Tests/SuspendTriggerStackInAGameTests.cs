@@ -545,6 +545,32 @@ public sealed class SuspendTriggerStackInAGameTests
         creature.HasEffectiveKeyword("Haste").Should().Be(expectedHaste);
     }
 
+    [Fact]
+    public async Task ACreatureReturnedAfterItsSuspendSpellIsCounteredHasNoHaste()
+    {
+        const string halberdier = "Keldon Halberdier";
+        var table = LiveTable.Create(new Seat(Hand: [halberdier], Battlefield: ["Mountain"]),
+            new Seat(Hand: ["Counterspell"], Battlefield: ["Island", "Island"]));
+        using var facade = table.Facade;
+        var creature = (Permanent)table.In(table.Alice, ZoneType.Hand, halberdier);
+        var counter = table.In(table.Bob, ZoneType.Hand, "Counterspell");
+        table.Observe = _ =>
+        {
+            // CR 400.7: the returned permanent is not the one the countered spell would have become.
+            if (creature.Zone == ZoneType.Graveyard)
+                facade.Game.Services.Zones.MoveCard(creature, ZoneType.Graveyard, ZoneType.Battlefield);
+        };
+
+        await table.RunAsync(p => Suspend(p, creature),
+            _ => creature.Zone == ZoneType.Stack && counter.Zone == ZoneType.Hand ? LiveTable.Cast(counter) : null,
+            maxTurns: 9);
+
+        table.Problems.Should().BeEmpty();
+        counter.Zone.Should().Be(ZoneType.Graveyard);
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+        creature.HasEffectiveKeyword("Haste").Should().BeFalse();
+    }
+
     private static async Task<Card> SuspendBolt(TestGame game)
     {
         var bolt = (Card)game.Place(game.Alice, Bolt, ZoneType.Hand);
