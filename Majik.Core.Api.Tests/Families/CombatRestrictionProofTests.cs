@@ -48,8 +48,14 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     private static readonly CombatRestrictionThisTurnFamily Family = new();
     private static readonly CombatRestrictionProof Proof = new();
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain),
-        canPlay: name => Proof.CardsIn(Partition).Contains(name));
+    public static IPlaysLine LineGame => new CardLineGame(
+        (name, lines) => lines.Any(IsGroundBlockRestriction)
+            ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
+            : Plays(name, Variant.Plain),
+        canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction));
+
+    private static bool IsGroundBlockRestriction(FoundLine line) =>
+        line.Parameters == "spell;Target creature without flying can't block this turn.";
 
     /// <summary>Cards whose line does not hold yet, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty

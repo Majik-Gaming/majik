@@ -1,4 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.Combat;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -200,6 +203,29 @@ public sealed class StormResolutionInAGameTests
 
         Assert.Equal(20 - 3 + 6 + 3 + 3, alice.LifeTotal);
         Assert.DoesNotContain(replacement, game.Services.Replacements.Registered<LifeGainIntent>());
+    }
+
+    internal static async Task PlaysGroundBlockRestriction(string name)
+    {
+        using var game = Table.New();
+        var alice = game.Alice;
+        var first = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var copyTarget = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var flyer = (Permanent)game.Place(game.Bob, "Storm Crow");
+        var attacker = (Permanent)game.Place(alice, "Hill Giant");
+        await ScenarioKit.Cast(game, alice, "Mishra's Bauble", "");
+        await game.ResolveAsync();
+
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        await ScenarioKit.Cast(game, alice, name, SpellLines.Mana(card.ManaCost), first);
+        var offer = Assert.Single(game.Script(alice).TargetRequestsSeen);
+        Assert.DoesNotContain(flyer, offer.LegalCandidates);
+        game.Script(alice).QueueTargets([copyTarget]);
+        await game.ResolveAsync();
+
+        Assert.False(BlockLegality.CanBlock(first, attacker, out _, game.Services.Effects));
+        Assert.False(BlockLegality.CanBlock(copyTarget, attacker, out _, game.Services.Effects));
+        Assert.True(BlockLegality.CanBlock(flyer, attacker, out _, game.Services.Effects));
     }
 
     private sealed class DoubleNextGain(Player a) : IReplacementEffect<LifeGainIntent>

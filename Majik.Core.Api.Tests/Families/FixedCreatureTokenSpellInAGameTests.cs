@@ -87,7 +87,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     public static TheoryData<string> Names() => new(Costs.Keys
         .Union(FamilyRegistry.Reader<FixedCreatureTokenSpellFamily>().PlayedCards()));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Names))]
     public async Task EachCompiledSpellCreatesThePrintedTokenCohort(string name)
     {

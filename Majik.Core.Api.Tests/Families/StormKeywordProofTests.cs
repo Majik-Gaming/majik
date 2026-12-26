@@ -108,15 +108,19 @@ public sealed class StormKeywordProofTests
         Assert.Equal(2, KeywordBinder.PrintedKeywords(row).Count(kw => kw is { Name: "Storm", Parameter: null }));
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task PrintedStormCopiesACounteredSpellAtTwoSeats(string name) => PlaysAfterTheOriginalIsCountered(name);
+    public Task PrintedStormCopiesACounteredSpellAtTwoSeats(string name) => PlayAtSeats(name, 2);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task PrintedStormCopiesACounteredSpellAtFourSeats(string name)
+    public Task PrintedStormCopiesACounteredSpellAtFourSeats(string name) => PlayAtSeats(name, 4);
+
+    internal static async Task PlayAtSeats(string name, int seats)
     {
-        using var floor = TestGame.AtLeastSeats(4);
+        using var floor = TestGame.AtLeastSeats(seats);
         await PlaysAfterTheOriginalIsCountered(name);
     }
 
@@ -160,6 +164,21 @@ public sealed class StormKeywordProofTests
         });
         Assert.Equal([name, "Counterspell"], casts.Select(cast => cast.Spell.Card.Name));
         Assert.Empty(game.Services.Stack.GetAll());
+    }
+
+    // Some line games isolate the spell body on a second cast. Counter each independent storm firing (CR 702.40).
+    internal static async Task CounterStormForTheSpellBody(TestGame game, Card card, Majik.Core.Players.Player opponent)
+    {
+        if (!card.Abilities.OfType<TriggeredAbility>().Any(trigger => trigger.KeywordName == "Storm")) return;
+        PutTriggersOnStack(game);
+        foreach (var trigger in game.Services.Stack.GetAll().OfType<TriggeredAbility>()
+            .Where(trigger => trigger.KeywordName == "Storm" && ReferenceEquals(trigger.Source, card)).ToArray())
+        {
+            await ScenarioKit.Cast(game, opponent, "Tale's End", "1U", trigger);
+            using var scope = game.Game.EnterScope();
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(opponent));
+            Assert.DoesNotContain(trigger, game.Services.Stack.GetAll());
+        }
     }
 
     internal static void PutTriggersOnStack(TestGame game)

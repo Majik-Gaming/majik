@@ -240,7 +240,6 @@ Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Stormscale Scion: line 2
 Stormwing Entity: line 1
 Sublime Archangel: line 3
 Swords to Plowshares: line 1

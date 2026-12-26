@@ -10,6 +10,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
+using Majik.Core.Spells;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Majik.Core.Api.Tests.WholeCards;
@@ -209,7 +210,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         var spell = game.Place(you, name, ZoneType.Hand);
         game.AddMana(you, mana);
         (await game.CastAsync(you, spell)).Should().BeTrue();
-        await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+        await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().OfType<ISpell>().Single());
         await game.ResolveAsync();
 
         shuffled.Should().BeEmpty("a countered spell does none of its instructions (CR 701.6a)");
@@ -222,6 +223,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         {
             game.AddMana(you, mana);
             (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
+            await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);
         });
     }
 }

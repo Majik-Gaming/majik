@@ -66,6 +66,7 @@ public sealed class StormInAGameTests
     [Fact]
     [Validates("Brain Freeze", 1)]
     [Validates("Brain Freeze", 2)]
+    [ProvesKeywordMechanism(KeywordEnforcement.BinderTrigger, "Brain Freeze", "Storm")]
     public async Task BrainFreeze_AfterTwoSpells_MillsNine()
     {
         // {1}{U}: one Island is enough beside the Mountains.

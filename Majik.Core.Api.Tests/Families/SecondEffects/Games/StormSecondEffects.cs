@@ -16,7 +16,7 @@ internal sealed class StormSecondEffects : ISecondEffectGames
         new(new("target-creature-gets", "target", "zone identity", ReadTime.Resolve),
             "Astral Steel", "family:target-creature-gets(+1/+2)", "spell.Targets[0]", TargetSpec.CreaturePermanent,
             typeof(StormCopyTargetGames), nameof(StormCopyTargetGames.ARetargetedCopyDoesNotFollowABlinkedCreature),
-            [2], ["Hill Giant", "Mishra's Bauble", "Flicker of Fate"]),
+            [2], ["Hill Giant", "Ornithopter", "Flicker of Fate"]),
     ];
 }
 
@@ -29,7 +29,7 @@ public sealed class StormCopyTargetGames
     public async Task ARetargetedCopyDoesNotFollowABlinkedCreature(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame();
+        using var game = new TestGame(playersGame: true);
         var alice = game.Alice;
         game.SetTurn(alice);
         var originalTarget = (Creature)game.Place(alice, "Hill Giant");
@@ -37,7 +37,7 @@ public sealed class StormCopyTargetGames
         var beforeBlink = copyTarget.Ref;
         var flicker = game.Place(alice, "Flicker of Fate", ZoneType.Hand);
 
-        await ScenarioKit.Cast(game, alice, "Mishra's Bauble", "");
+        await ScenarioKit.Cast(game, alice, "Ornithopter", "");
         await game.ResolveAsync();
         await ScenarioKit.Cast(game, alice, "Astral Steel", "2W", originalTarget);
         game.Script(alice).QueueTargets([copyTarget]);
