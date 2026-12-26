@@ -305,6 +305,54 @@ public sealed class DependencyPositionsTests
         work.TrialApplications.Should().Be(0);
     }
 
+    // ---- CR 613.8a: whole effects ----
+
+    /// <summary>An effect that removes Cat and Elf and then adds Cat is one effect: the moment
+    /// between its parts is no dependency, so "Cats are Elves too" keeps its timestamp.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Rule613_8a_TheMomentBetweenThePartsOfAnEffectIsNoDependency(bool elvesFirst)
+    {
+        var b = new LayerBoard();
+        var cats = Named("Cats Are Elves", ObjectFilter.Is(CardSubtype.Cat), IsAlsoA(CardSubtype.Elf));
+        var only = Named("Creatures Are Only Cats", Creatures,
+            new LayerPart.Type(TypeChange.Remove(subtypes: [CardSubtype.Cat, CardSubtype.Elf])), IsAlsoA(CardSubtype.Cat));
+        b.Add(b.Alice, elvesFirst ? cats : only);
+        b.Add(b.Alice, elvesFirst ? only : cats);
+        var cat = b.Add(b.Alice, Creature("Savannah Lions", 2, 1, CardSubtype.Cat));
+
+        var view = LayerEngine.Compute(b.State, b.Effects, out var work);
+
+        view[cat].Subtypes.Should().BeEquivalentTo(
+            elvesFirst ? [CardSubtype.Cat] : new[] { CardSubtype.Cat, CardSubtype.Elf });
+        work.Dependencies.Should().Be(0);
+    }
+
+    /// <summary>CR 613.8b — a loop waits for what it depends on outside itself: green becomes blue
+    /// first, then blue becomes red and red Elves become blue in timestamp order.</summary>
+    [Fact]
+    public void Rule613_8b_ALoopWaitsForItsOutsidePrerequisite()
+    {
+        var b = new LayerBoard();
+        b.Add(b.Alice, Named("Blue Is Red", ObjectFilter.Is(ManaColor.Blue), Becomes(ManaColor.Red)));
+        b.Add(b.Alice, Named("Red Elves Are Blue",
+            ObjectFilter.Is(ManaColor.Red) & ObjectFilter.Is(CardSubtype.Elf), Becomes(ManaColor.Blue)));
+        b.Add(b.Alice, Named("Green Is Blue", ObjectFilter.Is(ManaColor.Green), Becomes(ManaColor.Blue)));
+        var blueElf = b.Add(b.Alice, Colored("Blue Elf", ManaColor.Blue, CardSubtype.Elf));
+        var redElf = b.Add(b.Alice, Colored("Red Elf", ManaColor.Red, CardSubtype.Elf));
+        var bear = b.Add(b.Alice, Colored("Green Bear", ManaColor.Green, CardSubtype.Bear));
+
+        var view = b.Compute();
+
+        view[blueElf].Colors.Should().BeEquivalentTo([ManaColor.Blue]);
+        view[redElf].Colors.Should().BeEquivalentTo([ManaColor.Blue]);
+        view[bear].Colors.Should().BeEquivalentTo([ManaColor.Red]);
+
+        static ObjectCharacteristics Colored(string name, ManaColor color, CardSubtype subtype) =>
+            Creature(name, 1, 1, subtype) with { Colors = [color] };
+    }
+
     // ---- The cost ----
 
     /// <summary>The bound the engine keeps on any board: choosing the next of n effects that

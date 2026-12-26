@@ -74,7 +74,8 @@ public static class EffectiveManaAbilities
             : null;
 
         // CR 305.7: Card.Abilities already leaves only grants after a type-setting
-        // effect. New type abilities precede those grants, in current type order.
+        // effect. New type abilities precede those grants, in the fixed order of the basic land types:
+        // a payment names an ability by its place, so the order cannot follow the type set's.
         List<IManaAbility>? result = null;
         var seen = 0;
         var retyped = types is not null && layers!.LosesRulesTextAbilities(permanent);
@@ -97,9 +98,9 @@ public static class EffectiveManaAbilities
 
         void AddMissingTypes()
         {
-            foreach (var basic in types!)
+            foreach (var basic in BasicLandManaColors.Types)
             {
-                if (!BasicLandManaColors.IsBasicLandSubtype(basic)) continue;
+                if (!types!.Contains(basic)) continue;
                 var bit = 1 << (int)basic;
                 if ((seen & bit) != 0) continue;
                 seen |= bit;

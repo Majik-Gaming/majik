@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grim Strider	hash	74d250bc74f73bc6	
+Grim Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Horror 6/6
+Grim Strider	1	family:self-count-bonus(-1/-1 card in your hand)	This creature gets -1/-1 for each card in your hand.

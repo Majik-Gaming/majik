@@ -109,7 +109,7 @@ public sealed class TargetedDamageLinesInAGameTests
     public static TheoryData<string> OtherRecipients() =>
     [
         "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast",
-        "Scorching Missile", "Sear",
+        "Sarkhan's Catharsis", "Scorching Missile", "Sear",
         "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Volcanic Geyser",
     ];
 

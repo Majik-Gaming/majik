@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boneyard Wurm	hash	f477b745532d74ad	
+Boneyard Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wurm */*
+Boneyard Wurm	1	family:counted-size(each the number of creature cards in your graveyard)	Boneyard Wurm's power and toughness are each equal to the number of creature cards in your graveyard.

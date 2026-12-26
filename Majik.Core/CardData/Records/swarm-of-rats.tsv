@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swarm of Rats	hash	5c749fde1e5f279e	
+Swarm of Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat */1
+Swarm of Rats	1	family:counted-size(power the number of Rats you control)	Swarm of Rats's power is equal to the number of Rats you control.

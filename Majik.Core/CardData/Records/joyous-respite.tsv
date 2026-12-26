@@ -1,0 +1,4 @@
+card	line	proved by	text
+Joyous Respite	hash	b1e920b516de1bba	
+Joyous Respite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery — Arcane
+Joyous Respite	1	family:spell-instruction(counted;you gain 1 life for each land you control)	You gain 1 life for each land you control.

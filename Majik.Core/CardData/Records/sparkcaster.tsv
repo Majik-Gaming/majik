@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sparkcaster	hash	41388be44d8fd3c8	
+Sparkcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Kavu 5/3
+Sparkcaster	1	family:triggered(watched-event;When ~ enters^ return a red or green creature you control to its owner's hand.)	When this creature enters, return a red or green creature you control to its owner's hand.
+Sparkcaster	2	family:triggered(watched-event;When ~ enters^ it deals 1 damage to target player or planeswalker.)	When this creature enters, it deals 1 damage to target player or planeswalker.
