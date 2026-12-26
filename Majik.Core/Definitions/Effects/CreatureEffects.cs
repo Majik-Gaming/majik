@@ -24,6 +24,9 @@ public abstract partial record EffectDef
     {
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
 
+        internal override TriggerOffer EventAmountNeeds => Count is QuantityDef.TriggeringCombatDamage
+            ? TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount : TriggerOffer.None;
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
 
         private readonly Seq<FrameDef> _abilities;

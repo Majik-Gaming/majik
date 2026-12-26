@@ -18,6 +18,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     {
         ["create a 1/1 white Monk creature token with prowess"] =
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        ["create that many 1/1 white Monk creature tokens with prowess"] =
+            new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create a 1/1 colorless Soldier artifact creature token"] =
             new(1, "Soldier Token", 1, 1, [], [CardSubtype.Soldier], true, []),
         ["create a 1/1 red Elemental creature token"] =
@@ -37,10 +39,11 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
+        var expected = token.Count == 0 ? HitDamage(game, source) : token.Count;
         return times =>
         {
             var made = Tokens().Where(card => !before.Contains(card)).ToArray();
-            Assert.Equal(times * token.Count, made.Length);
+            Assert.Equal(token.Count == 0 ? expected : times * expected, made.Length);
             Assert.All(made, card =>
             {
                 Assert.Same(you, card.Controller);

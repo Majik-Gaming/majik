@@ -10,13 +10,13 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One to ten creature tokens with identical printed characteristics (CR 111.2, 111.3, 701.7a): no colour to five,
+/// <summary>A batch of creature tokens with identical printed characteristics (CR 111.2, 111.3, 701.7a): no colour to five,
 /// an artifact or enchantment creature, one to three creature types and any of the keywords a token is bound with.</summary>
 public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.CreateCreatureTokens>
 {
     private const string Color = "(?:white|blue|black|red|green)";
 
-    [GeneratedRegex(@"\A[Cc]reate (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -53,8 +53,10 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         // "with flying and", or "with" alone when no keyword is printed.
         if (!match.Success || split && match.Groups["keywords"].Success != (join == "and")) return null;
         var number = match.Groups["count"].Value;
+        var eventCount = number == "that many";
+        if (eventCount && (phrase.EventAmount != TriggerAmountKind.CombatDamage || split)) return null;
         var count = number == "an" ? 1 : Array.IndexOf(Counts, number) + 1;
-        if ((count > 1) != match.Groups["plural"].Success
+        if ((eventCount || count > 1) != match.Groups["plural"].Success
             || !int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var power)
             || !int.TryParse(match.Groups["toughness"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var toughness)
             || count == 1 && number != Article(power)
@@ -75,7 +77,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             abilities = Seq.Of(frame);
         }
 
-        var token = new EffectDef.CreateCreatureTokens(QuantityDef.Of(count), power, toughness, colors, subtypes, keywords)
+        QuantityDef quantity = eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count);
+        var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
             ExtraTypes = match.Groups["type"] is { Success: true } type
@@ -195,20 +198,23 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     // An ability in quotes is written only on the older shape, whose games play it.
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => IsOneColorToken(node)
-        || node is { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Abilities.Count: 0 }
+        || node is { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage, Abilities.Count: 0 }
         && HasWritableCharacteristics(node);
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
-        if (node.Count is not QuantityDef.Fixed { Value: var count } || !CanWrite(node))
+        if (!CanWrite(node) || node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage))
             throw new InvalidOperationException($"{Id} does not write {node}.");
-        var number = count == 1 ? Article(node.Power) : Counts[count - 1];
+        var singular = node.Count is QuantityDef.Fixed { Value: 1 };
+        var number = node.Count is QuantityDef.Fixed fixedCount
+            ? singular ? Article(node.Power) : Counts[fixedCount.Value - 1]
+            : "that many";
         var keywords = node.Keywords.Count == 0 ? "" : " with " + Listed([.. node.Keywords.Select(SliceInfo.Lower)]);
         var ability = node.Abilities.Count == 0 ? ""
             : $" {(keywords.Length == 0 ? "with" : "and")} \"{QuotedAbility.Render(node.Abilities[0], node.Subtypes)}\"";
         var type = node.ExtraTypes.Count == 0 ? "" : SliceInfo.Lower(node.ExtraTypes[0].ToString()) + " ";
         return $"create {number} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
-            + $"{type}creature token{(count > 1 ? "s" : "")}{keywords}{ability}";
+            + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}";
     }
 }

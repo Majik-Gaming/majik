@@ -224,7 +224,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
-        + @"|Whenever (?:enchanted|equipped) creature attacks"
+        + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever one or more [^,]+ you control attack"
@@ -907,6 +907,10 @@ internal static partial class TriggeredLineGames
                 return;
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
+                return;
+            case AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted:
+                await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves,
+                    bearer.AttachedTo ?? throw new InvalidOperationException("The combat damage fixture needs an attached creature."));
                 return;
             case "Whenever ~ deals combat damage to a player" or "Whenever ~ deals combat damage to an opponent":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scepter of Celebration	hash	1e0a5e6e422d1596	
+Scepter of Celebration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Artifact — Equipment
+Scepter of Celebration	1	family:static-bonus(equipped +2/+0 trample)	Equipped creature gets +2/+0 and has trample.
+Scepter of Celebration	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ create that many 1/1 green and white Citizen creature tokens.)	Whenever equipped creature deals combat damage to a player, create that many 1/1 green and white Citizen creature tokens.
+Scepter of Celebration	3	family:equip({3})	Equip {3}

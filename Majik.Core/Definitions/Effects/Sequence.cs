@@ -1,5 +1,6 @@
 using Majik.Core.Players;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -66,6 +67,9 @@ public abstract partial record EffectDef
         }
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
+
+        internal override TriggerOffer EventAmountNeeds =>
+            Steps.Aggregate(TriggerOffer.None, (needs, step) => needs | step.EventAmountNeeds);
 
         internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 

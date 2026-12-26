@@ -404,7 +404,9 @@ public sealed class ReplacementBus
                     {
                         var question = new ChooseOption(asked!,
                             new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game }, step.Labels);
-                        if (group is { HasValidity: true })
+                        // CR 800.4a: a token creation for a departing player is abandoned. A departure
+                        // by another seat can also change which replacements apply, so rebuild the order.
+                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent)
                             question = question with
                             {
                                 Context = question.Context with { Origin = ChoiceOrigin.Rule },
@@ -451,6 +453,11 @@ public sealed class ReplacementBus
                 catch { step.Restore(used); throw; }
                 finally { chain?.EndStep(); }
                 if (group is { CurrentHitIsValid: false } or { PreparationInvalidated: true })
+                {
+                    step.Restore(used);
+                    return null;
+                }
+                if (application.Current is TokenCreationIntent { Controller.HasLost: true })
                 {
                     step.Restore(used);
                     return null;
@@ -542,6 +549,7 @@ public sealed class ReplacementBus
         recipient?.IsGone == true
         || intent is DamageIntent { TargetPlayer.HasLost: true }
         || intent is LifeLossIntent { Target.HasLost: true } or LifeGainIntent { Target.HasLost: true }
+            or TokenCreationIntent { Controller.HasLost: true }
         || intent is ZoneMoveIntent { Sacrificed: true } && asked?.HasLost == true;
 
     // Where a used-up effect was, held on the stack of the step that runs it: no allocation.

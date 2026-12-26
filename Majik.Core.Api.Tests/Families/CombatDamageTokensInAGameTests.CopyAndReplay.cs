@@ -85,8 +85,10 @@ public sealed partial class CombatDamageTokensInAGameTests
         AssertTokens(game.Bob, 0, tapped: true);
     }
 
-    [Fact]
-    public async Task AStackedFirstStrikeHitReplaysWithTheSameReceiptAndTappedTokens()
+    [Theory]
+    [InlineData(Bandit, 2, true)]
+    [InlineData("Elsha, Threefold Master", 1, false)]
+    public async Task AStackedHitReplaysWithTheSameReceiptAndTokens(string name, int damage, bool tappedTreasures)
     {
         const int seed = 349687973;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
@@ -94,7 +96,7 @@ public sealed partial class CombatDamageTokensInAGameTests
         var livePrompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(prompt => livePrompts.Writer.TryWrite(prompt));
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
-        var attacker = live.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == Bandit);
+        var attacker = live.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == name);
         var offer = await Next(livePrompts);
         while (live.LiveStack.Top is not TriggeredAbility)
         {
@@ -105,7 +107,7 @@ public sealed partial class CombatDamageTokensInAGameTests
         }
 
         var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.Top);
-        Assert.Equal(2, firing.TriggeringAmount);
+        Assert.Equal(damage, firing.TriggeringAmount);
         Assert.Same(live.Bob, firing.TriggeringPlayer);
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -117,19 +119,20 @@ public sealed partial class CombatDamageTokensInAGameTests
 
         Assert.Equal(await Finish(live, livePrompts, offer), await Finish(replay, replayPrompts, restoredOffer));
 
-        static GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [Bandit]), new Seat()).Facade;
+        GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [name]), new Seat()).Facade;
         static Task<PromptDto> Next(Channel<PromptDto> queue) => queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
         static async Task<PromptDto> Answer(GameFacade game, Channel<PromptDto> queue, PromptDto offer, GameCommand command)
         {
             await game.SubmitAsync(command with { PlayerId = offer.PlayerId }).WaitAsync(HangGuard.Bound);
             return await Next(queue);
         }
-        static async Task<string> Finish(GameFacade game, Channel<PromptDto> queue, PromptDto offer)
+        async Task<string> Finish(GameFacade game, Channel<PromptDto> queue, PromptDto offer)
         {
             while (game.CurrentPhase == StepStateType.CombatDamage)
                 offer = await Answer(game, queue, offer, new PassPriorityCommand());
-            AssertTokens(game.Alice, 2, tapped: true);
-            Assert.Equal(18, game.Bob.LifeTotal);
+            if (tappedTreasures) AssertTokens(game.Alice, damage, tapped: true);
+            else Assert.Equal(damage, game.Alice.Zones.Battlefield.CardsView.Count(card => card.Name == "Monk Token"));
+            Assert.Equal(20 - damage, game.Bob.LifeTotal);
             return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         }
     }
