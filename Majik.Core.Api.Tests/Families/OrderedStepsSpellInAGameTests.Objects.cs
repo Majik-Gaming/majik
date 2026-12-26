@@ -129,12 +129,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private const string Sweeps = "destroy all creatures";
 
     private static bool ActsOnAnObject(string line) => Clauses(line).Any(words =>
-        Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words) || words is Chooses or Sweeps);
+        Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words) || words is Chooses or Sweeps or UntapsTheTeam);
 
     // "gets +1/+0 and gains first strike" is one instruction.
     private static string[] Clauses(string printed) => printed.TrimEnd('.').ToLowerInvariant()
         .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
         .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
+
+    private const string UntapsTheTeam = "untap all creatures you control";
 
     private static bool PlayerOnly(string what) => what is "player or planeswalker" or "opponent or planeswalker";
 
@@ -155,6 +157,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
             var bounce = Returns().Match(words);
             var damage = Deals().Match(words);
             var match = removal.Success ? removal : bounce.Success ? bounce : damage.Success ? damage : null;
+            if (words == UntapsTheTeam)
+            {
+                Put(game, game.Alice, "Grizzly Bears").Tap();
+                Put(game, game.Bob, "Grizzly Bears").Tap();
+                continue;
+            }
+
             if (match is null)
             {
                 if (words == Sweeps) chosen.Add(Put(game, game.Bob, "Grizzly Bears"));
@@ -206,6 +215,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     // What an instruction on an object does, added to the events; false for any other instruction.
     private static bool ObjectClause(string words, TestGame game, List<string> events)
     {
+        // CR 701.26b: only the caster's creature is untapped. CR 725.2g: cast outside combat, so nothing is offered; the
+        // offer is played by MercifulMandateInAGameTests.
+        if (words == UntapsTheTeam) events.Add($"untap {game.Alice.Name}");
+        if (words is UntapsTheTeam or "if it's a combat phase" or "you may end the combat phase") return true;
+
         if (words == Chooses)
         {
             // The only creature Alice controls in this game.

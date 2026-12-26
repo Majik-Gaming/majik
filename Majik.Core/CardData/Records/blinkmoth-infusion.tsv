@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blinkmoth Infusion	hash	a76fbf729ce8f7b8	
+Blinkmoth Infusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{12}{U}{U} Instant
+Blinkmoth Infusion	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Blinkmoth Infusion	2	family:spell-instruction(untap-group;untap all artifacts)	Untap all artifacts.

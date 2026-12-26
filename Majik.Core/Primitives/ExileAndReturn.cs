@@ -17,33 +17,7 @@ internal static class ExileAndReturn
     internal static async Task Run(EffectDef.ExileThenReturn effect, IReadOnlyList<ICard> permanents, EffectContext context)
     {
         var ctx = context.Resolution;
-        var zones = ResolvingGame.Zones(ctx, null)
-            ?? throw new InvalidOperationException("Exiling and returning requires a resolving game.");
-
-        // What each permanent is as it leaves, and the card it stands for afterwards (CR 708.9, 712.6a).
-        var leaving = new (ObjectRef Ref, Card Card, bool Token)[permanents.Count];
-        var moves = new ZoneMove[permanents.Count];
-        for (var i = 0; i < permanents.Count; i++)
-        {
-            var permanent = (Permanent)permanents[i];
-            leaving[i] = (permanent.Ref, ZoneService.StandsFor(permanent) ?? permanent, permanent.IsToken);
-            moves[i] = new ZoneMove(permanent, ZoneType.Exile);
-        }
-
-        var committed = await zones.MoveCardsReportingAsync(moves, ctx).ConfigureAwait(false);
-
-        // CR 111.7, 614.6. A token never returns, and a card sent elsewhere is not the exiled card.
-        var exiled = new List<Card>(permanents.Count);
-        foreach (var (was, card, token) in leaving)
-        {
-            if (token || card.Zone != ZoneType.Exile) continue;
-            foreach (var move in committed)
-            {
-                if (move.Original != was || move.To != ZoneType.Exile) continue;
-                exiled.Add(card);
-                break;
-            }
-        }
+        var exiled = await ExileAsync(permanents, ctx).ConfigureAwait(false);
         if (exiled.Count == 0) return;
 
         var you = context.Controller;
@@ -60,6 +34,40 @@ internal static class ExileAndReturn
             "Return the exiled cards to the battlefield", effect.Under, effect.Tapped, effect.With);
         var operands = DelayedObjectOperands.Capture(ctx, context.SourceCard ?? exiled[0], About.Objects(exiled));
         triggers.RegisterDelayed(program.Build(operands, you, identity: null));
+    }
+
+    /// <summary>Exile <paramref name="permanents"/> as one event and give the cards that are then in exile: a token is
+    /// none (CR 111.7), and neither is a card a replacement sent elsewhere (CR 614.6). A melded or face-down permanent
+    /// is its card (CR 708.9, 712.6a).</summary>
+    internal static async Task<List<Card>> ExileAsync(IReadOnlyList<ICard> permanents, ResolutionContext ctx)
+    {
+        var zones = ResolvingGame.Zones(ctx, null)
+            ?? throw new InvalidOperationException("Exiling for a later instruction requires a resolving game.");
+
+        // What each permanent is as it leaves, and the card it stands for afterwards.
+        var leaving = new (ObjectRef Ref, Card Card, bool Token)[permanents.Count];
+        var moves = new ZoneMove[permanents.Count];
+        for (var i = 0; i < permanents.Count; i++)
+        {
+            var permanent = (Permanent)permanents[i];
+            leaving[i] = (permanent.Ref, ZoneService.StandsFor(permanent) ?? permanent, permanent.IsToken);
+            moves[i] = new ZoneMove(permanent, ZoneType.Exile);
+        }
+
+        var committed = await zones.MoveCardsReportingAsync(moves, ctx).ConfigureAwait(false);
+
+        var exiled = new List<Card>(permanents.Count);
+        foreach (var (was, card, token) in leaving)
+        {
+            if (token || card.Zone != ZoneType.Exile) continue;
+            foreach (var move in committed)
+            {
+                if (move.Original != was || move.To != ZoneType.Exile) continue;
+                exiled.Add(card);
+                break;
+            }
+        }
+        return exiled;
     }
 
     // CR 603.7c. Only a card still the exiled object and still in exile returns.

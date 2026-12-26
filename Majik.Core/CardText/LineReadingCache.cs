@@ -21,6 +21,13 @@ internal static class LineReadingCache
         internal Dictionary<CardEntity, PrintedLines.Source> Lines { get; } = [];
         internal Dictionary<(CardEntity Card, string Line), string> Marked { get; } = [];
 
+        /// <summary>A line without its reminder text (<see cref="LineText.Bare"/>).</summary>
+        internal Dictionary<string, string> Bare { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The names a card calls itself by and the nouns after "this" (<see cref="SelfReference"/>).</summary>
+        internal Dictionary<CardEntity, (string Name, bool Shortened)[]> Names { get; } = [];
+        internal Dictionary<CardEntity, string[]> Nouns { get; } = [];
+
         /// <summary>What a reader read of a phrase in a session with no target yet (<see cref="Grammar.Session.Once"/>).</summary>
         internal Dictionary<(Grammar, object Reader, NodeKind, Phrase), (object? Node, Targeting.TargetSpec[] Declared)> Read { get; } = [];
 

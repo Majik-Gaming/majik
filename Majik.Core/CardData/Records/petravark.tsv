@@ -1,0 +1,5 @@
+card	line	proved by	text
+Petravark	hash	ff731f4f1693b043	
+Petravark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Nightmare Beast 2/2
+Petravark	1	family:triggered(watched-event;When ~ enters^ exile target land.)	When this creature enters, exile target land.
+Petravark	2	family:leaves-return-exiled(card-to-battlefield)	When this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.

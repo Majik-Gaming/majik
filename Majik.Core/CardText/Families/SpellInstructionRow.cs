@@ -25,6 +25,10 @@ internal abstract class SpellInstructionRow
     /// words, part by part.</summary>
     internal virtual (SpellDef Spell, string? Self)? ReadSpell(string words, CardEntity face) => null;
 
+    /// <summary>Whether the row's instruction is also a step of a line of several (<see cref="SpellStepReader"/>): it reads
+    /// nothing an earlier step did, names no target, and the joined games play it.</summary>
+    internal virtual bool JoinsSteps => false;
+
     /// <summary>Whether the row's spells are those with a kicked form; no other row takes one.</summary>
     internal virtual bool ReadsKicked => false;
 
