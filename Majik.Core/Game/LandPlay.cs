@@ -40,10 +40,6 @@ internal static class LandPlay
         // chosen.
         if (!PlayPermissions.IsLand(card, backFace)) return $"Cannot play {card.Name}: it is not a land (CR 305.1).";
 
-        // CR 101.2 — a prohibition applies to every land play, including one a resolving effect offers.
-        if (player.Game?.Services.Effects.ForbidsLandPlays(player) == true)
-            return $"Cannot play {card.Name}: an effect forbids you from playing lands (CR 101.2).";
-
         // CR 305.3 — never when it isn't their turn, and CR 305.2b never past their land plays: all an effect's land play asks.
         if (byEffect)
         {

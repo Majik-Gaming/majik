@@ -204,7 +204,7 @@ internal static class CastOptions
         }
         if (ctx.LandPlayAvailable)
             foreach (var card in PlayPermissions.Lands(self, ctx.AllPlayers, ctx.ActivePlayer, backFace: true))
-                yield return BackLand(card, ((Card)card).MdfcState!.CastableBackFace!.Name);
+                yield return BackLand(card, ((Card)card).MdfcState!.CastableBackFace!.Name, $" {FromZone(card.Zone)}");
 
         foreach (var option in Permitted(self, ctx))
         {
@@ -342,13 +342,7 @@ internal static class CastOptions
             // lets the spell be cast as that face is CastFrom's question
             // (CR 601.3e), asked by the dry run. Suspend is not a cast, and
             // fuse is the hand's alone (CR 702.102a).
-            var from = permitted.Zone switch
-            {
-                ZoneType.Exile => "from exile",
-                ZoneType.Graveyard => "from the graveyard",
-                ZoneType.Command => "from the command zone",
-                _ => "from the top of your library",
-            };
+            var from = FromZone(permitted.Zone);
             foreach (var option in FromHand(card, self, ctx))
             {
                 if (option.Kind is SuspendKind or FuseKind) continue;
@@ -359,7 +353,7 @@ internal static class CastOptions
                 var zoneId = permitted.Zone is ZoneType.Exile or ZoneType.Graveyard;
                 var id = !zoneId ? option.Id
                     : option.Id == NormalId ? permitted.Id : $"{permitted.Id}-{option.Id}";
-                var label = $"{option.Label} {from}";
+                var label = Sourced(option, from);
                 if (zoneId && option.Kind == NormalKind)
                     label += $" for {Braces(option.ManaCost)}";
                 var life = permitted.GraveyardTerms?.LifeCost ?? 0;
@@ -498,9 +492,25 @@ internal static class CastOptions
         // CR 716.3 — a land with an inset is also cast, as that inset.
         && card is not Card { AdventureSpec: not null };
 
-    private static CastOption BackLand(ICard card, string name) =>
+    private static string FromZone(ZoneType zone) => zone switch
+    {
+        ZoneType.Exile => "from exile",
+        ZoneType.Graveyard => "from the graveyard",
+        ZoneType.Command => "from the command zone",
+        _ => "from the top of your library",
+    };
+
+    // The zone goes before a cost told in words ("Cast Fireblast from exile: sacrifice two Mountains ..."),
+    // so that it reads as where the card is and not as part of the cost.
+    private static string Sourced(CastOption option, string from) =>
+        option.Kind == PitchKind ? $"Cast {option.Card.Name} {from}: {LowerFirst(option.Label)}"
+        : option.Label.IndexOf($"{option.Card.Name}: ", StringComparison.Ordinal) is >= 0 and var at
+            ? option.Label.Insert(at + option.Card.Name.Length, $" {from}")
+        : $"{option.Label} {from}";
+
+    private static CastOption BackLand(ICard card, string name, string from = "") =>
         new(BackFaceId, card, card.Zone, BackFaceKind, ManaCost.Zero,
-            $"Play {name} (land)", Alternative: null, Additional: null, BackFace: true);
+            $"Play {name} (land){from}", Alternative: null, Additional: null, BackFace: true);
 
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)
     {

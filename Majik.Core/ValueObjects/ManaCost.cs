@@ -730,6 +730,18 @@ public class ManaCost : IEquatable<ManaCost>
             XSymbols, keptHybrid, PhyrexianPips, Colorless, Snow, PhyrexianPartners);
     }
 
+    /// <summary>CR 118.14, 609.4b. With mana of any type a colorless symbol, alone or in a hybrid, is paid by any
+    /// mana too. The coloured symbols are left to <see cref="WithColoredFoldedToGeneric"/>.</summary>
+    internal ManaCost WithColorlessFoldedToGeneric()
+    {
+        var hybrid = HybridPips.Where(h => h.Color1 != ManaColor.Colorless && h.Color2 != ManaColor.Colorless).ToList();
+        if (Colorless == 0 && hybrid.Count == HybridPips.Count) return this;
+        // Generic already counts the colorless symbols (PlainGeneric).
+        var folded = new ManaCost(Generic + HybridPips.Count - hybrid.Count, White, Blue, Black, Red, Green,
+            XSymbols, hybrid, PhyrexianPips, colorless: 0, Snow, PhyrexianPartners) { MinimumTotal = MinimumTotal };
+        return SpendColors.Length == 0 ? folded : folded.WithSpendColors(SpendColors);
+    }
+
     /// <summary>
     /// Convert to string representation.
     /// </summary>

@@ -16,6 +16,7 @@ public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAltern
 {
     internal bool GrantsCastHaste { get; init; }
     internal bool SpendAsAnyColor { get; init; }
+    internal bool SpendAsAnyType { get; init; }
     internal GraveyardCastAlternativeCost? GraveyardTerms { get; init; }
 
     /// <summary>CR 601.2f, 709.3, 716.3a — the price this permission names for
@@ -226,7 +227,7 @@ public static class PlayPermissions
             if (!ReferenceEquals(concrete.RuntimeGraveyardNonOwnerCastAllowedCaster, player)) continue;
             if (concrete.RuntimeGraveyardNonOwnerCastCost is null) continue;
             yield return new PermittedCast(card, ZoneType.Graveyard, GraveyardGrantedWayId, Cost: null)
-            { SpendAsAnyColor = concrete.RuntimeGraveyardNonOwnerCastAnyTypeMana };
+            { SpendAsAnyType = concrete.RuntimeGraveyardNonOwnerCastAnyTypeMana };
         }
     }
 

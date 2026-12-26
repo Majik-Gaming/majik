@@ -396,10 +396,6 @@ public static class RuleEffects
     public static DefinedStaticEffect SearchNeedsPayment(Permanent source) =>
         Static(source, new RuleChange.SearchNeedsPayment(), new RuleBinding(static _ => false));
 
-    /// <summary>CR 101.2, 611.3a. The source's controller can't play lands while this ability applies.</summary>
-    internal static DefinedStaticEffect StaticCantPlayLands(Permanent source) =>
-        Static(source, new RuleChange.CantPlayLands(), new RuleBinding(static _ => false));
-
     internal static DefinedStaticEffect AdditionalLandPlay(Permanent source) =>
         Static(source, new RuleChange.AdditionalLandPlay(), new RuleBinding(static _ => false));
 

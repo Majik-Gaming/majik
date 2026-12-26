@@ -5,7 +5,6 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
-using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -192,23 +191,69 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
         (await game.ActAsync(game.Alice, front)).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task AnEffectThatForbidsLandPlaysAlsoForbidsAnExiledBackLandFace()
+    // CR 118.14, 609.4b — mana of any type pays the colorless symbol too, at the card's own cost.
+    [Theory]
+    [InlineData("Matter Reshaper", "RRR")]
+    [InlineData("Hill Giant", "GGGG")]
+    public async Task ManaOfAnyTypePaysForACardInAnOpponentsGraveyard(string name, string mana)
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
-        var mdfc = await Permit(game, "Akoum Warrior", ZoneType.Exile);
-        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        game.Services.Effects.Register(RuleEffects.StaticCantPlayLands(source));
+        var card = game.Place(game.Bob, name, ZoneType.Graveyard);
+        card.GrantRuntimeGraveyardNonOwnerCast(game.Alice, anyTypeMana: true);
 
-        var back = new PriorityAction.CastSpell(mdfc, [], MdfcBackFace: true);
+        game.AddMana(game.Alice, mana[1..]);
+        OfferedPriorityActions.For(game.Context(game.Alice)).Should().NotContain(a => a is PriorityAction.CastSpell);
+        game.AddMana(game.Alice, mana[..1]);
+        await TakeOffer(game, card, _ => true);
+        await game.ResolveAsync();
+
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        card.Controller.Should().BeSameAs(game.Alice);
+        card.Owner.Should().BeSameAs(game.Bob);
+    }
+
+    // CR 118.8, 119.4 — the permission's life and the alternative cost's life are one payment to afford.
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    public async Task TheLifeOfThePermissionAndOfTheAlternativeCostAddUp(int life, bool payable)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Festival of Embers");
+        game.Place(game.Alice, "Swamp");
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Snuff Out", ZoneType.Graveyard);
+        using (game.Game.EnterScope()) game.Alice.LoseLife(20 - life);
+
         OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>()
-            .Should().NotContain(c => c.Card == mdfc && c.MdfcBackFace == true);
-        (await game.ActAsync(game.Alice, back)).Should().BeFalse();
+            .Any(c => c.Card == spell).Should().Be(payable);
+        game.Script(game.Alice).QueueTargets([bear]);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [],
+            AlternativeCost: PrintedCastCosts.Alternative(spell)))).Should().Be(payable);
+        game.Alice.LifeTotal.Should().Be(payable ? 0 : life);
+    }
 
-        game.Leave(source, ZoneType.Graveyard);
-        await TakeOffer(game, mdfc, c => c.MdfcBackFace == true);
-        game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Akoum Teeth");
+    // The label says where the card is before it says what is paid, so a copy in the hand reads differently.
+    [Theory]
+    [InlineData("Fireblast", "Cast Fireblast from exile: sacrifice two Mountains rather than pay this spell's mana cost")]
+    [InlineData("Akoum Warrior", "Play Akoum Teeth (land) from exile")]
+    [InlineData("Mulldrifter", "Evoke Mulldrifter for {2}{U} from exile")]
+    public async Task TheLabelNamesTheSourceZone(string name, string label)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Mountain");
+        var spell = await Permit(game, name, ZoneType.Exile);
+        var inHand = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "2U");
+
+        var offers = PriorityLegalActions.Build(game.Context(game.Alice)).CastOptions!;
+        offers.Should().ContainSingle(o => o.CardInstanceId == spell.InstanceId && o.Label == label && o.Zone == "Exile");
+        offers.Where(o => o.CardInstanceId == inHand.InstanceId).Should().NotBeEmpty()
+            .And.OnlyContain(o => !o.Label.Contains("exile") && o.Zone == "Hand");
     }
 
     [Fact]

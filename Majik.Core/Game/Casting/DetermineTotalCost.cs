@@ -56,6 +56,7 @@ internal sealed class DetermineTotalCost : ICastStage
         var total = TotalCost.ForCast(card, caster, game.AllPlayers, proposal.Alternative, proposal.Additional, face,
             x: proposal.Definition.XInManaCost ? proposal.X : null, spendAsAnyColor: anyColor, activePlayer: game.ActivePlayer,
             announced: proposal.Announced);
+        if (proposal.Permission?.SpendAsAnyType == true) total = total.WithManaOfAnyType();
         return !proposal.Definition.XInManaCost && proposal.X.HasValue
             ? total.WithSpend(CastSpend.For(card, caster, proposal.Alternative, proposal.Additional, proposal.X))
             : total;
