@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	target-player-creates	Baseline	passed	TargetPlayerCreatesReadingTests.ReadsWritesAndPlaysOnePlayerSlot	-
+spell-instruction	target-player-creates	ControlChange	passed	TargetPlayerTokensInAGameTests.ASpellCastFromAnotherPlayersExileStillMakesTreasureForTheThirdPlayer	-
+spell-instruction	target-player-creates	LastKnownInformation	passed	TargetPlayerTokensInAGameTests.AReplacementSourceLeavingOrBlinkingChangesWhereLootDiscardsGo	-
+spell-instruction	target-player-creates	ThreeSeats	passed	TargetPlayerTokensInAGameTests.LootAndTreasureHaveIndependentTargets	-
+spell-instruction	target-player-creates	Replacement	passed	TargetPlayerTokensInAGameTests.AllModesResolveBesideAnotherPlayersEffect	-
+spell-instruction	target-player-creates	Copy	passed	TargetPlayerTokensInAGameTests.ACopyCanChangeEachPlayerIndependently	-

@@ -1293,7 +1293,6 @@ public static partial class PartialTemplateBinds
         @"Primal Command",
         @"Primal Might",
         @"Prishe's Wanderings",
-        @"Prismari Command",
         @"Prison Break",
         @"Prizefight",
         @"Processor Assault",

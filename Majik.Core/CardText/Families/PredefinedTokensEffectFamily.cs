@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText.Families;
@@ -66,6 +67,8 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
 
     public string Render(EffectDef.CreatePredefinedTokens node, IRenderer renderer)
     {
+        if (node.Creator is { } target && (!node.HasTargetPlayerCreator || renderer.Target(target.Slot) != TargetSpec.Player()))
+            throw new InvalidOperationException($"{Id} requires a matching target player for {node}.");
         if (node.Investigate)
         {
             if (node.Count is QuantityDef.Fixed { Value: 1 }) return Investigate;
@@ -80,7 +83,8 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
             number = singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];
         else
             throw new InvalidOperationException($"{Id} does not write {node}.");
-        return $"{(node.ExplicitYou ? "you " : "")}create {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
+        var verb = node.Creator is not null ? "target player creates" : node.ExplicitYou ? "you create" : "create";
+        return $"{verb} {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
     }
 
     internal static bool SupportsCombatDamage(PredefinedToken token) =>
