@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aqueous Form	hash	e02af7829b69e02c	
+Aqueous Form	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Aqueous Form	1	family:enchant-creature(creature)	Enchant creature
+Aqueous Form	2	family:static-combat-restriction(Enchanted creature;be blocked)	Enchanted creature can't be blocked.
+Aqueous Form	3	family:triggered(watched-event;Whenever enchanted creature attacks^ scry 1.)	Whenever enchanted creature attacks, scry 1.

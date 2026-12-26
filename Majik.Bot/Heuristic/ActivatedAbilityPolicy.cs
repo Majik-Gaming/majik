@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
 namespace Majik.Bot.Heuristic;
@@ -105,7 +106,7 @@ public static class ActivatedAbilityPolicy
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.
-        if (IsCardSelectionManaSink(ability) && !AtOpponentsEndStep(ctx, self))
+        if (!AtOpponentsEndStep(ctx, self) && IsCardSelectionManaSink(ability, self))
             return 0;
 
         // CR 701.21a — a cost that sacrifices permanents the bot chooses is
@@ -168,14 +169,17 @@ public static class ActivatedAbilityPolicy
     /// bot's own turn tapped Azorius Control out of Counterspell, so a sink
     /// waits for the opponent's end step.
     /// </summary>
-    public static bool IsCardSelectionManaSink(IActivatedAbility ability)
+    public static bool IsCardSelectionManaSink(IActivatedAbility ability) =>
+        IsCardSelectionManaSink(ability, activator: null);
+
+    private static bool IsCardSelectionManaSink(IActivatedAbility ability, Player? activator)
     {
         if (ability is not ActivatedAbility concrete || concrete.IsSorcerySpeed) return false;
-        if (concrete.TargetRequests.Count > 0) return false;
-        // {2/W} counts as one (CR 107.4e), like every bound on what is paid.
-        if (!ability.Costs.OfType<ManaCostCost>().Any(m => m.Cost.CheapestTotal > 0)) return false;
+        if (concrete.TargetRequests.Count > 0 || !ability.Costs.Any(static cost => cost is ManaCostCost)) return false;
         var kinds = PrintedAbilityEffects.Of(ability);
-        return kinds is { Count: > 0 } && kinds.All(k => k == PrintedAbilityEffects.EffectKind.CardSelection);
+        return kinds is { Count: > 0 } && kinds.All(k => k == PrintedAbilityEffects.EffectKind.CardSelection)
+            && ActivationLegality.PreviewManaCost(ability, activator ?? (ability.Source as ICard)?.Controller ?? ability.Controller)
+                .CheapestTotal > 0;
     }
 
     /// <summary>The end step of a turn that is not the bot's (CR 513).</summary>

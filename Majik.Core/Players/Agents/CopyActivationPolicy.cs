@@ -2,10 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Mana;
+using Majik.Core.Game.Activating;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 
@@ -39,7 +38,7 @@ public static class CopyActivationPolicy
         var now = Fighting(source, game);
         return game.Self.Zones.Battlefield.GetCards().Any(other => !ReferenceEquals(other, source)
                 && WorthOfACopy(effect, other, game) > now)
-            && PaidBesideItsSource(ability, source, game.Self);
+            && PaidBesideItsSource(ability, source, game);
     }
 
     /// <summary>What a target is worth to the bot as the object to copy, or null for any other effect.</summary>
@@ -62,9 +61,13 @@ public static class CopyActivationPolicy
         return source.Abilities.OfType<IActivatedAbility>().Any(Judges);
     }
 
-    private static bool PaidBesideItsSource(IActivatedAbility ability, Permanent source, Player self) =>
-        ability.Costs.OfType<ManaCostCost>().All(cost =>
-            PaymentContext.For(self).Search.CanAutoPay(self, cost.Cost, source, ManaSpendContext.ForAbilityCost(source)));
+    private static bool PaidBesideItsSource(IActivatedAbility ability, Permanent source, GameContext game)
+    {
+        var self = game.Self;
+        var search = PaymentContext.For(self).Search;
+        return ActivationTotal.Possible(Activatable.Of(ability), self, game)
+            .Any(total => total.Mana.CheapestTotal == 0 || search.CanAutoPay(self, total.Mana, source, total.Spend));
+    }
 
     private static bool Attacks(GameContext game) => ReferenceEquals(game.Self, game.ActivePlayer);
 

@@ -48,8 +48,8 @@ public sealed class TriggerProductInAGameTests
                     where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Head: head, Words: words)).ToList();
 
-        // Neither a death nor "enters or dies" leaves a permanent to change; "it" is read after the source's own event only.
-        string[] noPermanent = ["self-death", "self-entry-or-death"];
+        // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
+        string[] noPermanent = ["attached-attack", "self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
@@ -83,6 +83,8 @@ public sealed class TriggerProductInAGameTests
                 * TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id))
                 .Sum(then => then.Words.Count),
             left.Count(pair => changesTheSource.Contains(pair.Then) && noPermanent.Contains(pair.On)));
+        Assert.DoesNotContain(left, pair => pair.On == "attached-attack"
+            && pair.Words.EndsWith("defending player", StringComparison.Ordinal));
     }
 
     // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.

@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -53,6 +54,8 @@ public sealed class StationCardsInAGameTests
 
     [Theory]
     [MemberData(nameof(Cases))]
+    [Validates("Class-4 Tactical Cube", 4)]
+    [Validates("U.S.S. Defiant, Tough Little Ship", 3)]
     public async Task Rule722_2_EveryPrintedLineOfAStationCardIsPlayed(string name, int seats)
     {
         var expected = Ships.Single(s => s.Name == name);
@@ -117,6 +120,7 @@ public sealed class StationCardsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [Validates("Borg Scout Sphere", 3)]
     public void Rule722_2a_TheGroupLinesOfTheSpacecraftReachTheirGroupsOnly(int seats)
     {
         var extra = seats == 4 ? new TestSeat() : null;

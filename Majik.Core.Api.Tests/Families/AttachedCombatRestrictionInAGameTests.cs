@@ -62,7 +62,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || ReturnSourceInAGameTests.Selects(card)
         || StaticGrantLinesInAGameTests.SelectsAura(card);
 
-    internal static bool IsProvedHere(string name) => name is "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
+    internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
         or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker";
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         Assert.Null(family.Read(seeker, "Enchant creature. Draw a card."));
         Assert.Null(family.Read(seeker, "Create a token with \"Enchant creature\"."));
         Assert.Null(family.Read(EmbeddedCardRepository.Shared.GetByName("Convulsing Licid"), "Enchant creature"));
-        Assert.All(new[] { "Aqueous Form", "Captured by Lagacs", "Convulsing Licid", "Hot Soup" },
+        Assert.All(new[] { "Captured by Lagacs", "Convulsing Licid", "Hot Soup" },
             card => Assert.False(CardImplementation.IsPlayable(card, out _)));
     }
 
