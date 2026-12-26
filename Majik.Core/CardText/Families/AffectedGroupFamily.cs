@@ -239,7 +239,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// exactly these words, so no word of them is dropped or widened. This is its own reader: the group of
     /// <see cref="Read"/> is what other families claim lines by.
     /// </summary>
-    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null)
+    internal static Affected.Each? ReadSweepGroup(string text, Majik.Core.CardData.CardEntity? card = null,
+        bool distinguishOpponents = false)
     {
         var words = text.Split(' ');
         if (words is not [var head, ..] || head is not ("all" or "each")) return null;
@@ -259,11 +260,11 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         var other = rest.StartsWith("other ", StringComparison.Ordinal);
         if (other) rest = rest["other ".Length..];
-        if (SweepGroup(rest, each, new Phrase(rest, card)) is not { } filter) return null;
+        if (SweepGroup(rest, each, new Phrase(rest, card), distinguishOpponents) is not { } filter) return null;
         if (other) filter &= ObjectFilter.Other;
         var group = new Affected.Each(Selector.Permanents(filter), distributive: each) { ManaValue = manaValue };
-        var opponents = text.Contains("your opponents control", StringComparison.Ordinal);
-        return PrintSweepGroup(group, opponents) == text ? group : null;
+        var opponents = !distinguishOpponents && text.Contains("your opponents control", StringComparison.Ordinal);
+        return PrintSweepGroup(group, opponents, distinguishOpponents) == text ? group : null;
     }
 
     /// <summary>The group of "destroy [words]" or "exile [words]" as one instruction of an ability (CR 608.2c): a
@@ -296,7 +297,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     // One group after "all"/"each" and "other": members, then the controller, then one qualifier.
-    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase)
+    private static ObjectFilter? SweepGroup(string text, bool each, Phrase phrase, bool distinguishOpponents)
     {
         if (text.Length == 0) return null;
         ObjectFilter filter;
@@ -327,7 +328,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         foreach (var (spelling, controller) in Controllers)
         {
             if (tail != spelling && !tail.StartsWith(spelling + " ", StringComparison.Ordinal)) continue;
-            filter &= controller;
+            filter &= distinguishOpponents && spelling == "your opponents control"
+                ? ObjectFilter.AnOpponentControls : controller;
             tail = tail[spelling.Length..].TrimStart();
             break;
         }
@@ -389,8 +391,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     };
 
     /// <summary>The words <see cref="ReadSweepGroup"/> reads as this group, or null when it has none.
-    /// <paramref name="opponents"/> picks "your opponents control" over "you don't control", two spellings of one filter.</summary>
-    internal static string? PrintSweepGroup(Affected.Each group, bool opponents = false)
+    /// For legacy readers <paramref name="opponents"/> prints their alternate spelling of the non-controller filter.
+    /// <paramref name="distinguishOpponents"/> lets a reader use the opposed-seat filter for "your opponents control".</summary>
+    internal static string? PrintSweepGroup(Affected.Each group, bool opponents = false, bool distinguishOpponents = false)
     {
         if (group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector) return null;
         var terms = Terms(selector.Filter).ToList();
@@ -405,7 +408,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
         try
         {
-            var words = Phrased(terms, group.Distributive, whole: true, sweep: true, opponents: opponents);
+            var words = Phrased(terms, group.Distributive, whole: true, sweep: true, opponents: opponents,
+                distinguishOpponents: distinguishOpponents);
             return $"{(group.Distributive ? "each " : "all ")}{(other ? "other " : "")}{words}{bound}";
         }
         catch (InvalidOperationException)
@@ -664,7 +668,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>The words of one group's terms. Each term has one place in the phrase: a second one for a place, or a term with
     /// none, is a filter these words do not say.</summary>
     private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false,
-        bool sweep = false, bool opponents = false, string? controllerWords = null)
+        bool sweep = false, bool opponents = false, string? controllerWords = null, bool distinguishOpponents = false)
     {
         bool other = false, mine = false, token = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
@@ -682,6 +686,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.ControlledByYou when whole && !mine: mine = true; Fill(ref controller, "you control"); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } or ObjectFilter.ControlledByAnOpponent
                     when declaration && whole:
+                    Fill(ref controller, "your opponents control"); break;
+                case ObjectFilter.ControlledByAnOpponent when sweep && distinguishOpponents:
                     Fill(ref controller, "your opponents control"); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when sweep:
                     Fill(ref controller, opponents ? "your opponents control" : "you don't control"); break;

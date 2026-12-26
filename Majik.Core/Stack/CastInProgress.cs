@@ -38,6 +38,9 @@ public sealed class CastInProgress
     /// can raise the total, lower it, or tap a creature that then makes no mana.</summary>
     public IReadOnlyList<IAdditionalCost> Additional { get; internal set; } = [];
 
+    internal Game.SpellDefinition? Definition { get; set; }
+    internal IReadOnlyList<int> Modes { get; set; } = [];
+    internal int? FixedX { get; set; }
     /// <summary>CR 601.2e. The selected graveyard permission can limit the X the caster may announce.</summary>
     internal GraveyardCastAlternativeCost? GraveyardTerms { get; set; }
 

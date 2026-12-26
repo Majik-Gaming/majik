@@ -1,25 +1,202 @@
+using System.Collections.Immutable;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Spells;
+using Majik.Core.Game.Casting;
+using Majik.Core.Payments;
+using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>The X a bot may announce for a spell that targets "spell with mana value X" (CR 107.3a, 601.2b-c): only one that
-/// names a spell it wants countered, since X is chosen before the target.</summary>
-internal static class AimedByXPolicy
+/// <summary>CR 601.2b-c: the bots' X and target decisions use the same payable announcement and typed target filter.</summary>
+public static class AimedByXPolicy
 {
-    /// <summary><paramref name="effects"/> asked together with the targets: with no target for the X, the spell does
-    /// nothing (CR 608.2b). The same function when no target reads X.</summary>
-    internal static Func<SpellEmptinessProbe, bool>? With(
-        IReadOnlyList<TargetSpec> targets, Func<SpellEmptinessProbe, bool>? effects)
+    public static bool Applies(SpellDefinition definition)
     {
-        SpellSelector[] aimed = [.. targets.Where(spec => spec.Min > 0).Select(spec => spec.Filter).OfType<SpellSelector>()
-            .Where(spells => spells.ReadsX)];
-        return aimed.Length == 0 ? effects
-            : probe => aimed.All(spells => Names(spells, probe)) && effects?.Invoke(probe) != false;
+        if (!definition.HasVariableX) return false;
+        foreach (var request in definition.TargetRequests)
+            if (request.ReadsAnnouncedX) return true;
+        return false;
     }
 
-    private static bool Names(SpellSelector spells, SpellEmptinessProbe probe) =>
-        probe.Ctx.Stack.GetAll().OfType<ISpell>().Any(spell => !ReferenceEquals(spell.Controller, probe.Caster)
-            && TargetPoolDefaults.IsCounterable(spell) && spells.Matches(spell, probe.Caster, probe.X));
+    /// <summary>A payable X that reaches worthwhile targets, including when the mode has yet to be chosen.</summary>
+    public static int? ChooseX(GameContext game, ICard card, SpellDefinition definition,
+        IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? offered = null, int? fixedX = null)
+    {
+        var cast = CurrentCast(game, card);
+        definition = cast?.Definition ?? definition;
+        if (definition.Modes.Count == 0)
+            return FindX(game, card, definition, alternative, offered, fixedX,
+                x => Fits(game, card, definition.TargetRequests, definition.Effect, x));
+        if (cast?.Modes is { Count: > 0 } chosen)
+            return FindX(game, card, definition, alternative, offered, fixedX,
+                x => chosen.All(mode => FitsMode(game, card, definition, mode, x)));
+
+        return FindX(game, card, definition, alternative, offered, fixedX, x =>
+            Enumerable.Range(0, definition.Modes.Count).Count(mode => FitsMode(game, card, definition, mode, x))
+                >= Math.Max(1, definition.MinModes));
+    }
+
+    /// <summary>From the modes the engine offers, keep a set with enough choices for one payable X and report that X.</summary>
+    public static (IReadOnlyList<int> Offered, int? X) ForecastModes(
+        GameContext game, IReadOnlyList<string> labels, IReadOnlyList<int> offered, int count)
+    {
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        return cast?.Definition is { } definition && definition.Modes.SequenceEqual(labels)
+            ? ForecastModes(game, cast.Card, definition, offered, count, cast.Alternative)
+            : (offered, null);
+    }
+
+    internal static (IReadOnlyList<int> Offered, int? X) ForecastModes(GameContext game, ICard card,
+        SpellDefinition definition, IReadOnlyList<int> offered, int count, IAlternativeCost? alternative = null,
+        IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
+    {
+        if (!Applies(definition)) return (offered, null);
+
+        var bounded = offered.Where(mode => RequestsFor(definition, mode).Any(request => request.ReadsAnnouncedX)).ToHashSet();
+        if (bounded.Count == 0) return (offered, null);
+        var picks = new List<int>(offered.Count);
+        var found = FindX(game, card, definition, alternative, additional, fixedX, x =>
+        {
+            picks.Clear();
+            foreach (var mode in offered)
+                if (FitsMode(game, card, definition, mode, x)) picks.Add(mode);
+            return picks.Count >= Math.Max(1, count) && picks.Any(bounded.Contains);
+        });
+        if (found.HasValue) return (picks, found);
+        var others = offered.Where(mode => !bounded.Contains(mode)).ToArray();
+        return (others.Length >= Math.Max(1, count) ? others : offered, null);
+    }
+
+    /// <summary>Rank only worthwhile members of the engine's target pool for the X that has been announced.</summary>
+    public static TargetRequest Constrain(GameContext game, TargetRequest request)
+    {
+        if (request.CopyRetarget is not null || !request.ReadsAnnouncedX
+            || game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self)) is not { } cast) return request;
+        var effect = TargetEffect.OfRequest(game, game.Self, request);
+        var instruction = request.Effect ?? (cast.Definition?.Effect is EffectDef.Modal modal && request.ModeIndex is { } mode
+            ? modal.Modes[mode].Effect : cast.Definition?.Effect);
+        var worthy = request.LegalCandidates.Where(target => Worthwhile(target, request, effect, instruction, game)).ToList();
+        return (worthy.Count >= request.MinTargets ? request.WithCandidates(worthy) : request)
+            with { CandidatesSynthesized = false };
+    }
+
+    private static CastInProgress? CurrentCast(GameContext game, ICard card) => game.Stack.BeingCast.LastOrDefault(
+        c => ReferenceEquals(c.Card, card) && ReferenceEquals(c.Caster, game.Self));
+
+    private static int? FindX(GameContext game, ICard card, SpellDefinition definition,
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits)
+    {
+        var caster = game.Self;
+        var cast = CurrentCast(game, card);
+        alternative ??= cast?.Alternative;
+        if ((fixedX ?? cast?.FixedX) is { } setByEffect)
+            return fits(setByEffect) ? setByEffect : null;
+
+        var costs = cast?.Additional ?? [.. definition.AdditionalCostsOrEmpty, .. (offered ?? [])];
+        var proposal = new CastProposal
+        {
+            Card = card, Caster = caster, Definition = definition, Alternative = alternative,
+            Additional = costs.ToImmutableList(),
+        };
+        var mana = new ManaAvailability(PaymentContext.For(caster), BotManaPolicy.MayTapOrSpend);
+        var dry = new CastDryContext(game, mana, null);
+        try
+        {
+            var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs, activePlayer: game.ActivePlayer);
+            if (!SpellX.IsAnnounced(definition, price))
+            {
+                var fixedByCost = SpellX.Unannounced(definition, card, alternative) ?? 0;
+                return Payable(fixedByCost) ? fixedByCost : null;
+            }
+
+            var most = mana.Potential + costs.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
+            if (TotalCostPayments.KindsOn(card, caster).Count > 0)
+                most += caster.Zones.Battlefield.Count + caster.Zones.Graveyard.Count;
+            // CR 601.2f: a cost reduction pays for that much more X.
+            while (definition.XInManaCost && CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs,
+                       xValue: most + 1, activePlayer: game.ActivePlayer).CheapestTotal <= mana.Potential) most++;
+            if (!definition.XInManaCost) most = Math.Max(0, caster.LifeTotal - 1);
+            else if (costs.Any(cost => cost is IVariableXAdditionalCost))
+                most = Math.Min(most, Math.Max(0, caster.LifeTotal - 1));
+            most = LifeLossRule.CapX(game, caster, card, definition, Math.Min(most, game.SuggestedActivationX ?? most));
+            for (var x = most; x >= 0; x--)
+                if (Payable(x)) return x;
+        }
+        catch (InvalidOperationException)
+        {
+            // The price cannot be read for this announcement.
+        }
+        return null;
+
+        bool Payable(int x) => fits(x) && CostReduction.IsXAllowed(card, caster, x, alternative)
+            && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry);
+    }
+
+    private static IEnumerable<TargetRequest> RequestsFor(SpellDefinition definition, int mode) =>
+        ModalTargetLayout.ChosenRequirements(definition.Modes.Count, definition.TargetRequests, [mode]).Requests
+            .OfType<TargetRequest>();
+
+    private static bool FitsMode(GameContext game, ICard card, SpellDefinition definition, int mode, int x) =>
+        Fits(game, card, RequestsFor(definition, mode).ToArray(),
+            definition.Effect is EffectDef.Modal modal ? modal.Modes[mode].Effect : null, x);
+
+    private static bool Fits(GameContext game, ICard card, IReadOnlyList<TargetRequest> requests, EffectDef? effect, int x)
+    {
+        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true, X: x);
+        var foundBound = false;
+        var foundTarget = false;
+        var otherRequired = false;
+        for (var slot = 0; slot < requests.Count; slot++)
+        {
+            var request = requests[slot];
+            var minimum = request.CountIsX ? x : request.MinTargets;
+            var bounded = request.ReadsAnnouncedX;
+            if (!bounded && minimum == 0) continue;
+            var spec = request.Spec;
+            var candidates = TargetEvaluator.Candidates(spec, game, chooser);
+            if (candidates.Count < minimum) return false;
+            if (!bounded)
+            {
+                otherRequired = true;
+                continue;
+            }
+
+            foundBound = true;
+            var change = TargetEffect.OfSlot(effect, slot) ?? TargetEffect.OfSpell(card, request, slot, requests.Count);
+            var worthwhile = candidates.Count(target => Worthwhile(target, request, change, effect, game));
+            if (worthwhile < minimum) return false;
+            foundTarget |= worthwhile > 0 && request.MaxTargets > 0;
+        }
+        if (foundBound && !foundTarget && !otherRequired) return false;
+        return !requests.Any(request => request.DistinctFromRequest.HasValue || request.ControlledByRequest.HasValue)
+            || TargetFeasibility.HasLegalTargets(requests, game, card, sourceIsSpell: true, announcedX: x);
+    }
+
+    private static bool Worthwhile(object target, TargetRequest request, TargetEffect effect, EffectDef? instruction, GameContext game)
+    {
+        var owner = target switch
+        {
+            IStackObject spell => spell.Controller,
+            ICard card => card.Controller ?? card.Owner,
+            _ => null,
+        };
+        if (target is IStackObject waiting
+            && (game.Stack.IsResolving(waiting) || effect.Counters && !TargetPoolDefaults.IsCounterable(waiting))) return false;
+        if (effect.Destroys && target is Permanent permanent && Combat.CombatAbilities.HasIndestructible(permanent)) return false;
+
+        var own = ReferenceEquals(owner, game.Self);
+        // A graveyard return can bring another player's card under this caster's control (CR 110.2a).
+        if (target is ICard { Zone: ZoneType.Graveyard } && instruction is EffectDef.ReturnFromGraveyard back)
+            return (own || back.To is ReturnTo.Battlefield) && GraveyardReturnPolicy.Value(back, target, game.Self) > 0;
+        return effect.Polarity switch
+        {
+            TargetPolarity.Harmful => !own,
+            TargetPolarity.Beneficial => own,
+            _ => !request.Intent.HasAny(BotIntent.Removal | BotIntent.Burn) || !own,
+        };
+    }
 }

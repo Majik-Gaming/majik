@@ -69,6 +69,10 @@ public sealed partial class Game
     internal static uint GoadersOf(Permanent creature) =>
         (creature.Controller?.Game?.StaticGoadersOf(creature) ?? 0) | ResolvedGoadersOf(creature);
 
+    /// <summary>Whether this player goading the creature now would add nothing (CR 701.15d).</summary>
+    internal bool IsGoadedBy(Player goader, Permanent creature) =>
+        GoadSeatIndex(goader) is >= 0 and var seat && (GoadersOf(creature) & (1u << seat)) != 0;
+
     private Dictionary<uint, IReadOnlyList<Guid>>? _publicGoaders;
     private IReadOnlyList<Player>? _publicGoadOrder;
 

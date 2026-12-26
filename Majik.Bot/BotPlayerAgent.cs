@@ -174,7 +174,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
         => WrapAsync(() =>
         {
-            var asked = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
+            var asked = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
             // CR 508.7: whose attack to move, the policy shared by both bots.
             if (AttackReselectionPolicy.TryAim(ctx, asked, out var moved)) return moved;
             if (!CreatureSacrificeActivationPolicy.TryAim(asked, _aim, out var aimed))
@@ -210,8 +210,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         CancellationToken ct = default)
         => WrapAsync(() =>
         {
-            var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
-            if (JudgedModes(ctx, modes, offered, 1) is [var mode, ..]) return mode;
+            var (offered, x) = AimedByXPolicy.ForecastModes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), 1);
+            if (JudgedModes(ctx, modes, offered, 1, forecastX: x) is [var mode, ..]) return mode;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return _strategy.PickMode(ctx, _self, modes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
@@ -229,8 +229,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         CancellationToken ct = default)
         => WrapAsync(() =>
         {
-            var offered = WithinReachOfX(ctx, modes, minModes, BotModeChoice.Choosable(modes.Count, unavailableReasons));
-            if (JudgedModes(ctx, modes, offered, minModes, maxModes) is { } judged) return judged;
+            var (offered, x) = AimedByXPolicy.ForecastModes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), minModes);
+            if (JudgedModes(ctx, modes, offered, minModes, maxModes, x) is { } judged) return judged;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
@@ -238,28 +238,10 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         }, ct);
 
     // The modes the bot's judge takes, by the rules that let it cast the spell (EmptySpellRule).
-    private IReadOnlyList<int>? JudgedModes(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<int> offered, int count, int? maximum = null) =>
-        ModeJudge.Choose(ctx, _self, modes, offered, count, (cast, mode) => Search.EmptySpellRule.HoldsMode(ctx, _self, cast, mode), maximum);
-
-    /// <summary>
-    /// CR 601.2b-c — modes are named before X, so the engine offers a mode that
-    /// targets "with mana value X or less" whenever some X would do. The bot
-    /// leaves it alone when the X it can pay reaches no creature and the other
-    /// modes are enough, so that its cast is not reversed.
-    /// </summary>
-    private IReadOnlyList<int> WithinReachOfX(
-        GameContext ctx, IReadOnlyList<string> modes, int minModes, IReadOnlyList<int> offered)
-    {
-        bool BoundByX(int mode) => modes[mode].Contains("creature with mana value X or less", StringComparison.OrdinalIgnoreCase);
-        if (!offered.Any(BoundByX)) return offered;
-        if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, _self)) is not { } cast) return offered;
-        var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, _self, cast.Card);
-        var reached = ctx.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .Any(p => p.IsEffectivelyCreature() && p.GetEffectiveManaValue() <= x);
-        if (reached) return offered;
-        var others = offered.Where(mode => !BoundByX(mode)).ToList();
-        return others.Count >= Math.Max(1, minModes) ? others : offered;
-    }
+    private IReadOnlyList<int>? JudgedModes(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<int> offered,
+        int count, int? maximum = null, int? forecastX = null) =>
+        ModeJudge.Choose(ctx, _self, modes, offered, count,
+            (cast, mode) => Search.EmptySpellRule.HoldsMode(ctx, _self, cast, mode), maximum, forecastX);
 
     /// <summary>CR 700.2 — multi-mode pick: see <see cref="BotModeChoice"/>.</summary>
     public Task<IReadOnlyList<int>> ChooseModesAsync(

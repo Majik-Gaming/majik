@@ -32,6 +32,8 @@ internal static class TargetSpecSource
         if (spec.Filter is SpellSelector spells)
             return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
                 ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;
+        if (spec.Filter is AnnouncedXSelector bounded)
+            return WriteAnnouncedX(spec, bounded, filters);
         if (spec is not { Filter: ZoneSelector selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
@@ -62,12 +64,45 @@ internal static class TargetSpecSource
         return $"TargetPhraseFamily.{describe}(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}))";
     }
 
+    private static string? WriteAnnouncedX(TargetSpec spec, AnnouncedXSelector bounded, DefinitionSourceWriter? writer)
+    {
+        if (bounded is not
+            {
+                Basis: ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard } zone,
+                Comparison: { Measure: XMeasuredBy.ManaValue, Strict: false, AtLeast: var atLeast },
+            }
+            || spec.Rules is not { DistinctFromRequest: null, ControlledByRequest: null }
+            || (writer is null ? WriteFilter(zone.Filter) : writer.Filter(zone.Filter)) is not { } filter) return null;
+
+        try
+        {
+            if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        if (zone.Zone == ZoneType.Graveyard) writer?.Namespaces.Add("Majik.Core.Zones");
+        var basis = zone.Zone == ZoneType.Graveyard
+            ? $"Selector.CardsIn(ZoneType.Graveyard, {filter})" : $"Selector.Permanents({filter})";
+        var bound = atLeast switch { true => "atLeast: true", false => "atLeast: false", _ => "" };
+        var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
+        var min = DefinitionLiterals.Number(spec.Min);
+        var max = DefinitionLiterals.Number(spec.Max);
+        var describe = zone.Zone == ZoneType.Battlefield && spec.Max > 1
+            && spec.Description.EndsWith(" your opponents control" + bounded.Comparison.Wording, StringComparison.Ordinal)
+            ? "DescribeOpponents" : "Describe";
+        return $"TargetPhraseFamily.{describe}(new TargetSpec({basis}.WithAnnouncedManaValue({bound}), {min}, {max}, {rules}))";
+    }
+
     /// <summary>The namespaces a written filter's own terms need, besides the ones of every target spec: a writer that takes
     /// a filter from here asks for these too, or the generated file does not compile.</summary>
     internal static IEnumerable<string> NamespacesOf(string source)
     {
         if (source.Contains("ManaColor.", StringComparison.Ordinal)) yield return "Majik.Core.ValueObjects";
         if (source.Contains("CounterType.", StringComparison.Ordinal)) yield return "Majik.Core.Counters";
+        if (source.Contains("ZoneType.", StringComparison.Ordinal)) yield return "Majik.Core.Zones";
     }
 
     internal static string? WriteFilter(ObjectFilter filter) => filter switch
