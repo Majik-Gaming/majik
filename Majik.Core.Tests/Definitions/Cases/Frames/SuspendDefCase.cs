@@ -16,7 +16,7 @@ internal sealed class SuspendDefCase : FrameCase<SuspendDef>
 
     protected override Shown<BuiltAbility> Built(SuspendDef frame) =>
         Shown<BuiltAbility>.Of(
-            BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Suspend"),
+            BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Arg), ("Suspend", (int?)2)),
             BuiltAbility.Of<TriggeredAbility>(ability => Kind(ability), SuspendTrigger.Upkeep),
             BuiltAbility.Of<TriggeredAbility>(ability => Kind(ability), SuspendTrigger.LastCounter));
 

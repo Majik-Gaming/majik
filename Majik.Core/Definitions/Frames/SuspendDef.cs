@@ -19,7 +19,7 @@ internal sealed record SuspendDef(int TimeCounters, string Mana) : FrameDef
     internal override void Materialize(FrameBuildContext context)
     {
         context.PrintedSuspend(new SuspendAlternativeCost(TimeCounters, ManaCost.Parse(Mana)));
-        context.AddMarker(new KeywordAbility(SuspendAbility.Keyword, context.Card, context.Owner)
+        context.AddMarker(new KeywordAbility(SuspendAbility.Keyword, context.Card, context.Owner, TimeCounters)
         {
             Parameter = SuspendOracleParser.Parameters(TimeCounters, Mana),
         });
