@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scrawling Crawler	hash	61567c8b4635a598	
+Scrawling Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Phyrexian Construct 3/2
+Scrawling Crawler	1	EachPlayerDrawsTriggersInAGameTests.Crawler_EachDrawsFromYouInTurnOrder_AndEachOpponentLosesOne, family:triggered(watched-event;At the beginning of your upkeep^ each player draws a card.)	At the beginning of your upkeep, each player draws a card.
+Scrawling Crawler	2	EachPlayerDrawsTriggersInAGameTests.Crawler_EachDrawsFromYouInTurnOrder_AndEachOpponentLosesOne, family:triggered(watched-event;Whenever an opponent draws a card^ that player loses 1 life.)	Whenever an opponent draws a card, that player loses 1 life.

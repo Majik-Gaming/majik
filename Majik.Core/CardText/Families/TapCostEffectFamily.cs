@@ -148,7 +148,7 @@ public sealed class TapCostEffectFamily : WholeLineFamily, IAbilitySourceWriter
     private static Shape? Match(ActivatedAbilityDef frame)
     {
         // A condition ("Activate only if ...") is no part of this shape: the line is not this family's (#6545).
-        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null, Timing.If: null }
+        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null, Timing.If: null, CostsLess: null }
             || frame.Costs.Count(cost => cost is CostDef.TapPermanents) != 1
             || frame.Costs.Any(cost => cost is not (CostDef.TapPermanents or CostDef.TapSelf)
                 && !(cost is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost))))

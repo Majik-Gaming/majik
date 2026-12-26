@@ -1,0 +1,4 @@
+card	line	proved by	text
+Friendly Teddy	hash	979821cbd9ac76a5	
+Friendly Teddy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Bear Toy 2/2
+Friendly Teddy	1	EachPlayerDrawsTriggersInAGameTests.ADeathDrawsForEverybody, family:triggered(watched-event;When ~ dies^ each player draws a card.)	When this creature dies, each player draws a card.

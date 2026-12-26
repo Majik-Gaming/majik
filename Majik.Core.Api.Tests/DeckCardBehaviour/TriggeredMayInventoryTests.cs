@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -156,6 +157,15 @@ public sealed class TriggeredMayInventoryTests
 
     private static Drive DriveFor(string line)
     {
+        // Self names become bare "this" here. Drive the entry or attack of a named source with a look-and-take choice.
+        var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
+        if (look >= 0 && line.EndsWith("in a random order.", StringComparison.Ordinal)
+            && LookAndTakePhrase.Read(SliceInfo.Sentence(line[(look + 2)..^1])) is not null)
+        {
+            var head = line[..look];
+            if (head is "When this enters" or "Whenever this enters or attacks") return Drive.Cast;
+            if (head == "Whenever this attacks") return Drive.Battlefield;
+        }
         // The choice is made later, when the copy is made (CR 707.10c), not as this ability resolves.
         if (Regex.IsMatch(line, @"\bcopy the next\b")) return Drive.Unmeasured;
         if (Regex.IsMatch(line, @"^When(?:ever)? this(?: [a-z]+)? enters, you may behold a Dragon\."))

@@ -32,6 +32,9 @@ public sealed class ProwessKeywordFamily : WholeLineFamily
         Partitions = [Single, Multiple],
     };
 
+    // Both "Prowess" and "prowess", as a list writes the keyword.
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["rowess"];
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;

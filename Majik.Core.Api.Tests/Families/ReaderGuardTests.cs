@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Xunit;
 using Xunit.Abstractions;
@@ -222,6 +223,35 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         }
         checkedFrames.Should().BeGreaterThan(0);
         return failed;
+    }
+
+    /// <summary>CR 601.2f, 602.2b - a family that writes or prints an activated frame carries its cost reduction or refuses
+    /// the frame. One that left it out would release the card at its full price.</summary>
+    [Fact]
+    public void NoFamily_LeavesOutTheCostReductionOfAnActivation()
+    {
+        var reduction = new ActivationCostReduction(1, CountNoun.Read("other artifact you control", plural: false)!);
+        var failed = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var carried = 0;
+        foreach (var hit in Pool.Value)
+        {
+            if (hit.Family.Define(hit.Reading) is not { } abilities) continue;
+            foreach (var frame in abilities.OfType<ActivatedAbilityDef>())
+            {
+                var reduced = frame with { CostsLess = reduction };
+                foreach (var writer in AbilitySource.Writers)
+                {
+                    var written = writer.Writer.TryWriteAbility(reduced, hit.Card.Name)?.Call;
+                    var printed = writer.Writer.TryPrintAbility(reduced);
+                    if ((written is null || written.Contains(nameof(ActivatedAbilityDef.CostsLess), StringComparison.Ordinal))
+                        && (printed is null || printed.Contains(" less to activate for each other artifact you control.", StringComparison.Ordinal)))
+                        carried += written is null ? 0 : 1;
+                    else failed.TryAdd(writer.FamilyId, $"{writer.FamilyId}: {hit.Card.Name} line {hit.Number}: {printed ?? written}");
+                }
+            }
+        }
+        carried.Should().BeGreaterThan(0);
+        failed.Values.Should().BeEmpty("a reduction left out is a wrong price");
     }
 
     // A line of one face of a card with several carries its face's name; the printed line of the frame does not.

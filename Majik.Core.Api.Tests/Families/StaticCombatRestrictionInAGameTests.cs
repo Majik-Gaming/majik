@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -26,6 +27,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(StaticCombatRestrictionFamily.FamilyName)]
 public sealed class StaticCombatRestrictionInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        StaticCombatRestrictionProofTests.Play(name, Variant.Plain, omitLine: false));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line) =>

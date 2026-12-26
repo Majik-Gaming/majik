@@ -21,6 +21,8 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
     internal static ActivatedAbilityDef? Frame(CardEntity card, string line) =>
         IsPermanentCard(card) ? Read(line, card) : null;
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = [": Look at the top "];
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && IsPermanentCard(card) && Read(text, card) is { } frame ? new(Name, Parameters(frame)) : null;
 
@@ -83,7 +85,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
     }
 
     private static bool Supports(ActivatedAbilityDef frame) =>
-        frame is { Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null,
+        frame is { Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, CostsLess: null,
             Effect: EffectDef.LookAndTakeToHand effect }
         && frame.Timing == TimingDef.AnyTime && LookAndTakePhrase.Print(effect) is not null
         && frame.Costs.Count > 0 && frame.Costs.All(cost => cost is CostDef.TapSelf

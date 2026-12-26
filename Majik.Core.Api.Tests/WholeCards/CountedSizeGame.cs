@@ -8,6 +8,9 @@ using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Tokens;
+using Majik.Core.Services;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -140,6 +143,152 @@ internal static class CountedSizeGame
 
     private static string[] ScenarioKitDeck => ScenarioKit.Library;
 
+    /// <summary>The game of a counted static bonus (CR 611.3a, 613.4c): an Equipment or an Aura on a creature, or a group's
+    /// source beside a creature of each player. Counted things are put one at a time where the count looks, and after
+    /// each every creature has exactly what the printed count says, keywords included; then the source changes
+    /// controller, is copied and leaves (CR 109.5, 707.2, 603.10a).</summary>
+    internal static async Task PlayBonus(string name, IReadOnlyList<FoundLine> lines)
+    {
+        foreach (var line in lines)
+            foreach (var seats in new[] { 2, 4 }) await PlayBonusLine(name, line, seats);
+    }
+
+    private static async Task PlayBonusLine(string name, FoundLine line, int seats)
+    {
+        var family = FamilyRegistry.LineFamily(line.Reading.Family);
+        var defined = (AbilityDef.Static)family.Define(line.Reading)!.Value.Single();
+        var ((power, powerEach), (toughness, toughnessEach)) = Quantities(defined);
+        var keywords = defined.Effect.Parts.OfType<LayerPart.Abilities>()
+            .SelectMany(part => ((AbilityChange.AddAbilities)part.Change).Added).Cast<AbilityDef.Keyword>()
+            .Select(keyword => keyword.Name).ToList();
+        var members = defined.Effect.Affects as ZoneSelector;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var mastodon = EmbeddedCardRepository.Shared.GetByName("Siege Mastodon")!;
+        var counts = new[] { power, toughness }.OfType<Quantity>().SelectMany(Leaves).Distinct().ToList();
+        counts.Should().NotBeEmpty($"{name} counts something");
+
+        TestSeat Seat() => new(Deck: ScenarioKitDeck);
+        using var game = seats == 2 ? new TestGame(Seat(), Seat(), playersGame: true)
+            : new TestGame(Seat(), Seat(), Seat(), dave: Seat(), playersGame: true);
+        Table.Count();
+        var players = game.Players.ToList();
+        var puts = new List<Put>();
+        Creature Host(Player player)
+        {
+            var host = (Creature)game.Place(player, "Siege Mastodon");
+            puts.Add(new Put(host, mastodon, ReferenceEquals(player, game.Alice), ZoneType.Battlefield, false));
+            return host;
+        }
+        var first = Host(game.Alice);
+        var second = Host(game.Alice);
+        var theirs = Host(game.Bob);
+        var hosts = new[] { first, second, theirs };
+
+        var aura = row.TypeLine.Contains("Aura", StringComparison.Ordinal);
+        var source = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var triggers = game.Services.Triggers;
+        var mark = triggers.PendingCount;
+        game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, game.Alice,
+            auraEntry: aura ? AuraEntry.AttachedTo(first) : null);
+        // What the source's entry triggered is its other lines' proof.
+        triggers.Withdraw(triggers.QueuedSince(mark));
+        if (members is null && !aura) source.AttachTo(first);
+        var put = new Put((Card)source, row, true, ZoneType.Battlefield, false, IsSource: true);
+        puts.Add(put);
+
+        var attachedTo = new List<Creature> { first };
+        var flipped = false;
+        var sources = 1;
+
+        void Holds(string why)
+        {
+            var counted = flipped ? puts.Select(p => p with { Yours = !p.Yours || p.IsSource }).ToList() : puts;
+            var you = flipped ? players[1] : game.Alice;
+            var p = power is null ? 0 : Count(power, counted, you) * powerEach;
+            var t = toughness is null ? 0 : Count(toughness, counted, you) * toughnessEach;
+            foreach (var host in hosts)
+            {
+                var affected = members is null
+                    ? attachedTo.Contains(host)
+                    : Matches(members.Filter, counted.First(c => ReferenceEquals(c.Card, host)));
+                var times = !affected ? 0 : members is null ? 1 : sources;
+                $"{why}: {host.GetEffectivePower()}/{host.GetEffectiveToughness()}".Should().Be(
+                    $"{why}: {3 + p * times}/{5 + t * times}", $"{name} counts what it prints at {seats} seats");
+                foreach (var keyword in keywords)
+                    host.HasEffectiveKeyword(keyword).Should().Be(affected, $"{name}: {why}, {keyword}");
+            }
+        }
+
+        Holds("with nothing counted yet");
+        var raised = 0;
+        var still = 0;
+        int Total() => counts.Sum(c => Count(c, puts, game.Alice));
+        var zones = counts.Select(ZoneOf).Distinct().Where(z => z != ZoneType.Battlefield).ToList();
+        foreach (var fixture in Fixtures.Concat(counts.SelectMany(SubtypeFixtures)).Distinct(StringComparer.Ordinal))
+        {
+            var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
+            var types = Types(printed).Types;
+            var places = zones.ToList();
+            if (!types.Contains(CardType.Instant) && !types.Contains(CardType.Sorcery)) places.Add(ZoneType.Battlefield);
+            foreach (var where in places)
+            foreach (var player in players.Take(seats == 2 ? 2 : 3))
+            {
+                var yours = ReferenceEquals(player, game.Alice);
+                var before = Total();
+                puts.Add(new Put(game.Place(player, fixture, where), printed, yours, where, false));
+                Holds($"{player.Name}'s {fixture} in {where}");
+                if (Total() == before) still++;
+                else raised++;
+            }
+        }
+        raised.Should().BePositive($"{name}: something put raises its count");
+        still.Should().BePositive($"{name}: something put is not counted");
+
+        // A counted thing that leaves is no longer counted.
+        for (var i = puts.Count - 1; i > 0; i--)
+        {
+            var gone = puts[i];
+            if (gone.IsSource || hosts.Any(h => ReferenceEquals(h, gone.Card)) || gone.Card.Zone != gone.Zone) continue;
+            var before = Total();
+            game.Services.Zones.MoveCard(gone.Card, gone.Zone, ZoneType.Exile);
+            puts.RemoveAt(i);
+            Holds($"{gone.Row.Name} leaves");
+            if (Total() < before) break;
+        }
+
+        // CR 109.5: "you" is the source's controller.
+        source.ChangeController(players[1]);
+        flipped = seats == 2;
+        if (flipped) Holds("the other player controls the source");
+        source.ChangeController(game.Alice);
+        flipped = false;
+
+        // CR 707.2: a copy of the source counts too.
+        var copy = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones,
+            auraEntry: aura ? AuraEntry.AttachedTo(second) : null).Single();
+        if (members is null)
+        {
+            if (!aura) ((Permanent)copy).AttachTo(second);
+            attachedTo.Add(second);
+        }
+        else sources = 2;
+        puts.Add(put with { Card = (Card)copy, IsSource = false });
+        Holds("a copy of the source is on the battlefield");
+        game.Leave((Permanent)copy, ZoneType.Exile);
+        puts.RemoveAt(puts.Count - 1);
+        attachedTo.Remove(second);
+        sources = 1;
+
+        // CR 611.3b: the bonus ends with its source, and a creature it kept alive or killed is judged without it.
+        game.Leave(source, ZoneType.Exile);
+        foreach (var host in hosts)
+        {
+            (host.GetEffectivePower(), host.GetEffectiveToughness()).Should().Be((3, 5), $"{name} has left");
+            foreach (var keyword in keywords) host.HasEffectiveKeyword(keyword).Should().BeFalse($"{name} has left");
+        }
+        await game.ResolveAsync();
+    }
+
     /// <summary>A permanent to stock a board with for a creature whose count of the battlefield would leave it no
     /// toughness (CR 704.5f): the first fixture it counts; none for any other card.</summary>
     internal static (string Card, ZoneType Zone)? Fodder(string name)
@@ -171,7 +320,7 @@ internal static class CountedSizeGame
         var (power, toughness) = ability switch
         {
             CountedPowerToughnessDef counted => (counted.Power, counted.Toughness),
-            AbilityDef.Static { Effect.Parts: [LayerPart.PtModify { Delta: var delta }] } => (delta.Power, delta.Toughness),
+            AbilityDef.Static { Effect.Parts: [LayerPart.PtModify { Delta: var delta }, ..] } => (delta.Power, delta.Toughness),
             _ => throw new NotSupportedException($"no counted game is made for {ability}"),
         };
         return (Factor(power), Factor(toughness));
@@ -263,9 +412,10 @@ internal static class CountedSizeGame
         named.ExceptWith(Fixtures.SelectMany(f => Types(EmbeddedCardRepository.Shared.GetByName(f)!).Subtypes));
         if (named.Count == 0) return [];
         return named.Select(subtype => EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
-            .Where(row => row.Layout == "normal" && string.IsNullOrEmpty(row.OracleText) && Types(row).Subtypes.Contains(subtype))
-            .Select(row => row.Name).Order(StringComparer.Ordinal).FirstOrDefault()
-            ?? throw new NotSupportedException($"no card without rules text has the subtype {subtype}"));
+            .Where(row => row.Layout == "normal" && Types(row).Subtypes.Contains(subtype))
+            .OrderBy(row => !string.IsNullOrEmpty(row.OracleText)).ThenBy(row => row.Name, StringComparer.Ordinal)
+            .Select(row => row.Name).FirstOrDefault()
+            ?? throw new NotSupportedException($"no card has the subtype {subtype}"));
 
         void Collect(ObjectFilter filter)
         {

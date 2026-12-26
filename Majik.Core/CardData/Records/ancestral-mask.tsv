@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ancestral Mask	hash	651f1bed4cffccef	
+Ancestral Mask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Ancestral Mask	1	family:enchant-creature(creature)	Enchant creature
+Ancestral Mask	2	family:static-count-bonus(enchanted +2/+2; other enchantment on the battlefield)	Enchanted creature gets +2/+2 for each other enchantment on the battlefield.

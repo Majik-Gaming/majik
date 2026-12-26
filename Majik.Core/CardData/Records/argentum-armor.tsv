@@ -1,0 +1,6 @@
+card	line	proved by	text
+Argentum Armor	hash	a0508157beccf639	
+Argentum Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact — Equipment
+Argentum Armor	1	family:equipped-creature-gets(+6/+6)	Equipped creature gets +6/+6.
+Argentum Armor	2	family:triggered(watched-event;Whenever equipped creature attacks^ destroy target permanent.)	Whenever equipped creature attacks, destroy target permanent.
+Argentum Armor	3	family:equip({6})	Equip {6}

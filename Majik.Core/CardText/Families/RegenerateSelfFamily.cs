@@ -39,6 +39,8 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySour
     internal static bool IsLine(CardEntity card, string line) =>
         line.Contains(Verb, StringComparison.Ordinal) && Parse(line, card) is not null;
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = [Verb];
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         Parse(text, card) is { } read ? new LineReading(Name, read.Cost, read.Self, read.PrintedName) : null;
 
@@ -89,7 +91,7 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySour
     // #6145: the grammar's line of a regeneration of the card itself for one mana cost, at any time and from anywhere.
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef { Effect: EffectDef.Regenerate { Who: Affected.ThisObject }, Costs: [CostDef.Mana],
-            Timing: var timing, ActivatedFrom: null } frame && timing == TimingDef.AnyTime
+            Timing: var timing, ActivatedFrom: null, CostsLess: null } frame && timing == TimingDef.AnyTime
             ? Grammar.Engine.Start().Render(NodeKind.Ability, frame)
             : null;
 

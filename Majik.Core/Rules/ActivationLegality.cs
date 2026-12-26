@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Rules;
 
@@ -20,6 +22,10 @@ namespace Majik.Core.Rules;
 public static class ActivationLegality
 {
     private static readonly ActionValidator Validator = new();
+
+    /// <summary>CR 601.2f, 602.2b. The price of an activation with no announced targets or X, for decisions before activation.</summary>
+    public static ManaCost PreviewManaCost(IActivatedAbility ability, Player activator) =>
+        ActivationTotal.Of(Activatable.Of(ability), ability.Costs, activator, []).Mana;
 
     /// <summary>CR 307.1 / 117.1a — <paramref name="player"/> could cast a
     /// sorcery now: their own main phase, with the stack empty.</summary>

@@ -27,6 +27,8 @@ public sealed class DiesDrawFamily : WholeLineFamily, IAbilitySourceWriter
         Info = Info with { Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#5972", Partitions = ["1", "more than 1"] };
     }
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = [" dies, draw "];
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null) return null;

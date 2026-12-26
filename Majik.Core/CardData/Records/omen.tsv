@@ -1,0 +1,5 @@
+card	line	proved by	text
+Omen	hash	e02640fd14f397a1	
+Omen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Omen	1	family:spell-instruction(reorder-library-top;look at the top three cards of your library%2C then put them back in any order. You may shuffle)	Look at the top three cards of your library, then put them back in any order. You may shuffle.
+Omen	2	family:draw-cards(1)	Draw a card.

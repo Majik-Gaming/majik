@@ -48,8 +48,8 @@ public sealed class TriggerProductInAGameTests
                     where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
                     select (On: at.Id, Then: then.Id, Words: words)).ToList();
 
-        // Neither a death nor "enters or dies" leaves a permanent to change; "it" is read after the source's own event only.
-        string[] noPermanent = ["self-death", "self-entry-or-death"];
+        // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
+        string[] noPermanent = ["attached-attack", "self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
@@ -57,6 +57,11 @@ public sealed class TriggerProductInAGameTests
             || noPermanent.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
             || pair.Then is "restrict-combat" or "hold-untap"
                 && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
+            // "That player" is one the event names (CR 603.2): your own draw names nobody.
+            || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
+                || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
+            // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
+            || pair.On == "player-draws" && pair.Then == "players-draw"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
@@ -64,6 +69,7 @@ public sealed class TriggerProductInAGameTests
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
+            || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
             // A copy of the source would be its own next entry (CR 104.4b).
             || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)
@@ -74,6 +80,8 @@ public sealed class TriggerProductInAGameTests
                 * TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id))
                 .Sum(then => then.Words.Count),
             left.Count(pair => changesTheSource.Contains(pair.Then) && noPermanent.Contains(pair.On)));
+        Assert.DoesNotContain(left, pair => pair.On == "attached-attack"
+            && pair.Words.EndsWith("defending player", StringComparison.Ordinal));
     }
 
     // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.

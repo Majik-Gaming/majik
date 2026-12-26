@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcanist's Owl	hash	78a3d766a0199068	
+Arcanist's Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/U}{W/U}{W/U}{W/U} Artifact Creature — Bird 3/3
+Arcanist's Owl	1	family:combat-keyword(flying)	Flying
+Arcanist's Owl	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal an artifact or enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal an artifact or enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

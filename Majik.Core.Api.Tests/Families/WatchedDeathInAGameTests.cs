@@ -174,6 +174,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         // CR 301.5, 303.4m: an attachment names its host by either word.
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
+            || words.Trigger is AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             // CR 303.4c: words that tap an enchanted permanent are an Aura's.
             : words.Own is TapHostEffectGame && words.Subject != "~"
@@ -233,6 +234,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    if (words.Trigger == AttachedAttackEventGame.Enchanted)
+                        game.Place(at.You, "Grizzly Bears");
                     await TriggeredLineGames.Play(game, at.You, at.Foe, words,
                         words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
                         words.EntersItself ? null : at.Put(card));

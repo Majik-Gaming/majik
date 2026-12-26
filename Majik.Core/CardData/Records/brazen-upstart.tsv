@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brazen Upstart	hash	64eaeef7e2c97033	
+Brazen Upstart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Creature — Elf Shaman 4/2
+Brazen Upstart	1	family:combat-keyword(vigilance)	Vigilance
+Brazen Upstart	2	family:triggered(watched-event;When ~ dies^ look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature dies, look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

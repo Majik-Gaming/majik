@@ -103,7 +103,7 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
         internal static Activation? Of(ActivatedAbilityDef frame)
         {
             if (frame is not { Costs: [CostDef.Mana or CostDef.TapPermanents], Targets.Count: 0, FlavorWord: null,
-                Boast: false, MaxSpeed: false, ActivatedFrom: null }
+                Boast: false, MaxSpeed: false, ActivatedFrom: null, CostsLess: null }
                 || (frame.Timing != TimingDef.AnyTime && frame.Timing != TimingDef.OncePerTurn))
                 return null;
             var permission = frame.Effect as EffectDef.AttackAsThoughNoDefender;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quag Sickness	hash	d8db9e96eb7dfdc0	
+Quag Sickness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Quag Sickness	1	family:enchant-creature(creature)	Enchant creature
+Quag Sickness	2	family:static-count-bonus(enchanted -1/-1; Swamp you control)	Enchanted creature gets -1/-1 for each Swamp you control.

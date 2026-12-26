@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armored Ascension	hash	9d0428e27b1d6666	
+Armored Ascension	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Armored Ascension	1	family:enchant-creature(creature)	Enchant creature
+Armored Ascension	2	family:static-count-bonus(enchanted +1/+1 flying; Plains you control)	Enchanted creature gets +1/+1 for each Plains you control and has flying.

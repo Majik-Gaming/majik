@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
@@ -13,6 +14,11 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityDef>
 {
+    private const string ReductionPrefix = ". This ability costs {";
+
+    [GeneratedRegex(@"^([1-9][0-9]*)\} less to activate for each ([^.\r\n]+)\.\z")]
+    private static partial Regex CountedReduction();
+
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' ]+?) — )?(?<cost>[^:—]+): (?<effect>[^:]+?)\.(?: " + ActivationRestrictionText.Prefix + @"(?<rider>[^.:\r\n]+)\.)?$")]
     private static partial Regex Printed();
 
@@ -47,7 +53,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 602.1", "CR 602.2", "CR 602.5a", "CR 602.5b", "CR 602.5d", "CR 118.3"],
+        Rules = ["CR 602.1", "CR 602.2", "CR 602.5a", "CR 602.5b", "CR 602.5d", "CR 118.3", "CR 118.7a", "CR 601.2f"],
         Item = SliceInfo.Item,
         Form = ProofForm.Scenarios,
         Partitions = ["unrestricted", "restricted", "conditioned"],
@@ -58,7 +64,18 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
     internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect)
     {
-        if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
+        var text = phrase.Text;
+        ActivationCostReduction? reduction = null;
+        if (text.IndexOf(ReductionPrefix, StringComparison.Ordinal) is var tail && tail >= 0)
+        {
+            if (CountedReduction().Match(text[(tail + ReductionPrefix.Length)..]) is not { Success: true } match
+                || !int.TryParse(match.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var each)) return null;
+            var noun = match.Groups[2].Value;
+            if (!HasReductionGame(noun) || CountNoun.Read(noun, plural: false) is not { } count) return null;
+            reduction = new ActivationCostReduction(each, count);
+            text = text[..(tail + 1)];
+        }
+        if (Printed().Match(text) is not { Success: true } m) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         var boast = word == Keywords.BoastAbility.Keyword;
         var maxSpeed = word == Keywords.SpeedRules.MaxSpeed;
@@ -82,7 +99,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
         if (readEffect(phrase with { Text = m.Groups["effect"].Value }, grammar) is not { } effect) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
-            timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed };
+            timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction };
     }
 
     public string Render(ActivatedAbilityDef node, IRenderer renderer) =>
@@ -96,6 +113,15 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var costs = string.Join(", ", node.Costs.Select(c => renderer.Render(NodeKind.Cost, c)));
         var word = node.Boast ? Keywords.BoastAbility.Keyword : node.MaxSpeed ? Keywords.SpeedRules.MaxSpeed : node.FlavorWord;
         var restriction = ActivationRestrictionText.Print(node.Timing, renderer);
-        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderEffect(node.Effect, renderer))}.{(restriction.Length == 0 ? "" : " ")}{restriction}";
+        var reduction = node.CostsLess is { } less ? PrintReduction(less) : "";
+        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderEffect(node.Effect, renderer))}.{(restriction.Length == 0 ? "" : " ")}{restriction}{reduction}";
     }
+
+    // These counts have activation games. A noun read for another purpose has no claim here until a game pays its reduced cost.
+    internal static bool HasReductionGame(string noun) => noun is "other artifact you control" or "Island you control" or "Shrine you control";
+
+    private static string PrintReduction(ActivationCostReduction reduction) =>
+        CountNoun.Print(reduction.Count, plural: false) is { } noun && HasReductionGame(noun)
+            ? FormattableString.Invariant($" This ability costs {{{reduction.GenericEach}}} less to activate for each {noun}.")
+            : throw new InvalidOperationException("This quantity has no wording as an activation cost reduction.");
 }

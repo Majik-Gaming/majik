@@ -96,6 +96,12 @@ An attack trigger can name the declared attacker for resolution (CR 508.3a, 608.
 the attacker's effective Dragon subtype and controller at declaration. Each firing grants double strike
 to its own attacker if that battlefield object still exists (CR 400.7, 702.4, 514.2).
 
+A trigger on the equipped or enchanted creature uses the same per-attacker event. It compares the
+source's current host with the declared attacker (CR 301.5f, 303.4m, 508.3a). A creature put onto the
+battlefield attacking produces no such event (CR 508.4). The firing keeps the attachment's controller
+and the host's attack, so it can use that attack's defending player even if the attachment moves or
+leaves before resolution (CR 508.5, 603.3a, 113.7a).
+
 ## APNAP order (CR 101.4, 603.3b)
 
 `Majik.Core/Services/ApnapOrdering.cs` is the one place players, and what belongs to them, are put in APNAP order (the active player, then each other player in turn order), at any number of seats: `Players`, `Opponents`, `By` (anything that has a player) and `Triggers` (CR 603.3b: each player's pending triggers in APNAP order, then, in a second pass, the abilities whose condition is another ability triggering, `IAbilityTriggeredCondition`). Do not sort or group by the active player, and do not find a seat by arithmetic on the number of players, anywhere else.
