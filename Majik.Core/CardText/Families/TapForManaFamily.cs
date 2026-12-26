@@ -147,7 +147,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// of outputs, or with more to it than the outputs, is another shape.</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Price: null, DamageToController: 0 } tap) return null;
+        if (ability is not TapManaDef { Price: null, DamageToController: 0, HoldsSource: false } tap) return null;
         var options = tap.Outputs.Select(LineText.Letters).ToList();
         var creatureSubtype = tap.SpendOnly?.Spells.CreatureSubtype;
         var parameters = options.SequenceEqual(AnyColor) ? creatureSubtype is { } subtype

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vec Townships	hash	15ad0d573f6c3d3d	
+Vec Townships	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Vec Townships	1	family:tap-for-mana(C)	{T}: Add {C}.
+Vec Townships	2	family:tap-for-mana-and-hold(G or W)	{T}: Add {G} or {W}. This land doesn't untap during your next untap step.

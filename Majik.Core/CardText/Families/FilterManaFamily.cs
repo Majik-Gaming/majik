@@ -45,7 +45,7 @@ public sealed class FilterManaFamily() : WholeLineFamily("filter-mana", "CR 605"
     /// <summary>The record <see cref="Define"/> makes, and nothing else: another price or other outputs are another
     /// shape.</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is TapManaDef { Price: { } price } tap && Hybrid.Match(price.Cost) is { Success: true } m
+        ability is TapManaDef { Price: { } price, HoldsSource: false } tap && Hybrid.Match(price.Cost) is { Success: true } m
         && m.Groups[1].Value != m.Groups[2].Value && tap.Equals(Ability(m.Groups[1].Value, m.Groups[2].Value))
             ? new AbilitySourceCall(
                 $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal))}), "

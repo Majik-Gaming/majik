@@ -1502,6 +1502,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
                 or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.Tap { Who: Definitions.Affected.Target }
+                or Definitions.EffectDef.DoesNotUntapNextStep { TapFirst: true, Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
         if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns

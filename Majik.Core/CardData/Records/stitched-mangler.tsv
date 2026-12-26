@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stitched Mangler	hash	391b589457f9aecf	
+Stitched Mangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Zombie Horror 2/3
+Stitched Mangler	1	family:enters-tapped(this)	This creature enters tapped.
+Stitched Mangler	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

@@ -46,6 +46,7 @@ public sealed class CountedAmountsInAGameTests
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
+        ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
         ["Beast of Burden"] = (12, 12),            // all creatures: seven, four and itself
         ["Boneclub Berserker"] = (4, 4),         // the Goblin Guide
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard

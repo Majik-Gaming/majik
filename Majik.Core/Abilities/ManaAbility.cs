@@ -552,6 +552,10 @@ public class ManaAbility : IManaAbility
             Majik.Core.Effects.DamageFunnel.Deal(controller, dmg.DamageToController, source: Source);
         }
 
+        // CR 502.3 — the source is held in the next untap step of the player who activated it ("your").
+        if (ExtraCost is { HoldsSource: true } && Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } held)
+            Majik.Core.Effects.UntapStepRestrictions.SkipNextUntapStepOf(held, controller);
+
         if (PostCostOutput is null) return mana!;
         var resolved = PostCostOutput.Live(controller);
         ManaGenerated = resolved;

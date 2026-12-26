@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frostveil Ambush	hash	921e75b66f6c18d4	
+Frostveil Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Frostveil Ambush	1	family:spell-instruction(hold-untap;tap up to two target creatures. Those creatures don't untap during their controller's next untap step)	Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.
+Frostveil Ambush	2	family:cycling({1})	Cycling {1}

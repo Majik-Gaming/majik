@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Targeting;
 
@@ -57,7 +58,8 @@ public static class RequiredTargetsPolicy
             // A slot that is also helped is a trade of its own.
             if (changes.Exists(other => other.Helps && other.Who is Affected.Target helped && helped.Slot == slot)) continue;
             var target = spec(slot);
-            var judged = target.Min >= atLeast || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
+            // An ability that only holds a permanent has no policy of its own: one target is judged here.
+            var judged = target.Min >= (change.Holds ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
             if (judged && !WorthNaming(change, target, chooser, ctx)) return false;
         }
         return true;
@@ -118,5 +120,15 @@ public static class RequiredTargetsPolicy
     /// <summary>Whether the change does anything to <paramref name="permanent"/> now.</summary>
     internal static bool Touches(EffectDef.RecipientChange change, Permanent permanent) =>
         !(change.Destroys && CombatAbilities.HasIndestructible(permanent))
-        && !(change.LeavesTapped is { } tapped && permanent.IsTapped == tapped);
+        && !(change.LeavesTapped is { } tapped && permanent.IsTapped == tapped)
+        && !(change.Holds && StaysTapped(permanent));
+
+    /// <summary>CR 502.3: it is tapped, and something keeps it so in its controller's next untap step already.</summary>
+    public static bool StaysTapped(Permanent permanent)
+    {
+        ArgumentNullException.ThrowIfNull(permanent);
+        return permanent is { IsTapped: true, Controller: { } controller }
+            && (UntapStepRestrictions.ShouldSkipUntap(permanent, controller)
+                || controller.Game?.Services.Effects.PreventsUntapDuringStep(permanent) == true);
+    }
 }

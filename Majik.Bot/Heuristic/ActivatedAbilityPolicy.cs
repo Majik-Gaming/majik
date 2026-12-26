@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -458,6 +459,10 @@ public static class ActivatedAbilityPolicy
             .ToList();
         var oppHasCreature = opposingCreatures.Count > 0;
         var oppHasBigThreat = opposingCreatures.Any(c => c.CombatDamagePower() >= 3);
+        // CR 502.3: a tapped opposing permanent kept tapped for a turn. RequiredTargetsPolicy says there is one.
+        if (concrete.Definition is ActivatedAbilityDef { Effect: EffectDef.DoesNotUntapNextStep { Who: Affected.Target } })
+            return weights.OpponentThreats * -1;
+
         var ourCreatures = self.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
         var ourCreatureCount = ourCreatures.Count;
         var ourLifeLow = self.LifeTotal <= 8;
