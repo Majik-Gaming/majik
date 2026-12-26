@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cranial Ram	hash	f9d95d2e040394a5	
+Cranial Ram	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Artifact — Equipment
+Cranial Ram	1	family:living-weapon(germ)	Living weapon
+Cranial Ram	2	family:static-count-bonus(equipped +X/+1; artifacts you control)	Equipped creature gets +X/+1, where X is the number of artifacts you control.
+Cranial Ram	3	family:equip({2})	Equip {2}

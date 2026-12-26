@@ -1,0 +1,5 @@
+card	line	proved by	text
+Granite Grip	hash	aaf75c490683f349	
+Granite Grip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Granite Grip	1	family:enchant-creature(creature)	Enchant creature
+Granite Grip	2	family:static-count-bonus(enchanted +1/+0; Mountain you control)	Enchanted creature gets +1/+0 for each Mountain you control.
