@@ -2582,8 +2582,6 @@ non-static card lambda	CardData/Factories/TasigurTheGoldenFangFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/TearAsunderFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/TearAsunderFactory.cs	3
 non-static card lambda	CardData/Factories/TearAsunderFactory.cs	2
-Card.HasType(CardType)	CardData/Factories/TearFactory.cs	1
-ICard.HasType(CardType)	CardData/Factories/TearFactory.cs	1
 non-static card lambda	CardData/Factories/TearFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/TectonicEdgeFactory.cs	2
 non-static card lambda	CardData/Factories/TectonicEdgeFactory.cs	1
@@ -2907,8 +2905,6 @@ ICard.HasType(CardType)	CardData/Factories/WaterloggedTeachingsFactory.cs	1
 non-static card lambda	CardData/Factories/WaterloggedTeachingsFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/WeaponsManufacturingFactory.cs	1
 non-static card lambda	CardData/Factories/WeaponsManufacturingFactory.cs	4
-Card.HasType(CardType)	CardData/Factories/WearFactory.cs	1
-ICard.HasType(CardType)	CardData/Factories/WearFactory.cs	1
 non-static card lambda	CardData/Factories/WearFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/WeaveFateFactory.cs	1
 non-static card lambda	CardData/Factories/WeddingAnnouncementFactory.cs	3
