@@ -9,4 +9,10 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } };
+
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.Text.StartsWith("you create ", StringComparison.Ordinal)
+        && session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase with { Text = phrase.Text[4..] }) is { } tokens
+        && Matches(tokens)
+            ? tokens with { ExplicitYou = true } : null;
 }

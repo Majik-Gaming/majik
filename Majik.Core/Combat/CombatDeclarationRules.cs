@@ -293,10 +293,17 @@ public static class CombatDeclarationRules
             return $"{must[0].Name} must attack if able and can't attack alone: another creature must attack with it (CR 506.5, 508.1d).";
         var declared = new HashSet<Permanent>(plan.Attackers.Select(d => d.Attacker), ReferenceEqualityComparer.Instance);
         var missing = must.Where(c => !declared.Contains(c)).Select(c => c.Name).ToList();
-        return missing.Count > 0
-            ? $"{string.Join(", ", missing)} must attack if able (CR 508.1d)."
-            : $"This attack obeys {obeyed} of the {max} attack requirements it can obey: " +
-              $"{string.Join(", ", must.Select(c => c.Name))} must attack the player required if able (CR 508.1d, 802.3a).";
+        if (missing.Count > 0) return $"{string.Join(", ", missing)} must attack if able (CR 508.1d).";
+        var score = $"This attack obeys {obeyed} of the {max} attack requirements it can obey: ";
+        foreach (var (attacker, defender) in plan.Attackers)
+        {
+            if (defender is not Player goader || active.Game?.IsGoadedBy(goader, attacker) != true) continue;
+            var best = BestFreeDefender(attacker, defenders, effects, restrictions);
+            if (best.Defender is Player alternative && !active.Game.IsGoadedBy(alternative, attacker)
+                && best.Obeyed > RequirementsObeyed(attacker, defender, restrictions, effects))
+                return score + $"{attacker.Name} must attack a player other than the one who goaded it if able (CR 508.1d, 701.15b).";
+        }
+        return score + $"{string.Join(", ", must.Select(c => c.Name))} must attack the player required if able (CR 508.1d, 802.3a).";
     }
 
     private static string? AttackRestrictionBroken(

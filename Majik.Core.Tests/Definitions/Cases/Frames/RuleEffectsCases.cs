@@ -80,10 +80,16 @@ internal static class RuleEffectsCases
                     frame.Affects, [new LayerPart.Rule(change)], DurationDef.WhileAbilityExists)).ToArray()));
     }
 
-    // The two below are private types a test cannot name: they are made through FrameDef.
-    internal sealed class StaticGoadCase : NoGeneratedCardYetFrameCase<FrameDef>
+    internal sealed class StaticGoadCase : FrameCase<RuleEffects.GoadDesignation>
     {
-        protected override FrameDef Make() => RuleEffects.StaticGoad(Selector.AttachedTo);
+        protected override RuleEffects.GoadDesignation Make() =>
+            RuleEffects.StaticGoad(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), (1, 0));
+
+        protected override Shown<BuiltAbility> Built(RuleEffects.GoadDesignation frame) =>
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
+
+        protected override Shown<CopySighting> OnACopy(RuleEffects.GoadDesignation frame) =>
+            Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects, frame.Definition));
     }
 
     internal sealed class StaticVentureLimitCase : NoGeneratedCardYetFrameCase<FrameDef>

@@ -27,6 +27,9 @@ public abstract partial record EffectDef
         public bool Tapped { get; } = Tapped;
         public bool Investigate { get; } = Investigate;
 
+        /// <summary>The instruction spells out its controller as "you create" (CR 109.5).</summary>
+        public bool ExplicitYou { get; init; }
+
         private static PredefinedToken Check(PredefinedToken token, bool tapped, bool investigate)
         {
             ArgumentNullException.ThrowIfNull(token);
@@ -42,7 +45,8 @@ public abstract partial record EffectDef
             if (Count.SourceIn(writer) is not { } count) return null;
             var tapped = Tapped ? ", Tapped: true" : "";
             var investigate = Investigate ? ", Investigate: true" : "";
-            return writer.Using("Majik.Core.Tokens", $"new EffectDef.CreatePredefinedTokens({count}, PredefinedToken.{Token.Name}{tapped}{investigate})");
+            var wording = ExplicitYou ? " { ExplicitYou = true }" : "";
+            return writer.Using("Majik.Core.Tokens", $"new EffectDef.CreatePredefinedTokens({count}, PredefinedToken.{Token.Name}{tapped}{investigate}){wording}");
         }
 
         internal override async ValueTask Resolve(EffectContext context)

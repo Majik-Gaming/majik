@@ -12,6 +12,7 @@ internal sealed class EffectDefCreatePredefinedTokensCase : RecordCase<EffectDef
         new EffectDef.CreatePredefinedTokens(QuantityDef.Of(3), PredefinedToken.Treasure, Tapped: true),
         new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Food, Tapped: true),
         new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Treasure),
+        Make() with { ExplicitYou = true },
         new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true),
         new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue),
     ];

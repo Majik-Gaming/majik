@@ -72,7 +72,7 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
         if (node.Count is not QuantityDef.Fixed { Value: >= 1 and <= 10 } fixedCount)
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var number = fixedCount.Value == 1 ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];
-        return $"create {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(fixedCount.Value == 1 ? "" : "s")}";
+        return $"{(node.ExplicitYou ? "you " : "")}create {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(fixedCount.Value == 1 ? "" : "s")}";
     }
 
     // "a tapped Incubator token", "an Incubator token": the article goes with the word after it.

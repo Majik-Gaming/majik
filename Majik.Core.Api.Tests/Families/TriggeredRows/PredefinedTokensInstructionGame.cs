@@ -9,7 +9,7 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "predefined-tokens";
 
-    internal override IReadOnlyList<string> Words => ["create a Treasure token", "create two Food tokens", "investigate"];
+    internal override IReadOnlyList<string> Words => ["create a Treasure token", "you create a Treasure token", "create two Food tokens", "investigate"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

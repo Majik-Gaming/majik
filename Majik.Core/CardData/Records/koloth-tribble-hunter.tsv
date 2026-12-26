@@ -1,0 +1,5 @@
+card	line	proved by	text
+Koloth, Tribble Hunter	hash	1c135cb943323de9	
+Koloth, Tribble Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Klingon Warrior Officer 3/3
+Koloth, Tribble Hunter	1	StaticGoadReleasedCardsInAGameTests.KolothCreatesTokensThatCannotBlockForEverySeatAndGoadsAllTribbles, family:triggered(watched-event;At the beginning of your end step^ each player creates two 1/1 white Tribble creature tokens with "This token can't block.")	At the beginning of your end step, each player creates two 1/1 white Tribble creature tokens with "This token can't block."
+Koloth, Tribble Hunter	2	StaticGoadReleasedCardsInAGameTests.KolothCreatesTokensThatCannotBlockForEverySeatAndGoadsAllTribbles, family:static-goad(All Tribbles;+1/+0)	All Tribbles get +1/+0 and are goaded.

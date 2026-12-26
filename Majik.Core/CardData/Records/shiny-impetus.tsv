@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shiny Impetus	hash	de12c721c8b33305	
+Shiny Impetus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Shiny Impetus	1	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController	Enchant creature
+Shiny Impetus	2	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController, family:static-goad(Enchanted creature;+2/+2)	Enchanted creature gets +2/+2 and is goaded.
+Shiny Impetus	3	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController, family:triggered(watched-event;Whenever enchanted creature attacks^ you create a Treasure token.)	Whenever enchanted creature attacks, you create a Treasure token.
