@@ -160,27 +160,36 @@ p { color: var(--muted); }
   box-shadow: var(--shadow);
 }
 .next-grid, .finished-list { display: grid; padding: 0; margin: 0; list-style: none; }
-.next-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
-.next-deck { display: flex; flex-direction: column; padding: 17px 18px; overflow-wrap: anywhere; }
-.next-left { margin-top: auto; padding-top: 12px; }
-.next-left strong { color: var(--ink); font-size: 2.3rem; line-height: 1; letter-spacing: -.04em; }
-.next-left span { display: block; font-size: .82rem; }
+.next-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.next-deck, .current-deck, .work-list { padding: 17px 18px; overflow-wrap: anywhere; }
 .next-deck .chart-track { height: 6px; margin-block: 10px 6px; }
+.next-deck .chart-track > span { background: var(--proved); }
 .next-playable { font-size: .82rem; }
+.current-deck-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 5px 22px; }
+.current-deck-top h3 { font-size: 1.35rem; }
+.current-left { font-size: .92rem; }
+.current-left strong { color: var(--ink); font-size: 2.5rem; letter-spacing: -.04em; line-height: 1; }
+.card-meter { display: grid; grid-template-columns: repeat(var(--cards), minmax(0, 1fr)); gap: 1px; margin-top: 16px; }
+.card-meter .meter-block { height: 22px; border-radius: 0; }
+.card-meter .meter-block:first-child { border-radius: 4px 0 0 4px; }
+.card-meter .meter-block:last-child { border-radius: 0 4px 4px 0; }
+.current-deck-chart { margin-top: 19px; padding-top: 14px; border-top: 1px solid var(--border); }
+.current-deck-chart h4 { margin: 0; color: var(--ink); font-size: .95rem; }
+.current-deck-chart p { font-size: .82rem; }
+#chart-current-deck { display: none; }
+.js #chart-current-deck { display: block; min-height: 170px; }
+.work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.work-list > p { margin-top: 3px; font-size: .82rem; }
+.work-list time { white-space: nowrap; }
+.work-cards { margin: 10px 0 0; padding: 0; list-style: none; }
+.work-cards li { border-top: 1px solid var(--border); padding-block: 5px; }
+.work-list details { margin-top: 10px; }
 .finished-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 26px; overflow-wrap: anywhere; }
 .finished-list li { display: flex; align-items: baseline; gap: 9px; padding-block: 8px; border-bottom: 1px solid var(--border); }
 .finished-list strong { flex: 1; min-width: 0; }
 .finished-list time { color: var(--muted); font-size: .82rem; white-space: nowrap; }
 .finished-tick { color: var(--positive); font-weight: 750; }
 #finished-more, .commander-note, .commander-measured { margin-top: 12px; }
-.next-done { border-color: var(--proved); }
-.next-done .next-left strong { color: var(--positive); }
-.next-done .chart-track > span { background: var(--proved); }
-.closest-decks { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin-top: 12px; }
-.closest-decks h3 { color: var(--muted); font-size: .86rem; font-weight: 600; letter-spacing: 0; }
-.likely-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; font-size: .84rem; }
-.likely-list li { max-width: 100%; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); overflow-wrap: anywhere; }
-.likely-list span { color: var(--muted); }
 .deck-size { display: block; margin-top: 3px; color: var(--muted); font-size: .76rem; font-weight: 450; }
 .chart-track, .bar {
   display: flex; height: 9px; overflow: hidden; border-radius: 999px; background: var(--track);
@@ -307,7 +316,7 @@ footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 
 
 @media (max-width: 900px) {
   .chart-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .coverage-grid, .next-grid, .finished-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .coverage-grid, .finished-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand-context { display: none; }
 }
 @media (max-width: 730px) {
@@ -325,7 +334,8 @@ footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 
   .chart-panel { padding-inline: 12px; }
   .hero { display: block; margin-top: 16px; min-height: 0; padding: 23px 20px; }
   .hero-link { display: inline-flex; align-items: center; margin-top: 14px; min-height: 44px; }
-  .next-grid { gap: 9px; }
+  .next-grid, .work-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .card-meter { gap: 0; }
   .next-deck { padding: 12px; }
   .next-deck h3 { font-size: 1.04rem; }
   .filter-bar, .panel-heading, .pagination { padding-inline: 12px; }

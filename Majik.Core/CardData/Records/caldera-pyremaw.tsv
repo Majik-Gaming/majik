@@ -1,0 +1,5 @@
+card	line	proved by	text
+Caldera Pyremaw	hash	6cfa2bd70cf4a3c6	
+Caldera Pyremaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Dragon 3/3
+Caldera Pyremaw	1	family:combat-keyword(flying)	Flying
+Caldera Pyremaw	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ put a +1/+1 counter on ~. Then ~ deals damage equal to its power to target opponent.)	Whenever you cast an instant or sorcery spell, put a +1/+1 counter on this creature. Then this creature deals damage equal to its power to target opponent.

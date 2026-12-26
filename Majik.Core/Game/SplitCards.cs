@@ -1,4 +1,6 @@
+using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.ValueObjects;
 
@@ -21,6 +23,8 @@ public sealed record SplitHalfSpec(string Name, string ManaCost, bool IsSorcery)
 /// (CR 702.102).</summary>
 public sealed record SplitCardSpec(string Name, SplitHalfSpec Left, SplitHalfSpec Right, bool Fuse)
 {
+    public bool Aftermath { get; init; }
+
     /// <summary>Whether <paramref name="card"/> is this split card (by its
     /// combined name or, when built as its left half, that half's name). The
     /// printed name is read, so a half being cast still counts.</summary>
@@ -45,51 +49,60 @@ public sealed record SplitCardSpec(string Name, SplitHalfSpec Left, SplitHalfSpe
 }
 
 /// <summary>
-/// CR 709 — the split cards the engine implements. The card object built for
-/// a split card carries the left half's characteristics; this table names
-/// both halves, so a player can choose which half to cast (CR 709.3) and, for
-/// a card with fuse, cast both (CR 702.102). A test checks the table against
-/// the card data.
-///
-/// Each half's spell is the stage-2 definition of the factory named after the
-/// half (<c>[CardName("Ice")]</c>, <c>Definition(SpellBindContext)</c>). The
-/// cast dispatcher resolves a definition per card object, so a half is looked
-/// up through <see cref="HalfReference"/>: a stand-in object named after the
-/// half, never put in a zone, that the definition lookup maps back to the
-/// card (<see cref="TryGetHalf"/>).
+/// Rule 709. The embedded spell pairs and their legacy half-definition lookup keys.
+/// Rooms use their own door definitions (Rule 709.5).
 /// </summary>
 public static class SplitCards
 {
-    private static readonly IReadOnlyDictionary<string, SplitCardSpec> Table =
-        new[]
+    private static readonly Lazy<FrozenDictionary<string, SplitCardSpec>> Index =
+        new(() => BuildIndex(EmbeddedCardRepository.SharedRows));
+
+    /// <summary>Every split spell pair in the embedded card pool.</summary>
+    public static IEnumerable<SplitCardSpec> All =>
+        Index.Value.Where(entry => entry.Key == entry.Value.Name).Select(entry => entry.Value);
+
+    internal static FrozenDictionary<string, SplitCardSpec> BuildIndex(IEnumerable<CardEntity> rows)
+    {
+        var entries = new Dictionary<string, SplitCardSpec>(StringComparer.Ordinal);
+        foreach (var row in rows)
         {
-            new SplitCardSpec("Fire // Ice", new("Fire", "{1}{R}", false), new("Ice", "{1}{U}", false), Fuse: false),
-            new SplitCardSpec("Wear // Tear", new("Wear", "{1}{R}", false), new("Tear", "{W}", false), Fuse: true),
-            new SplitCardSpec("Beck // Call", new("Beck", "{G}{U}", true), new("Call", "{4}{W}{U}", true), Fuse: true),
-            new SplitCardSpec("Push // Pull", new("Push", "{1}{W/B}", true), new("Pull", "{4}{B/R}{B/R}", true), Fuse: false),
-            new SplitCardSpec("Boom // Bust", new("Boom", "{1}{R}", true), new("Bust", "{5}{R}", true), Fuse: false),
-            new SplitCardSpec("Crime // Punishment", new("Crime", "{3}{W}{B}", true), new("Punishment", "{X}{B}{G}", true), Fuse: false),
-            new SplitCardSpec("Dead // Gone", new("Dead", "{R}", false), new("Gone", "{2}{R}", false), Fuse: false),
-        }.ToDictionary(s => s.Name, StringComparer.Ordinal);
+            if (row.Layout != "split" || row.Faces is not [var left, var right]) continue;
+            if (ReadHalf(left) is not { } first || ReadHalf(right) is not { } second) continue;
 
-    /// <summary>Every split card in the table.</summary>
-    public static IEnumerable<SplitCardSpec> All => Table.Values;
+            var spec = new SplitCardSpec(row.Name, first, second, row.ScryfallKeywords.Contains("Fuse"))
+            {
+                Aftermath = row.ScryfallKeywords.Contains("Aftermath"),
+            };
+            Add(spec.Name, spec);
+            Add(first.Name, spec);
+        }
+        return entries.ToFrozenDictionary(StringComparer.Ordinal);
 
-    private static readonly IReadOnlyDictionary<string, SplitCardSpec> ByLeftName =
-        Table.Values.ToDictionary(s => s.Left.Name, StringComparer.Ordinal);
+        void Add(string name, SplitCardSpec spec)
+        {
+            if (!entries.TryAdd(name, spec))
+                throw new InvalidOperationException(
+                    $"Ambiguous split card name '{name}' on '{entries[name].Name}' and '{spec.Name}'.");
+        }
+    }
 
-    /// <summary>
-    /// The split card <paramref name="card"/> is, or null. A deck-built split
-    /// card whose left half has a factory of its own is built by that factory
-    /// and carries the left half's name ("Fire" for Fire // Ice); the others
-    /// carry the combined name.
-    /// </summary>
+    private static SplitHalfSpec? ReadHalf(CardEntityFace face) => face.TypeLine switch
+    {
+        "Instant" => new(face.Name, face.ManaCost ?? "", IsSorcery: false),
+        "Sorcery" => new(face.Name, face.ManaCost ?? "", IsSorcery: true),
+        _ => null,
+    };
+
+    /// <summary>The split spell pair this object represents, if any. The printed definition
+    /// identifies deck cards even when a legacy factory builds them under the left name.</summary>
     public static SplitCardSpec? For(ICard card)
     {
-        if (card is null || TryGetHalf(card, out _, out _)) return null;
         if (card is Card { SplitSpec: { } stamped }) return stamped;
-        var name = PrintedName(card);
-        return Table.TryGetValue(name, out var spec) || ByLeftName.TryGetValue(name, out spec) ? spec : null;
+        if (card is Card { PrintedDefinition: { } print })
+            return print.Layout == Definitions.Layout.Split ? Named(print.Name) : null;
+        // A legacy stand-in is a half's definition key, never a physical split card.
+        if (card is null || TryGetHalf(card, out _, out _)) return null;
+        return Index.Value.GetValueOrDefault(PrintedName(card));
     }
 
     /// <summary>The name <paramref name="card"/> was built with, not the face
@@ -98,7 +111,7 @@ public static class SplitCards
 
     /// <summary>The split card named <paramref name="name"/>, or null.</summary>
     public static SplitCardSpec? Named(string name) =>
-        !string.IsNullOrEmpty(name) && Table.TryGetValue(name, out var spec) ? spec : null;
+        !string.IsNullOrEmpty(name) && Index.Value.GetValueOrDefault(name) is { } spec && spec.Name == name ? spec : null;
 
     private sealed record HalfOf(ICard Whole, SplitCardCast.Half Half);
 

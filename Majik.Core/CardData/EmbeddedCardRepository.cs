@@ -51,6 +51,10 @@ public sealed class EmbeddedCardRepository : ICardRepository
     /// load-once tables (#4542).</summary>
     public static EmbeddedCardRepository Shared => SharedInstance.Value;
 
+    // Metadata readers can walk the shared rows without allocating a search result
+    // or asking whether the rows are playable.
+    internal static IReadOnlyList<CardEntity> SharedRows => SharedOrdered.Value;
+
     private readonly Lazy<IReadOnlyDictionary<string, CardEntity>> _byName;
     private readonly Lazy<IReadOnlyList<CardEntity>> _ordered;
     private readonly ILogSink _log;

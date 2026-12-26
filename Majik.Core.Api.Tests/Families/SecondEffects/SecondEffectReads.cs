@@ -129,7 +129,15 @@ internal static class SecondEffectReads
             var location = line with { Path = path };
             var start = slots.Count;
             expression ??= node as ObjectFilter;
-            switch (node)
+            // A new record type is read from its own file, ahead of the cases below (project item 358013513): a case for
+            // it here would conflict with every other new one. The switch takes edits to its existing cases only.
+            if (SecondEffectReadRegistry.All.TryGetValue(type, out var own))
+            {
+                var context = new ReadContext(slots, location, reader, playable, node, definition, role, time, expression, Visit);
+                if (own.Read(node, ref context) == ReadFlow.Stop) return;
+                (role, time) = (context.Role, context.Time);
+            }
+            else switch (node)
             {
                 case AbilityDef.Keyword { Name: UndyingFactory.Keyword } when reader == "undying":
                     Add("source/undying", "counter cancellation", ReadTime.PreCheck);
@@ -170,10 +178,6 @@ internal static class SecondEffectReads
                     return;
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
-                    return;
-                case QuantityDef.TriggeringCastTargetCount:
-                    Add("operand/cast target count", "target choices", ReadTime.Event);
-                    Add("operand/cast target count", "retargeting", ReadTime.Resolve);
                     return;
                 case EnchantCreatureFamily.EnchantCreatureDef
                 {
@@ -244,9 +248,6 @@ internal static class SecondEffectReads
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
                     return;
-                case CostDef.DiscardSelf:
-                    Add("source/discard", "zone identity", ReadTime.Pay);
-                    return;
                 case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
                     Add("token recipient", "Controller", ReadTime.Resolve);
                     return;
@@ -262,11 +263,6 @@ internal static class SecondEffectReads
                 case CostZoneAmount { Zone: not ZoneType.Battlefield }:
                     Exclude(OffBattlefield);
                     return;
-                case QuantityDef.SourceCounters:
-                    Add("source/counter count", "counter replacement", ReadTime.Resolve);
-                    Add("source/counter count", "last known counters", ReadTime.Resolve);
-                    Add("source/counter count", "trigger copy", ReadTime.Resolve);
-                    return;
                 // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
@@ -274,6 +270,12 @@ internal static class SecondEffectReads
                 case QuantityDef.CastManaSpent:
                     Add("operand/cast payment", "copy", ReadTime.Resolve);
                     Add("operand/cast payment", "locked price", ReadTime.Resolve);
+                    return;
+                case QuantityDef.SourcePower when definition is TriggeredAbilityDef { Effect: EffectDef.Instructions }:
+                    Add("source/power damage", "Power", ReadTime.Resolve);
+                    Add("source/power damage", "counter replacement", ReadTime.Resolve);
+                    Add("source/power damage", "zone identity", ReadTime.Resolve);
+                    Add("source/power damage", "damage prevention", ReadTime.Resolve);
                     return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);

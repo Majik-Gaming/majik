@@ -12,7 +12,8 @@ param(
     [Parameter(Mandatory)][string]$Four,
     [Parameter(Mandatory)][string]$Selected,
     [Parameter(Mandatory)][string]$Out,
-    [string]$AcceptanceDecks
+    [string]$AcceptanceDecks,
+    [string]$WorkNames
 )
 $ErrorActionPreference = 'Stop'
 
@@ -37,6 +38,17 @@ try {
     }
 
     $cards = [Majik.Core.CardData.EmbeddedCardRepository]::Shared
+    $checking = $null
+    if ($WorkNames) {
+        $checking = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($name in [IO.File]::ReadAllLines($WorkNames)) {
+            $card = $cards.GetByName($name)
+            if ($card -and $card.Name -ceq $name -and -not $card.IsAnotherPrinting -and
+                $null -ne [Majik.Core.CardData.CardRecords]::Judge($card, [Majik.Core.CardData.CardRecords]::All[$name])) {
+                $null = $checking.Add($name)
+            }
+        }
+    }
     if ($AcceptanceDecks) {
         # A named report is for the published lists only: refuse a list that changed since its games. The figures
         # are measured the same way with or without one.
@@ -57,6 +69,7 @@ try {
     $decks = @($decks | ForEach-Object { [Majik.Bot.Probes.CommanderAdmission]::MergeRows($_, $cards) })
 
     $missingCards = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $deckChecking = [ordered]@{}
     $rows = foreach ($deck in $decks) {
         $distinct = @($deck.List | ForEach-Object { Get-Canonical $cards $_.Name } | Sort-Object -CaseSensitive -Unique).Count
         $mostRefused = @()
@@ -68,10 +81,18 @@ try {
             if ($canonical.Count -ge $mostRefused.Count) { $mostRefused = $canonical }
             [ordered]@{ refusedCards = $canonical.Count; deckProblems = $problems.Count - $refused.Count; problems = $problems.Count }
         }
+        if ($null -ne $checking) {
+            $deckChecking[$deck.Name] = @($mostRefused | Where-Object { $checking.Contains($_) }).Count
+        }
         foreach ($name in $mostRefused) { $null = $missingCards.Add($name) }
         [ordered]@{ name = $deck.Name; distinctCards = $distinct; twoSeats = $seatRows[0]; fourSeats = $seatRows[1] }
     }
-    ConvertTo-Json -InputObject @{ rows = @($rows); missingCards = $missingCards.Count } -Depth 5 |
+    $result = @{ rows = @($rows); missingCards = $missingCards.Count }
+    if ($null -ne $checking) {
+        $result.checkedNames = @($checking)
+        $result.deckChecking = $deckChecking
+    }
+    ConvertTo-Json -InputObject $result -Depth 5 |
         Set-Content -Encoding utf8NoBOM -LiteralPath $Out
     exit 0
 }

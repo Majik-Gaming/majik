@@ -557,13 +557,14 @@ internal static class CastOptions
         // card's printed spell, the right half (and, with fuse, both halves,
         // CR 702.102) is cast for its own cost. The half travels with the
         // option, so no prompt asks which half.
-        if (SplitCards.For(card) is { } split)
+        // Rule 702.127a. Reading a pair's faces does not supply its cast route.
+        if (SplitCards.For(card) is { } split && CastFaces.HasSplitCastRoute(split))
         {
             yield return new CastOption(SplitLeftId, card, ZoneType.Hand, SplitHalfKind, split.Left.Cost,
                 $"Cast {split.Left.Name}", Alternative: null, Additional: null);
             yield return new CastOption(SplitRightId, card, ZoneType.Hand, SplitHalfKind, split.Right.Cost,
                 $"Cast {split.Right.Name}", new SplitCardCastCost(split, fused: false), Additional: null);
-            if (split.Fuse)
+            if (split.Fuse && card.Zone == ZoneType.Hand)
             {
                 yield return new CastOption(FuseId, card, ZoneType.Hand, FuseKind, split.FusedCost,
                     $"Cast {split.Left.Name} and {split.Right.Name} (fused)", new SplitCardCastCost(split, fused: true), Additional: null);

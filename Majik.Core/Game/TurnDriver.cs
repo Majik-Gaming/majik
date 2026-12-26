@@ -1385,6 +1385,10 @@ public sealed class TurnDriver
 
         string? WhyNotCastWhileResolving(Player actor, ICard card, EffectCast effect, GameContext ctx)
         {
+            // Rule 709.3. A spell-pair descriptor can exist before its cast route.
+            if (SplitCards.For(card) is { } split && !Costs.CastFaces.HasSplitCastRoute(split))
+                return SpellSupport.NotSupportedMessage(card);
+
             Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out var why);
             // CR 608.2 — a card with no definition would do nothing: reported. A land is
             // refused because it is a land (CR 305.9), whatever it has.
