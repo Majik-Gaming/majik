@@ -378,7 +378,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static TestGame NewGame(int seats = 2)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 10)]);
-        return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+        var game = new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+        NodePilot.Table.Count();
+        return game;
     }
 
     private static List<string> Watch(TestGame game)
