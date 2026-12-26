@@ -5,6 +5,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.SpellTemplates;
@@ -114,7 +115,7 @@ public sealed class SweepDescription
             foreach (var player in EveryBattlefield.Players(caster, chosen))
             {
                 if (player.HasLost) continue; // CR 800.4a
-                if (AlsoPlayers == DamagedPlayers.Opponents && ReferenceEquals(player, caster)) continue;
+                if (AlsoPlayers == DamagedPlayers.Opponents && !ContextOpponents.AreOpposed(caster, player)) continue;
                 damaged.Add(player);
             }
         }
@@ -158,9 +159,11 @@ public sealed class SweepDescription
     private static readonly (Regex Clause, Func<Match, Func<Permanent, Player, TurnState?, bool>> Test)[] Clauses =
     [
         (new(@"^you\s+control\b", RegexOptions.IgnoreCase),
-            _ => (c, you, _) => ReferenceEquals(c.Controller, you)),
-        (new(@"^(?:your\s+opponents\s+control|an\s+opponent\s+controls|you\s+don't\s+control)\b", RegexOptions.IgnoreCase),
-            _ => (c, you, _) => !ReferenceEquals(c.Controller, you)),
+            _ => WithController(ObjectFilter.YouControl)),
+        (new(@"^(?:your\s+opponents\s+control|an\s+opponent\s+controls)\b", RegexOptions.IgnoreCase),
+            _ => WithController(ObjectFilter.AnOpponentControls)),
+        (new(@"^you\s+don't\s+control\b", RegexOptions.IgnoreCase),
+            _ => WithController(ObjectFilter.OpponentControls)),
         (new(@"^without\s+flying\b", RegexOptions.IgnoreCase),
             _ => (c, _, _) => !CombatAbilities.HasFlying(c)),
         (new(@"^with\s+flying\b", RegexOptions.IgnoreCase),
@@ -170,6 +173,9 @@ public sealed class SweepDescription
         (new(@"^\[?with\s+mana\s+value\s+(?<n>\d+)\s+or\s+less\]?", RegexOptions.IgnoreCase),
             m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => CurrentCharacteristics.ManaValue(c) <= n; }),
     ];
+
+    private static Func<Permanent, Player, TurnState?, bool> WithController(ObjectFilter filter) =>
+        (permanent, you, _) => ObjectFilter.MatchesController(filter, you, permanent.Controller);
 
     private static readonly Regex AfterAllOrEach = new(
         @"\b(?:each|all)\s+(?<desc>[^.\n]*?)(?=\s+and\s+each\b|\s+gets?\s+[+-]\d|\s*,\s*where\b|\s*[.\n]|$)",

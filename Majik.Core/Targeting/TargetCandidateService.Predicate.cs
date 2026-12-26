@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -54,9 +55,8 @@ public static partial class TargetCandidateService
         if (Classify(description) == TargetCategory.PermanentTypes)
             return PermanentAlternatives(description)!.Any(a => MatchesPhrase(o, a, you));
         if (CategoryPredicate(description) is not { } category || !category(o)) return false;
-        var controlledBy = ControllerQualifier(d0: description);
-        if (controlledBy != 0 && o is Permanent perm
-            && (controlledBy > 0) != ReferenceEquals(perm.Controller, you)) return false;
+        if (o is Player player && NamesOnlyAnOpponent(TargetNounPhrase(description)) && !ContextOpponents.AreOpposed(you, player)) return false;
+        if (o is Permanent perm && !ObjectFilter.MatchesController(ControllerQualifier(description), you, perm.Controller)) return false;
         return MeetsCharacteristicRiders(o, description);
     }
 

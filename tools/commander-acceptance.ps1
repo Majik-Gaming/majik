@@ -7,13 +7,14 @@ try {
     for ($i = 0; $i -lt $args.Count; $i += 2) {
         $name = [string]$args[$i]
         $value = [string]$args[$i + 1]
-        if ($name -notin @('-ExpectedRevision', '-Fixture', '-Out') -or $options.ContainsKey($name) -or
+        if ($name -notin @('-ExpectedRevision', '-Fixture', '-Out', '-Decks') -or $options.ContainsKey($name) -or
             [string]::IsNullOrWhiteSpace($value) -or $value.StartsWith('-', [StringComparison]::Ordinal)) {
             throw 'Provide each option once with its value.'
         }
         $options.Add($name, $value)
     }
     $revision = $options['-ExpectedRevision']
+    $decks = $options['-Decks']
     if ($revision -notmatch '\A[0-9a-fA-F]{40}\z' -or -not $options.ContainsKey('-Fixture') -or -not $options.ContainsKey('-Out')) {
         throw 'A full Git revision, explicit stock fixture, and output path are required.'
     }
@@ -47,17 +48,28 @@ try {
             Assert-CommanderAuditCheckout -Checkout $snapshot.Source -ExpectedRevision $revision
 
             $console = 'Majik.Console/bin/Release/net10.0/Majik.Console.dll'
-            & dotnet $console commander-audit --fixture $localFixture --expect-revision $revision --out $admission *>> $log
-            $admissionExit = $LASTEXITCODE
-            if ($admissionExit -notin @(0, 1)) { throw 'Could not obtain current stock deck admission evidence.' }
-
-            $evidenceArguments = @('--fixture', $localFixture, '--expect-revision', $revision, '--run-id', $run, '--admission', $admission, '--out', $report)
-            if ($admissionExit -eq 0) {
+            $evidenceArguments = @('--fixture', $localFixture, '--expect-revision', $revision, '--run-id', $run, '--out', $report)
+            if ($decks) {
+                $evidenceArguments += @('--decks', $decks)
+                & dotnet $console commander-acceptance-evidence @evidenceArguments *>> $log
+                $result = $LASTEXITCODE
+                if ($result -notin @(1, 3)) { throw 'Could not verify the named decks or their admission.' }
+                $runGames = $result -eq 3
+            }
+            else {
+                & dotnet $console commander-audit --fixture $localFixture --expect-revision $revision --out $admission *>> $log
+                $admissionExit = $LASTEXITCODE
+                if ($admissionExit -notin @(0, 1)) { throw 'Could not obtain current stock deck admission evidence.' }
+                $evidenceArguments += @('--admission', $admission)
+                $runGames = $admissionExit -eq 0
+            }
+            if ($runGames) {
                 $variables = @{
                     MAJIK_COMMANDER_PRECON_FILE = $localFixture
                     MAJIK_COMMANDER_EVIDENCE_REVISION = $revision
                     MAJIK_COMMANDER_EVIDENCE_RUN = $run
                 }
+                if ($decks) { $variables.MAJIK_COMMANDER_EVIDENCE_DECKS = $decks }
                 $previous = @{}
                 try {
                     foreach ($key in $variables.Keys) {
@@ -65,19 +77,25 @@ try {
                         [Environment]::SetEnvironmentVariable($key, $variables[$key])
                     }
                     $filter = 'FullyQualifiedName~CommanderFullGameGateTests.AStockDeckFinishesAgainstBots|FullyQualifiedName~CommanderFullGameGateTests.AllFourStockDecksFinishAtOneTable'
-                    & ./tools/test-slot.ps1 -- dotnet test $project -c Release --no-build --filter $filter --results-directory $private --logger 'trx;LogFileName=stock.trx' *>> $log
+                    if ($decks) { $filter = 'FullyQualifiedName~CommanderFullGameGateTests.NamedDecksFinishAgainstFinishedDecks' }
+                    # A named run plays all its games in one test case: with many decks, the wrapper's default limit
+                    # and the hang limit taken from it would stop a healthy run.
+                    $limit = $decks ? '3h' : '30m'
+                    & ./tools/test-slot.ps1 -Timeout $limit -- dotnet test $project -c Release --no-build --filter $filter --results-directory $private --logger 'trx;LogFileName=stock.trx' *>> $log
                     $testExit = $LASTEXITCODE
                 }
                 finally {
                     foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }
                 }
-                if ($testExit -notin @(0, 1) -or -not [IO.File]::Exists($trx)) { throw 'The stock game run did not complete.' }
+                if ($testExit -notin @(0, 1) -or -not [IO.File]::Exists($trx)) { throw 'The Commander game run did not complete.' }
                 $evidenceArguments += @('--trx', $trx, '--test-exit', [string]$testExit)
             }
 
-            & dotnet $console commander-acceptance-evidence @evidenceArguments *>> $log
-            $result = $LASTEXITCODE
-            if ($result -notin @(0, 1) -or -not [IO.File]::Exists($report)) { throw 'The run did not produce verifiable stock evidence.' }
+            if (-not $decks -or $runGames) {
+                & dotnet $console commander-acceptance-evidence @evidenceArguments *>> $log
+                $result = $LASTEXITCODE
+            }
+            if ($result -notin @(0, 1) -or -not [IO.File]::Exists($report)) { throw 'The run did not produce verifiable Commander evidence.' }
             Assert-CommanderAuditCheckout -Checkout $snapshot.Checkout -ExpectedRevision $revision
             Assert-CommanderAuditCheckout -Checkout $snapshot.Source -ExpectedRevision $revision
             $bytes = [IO.File]::ReadAllBytes($report)
@@ -100,6 +118,6 @@ try {
     exit $result
 }
 catch {
-    [Console]::Error.WriteLine('Could not publish current stock Commander game evidence.')
+    [Console]::Error.WriteLine('Could not publish current Commander game evidence.')
     exit 2
 }

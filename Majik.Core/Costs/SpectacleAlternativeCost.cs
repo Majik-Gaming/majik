@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -48,10 +49,7 @@ public sealed class SpectacleAlternativeCost : IAlternativeCost
 
     /// <summary>
     /// Legal iff any opponent of the caster has lost life this turn
-    /// (CR 702.118a). The <paramref name="caster"/> argument is unused for
-    /// opponent enumeration because the constructor takes the resolved
-    /// opponent list — callers (binder/dispatcher) know the game shape and
-    /// pass only the relevant non-caster players.
+    /// (CR 702.118a), including a historical loss by a player on the opposing side (CR 800.4i).
     /// </summary>
     public bool CanCastFor(ICard card, Player caster) => ConditionsHold(card, caster);
 
@@ -60,7 +58,7 @@ public sealed class SpectacleAlternativeCost : IAlternativeCost
         if (!ReferenceEquals(card.Owner, caster)) return false;
         foreach (var opp in _opponents)
         {
-            if (ReferenceEquals(opp, caster)) continue;
+            if (!ContextOpponents.AreOpposed(caster, opp)) continue;
             if (opp.LifeLostThisTurn > 0) return true;
         }
         return false;

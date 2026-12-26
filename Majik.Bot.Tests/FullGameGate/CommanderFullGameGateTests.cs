@@ -94,6 +94,30 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         await CheckStockAsync(stock.Lists.Decks, stock.Identity);
     }
 
+    [Fact]
+    public async Task NamedDecksFinishAgainstFinishedDecks()
+    {
+        if (Environment.GetEnvironmentVariable(NamedCommanderAcceptance.DecksVariable) is not { } selected) return;
+        var plan = await NamedCommanderAcceptance.ReadAsync(Required(CommanderAcceptanceEvidence.FixtureVariable), selected);
+        var revision = CommanderAuditRevision.Require(Required(CommanderAcceptanceEvidence.RevisionVariable),
+            typeof(CommanderFullGameGateTests).Assembly);
+        var identity = plan.Identity(revision, Required(CommanderAcceptanceEvidence.RunVariable));
+        plan.Admission(Core.CardData.EmbeddedCardRepository.Shared).Should().OnlyContain(row => row.Problems == 0);
+        using var faults = FullGameGateRunner.CaptureHandlerFaults();
+        var failures = new List<CommanderGameFailure>();
+        foreach (var game in plan.Games)
+        {
+            var result = await PlayAsync(game.DeckOrder.Select(name => plan.Tables[name]).ToArray(), game.Seed);
+            var observation = Observe(identity, result);
+            output.WriteLine(CommanderAcceptanceEvidence.ObservationLine(observation));
+            failures.AddRange(CommanderAcceptanceEvidence.Failures(observation));
+        }
+        failures.Should().BeEmpty("all required named games must finish without faults or fallbacks");
+
+        static string Required(string name) => Environment.GetEnvironmentVariable(name)
+            ?? throw new InvalidDataException("The named Commander evidence run requires its fixture, revision and run identifier.");
+    }
+
     private static async Task<(StockCommanderLists Lists, CommanderEvidenceIdentity? Identity)?> ReadStockAsync()
     {
         var revision = Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.RevisionVariable);

@@ -78,9 +78,12 @@ internal sealed class StaticBonusGroupWorld
         return all.Where(Buildable);
     }
 
+    // This fixture uses the source's controller and an opponent. Their controller terms are complementary.
     // Nothing is attached to a permanent that is no creature (CR 704.5m, 704.5n).
     private static bool Buildable(Dictionary<ObjectFilter, bool> terms) =>
-        !(terms.Any(t => t.Key is ObjectFilter.HasCardType { Type: CardType.Creature } && !t.Value)
+        !(terms.TryGetValue(ObjectFilter.YouControl, out var yours)
+            && terms.TryGetValue(ObjectFilter.AnOpponentControls, out var theirs) && yours == theirs)
+        && !(terms.Any(t => t.Key is ObjectFilter.HasCardType { Type: CardType.Creature } && !t.Value)
             && terms.Any(t => t.Key is ObjectFilter.WithAttached && t.Value));
 
     private bool Eval(ObjectFilter filter, Dictionary<ObjectFilter, bool> terms) => filter switch
@@ -94,7 +97,9 @@ internal sealed class StaticBonusGroupWorld
 
     private Member Build(Dictionary<ObjectFilter, bool> terms)
     {
-        var controller = terms.TryGetValue(ObjectFilter.YouControl, out var yours) && !yours ? _foe : _you;
+        var belongsToOpponent = terms.TryGetValue(ObjectFilter.AnOpponentControls, out var theirs) && theirs
+            || terms.TryGetValue(ObjectFilter.YouControl, out var yours) && !yours;
+        var controller = belongsToOpponent ? _foe : _you;
         var effects = _game.Services.Effects;
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
         var host = CardDefinition.Creature($"Fixture Host {++_hosts}", "{4}{W}", 3, 5);
@@ -185,13 +190,13 @@ internal sealed class StaticBonusGroupWorld
         .OrderBy(m => m.Permanent.Controller == _you ? 0 : 1)
         .Select(m => m.Permanent).FirstOrDefault();
 
-    /// <summary>A permanent with every term that comes after the source has the bonus too (CR 611.3a).</summary>
+    /// <summary>A permanent that comes after the source is affected by the same terms (CR 611.3a).</summary>
     internal void Later(string because)
     {
-        var terms = _terms.ToDictionary(t => t, _ => true);
+        var terms = Assignments().First();
         var member = Build(terms);
         // It was measured with the source already there, so it may hold the bonus in what was measured: it did not attack.
-        var (change, keywords) = Given(terms.ToDictionary(t => t.Key, t => t.Key is not ObjectFilter.IsAttackingNow));
+        var (change, keywords) = Given(terms.ToDictionary(t => t.Key, t => t.Value && t.Key is not ObjectFilter.IsAttackingNow));
         _members.Add(member with
         {
             Stats = (member.Stats.Power - change.Power, member.Stats.Toughness - change.Toughness),

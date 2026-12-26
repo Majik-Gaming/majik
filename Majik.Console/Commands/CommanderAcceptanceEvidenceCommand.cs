@@ -9,7 +9,7 @@ namespace Majik.Console.Commands;
 internal static class CommanderAcceptanceEvidenceCommand
 {
     internal const string HelpText = "commander-acceptance-evidence --fixture <file> --expect-revision <full SHA> "
-        + "--run-id <guid> --admission <file> --out <file> [--trx <file> --test-exit <0|1>]";
+        + "--run-id <guid> (--admission <file> | --decks <names>) --out <file> [--trx <file> --test-exit <0|1>]";
 
     private static readonly JsonSerializerOptions SummaryJson = new(JsonSerializerDefaults.Web)
     {
@@ -29,9 +29,19 @@ internal static class CommanderAcceptanceEvidenceCommand
         {
             var options = Parse(args);
             var revision = CommanderAuditRevision.Require(options.Revision, typeof(CommanderAcceptanceEvidenceCommand).Assembly);
+            if (options.Decks is { } decks)
+            {
+                var plan = await NamedCommanderAcceptance.ReadAsync(options.Fixture, decks);
+                await using var namedTrx = options.Trx is { } namedPath ? File.OpenRead(namedPath) : null;
+                var named = CommanderAcceptanceEvidence.ReadNamed(plan, revision, options.RunId, namedTrx, options.ExitCode);
+                if (named is null) return 3; // Admission passed. Run the games before publishing.
+                await CommanderAuditCommand.PublishReportsAsync(options.Output,
+                    JsonSerializer.SerializeToUtf8Bytes(named, SummaryJson), privateReport: null);
+                return named.ExitCode;
+            }
             var stock = await StockCommanderLists.ReadAsync(options.Fixture);
             var identity = new CommanderEvidenceIdentity(revision, stock.ManifestSetId, options.RunId);
-            await using var admissionFile = File.OpenRead(options.Admission);
+            await using var admissionFile = File.OpenRead(options.Admission!);
             var admission = await CommanderAuditJson.ReadAggregateAsync(admissionFile);
             await using var trx = options.Trx is { } path ? File.OpenRead(path) : null;
             var report = CommanderAcceptanceEvidence.Read(stock, identity, admission, trx, options.ExitCode);
@@ -51,27 +61,30 @@ internal static class CommanderAcceptanceEvidenceCommand
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var i = 0; i < args.Length; i += 2)
-            if (args[i] is not ("--fixture" or "--expect-revision" or "--run-id" or "--admission" or "--out" or "--trx" or "--test-exit")
+            if (args[i] is not ("--fixture" or "--expect-revision" or "--run-id" or "--admission" or "--decks" or "--out" or "--trx" or "--test-exit")
                 || i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("--", StringComparison.Ordinal)
                 || !values.TryAdd(args[i], args[i + 1]))
                 throw new InvalidDataException();
 
         if (!values.TryGetValue("--fixture", out var fixture) || !values.TryGetValue("--expect-revision", out var revision)
-            || !values.TryGetValue("--run-id", out var run) || !values.TryGetValue("--admission", out var admission)
+            || !values.TryGetValue("--run-id", out var run)
             || !values.TryGetValue("--out", out var output))
             throw new InvalidDataException();
+        values.TryGetValue("--admission", out var admission);
+        values.TryGetValue("--decks", out var decks);
+        if ((admission is null) == (decks is null)) throw new InvalidDataException();
         values.TryGetValue("--trx", out var trx);
         values.TryGetValue("--test-exit", out var exit);
         int? exitCode = exit switch { "0" => 0, "1" => 1, null => null, _ => throw new InvalidDataException() };
         if ((trx is null) != (exitCode is null)) throw new InvalidDataException();
 
-        var paths = new Options(Path.GetFullPath(fixture), revision, run, Path.GetFullPath(admission), Path.GetFullPath(output),
+        var paths = new Options(Path.GetFullPath(fixture), revision, run, admission is null ? null : Path.GetFullPath(admission), decks, Path.GetFullPath(output),
             trx is null ? null : Path.GetFullPath(trx), exitCode);
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         string?[] inputsAndOutput = [paths.Fixture, paths.Admission, paths.Output, paths.Trx];
-        if (inputsAndOutput.Distinct(comparer).Count() != inputsAndOutput.Length) throw new InvalidDataException();
+        if (inputsAndOutput.OfType<string>().Distinct(comparer).Count() != inputsAndOutput.Count(path => path is not null)) throw new InvalidDataException();
         return paths;
     }
 
-    private sealed record Options(string Fixture, string Revision, string RunId, string Admission, string Output, string? Trx, int? ExitCode);
+    private sealed record Options(string Fixture, string Revision, string RunId, string? Admission, string? Decks, string Output, string? Trx, int? ExitCode);
 }

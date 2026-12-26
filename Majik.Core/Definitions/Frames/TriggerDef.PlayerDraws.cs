@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -48,7 +49,7 @@ public abstract partial record TriggerDef
                 // CR 109.5, 102.3: "you" is the ability's controller as it triggers, and an opponent is on the other side.
                 var you = Triggers.You(ability, builtFor);
                 if (words.Who == TriggerPlayer.You ? !ReferenceEquals(drawn.Player, you)
-                    : ReferenceEquals(drawn.Player, you) || you.Game?.AreOpponents(you.Id, drawn.Player.Id) == false)
+                    : !ContextOpponents.AreOpposed(you, drawn.Player))
                     return false;
             }
 

@@ -91,7 +91,7 @@ public sealed class StaticGoadFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not RuleEffects.GoadDesignation goad
-            || StaticRuleSubject.Write(goad.Definition.Affects, attackGroup: true) is not { } selector) return null;
+            || StaticRuleSubject.Write(goad.Definition.Affects) is not { } selector) return null;
         var bonus = goad.Bonus is { } pt
             ? $", ({DefinitionLiterals.Number(pt.Power)}, {DefinitionLiterals.Number(pt.Toughness)})" : "";
         return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticGoad({selector}{bonus}))",

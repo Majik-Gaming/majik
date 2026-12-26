@@ -74,7 +74,7 @@ public abstract partial record EffectDef
             var named = Who switch
             {
                 LifeLosers.You => ReferenceEquals(player, probe.Controller),
-                LifeLosers.EachOpponent => !ReferenceEquals(player, probe.Controller),
+                LifeLosers.EachOpponent => ContextOpponents.AreOpposed(probe.Controller, player),
                 LifeLosers.Target => probe.Targeted.Contains(player),
                 // Nobody, unless the probe supposes a firing.
                 LifeLosers.ThatPlayer => ReferenceEquals(player, probe.TriggeringPlayer),

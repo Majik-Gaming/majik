@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -39,7 +40,7 @@ internal static class SourceInItsGroup
             StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Other).Should().Be(Other.IsMatch(line.Text),
                 $"{name}: \"{line.Text}\" leaves its source out only when it says \"other\"");
             named.UnionWith(parts.Keywords);
-            if (!Holds(filter, put)) continue;
+            if (!Holds(filter, put, game.Alice)) continue;
             power += parts.Change?.Power ?? 0;
             toughness += parts.Change?.Toughness ?? 0;
             given.UnionWith(parts.Keywords);
@@ -55,14 +56,14 @@ internal static class SourceInItsGroup
     }
 
     // Alone on the battlefield it does not attack, holds no counter, has nothing attached and is no token.
-    private static bool Holds(ObjectFilter filter, CountedSizeGame.Put put) => filter switch
+    private static bool Holds(ObjectFilter filter, CountedSizeGame.Put put, Player you) => filter switch
     {
-        ObjectFilter.And(var a, var b) => Holds(a, put) && Holds(b, put),
-        ObjectFilter.Or(var a, var b) => Holds(a, put) || Holds(b, put),
-        ObjectFilter.Not(var inner) => !Holds(inner, put),
+        ObjectFilter.And(var a, var b) => Holds(a, put, you) && Holds(b, put, you),
+        ObjectFilter.Or(var a, var b) => Holds(a, put, you) || Holds(b, put, you),
+        ObjectFilter.Not(var inner) => !Holds(inner, put, you),
         ObjectFilter.IsAttackingNow or ObjectFilter.WithCounters or ObjectFilter.WithAttached => false,
         ObjectFilter.WithKeyword keyword => Prints(put.Row, keyword.Keyword),
-        _ => CountedSizeGame.Matches(filter, put),
+        _ => CountedSizeGame.Matches(filter, put, you),
     };
 
     private static bool Prints(CardEntity row, string keyword) => PrintedLines.Of(row).Where(line => line.Number > 0)

@@ -35,9 +35,7 @@ public abstract partial record EffectDef
         {
             var you = context.Controller;
             var seats = context.Resolution.Game?.AllPlayers ?? you.Game?.Players ?? [];
-            var opposingPlayers = ContextOpponents.Of(seats, you).ToHashSet();
             var opponents = OpposingCreatures.Resolve(context).OfType<Permanent>()
-                .Where(card => card.Controller is { } controller && opposingPlayers.Contains(controller))
                 .Select(card => new Fx.Fighter(card)).ToList();
             if (opponents.Count == 0) return;
 

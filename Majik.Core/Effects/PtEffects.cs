@@ -108,7 +108,7 @@ public static class PtEffects
         var filter = ObjectFilter.Is(CardType.Creature);
         if (tokensOnly) filter &= ObjectFilter.Token;
         if (tappedOnly) filter &= ObjectFilter.Tapped;
-        if (!allPlayers) filter &= opponentsOnly ? ObjectFilter.OpponentControls : ObjectFilter.YouControl;
+        if (!allPlayers) filter &= opponentsOnly ? ObjectFilter.AnOpponentControls : ObjectFilter.YouControl;
         if (!includeSelf && (allPlayers || !opponentsOnly)) filter &= ObjectFilter.Other;
         if (matchingSubtype is { } subtype) filter &= ObjectFilter.Is(subtype);
         if (matchingKeyword is not null)
@@ -197,7 +197,7 @@ public static class PtEffects
     public static DefinedStaticEffect SetBaseToughness(Permanent source, int baseToughness, bool opponentsOnly = true)
     {
         var filter = ObjectFilter.Is(CardType.Creature);
-        if (opponentsOnly) filter &= ObjectFilter.OpponentControls;
+        if (opponentsOnly) filter &= ObjectFilter.AnOpponentControls;
         return new(
             ContinuousEffectDef.Of(Selector.Permanents(filter), new LayerPart.PtSet(new PtFormula(null, baseToughness))),
             Layer.PT_SetBase, Required(source));

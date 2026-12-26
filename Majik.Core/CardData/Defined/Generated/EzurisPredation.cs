@@ -13,5 +13,5 @@ public static partial class EzurisPredation
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{5}{G}{G}{G}")
         .Spell(static _ => { },
-            new EffectDef.CreateTokensThatFight(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & !ObjectFilter.YouControl))), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Phyrexian, CardSubtype.Beast)));
+            new EffectDef.CreateTokensThatFight(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls))), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Phyrexian, CardSubtype.Beast)));
 }
