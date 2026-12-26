@@ -377,6 +377,33 @@ def fixture_file_cases():
                 file.unlink()
 
 
+def fixture_time(fixture, selection, rows):
+    """Budget an extra mapped class at one second until it has a measurement."""
+    expected = {(item["project"], item["class"])
+                for item in fixture["expect"] + fixture.get("touched", [])}
+    measured = {(r.project, r.kind, r.target) for r in rows if r.seconds is not None and r.path != ct.CARDS}
+    selected = {(project, kind, target) for project, targets in selection.items()
+                for kind, target in ct.collapse(targets)}
+    provisional = {(r.project, r.kind, r.target): 1.0 for r in rows
+                   if r.kind == "class" and r.path not in {ct.ALWAYS, ct.CARDS}
+                   and (r.project, r.target) not in expected
+                   and (r.project, r.kind, r.target) in selected - measured}
+    seconds, unknown = ct.estimate(selection, rows, provisional)
+    return seconds, unknown, sorted(provisional)
+
+
+def fixture_time_cases():
+    project = "Majik.Core.Tests"
+    row = rows_of(tsv("Majik.Core/Costs/**", project, "class", "Costs.NewTests", "-", "new class"))
+    selection = {project: [("class", "Costs.NewTests")]}
+    fixture = {"expect": [], "touched": []}
+    check(fixture_time(fixture, selection, row) == (1, 0, [(project, "class", "Costs.NewTests")]),
+          "a newly selected class gets a provisional second in a historical budget")
+    fixture["touched"].append({"project": project, "class": "Costs.NewTests"})
+    check(fixture_time(fixture, selection, row) == (0, 1, []),
+          "a class that belonged to the historical fixture still needs recorded seconds")
+
+
 def fixture_checks(rows):
     try:
         fixtures = load_fixtures(ROOT / ct.FIXTURES)
@@ -407,10 +434,12 @@ def fixture_checks(rows):
                 methods_total += count
                 summary[want["via"]] += count
         if fx.get("budget"):
-            seconds, unknown = ct.estimate(selection, rows)
-            check(unknown == 0, f"fixture {fx['name']}: every selected target has recorded seconds ({unknown} do not)")
-            check(seconds < fx["budget"], f"fixture {fx['name']}: the selection records {seconds:.0f} s; the bound is under {fx['budget']} s")
-            print(f"fixture {fx['name']}: {seconds:.0f} s recorded (bound {fx['budget']} s)")
+            seconds, unknown, provisional = fixture_time(fx, selection, rows)
+            check(unknown == 0, f"fixture {fx['name']}: {unknown} targets lack recorded or provisional seconds")
+            check(seconds < fx["budget"], f"fixture {fx['name']}: the selection costs {seconds:.1f} s; the bound is under {fx['budget']} s")
+            names = ", ".join(f"{project}.{target}" for project, _, target in provisional)
+            note = f"; includes 1 provisional s each for {names}" if provisional else ""
+            print(f"fixture {fx['name']}: {seconds:.1f} s (bound {fx['budget']} s{note})")
         for kind, want_found in (("absent", 1), ("present", 0)):
             for item in fx.get(kind, []):
                 if not have(item["at"]):
@@ -1345,6 +1374,7 @@ def self_test():
     glob_cases()
     select_cases()
     fixture_file_cases()
+    fixture_time_cases()
     fixture_checks(rows)
     repo_checks(rows)
     row_file_checks()

@@ -58,7 +58,7 @@ public sealed class HarmonizeTapCost : IReducesTotalCost
             .Where(c => Eligible(c, caster))
             .OrderByDescending(c => Math.Min(Math.Max(0, c.GetEffectivePower()), genericToReduce ?? int.MaxValue))
             .ThenBy(c => c.GetEffectivePower())
-            .ThenBy(c => ValueObjects.ManaCost.Parse(c.ManaCost ?? "").TotalValue)
+            .ThenBy(c => c.GetEffectiveManaValue())
             .ToList();
 
     private static bool Eligible(Permanent creature, Player caster) =>

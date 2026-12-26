@@ -28,6 +28,7 @@ public class SweepSelectorGuardTests
         ExceptionList.Texts("Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv");
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_ONE_PLAYER_WALKS")]
     public void SpellTemplates_WalkOnePlayersBattlefield_OnlyWhereTheTextNamesThatPlayer()
     {
         var root = Path.Combine(RepoRoot(), "Majik.Core", "CardData", "SpellTemplates");

@@ -18,7 +18,7 @@ internal sealed class WhereXRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.WhereX { Then: EffectDef.Instructions };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.WhereX { Then: EffectDef.Instructions bound } x
-        && x.Amount is not QuantityDef.Scaled && CountQuantityFamily.IsCounted(x.Amount) && bound.Steps.All(ReadsX);
+        && x.Amount is not QuantityDef.Scaled && CountQuantityFamily.IsCounted(x.Amount) && bound.Steps.All(BoundXSteps.Counted.JoinsStep);
 
     /// <summary>Whether the words may bind X: a "where X is" the row's own reader takes.</summary>
     internal static bool MayBindX(string body) => body.Contains(WhereX, StringComparison.Ordinal);
@@ -39,38 +39,14 @@ internal sealed class WhereXRow : TriggerInstructionRow
         if (head.Contains(". ", StringComparison.Ordinal) || head.Contains(WhereX, StringComparison.Ordinal)
             || session.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(at + WhereX.Length)..] })
                 is not { } amount
-            || OrderedSteps.Read(phrase with { Text = head }, session, Steps) is not { } steps) return null;
+            || OrderedSteps.Read(phrase with { Text = head }, session, BoundXSteps.Counted) is not { } steps) return null;
         var read = new EffectDef.WhereX(amount, steps);
         return Matches(read) ? read : null;
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.WhereX { Then: EffectDef.Instructions bound } x
-            && OrderedSteps.Render(bound, renderer, Steps) is { } words
+            && OrderedSteps.Render(bound, renderer, BoundXSteps.Counted) is { } words
                 ? words + WhereX + renderer.Render(NodeKind.Quantity, x.Amount) : null;
 
-    private static readonly IStepReader Steps = new BoundStepReader();
-
-    private static bool ReadsX(EffectDef step) => BoundStepReader.Words(step) is not null;
-
-    // The words of one instruction of the bound X: no other family reads them, so no unbound X is read anywhere.
-    private sealed class BoundStepReader : IStepReader
-    {
-        private static readonly (string Words, EffectDef Step)[] All =
-        [
-            ("draw X cards", new EffectDef.Draw(QuantityDef.AnnouncedX)),
-            ("you lose X life", new EffectDef.LoseLife(LifeLosers.You, QuantityDef.AnnouncedX)),
-            ("each opponent loses X life", new EffectDef.LoseLife(LifeLosers.EachOpponent, QuantityDef.AnnouncedX)),
-            ("you gain X life", new EffectDef.GainLife(QuantityDef.AnnouncedX)),
-        ];
-
-        internal static string? Words(EffectDef step) => All.FirstOrDefault(known => known.Step == step).Words;
-
-        public EffectDef? Read(Phrase words, IGrammar grammar) =>
-            All.FirstOrDefault(known => known.Words == words.Text).Step;
-
-        public string? Render(EffectDef step, IRenderer renderer) => Words(step);
-
-        public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) => ReadsX(step);
-    }
 }

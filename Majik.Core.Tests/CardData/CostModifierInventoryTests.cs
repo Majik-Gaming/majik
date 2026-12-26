@@ -63,6 +63,7 @@ public sealed class CostModifierInventoryTests
     internal sealed record Row(string Name, string Kinds, bool Implemented, string Registered);
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_COST_INVENTORY")]
     public void Inventory_IsCurrent_AndEveryImplementedCostChangingCardIsRegistered()
     {
         var rows = Inventory();

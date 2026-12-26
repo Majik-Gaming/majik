@@ -491,10 +491,10 @@ def render(selection):
     return lines
 
 
-def estimate(selection, rows):
+def estimate(selection, rows, defaults=None):
     """Seconds recorded in the table for the selected classes and namespaces, and how many
-    selected targets have none."""
-    recorded = {}
+    selected targets have neither a measurement nor a caller-supplied estimate."""
+    recorded = dict(defaults or {})
     for row in rows:
         if row.seconds is not None and row.path != CARDS:
             recorded[(row.project, row.kind, row.target)] = row.seconds

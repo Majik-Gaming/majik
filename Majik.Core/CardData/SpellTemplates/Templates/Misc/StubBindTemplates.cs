@@ -925,11 +925,11 @@ public sealed class ReturnAllPermanentsTemplate : ISpellTemplate
             var stem = negate ? word[3..].TrimStart('-') : word;
             Func<ICard, bool>? test = stem switch
             {
-                "white" => c => Majik.Core.Cards.CardColors.GetColors(c).Contains(Majik.Core.ValueObjects.ManaColor.White),
-                "blue" => c => Majik.Core.Cards.CardColors.GetColors(c).Contains(Majik.Core.ValueObjects.ManaColor.Blue),
-                "black" => c => Majik.Core.Cards.CardColors.GetColors(c).Contains(Majik.Core.ValueObjects.ManaColor.Black),
-                "red" => c => Majik.Core.Cards.CardColors.GetColors(c).Contains(Majik.Core.ValueObjects.ManaColor.Red),
-                "green" => c => Majik.Core.Cards.CardColors.GetColors(c).Contains(Majik.Core.ValueObjects.ManaColor.Green),
+                "white" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.White),
+                "blue" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Blue),
+                "black" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Black),
+                "red" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Red),
+                "green" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Green),
                 "land" => c => c.HasType(Majik.Core.Cards.Types.CardType.Land),
                 "creature" => c => c.HasType(Majik.Core.Cards.Types.CardType.Creature),
                 "artifact" => c => c.HasType(Majik.Core.Cards.Types.CardType.Artifact),

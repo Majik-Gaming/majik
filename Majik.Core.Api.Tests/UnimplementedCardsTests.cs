@@ -344,6 +344,7 @@ public class UnimplementedCardsTests
     private const string DeckCardsNotImplementedList = "Majik.Core.Api.Tests/deck-cards-not-implemented.tsv";
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_DECK_CARD_GAPS")]
     public void EveryBuiltInDeckCard_IsPlayable_OrListedWithItsItem()
     {
         var names = BotDeckCatalog.AllArchetypes

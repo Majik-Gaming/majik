@@ -43,23 +43,33 @@ public class DeckValidationTableTests(ITestOutputHelper output)
     [InlineData("EldraziTron")]
     [InlineData("AureliaAggro")]
     [InlineData("TasigurValue")]
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_DECK_VALIDATION")]
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_UNPROVED_VALIDATION")]
     public void TheDecksValidationTable_IsCurrent_AndItsUnprovedLinesAreEachListedWithAnIssue(string deck)
     {
-        var rows = DeckValidation.Rows(deck);
+        var path = Path.Combine(Here(), $"{deck.ToLowerInvariant()}-validation.tsv");
+        var expected = File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n") : "";
+        var filter = CardFilter.ForReleaseInventory();
+        var cards = DeckValidation.Cards(deck);
+        var previousRows = expected.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1);
+        if (filter.IsActive && !previousRows.Select(CardOf).Distinct(StringComparer.Ordinal).SequenceEqual(cards))
+            filter = CardFilter.Unfiltered;
+
+        var rows = DeckValidation.Rows(deck, filter);
         var unproved = rows.Where(r => r.Tests.Count == 0).Select(r => Key(r)).ToList();
         output.WriteLine($"DECK VALIDATION {deck}: {DeckValidation.Cards(deck).Count} cards, {rows.Count} lines, {rows.Count - unproved.Count} proved, {unproved.Count} unproved");
 
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_UNPROVED_VALIDATION") == "1")
-            RemoveProvedLines(deck, unproved);
+            RemoveProvedLines(deck, unproved, filter);
 
-        var text = DeckValidation.Table(deck);
-        var path = Path.Combine(Here(), $"{deck.ToLowerInvariant()}-validation.tsv");
+        var text = DeckValidation.Table(rows);
+        if (filter.IsActive)
+            text = WithUnchangedRows(cards, previousRows, text, filter);
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_DECK_VALIDATION") == "1")
         {
             File.WriteAllText(path, text);
             return;
         }
-        var expected = File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n") : "";
         var gone = expected.Split('\n').Except(text.Split('\n')).ToList();
         var added = text.Split('\n').Except(expected.Split('\n')).ToList();
         foreach (var l in gone.Take(40)) output.WriteLine($"expected: {l}");
@@ -72,13 +82,24 @@ public class DeckValidationTableTests(ITestOutputHelper output)
             "an unproved line must be listed in UnprovedLines with the open issue that will prove it (Deck|Card|Line)");
     }
 
+    private static string CardOf(string row) => row.Split('\t')[0];
+
+    private static string WithUnchangedRows(IReadOnlyList<string> cards, IEnumerable<string> previousRows,
+        string measured, CardFilter filter)
+    {
+        var current = measured.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var rows = previousRows.Where(row => !filter.Lists(CardOf(row))).Concat(current.Skip(1))
+            .ToLookup(CardOf, StringComparer.Ordinal);
+        return string.Join('\n', new[] { current[0] }.Concat(cards.SelectMany(card => rows[card]))) + "\n";
+    }
+
     /// <summary>The regeneration takes out of <see cref="UnprovedLines"/> the
     /// deck's lines that are proved or gone (#5085); none is added.</summary>
-    private static void RemoveProvedLines(string deck, IReadOnlyCollection<string> unproved)
+    private static void RemoveProvedLines(string deck, IReadOnlyCollection<string> unproved, CardFilter filter)
     {
         var path = Path.Combine(Ratchet.RepoRoot(), UnprovedLines.List);
         var source = File.ReadAllText(path);
-        var left = ExceptionList.Without(source, r => r[0] == deck && !unproved.Contains($"{r[0]}|{r[1]}|{r[2]}"));
+        var left = ExceptionList.Without(source, r => r[0] == deck && filter.Lists(r[1]) && !unproved.Contains($"{r[0]}|{r[1]}|{r[2]}"));
         if (left != source) File.WriteAllText(path, left);
     }
 

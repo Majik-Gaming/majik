@@ -76,7 +76,8 @@ public abstract partial record EffectDef
                 LifeLosers.You => ReferenceEquals(player, probe.Controller),
                 LifeLosers.EachOpponent => ContextOpponents.AreOpposed(probe.Controller, player),
                 LifeLosers.Target => probe.Targeted.Contains(player),
-                // The probe has no firing to read the event's player from.
+                // Nobody, unless the probe supposes a firing.
+                LifeLosers.ThatPlayer => ReferenceEquals(player, probe.TriggeringPlayer),
                 _ => false,
             };
             return named ? -LifeAmount(probe, Amount) : 0;

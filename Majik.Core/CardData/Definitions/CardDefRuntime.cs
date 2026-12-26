@@ -662,14 +662,14 @@ public static class CardDefRuntime
             TargetSpec.Matching(
                 "target nonblack creature",
                 static view => CreaturesWhere(view.AsViewer,
-                    c => !CardColors.GetColors(c).Contains(ManaColor.Black))),
+                    c => !CurrentCharacteristics.Colors(c).Contains(ManaColor.Black))),
             BotIntent.Removal),
 
         TargetKind.NonblackNonartifactCreature => TargetRequest.For(
             TargetSpec.Matching(
                 "target nonblack, nonartifact creature",
                 static view => CreaturesWhere(view.AsViewer,
-                    c => !CardColors.GetColors(c).Contains(ManaColor.Black)
+                    c => !CurrentCharacteristics.Colors(c).Contains(ManaColor.Black)
                       && !CurrentTypes.HasType(c, CardType.Artifact))),
             BotIntent.Removal),
 
@@ -2443,7 +2443,7 @@ public static class CardDefRuntime
                 if (!ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, target.Controller)) return false;
             }
             if (maxMv is int cap && target is Card mvCard
-                && mvCard.ManaCostValue.TotalValue > cap)
+                && CurrentCharacteristics.ManaValue(mvCard) > cap)
             {
                 return false;
             }

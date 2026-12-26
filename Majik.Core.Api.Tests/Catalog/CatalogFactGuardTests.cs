@@ -8,6 +8,7 @@ namespace Majik.Core.Api.Tests.Catalog;
 public sealed class CatalogFactGuardTests
 {
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_CATALOG")]
     public void TheCatalog_IsCurrent()
     {
         var facts = CatalogFacts.Expected();

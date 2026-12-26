@@ -171,7 +171,7 @@ public sealed class SweepDescription
         (new(@"^that\s+entered(?:\s+the\s+battlefield)?\s+this\s+turn\b", RegexOptions.IgnoreCase),
             _ => (c, _, turn) => turn?.PermanentsEnteredThisTurn.Contains(c) == true),
         (new(@"^\[?with\s+mana\s+value\s+(?<n>\d+)\s+or\s+less\]?", RegexOptions.IgnoreCase),
-            m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => c.GetEffectiveManaValue() <= n; }),
+            m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => CurrentCharacteristics.ManaValue(c) <= n; }),
     ];
 
     private static Func<Permanent, Player, TurnState?, bool> WithController(ObjectFilter filter) =>
@@ -317,11 +317,11 @@ public sealed class SweepDescription
         var stem = negate ? lower[3..].TrimStart('-') : lower;
         Func<Permanent, bool>? test = stem switch
         {
-            "white" => c => CardColors.GetColors(c).Contains(ManaColor.White),
-            "blue" => c => CardColors.GetColors(c).Contains(ManaColor.Blue),
-            "black" => c => CardColors.GetColors(c).Contains(ManaColor.Black),
-            "red" => c => CardColors.GetColors(c).Contains(ManaColor.Red),
-            "green" => c => CardColors.GetColors(c).Contains(ManaColor.Green),
+            "white" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.White),
+            "blue" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Blue),
+            "black" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Black),
+            "red" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Red),
+            "green" => c => CurrentCharacteristics.Colors(c).Contains(ManaColor.Green),
             "artifact" => c => CurrentTypes.HasType(c, CardType.Artifact),
             "enchantment" => c => CurrentTypes.HasType(c, CardType.Enchantment),
             "land" => c => CurrentTypes.HasType(c, CardType.Land),

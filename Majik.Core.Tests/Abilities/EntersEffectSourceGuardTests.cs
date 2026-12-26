@@ -40,6 +40,7 @@ public class EntersEffectSourceGuardTests
         + @"|!\s*[\w.?]+\.Battlefield\.(?:GetCards\(\)\.)?(?:Contains|ContainsCard)\(" + v + @"\))");
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_SOURCE_ZONE_CHECKS")]
     public void AnEffect_ChecksItsOwnPermanent_OnlyWhenItActsOnThatPermanent()
     {
         var counted = new SortedDictionary<string, int>(StringComparer.Ordinal);

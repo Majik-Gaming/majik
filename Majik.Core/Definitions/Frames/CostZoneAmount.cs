@@ -48,7 +48,7 @@ public sealed record CostZoneAmount(
             total += Measure switch
             {
                 CostZoneMeasure.Power => power,
-                CostZoneMeasure.ManaValue => ((Card)card).ManaCostValue.TotalValue,
+                CostZoneMeasure.ManaValue => CurrentCharacteristics.ManaValue(card),
                 _ => 1,
             };
             if (stopAt is { } threshold && total >= threshold) return;

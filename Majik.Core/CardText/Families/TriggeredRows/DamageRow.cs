@@ -16,7 +16,7 @@ internal sealed class DamageRow : TriggerInstructionRow
     private const string You = "you";
     private const string ThatPlayer = "that player";
     private const string DefendingPlayer = "defending player";
-    private const string Attacked = "the player or planeswalker it's attacking";
+    internal const string Attacked = "the player or planeswalker it's attacking";
     private const string Have = "have ";
     private const string Deals = SourceDamagePhrase.Deals;
     private const string Deal = SourceDamagePhrase.Deal;
