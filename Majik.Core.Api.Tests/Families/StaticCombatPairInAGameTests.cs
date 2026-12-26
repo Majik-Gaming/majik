@@ -10,6 +10,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.TestSupport;
 using Xunit;
 
@@ -211,6 +212,47 @@ public sealed class StaticCombatPairInAGameTests
         await game.ResolveAsync();
         Assert.Equal(2, champion.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.False(BlockingPairInAGameTests.Allowed(game, attacker, blocker));
+    }
+
+    // CR 707.2, 509.1b: the attachment is chosen for the copy. Its rule survives the original leaving.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AHelmCopyRestrictsOnlyItsOwnBearer(bool token)
+    {
+        using var game = Table(2);
+        var original = Put(game, game.Alice, "Prowler's Helm");
+        var originalBearer = Put(game, game.Alice, "Grizzly Bears");
+        var copyBearer = Put(game, game.Alice, "Hill Giant");
+        var bear = Put(game, game.Bob, "Grizzly Bears");
+        var wall = Put(game, game.Bob, "Wall of Stone");
+        original.AttachTo(originalBearer);
+        Assert.False(BlockingPairInAGameTests.Allowed(game, originalBearer, bear));
+        Assert.True(BlockingPairInAGameTests.Allowed(game, originalBearer, wall));
+
+        Permanent copy;
+        if (token)
+            copy = Assert.Single(TokenFactory.CreateCopies(original, game.Alice, zones: game.Services.Zones));
+        else
+        {
+            copy = Put(game, game.Alice, "Memnite");
+            CopyEffects.RegisterCopy(game.Services.Effects, copy, original);
+        }
+        Assert.Null(copy.AttachedTo);
+        Assert.True(BlockingPairInAGameTests.Allowed(game, copyBearer, bear));
+        copy.AttachTo(copyBearer);
+        ScenarioKit.Leave(game, original);
+        Assert.True(BlockingPairInAGameTests.Allowed(game, originalBearer, bear));
+        Assert.False(BlockingPairInAGameTests.Allowed(game, copyBearer, bear));
+        Assert.True(BlockingPairInAGameTests.Allowed(game, copyBearer, wall));
+
+        copyBearer.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(copyBearer, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(wall, copyBearer)]));
+        var blocks = game.Record<CreatureBlocksEvent>();
+        await game.RunTurnAsync(game.Alice);
+        Assert.Same(wall, Assert.Single(blocks).Blocker);
+        Assert.Equal(20, game.Bob.LifeTotal);
     }
 
     private static TestGame Table(int seats)
