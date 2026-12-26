@@ -778,7 +778,8 @@ internal static class CastOptions
             yield return (id, FlashbackKind, $"Flashback{spell} without paying its mana cost",
                 new FlashbackAlternativeCost(ManaCost.Zero) { Origin = FlashbackOrigin.TemporaryFree });
         }
-        if (liveFlashback)
+        // CR 702.34a, 118.9a. A temporary grant at the mana cost gives this same cast, so it is offered once.
+        if (liveFlashback && !card.RuntimeFlashbackChargesItsManaCost)
         {
             var mana = card.ManaCostValue;
             yield return (StaticFlashbackId, FlashbackKind, $"Flashback{spell} {Braces(mana)}",

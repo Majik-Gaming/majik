@@ -184,24 +184,24 @@ public sealed partial class StaticFlashbackGrantInAGameTests
     }
 
     [Fact]
-    public async Task APrintedCostAndTemporaryGrantSurviveLossOfTheStaticGrant()
+    public void ATemporaryGrantAtTheManaCostIsOfferedOnceAndSurvivesLossOfTheStaticOne()
     {
         using var game = NewGame(2);
         var you = game.Alice;
         var source = game.Enter(you, Return);
         var card = game.Place(you, "Think Twice", ZoneType.Graveyard);
         game.AddMana(you, "{2}{U}");
-        card.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
+        Assert.Equal([(FlashbackOrigin.Printed, "{2}{U}"), (FlashbackOrigin.Static, "{1}{U}")], Ways());
 
-        var ways = Offers(game, you, card).Select(cast => Assert.IsType<FlashbackAlternativeCost>(cast.AlternativeCost))
-            .ToDictionary(cost => cost.Origin, cost => cost.AlternativeManaCost);
-        Assert.Equal(ManaCost.Parse("{2}{U}"), ways[FlashbackOrigin.Printed]);
-        Assert.Equal(ManaCost.Parse("{1}{U}"), ways[FlashbackOrigin.Static]);
-        Assert.Equal(ManaCost.Parse("{1}{U}"), ways[FlashbackOrigin.TemporaryMana]);
+        card.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
+        (FlashbackOrigin, string)[] both = [(FlashbackOrigin.Printed, "{2}{U}"), (FlashbackOrigin.TemporaryMana, "{1}{U}")];
+        Assert.Equal(both, Ways());
         game.Leave(source, ZoneType.Graveyard);
-        Assert.DoesNotContain(Offers(game, you, card),
-            cast => cast.AlternativeCost is FlashbackAlternativeCost { Origin: FlashbackOrigin.Static });
-        Assert.Equal(2, Offers(game, you, card).Count());
+        Assert.Equal(both, Ways());
+
+        (FlashbackOrigin, string)[] Ways() => Offers(game, you, card)
+            .Select(cast => Assert.IsType<FlashbackAlternativeCost>(cast.AlternativeCost))
+            .Select(cost => (cost.Origin, cost.AlternativeManaCost.ToBraceString())).ToArray();
     }
 
     [Theory]
