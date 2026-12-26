@@ -24,20 +24,23 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         "you may pay {2}. If you do, destroy target artifact",
     ];
 
-    private readonly Dictionary<TestGame, Permanent[]> _lands = [];
+    private readonly Dictionary<TestGame, (Permanent[] Lands, TriggerInstructionGame Instruction)> _scenes = [];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        _lands[game] = [.. Enumerable.Range(0, Lands).Select(_ => (Permanent)game.Place(you, "Forest"))];
-        Inner(words).Arrange(game, you, source, head, Paid(words));
+        // Keep the inner fixture with this game. The product rows live for the whole test run.
+        var instruction = Inner(Paid(words));
+        _scenes[game] = ([.. Enumerable.Range(0, Lands).Select(_ => (Permanent)game.Place(you, "Forest"))], instruction);
+        instruction.Arrange(game, you, source, head, Paid(words));
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var lands = _lands[game];
+        Assert.True(_scenes.Remove(game, out var scene));
+        var lands = scene.Lands;
         var tapped = lands.Count(land => land.IsTapped);
         var price = ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).TotalValue;
-        var inner = Inner(words).Watch(game, you, source, Paid(words));
+        var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
             Assert.Equal(tapped + times * price, lands.Count(land => land.IsTapped));
@@ -49,7 +52,8 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
 
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 
-    private static TriggerInstructionGame Inner(string words) => All.Single(game => game.Id == (
-        Paid(words).StartsWith("draw", StringComparison.Ordinal) ? "draw"
-        : Paid(words).StartsWith("destroy", StringComparison.Ordinal) ? "destroy-target" : "gain-life"));
+    private static TriggerInstructionGame Inner(string words) =>
+        words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
+        : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
+        : new GainLifeInstructionGame();
 }

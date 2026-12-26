@@ -54,6 +54,13 @@ public abstract partial record EffectDef
 
         internal override QuantityDef? PlayerAmount => Count;
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => Count switch
+        {
+            QuantityDef.Fixed { Value: 1 } => "draw a card",
+            QuantityDef.Fixed count => $"draw {count.Value} cards",
+            _ => null,
+        };
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Count.SourceIn(writer) is { } count ? $"new EffectDef.Draw({count})" : null;
 

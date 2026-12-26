@@ -42,6 +42,13 @@ public abstract partial record EffectDef
         /// <summary>How long it lasts; null means this turn.</summary>
         public DurationDef.Conditional? Duration { get; }
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target { Distributive: false } && Duration is null && Restrictions is [CombatRestriction.CannotBlock]
+                ? "make the target unable to block this turn" : null;
+
+        public override RecipientChange? DescribeRecipientChange() =>
+            new(Who, Helps: Restrictions is [CombatRestriction.CannotBeBlocked], Temporary: true);
+
         internal override Referent NextReferent => Who.AsAntecedent;
 
         internal override string? SelfWords => Who.SelfWords ?? Duration?.SourceWords;

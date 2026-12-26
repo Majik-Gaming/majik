@@ -21,7 +21,7 @@ public sealed class MayPayInAGameTests
     private static TestGame New(int seats = 2) => seats == 2
         ? new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library))
         : new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
-            carol: new(Deck: ScenarioKit.Library), dave: new(Deck: ScenarioKit.Library));
+            carol: new(Deck: ScenarioKit.Library), dave: seats == 4 ? new(Deck: ScenarioKit.Library) : null);
 
     private static Permanent[] Lands(TestGame game, Player player, int count) =>
         [.. Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(player, "Wastes"))];
@@ -42,6 +42,7 @@ public sealed class MayPayInAGameTests
     [Theory]
     [InlineData(2, 1)]
     [InlineData(2, 3)]
+    [InlineData(3, 3)]
     [InlineData(4, 1)]
     [InlineData(4, 3)]
     public async Task EachCardAnOpponentDraws_OffersOnePayment(int seats, int cards)
@@ -175,7 +176,46 @@ public sealed class MayPayInAGameTests
         lands.Should().OnlyContain(land => !land.IsTapped);
     }
 
+    // CR 118.12: paying during resolution is neither casting the artifact nor activating it.
     [Theory]
+    [InlineData("Sphere of Resistance")]
+    [InlineData("Foundry Inspector")]
+    public async Task SpellModifiersDoNotChangeThePayment(string modifier)
+    {
+        using var game = New();
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Mind's Eye");
+        game.Place(game.Alice, modifier);
+        var land = Lands(game, game.Alice, 1)[0];
+        Answer(game, game.Alice, true, 1);
+        Draw(game, game.Bob, 1);
+        await game.ResolveAsync();
+        Assert.True(land.IsTapped);
+        Assert.Equal(1, Hand(game.Alice));
+    }
+
+    // CR 603.4: the intervening condition is checked again before offering payment.
+    [Fact]
+    public async Task NoPaymentWhenTheArtifactIsGone()
+    {
+        using var game = New();
+        game.SetTurn(game.Bob);
+        var frame = TriggerProductGame.Frame(Theirs, "if you control an artifact, you may pay {1}. If you do, draw a card");
+        game.Place(game.Alice, (Card)Majik.Core.Definitions.DefinitionBuild.Build(
+            Majik.Core.Definitions.CardDefinition.Creature("Fixture Listener", "", 2, 8).WithAbility(frame).Build(), game.Alice));
+        var relic = (Permanent)game.Place(game.Alice, "Darksteel Relic");
+        var land = Lands(game, game.Alice, 1)[0];
+        Draw(game, game.Bob, 1);
+        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        game.Leave(relic, ZoneType.Exile);
+        await game.ResolveAsync();
+        Assert.False(land.IsTapped);
+        Assert.Equal(0, Hand(game.Alice));
+    }
+
+    [Theory]
+    [InlineData("you may pay {1} and sacrifice it. If you do, draw a card")]
+    [InlineData("you may pay {1}. If you do, draw a card. Do this only once each turn")]
     [InlineData("you may pay {X}. If you do, draw a card")]
     [InlineData("you may pay {E}{E}. If you do, draw a card")]
     [InlineData("you may pay 2 life. If you do, draw a card")]
@@ -189,22 +229,38 @@ public sealed class MayPayInAGameTests
         TriggerProductGame.TryFrame(Theirs, words).Should().BeNull();
 
     private static PaymentOffer Offer(TestGame game, BotIntent intent = BotIntent.CardAdvantage) =>
-        PaymentOffer.MayPayIfYouDo(game.Alice, ManaCost.Parse("{1}"), null, "draw a card", intent);
+        PaymentOffer.MayPay(game.Alice, ManaCost.Parse("{1}"), null, "draw a card", intent);
 
     [Theory]
+    [InlineData(2, false, true, "Wastes")] // no green to cast the Bears
     [InlineData(2, false, false)] // the 2-mana card in hand needs both lands
     [InlineData(3, false, true)]  // one land is spare
     [InlineData(1, false, true)]  // the card can't be cast anyway
     [InlineData(2, true, true)]   // on another player's turn a creature card waits
-    public void TheBot_KeepsManaItNeedsForACard(int lands, bool theirTurn, bool pays)
+    public void TheBot_KeepsManaItNeedsForACard(int lands, bool theirTurn, bool pays, string land = "Forest")
     {
         using var game = New();
-        Lands(game, game.Alice, lands);
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, land);
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         game.SetTurn(theirTurn ? game.Bob : game.Alice);
         using var scope = game.Game.EnterScope();
 
         PaymentOfferPolicy.ShouldPay(Offer(game)).Should().Be(pays);
+    }
+
+    [Theory]
+    [InlineData("Mountain", true)]
+    [InlineData("Wastes", false)]
+    public void BotKeepsTheLastRedManaForAnInstant(string second, bool pay)
+    {
+        using var game = New();
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, second);
+        game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        game.SetTurn(game.Bob);
+        using var scope = game.Game.EnterScope();
+        var offer = PaymentOffer.MayPay(game.Alice, ManaCost.Parse("{R}"), null, "draw a card", BotIntent.Draw);
+        Assert.Equal(pay, PaymentOfferPolicy.ShouldPay(offer));
     }
 
     [Theory]
@@ -218,5 +274,32 @@ public sealed class MayPayInAGameTests
         using var scope = game.Game.EnterScope();
 
         PaymentOfferPolicy.ShouldPay(Offer(game, intent)).Should().Be(pays);
+    }
+
+    // CR 118.3, 121.2: each draw can start a new chain, but the offers stop with the mana.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OpposingBotEyesStopWhenManaRunsOut(int seats)
+    {
+        using var game = New(seats);
+        game.SetTurn(game.Alice, StepStateType.Upkeep);
+        foreach (var player in game.Players.Take(2))
+        {
+            game.Place(player, "Mind's Eye");
+            Lands(game, player, 2);
+            game.SetAgent(player, new Majik.Bot.BotPlayerAgent(player, new Majik.Bot.BotConfig("Burn", Strategy: "heuristic")));
+        }
+        var log = new Decisions.DecisionLog();
+        log.Attach(game.Game);
+        Draw(game, game.Bob, 1);
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        Assert.Equal([game.Alice, game.Bob, game.Alice, game.Bob],
+            log.Entries.Select(e => e.Decision).OfType<Decisions.YesNo>().Select(q => q.For));
+        Assert.Equal(2, Hand(game.Alice));
+        Assert.Equal(3, Hand(game.Bob));
+        Assert.True(game.Services.Stack.IsEmpty);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
     }
 }

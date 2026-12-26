@@ -3,7 +3,9 @@ using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -44,9 +46,6 @@ public abstract partial record EffectDef
 
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
 
-        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            Then.CardsTakenFromLibrary(probe, player);
-
         public override RecipientChange? DescribeRecipientChange() => Then.DescribeRecipientChange();
 
         public override bool TakesLife() => Then.TakesLife();
@@ -61,7 +60,7 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var payer = context.Controller;
-            var offer = PaymentOffer.MayPayIfYouDo(payer, _cost, context.SourceCard, Then.OptionalQuestion([]), IntentNow(context));
+            var offer = PaymentOffer.MayPay(payer, _cost, context.SourceCard, Then.OptionalQuestion([]), IntentNow(context));
             // CR 118.12: whether "if you do" happens is whether the cost was paid, whatever the events then did.
             if (await ResolutionPayment.TryPayAsync(offer, context.Resolution).ConfigureAwait(false))
                 await Then.Resolve(context).ConfigureAwait(false);
@@ -72,15 +71,23 @@ public abstract partial record EffectDef
         private BotIntent IntentNow(EffectContext context)
         {
             var payer = context.Controller;
-            if (Then is Draw { Count: QuantityDef.Fixed count } && payer.Zones.Library.Count < count.Value)
-                return BotIntent.None;
-            if (Then.DescribeRecipientChange() is { } change)
+            // A payment is optional, so it forces no draw. At the offer judge the whole instruction,
+            // including joined steps, before volunteering for a loss (CR 704.5a-b).
+            if (context.SourceCard is { } source)
             {
-                // "This creature gains flying" on a source that left: it is a new object (CR 400.7).
-                if (change.Who is Affected.ThisObject && context.SourceHasLeft) return BotIntent.None;
-                if (change.Who is Affected.Target { Slot: var slot }
-                    && context.Targets(slot) is [Permanent chosen, ..]
-                    && ReferenceEquals(chosen.Controller, payer) != change.Helps)
+                var probe = new LibraryTakeProbe(payer, source, context.X, context.Resolution.Game,
+                    [.. context.Resolution.ChosenTargets.SelectMany(slot => slot).OfType<Player>()], DrawsOnly: true);
+                if (Then.CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
+                    || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer)))
+                    return BotIntent.None;
+            }
+            if (Then.DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
+            {
+                // Zero picks can still resolve (CR 608.2b). A departed source is no longer affected (CR 400.7).
+                var recipients = change.Who.Resolve(context);
+                if (recipients.All(pick => pick is Permanent { Zone: ZoneType.Battlefield } permanent
+                    && (ReferenceEquals(permanent.Controller, payer) != change.Helps
+                        || !RequiredTargetsPolicy.Touches(change, permanent))))
                     return BotIntent.None;
             }
 
