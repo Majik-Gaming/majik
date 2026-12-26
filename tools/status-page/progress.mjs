@@ -56,10 +56,10 @@ export function estimateWords(result) {
   };
 }
 
-const table = (caption, headings, rows) => `<details>
+const table = (caption, headings, rows, shown = false) => `<details>
       <summary>Show the numbers</summary>
       <div class="table-wrap chart-table" role="region" aria-label="${caption}" tabindex="0">
-        <table class="data-table"><caption class="sr-only">${caption}</caption>
+        <table class="data-table"><caption${shown ? '' : ' class="sr-only"'}>${caption}</caption>
           <thead><tr>${headings.map((h, i) => `<th scope="col"${i ? ' class="numeric"' : ''}>${h}</th>`).join('')}</tr></thead>
           <tbody>${rows.map(([head, ...cells]) =>
     `<tr><th scope="row">${head}</th>${cells.map(c => `<td class="numeric">${c}</td>`).join('')}</tr>`).join('\n')}</tbody>
@@ -123,24 +123,28 @@ function cardsPart(readings, openOneOff) {
   };
 }
 
-function deckPart(readings) {
+function deckPart(readings, missingCards) {
   const first = readings[0];
   const last = readings.at(-1);
+  const label = reading => reading.current ? 'Current page' : stamp(reading.time);
+  const latest = last.current ? 'on the current page' : `on ${shortDate(last.time)}`;
   const change = (from, to, unit) => readings.length > 1
-    ? `From ${fmt(from)} on ${shortDate(first.time)} to ${fmt(to)}${unit} on ${shortDate(last.time)}.`
-    : `${fmt(to)}${unit} on ${shortDate(last.time)}.`;
-  const numbers = (caption, heading, key) => table(caption, ['Reading (UTC)', heading],
-    readings.toReversed().map(r => [stamp(r.time), fmt(r[key])]));
+    ? `From ${fmt(from)} on ${shortDate(first.time)} to ${fmt(to)}${unit} ${latest}.`
+    : `${fmt(to)}${unit} ${latest}.`;
+  const numbers = (caption, heading, key, shown) => table(caption, ['Reading (UTC)', heading],
+    readings.toReversed().map(r => [label(r), fmt(r[key])]), shown);
+  const missingSummary = missingCards === undefined
+    ? `${change(first.missing, last.missing, ' cards')} Added up deck by deck, so a card in two decks counts twice.`
+    : `${fmt(missingCards)} different ${missingCards === 1 ? 'card is' : 'cards are'} still missing. The graph adds them up deck by deck, ${fmt(last.missing)}, so a card in two decks counts twice.`;
   return {
     panels: [
-      panel('chart-missing', `Cards still missing from the ${last.decks} target decks`,
-        `${change(first.missing, last.missing, ' cards')} Added up deck by deck, so a card in two decks counts twice.`, '',
-        numbers('Cards still missing at each reading', 'Cards missing', 'missing')),
-      panel('chart-ready', 'Commander decks ready',
-        change(first.ready, last.ready, ` of ${last.decks} decks`), '',
-        numbers('Decks ready at each reading', 'Decks ready', 'ready')),
+      panel('chart-missing', `Cards still missing from the ${last.decks} target decks`, missingSummary, '',
+        numbers('Cards still missing at each reading, added up deck by deck', 'Cards missing', 'missing', true)),
+      panel('chart-finished', 'Commander decks finished',
+        change(first.finished, last.finished, ` of ${last.decks} decks finished`), '',
+        numbers('Decks finished at each reading', 'Decks finished', 'finished')),
     ],
-    data: readings.map(r => ({ ...r, label: stamp(r.time) })),
+    data: readings.map(r => ({ ...r, label: label(r) })),
   };
 }
 
@@ -148,9 +152,9 @@ function deckPart(readings) {
  * The section and the data its graphs are drawn from, or {html: '', data: null} when there are no readings.
  * `catalog` is {readings, openOneOff}, `decks` the Commander readings; either can be missing.
  */
-export function renderProgress({ catalog, decks }) {
+export function renderProgress({ catalog, decks, missingCards }) {
   const cards = catalog?.readings.length ? cardsPart(catalog.readings, catalog.openOneOff) : null;
-  const commander = decks?.length ? deckPart(decks) : null;
+  const commander = decks?.length ? deckPart(decks, missingCards) : null;
   if (!cards && !commander) return { html: '', data: null };
   const html = `<section id="progress" class="section" aria-labelledby="progress-title">
     <div class="section-heading">

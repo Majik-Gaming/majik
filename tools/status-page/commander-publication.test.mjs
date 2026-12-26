@@ -44,7 +44,7 @@ const tables = () => ({
 });
 
 /** A repository whose main holds this folder; publish() adds a commit to its data branch. */
-function repository(t) {
+function repository(t, recordGames = () => {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'commander-page-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
   const folder = path.join(root, 'tools', 'status-page');
@@ -58,6 +58,7 @@ function repository(t) {
   const measuredAt = git(['rev-parse', 'HEAD']);
   const checkedIn = progress();
   checkedIn.priority.revision = checkedIn.other.revision = measuredAt;
+  recordGames(checkedIn, measuredAt);
   fs.writeFileSync(path.join(folder, 'commander-progress.json'), format(checkedIn));
   git(['add', '-A']);
   git(['commit', '-q', '-m', 'page']);
@@ -166,8 +167,27 @@ test('the page has the progress graphs, and without the history it builds with a
   assert.match(html, /<section id="progress"/);
   assert.match(html, /<a href="#progress">Progress<\/a>/);
   assert.ok(html.indexOf('<section id="commander"') < html.indexOf('<section id="progress"'));
-  assert.ok(html.indexOf('<section id="progress"') < html.indexOf('<section id="finished"'));
-  for (const id of ['chart-playable', 'chart-added', 'chart-missing', 'chart-ready']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(html.indexOf('<section id="finished"') < html.indexOf('<section id="progress"'));
+  assert.ok(html.indexOf('<section id="progress"') < html.indexOf('<section id="other-precons"'));
+  for (const id of ['chart-playable', 'chart-added', 'chart-missing', 'chart-finished']) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('new checked-in games appear in the current reading without changing the older publication', t => {
+  const { figures, publish, build } = repository(t, (checkedIn, revision) => {
+    const deck = checkedIn.other.decks[0];
+    deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+    checkedIn.verifiedDecks = [{ deck: deck.name, revision }];
+  });
+  const beforeGames = figures(0);
+  delete beforeGames.verifiedDecks;
+  publish(format(beforeGames), 3600);
+  const { html } = build();
+  assert.match(html, /<h1>5 of 40 Commander decks finished<\/h1>/);
+  const embedded = JSON.parse(/^const D=(.*);$/m.exec(html)[1]);
+  const readings = embedded.progress.decks;
+  assert.deepEqual(readings.map(reading => reading.finished), [4, 5]);
+  assert.equal(readings.at(-1).label, 'Current page');
+  assert.equal(readings[0].missing, readings[1].missing);
 });
 
 test('a reading added after the built commit does not change the page, so catalog-current still accepts it', t => {

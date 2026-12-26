@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dataBranch, dataFile, readFigures, strict } from './commander-data.mjs';
+import { dataBranch, dataFile, keepMissingCards, readFigures, strict } from './commander-data.mjs';
 import { format, priorityNames, targetGames, validate } from './commander-progress.mjs';
 import { validateNamed } from './commander-acceptance.mjs';
 import { retryRaced } from './fetch-retry.mjs';
@@ -35,8 +35,8 @@ const progressPath = 'tools/status-page/commander-progress.json';
 const branchPrefix = 'chore/commander-progress-';
 const projectItem = 'https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350806755';
 const fixtureNames = { four: 'majik-four-precons-full-lists.json', selected: 'majik-selected-40-local-fixture.json' };
-/** Merged paths that can change what the deck check says: the projects the Console is built from. */
-const inputs = /^(Majik\.(Core|Core\.Api|Bot|Bot\.Probes|Console)\/|Directory\.|global\.json$)/;
+/** Merged paths that can change the deck check or what it measures. */
+const inputs = /^(Majik\.(Core|Core\.Api|Bot|Bot\.Probes|Console)\/|Directory\.|global\.json$|tools\/status-page\/commander-measure\.ps1$)/;
 const day = 24 * 60 * 60 * 1000;
 
 export class Refusal extends Error {}
@@ -71,7 +71,7 @@ function findFixtures(directory) {
  * says so (with or without a recorded result) is kept, with its own revision and date; one that still shows
  * refusals is replaced by what was measured, with the games still to be recorded.
  */
-export function assemble({ rows, acceptance, current, revision, measured, isAncestor = () => true }) {
+export function assemble({ rows, missingCards, acceptance, current, revision, measured, isAncestor = () => true }) {
   if (acceptance !== null && acceptance?.identity?.sourceRevision !== revision)
     throw new Refusal('The acceptance report is for another revision.');
   const expected = [...current.priority.decks, ...current.other.decks].map(deck => deck.name);
@@ -107,10 +107,11 @@ export function assemble({ rows, acceptance, current, revision, measured, isAnce
     twoSeats: { refusedCards: row.twoSeats.refusedCards, deckProblems: row.twoSeats.deckProblems },
     fourSeats: { refusedCards: row.fourSeats.refusedCards, deckProblems: row.fourSeats.deckProblems },
   });
+  const priorityDecks = priorityNames.map(name => publish(rows.find(r => r.name === name)));
+  const priorityFigures = { revision, measured, decks: priorityDecks };
   const next = {
     priority: named || (acceptance === null && current.priority.games.outcome !== 'AdmissionBlocked') ? current.priority : {
-      revision, measured,
-      decks: priorityNames.map(name => publish(rows.find(r => r.name === name))),
+      ...priorityFigures,
       games: acceptance === null ? { outcome: 'AwaitingGames', observedGames: 0 }
         : { outcome: acceptance.outcome, observedGames: acceptance.observedGames },
     },
@@ -133,6 +134,9 @@ export function assemble({ rows, acceptance, current, revision, measured, isAnce
   }
   if (verified.size) next.verifiedDecks = [...verified].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([deck, revision]) => ({ deck, revision }));
+  keepMissingCards(next, {
+    priority: next.priority.decks === priorityDecks ? next.priority : priorityFigures, other: next.other, missingCards,
+  });
   try {
     validate(next);
   } catch (error) {
@@ -157,6 +161,8 @@ export function changes(current, next) {
   const games = ['outcome', 'observedGames'].some(key => current.priority.games[key] !== next.priority.games[key]);
   if (games) priority.push(`Full-game milestone: ${next.priority.games.outcome}, ${next.priority.games.observedGames} games`);
   const other = moved('other');
+  if (current.missingCards !== next.missingCards)
+    other.push(`Different missing cards: ${current.missingCards ?? 'unmeasured'} to ${next.missingCards ?? 'unavailable'}`);
   for (const { deck, revision } of next.verifiedDecks ?? []) {
     if (!current.verifiedDecks?.some(entry => entry.deck === deck && entry.revision === revision))
       other.push(`${deck}: full games verified at ${revision.slice(0, 9)}`);
@@ -413,11 +419,14 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
       '-Four', fixtures.four, '-Selected', fixtures.selected, '-Out', measuredFile,
       ...(acceptance?.schemaVersion === 2 ? ['-AcceptanceDecks', Array.isArray(acceptance.decks) ? acceptance.decks.join(',') : ''] : [])],
     { log });
-    const next = assemble({
-      rows: JSON.parse(fs.readFileSync(measuredFile, 'utf8')), acceptance, current, revision, measured, isAncestor,
-    });
+    const { rows, missingCards } = JSON.parse(fs.readFileSync(measuredFile, 'utf8'));
+    const next = assemble({ rows, missingCards, acceptance, current, revision, measured, isAncestor });
     // Other runs publish while the recorded games are played: never put older figures over theirs.
-    if (options.acceptance && !isAncestor(current.other.revision, revision)) next.other = current.other;
+    if (options.acceptance && !isAncestor(current.other.revision, revision)) {
+      next.other = current.other;
+      delete next.missingCards;
+      keepMissingCards(next, current);
+    }
     const moved = changes(current, next);
     const lines = [...moved.priority, ...moved.other];
 

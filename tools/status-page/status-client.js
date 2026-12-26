@@ -38,11 +38,12 @@ function paginate(count, previous, next, pageSize, labels, render) {
 
 function enhanceDeckExplorer() {
   const emptyRow = $('#deck-empty');
-  if (!emptyRow) return; // no unfinished deck beyond the next ones: there is no table
+  const buttons = document.querySelectorAll('[data-deck-filter]');
   const rows = Array.from(document.querySelectorAll('#decks [data-deck]'), row => ({
     row, name: row.querySelector('th').firstChild.textContent.trim(),
-    two: Number(row.dataset.atTwo), four: Number(row.dataset.atFour),
+    finished: row.dataset.deck === 'finished',
   }));
+  let filter = 'all';
   let matching = rows;
   const show = paginate('#deck-count', '#deck-prev', '#deck-next', 10, ['deck', 'decks'], (start, size) => {
     const visible = new Set(matching.slice(start, start + size));
@@ -50,23 +51,40 @@ function enhanceDeckExplorer() {
     emptyRow.hidden = matching.length > 0;
     return matching.length;
   });
-  function filterAndSort() {
+  function applyFilter() {
     const needle = query('#deck-search');
-    const mode = $('#deck-sort').value;
-    matching = rows.filter(entry => contains(needle, entry.name)).sort((a, b) => {
-      const byName = compareNames(a.name, b.name);
-      if (mode === 'name') return byName;
-      const otherSeat = mode === 'two' ? 'four' : 'two';
-      return a[mode] - b[mode] || a[otherSeat] - b[otherSeat] || byName;
-    });
-    for (const { row } of matching) emptyRow.before(row);
+    matching = rows.filter(entry => contains(needle, entry.name) &&
+      (filter === 'all' || entry.finished === (filter === 'finished')));
     show(true);
   }
-  $('#deck-search').addEventListener('input', filterAndSort);
-  $('#deck-sort').addEventListener('change', filterAndSort);
-  filterAndSort();
+  $('#deck-search').addEventListener('input', applyFilter);
+  for (const button of buttons) button.addEventListener('click', () => {
+    filter = button.dataset.deckFilter;
+    for (const choice of buttons) choice.setAttribute('aria-pressed', choice === button);
+    applyFilter();
+  });
+  applyFilter();
   $('#deck-controls').hidden = false;
   $('#deck-pages').hidden = false;
+}
+
+function enhanceFinishedDecks() {
+  const button = $('#finished-more');
+  if (!button) return;
+  const items = Array.from(document.querySelectorAll('#finished-list li'));
+  const older = items.slice(8);
+  let expanded = false;
+  function show() {
+    for (const item of older) item.hidden = !expanded;
+    button.setAttribute('aria-expanded', expanded);
+    button.textContent = expanded ? 'Show the latest 8' : `Show all ${items.length}`;
+  }
+  button.addEventListener('click', () => {
+    expanded = !expanded;
+    show();
+  });
+  show();
+  button.hidden = false;
 }
 
 const modes = document.querySelectorAll('[data-mode]');
@@ -125,6 +143,7 @@ function catalogTable({ id, columns, initial, filters, matches, rowMarkup, count
 }
 
 enhanceDeckExplorer();
+enhanceFinishedDecks();
 for (const button of modes) button.addEventListener('click', () => showKinds(button.dataset.mode));
 showKinds('rows');
 

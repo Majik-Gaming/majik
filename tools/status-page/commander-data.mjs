@@ -13,6 +13,14 @@ const clockSkew = 60 * 60 * 1000;
 const history = 100;
 const groups = ['priority', 'other'];
 const recorded = ['Verified', 'GameplayFailed'];
+const noMissing = group => group.decks.every(deck => !deck.twoSeats.refusedCards && !deck.fourSeats.refusedCards);
+
+/** Keep a count only with its measured deck rows. A group with zero missing cards contributes nothing. */
+export function keepMissingCards(result, ...sources) {
+  const source = sources.find(figures => figures.missingCards !== undefined && groups.every(group =>
+    result[group] === figures[group] || (noMissing(result[group]) && noMissing(figures[group]))));
+  if (source) result.missingCards = source.missingCards;
+}
 
 /**
  * The figures a published file holds, or a refusal. The text must be exactly what format() writes, so a
@@ -61,6 +69,7 @@ export function effective(checkedIn, data, isAncestor, older = []) {
       figures[group].decks.some(row => row.name === deck && [row.twoSeats, row.fourSeats]
         .some(seats => seats.refusedCards || seats.deckProblems)))));
   if (verified.length) result.verifiedDecks = verified;
+  keepMissingCards(result, latest, checkedIn);
   return result;
 }
 
@@ -71,7 +80,12 @@ export function effective(checkedIn, data, isAncestor, older = []) {
  * page that is up.
  */
 export function readFigures({ git, ref, checkedIn, mainRef, now, window = history }) {
-  const isAncestor = (a, b) => git('merge-base', '--is-ancestor', a, b).status === 0;
+  const ancestry = new Map();
+  const isAncestor = (a, b) => {
+    const pair = `${a} ${b}`;
+    if (!ancestry.has(pair)) ancestry.set(pair, git('merge-base', '--is-ancestor', a, b).status === 0);
+    return ancestry.get(pair);
+  };
   const list = (...filter) => {
     const log = git('log', ...filter, '--format=%H', ref, '--');
     return log.status === 0 ? log.stdout.split('\n').filter(Boolean) : [];
@@ -95,15 +109,15 @@ export function readFigures({ git, ref, checkedIn, mainRef, now, window = histor
     const read = figures(commit);
     if (read) good.push(read);
     else bad ||= index === 0;
-    // Older figures matter only to tell whether a recorded result was overtaken.
-    if (good.length && !recorded.includes(checkedIn.priority.games.outcome) && !checkedIn.verifiedDecks?.length) break;
   }
-  // A refusal voids a deck's proof however long ago it was published, and the window holds a few days of
-  // publications. git picks the older ones that changed a refused row of a proved deck.
+  // A refusal voids a proof however long ago it was published. Read older changes to refused rows of proved
+  // decks, and changes to named game records so a cleared record can still identify a deck that fell back.
   const proved = (checkedIn.verifiedDecks ?? []).map(record => record.deck.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const older = proved.length && commits.length === window
-    ? list(`-G"name":"(${proved.join('|')})",.*(refusedCards|deckProblems)":[1-9]`)
-      .filter(commit => !commits.includes(commit)).map(figures).filter(Boolean)
-    : [];
-  return { progress: effective(checkedIn, good, isAncestor, older), bad };
+  const refusal = proved.length ? `|"name":"(${proved.join('|')})",.*(refusedCards|deckProblems)":[1-9]` : '';
+  const older = commits.length === window
+    ? list(`-G"deck":${refusal}`).filter(commit => !commits.includes(commit)).map(figures).filter(Boolean) : [];
+  const progress = effective(checkedIn, good, isAncestor, older);
+  const previouslyVerified = new Set([checkedIn, ...good, ...older]
+    .flatMap(figures => (figures.verifiedDecks ?? []).map(record => record.deck)));
+  return { progress, bad, previouslyVerified };
 }
