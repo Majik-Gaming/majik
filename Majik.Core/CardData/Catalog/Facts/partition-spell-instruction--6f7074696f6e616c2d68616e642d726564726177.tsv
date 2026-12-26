@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	optional-hand-redraw	Baseline	passed	OptionalHandRedrawTests.TheRowResolves	-
+spell-instruction	optional-hand-redraw	ControlChange	passed	OptionalHandRedrawTests.ASpellOwnedByAnotherSeatStartsWithTheActivePlayer	-
+spell-instruction	optional-hand-redraw	LastKnownInformation	passed	OptionalHandRedrawTests.ACounteredWheelLeavesBothHandsUntouched	-
+spell-instruction	optional-hand-redraw	ThreeSeats	passed	OptionalHandRedrawTests.EveryoneChoosesBeforeTheFirstDiscard	-
+spell-instruction	optional-hand-redraw	Replacement	passed	OptionalHandRedrawTests.ReplacedDiscardsStillDrawSubjectToNarset	-
+spell-instruction	optional-hand-redraw	Copy	passed	OptionalHandRedrawTests.ASpellCopyAsksAgainAndSeatsMayChangeTheirAnswers	-

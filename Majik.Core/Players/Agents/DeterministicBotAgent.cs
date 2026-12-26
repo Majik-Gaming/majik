@@ -134,7 +134,8 @@ public sealed class DeterministicBotAgent : IPlayerAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
+        ctx?.HandRedrawCount is { } count ? Task.FromResult(DiscardForDrawPolicy.ShouldRedraw(ctx.Self, count))
+            : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseYesNoAsync(string question, BotIntent intent, CancellationToken ct = default) =>
         BaselineAnswers.ChooseYesNoAsync(this, question, intent, ct);

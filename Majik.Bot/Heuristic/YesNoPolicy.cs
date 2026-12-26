@@ -21,6 +21,7 @@ internal static class YesNoPolicy
     /// nothing, and otherwise by <paramref name="intent"/>.</summary>
     public static bool Accepts(
         Player self, GameContext? view, string question, BotIntent intent, string? sourceName) =>
+        view?.HandRedrawCount is { } count ? DiscardForDrawPolicy.ShouldRedraw(self, count) :
         // CR 508.1j, 509.1f. TollJudge already chose what to pay when the bot declared.
         view is { IsDeclarationPayment: true } ||
         // CR 119.4 / 704.5a — a "pay N life" offer that would take the bot to
