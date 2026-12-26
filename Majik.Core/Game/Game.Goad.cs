@@ -21,6 +21,7 @@ public sealed partial class Game
         internal readonly GoadSeat?[] Seats = new GoadSeat?[seats];
         internal Dictionary<ObjectRef, TrackedObject>? Conditional;
         internal bool Restoring;
+        internal bool WatchesResolved;
     }
 
     private GoadIndex? _goadIndex;
@@ -48,7 +49,7 @@ public sealed partial class Game
         if (duration == DurationDef.UntilYourNextTurn)
         {
             status.OrdinaryGoaders |= bit;
-            EnsureGoadSeat(seat).Ordinary[tracked.Ref] = tracked;
+            EnsureResolvedGoadSeat(seat).Ordinary[tracked.Ref] = tracked;
             return true;
         }
         if (duration is DurationDef.Conditional condition)
@@ -61,7 +62,7 @@ public sealed partial class Game
             throw new ArgumentException("Unsupported resolved goad duration.", nameof(duration));
 
         status.LastingGoaders |= bit;
-        (EnsureGoadSeat(seat).Lasting ??= []).Add(tracked.Ref);
+        (EnsureResolvedGoadSeat(seat).Lasting ??= []).Add(tracked.Ref);
         if (duration is DurationDef.Conditional) TrackConditionalGoad(tracked);
         return true;
     }
@@ -205,17 +206,8 @@ public sealed partial class Game
 
     private GoadSeat EnsureGoadSeat(int index)
     {
-        if (GoadSeats is null)
-        {
-            _goadIndex = new GoadIndex(Players.Count);
-            // #5822 — a copy's own seats subscribe its own.
-            var bus = (EventBus)Services.EventBus;
-            bus.SubscribeWiring<CardMovedEvent>(PruneSingleGoad);
-            bus.SubscribeWiring<CardsMovedTogetherEvent>(PruneGoadBatch);
-            Services.Zones.MoveTakenBack += RestoreGoadIndex;
-        }
-
-        if (GoadSeats![index] is not { } seat)
+        var seats = (_goadIndex ??= new GoadIndex(Players.Count)).Seats;
+        if (seats[index] is not { } seat)
         {
             var goader = Players[index];
             var bit = 1u << index;
@@ -223,7 +215,7 @@ public sealed partial class Game
                 new AttackRequirement((attacker, _) => IsGoaded(attacker)),
                 new AttackRequirement((attacker, defender) => defender is Player player
                     && !ReferenceEquals(player, goader) && IsGoaded(attacker)));
-            GoadSeats[index] = seat;
+            seats[index] = seat;
             // The game's own requirements, never the ability of a permanent that is being installed.
             using var none = Effects.StandingSource.Of(null);
             Services.AttackRestrictions.Register(seat.Attack);
@@ -236,6 +228,20 @@ public sealed partial class Game
                 ((ResolvedGoadersOf(attacker) | CachedStaticGoaders(attacker)) & bit) != 0;
         }
 
+        return seat;
+    }
+
+    private GoadSeat EnsureResolvedGoadSeat(int index)
+    {
+        var seat = EnsureGoadSeat(index);
+        if (_goadIndex!.WatchesResolved) return seat;
+
+        // Resolved goads index objects across moves and reversal. Static masks refresh from the board generation.
+        _goadIndex.WatchesResolved = true;
+        var bus = (EventBus)Services.EventBus;
+        bus.SubscribeWiring<CardMovedEvent>(PruneSingleGoad);
+        bus.SubscribeWiring<CardsMovedTogetherEvent>(PruneGoadBatch);
+        Services.Zones.MoveTakenBack += RestoreGoadIndex;
         return seat;
     }
 
@@ -347,8 +353,8 @@ public sealed partial class Game
         for (var i = 0; i < Players.Count; i++)
         {
             var bit = 1u << i;
-            if ((status.OrdinaryGoaders & bit) != 0) EnsureGoadSeat(i).Ordinary[tracked.Ref] = tracked;
-            if ((status.LastingGoaders & bit) != 0) (EnsureGoadSeat(i).Lasting ??= []).Add(tracked.Ref);
+            if ((status.OrdinaryGoaders & bit) != 0) EnsureResolvedGoadSeat(i).Ordinary[tracked.Ref] = tracked;
+            if ((status.LastingGoaders & bit) != 0) (EnsureResolvedGoadSeat(i).Lasting ??= []).Add(tracked.Ref);
         }
         if (!status.ConditionalGoads.IsEmpty) TrackConditionalGoad(tracked);
     }
@@ -372,7 +378,8 @@ public sealed partial class Game
 
     internal void RestoreGoadsFrom(Game source, ClonedGame state)
     {
-        if (source.GoadSeats is not { } seats || !Array.Exists(seats, static seat => seat is not null)) return;
+        if (source.GoadSeats is not { } seats
+            || !Array.Exists(seats, static seat => seat is { Ordinary.Count: > 0 } or { Lasting.Count: > 0 })) return;
 
         // CopyFor preserves the mask. Translate seat bits via the copy's player
         // map before rebuilding its index and predicates from that copied state.

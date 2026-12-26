@@ -1,6 +1,6 @@
 card	line	proved by	text
 Coercive Impetus	hash	f94aedc407159433	
 Coercive Impetus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
-Coercive Impetus	1	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController	Enchant creature
+Coercive Impetus	1	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController, family:enchant-creature(creature)	Enchant creature
 Coercive Impetus	2	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController, family:static-goad(Enchanted creature;+1/+1)	Enchanted creature gets +1/+1 and is goaded.
 Coercive Impetus	3	StaticGoadReleasedCardsInAGameTests.AStolenAuraGoadsAndRewardsItsCurrentController, family:triggered(watched-event;Whenever enchanted creature attacks^ you draw a card and lose 1 life.)	Whenever enchanted creature attacks, you draw a card and lose 1 life.

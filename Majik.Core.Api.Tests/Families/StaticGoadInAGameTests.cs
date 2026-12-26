@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -113,6 +114,48 @@ public sealed partial class StaticGoadInAGameTests(ITestOutputHelper output)
         Assert.Null(game.Game.GoaderIdsInTurnOrder(late));
     }
 
+    [Theory]
+    [InlineData("Koloth, Tribble Hunter")]
+    [InlineData(null)]
+    public void GroupGoadNeedsNoMoveHandlersAcrossEntriesAndAbilityChanges(string? name)
+    {
+        using var game = new TestGame();
+        var host = Ready(game, game.Bob);
+        game.Services.Effects.Register(TypeEffects.AddSubtype(host, CardSubtype.Tribble));
+        var source = name is null
+            ? Source(game, "Creatures your opponents control are goaded.", zone: ZoneType.Hand)
+            : (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var bus = (EventBus)game.Services.EventBus;
+        var handlers = bus.HandlerCount;
+        var requirements = game.Services.AttackRestrictions.RequirementCount;
+
+        for (var entry = 0; entry < 2; entry++)
+        {
+            game.MoveOntoBattlefield(game.Alice, source);
+            Check(goaded: true);
+            var suppress = AbilityEffects.LoseAll(source);
+            game.Services.Effects.Register(suppress);
+            Check(goaded: false);
+            game.Services.Effects.Unregister(suppress);
+            Check(goaded: true);
+            game.Leave(source, ZoneType.Exile);
+            Check(goaded: false);
+        }
+
+        // A resolved goad still needs move tracking when static goad has already opened the seat index.
+        Assert.True(game.Game.Goad(game.Alice, host));
+        Assert.Equal(handlers + 2, bus.HandlerCount);
+        game.Leave(host, ZoneType.Exile);
+        Assert.Equal(requirements, game.Services.AttackRestrictions.RequirementCount);
+
+        void Check(bool goaded)
+        {
+            Assert.Equal(goaded ? [game.Alice.Id] : [], game.Game.GoaderIdsInTurnOrder(host) ?? []);
+            Assert.Equal(requirements + (goaded ? 2 : 0), game.Services.AttackRestrictions.RequirementCount);
+            Assert.Equal(handlers, bus.HandlerCount);
+        }
+    }
+
     [Fact]
     public void OpponentGroupsFollowControlChangesOnATeam()
     {
@@ -215,7 +258,7 @@ public sealed partial class StaticGoadInAGameTests(ITestOutputHelper output)
         return creature;
     }
 
-    private static Permanent Source(TestGame game, string words, bool aura = false)
+    private static Permanent Source(TestGame game, string words, bool aura = false, ZoneType zone = ZoneType.Battlefield)
     {
         const string name = "Static goad fixture";
         var card = new CardEntity { Name = name, TypeLine = aura ? "Enchantment — Aura" : "Enchantment", OracleText = words };
@@ -223,6 +266,6 @@ public sealed partial class StaticGoadInAGameTests(ITestOutputHelper output)
         var reading = Assert.IsType<LineReading>(family.Read(card, words));
         var build = CardDefinition.Enchantment(name, "{1}").WithAbility(Assert.Single(family.Define(reading)!.Value));
         if (aura) build.WithSubtypes(CardSubtype.Aura).WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
-        return game.Place(game.Alice, (Permanent)DefinitionBuild.Build(build.Build(), game.Alice));
+        return game.Place(game.Alice, (Permanent)DefinitionBuild.Build(build.Build(), game.Alice), zone);
     }
 }

@@ -157,12 +157,12 @@ public static class TokenFactory
     }
 
     // CR 101.4, 614.16. Each player has a creation intent; all surviving entrants share one awaited move.
-    internal static async ValueTask CreateForPlayersAsync(TokenSpec spec, IReadOnlyList<Player> players, int count,
+    internal static async ValueTask CreateForPlayersAsync(TokenSpec spec, Player controller, int count,
         ResolutionContext ctx)
     {
         if (count <= 0) return;
         List<ZoneService.NewEntry> entries = [];
-        foreach (var player in players)
+        foreach (var player in EachPlayer.Of(ctx, [controller]))
         {
             if (player.IsInGame && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
                 && intent.Controller.IsInGame)

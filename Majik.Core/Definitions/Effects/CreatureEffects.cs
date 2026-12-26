@@ -105,9 +105,7 @@ public abstract partial record EffectDef
                 return;
             }
 
-            var resolution = context.Resolution;
-            var players = resolution.Game is { } game ? ApnapOrdering.Players(game.AllPlayers, game.ActivePlayer) : [context.Controller];
-            await TokenFactory.CreateForPlayersAsync(spec, players, count, resolution).ConfigureAwait(false);
+            await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
         }
 
         // Null without allocating for a plain token: the closures are in a method of their own.

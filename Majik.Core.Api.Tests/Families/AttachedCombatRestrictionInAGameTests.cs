@@ -47,6 +47,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
             return new AttachedLayerTransformationInAGameTests().TheAuraDrawsOnceAndChangesTheCurrentHost(2);
         if (PutCountersActivationTimingTests.SelectsEnchant(row))
             return new PutCountersActivationTimingTests().DailyRegimen_IsCastOntoACreature_AndNothingElse();
+        if (StaticGoadReleasedCardsInAGameTests.SelectsAura(name))
+            return new StaticGoadReleasedCardsInAGameTests().AStolenAuraGoadsAndRewardsItsCurrentController(name, 2);
         return StaticGrantLinesInAGameTests.SelectsAura(row)
             ? new StaticGrantLinesInAGameTests().TheAuraCastsOnACreatureAndEntersAttached(name, 2)
             : new OrdinaryCreatureAuraInAGameTests().TheDeckBuiltAuraCastsAndChangesOnlyItsCurrentBearer(name, 2);
@@ -64,6 +66,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || AttachedLayerTransformationInAGameTests.Selects(card)
         || PutCountersActivationTimingTests.SelectsEnchant(card)
         || ReturnSourceInAGameTests.Selects(card)
+        || StaticGoadReleasedCardsInAGameTests.SelectsAura(card.Name)
         || StaticGrantLinesInAGameTests.SelectsAura(card);
 
     internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"

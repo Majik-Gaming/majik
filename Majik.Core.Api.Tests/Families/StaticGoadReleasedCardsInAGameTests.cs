@@ -21,6 +21,8 @@ public sealed class StaticGoadReleasedCardsInAGameTests
     private const string Coercive = "Coercive Impetus";
     private const string Koloth = "Koloth, Tribble Hunter";
 
+    internal static bool SelectsAura(string name) => name is Shiny or Coercive;
+
     [Theory]
     [InlineData(Shiny, 2)]
     [InlineData(Shiny, 4)]
