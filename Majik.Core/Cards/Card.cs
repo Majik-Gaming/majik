@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Players;
@@ -477,6 +478,7 @@ public partial class Card : ICard
             effects.BumpGeneration();
             if (!ReferenceEquals(previous, controller))
             {
+                effects.NoteControlChange(p);
                 effects.SyncSelfAbilityGrants(p);
                 effects.EndFailedDurations();
             }
@@ -1195,9 +1197,8 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.62b — the time counters on this card while it is suspended (in
-    /// exile, with time counters, and with suspend), or null when it is not
-    /// suspended. Kept on the card so a game copy carries it.
+    /// CR 122.2, 702.62b — the time counters on this exile object, or null
+    /// when it has none. Reincarnation clears the old object's counters.
     /// </summary>
     public int? SuspendTimeCounters
     {
@@ -1206,12 +1207,47 @@ public partial class Card : ICard
     }
 
     /// <summary>True while the card is suspended (CR 702.62b).</summary>
-    public bool IsSuspended => SuspendTimeCounters is not null && Zone == Majik.Core.Zones.ZoneType.Exile;
+    public bool IsSuspended => PrintedSuspend is not null && Zone == ZoneType.Exile
+        && !IsExiledFaceDown && SuspendTimeCounters is > 0;
 
-    /// <summary>Set (or clear, with null) the time counters of a suspended card.</summary>
-    public void SetSuspendTimeCounters(int? counters)
+    /// <summary>Initialize the counters on an exile object (CR 702.62a).</summary>
+    internal void SetSuspendTimeCounters(int? counters)
     {
-        SuspendTimeCounters = counters;
+        if (Zone == ZoneType.Exile)
+            SuspendTimeCounters = counters is > 0 ? counters : null;
+    }
+
+    /// <summary>Put time counters on this exile object (CR 122.1).</summary>
+    public void AddExileTimeCounters(int amount)
+    {
+        if (Zone == ZoneType.Exile && !HasLeftTheGame && amount > 0)
+            SuspendTimeCounters = checked((SuspendTimeCounters ?? 0) + amount);
+    }
+
+    /// <summary>Remove up to this many time counters from this exile object (CR 122.1, 702.62a).</summary>
+    public async ValueTask<int> RemoveExileTimeCountersAsync(int amount, ResolutionContext context)
+    {
+        if (Zone != ZoneType.Exile || HasLeftTheGame || amount <= 0
+            || SuspendTimeCounters is not { } before || before <= 0) return 0;
+        var named = Ref;
+        amount = Math.Min(amount, before);
+        if (Owner?.Replacements is { } replacements && replacements.Has<ExileTimeCounterRemoval>())
+        {
+            var removal = await replacements.ApplyAsync(new ExileTimeCounterRemoval(this, named, amount), context)
+                .ConfigureAwait(false);
+            if (removal is null || removal.Card != this || removal.Object != named) return 0;
+            amount = removal.Amount;
+        }
+
+        // CR 400.7, 614.6. A replacement may have moved this card as a side effect.
+        if (Zone != ZoneType.Exile || Ref != named || HasLeftTheGame || SuspendTimeCounters is not > 0) return 0;
+        var remaining = SuspendTimeCounters.Value;
+        var removed = Math.Min(remaining, Math.Max(0, amount));
+        if (removed == 0) return 0;
+        SuspendTimeCounters = removed == remaining ? null : remaining - removed;
+        if (SuspendTimeCounters is null && Owner is { } owner)
+            owner.Bus?.Publish(new SuspendCounterDrainedEvent(this, owner, named));
+        return removed;
     }
 
     /// <summary>
@@ -2206,18 +2242,9 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.62d / 702.62a — "cast via suspend" runtime sentinel.
-    /// Stamped <c>true</c> by <see cref="Majik.Core.Game.SpellCastFlow"/>
-    /// when the cast used a <see cref="Majik.Core.Costs.CastFromExileAlternativeCost"/>
-    /// with its <see cref="Majik.Core.Costs.CastFromExileAlternativeCost.IsSuspendCast"/>
-    /// flag set (i.e. the "cast for free" payoff fired by
-    /// <see cref="Majik.Core.Costs.SuspendedCardRegistry"/> when the last
-    /// time counter is removed). Read by:
-    ///   - The creature-haste rider in <see cref="Majik.Core.Game.SpellCastFlow"/>,
-    ///     which registers a <see cref="Majik.Core.Effects.AbilityEffects.GrantUntilYouLoseControl"/>
-    ///     on the resolving permanent for as long as it stays on the
-    ///     battlefield under that player's control (CR 702.62a).
-    ///   - Future "if [card] was cast via suspend" triggers / replacements.
+    /// CR 702.62a, 702.62d — records a cast made by the last-counter ability
+    /// of suspend. That ability grants haste to a creature spell with the
+    /// duration specified by <see cref="AbilityEffects.GrantUntilYouLoseControl"/>.
     ///
     /// <para>Mirrors <see cref="Majik.Core.Spells.Spell.WasCastFromSuspend"/>
     /// on the resolving stack object for resolve-body reads that don't

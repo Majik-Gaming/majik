@@ -457,6 +457,8 @@ including a nonmana flashback cost (CR 702.34a).
 
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).
 
+Suspend (CR 116.2f, 702.62) exiles the card as a special action. Its upkeep and last-counter abilities are ordinary exile-zone triggers. `Card.RemoveExileTimeCountersAsync` applies replacements, commits the removal to the current exile object and publishes the last-counter event on a drain. Both triggers keep the exile object's identity through copies. The second ability offers the cast through the shared resolving cast path, and a creature spell cast this way gains haste until its caster loses control of it or its battlefield successor.
+
 `ExileUntilNonlandCastOrHand` exiles cards in library order through the first nonland. The optional cast happens during resolution, uses the mana value of the proposed spell, and still requires any mandatory additional costs (CR 118.9, 406.2, 608.2c, 608.2g). After a declined, cancelled or unavailable cast, the found card goes to hand if it is still the same object in exile. Earlier lands stay in exile.
 
 ## Playing a land (CR 116.2a, 305; #4867)
