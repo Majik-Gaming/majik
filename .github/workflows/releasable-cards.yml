@@ -1,0 +1,40 @@
+# Cards that two merged changes completed: every printed line is read and no definition was written, so they stay
+# refused and nothing else names them (docs/reference/card-data.md#releasable-check). Daily and by hand, never on a
+# pull request. Red means: release the named cards as one batch, or hold one with its reason.
+# pr-shepherd: say every red run
+name: releasable-cards
+
+on:
+  schedule:
+    - cron: "11 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The ref the run was started on: main for the schedule, a branch for a workflow_dispatch from it.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
+      - name: Releasable cards not held
+        shell: bash
+        run: |
+          status=0
+          verdict=$(tools/catalog.sh --releasable --check) || status=$?
+          echo "$verdict"
+          { echo '```'; echo "$verdict"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          exit $status
