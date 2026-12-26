@@ -571,8 +571,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             Assert.True(readBytes <= singleCardBudget,
                 $"Re-reading {row.Name} allocated {readBytes:N0} bytes (single-card budget {singleCardBudget:N0}).");
         }
-        // Every fourth card: an average does not need them all.
-        var byFamily = AllocationsByFamily([.. rows.Where((_, i) => i % 4 == 0)]);
+        // Every card: a few make up most of what some families allocate, so a sample reads differently after each release.
+        var byFamily = AllocationsByFamily(rows);
         string Table(int families) =>
             string.Join("\n", byFamily.Take(families).Select(family => $"{family.PerCard,8:N0} bytes per card: {family.Name}"));
         output.WriteLine(Table(byFamily.Count));
