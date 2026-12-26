@@ -14,7 +14,7 @@ internal sealed partial class HoldUntapEffectGame : TriggeredEffectGame
 {
     private const string Targets = "(?:another |two |two other |up to one |up to one other |up to two |up to three )?target [^.]+?";
 
-    [GeneratedRegex("^(?:tap (?<tapped>" + Targets + @")\. (?:That (?:creature|land|permanent)|It|Those (?:creatures|lands|permanents)) "
+    [GeneratedRegex("^(?:tap (?<tapped>" + Targets + @")(?:\. (?:That (?:creature|land|permanent)|It|Those (?:creatures|lands|permanents))| and (?:it|they)) "
         + "|(?<held>" + Targets + @") |(?<self>it) )(?:doesn't|don't) untap during (?:its|their) controller's next untap step$")]
     private static partial Regex Words();
 
